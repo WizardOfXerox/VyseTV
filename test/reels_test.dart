@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vyse_tv/data/profiles/profiles.dart';
@@ -9,6 +10,8 @@ import 'package:vyse_tv/data/reels/reels_library.dart';
 import 'package:vyse_tv/data/sources/addons.dart';
 import 'package:vyse_tv/data/sources/plugins/js_plugins.dart';
 import 'package:vyse_tv/models/reels/reel_item.dart';
+import 'package:vyse_tv/screens/reels/reels_page.dart';
+import 'package:vyse_tv/widgets/common.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -182,6 +185,34 @@ void main() {
     expect(Profiles.mine('reels.favorites'), isTrue);
     expect(Profiles.mine('reels.follows'), isTrue);
     expect(Profiles.mine('reels.settings'), isTrue);
+  });
+
+  testWidgets('ReelsPage renders cleanly at phone (390x844) and TV (960x540) with D-pad Pressable HUD controls', (t) async {
+    SharedPreferences.setMockInitialValues({});
+    await ReelsFavorites.reload();
+    await ReelsFollows.reload();
+    await ReelsHidden.reload();
+    await ReelsSettings.reload();
+    final errors = <FlutterErrorDetails>[];
+    final prevOnError = FlutterError.onError;
+    FlutterError.onError = errors.add;
+    try {
+      for (final size in const [Size(390, 844), Size(960, 540)]) {
+        t.view.physicalSize = size;
+        t.view.devicePixelRatio = 1.0;
+        addTearDown(t.view.reset);
+        await t.pumpWidget(const SizedBox.shrink());
+        await t.pumpWidget(MaterialApp(theme: ThemeData.dark(), home: const Scaffold(body: ReelsPage())));
+        await t.pump(const Duration(milliseconds: 50));
+        expect(find.byType(ReelsPage), findsOneWidget);
+        expect(find.byType(Pressable), findsWidgets);
+      }
+      await t.pumpWidget(const SizedBox.shrink());
+      await t.pump(const Duration(seconds: 9));
+      expect(errors, isEmpty);
+    } finally {
+      FlutterError.onError = prevOnError;
+    }
   });
 
   test(
