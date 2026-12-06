@@ -642,7 +642,7 @@ class _NovelsPageState extends State<NovelsPage> {
                 const SizedBox(height: 16),
                 Wrap(spacing: 10, runSpacing: 10, children: [
                   PillButton(
-                    label: _installingDefault ? 'Installing…' : 'Install LNReader Plugins',
+                    label: _installingDefault ? 'Installing…' : 'Install Plugins',
                     icon: Icons.download_rounded,
                     primary: true,
                     onTap: _installingDefault ? null : _installDefaultRepo,

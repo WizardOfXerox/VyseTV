@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vyse_tv/data/novel/novel_library.dart';
@@ -9,6 +10,7 @@ import 'package:vyse_tv/data/profiles/profiles.dart';
 import 'package:vyse_tv/data/sources/addons.dart';
 import 'package:vyse_tv/data/sources/plugins/js_plugins.dart';
 import 'package:vyse_tv/models/novel/novel.dart';
+import 'package:vyse_tv/screens/novel/novels_page.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -271,5 +273,28 @@ exports.default = new DemoPlugin();
     );
     expect(ch['error'], isNull);
     expect((ch['value'] as Map)['html'], '<h2>Prologue</h2><p><strong>Hello </strong>world</p>');
+  });
+
+  testWidgets('NovelsPage renders cleanly at phone (390x844) and TV (960x540) viewports', (t) async {
+    SharedPreferences.setMockInitialValues({});
+    await NovelFavorites.reload();
+    await NovelSourcesPrefs.reload();
+    final errors = <FlutterErrorDetails>[];
+    final prevOnError = FlutterError.onError;
+    FlutterError.onError = errors.add;
+    try {
+      for (final size in const [Size(390, 844), Size(960, 540)]) {
+        t.view.physicalSize = size;
+        t.view.devicePixelRatio = 1.0;
+        addTearDown(t.view.reset);
+        await t.pumpWidget(const SizedBox.shrink());
+        await t.pumpWidget(MaterialApp(theme: ThemeData.dark(), home: const Scaffold(body: NovelsPage())));
+        await t.pump(const Duration(milliseconds: 50));
+        expect(find.byType(NovelsPage), findsOneWidget);
+      }
+      expect(errors, isEmpty);
+    } finally {
+      FlutterError.onError = prevOnError;
+    }
   });
 }
