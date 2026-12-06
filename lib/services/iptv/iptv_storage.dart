@@ -8,6 +8,9 @@ class IptvStore {
   static const _key = 'pt_iptv_verified_portals';
   static const _favKey = 'pt_iptv_favorite_portal_keys';
 
+  static final changes = ValueNotifier<int>(0);
+  static Future<void> Function()? onRemoteUpdated;
+
   static Future<List<VerifiedPortal>> load() async {
     final prefs = await SharedPreferences.getInstance();
     final raw = prefs.getString(_key);
@@ -35,7 +38,7 @@ class IptvStore {
     }
   }
 
-  static Future<void> save(List<VerifiedPortal> list) async {
+  static Future<void> _saveRaw(List<VerifiedPortal> list) async {
     final prefs = await SharedPreferences.getInstance();
     final arr = list
         .map((v) => {
@@ -52,15 +55,87 @@ class IptvStore {
     await prefs.setString(_key, json.encode(arr));
   }
 
+  static Future<void> save(List<VerifiedPortal> list) async {
+    await _saveRaw(list);
+    changes.value++;
+  }
+
   static Future<Set<String>> loadFavorites() async {
     final prefs = await SharedPreferences.getInstance();
     final list = prefs.getStringList(_favKey) ?? const <String>[];
     return list.toSet();
   }
 
-  static Future<void> saveFavorites(Set<String> keys) async {
+  static Future<void> _saveFavoritesRaw(Set<String> keys) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setStringList(_favKey, keys.toList());
+  }
+
+  static Future<void> saveFavorites(Set<String> keys) async {
+    await _saveFavoritesRaw(keys);
+    changes.value++;
+  }
+
+  static Future<Map<String, Map<String, dynamic>>> syncSnapshot() async {
+    final list = await load();
+    final favs = await loadFavorites();
+    final out = <String, Map<String, dynamic>>{};
+    for (final v in list) {
+      out['p:${v.credKey}'] = {
+        'url': v.portal.url,
+        'username': v.portal.username,
+        'password': v.portal.password,
+        'source': v.portal.source,
+        'name': v.name,
+        'expiry': v.expiry,
+        'max': v.maxConnections,
+        'active': v.activeConnections,
+        'fav': favs.contains(v.key),
+      };
+    }
+    return out;
+  }
+
+  static Future<void> syncApply(String key, Map<String, dynamic>? data) async {
+    if (!key.startsWith('p:')) return;
+    final credKey = key.substring(2);
+    final list = [...await load()];
+    final favs = {...await loadFavorites()};
+    if (data == null) {
+      for (final existing in list.where((v) => v.credKey == credKey)) {
+        favs.remove(existing.key);
+      }
+      list.removeWhere((v) => v.credKey == credKey);
+    } else {
+      final url = '${data['url'] ?? ''}'.trim();
+      if (url.isEmpty) return;
+      final vp = VerifiedPortal(
+        portal: IptvPortal(
+          url: url,
+          username: '${data['username'] ?? ''}',
+          password: '${data['password'] ?? ''}',
+          source: '${data['source'] ?? ''}',
+        ),
+        name: '${data['name'] ?? ''}',
+        expiry: '${data['expiry'] ?? ''}',
+        maxConnections: '${data['max'] ?? '1'}',
+        activeConnections: '${data['active'] ?? '0'}',
+      );
+      final idx = list.indexWhere((v) => v.credKey == credKey || v.credKey == vp.credKey);
+      if (idx >= 0) {
+        list[idx] = vp;
+      } else {
+        list.add(vp);
+      }
+      if (data['fav'] == true) {
+        favs.add(vp.key);
+      } else if (data['fav'] == false) {
+        favs.remove(vp.key);
+      }
+    }
+    await _saveRaw(list);
+    await _saveFavoritesRaw(favs);
+    await onRemoteUpdated?.call();
   }
 }
 

@@ -562,6 +562,32 @@ abstract final class MangaSites {
   /// 18+ sites are listed.
   static final adult = ValueNotifier<bool>(false);
 
+  static final Listenable changes = Listenable.merge([pinned, adult]);
+
+  static Future<Map<String, Map<String, dynamic>>> syncSnapshot() async {
+    await load();
+    return {
+      'prefs': {'pinned': List<String>.from(pinned.value), 'adult': adult.value},
+    };
+  }
+
+  static Future<void> syncApply(String k, Map<String, dynamic>? data) async {
+    if (k != 'prefs' || data == null) return;
+    _loaded = true;
+    final prefs = await SharedPreferences.getInstance();
+    final rawPinned = data['pinned'];
+    if (rawPinned is List) {
+      final list = [for (final id in rawPinned) if (_byId.containsKey('$id')) '$id'];
+      pinned.value = list;
+      await prefs.setStringList(_pinKey, list);
+    }
+    if (data['adult'] is bool) {
+      final on = data['adult'] as bool;
+      adult.value = on;
+      await prefs.setBool(_adultKey, on);
+    }
+  }
+
   static bool _loaded = false;
 
   /// Reads the pins again (another profile's are in place).

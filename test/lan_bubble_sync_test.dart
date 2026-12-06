@@ -5,11 +5,25 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vyse_tv/data/account/account_sync.dart' show SyncSource;
+import 'package:vyse_tv/data/audiobooks/audiobook_player.dart';
 import 'package:vyse_tv/data/lan_sync/lan_bubble_sync.dart';
 import 'package:vyse_tv/data/lan_sync/lan_sync_models.dart';
+import 'package:vyse_tv/data/live_tv/live_favorites.dart';
+import 'package:vyse_tv/data/manga/sites/site_list.dart';
+import 'package:vyse_tv/data/music/music_library.dart';
+import 'package:vyse_tv/data/novel/novel_library.dart';
 import 'package:vyse_tv/data/playback/watch_progress.dart';
 import 'package:vyse_tv/data/profiles/profiles.dart';
+import 'package:vyse_tv/data/radio/radio_library.dart';
+import 'package:vyse_tv/models/iptv/iptv_models.dart';
+import 'package:vyse_tv/models/iptv/m3u_models.dart';
+import 'package:vyse_tv/models/music/music_track.dart';
+import 'package:vyse_tv/models/radio/radio_station.dart';
 import 'package:vyse_tv/screens/profile/lan_sync_settings.dart';
+import 'package:vyse_tv/services/iptv/iptv_controller.dart';
+import 'package:vyse_tv/services/iptv/iptv_settings.dart';
+import 'package:vyse_tv/services/iptv/iptv_storage.dart';
+import 'package:vyse_tv/services/iptv/m3u_store.dart';
 import 'package:vyse_tv/widgets/common.dart';
 
 class _TestHttpOverrides extends HttpOverrides {}
@@ -525,6 +539,284 @@ void main() {
         FlutterError.onError = prev;
         await t.runAsync(node.dispose);
       }
+    });
+
+    test('all media domain adapters roundtrip cleanly over LAN Bubble HTTP and honor tombstones', () async {
+      await HttpOverrides.runWithHttpOverrides(() async {
+        final captured = <String, Map<String, Map<String, dynamic>>>{};
+        final captureRevs = <String, ValueNotifier<int>>{};
+        final allKinds = [
+          'manga_sites',
+          'novel_prefs',
+          'live_fav',
+          'iptv_settings',
+          'iptv_portals',
+          'iptv_m3u',
+          'radio_fav',
+          'radio_custom',
+          'radio_recents',
+          'audiobooks',
+          for (final s in MusicLibrary.syncSources) s.kind,
+        ];
+
+        List<SyncSource> sourcesB() => [
+          for (final kind in allKinds)
+            SyncSource(
+              kind: kind,
+              snapshot: () async => {
+                for (final e in (captured[kind] ?? const {}).entries) e.key: Map<String, dynamic>.from(e.value),
+              },
+              apply: (k, d) async {
+                final bucket = captured.putIfAbsent(kind, () => {});
+                if (d == null) {
+                  bucket.remove(k);
+                } else {
+                  bucket[k] = Map<String, dynamic>.from(d);
+                }
+                (captureRevs.putIfAbsent(kind, () => ValueNotifier(0))).value++;
+              },
+              changes: captureRevs.putIfAbsent(kind, () => ValueNotifier(0)),
+            ),
+        ];
+
+        // Create Device B first so Device A owns SharedPreferences.getInstance() during Phase 1
+        SharedPreferences.setMockInitialValues({});
+        final prefsB = await SharedPreferences.getInstance();
+        final isolatedB = LanBubbleNode(
+          prefs: prefsB,
+          enableUdp: false,
+          bindAddress: InternetAddress.loopbackIPv4,
+          initialIdentity: const LanDeviceIdentity(deviceId: 'devB', deviceName: 'Android TV', platform: 'android'),
+        );
+        await isolatedB.initialize(sourcesB(), overridePort: 0);
+
+        // Seed Device A real stores
+        SharedPreferences.setMockInitialValues({});
+        final prefsA = await SharedPreferences.getInstance();
+        MangaSites.debugReset();
+        LiveFavorites.debugReset();
+        await MangaSites.reload();
+        await NovelSourcesPrefs.reload();
+        await LiveFavorites.reload();
+        await IptvSettings.initialize();
+        await RadioLibrary.reload();
+        await MusicLibrary.reload();
+
+        final firstSite = MangaSites.all.first;
+        await MangaSites.togglePin(firstSite);
+        await MangaSites.setAdult(true);
+
+        await NovelSourcesPrefs.togglePin('novelupdates');
+        await NovelSourcesPrefs.setLang('ja');
+
+        const favCh1 = FavoriteChannel(
+          key: 'p1|101',
+          title: 'Sports HD',
+          url: 'http://example.invalid/101.ts',
+          logo: 'http://example.invalid/101.png',
+          from: 'Portal One',
+        );
+        const favCh2 = FavoriteChannel(
+          key: 'm3u|http://example.invalid/news.m3u8',
+          title: 'News 24',
+          url: 'http://example.invalid/news.m3u8',
+          from: 'News Pack',
+        );
+        LiveFavorites.toggleChannel(favCh1);
+        LiveFavorites.toggleChannel(favCh2);
+
+        await IptvSettings.setEnableSpotlight(false);
+        await IptvSettings.setBrowserGridColumns(6);
+        await IptvSettings.setHeroStyle(HeroStyle.minimalist);
+
+        final portal = VerifiedPortal(
+          portal: const IptvPortal(
+            url: 'http://portal.invalid:8080',
+            username: 'alice',
+            password: 'secret',
+            source: 'Manual',
+          ),
+          name: 'Living Room Portal',
+          expiry: '2027-01-01',
+          maxConnections: '2',
+          activeConnections: '0',
+        );
+        await IptvStore.save([portal]);
+        await IptvStore.saveFavorites({portal.key});
+
+        final smallM3u = M3uPlaylist(
+          id: 'small_1',
+          name: 'Local Channels',
+          sourceUrl: 'http://127.0.0.1:1/small.m3u',
+          addedAt: 1000,
+          updatedAt: 2000,
+          channels: const [
+            M3uChannel(name: 'Ch A', url: 'http://127.0.0.1:1/a.ts', group: 'News'),
+          ],
+        );
+        final hugeM3u = M3uPlaylist(
+          id: 'huge_1',
+          name: 'World Pack',
+          sourceUrl: 'http://127.0.0.1:1/huge.m3u',
+          addedAt: 1500,
+          updatedAt: 2500,
+          channels: List.generate(
+            1600,
+            (i) => M3uChannel(name: 'C$i', url: 'http://127.0.0.1:1/$i.ts'),
+          ),
+        );
+        await M3uStore.saveAll([smallM3u, hugeM3u]);
+
+        final rFav = RadioStation.custom(name: 'LoFi', streamUrl: 'http://127.0.0.1:1/lofi');
+        final rCustom = RadioStation.custom(name: 'My Stream', streamUrl: 'http://127.0.0.1:1/mine', genre: 'Chill');
+        await RadioLibrary.setFavorite(rFav, true);
+        await RadioLibrary.addCustom(rCustom);
+        await RadioLibrary.recordRecent(rCustom);
+
+        await prefsA.setString(
+          'audiobooks.recents',
+          json.encode([
+            {
+              'book': {'uuid': 'book-uuid-1', 'title': 'Dune', 'author': 'Frank Herbert'},
+              'chapter': 3,
+              'ms': 42000,
+              'chapterTitle': 'Chapter 3',
+            },
+          ]),
+        );
+
+        final track = MusicTrack.fromJson(const {
+          'id': 'trk_1',
+          'title': 'Night Drive',
+          'artist': 'Synth',
+          'album': 'Single',
+          'coverUrl': '',
+          'durationSeconds': 210,
+        });
+        MusicLibrary.toggleLike(track);
+        MusicLibrary.recordPlay(track);
+
+        List<SyncSource> sourcesA() => [
+          SyncSource(kind: 'manga_sites', snapshot: MangaSites.syncSnapshot, apply: MangaSites.syncApply, changes: MangaSites.changes, remoteWinsFirst: true),
+          SyncSource(kind: 'novel_prefs', snapshot: NovelSourcesPrefs.syncSnapshot, apply: NovelSourcesPrefs.syncApply, changes: NovelSourcesPrefs.changes, remoteWinsFirst: true),
+          SyncSource(kind: 'live_fav', snapshot: LiveFavorites.syncSnapshot, apply: LiveFavorites.syncApply, changes: LiveFavorites.changes),
+          SyncSource(kind: 'iptv_settings', snapshot: IptvSettings.syncSnapshot, apply: IptvSettings.syncApply, changes: IptvSettings.changeNotifier, remoteWinsFirst: true),
+          SyncSource(kind: 'iptv_portals', snapshot: IptvStore.syncSnapshot, apply: IptvStore.syncApply, changes: IptvStore.changes),
+          SyncSource(kind: 'iptv_m3u', snapshot: M3uStore.syncSnapshot, apply: M3uStore.syncApply, changes: M3uStore.changes),
+          SyncSource(kind: 'radio_fav', snapshot: RadioLibrary.syncSnapshot, apply: RadioLibrary.syncApply, changes: RadioLibrary.favorites),
+          SyncSource(kind: 'radio_custom', snapshot: RadioLibrary.syncCustomSnapshot, apply: RadioLibrary.syncCustomApply, changes: RadioLibrary.custom),
+          SyncSource(kind: 'radio_recents', snapshot: RadioLibrary.syncRecentsSnapshot, apply: RadioLibrary.syncRecentsApply, changes: RadioLibrary.recents),
+          SyncSource(kind: 'audiobooks', snapshot: AudiobookPlayer.syncSnapshot, apply: AudiobookPlayer.syncApply, changes: AudiobookPlayer.syncRevision),
+          ...MusicLibrary.syncSources,
+        ];
+
+        final nodeA = LanBubbleNode(
+          prefs: prefsA,
+          enableUdp: false,
+          bindAddress: InternetAddress.loopbackIPv4,
+          initialIdentity: const LanDeviceIdentity(deviceId: 'devA', deviceName: 'Desktop PC', platform: 'windows'),
+        );
+        await nodeA.initialize(sourcesA(), overridePort: 0);
+
+        try {
+          final token = await nodeA.createBubble();
+          await isolatedB.joinBubble(token);
+          await isolatedB.syncAllPeers();
+
+          // Verify huge (>1500) M3U playlist was synced lazily with empty inline channels
+          expect(captured['iptv_m3u']?['small_1']?['channels'], hasLength(1));
+          expect(captured['iptv_m3u']?['huge_1']?['lazy'], isTrue);
+          expect(captured['iptv_m3u']?['huge_1']?['channels'], isEmpty);
+
+          // Now reset all in-memory + prefs stores to simulate clean Device B, then replay captured payloads via real syncApply!
+          SharedPreferences.setMockInitialValues({});
+          MangaSites.debugReset();
+          LiveFavorites.debugReset();
+          await NovelSourcesPrefs.reload();
+          await IptvSettings.initialize();
+          await RadioLibrary.reload();
+          await MusicLibrary.reload();
+          await IptvController.instance.reloadFromStorage();
+
+          for (final e in (captured['manga_sites'] ?? {}).entries) {
+            await MangaSites.syncApply(e.key, e.value);
+          }
+          for (final e in (captured['novel_prefs'] ?? {}).entries) {
+            await NovelSourcesPrefs.syncApply(e.key, e.value);
+          }
+          for (final e in (captured['live_fav'] ?? {}).entries) {
+            await LiveFavorites.syncApply(e.key, e.value);
+          }
+          for (final e in (captured['iptv_settings'] ?? {}).entries) {
+            await IptvSettings.syncApply(e.key, e.value);
+          }
+          for (final e in (captured['iptv_portals'] ?? {}).entries) {
+            await IptvStore.syncApply(e.key, e.value);
+          }
+          for (final e in (captured['iptv_m3u'] ?? {}).entries) {
+            await M3uStore.syncApply(e.key, e.value);
+          }
+          for (final e in (captured['radio_fav'] ?? {}).entries) {
+            await RadioLibrary.syncApply(e.key, e.value);
+          }
+          for (final e in (captured['radio_custom'] ?? {}).entries) {
+            await RadioLibrary.syncCustomApply(e.key, e.value);
+          }
+          for (final e in (captured['radio_recents'] ?? {}).entries) {
+            await RadioLibrary.syncRecentsApply(e.key, e.value);
+          }
+          for (final e in (captured['audiobooks'] ?? {}).entries) {
+            await AudiobookPlayer.syncApply(e.key, e.value);
+          }
+          for (final s in MusicLibrary.syncSources) {
+            for (final e in (captured[s.kind] ?? {}).entries) {
+              await s.apply(e.key, e.value);
+            }
+          }
+          await IptvController.instance.reloadFromStorage();
+
+          // Assert every domain arrived cleanly on Device B
+          expect(MangaSites.adult.value, isTrue);
+          expect(MangaSites.pinned.value.contains(firstSite.id), isFalse);
+          expect(NovelSourcesPrefs.pinned.value, contains('novelupdates'));
+          expect(NovelSourcesPrefs.selectedLang.value, 'ja');
+          expect(LiveFavorites.ids.value, containsAll([favCh1.key, favCh2.key]));
+          expect(IptvSettings.enableSpotlight.value, isFalse);
+          expect(IptvSettings.browserGridColumns.value, 6);
+          expect(IptvSettings.heroStyle.value, HeroStyle.minimalist);
+          expect(IptvController.instance.verified.map((v) => v.credKey), contains(portal.credKey));
+          expect(IptvController.instance.isFavoritePortal(portal.key), isTrue);
+          expect(IptvController.instance.m3uPlaylists.map((p) => p.id), containsAll(['small_1', 'huge_1']));
+          expect(RadioLibrary.favorites.value.map((s) => s.id), contains(rFav.id));
+          expect(RadioLibrary.custom.value.map((s) => s.id), contains(rCustom.id));
+          expect(RadioLibrary.recents.value.map((s) => s.id), contains(rCustom.id));
+          expect((await AudiobookPlayer.syncSnapshot()).containsKey('book-uuid-1'), isTrue);
+          expect(MusicLibrary.isLiked('trk_1'), isTrue);
+          expect(MusicLibrary.history.value.map((h) => h.track.id), contains('trk_1'));
+
+          // Verify deletion tombstones remove items cleanly
+          await LiveFavorites.syncApply(favCh1.key, null);
+          await IptvStore.syncApply('p:${portal.credKey}', null);
+          await M3uStore.syncApply('small_1', null);
+          await RadioLibrary.syncCustomApply(rCustom.id, null);
+          await RadioLibrary.syncRecentsApply(rCustom.id, null);
+          await AudiobookPlayer.syncApply('book-uuid-1', null);
+          await MusicLibrary.syncSources.last.apply('trk_1', null);
+          await IptvController.instance.reloadFromStorage();
+
+          expect(LiveFavorites.ids.value.contains(favCh1.key), isFalse);
+          expect(IptvController.instance.verified, isEmpty);
+          expect(IptvController.instance.isFavoritePortal(portal.key), isFalse);
+          expect(IptvController.instance.m3uPlaylists.map((p) => p.id), ['huge_1']);
+          expect(RadioLibrary.custom.value, isEmpty);
+          expect(RadioLibrary.recents.value, isEmpty);
+          expect(await AudiobookPlayer.syncSnapshot(), isEmpty);
+          expect(MusicLibrary.history.value, isEmpty);
+        } finally {
+          await nodeA.dispose();
+          await isolatedB.dispose();
+        }
+      }, _TestHttpOverrides());
     });
   });
 }

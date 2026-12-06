@@ -183,6 +183,154 @@ abstract final class IptvSettings {
     sidebarWidth.value = prefs.getDouble(_keySidebarWidth) ?? 260.0;
   }
 
+  static Future<void> reload() async {
+    await initialize();
+    changeNotifier.value++;
+  }
+
+  static Future<Map<String, Map<String, dynamic>>> syncSnapshot() async {
+    await initialize();
+    return {
+      'prefs': {
+        'enableSpotlight': enableSpotlight.value,
+        'heroStyle': heroStyle.value.name,
+        'heroAutoRotate': heroAutoRotate.value,
+        'heroRotateSeconds': heroRotateSeconds.value,
+        'cardDensity': cardDensity.value.name,
+        'cardHoverZoom': cardHoverZoom.value,
+        'showHdBadge': showHdBadge.value,
+        'showCategoryTag': showCategoryTag.value,
+        'enableAmbientLights': enableAmbientLights.value,
+        'visibleCategories': List<String>.from(visibleCategories.value),
+        'portalCardStyle': portalCardStyle.value.name,
+        'showPortalExpiry': showPortalExpiry.value,
+        'showPortalConnections': showPortalConnections.value,
+        'defaultPortalTab': defaultPortalTab.value,
+        'defaultScrapeSource': defaultScrapeSource.value.name,
+        'browserLayout': browserLayout.value.name,
+        'browserGridColumns': browserGridColumns.value,
+        'showStreamLogos': showStreamLogos.value,
+        'showEpgSnippet': showEpgSnippet.value,
+        'showCategoryCount': showCategoryCount.value,
+        'sidebarWidth': sidebarWidth.value,
+      },
+    };
+  }
+
+  static Future<void> syncApply(String k, Map<String, dynamic>? data) async {
+    if (k != 'prefs' || data == null) return;
+    await initialize();
+    final prefs = await SharedPreferences.getInstance();
+    if (data['enableSpotlight'] is bool) {
+      final v = data['enableSpotlight'] as bool;
+      enableSpotlight.value = v;
+      await prefs.setBool(_keyEnableSpotlight, v);
+    }
+    if (data['heroStyle'] is String) {
+      final v = HeroStyle.values.firstWhere((e) => e.name == data['heroStyle'], orElse: () => heroStyle.value);
+      heroStyle.value = v;
+      await prefs.setString(_keyHeroStyle, v.name);
+    }
+    if (data['heroAutoRotate'] is bool) {
+      final v = data['heroAutoRotate'] as bool;
+      heroAutoRotate.value = v;
+      await prefs.setBool(_keyHeroAutoRotate, v);
+    }
+    if (data['heroRotateSeconds'] is num) {
+      final v = (data['heroRotateSeconds'] as num).toInt().clamp(2, 60);
+      heroRotateSeconds.value = v;
+      await prefs.setInt(_keyHeroRotateSeconds, v);
+    }
+    if (data['cardDensity'] is String) {
+      final v = CardDensity.values.firstWhere((e) => e.name == data['cardDensity'], orElse: () => cardDensity.value);
+      cardDensity.value = v;
+      await prefs.setString(_keyCardDensity, v.name);
+    }
+    if (data['cardHoverZoom'] is num) {
+      final v = (data['cardHoverZoom'] as num).toDouble().clamp(1.0, 1.3);
+      cardHoverZoom.value = v;
+      await prefs.setDouble(_keyCardHoverZoom, v);
+    }
+    if (data['showHdBadge'] is bool) {
+      final v = data['showHdBadge'] as bool;
+      showHdBadge.value = v;
+      await prefs.setBool(_keyShowHdBadge, v);
+    }
+    if (data['showCategoryTag'] is bool) {
+      final v = data['showCategoryTag'] as bool;
+      showCategoryTag.value = v;
+      await prefs.setBool(_keyShowCategoryTag, v);
+    }
+    if (data['enableAmbientLights'] is bool) {
+      final v = data['enableAmbientLights'] as bool;
+      enableAmbientLights.value = v;
+      await prefs.setBool(_keyEnableAmbientLights, v);
+    }
+    if (data['visibleCategories'] is List) {
+      final v = (data['visibleCategories'] as List).map((e) => '$e').where((e) => e.isNotEmpty).toList();
+      if (v.isNotEmpty) {
+        visibleCategories.value = v;
+        await prefs.setStringList(_keyVisibleCategories, v);
+      }
+    }
+    if (data['portalCardStyle'] is String) {
+      final v = PortalCardStyle.values.firstWhere((e) => e.name == data['portalCardStyle'], orElse: () => portalCardStyle.value);
+      portalCardStyle.value = v;
+      await prefs.setString(_keyPortalCardStyle, v.name);
+    }
+    if (data['showPortalExpiry'] is bool) {
+      final v = data['showPortalExpiry'] as bool;
+      showPortalExpiry.value = v;
+      await prefs.setBool(_keyShowPortalExpiry, v);
+    }
+    if (data['showPortalConnections'] is bool) {
+      final v = data['showPortalConnections'] as bool;
+      showPortalConnections.value = v;
+      await prefs.setBool(_keyShowPortalConnections, v);
+    }
+    if (data['defaultPortalTab'] is num) {
+      final v = (data['defaultPortalTab'] as num).toInt().clamp(0, 10);
+      defaultPortalTab.value = v;
+      await prefs.setInt(_keyDefaultPortalTab, v);
+    }
+    if (data['defaultScrapeSource'] is String) {
+      final v = CatalogSource.values.firstWhere((e) => e.name == data['defaultScrapeSource'], orElse: () => defaultScrapeSource.value);
+      defaultScrapeSource.value = v;
+      await prefs.setString(_keyDefaultScrapeSource, v.name);
+    }
+    if (data['browserLayout'] is String) {
+      final v = PortalBrowserLayout.values.firstWhere((e) => e.name == data['browserLayout'], orElse: () => browserLayout.value);
+      browserLayout.value = v;
+      await prefs.setString(_keyBrowserLayout, v.name);
+    }
+    if (data['browserGridColumns'] is num) {
+      final v = (data['browserGridColumns'] as num).toInt().clamp(1, 10);
+      browserGridColumns.value = v;
+      await prefs.setInt(_keyBrowserGridColumns, v);
+    }
+    if (data['showStreamLogos'] is bool) {
+      final v = data['showStreamLogos'] as bool;
+      showStreamLogos.value = v;
+      await prefs.setBool(_keyShowStreamLogos, v);
+    }
+    if (data['showEpgSnippet'] is bool) {
+      final v = data['showEpgSnippet'] as bool;
+      showEpgSnippet.value = v;
+      await prefs.setBool(_keyShowEpgSnippet, v);
+    }
+    if (data['showCategoryCount'] is bool) {
+      final v = data['showCategoryCount'] as bool;
+      showCategoryCount.value = v;
+      await prefs.setBool(_keyShowCategoryCount, v);
+    }
+    if (data['sidebarWidth'] is num) {
+      final v = (data['sidebarWidth'] as num).toDouble().clamp(180.0, 520.0);
+      sidebarWidth.value = v;
+      await prefs.setDouble(_keySidebarWidth, v);
+    }
+    changeNotifier.value++;
+  }
+
   static Future<void> setEnableSpotlight(bool val) async {
     enableSpotlight.value = val;
     final prefs = await SharedPreferences.getInstance();

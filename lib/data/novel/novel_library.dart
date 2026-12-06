@@ -220,8 +220,42 @@ abstract final class NovelSourcesPrefs {
 
   static final pinned = ValueNotifier<Set<String>>(const {});
   static final selectedLang = ValueNotifier<String>('All');
+  static final Listenable changes = Listenable.merge([pinned, selectedLang]);
+  static bool _loaded = false;
+
+  static Future<void> ensureLoaded() async {
+    if (!_loaded) await reload();
+  }
+
+  static Future<Map<String, Map<String, dynamic>>> syncSnapshot() async {
+    await ensureLoaded();
+    return {
+      'prefs': {
+        'pinned': pinned.value.toList()..sort(),
+        'lang': selectedLang.value,
+      },
+    };
+  }
+
+  static Future<void> syncApply(String k, Map<String, dynamic>? data) async {
+    if (k != 'prefs' || data == null) return;
+    _loaded = true;
+    final prefs = await SharedPreferences.getInstance();
+    final rawPinned = data['pinned'];
+    if (rawPinned is List) {
+      final next = rawPinned.map((e) => '$e').where((e) => e.isNotEmpty).toSet();
+      pinned.value = next;
+      await prefs.setStringList(_pinnedKey, next.toList());
+    }
+    final rawLang = data['lang'];
+    if (rawLang is String && rawLang.isNotEmpty) {
+      selectedLang.value = rawLang;
+      await prefs.setString(_langKey, rawLang);
+    }
+  }
 
   static Future<void> reload() async {
+    _loaded = true;
     final prefs = await SharedPreferences.getInstance();
     final list = prefs.getStringList(_pinnedKey) ?? const [];
     pinned.value = list.toSet();
@@ -231,6 +265,7 @@ abstract final class NovelSourcesPrefs {
   static bool isPinned(String sourceKey) => pinned.value.contains(sourceKey);
 
   static Future<void> togglePin(String sourceKey) async {
+    _loaded = true;
     final next = {...pinned.value};
     if (!next.add(sourceKey)) next.remove(sourceKey);
     pinned.value = next;
@@ -239,6 +274,7 @@ abstract final class NovelSourcesPrefs {
   }
 
   static Future<void> setLang(String lang) async {
+    _loaded = true;
     selectedLang.value = lang;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_langKey, lang);

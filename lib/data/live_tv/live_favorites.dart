@@ -49,7 +49,38 @@ class LiveFavorites {
 
   /// The favorites themselves, for the one place that lists them all, newest first.
   static final saved = ValueNotifier<List<FavoriteChannel>>(const []);
+  static final Listenable changes = Listenable.merge([ids, saved]);
   static bool _loaded = false;
+
+  static Future<Map<String, Map<String, dynamic>>> syncSnapshot() async {
+    await load();
+    final out = <String, Map<String, dynamic>>{};
+    for (final c in saved.value) {
+      out[c.key] = Map<String, dynamic>.from(c.toJson());
+    }
+    for (final k in ids.value) {
+      out.putIfAbsent(k, () => {'k': k});
+    }
+    return out;
+  }
+
+  static Future<void> syncApply(String key, Map<String, dynamic>? data) async {
+    await load();
+    final keys = {...ids.value};
+    final list = [...saved.value]..removeWhere((c) => c.key == key);
+    if (data == null) {
+      keys.remove(key);
+    } else {
+      keys.add(key);
+      final parsed = FavoriteChannel.fromJson({...data, 'k': data['k'] ?? key});
+      if (parsed != null) {
+        list.insert(0, parsed);
+      }
+    }
+    ids.value = keys;
+    saved.value = list;
+    await _save();
+  }
 
   static String keyOf(VerifiedPortal p, IptvStream s) => '${p.key}|${s.streamId}';
   static String keyOfM3u(String url) => 'm3u|$url';

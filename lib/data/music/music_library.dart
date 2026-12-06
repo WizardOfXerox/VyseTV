@@ -222,7 +222,39 @@ class MusicLibrary {
     } catch (_) {}
   }
 
-  static List<SyncSource> get syncSources => [_likes.source, _playlists.source, _albums.source, _artists.source, _saved.source];
+  static SyncSource get _historySource => SyncSource(
+    kind: 'music_history',
+    snapshot: () async => {
+      for (final h in history.value)
+        h.track.id: {'t': h.track.toJson(), 'a': h.added.millisecondsSinceEpoch},
+    },
+    apply: (id, data) async {
+      final list = [...history.value]..removeWhere((h) => h.track.id == id);
+      if (data != null) {
+        final t = _track(data['t']);
+        final a = (data['a'] as num?)?.toInt();
+        if (t != null) {
+          list.add(LikedSong(t, DateTime.fromMillisecondsSinceEpoch(a ?? DateTime.now().millisecondsSinceEpoch)));
+        }
+      }
+      list.sort((x, y) => y.added.compareTo(x.added));
+      final capped = list.take(300).toList();
+      history.value = capped;
+      final prefs = _prefs ??= await SharedPreferences.getInstance();
+      await prefs.setString('music.history', json.encode([for (final h in capped) {'t': h.track.toJson(), 'a': h.added.millisecondsSinceEpoch}]));
+    },
+    changes: history,
+    timeOf: (d) => (d['a'] as num?)?.toInt(),
+  );
+
+  static List<SyncSource> get syncSources => [
+    _likes.source,
+    _playlists.source,
+    _albums.source,
+    _artists.source,
+    _saved.source,
+    _historySource,
+  ];
 
   /// Reads it all again (another profile's is in place).
   static Future<void> reload() async {

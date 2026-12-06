@@ -10,6 +10,10 @@ import 'screens/player/player_page.dart' show openPlayerFromLanHandoff;
 import 'data/sources/addons.dart' show Addons;
 import 'data/sources/badges.dart' show Badges;
 import 'data/audiobooks/audiobook_player.dart' show AudiobookPlayer;
+import 'data/live_tv/live_favorites.dart' show LiveFavorites;
+import 'services/iptv/iptv_settings.dart' show IptvSettings;
+import 'services/iptv/iptv_storage.dart' show IptvStore;
+import 'services/iptv/m3u_store.dart' show M3uStore;
 import 'data/discord/discord_presence.dart' show DiscordPresence;
 import 'data/playback/now_playing.dart';
 import 'data/manga/manga_library.dart' show MangaFavorites, MangaHistory;
@@ -202,6 +206,13 @@ Future<void> main() async {
       changes: MangaHistory.revision,
       timeOf: (d) => (d['t'] as num?)?.toInt(),
     ),
+    SyncSource(
+      kind: 'manga_sites',
+      snapshot: MangaSites.syncSnapshot,
+      apply: MangaSites.syncApply,
+      changes: MangaSites.changes,
+      remoteWinsFirst: true,
+    ),
     SyncSource(kind: 'novel_fav', snapshot: NovelFavorites.syncSnapshot, apply: NovelFavorites.syncApply, changes: NovelFavorites.items),
     SyncSource(
       kind: 'novel_read',
@@ -210,11 +221,30 @@ Future<void> main() async {
       changes: NovelHistory.revision,
       timeOf: (d) => (d['t'] as num?)?.toInt(),
     ),
+    SyncSource(
+      kind: 'novel_prefs',
+      snapshot: NovelSourcesPrefs.syncSnapshot,
+      apply: NovelSourcesPrefs.syncApply,
+      changes: NovelSourcesPrefs.changes,
+      remoteWinsFirst: true,
+    ),
+    SyncSource(kind: 'live_fav', snapshot: LiveFavorites.syncSnapshot, apply: LiveFavorites.syncApply, changes: LiveFavorites.changes),
+    SyncSource(
+      kind: 'iptv_settings',
+      snapshot: IptvSettings.syncSnapshot,
+      apply: IptvSettings.syncApply,
+      changes: IptvSettings.changeNotifier,
+      remoteWinsFirst: true,
+    ),
+    SyncSource(kind: 'iptv_portals', snapshot: IptvStore.syncSnapshot, apply: IptvStore.syncApply, changes: IptvStore.changes),
+    SyncSource(kind: 'iptv_m3u', snapshot: M3uStore.syncSnapshot, apply: M3uStore.syncApply, changes: M3uStore.changes),
     if (NavLayout.reelsEnabled) ...[
       SyncSource(kind: 'reels_fav', snapshot: ReelsFavorites.syncSnapshot, apply: ReelsFavorites.syncApply, changes: ReelsFavorites.items),
       SyncSource(kind: 'reels_follows', snapshot: ReelsFollows.syncSnapshot, apply: ReelsFollows.syncApply, changes: ReelsFollows.items),
     ],
     SyncSource(kind: 'radio_fav', snapshot: RadioLibrary.syncSnapshot, apply: RadioLibrary.syncApply, changes: RadioLibrary.favorites),
+    SyncSource(kind: 'radio_custom', snapshot: RadioLibrary.syncCustomSnapshot, apply: RadioLibrary.syncCustomApply, changes: RadioLibrary.custom),
+    SyncSource(kind: 'radio_recents', snapshot: RadioLibrary.syncRecentsSnapshot, apply: RadioLibrary.syncRecentsApply, changes: RadioLibrary.recents),
     SyncSource(kind: 'novel_merged', snapshot: MergedNovelLinks.syncSnapshot, apply: MergedNovelLinks.syncApply, changes: MergedNovelLinks.revision),
     SyncSource(kind: 'manga_merged', snapshot: MergedMangaLinks.syncSnapshot, apply: MergedMangaLinks.syncApply, changes: MergedMangaLinks.revision),
     SyncSource(

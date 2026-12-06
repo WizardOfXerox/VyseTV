@@ -102,6 +102,55 @@ class RadioLibrary {
     await _save(_favsKey, cur);
   }
 
+  static Future<Map<String, Map<String, dynamic>>> syncCustomSnapshot() async {
+    await _ensureLoaded();
+    return {
+      for (final s in custom.value) s.id: s.toJson(),
+    };
+  }
+
+  static Future<void> syncCustomApply(String id, Map<String, dynamic>? data) async {
+    await _ensureLoaded();
+    final cur = [...custom.value];
+    if (data == null) {
+      cur.removeWhere((e) => e.id == id);
+    } else {
+      final parsed = RadioStation.fromJson(data);
+      if (parsed.id.isEmpty || parsed.streamUrl.isEmpty) return;
+      final idx = cur.indexWhere((e) => e.id == id);
+      if (idx >= 0) {
+        cur[idx] = parsed;
+      } else {
+        cur.insert(0, parsed);
+      }
+    }
+    custom.value = cur;
+    await _save(_customKey, cur);
+  }
+
+  static Future<Map<String, Map<String, dynamic>>> syncRecentsSnapshot() async {
+    await _ensureLoaded();
+    return {
+      for (final s in recents.value) s.id: s.toJson(),
+    };
+  }
+
+  static Future<void> syncRecentsApply(String id, Map<String, dynamic>? data) async {
+    await _ensureLoaded();
+    final cur = [...recents.value];
+    if (data == null) {
+      cur.removeWhere((e) => e.id == id);
+    } else {
+      final parsed = RadioStation.fromJson(data);
+      if (parsed.id.isEmpty || parsed.streamUrl.isEmpty) return;
+      cur.removeWhere((e) => e.id == id);
+      cur.insert(0, parsed);
+      if (cur.length > 30) cur.removeRange(30, cur.length);
+    }
+    recents.value = cur;
+    await _save(_recentsKey, cur);
+  }
+
   static List<RadioStation> _decodeList(String? raw) {
     if (raw == null || raw.isEmpty) return const [];
     try {

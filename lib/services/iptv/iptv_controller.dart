@@ -152,6 +152,8 @@ class IptvController extends ChangeNotifier {
   Future<void> init() async {
     if (_initialized) return;
     _initialized = true;
+    IptvStore.onRemoteUpdated = reloadFromStorage;
+    M3uStore.onRemoteUpdated = reloadFromStorage;
 
     final stored = await IptvStore.load();
     _favoritePortals
@@ -170,6 +172,20 @@ class IptvController extends ChangeNotifier {
       scrape();
     }
 
+    notifyListeners();
+  }
+
+  /// Refreshes verified portals, favorite portal flags, and M3U playlists after sync.
+  Future<void> reloadFromStorage() async {
+    final stored = await IptvStore.load();
+    _favoritePortals
+      ..clear()
+      ..addAll(await IptvStore.loadFavorites());
+    verified = _sortFavoritesFirst(stored);
+    _verifiedKeys
+      ..clear()
+      ..addAll(stored.map((v) => v.credKey));
+    m3uPlaylists = await M3uStore.loadAll();
     notifyListeners();
   }
 
