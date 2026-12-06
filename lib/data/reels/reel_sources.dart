@@ -47,6 +47,8 @@ class YoutubeShortsReelSource extends ReelSource {
   static String? _apiKey;
   static String? _visitorData;
   static DateTime? _configAt;
+  static Future<({String key, String? visitorData})>? _configFlight;
+  static int _preferredClientIdx = 0;
 
   @override
   String get id => 'yt_shorts';
@@ -99,17 +101,25 @@ class YoutubeShortsReelSource extends ReelSource {
     return _search('$clean #shorts', page: page, cursor: cursor);
   }
 
-  Future<({String key, String? visitorData})> _ensureConfig() async {
+  Future<({String key, String? visitorData})> _ensureConfig({bool blockIfCold = false}) async {
     final now = DateTime.now();
     if (_apiKey != null && _configAt != null && now.difference(_configAt!) < const Duration(hours: 2)) {
       return (key: _apiKey!, visitorData: _visitorData);
     }
+    if (!blockIfCold) {
+      _configFlight ??= _fetchConfig().whenComplete(() => _configFlight = null);
+      return (key: _apiKey ?? _ytFallbackKey, visitorData: _visitorData);
+    }
+    return _configFlight ??= _fetchConfig().whenComplete(() => _configFlight = null);
+  }
+
+  Future<({String key, String? visitorData})> _fetchConfig() async {
     var key = _ytFallbackKey;
     String? vd;
     try {
       final res = await netClient
           .get(Uri.parse('https://www.youtube.com/'), headers: const {'User-Agent': _ytWebUa, 'Accept-Language': 'en-US,en;q=0.9'})
-          .timeout(const Duration(seconds: 10));
+          .timeout(const Duration(seconds: 6));
       if (res.statusCode == 200) {
         final html = utf8.decode(res.bodyBytes, allowMalformed: true);
         final km = RegExp(r'"INNERTUBE_API_KEY"\s*:\s*"([^"]+)"').firstMatch(html);
@@ -120,7 +130,7 @@ class YoutubeShortsReelSource extends ReelSource {
     } catch (_) {}
     _apiKey = key;
     _visitorData = vd;
-    _configAt = now;
+    _configAt = DateTime.now();
     return (key: key, visitorData: vd);
   }
 
@@ -330,7 +340,12 @@ class YoutubeShortsReelSource extends ReelSource {
       ),
     ];
 
-    for (final c in clients) {
+    final order = [
+      for (var offset = 0; offset < clients.length; offset++) (_preferredClientIdx + offset) % clients.length,
+    ];
+
+    for (final ci in order) {
+      final c = clients[ci];
       try {
         final res = await netClient
             .post(
@@ -347,66 +362,78 @@ class YoutubeShortsReelSource extends ReelSource {
                 'racyCheckOk': true,
               }),
             )
-            .timeout(const Duration(seconds: 12));
+            .timeout(const Duration(seconds: 7));
         if (res.statusCode != 200) continue;
-        final j = jsonDecode(utf8.decode(res.bodyBytes));
-        if (j is! Map) continue;
-        final sd = j['streamingData'];
-        if (sd is! Map) continue;
-        final vd = j['videoDetails'] is Map ? j['videoDetails'] as Map : const {};
-        final author = '${vd['author'] ?? item.author}'.trim();
-        final title = '${vd['title'] ?? item.title}'.trim();
-
-        final hls = '${sd['hlsManifestUrl'] ?? ''}'.trim();
-        if (hls.startsWith('http')) {
-          return ReelItem(
-            id: item.id,
-            ownId: item.ownId,
-            sourceId: item.sourceId,
-            sourceName: item.sourceName,
-            videoUrl: hls,
-            posterUrl: item.posterUrl,
-            title: title,
-            author: author,
-            authorDisplay: author,
-            durationSec: item.durationSec,
-            hasAudio: true,
-            webUrl: item.webUrl,
-            headers: {'User-Agent': c.ua},
-            resolveRef: item.resolveRef,
-          );
-        }
-
-        if (sd['formats'] is List) {
-          final fmts = (sd['formats'] as List)
-              .whereType<Map>()
-              .where((f) => '${f['url'] ?? ''}'.startsWith('http'))
-              .toList();
-          if (fmts.isNotEmpty) {
-            final baseUrl = '${fmts.first['url']}';
-            final hdUrl = fmts.length > 1 ? '${fmts.last['url']}' : null;
-            return ReelItem(
-              id: item.id,
-              ownId: item.ownId,
-              sourceId: item.sourceId,
-              sourceName: item.sourceName,
-              videoUrl: baseUrl,
-              videoUrlHd: hdUrl,
-              posterUrl: item.posterUrl,
-              title: title,
-              author: author,
-              authorDisplay: author,
-              durationSec: item.durationSec,
-              hasAudio: true,
-              webUrl: item.webUrl,
-              headers: {'User-Agent': c.ua},
-              resolveRef: item.resolveRef,
-            );
-          }
+        final decoded = jsonDecode(utf8.decode(res.bodyBytes));
+        final parsed = parsePlayerResponse(decoded, item, userAgent: c.ua);
+        if (parsed != null) {
+          _preferredClientIdx = ci;
+          return parsed;
         }
       } catch (_) {}
     }
     throw StateError('Unable to resolve YouTube Shorts stream for $videoId');
+  }
+
+  /// Extracts progressive MP4 (`videoUrl`) and HLS (`videoUrlHd`) from an Innertube player payload.
+  @visibleForTesting
+  static ReelItem? parsePlayerResponse(Object? j, ReelItem item, {required String userAgent}) {
+    if (j is! Map) return null;
+    final sd = j['streamingData'];
+    if (sd is! Map) return null;
+    final vd = j['videoDetails'] is Map ? j['videoDetails'] as Map : const {};
+    final author = '${vd['author'] ?? item.author}'.trim();
+    final title = '${vd['title'] ?? item.title}'.trim();
+
+    final hls = '${sd['hlsManifestUrl'] ?? ''}'.trim();
+    final fmts = sd['formats'] is List
+        ? (sd['formats'] as List)
+              .whereType<Map>()
+              .where((f) => '${f['url'] ?? ''}'.startsWith('http'))
+              .toList()
+        : const <Map>[];
+
+    if (fmts.isNotEmpty) {
+      final baseUrl = '${fmts.first['url']}';
+      final hdUrl = hls.startsWith('http') ? hls : (fmts.length > 1 ? '${fmts.last['url']}' : null);
+      return ReelItem(
+        id: item.id,
+        ownId: item.ownId,
+        sourceId: item.sourceId,
+        sourceName: item.sourceName,
+        videoUrl: baseUrl,
+        videoUrlHd: hdUrl,
+        posterUrl: item.posterUrl,
+        title: title,
+        author: author,
+        authorDisplay: author,
+        durationSec: item.durationSec,
+        hasAudio: true,
+        webUrl: item.webUrl,
+        headers: {'User-Agent': userAgent},
+        resolveRef: item.resolveRef,
+      );
+    }
+
+    if (hls.startsWith('http')) {
+      return ReelItem(
+        id: item.id,
+        ownId: item.ownId,
+        sourceId: item.sourceId,
+        sourceName: item.sourceName,
+        videoUrl: hls,
+        posterUrl: item.posterUrl,
+        title: title,
+        author: author,
+        authorDisplay: author,
+        durationSec: item.durationSec,
+        hasAudio: true,
+        webUrl: item.webUrl,
+        headers: {'User-Agent': userAgent},
+        resolveRef: item.resolveRef,
+      );
+    }
+    return null;
   }
 }
 
@@ -775,7 +802,7 @@ class PeerTubeReelSource extends ReelSource {
     if (ref == null || ref.isEmpty) throw StateError('Missing PeerTube video API reference');
     final r = await netClient
         .get(Uri.parse(ref), headers: const {'User-Agent': _ua, 'Accept': 'application/json'})
-        .timeout(const Duration(seconds: 12));
+        .timeout(const Duration(seconds: 7));
     if (r.statusCode != 200) throw StateError('PeerTube instance returned HTTP ${r.statusCode}');
     final j = jsonDecode(utf8.decode(r.bodyBytes));
     if (j is! Map) throw StateError('Invalid PeerTube response');

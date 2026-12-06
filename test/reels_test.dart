@@ -215,6 +215,36 @@ void main() {
     }
   });
 
+  test('YoutubeShortsReelSource prefers direct progressive format for fast start and preserves HLS as HD tier', () {
+    const unresolved = ReelItem(
+      id: 'yt_shorts:abc123def45',
+      ownId: 'abc123def45',
+      sourceId: 'yt_shorts',
+      sourceName: 'YouTube Shorts',
+      videoUrl: '',
+      posterUrl: 'https://img.test/p.jpg',
+      title: 'Fast Short',
+      resolveRef: 'abc123def45',
+    );
+    final resolved = YoutubeShortsReelSource.parsePlayerResponse(
+      {
+        'videoDetails': {'title': 'Fast Short', 'author': 'ClipLab'},
+        'streamingData': {
+          'hlsManifestUrl': 'https://manifest.test/master.m3u8',
+          'formats': [
+            {'url': 'https://progressive.test/360.mp4'},
+          ],
+        },
+      },
+      unresolved,
+      userAgent: 'TestUA',
+    )!;
+    expect(resolved.videoUrl, 'https://progressive.test/360.mp4');
+    expect(resolved.videoUrlHd, 'https://manifest.test/master.m3u8');
+    expect(resolved.preferredPlayUrl(preferHd: false), 'https://progressive.test/360.mp4');
+    expect(resolved.preferredPlayUrl(preferHd: true), 'https://manifest.test/master.m3u8');
+  });
+
   test(
     'Live YouTube Shorts, Coub Anime, Sakugabooru, and PeerTube HTTP sources return playable clips',
     () async {
