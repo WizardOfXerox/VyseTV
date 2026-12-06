@@ -16,6 +16,7 @@ import '../../data/catalog/tmdb.dart' show MyList;
 import '../../data/live_tv/live_favorites.dart';
 import '../../data/manga/manga_library.dart' show MangaFavorites, MangaHistory;
 import '../../data/manga/sites/site_list.dart' show MangaSites;
+import '../../data/translation/translation_settings.dart' show AiTranslationSettings;
 import '../../data/music/music_library.dart';
 import '../../data/music/music_player.dart';
 import '../../data/party/rooms.dart';
@@ -55,6 +56,7 @@ Future<void> switchProfile(String id) async {
       MusicLibrary.reload(),
       MangaFavorites.reload(),
       MangaSites.reload(),
+      AiTranslationSettings.reload(),
       LiveFavorites.reload(),
       AudiobookPlayer.reloadRecents(),
       TrackerHub.reload(),

@@ -14,6 +14,7 @@ import '../../data/downloads/downloads.dart' show DownloadKind, DownloadState, D
 import '../../data/manga/plugin_comics.dart';
 import '../../data/manga/sites/site_comics.dart';
 import '../../data/manga/sites/site_list.dart' show MangaSites;
+import '../../data/translation/translation_service.dart';
 import '../../models/manga/manga.dart';
 import '../../models/manga/manga_chapter.dart';
 import '../../widgets/common.dart';
@@ -42,6 +43,26 @@ class _MangaDetailsPageState extends State<MangaDetailsPage> {
   late Future<MangaProgress?> _progress = MangaHistory.forManga(widget.manga);
   bool _newestFirst = true;
   bool _synopsisOpen = false;
+  String? _translatedSynopsis;
+  bool _translatingSynopsis = false;
+
+  Future<void> _toggleTranslateSynopsis() async {
+    if (_translatedSynopsis != null) {
+      setState(() => _translatedSynopsis = null);
+      return;
+    }
+    final text = m.synopsis?.trim() ?? '';
+    if (_translatingSynopsis || text.isEmpty) return;
+    setState(() => _translatingSynopsis = true);
+    try {
+      final res = await AiTranslationService.instance.translateQuick(text);
+      if (mounted) setState(() => _translatedSynopsis = res);
+    } catch (e) {
+      if (mounted) showToast(context, Text('Translation failed: $e'), icon: Icons.error_outline_rounded);
+    } finally {
+      if (mounted) setState(() => _translatingSynopsis = false);
+    }
+  }
 
   /// The series: as it was opened, then (a plugin's, a site's) with its details once they come.
   late Manga _m = widget.manga;
@@ -190,11 +211,25 @@ class _MangaDetailsPageState extends State<MangaDetailsPage> {
                 duration: const Duration(milliseconds: 260),
                 curve: Curves.easeOutCubic,
                 alignment: Alignment.topLeft,
-                child: Text(synopsis,
+                child: Text(_translatedSynopsis ?? synopsis,
                     maxLines: _synopsisOpen ? null : 4,
                     overflow: _synopsisOpen ? null : TextOverflow.ellipsis,
                     style: TextStyle(color: VyseColors.textSoft, fontSize: 14, height: 1.6)),
               ),
+            ),
+          ),
+          const SizedBox(height: 4),
+          TextButton.icon(
+            style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2)),
+            onPressed: _translatingSynopsis ? null : _toggleTranslateSynopsis,
+            icon: _translatingSynopsis
+                ? const SizedBox.square(dimension: 14, child: CircularProgressIndicator(strokeWidth: 2))
+                : const Icon(Icons.translate_rounded, size: 15),
+            label: Text(
+              _translatingSynopsis
+                  ? 'Translating…'
+                  : (_translatedSynopsis != null ? 'Show original synopsis' : 'Translate synopsis'),
+              style: const TextStyle(fontSize: 12),
             ),
           ),
         ],

@@ -84,8 +84,14 @@ import '../../data/usenet/usenet_profile_json.dart';
 import '../../data/usenet/usenet_sources.dart';
 import 'usenet_stats_view.dart' show UsenetDiagnosticsCard, UsenetStatisticsSection;
 import 'usenet_tuner_dialog.dart' show showConnectionTuner;
+import '../../models/translation/translation_models.dart';
+import '../../data/translation/local_llama_ffi.dart';
+import '../../data/translation/local_model_manager.dart';
+import '../../data/translation/translation_settings.dart';
+import '../../data/translation/translation_service.dart';
 
 part 'usenet_settings.dart';
+part 'ai_translation_settings.dart';
 
 Color get _card => VyseColors.surface;
 const _danger = Color(0xFFF26B6B);
@@ -100,6 +106,7 @@ enum _Tab {
   usenet('Usenet', 'Your own Usenet providers and Newznab indexers, searched and played straight from this device. Saved on this device.', Icons.newspaper_outlined),
   playback('Playback', 'How videos play by default. Saved on this device.', Icons.play_circle_outline_rounded),
   subtitles('Subtitles', 'Default captions for the player. Saved on this device.', Icons.closed_caption_outlined),
+  translation('AI Translation', 'Configure Google Translate, Gemini, OpenAI, OpenRouter, DeepSeek, Mistral, NVIDIA, or Ollama for novels and manga.', Icons.translate_rounded),
   about('About', 'VyseTV, its version and where to find us.', Icons.info_outline_rounded),
   danger('Danger Zone', "Resets that can't be undone.", Icons.warning_amber_rounded);
 
@@ -111,7 +118,7 @@ enum _Tab {
 
 /// Profile & settings, opened from the avatar at the bottom of the rail.
 class ProfilePage extends StatefulWidget {
-  const ProfilePage({super.key, this.partyProfile = false, this.addons = false});
+  const ProfilePage({super.key, this.partyProfile = false, this.addons = false, this.translation = false});
   static const route = 'profile';
 
   /// Open on the Party profile tab.
@@ -120,13 +127,18 @@ class ProfilePage extends StatefulWidget {
   /// Open on the Addons tab.
   final bool addons;
 
+  /// Open on the AI Translation tab.
+  final bool translation;
+
   @override
   State<ProfilePage> createState() => _ProfilePageState();
 }
 
 class _ProfilePageState extends State<ProfilePage> {
   static _Tab _last = _Tab.account;
-  late _Tab _tab = widget.partyProfile ? (_last = _Tab.party) : (widget.addons ? (_last = _Tab.addons) : _last);
+  late _Tab _tab = widget.translation
+      ? (_last = _Tab.translation)
+      : (widget.partyProfile ? (_last = _Tab.party) : (widget.addons ? (_last = _Tab.addons) : _last));
   final _scroll = ScrollController();
 
   @override
@@ -162,6 +174,7 @@ class _ProfilePageState extends State<ProfilePage> {
             _Tab.usenet => const _UsenetTab(),
             _Tab.playback => const _PlaybackTab(),
             _Tab.subtitles => const _SubtitlesTab(),
+            _Tab.translation => const _AiTranslationTab(),
             _Tab.about => const _AboutTab(),
             _Tab.danger => const _DangerTab(),
           },

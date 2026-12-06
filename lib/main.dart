@@ -10,6 +10,8 @@ import 'data/discord/discord_presence.dart' show DiscordPresence;
 import 'data/playback/now_playing.dart';
 import 'data/manga/manga_library.dart' show MangaFavorites, MangaHistory;
 import 'data/manga/sites/site_list.dart' show MangaSites;
+import 'data/translation/local_model_manager.dart' show LocalModelManager;
+import 'data/translation/translation_settings.dart' show AiTranslationSettings;
 import 'data/party/alerts.dart' show PartyAlerts;
 import 'data/party/dms.dart' show Dms;
 import 'data/party/friends.dart' show Friends;
@@ -124,6 +126,8 @@ Future<void> main() async {
     UpNext.initialize(), // Continue watching's next episodes, as last found
     MyList.initialize(),
     MusicLibrary.initialize(),
+    AiTranslationSettings.reload(),
+    LocalModelManager.instance.refresh(),
     Debrid.initialize(),
     FebBox.initialize(), // (its token, from the keychain: the FebBox source is asked with one)
     TmdbKey.initialize(), // (your own TMDB key, from the keychain: TMDB is asked with it)

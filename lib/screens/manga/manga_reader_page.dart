@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:clock/clock.dart';
@@ -13,14 +14,18 @@ import '../../core/theme.dart';
 import '../../data/discord/discord_status.dart';
 import '../../data/manga/manga_library.dart';
 import '../../data/manga/plugin_comics.dart';
+import '../../data/translation/translation_service.dart';
+import '../../data/translation/translation_settings.dart';
 import '../../models/manga/manga.dart';
 import '../../models/manga/manga_chapter.dart';
+import '../../models/translation/translation_models.dart';
 import '../../dpad/dpad_navigator.dart' show DpadKeyExtension;
 import '../../dpad/dpad_picture.dart';
 import '../../dpad/dpad_traversal.dart';
 import '../../core/platform/platform_detector.dart' show PlatformDetector;
 import '../../widgets/common.dart';
 import '../../widgets/section_chrome.dart';
+import '../profile/profile_page.dart';
 import '../shell/shell.dart' show WindowBar;
 
 enum ReaderMode { scroll, paged }
@@ -153,6 +158,10 @@ class _MangaReaderPageState extends State<MangaReaderPage> {
   int _page = 0;
   bool _chrome = true;
   double _scrollFraction = 0;
+  List<String> _currentUrls = const [];
+  final Map<int, List<MangaTranslatedRegion>> _pageTranslations = {};
+  final Set<int> _translatingPages = {};
+  bool _overlayVisible = AiTranslationSettings.showMangaOverlay.value;
 
   /// The colour under the progress line at the foot of the screen.
   static const _track = Color(0x8C000000);
@@ -308,10 +317,13 @@ class _MangaReaderPageState extends State<MangaReaderPage> {
     _ratio.clear();
     _broken.clear();
     _placed = false;
+    _pageTranslations.clear();
+    _translatingPages.clear();
     final pages = pageOrder(await (MangaReaderPage.debugPages?.call(_chapter) ?? pagesOf(_chapter)));
     if (!mounted || load != _loads) return pages;
     // (the bar's count is the reader's own: built again, it says the page)
     setState(() {
+      _currentUrls = pages;
       _count = pages.length;
       // (below 0: the chapter was turned back into, and opens at its last page)
       _page = _start < 0 ? math.max(0, pages.length - 1) : _start.clamp(0, math.max(0, pages.length - 1));
@@ -320,6 +332,70 @@ class _MangaReaderPageState extends State<MangaReaderPage> {
     });
     _save();
     return pages;
+  }
+
+  Future<void> _translateCurrentPage() async {
+    final idx = _page;
+    if (idx < 0 || idx >= _currentUrls.length || _translatingPages.contains(idx)) return;
+    final url = _currentUrls[idx];
+    final existing = _pageTranslations[idx];
+    if (existing != null && existing.isNotEmpty) {
+      setState(() => _overlayVisible = !_overlayVisible);
+      return;
+    }
+
+    setState(() => _translatingPages.add(idx));
+    try {
+      Uint8List? localBytes;
+      Map<String, String>? headers;
+      if (url.startsWith('file:')) {
+        localBytes = await File.fromUri(Uri.parse(url)).readAsBytes();
+      } else {
+        headers = pictureHeaders(url);
+      }
+
+      final result = await AiTranslationService.instance.translateMangaPage(
+        pageUrl: url,
+        imageBytes: localBytes,
+        headers: headers,
+      );
+      if (!mounted) return;
+      switch (result) {
+        case MangaPageTranslationSuccess(:final regions):
+          setState(() {
+            _pageTranslations[idx] = regions;
+            _overlayVisible = true;
+          });
+          if (regions.isEmpty) {
+            showToast(context, const Text('No readable speech bubbles detected on this page'), icon: Icons.translate_rounded);
+          }
+        case MangaPageTranslationMissingConfig():
+          await showDialog<void>(
+            context: context,
+            builder: (ctx) => AlertDialog(
+              backgroundColor: VyseColors.surfaceHi,
+              title: const Text('Vision Provider Required'),
+              content: const Text(
+                'Manga bubble translation requires an image-capable AI provider (Gemini, OpenAI, OpenRouter, Mistral Vision, NVIDIA NIM, or Ollama Vision). Configure an API key or endpoint in AI Translation settings.',
+              ),
+              actions: [
+                TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('Cancel')),
+                FilledButton(
+                  onPressed: () {
+                    Navigator.of(ctx).pop();
+                    Navigator.of(context).push(ShellRoute(child: const ProfilePage(translation: true)));
+                  },
+                  child: const Text('Open AI Settings'),
+                ),
+              ],
+            ),
+          );
+        case MangaPageTranslationFailure(:final message):
+          showToast(context, Text(message), icon: Icons.error_outline_rounded);
+      }
+    } finally {
+      if (mounted) setState(() => _translatingPages.remove(idx));
+    }
   }
 
   MangaChapter get _chapter => widget.chapters[_index];
@@ -764,6 +840,7 @@ class _MangaReaderPageState extends State<MangaReaderPage> {
                           number: i + 1,
                           load: _placed,
                           onSize: (s) => _pageIn(i, s),
+                          regions: _overlayVisible ? _pageTranslations[i] : null,
                         ),
                       ),
                     ),
@@ -791,19 +868,33 @@ class _MangaReaderPageState extends State<MangaReaderPage> {
         child: Text('${i + 1}', style: const TextStyle(color: VyseDark.textFaint, fontSize: 28, fontWeight: FontWeight.w800)),
       ),
     );
-    Widget picture(BoxFit fit, {double? width, double? height}) => Image(
-          image: _pagedImage(url, box),
-          fit: fit,
-          width: width,
-          height: height,
-          gaplessPlayback: true,
-          frameBuilder: (context, child, frame, sync) => frame == null && !sync ? placeholder : child,
-          errorBuilder: (_, _, _) => SizedBox(
-            width: box.width,
-            height: box.height,
-            child: const Center(child: Icon(Icons.broken_image_outlined, color: VyseDark.textFaint, size: 32)),
-          ),
-        );
+    Widget picture(BoxFit fit, {double? width, double? height}) {
+      final img = Image(
+        image: _pagedImage(url, box),
+        fit: fit,
+        width: width,
+        height: height,
+        gaplessPlayback: true,
+        frameBuilder: (context, child, frame, sync) {
+          if (frame == null && !sync) return placeholder;
+          final regions = _overlayVisible ? _pageTranslations[i] : null;
+          if (regions == null || regions.isEmpty) return child;
+          return Stack(
+            fit: StackFit.passthrough,
+            children: [
+              child,
+              Positioned.fill(child: _MangaTranslationOverlay(regions: regions)),
+            ],
+          );
+        },
+        errorBuilder: (_, _, _) => SizedBox(
+          width: box.width,
+          height: box.height,
+          child: const Center(child: Icon(Icons.broken_image_outlined, color: VyseDark.textFaint, size: 32)),
+        ),
+      );
+      return img;
+    }
     if (_fitPaged == ReaderFit.width) {
       return SingleChildScrollView(
         controller: _pageScroll(i),
@@ -891,6 +982,19 @@ class _MangaReaderPageState extends State<MangaReaderPage> {
           ),
           const SizedBox(width: 6),
           GlassIconButton(
+            icon: _translatingPages.contains(_page)
+                ? Icons.hourglass_top_rounded
+                : ((_pageTranslations[_page]?.isNotEmpty ?? false)
+                    ? (_overlayVisible ? Icons.subtitles_rounded : Icons.subtitles_off_rounded)
+                    : Icons.translate_rounded),
+            label: (_pageTranslations[_page]?.isNotEmpty ?? false)
+                ? (_overlayVisible ? 'Hide bubble translation' : 'Show bubble translation')
+                : 'AI translate this page',
+            size: 38,
+            onTap: _translateCurrentPage,
+          ),
+          const SizedBox(width: 6),
+          GlassIconButton(
             icon: Icons.skip_previous_rounded,
             label: 'Previous chapter',
             size: 38,
@@ -933,7 +1037,15 @@ class _MangaReaderPageState extends State<MangaReaderPage> {
 /// place), decoded [decodeWidth] pixels wide at most, says how big the picture is once it has
 /// come (the strip then gives the page that height), and fills whatever height it is given.
 class _StripPage extends StatefulWidget {
-  const _StripPage({super.key, required this.url, required this.decodeWidth, required this.number, required this.load, required this.onSize});
+  const _StripPage({
+    super.key,
+    required this.url,
+    required this.decodeWidth,
+    required this.number,
+    required this.load,
+    required this.onSize,
+    this.regions,
+  });
   final String url;
   final int decodeWidth;
   final int number;
@@ -941,6 +1053,7 @@ class _StripPage extends StatefulWidget {
 
   /// The picture's size in pixels once it has come; null when it could not be had.
   final ValueChanged<Size?> onSize;
+  final List<MangaTranslatedRegion>? regions;
 
   @override
   State<_StripPage> createState() => _StripPageState();
@@ -1018,13 +1131,80 @@ class _StripPageState extends State<_StripPage> {
     if (info != null) {
       // as wide as the strip, from the top (for the one frame before the strip has the
       // picture's own height, it is cut short or has room under it, never squashed)
+      final rawImg = RawImage(image: info.image, scale: info.scale, width: double.infinity, fit: BoxFit.fitWidth, alignment: Alignment.topCenter);
+      final regions = widget.regions;
+      if (regions == null || regions.isEmpty) return ClipRect(child: rawImg);
       return ClipRect(
-        child: RawImage(image: info.image, scale: info.scale, width: double.infinity, fit: BoxFit.fitWidth, alignment: Alignment.topCenter),
+        child: Stack(
+          fit: StackFit.passthrough,
+          children: [
+            rawImg,
+            Positioned.fill(child: _MangaTranslationOverlay(regions: regions)),
+          ],
+        ),
       );
     }
     if (_failed) return const Center(child: Icon(Icons.broken_image_outlined, color: VyseDark.textFaint, size: 32));
     return Center(
       child: Text('${widget.number}', style: const TextStyle(color: VyseDark.textFaint, fontSize: 28, fontWeight: FontWeight.w800)),
+    );
+  }
+}
+
+/// Renders AI-translated comic speech-bubble overlays positioned by `0..1000` normalized coordinates.
+class _MangaTranslationOverlay extends StatelessWidget {
+  const _MangaTranslationOverlay({required this.regions});
+  final List<MangaTranslatedRegion> regions;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final w = constraints.maxWidth;
+        final h = constraints.maxHeight;
+        if (!w.isFinite || !h.isFinite || w <= 0 || h <= 0) return const SizedBox.shrink();
+
+        return Stack(
+          children: [
+            for (final r in regions)
+              Positioned(
+                left: (r.xmin / 1000.0) * w,
+                top: (r.ymin / 1000.0) * h,
+                width: math.max(36.0, ((r.xmax - r.xmin) / 1000.0) * w),
+                height: math.max(22.0, ((r.ymax - r.ymin) / 1000.0) * h),
+                child: Tooltip(
+                  message: r.text,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: const Color(0xF5FFFFFF),
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: const Color(0xCC111318), width: 1.1),
+                      boxShadow: const [BoxShadow(color: Color(0x44000000), blurRadius: 4, offset: Offset(0, 1))],
+                    ),
+                    alignment: Alignment.center,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(maxWidth: math.max(60.0, ((r.xmax - r.xmin) / 1000.0) * w)),
+                        child: Text(
+                          r.text,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            color: Color(0xFF101216),
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            height: 1.15,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        );
+      },
     );
   }
 }
