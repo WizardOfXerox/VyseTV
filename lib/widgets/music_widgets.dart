@@ -7,6 +7,8 @@ import '../core/format.dart';
 import '../core/layout.dart';
 import '../core/theme.dart';
 import '../core/lean.dart';
+import '../data/downloads/downloads.dart';
+import '../data/music/music_downloads.dart';
 import '../data/music/music_player.dart';
 import '../models/music/music_track.dart';
 import '../screens/music/music_detail_pages.dart';
@@ -222,6 +224,18 @@ class TrackRow extends StatelessWidget {
                         style: TextStyle(fontSize: 12, color: VyseColors.textFaint),
                       ),
                     ),
+                  ListenableBuilder(
+                    listenable: Downloads.instance,
+                    builder: (_, _) => MusicDownloads.isDownloaded(track.id)
+                        ? Padding(
+                            padding: const EdgeInsets.only(right: 6),
+                            child: Tooltip(
+                              message: 'Downloaded for offline',
+                              child: Icon(Icons.download_done_rounded, size: 15, color: accentOf(context)),
+                            ),
+                          )
+                        : const SizedBox.shrink(),
+                  ),
                   // liked: always a heart; otherwise one appears on hover
                   if (!Layout.isPhone(context) || MusicLibrary.isLiked(track.id))
                     AnimatedOpacity(
@@ -261,6 +275,9 @@ class TrackRow extends StatelessWidget {
 Future<void> showTrackMenu(BuildContext context, MusicTrack t, Offset at, {VoidCallback? onRemove}) async {
   final player = MusicPlayer.instance;
   final liked = MusicLibrary.isLiked(t.id);
+  final dl = MusicDownloads.itemFor(t.id);
+  final dlDone = dl?.state == DownloadState.done;
+  final dlActive = dl != null && (dl.state == DownloadState.running || dl.state == DownloadState.queued);
   final choice = await showMenu<String>(
     context: context,
     color: VyseColors.surfaceHi,
@@ -277,6 +294,11 @@ Future<void> showTrackMenu(BuildContext context, MusicTrack t, Offset at, {VoidC
       const PopupMenuDivider(height: 8),
       _item('like', liked ? Icons.favorite_rounded : Icons.favorite_border_rounded, liked ? 'Remove from Liked songs' : 'Like'),
       _item('playlist', Icons.playlist_add_rounded, 'Add to playlist…'),
+      _item(
+        dlDone ? 'remove_dl' : (dlActive ? 'dl_busy' : 'download'),
+        dlDone ? Icons.download_done_rounded : Icons.download_outlined,
+        dlDone ? 'Remove offline download' : (dlActive ? 'Downloading for offline…' : 'Download song'),
+      ),
       if (onRemove != null) _item('remove', Icons.playlist_remove_rounded, 'Remove from this playlist'),
       if (t.artistId.isNotEmpty || t.albumId.isNotEmpty) const PopupMenuDivider(height: 8),
       if (t.artistId.isNotEmpty) _item('artist', Icons.person_rounded, 'Go to artist'),
@@ -300,6 +322,18 @@ Future<void> showTrackMenu(BuildContext context, MusicTrack t, Offset at, {VoidC
       showToast(context, Text(liked ? 'Removed from Liked songs' : 'Added to Liked songs', maxLines: 1), icon: liked ? Icons.heart_broken_rounded : Icons.favorite_rounded);
     case 'playlist':
       await showAddToPlaylist(context, [t]);
+    case 'download':
+      try {
+        await MusicDownloads.downloadTrack(t);
+        if (context.mounted) {
+          showToast(context, Text('Downloading: ${t.title}', maxLines: 1, overflow: TextOverflow.ellipsis), icon: Icons.download_rounded);
+        }
+      } catch (e) {
+        if (context.mounted) showToast(context, Text('$e', maxLines: 1, overflow: TextOverflow.ellipsis), icon: Icons.error_outline_rounded);
+      }
+    case 'remove_dl':
+      await MusicDownloads.removeTrack(t.id);
+      if (context.mounted) showToast(context, Text('Removed download: ${t.title}', maxLines: 1, overflow: TextOverflow.ellipsis), icon: Icons.delete_outline_rounded);
     case 'remove':
       onRemove?.call();
     case 'artist':

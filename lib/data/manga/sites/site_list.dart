@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../models/manga/manga.dart';
+import '../../app_settings.dart';
 
 import 'blogger.dart';
 import 'custom_sites.dart';
@@ -498,6 +499,8 @@ List<MangaSite> _themeSites() => [
 
 abstract final class MangaSites {
   static final List<MangaSite> all = [..._ownSites(), ..._themeSites(), ..._blogSites(), ..._oneSeriesSites()];
+
+  static List<MangaSite> get active => AppSettings.userSourcesOnly.value ? const [] : all;
 
   static final Map<String, MangaSite> _byId = {for (final s in all) s.id: s};
 

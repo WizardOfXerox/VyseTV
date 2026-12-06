@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../core/layout.dart';
 import '../../core/nav.dart';
 import '../../core/theme.dart';
+import '../../data/app_settings.dart';
 import '../../data/manga/manga_library.dart';
 import '../../data/manga/plugin_comics.dart';
 import '../../data/manga/sites/manga_site.dart';
@@ -405,10 +406,12 @@ class _MangaPageState extends State<MangaPage> {
   /// Every source, the order its sliders go in: the built-in one, your pinned sites, then the
   /// rest, English first, then each language (most sites first); 18+ ones only when shown.
   List<_Provider> _providers(BuildContext context, {bool searching = false}) {
+    if (AppSettings.userSourcesOnly.value) return const [];
     final adult = MangaSites.adult.value;
     final pinned = MangaSites.pinned.value;
-    final langs = MangaSites.languages.map((l) => l.split('-').first).toSet().toList();
-    final at = {for (final (i, s) in MangaSites.all.indexed) s.id: i};
+    final activeSites = MangaSites.active;
+    final langs = activeSites.map((l) => l.lang.split('-').first).toSet().toList();
+    final at = {for (final (i, s) in activeSites.indexed) s.id: i};
     int rank(MangaSite s) {
       final p = pinned.indexOf(s.id);
       if (p >= 0) return p;
@@ -416,7 +419,7 @@ class _MangaPageState extends State<MangaPage> {
       return 1000 + (l == 'en' ? 0 : 1 + langs.indexOf(l)) * 1000 + at[s.id]!;
     }
 
-    final sites = [for (final s in MangaSites.all) if ((adult || !s.nsfw) && (!searching || s.searchable)) s]..sort((a, b) => rank(a) - rank(b));
+    final sites = [for (final s in activeSites) if ((adult || !s.nsfw) && (!searching || s.searchable)) s]..sort((a, b) => rank(a) - rank(b));
     return [
       _Provider(
         key: 'builtin',
@@ -431,19 +434,20 @@ class _MangaPageState extends State<MangaPage> {
   }
 
   List<Widget> _providerSliders(BuildContext context, double coverW) => [
-        SliverToBoxAdapter(
-          child: _providerShelf(context, _providers(context).first, coverW),
+        ValueListenableBuilder<bool>(
+          valueListenable: AppSettings.userSourcesOnly,
+          builder: (context, userOnly, _) => userOnly
+              ? const SizedBox.shrink()
+              : _providerShelf(context, _providers(context).first, coverW),
         ),
         SliverToBoxAdapter(child: _PluginShelves(coverW: coverW)),
-        ValueListenableBuilder<List<String>>(
-          valueListenable: MangaSites.pinned,
-          builder: (context, _, _) => ValueListenableBuilder<bool>(
-            valueListenable: MangaSites.adult,
-            builder: (context, _, _) {
-              final all = _providers(context).skip(1).toList();
-              return SliverList.builder(itemCount: all.length, itemBuilder: (context, i) => _providerShelf(context, all[i], coverW));
-            },
-          ),
+        ListenableBuilder(
+          listenable: Listenable.merge([MangaSites.pinned, MangaSites.adult, AppSettings.userSourcesOnly]),
+          builder: (context, _) {
+            final all = _providers(context);
+            final rest = all.length > 1 ? all.skip(1).toList() : const <_Provider>[];
+            return SliverList.builder(itemCount: rest.length, itemBuilder: (context, i) => _providerShelf(context, rest[i], coverW));
+          },
         ),
       ];
 

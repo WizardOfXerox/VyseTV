@@ -8,6 +8,7 @@ import '../../models/manga/manga.dart';
 import '../../models/manga/manga_chapter.dart';
 import '../../models/novel/novel.dart';
 import '../../services/manga/manga_service.dart';
+import '../app_settings.dart';
 import '../manga/plugin_comics.dart';
 import '../manga/sites/site_comics.dart';
 import '../manga/sites/site_list.dart';
@@ -395,7 +396,7 @@ abstract final class MergedMangaLinks {
     final found = <Manga>[];
     final futures = <Future<void>>[];
 
-    if (originKey != 'builtin') {
+    if (!AppSettings.userSourcesOnly.value && originKey != 'builtin') {
       futures.add(
         MangaService()
             .searchManga(q, page: 1)
@@ -405,15 +406,17 @@ abstract final class MergedMangaLinks {
       );
     }
 
-    for (final id in MangaSites.pinned.value) {
-      final s = MangaSites.byId(id);
-      if (s == null || !s.searchable || originKey == 'ms:${s.id}') continue;
-      futures.add(
-        SiteComics.search(s, q, page: 1)
-            .timeout(const Duration(seconds: 6))
-            .then((l) => found.addAll(l.take(4)))
-            .catchError((Object _) {}),
-      );
+    if (!AppSettings.userSourcesOnly.value) {
+      for (final id in MangaSites.pinned.value) {
+        final s = MangaSites.byId(id);
+        if (s == null || !s.searchable || originKey == 'ms:${s.id}') continue;
+        futures.add(
+          SiteComics.search(s, q, page: 1)
+              .timeout(const Duration(seconds: 6))
+              .then((l) => found.addAll(l.take(4)))
+              .catchError((Object _) {}),
+        );
+      }
     }
 
     final plugins = await PluginComics.sources().catchError((Object _) => const <ComicSource>[]);

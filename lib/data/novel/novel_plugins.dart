@@ -6,6 +6,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../models/novel/novel.dart';
+import '../app_settings.dart';
 import '../sources/addons.dart';
 import '../sources/plugins/js_plugins.dart';
 
@@ -96,7 +97,7 @@ abstract final class NovelPlugins {
   /// Ensures the built-in LNReader v3 repository is installed once per profile so Novels shows
   /// real catalogs right out of the box, just like Manga / Home. Safe to call concurrently.
   static Future<void> ensureDefaultRepo() {
-    if (_bootstrapped) return Future.value();
+    if (_bootstrapped || AppSettings.userSourcesOnly.value) return Future.value();
     return _bootstrapInFlight ??= () async {
       try {
         final addons = Addons.list.value;

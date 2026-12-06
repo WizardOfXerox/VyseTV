@@ -352,7 +352,12 @@ class RepoGone extends FormatException {
 /// A GitHub page link to the file becomes the link to its raw text; a bare repository link
 /// means its `repo.json` on the default branch. Anything else is used as given.
 String normalizeRepoUrl(String input) {
-  final u = input.trim();
+  var u = input.trim();
+  final parsed = Uri.tryParse(u);
+  if (parsed != null && (parsed.scheme == 'vyse' || parsed.scheme == 'vysetv') && parsed.host == 'plugin') {
+    final target = (parsed.queryParameters['repo'] ?? parsed.queryParameters['url'] ?? '').trim();
+    if (target.isNotEmpty) u = target;
+  }
   final blob = RegExp(r'^https?://github\.com/([^/]+)/([^/]+)/blob/(.+)$').firstMatch(u);
   if (blob != null) return 'https://raw.githubusercontent.com/${blob[1]}/${blob[2]}/${blob[3]}';
   final bare = RegExp(r'^https?://github\.com/([^/]+)/([^/#?]+?)(?:\.git)?/?$').firstMatch(u);

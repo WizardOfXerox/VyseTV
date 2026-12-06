@@ -143,8 +143,8 @@ class MusicService {
     return _deezer.searchTracks('$genreName Top Hits', limit: 25);
   }
 
-  Future<MusicStreamResult?> getAudioStream(MusicTrack track) async {
-    final yt = await _streamResolver.resolveUrl(track);
+  Future<MusicStreamResult?> getAudioStream(MusicTrack track, {bool fresh = false}) async {
+    final yt = await _streamResolver.resolveUrl(track, fresh: fresh);
     if (yt != null && yt.url.isNotEmpty) {
       return MusicStreamResult(
         url: yt.url,

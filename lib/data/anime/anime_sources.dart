@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:pointycastle/export.dart' as pc;
 
 import 'anilist.dart';
+import '../app_settings.dart';
 import '../playback/intro_db.dart' show Segment, SegmentKind;
 import '../net.dart';
 import '../sources/sources.dart' show StreamSource;
@@ -77,8 +78,9 @@ class AnimeServer {
 }
 
 /// The servers worth asking for [a]: the adult-only one only for adult titles, and only those
-/// for them (the others don't carry them).
-List<AnimeServer> animeServersFor(Anime a) => [for (final s in animeServers) if (s.adult == a.isAdult) s];
+/// for them (the others don't carry them). Empty when User Sources Only mode is enabled.
+List<AnimeServer> animeServersFor(Anime a) =>
+    AppSettings.userSourcesOnly.value ? const [] : [for (final s in animeServers) if (s.adult == a.isAdult) s];
 
 const animeServers = [
   // MegaPlay first: fast, subtitles in 9 languages, intro/outro skip

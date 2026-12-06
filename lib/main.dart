@@ -36,6 +36,7 @@ import 'data/net.dart' show EncryptedDns;
 import 'data/catalog/tmdb.dart' show MyList;
 import 'data/catalog/tmdb_key.dart' show TmdbKey;
 import 'data/downloads/downloads.dart';
+import 'data/music/music_downloads.dart' show MusicDownloads;
 import 'data/usenet/usenet.dart';
 import 'data/sources/torrents.dart' show Torrents;
 import 'data/music/music_library.dart' show MusicLibrary;
@@ -167,6 +168,7 @@ Future<void> main() async {
   PartyMusic.start();
   // music and audiobooks in the media notification and on the lock screen (phones and tablets)
   NowPlaying.start();
+  MusicDownloads.ensureWired();
   PartyLive.start();
   unawaited(PartyAlerts.start());
   final syncSources = <SyncSource>[

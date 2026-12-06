@@ -1100,7 +1100,11 @@ class Addons {
   /// Usenet engine runs on).
   static List<Addon> get streamAddons => [
     for (final a in list.value)
-      if (a.enabled && a.streams && (a.manifestUrl != Addon.usenet.manifestUrl || usenetReady)) a,
+      if (a.enabled &&
+          a.streams &&
+          (a.manifestUrl != Addon.usenet.manifestUrl || usenetReady) &&
+          (!AppSettings.userSourcesOnly.value || a.manifestUrl != Addon.knaben.manifestUrl))
+        a,
   ];
 
   /// The built-in Usenet source can search and play here.
