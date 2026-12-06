@@ -99,6 +99,8 @@ jobs:
         include: ${{ fromJSON(needs.plan.outputs.linux) }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          submodules: recursive
 
       # The -dev packages build the app; the runtime libraries they pull in are
       # what bundle-libs.sh copies next to libmpv (it links libass, pipewire, ...).
@@ -395,6 +397,8 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+        with:
+          submodules: recursive
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -434,6 +438,8 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          submodules: recursive
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}

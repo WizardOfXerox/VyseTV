@@ -11,6 +11,7 @@ import '../../data/reels/reel_sources.dart';
 import '../../data/reels/reels_library.dart';
 import '../../models/reels/reel_item.dart';
 import '../../mpv/mpv.dart';
+import '../../widgets/common.dart' show Pressable;
 import '../../widgets/section_chrome.dart' show NetImage;
 
 /// Vertical short-video Reels feed powered by curated HTTP/JS feeds (Coub, Sakugabooru,
@@ -303,7 +304,8 @@ class _ReelsPageState extends State<ReelsPage> with WidgetsBindingObserver {
       }
       return KeyEventResult.handled;
     }
-    if (k == LogicalKeyboardKey.space || k == LogicalKeyboardKey.select || k == LogicalKeyboardKey.enter) {
+    if (k == LogicalKeyboardKey.space ||
+        ((k == LogicalKeyboardKey.select || k == LogicalKeyboardKey.enter) && _focusNode.hasPrimaryFocus)) {
       _togglePlayPause();
       return KeyEventResult.handled;
     }
@@ -589,14 +591,17 @@ class _ReelsPageState extends State<ReelsPage> with WidgetsBindingObserver {
                       itemBuilder: (_, i) {
                         final s = _sources[i];
                         final selected = s.id == _source.id;
-                        return GestureDetector(
+                        return Pressable(
+                          focusRadius: 20,
                           onTap: () => _selectSource(s),
-                          child: AnimatedContainer(
+                          builder: (_, hovered, _) => AnimatedContainer(
                             duration: const Duration(milliseconds: 140),
                             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
                             decoration: BoxDecoration(
                               borderRadius: BorderRadius.circular(20),
-                              color: selected ? Colors.white : Colors.black.withValues(alpha: .52),
+                              color: selected
+                                  ? Colors.white
+                                  : Colors.black.withValues(alpha: hovered ? .72 : .52),
                               border: Border.all(color: selected ? Colors.white : Colors.white24),
                             ),
                             child: Text(
@@ -645,17 +650,20 @@ class _ReelsPageState extends State<ReelsPage> with WidgetsBindingObserver {
                       itemBuilder: (_, i) {
                         final cat = _source.categories[i];
                         final selected = cat == _category;
-                        return GestureDetector(
+                        return Pressable(
+                          focusRadius: 14,
                           onTap: () {
                             if (selected) return;
                             setState(() => _category = cat);
                             _reloadFeed();
                           },
-                          child: Container(
+                          builder: (_, hovered, _) => Container(
                             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                             decoration: BoxDecoration(
                               borderRadius: BorderRadius.circular(14),
-                              color: selected ? VyseColors.accent : Colors.black.withValues(alpha: .42),
+                              color: selected
+                                  ? VyseColors.accent
+                                  : Colors.black.withValues(alpha: hovered ? .68 : .42),
                             ),
                             child: Text(
                               cat,
@@ -821,7 +829,8 @@ class _ReelsPageState extends State<ReelsPage> with WidgetsBindingObserver {
           bottom: bottomReserve + 14,
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
             if (item.creatorLabel.isNotEmpty)
-              GestureDetector(
+              Pressable(
+                focusRadius: 8,
                 onTap: _source.supportsCreatorFeed && item.author.isNotEmpty
                     ? () {
                         setState(() {
@@ -831,7 +840,7 @@ class _ReelsPageState extends State<ReelsPage> with WidgetsBindingObserver {
                         _reloadFeed();
                       }
                     : null,
-                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                builder: (_, _, _) => Row(mainAxisSize: MainAxisSize.min, children: [
                   Text(
                     '@${item.creatorLabel}',
                     style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15, color: Colors.white),
@@ -862,7 +871,8 @@ class _ReelsPageState extends State<ReelsPage> with WidgetsBindingObserver {
                   runSpacing: 4,
                   children: [
                     for (final tag in item.tags.take(4))
-                      GestureDetector(
+                      Pressable(
+                        focusRadius: 6,
                         onTap: _source.supportsSearch
                             ? () {
                                 setState(() {
@@ -872,9 +882,12 @@ class _ReelsPageState extends State<ReelsPage> with WidgetsBindingObserver {
                                 _reloadFeed();
                               }
                             : null,
-                        child: Text(
-                          '#$tag',
-                          style: TextStyle(fontSize: 12, color: VyseColors.accent, fontWeight: FontWeight.w600),
+                        builder: (_, _, _) => Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 1),
+                          child: Text(
+                            '#$tag',
+                            style: TextStyle(fontSize: 12, color: VyseColors.accent, fontWeight: FontWeight.w600),
+                          ),
                         ),
                       ),
                   ],
@@ -913,21 +926,19 @@ class _CircleHudButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Tooltip(
-      message: tooltip,
-      child: InkWell(
-        customBorder: const CircleBorder(),
-        onTap: onTap,
-        child: Container(
-          width: 36,
-          height: 36,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: Colors.black.withValues(alpha: .52),
-            border: Border.all(color: Colors.white24),
-          ),
-          child: Icon(icon, size: 19, color: Colors.white),
+    return Pressable(
+      tooltip: tooltip,
+      focusRadius: 18,
+      onTap: onTap,
+      builder: (_, hovered, _) => Container(
+        width: 36,
+        height: 36,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: Colors.black.withValues(alpha: hovered ? .74 : .52),
+          border: Border.all(color: Colors.white24),
         ),
+        child: Icon(icon, size: 19, color: Colors.white),
       ),
     );
   }
@@ -942,15 +953,16 @@ class _ActionPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
+    return Pressable(
+      focusRadius: 22,
       onTap: onTap,
-      child: Column(children: [
+      builder: (_, hovered, _) => Column(children: [
         Container(
           width: 44,
           height: 44,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            color: Colors.black.withValues(alpha: .46),
+            color: Colors.black.withValues(alpha: hovered ? .68 : .46),
             border: Border.all(color: Colors.white24),
           ),
           child: Icon(icon, color: color, size: 22),

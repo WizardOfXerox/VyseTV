@@ -60,7 +60,14 @@ class LocalLlamaEngine {
   bool get busy => _busy;
 
   static DynamicLibrary _openLibrary() {
-    if (Platform.isAndroid || Platform.isLinux) {
+    if (Platform.isLinux) {
+      final bundled = '${File(Platform.resolvedExecutable).parent.path}${Platform.pathSeparator}lib${Platform.pathSeparator}libvysetv_llama.so';
+      if (File(bundled).existsSync()) {
+        return DynamicLibrary.open(bundled);
+      }
+      return DynamicLibrary.open('libvysetv_llama.so');
+    }
+    if (Platform.isAndroid) {
       return DynamicLibrary.open('libvysetv_llama.so');
     }
     if (Platform.isWindows) {
