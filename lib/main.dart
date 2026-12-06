@@ -7,6 +7,10 @@ import 'data/lan_sync/lan_bubble_sync.dart';
 import 'data/sources/addons.dart' show Addons;
 import 'data/sources/badges.dart' show Badges;
 import 'data/audiobooks/audiobook_player.dart' show AudiobookPlayer;
+import 'data/live_tv/live_favorites.dart' show LiveFavorites;
+import 'services/iptv/iptv_settings.dart' show IptvSettings;
+import 'services/iptv/iptv_storage.dart' show IptvStore;
+import 'services/iptv/m3u_store.dart' show M3uStore;
 import 'data/discord/discord_presence.dart' show DiscordPresence;
 import 'data/playback/now_playing.dart';
 import 'data/manga/manga_library.dart' show MangaFavorites, MangaHistory;
@@ -175,6 +179,23 @@ Future<void> main() async {
       changes: MangaHistory.revision,
       timeOf: (d) => (d['t'] as num?)?.toInt(),
     ),
+    SyncSource(
+      kind: 'manga_sites',
+      snapshot: MangaSites.syncSnapshot,
+      apply: MangaSites.syncApply,
+      changes: MangaSites.changes,
+      remoteWinsFirst: true,
+    ),
+    SyncSource(kind: 'live_fav', snapshot: LiveFavorites.syncSnapshot, apply: LiveFavorites.syncApply, changes: LiveFavorites.changes),
+    SyncSource(
+      kind: 'iptv_settings',
+      snapshot: IptvSettings.syncSnapshot,
+      apply: IptvSettings.syncApply,
+      changes: IptvSettings.changeNotifier,
+      remoteWinsFirst: true,
+    ),
+    SyncSource(kind: 'iptv_portals', snapshot: IptvStore.syncSnapshot, apply: IptvStore.syncApply, changes: IptvStore.changes),
+    SyncSource(kind: 'iptv_m3u', snapshot: M3uStore.syncSnapshot, apply: M3uStore.syncApply, changes: M3uStore.changes),
     SyncSource(
       kind: 'audiobooks',
       snapshot: AudiobookPlayer.syncSnapshot,
