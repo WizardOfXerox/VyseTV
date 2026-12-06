@@ -18,6 +18,7 @@ class AudiobookScraperService {
     _searchAudioAZ,
     _searchAudiobooks4Soul,
     _searchAudionest,
+    _searchLibriVox,
   ];
 
   Future<List<Audiobook>> search(String query) async {
@@ -61,6 +62,8 @@ class AudiobookScraperService {
           return await _getAudiobooks4SoulChapters(book.pageUrl);
         case 'audionest':
           return await _getAudionestChapters(book.audioBookId);
+        case 'librivox':
+          return await _getLibriVoxChapters(book.audioBookId);
         default:
           return [];
       }
@@ -481,5 +484,132 @@ class AudiobookScraperService {
       debugPrint('Audionest firestore error: $e');
     }
     return [];
+  }
+
+  static List<Audiobook>? _librivoxCatalogCache;
+  static Future<List<Audiobook>>? _librivoxCatalogFlight;
+
+  static Future<List<Audiobook>> _loadLibriVoxCatalog() {
+    if (_librivoxCatalogCache != null) return Future.value(_librivoxCatalogCache);
+    return _librivoxCatalogFlight ??= () async {
+      try {
+        final res = await http.get(
+          Uri.parse('https://librivox.org/api/feed/audiobooks/?format=json&limit=50'),
+          headers: const {'User-Agent': 'Mozilla/5.0'},
+        );
+        if (res.statusCode != 200) return const <Audiobook>[];
+        final decoded = json.decode(res.body);
+        final list = decoded is Map && decoded['books'] is List ? decoded['books'] as List : const [];
+        final out = _parseLibriVoxBooks(list);
+        if (out.isNotEmpty) _librivoxCatalogCache = out;
+        return out;
+      } catch (_) {
+        return const <Audiobook>[];
+      } finally {
+        _librivoxCatalogFlight = null;
+      }
+    }();
+  }
+
+  static List<Audiobook> _parseLibriVoxBooks(List<dynamic> rawBooks) {
+    final out = <Audiobook>[];
+    for (final raw in rawBooks) {
+      if (raw is! Map) continue;
+      final id = '${raw['id'] ?? ''}'.trim();
+      final title = '${raw['title'] ?? ''}'.trim();
+      if (id.isEmpty || title.isEmpty) continue;
+      final archiveUrl = '${raw['url_iarchive'] ?? ''}'.trim();
+      final archiveId = archiveUrl.split('/').where((s) => s.isNotEmpty).lastOrNull ?? '';
+      final cover = archiveId.isNotEmpty ? 'https://archive.org/services/img/$archiveId' : '';
+      String? author;
+      if (raw['authors'] is List && (raw['authors'] as List).isNotEmpty) {
+        final a = (raw['authors'] as List).first;
+        if (a is Map) {
+          author = '${a['first_name'] ?? ''} ${a['last_name'] ?? ''}'.trim();
+          if (author.isEmpty) author = null;
+        }
+      }
+      out.add(Audiobook(
+        uuid: 'librivox_$id',
+        audioBookId: id,
+        dynamicSlugId: id,
+        title: title,
+        author: author,
+        coverImage: cover,
+        source: 'librivox',
+        pageUrl: '${raw['url_librivox'] ?? archiveUrl}',
+      ));
+    }
+    return out;
+  }
+
+  static Future<List<Audiobook>> _searchLibriVox(String query) async {
+    try {
+      final clean = query.trim();
+      if (clean.isEmpty) return await _loadLibriVoxCatalog();
+      final firstToken = clean.split(RegExp(r'\s+')).first.replaceAll(RegExp(r'[^A-Za-z0-9]'), '');
+      final prefixReq = firstToken.length >= 2
+          ? http
+              .get(
+                Uri.parse('https://librivox.org/api/feed/audiobooks/?format=json&title=%5E${Uri.encodeQueryComponent(firstToken)}&limit=20'),
+                headers: const {'User-Agent': 'Mozilla/5.0'},
+              )
+              .timeout(const Duration(seconds: 4))
+              .catchError((_) => http.Response('', 500))
+          : Future.value(http.Response('', 204));
+
+      final results = await Future.wait([prefixReq, _loadLibriVoxCatalog()]);
+      final byId = <String, Audiobook>{};
+      final titleRes = results[0] as http.Response;
+      if (titleRes.statusCode == 200 && titleRes.body.startsWith('{')) {
+        final j = json.decode(titleRes.body);
+        if (j is Map && j['books'] is List) {
+          for (final b in _parseLibriVoxBooks(j['books'] as List)) {
+            byId[b.audioBookId] = b;
+          }
+        }
+      }
+
+      final qLower = clean.toLowerCase();
+      final tokens = qLower.split(RegExp(r'\s+')).where((t) => t.length >= 2).toList();
+      for (final b in results[1] as List<Audiobook>) {
+        final hay = '${b.title} ${b.author ?? ''}'.toLowerCase();
+        if (tokens.isEmpty || tokens.any(hay.contains) || qLower.contains('classic') || qLower.contains('bestseller')) {
+          byId.putIfAbsent(b.audioBookId, () => b);
+        }
+      }
+      return byId.values.take(20).toList();
+    } catch (e) {
+      debugPrint('LibriVox search error: $e');
+      return const [];
+    }
+  }
+
+  Future<List<AudiobookChapter>> _getLibriVoxChapters(String bookId) async {
+    try {
+      final res = await _fetch('https://librivox.org/api/feed/audiobooks/?format=json&extended=1&id=${Uri.encodeQueryComponent(bookId)}');
+      if (res.statusCode != 200) return const [];
+      final decoded = json.decode(res.body);
+      final books = decoded is Map && decoded['books'] is List ? decoded['books'] as List : const [];
+      if (books.isEmpty || books.first is! Map) return const [];
+      final book = books.first as Map;
+      final sections = book['sections'] is List ? book['sections'] as List : const [];
+      final out = <AudiobookChapter>[];
+      for (var i = 0; i < sections.length; i++) {
+        final sec = sections[i];
+        if (sec is! Map) continue;
+        final url = '${sec['listen_url'] ?? ''}'.trim();
+        if (url.isEmpty) continue;
+        final title = '${sec['title'] ?? ''}'.trim();
+        out.add(AudiobookChapter(
+          title: title.isEmpty ? 'Chapter ${i + 1}' : title,
+          url: url,
+        ));
+      }
+      return out;
+    } catch (e) {
+      debugPrint('LibriVox chapters error: $e');
+      return const [];
+    }
   }
 }
