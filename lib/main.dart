@@ -3,6 +3,7 @@ import 'dart:async';
 import 'core/accent.dart';
 import 'data/account/account.dart';
 import 'data/account/account_sync.dart';
+import 'data/lan_sync/lan_bubble_sync.dart';
 import 'data/sources/addons.dart' show Addons;
 import 'data/sources/badges.dart' show Badges;
 import 'data/audiobooks/audiobook_player.dart' show AudiobookPlayer;
@@ -143,7 +144,7 @@ Future<void> main() async {
   NowPlaying.start();
   PartyLive.start();
   unawaited(PartyAlerts.start());
-  await AccountSync.initialize([
+  final syncSources = <SyncSource>[
     SyncSource(
       kind: 'progress',
       snapshot: WatchProgress.syncSnapshot,
@@ -181,7 +182,9 @@ Future<void> main() async {
       changes: AudiobookPlayer.syncRevision,
     ),
     ...MusicLibrary.syncSources,
-  ]);
+  ];
+  await AccountSync.initialize(syncSources);
+  unawaited(LanBubbleSync.initialize(syncSources));
   // Trakt, Simkl, AniList: sign-ins on this device, and updates still waiting to go out
   unawaited(TrackerHub.initialize());
 

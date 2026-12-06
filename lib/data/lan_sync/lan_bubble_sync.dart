@@ -1,0 +1,1419 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+import 'dart:math' as math;
+import 'dart:typed_data' show BytesBuilder;
+
+import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../core/logs/app_logger.dart';
+import '../../media_servers/utils/udp_broadcast_sockets.dart';
+import '../account/account_sync.dart' show SyncSource;
+import '../profiles/profiles.dart' show Profiles;
+import 'lan_sync_models.dart';
+
+typedef LanRouteHandler = Future<void> Function(
+  HttpRequest request,
+  List<int> bodyBytes,
+  String senderDeviceId,
+);
+
+/// Authentication details attached to a verified incoming LAN bubble request.
+class LanVerifiedRequest {
+  const LanVerifiedRequest({
+    required this.deviceId,
+    required this.tsMs,
+    required this.nonce,
+  });
+
+  final String deviceId;
+  final int tsMs;
+  final String nonce;
+}
+
+class _LedgerEntry {
+  const _LedgerEntry({
+    required this.hash,
+    required this.updatedMs,
+    required this.lamport,
+    required this.deviceId,
+    required this.deleted,
+  });
+
+  final int hash;
+  final int updatedMs;
+  final int lamport;
+  final String deviceId;
+  final bool deleted;
+
+  Map<String, Object?> toJson() => {
+    'h': hash,
+    'u': updatedMs,
+    'l': lamport,
+    'dev': deviceId,
+    if (deleted) 'del': true,
+  };
+
+  static _LedgerEntry? fromJson(Object? raw) {
+    if (raw is! Map) return null;
+    return _LedgerEntry(
+      hash: (raw['h'] as num?)?.toInt() ?? 0,
+      updatedMs: (raw['u'] as num?)?.toInt() ?? 0,
+      lamport: (raw['l'] as num?)?.toInt() ?? 0,
+      deviceId: '${raw['dev'] ?? ''}',
+      deleted: raw['del'] == true,
+    );
+  }
+}
+
+/// Opportunistic local-first household sync node ("LAN Bubble").
+///
+/// Inside the home LAN, paired VyseTV devices discover each other via UDP beacons (plus
+/// manual host:port entries for restricted TV networks) and exchange delta updates over an
+/// HMAC-authenticated HTTP channel. Leaving the home network drops the device cleanly into its
+/// own offline "small bubble", keeping deletions as tombstones and incrementing a causal
+/// Lamport counter so rejoining the LAN converges deterministically without a 24/7 PC server.
+class LanBubbleNode {
+  LanBubbleNode({
+    SharedPreferences? prefs,
+    bool enableUdp = true,
+    InternetAddress? bindAddress,
+    int? discoveryPort,
+    String Function()? activeProfileProvider,
+    LanDeviceIdentity? initialIdentity,
+  }) : _prefsOverride = prefs,
+       _enableUdp = enableUdp,
+       _bindAddress = bindAddress ?? InternetAddress.anyIPv4,
+       _discoveryPort = discoveryPort ?? defaultDiscoveryPort,
+       _activeProfileProvider = activeProfileProvider ?? _defaultProfileId,
+       _initialIdentity = initialIdentity;
+
+  static const int defaultDiscoveryPort = 47831;
+  static const int defaultHttpPort = 47832;
+  static const Duration _tombstoneTtl = Duration(days: 30);
+
+  static String _defaultProfileId() => Profiles.active.value ?? 'default';
+
+  final SharedPreferences? _prefsOverride;
+  final bool _enableUdp;
+  final InternetAddress _bindAddress;
+  final int _discoveryPort;
+  final String Function() _activeProfileProvider;
+  final LanDeviceIdentity? _initialIdentity;
+
+  SharedPreferences? _prefs;
+  final _sources = <String, SyncSource>{};
+  final _sourceListeners = <String, VoidCallback>{};
+  final _customRoutes = <String, LanRouteHandler>{};
+  final _seenNonces = <String, int>{};
+
+  /// Per profile (`profileId` -> `kind` -> `key` -> `_LedgerEntry`).
+  final _ledger = <String, Map<String, Map<String, _LedgerEntry>>>{};
+
+  /// Latest per-device resume hints for `'progress'` when multiple devices watch on one profile.
+  final _deviceCursors = <String, Map<String, Map<String, Map<String, Object?>>>>{};
+
+  /// Tracked peer high-water Lamport counters (`deviceId` -> last synced local lamport).
+  final _peerWatermarks = <String, int>{};
+
+  HttpServer? _server;
+  UdpBroadcastSocketSet? _udp;
+  Timer? _beaconTimer;
+  Timer? _pollTimer;
+  Timer? _saveTimer;
+  final _debounceTimers = <String, Timer>{};
+  final _syncInFlight = <String, Future<void>>{};
+
+  bool _initialized = false;
+  bool _paused = false;
+  bool _applyingRemote = false;
+  int _lamport = 0;
+  Map<String, dynamic>? _localStatus;
+
+  final identity = ValueNotifier<LanDeviceIdentity>(
+    const LanDeviceIdentity(deviceId: '', deviceName: 'VyseTV Device', platform: 'unknown'),
+  );
+  final config = ValueNotifier<LanBubbleConfig>(const LanBubbleConfig());
+  final peers = ValueNotifier<List<LanPeerInfo>>(const []);
+  final status = ValueNotifier<String>('Disabled');
+  final lastSyncMs = ValueNotifier<int>(0);
+  final cursorsRevision = ValueNotifier<int>(0);
+
+  int get httpPort => _server?.port ?? 0;
+  int get lamport => _lamport;
+  bool get isRunning => _server != null && config.value.enabled && config.value.paired;
+  String get currentProfileId => _activeProfileProvider();
+
+  /// Returns active peer resume cursors for [mediaKey] on [profileId] (default: active profile).
+  Map<String, Map<String, Object?>> deviceCursorsFor(String mediaKey, {String? profileId}) {
+    final pid = profileId ?? currentProfileId;
+    final m = _deviceCursors[pid]?[mediaKey];
+    if (m == null) return const {};
+    return {for (final e in m.entries) e.key: Map<String, Object?>.from(e.value)};
+  }
+
+  /// Registers all syncable data sources once at startup.
+  Future<void> initialize(List<SyncSource> sources, {int? overridePort}) async {
+    _prefs = _prefsOverride ?? await SharedPreferences.getInstance();
+    _loadPersisted(overridePort: overridePort);
+    attachSources(sources);
+    _initialized = true;
+    await _syncLifecycle();
+  }
+
+  void attachSources(List<SyncSource> sources) {
+    for (final s in sources) {
+      _sources[s.kind] = s;
+      if (!_sourceListeners.containsKey(s.kind)) {
+        void cb() => _onLocalSourceChanged(s.kind);
+        _sourceListeners[s.kind] = cb;
+        s.changes.addListener(cb);
+      }
+    }
+  }
+
+  /// Registers an authenticated route handler (used by extension modules such as Handoff).
+  void registerRoute(String path, LanRouteHandler handler) {
+    _customRoutes[path] = handler;
+  }
+
+  void unregisterRoute(String path) => _customRoutes.remove(path);
+
+  void _loadPersisted({int? overridePort}) {
+    final p = _prefs!;
+    final savedIdentity = _initialIdentity ?? _readIdentity(p);
+    identity.value = savedIdentity;
+    if (_initialIdentity == null) {
+      p.setString('device.lan.identity', json.encode(savedIdentity.toJson()));
+    }
+
+    var cfg = const LanBubbleConfig();
+    try {
+      final raw = p.getString('device.lan.bubble');
+      if (raw != null && raw.isNotEmpty) {
+        cfg = LanBubbleConfig.fromJson(json.decode(raw));
+      }
+    } catch (_) {}
+    if (overridePort != null) cfg = cfg.copyWith(preferredPort: overridePort);
+    config.value = cfg;
+
+    _lamport = p.getInt('device.lan.lamport') ?? 0;
+    _loadLedger(p);
+    _loadCursors(p);
+  }
+
+  LanDeviceIdentity _readIdentity(SharedPreferences p) {
+    try {
+      final raw = p.getString('device.lan.identity');
+      if (raw != null && raw.isNotEmpty) {
+        final parsed = LanDeviceIdentity.fromJson(json.decode(raw));
+        if (parsed != null) return parsed;
+      }
+    } catch (_) {}
+    final platform = kIsWeb ? 'web' : Platform.operatingSystem;
+    final host = kIsWeb ? 'VyseTV' : (Platform.localHostname.trim().isNotEmpty ? Platform.localHostname.trim() : 'VyseTV $platform');
+    return LanDeviceIdentity(
+      deviceId: LanSyncCrypto.generateDeviceId(),
+      deviceName: host,
+      platform: platform,
+    );
+  }
+
+  void _loadLedger(SharedPreferences p) {
+    _ledger.clear();
+    try {
+      final raw = p.getString('device.lan.ledger');
+      if (raw == null || raw.isEmpty) return;
+      final decoded = json.decode(raw) as Map<String, dynamic>;
+      final cutoff = DateTime.now().millisecondsSinceEpoch - _tombstoneTtl.inMilliseconds;
+      for (final prof in decoded.entries) {
+        final byKind = <String, Map<String, _LedgerEntry>>{};
+        if (prof.value is Map) {
+          for (final kind in (prof.value as Map).entries) {
+            final byKey = <String, _LedgerEntry>{};
+            if (kind.value is Map) {
+              for (final item in (kind.value as Map).entries) {
+                final entry = _LedgerEntry.fromJson(item.value);
+                if (entry == null) continue;
+                if (entry.deleted && entry.updatedMs > 0 && entry.updatedMs < cutoff) continue;
+                byKey['${item.key}'] = entry;
+              }
+            }
+            if (byKey.isNotEmpty) byKind['${kind.key}'] = byKey;
+          }
+        }
+        if (byKind.isNotEmpty) _ledger[prof.key] = byKind;
+      }
+    } catch (_) {}
+  }
+
+  void _loadCursors(SharedPreferences p) {
+    _deviceCursors.clear();
+    try {
+      final raw = p.getString('device.lan.cursors');
+      if (raw == null || raw.isEmpty) return;
+      final decoded = json.decode(raw) as Map<String, dynamic>;
+      for (final prof in decoded.entries) {
+        final byMedia = <String, Map<String, Map<String, Object?>>>{};
+        if (prof.value is Map) {
+          for (final media in (prof.value as Map).entries) {
+            final byDev = <String, Map<String, Object?>>{};
+            if (media.value is Map) {
+              for (final dev in (media.value as Map).entries) {
+                if (dev.value is Map) {
+                  byDev['${dev.key}'] = Map<String, Object?>.from(dev.value as Map);
+                }
+              }
+            }
+            if (byDev.isNotEmpty) byMedia['${media.key}'] = byDev;
+          }
+        }
+        if (byMedia.isNotEmpty) _deviceCursors[prof.key] = byMedia;
+      }
+    } catch (_) {}
+  }
+
+  void _scheduleSaveState() {
+    final p = _prefs;
+    if (p == null) return;
+    _saveTimer?.cancel();
+    _saveTimer = Timer(const Duration(milliseconds: 250), () => _saveStateNow());
+  }
+
+  Future<void> _saveStateNow() async {
+    final p = _prefs;
+    if (p == null) return;
+    await p.setInt('device.lan.lamport', _lamport);
+    await p.setString(
+      'device.lan.ledger',
+      json.encode({
+        for (final prof in _ledger.entries)
+          prof.key: {
+            for (final kind in prof.value.entries)
+              kind.key: {for (final e in kind.value.entries) e.key: e.value.toJson()},
+          },
+      }),
+    );
+    await p.setString('device.lan.cursors', json.encode(_deviceCursors));
+  }
+
+  void _saveConfig(LanBubbleConfig next) {
+    config.value = next;
+    _prefs?.setString('device.lan.bubble', json.encode(next.toJson()));
+  }
+
+  /// Renames this device inside the household bubble.
+  Future<void> setDeviceName(String name) async {
+    final trimmed = name.trim();
+    if (trimmed.isEmpty) return;
+    final next = identity.value.copyWith(deviceName: trimmed);
+    identity.value = next;
+    await _prefs?.setString('device.lan.identity', json.encode(next.toJson()));
+    _broadcastBeacon();
+  }
+
+  /// Creates a brand new LAN bubble on this device and starts listening.
+  Future<LanPairingToken> createBubble({bool enable = true, int? preferredPort}) async {
+    final secret = LanSyncCrypto.generateSecretHex();
+    final bubbleId = LanSyncCrypto.deriveBubbleId(secret);
+    final next = config.value.copyWith(
+      enabled: enable,
+      bubbleId: bubbleId,
+      secretHex: secret,
+      pairedAtMs: DateTime.now().millisecondsSinceEpoch,
+      preferredPort: preferredPort,
+    );
+    _peerWatermarks.clear();
+    _saveConfig(next);
+    await _syncLifecycle();
+    await _captureLocalDiffs(currentProfileId);
+    final host = _bindAddress.isLoopback ? _bindAddress.address : await firstLocalIPv4();
+    return LanPairingToken(
+      bubbleId: bubbleId,
+      secretHex: secret,
+      host: host,
+      port: httpPort > 0 ? httpPort : next.preferredPort,
+      deviceName: identity.value.deviceName,
+    );
+  }
+
+  /// Joins an existing LAN bubble from a scanned/pasted [LanPairingToken].
+  Future<void> joinBubble(LanPairingToken token, {bool enable = true}) async {
+    final manual = [...config.value.manualPeers];
+    if (token.host != null && token.host!.isNotEmpty) {
+      final ep = '${token.host}:${token.port ?? defaultHttpPort}';
+      if (!manual.contains(ep)) manual.add(ep);
+    }
+    _peerWatermarks.clear();
+    _saveConfig(
+      config.value.copyWith(
+        enabled: enable,
+        bubbleId: token.bubbleId,
+        secretHex: token.secretHex,
+        pairedAtMs: DateTime.now().millisecondsSinceEpoch,
+        manualPeers: manual,
+      ),
+    );
+    await _syncLifecycle();
+    await _captureLocalDiffs(currentProfileId);
+    if (isRunning) {
+      unawaited(syncAllPeers());
+    }
+  }
+
+  /// Builds a shareable pairing URI for adding another TV, phone, or PC to this bubble.
+  Future<LanPairingToken?> buildInviteToken() async {
+    final cfg = config.value;
+    if (!cfg.paired) return null;
+    final host = _bindAddress.isLoopback ? _bindAddress.address : await firstLocalIPv4();
+    return LanPairingToken(
+      bubbleId: cfg.bubbleId,
+      secretHex: cfg.secretHex,
+      host: host,
+      port: httpPort > 0 ? httpPort : cfg.preferredPort,
+      deviceName: identity.value.deviceName,
+    );
+  }
+
+  Future<void> setEnabled(bool enabled) async {
+    _saveConfig(config.value.copyWith(enabled: enabled));
+    await _syncLifecycle();
+    if (isRunning) unawaited(syncAllPeers());
+  }
+
+  Future<void> setAutoDiscovery(bool autoDiscovery) async {
+    _saveConfig(config.value.copyWith(autoDiscovery: autoDiscovery));
+    await _syncLifecycle();
+  }
+
+  Future<void> addManualPeer(String hostPort) async {
+    final clean = normalizeHostPort(hostPort);
+    if (clean == null) throw const FormatException('Enter host:port (for example 192.168.1.40:47832)');
+    final manual = [...config.value.manualPeers];
+    if (!manual.contains(clean)) {
+      manual.add(clean);
+      _saveConfig(config.value.copyWith(manualPeers: manual));
+    }
+    if (isRunning) {
+      await _probeManualEndpoint(clean);
+    }
+  }
+
+  Future<void> removeManualPeer(String hostPort) async {
+    final manual = [...config.value.manualPeers]..remove(hostPort);
+    _saveConfig(config.value.copyWith(manualPeers: manual));
+    peers.value = peers.value.where((p) => !p.manual || p.endpoint != hostPort).toList();
+  }
+
+  Future<void> leaveBubble() async {
+    _peerWatermarks.clear();
+    peers.value = const [];
+    _saveConfig(const LanBubbleConfig());
+    await _syncLifecycle();
+  }
+
+  /// Pauses local listeners while switching profiles cleanly.
+  void pause() {
+    _paused = true;
+    for (final t in _debounceTimers.values) {
+      t.cancel();
+    }
+    _debounceTimers.clear();
+  }
+
+  /// Resumes after a profile switch and applies any staged LAN updates for the active profile.
+  Future<void> resume() async {
+    _paused = false;
+    if (!_initialized) return;
+    await _applyStagedProfileIfAny(currentProfileId);
+    await _captureLocalDiffs(currentProfileId);
+    if (isRunning) unawaited(syncAllPeers());
+  }
+
+  /// Publishes live presence/status metadata (e.g. active playback) to the bubble.
+  void updateLocalStatus(Map<String, dynamic>? nextStatus) {
+    _localStatus = nextStatus == null ? null : Map<String, dynamic>.from(nextStatus);
+    _broadcastBeacon();
+  }
+
+  Future<void> _syncLifecycle() async {
+    await _stopNetwork();
+    final cfg = config.value;
+    if (!cfg.enabled) {
+      status.value = 'Disabled';
+      return;
+    }
+    if (!cfg.paired) {
+      status.value = 'Not paired · create or join a bubble';
+      return;
+    }
+    try {
+      try {
+        _server = await HttpServer.bind(_bindAddress, cfg.preferredPort, shared: true);
+      } catch (_) {
+        _server = await HttpServer.bind(_bindAddress, 0, shared: true);
+      }
+      _server!.listen(_handleHttpRequest, onError: (Object e, StackTrace st) {
+        appLogger.w('LanBubble HTTP server error', error: e, stackTrace: st);
+      });
+    } catch (e, st) {
+      appLogger.w('LanBubble HTTP bind failed', error: e, stackTrace: st);
+      status.value = 'LAN listener unavailable on this device';
+      return;
+    }
+
+    if (_enableUdp && cfg.autoDiscovery) {
+      await _startUdpDiscovery();
+    }
+    _pollTimer = Timer.periodic(const Duration(seconds: 20), (_) {
+      if (isRunning) unawaited(_pollManualPeers());
+    });
+    if (cfg.manualPeers.isNotEmpty) {
+      unawaited(_pollManualPeers());
+    }
+    status.value = 'Ready on port ${_server!.port}';
+  }
+
+  Future<void> _stopNetwork() async {
+    _beaconTimer?.cancel();
+    _beaconTimer = null;
+    _pollTimer?.cancel();
+    _pollTimer = null;
+    try {
+      await _udp?.close();
+    } catch (_) {}
+    _udp = null;
+    try {
+      await _server?.close(force: true);
+    } catch (_) {}
+    _server = null;
+  }
+
+  Future<void> _startUdpDiscovery() async {
+    try {
+      var sockets = await UdpBroadcastSockets.bind(port: _discoveryPort);
+      if (sockets.isEmpty) {
+        sockets = await UdpBroadcastSockets.bind(port: 0);
+      }
+      if (sockets.isEmpty) return;
+      _udp = sockets;
+      sockets.listen(_onDatagram, debugLabel: 'VyseTV LAN Bubble');
+      _broadcastBeacon();
+      _beaconTimer = Timer.periodic(const Duration(seconds: 5), (_) => _broadcastBeacon());
+    } catch (e, st) {
+      // Sandboxed TV OSes (webOS/Tizen) or isolated Wi-Fi can reject UDP bind; manual IP:port still works.
+      appLogger.w('LanBubble UDP discovery unavailable, falling back to manual peers', error: e, stackTrace: st);
+    }
+  }
+
+  void _broadcastBeacon() {
+    final udp = _udp;
+    final srv = _server;
+    final cfg = config.value;
+    if (udp == null || srv == null || !cfg.paired || !cfg.enabled) return;
+    final id = identity.value;
+    final msg = utf8.encode(
+      json.encode({
+        'v': 1,
+        'b': cfg.bubbleId,
+        'd': id.deviceId,
+        'n': id.deviceName,
+        'p': id.platform,
+        'hp': srv.port,
+        'clk': _lamport,
+        'ts': DateTime.now().millisecondsSinceEpoch,
+        if (_localStatus != null) 'st': _localStatus,
+      }),
+    );
+    udp.send(msg, UdpBroadcastSockets.limitedBroadcastAddress, _discoveryPort);
+  }
+
+  void _onDatagram(Datagram d) {
+    try {
+      final raw = json.decode(utf8.decode(d.data));
+      if (raw is! Map || raw['v'] != 1) return;
+      final cfg = config.value;
+      if (!cfg.paired || raw['b'] != cfg.bubbleId) return;
+      final peerId = '${raw['d'] ?? ''}'.trim();
+      if (peerId.isEmpty || peerId == identity.value.deviceId) return;
+      final port = (raw['hp'] as num?)?.toInt() ?? 0;
+      if (port <= 0 || port > 65535) return;
+      final host = d.address.address;
+      final now = DateTime.now().millisecondsSinceEpoch;
+      final peerTs = (raw['ts'] as num?)?.toInt() ?? now;
+      final peerLamport = (raw['clk'] as num?)?.toInt() ?? 0;
+      final statusMap = raw['st'] is Map ? Map<String, dynamic>.from(raw['st'] as Map) : null;
+      final info = LanPeerInfo(
+        deviceId: peerId,
+        deviceName: '${raw['n'] ?? 'VyseTV Peer'}',
+        platform: '${raw['p'] ?? 'unknown'}',
+        host: host,
+        port: port,
+        bubbleId: cfg.bubbleId,
+        lamport: peerLamport,
+        lastSeenMs: now,
+        clockOffsetMs: peerTs - now,
+        status: statusMap,
+      );
+      final shouldSync = _upsertPeer(info);
+      if (shouldSync) {
+        unawaited(syncWithPeer(info));
+      }
+    } catch (_) {}
+  }
+
+  /// Returns true when this peer is new or advertises a newer Lamport counter.
+  bool _upsertPeer(LanPeerInfo info) {
+    final list = [...peers.value];
+    final idx = list.indexWhere((p) => p.deviceId == info.deviceId || (p.host == info.host && p.port == info.port));
+    var triggerSync = false;
+    if (idx < 0) {
+      list.add(info);
+      triggerSync = true;
+    } else {
+      final old = list[idx];
+      if (info.lamport > old.lamport || old.lastSyncedMs == 0) {
+        triggerSync = true;
+      }
+      list[idx] = info.copyWith(
+        lastSyncedMs: old.lastSyncedMs,
+        manual: old.manual || info.manual,
+      );
+    }
+    peers.value = list;
+    return triggerSync;
+  }
+
+  Future<void> _pollManualPeers() async {
+    for (final ep in config.value.manualPeers) {
+      await _probeManualEndpoint(ep);
+    }
+  }
+
+  Future<LanPeerInfo?> _probeManualEndpoint(String endpoint) async {
+    final parts = splitHostPort(endpoint);
+    if (parts == null) return null;
+    final (host, port) = parts;
+    final client = HttpClient()..connectionTimeout = const Duration(seconds: 4);
+    try {
+      final req = await client.getUrl(Uri.parse('http://$host:$port/v1/ping')).timeout(const Duration(seconds: 4));
+      final res = await req.close().timeout(const Duration(seconds: 4));
+      if (res.statusCode != 200) return null;
+      final text = await utf8.decoder.bind(res).join();
+      final body = json.decode(text);
+      if (body is! Map) return null;
+      final cfg = config.value;
+      if (body['bubbleId'] != cfg.bubbleId) return null;
+      final devId = '${body['deviceId'] ?? ''}'.trim();
+      if (devId.isEmpty || devId == identity.value.deviceId) return null;
+      final now = DateTime.now().millisecondsSinceEpoch;
+      final peerTs = (body['ts'] as num?)?.toInt() ?? now;
+      final info = LanPeerInfo(
+        deviceId: devId,
+        deviceName: '${body['deviceName'] ?? host}',
+        platform: '${body['platform'] ?? 'unknown'}',
+        host: host,
+        port: port,
+        bubbleId: cfg.bubbleId,
+        lamport: (body['lamport'] as num?)?.toInt() ?? 0,
+        lastSeenMs: now,
+        clockOffsetMs: peerTs - now,
+        manual: true,
+        status: body['status'] is Map ? Map<String, dynamic>.from(body['status'] as Map) : null,
+      );
+      _upsertPeer(info);
+      await syncWithPeer(info);
+      return info;
+    } catch (_) {
+      return null;
+    } finally {
+      client.close(force: true);
+    }
+  }
+
+  Future<void> _handleHttpRequest(HttpRequest req) async {
+    try {
+      final path = req.uri.path;
+      if (req.method == 'GET' && path == '/v1/ping') {
+        final id = identity.value;
+        await _sendJson(req.response, HttpStatus.ok, {
+          'ok': true,
+          'bubbleId': config.value.bubbleId,
+          'deviceId': id.deviceId,
+          'deviceName': id.deviceName,
+          'platform': id.platform,
+          'lamport': _lamport,
+          'ts': DateTime.now().millisecondsSinceEpoch,
+          if (_localStatus != null) 'status': _localStatus,
+        });
+        return;
+      }
+
+      final bodyBytes = await _readBodyBytes(req);
+      final senderId = _verifyIncomingAuth(req, path, bodyBytes);
+      if (senderId == null) {
+        await _sendJson(req.response, HttpStatus.unauthorized, {'error': 'Invalid LAN bubble authentication'});
+        return;
+      }
+
+      if (req.method == 'POST' && path == '/v1/sync/exchange') {
+        await _handleExchange(req, bodyBytes, senderId);
+        return;
+      }
+
+      for (final entry in _customRoutes.entries) {
+        if (path == entry.key || (entry.key.endsWith('/') && path.startsWith(entry.key))) {
+          await entry.value(req, bodyBytes, senderId);
+          return;
+        }
+      }
+
+      await _sendJson(req.response, HttpStatus.notFound, {'error': 'Not found'});
+    } catch (e, st) {
+      appLogger.w('LanBubble request handling error', error: e, stackTrace: st);
+      try {
+        await _sendJson(req.response, HttpStatus.internalServerError, {'error': 'Internal error'});
+      } catch (_) {}
+    }
+  }
+
+  Future<List<int>> _readBodyBytes(HttpRequest req) async {
+    final builder = BytesBuilder(copy: false);
+    await for (final chunk in req) {
+      builder.add(chunk);
+      if (builder.length > 8 * 1024 * 1024) throw const FormatException('Payload too large');
+    }
+    return builder.takeBytes();
+  }
+
+  String? _verifyIncomingAuth(HttpRequest req, String path, List<int> bodyBytes) {
+    final cfg = config.value;
+    if (!cfg.paired || !cfg.enabled) return null;
+    final bubbleHdr = req.headers.value('x-vyse-bubble') ?? '';
+    final devHdr = (req.headers.value('x-vyse-dev') ?? '').trim();
+    final tsStr = req.headers.value('x-vyse-ts') ?? '';
+    final nonce = req.headers.value('x-vyse-nonce') ?? '';
+    final sig = req.headers.value('x-vyse-sig') ?? '';
+    final tsMs = int.tryParse(tsStr);
+    if (bubbleHdr != cfg.bubbleId || devHdr.isEmpty || tsMs == null) return null;
+
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final peerOffset = peers.value.where((p) => p.deviceId == devHdr).firstOrNull?.clockOffsetMs ?? 0;
+    final normalizedTs = tsMs - peerOffset;
+    if (!LanSyncCrypto.verifyRequest(
+      secretHex: cfg.secretHex,
+      method: req.method,
+      path: path,
+      tsMs: normalizedTs,
+      nonce: nonce,
+      bodyBytes: bodyBytes,
+      signatureHex: sig,
+      nowMs: now,
+    )) {
+      // Fallback: also allow raw un-adjusted clock skew inside replay window when peer wasn't previously pinged.
+      if (!LanSyncCrypto.verifyRequest(
+        secretHex: cfg.secretHex,
+        method: req.method,
+        path: path,
+        tsMs: tsMs,
+        nonce: nonce,
+        bodyBytes: bodyBytes,
+        signatureHex: sig,
+        nowMs: now,
+      )) {
+        return null;
+      }
+    }
+
+    if (_seenNonces.containsKey('$devHdr:$nonce')) return null;
+    if (_seenNonces.length > 512) {
+      _seenNonces.remove(_seenNonces.keys.first);
+    }
+    _seenNonces['$devHdr:$nonce'] = now;
+    return devHdr;
+  }
+
+  Future<void> _handleExchange(HttpRequest req, List<int> bodyBytes, String senderId) async {
+    final payload = json.decode(utf8.decode(bodyBytes)) as Map<String, dynamic>;
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final peerClockMs = (payload['clockMs'] as num?)?.toInt() ?? now;
+    final clockOffsetMs = peerClockMs - now;
+    final sinceLamport = (payload['sinceLamport'] as num?)?.toInt() ?? 0;
+    final fromPort = (payload['httpPort'] as num?)?.toInt() ?? 0;
+    final remoteHost = req.connectionInfo?.remoteAddress.address ?? '';
+    if (remoteHost.isNotEmpty && fromPort > 0) {
+      _upsertPeer(
+        LanPeerInfo(
+          deviceId: senderId,
+          deviceName: '${payload['deviceName'] ?? 'VyseTV Peer'}',
+          platform: '${payload['platform'] ?? 'unknown'}',
+          host: remoteHost,
+          port: fromPort,
+          bubbleId: config.value.bubbleId,
+          lamport: (payload['lamport'] as num?)?.toInt() ?? 0,
+          lastSeenMs: now,
+          clockOffsetMs: clockOffsetMs,
+          status: payload['status'] is Map ? Map<String, dynamic>.from(payload['status'] as Map) : null,
+        ),
+      );
+    }
+
+    final incomingRaw = payload['items'] is List ? payload['items'] as List : const [];
+    final incoming = [for (final r in incomingRaw) ?LanSyncRecord.fromJson(r)];
+
+    await _captureLocalDiffs(currentProfileId);
+    final counterDiffs = await _applyIncomingRecords(incoming, clockOffsetMs: clockOffsetMs);
+    final localUpdates = await _collectDeltaRecords(sinceLamport: sinceLamport);
+
+    final mergedMap = <String, LanSyncRecord>{
+      for (final r in localUpdates) r.compositeKey: r,
+      for (final r in counterDiffs) r.compositeKey: r,
+    };
+
+    final id = identity.value;
+    await _sendJson(req.response, HttpStatus.ok, {
+      'deviceId': id.deviceId,
+      'deviceName': id.deviceName,
+      'platform': id.platform,
+      'lamport': _lamport,
+      'clockMs': DateTime.now().millisecondsSinceEpoch,
+      if (_localStatus != null) 'status': _localStatus,
+      'items': [for (final r in mergedMap.values) r.toJson()],
+    });
+  }
+
+  /// Syncs every reachable peer in the bubble now (returns count of succeeded peers).
+  Future<int> syncAllPeers() async {
+    if (!isRunning) return 0;
+    await _captureLocalDiffs(currentProfileId);
+    for (final ep in config.value.manualPeers) {
+      if (!peers.value.any((p) => p.endpoint == ep)) {
+        await _probeManualEndpoint(ep);
+      }
+    }
+    var ok = 0;
+    for (final p in [...peers.value]) {
+      if (await syncWithPeer(p)) ok++;
+    }
+    if (ok == 0 && config.value.paired) {
+      status.value = 'Small bubble (offline) · waiting for peers';
+    }
+    return ok;
+  }
+
+  /// Performs one bidirectional authenticated delta sync round-trip with [peer].
+  Future<bool> syncWithPeer(LanPeerInfo peer) {
+    final prev = _syncInFlight[peer.deviceId] ?? Future<void>.value();
+    var success = false;
+    final run = prev.then((_) async {
+      success = await _syncWithPeerNow(peer);
+    }).catchError((Object _) {});
+    _syncInFlight[peer.deviceId] = run;
+    return run.then((_) => success);
+  }
+
+  Future<bool> _syncWithPeerNow(LanPeerInfo peer) async {
+    if (!isRunning) return false;
+    status.value = 'Syncing with ${peer.deviceName}…';
+    try {
+      await _captureLocalDiffs(currentProfileId);
+      final since = _peerWatermarks[peer.deviceId] ?? 0;
+      final outItems = await _collectDeltaRecords(sinceLamport: since);
+      final id = identity.value;
+      final reply = await signedPost(peer, '/v1/sync/exchange', {
+        'deviceId': id.deviceId,
+        'deviceName': id.deviceName,
+        'platform': id.platform,
+        'httpPort': httpPort,
+        'lamport': _lamport,
+        'sinceLamport': since,
+        'clockMs': DateTime.now().millisecondsSinceEpoch,
+        if (_localStatus != null) 'status': _localStatus,
+        'items': [for (final r in outItems) r.toJson()],
+      });
+      final now = DateTime.now().millisecondsSinceEpoch;
+      final peerClockMs = (reply['clockMs'] as num?)?.toInt() ?? now;
+      final clockOffsetMs = peerClockMs - now;
+      final peerLamport = (reply['lamport'] as num?)?.toInt() ?? peer.lamport;
+      final incomingRaw = reply['items'] is List ? reply['items'] as List : const [];
+      final incoming = [for (final r in incomingRaw) ?LanSyncRecord.fromJson(r)];
+
+      final counterDiffs = await _applyIncomingRecords(incoming, clockOffsetMs: clockOffsetMs);
+      if (counterDiffs.isNotEmpty) {
+        await signedPost(peer, '/v1/sync/exchange', {
+          'deviceId': id.deviceId,
+          'deviceName': id.deviceName,
+          'platform': id.platform,
+          'httpPort': httpPort,
+          'lamport': _lamport,
+          'sinceLamport': _lamport,
+          'clockMs': DateTime.now().millisecondsSinceEpoch,
+          'items': [for (final r in counterDiffs) r.toJson()],
+        });
+      }
+
+      _peerWatermarks[peer.deviceId] = _lamport;
+      final updatedList = [...peers.value];
+      final idx = updatedList.indexWhere((p) => p.deviceId == peer.deviceId);
+      if (idx >= 0) {
+        updatedList[idx] = updatedList[idx].copyWith(
+          lamport: peerLamport,
+          lastSeenMs: now,
+          lastSyncedMs: now,
+          clockOffsetMs: clockOffsetMs,
+          status: reply['status'] is Map ? Map<String, dynamic>.from(reply['status'] as Map) : null,
+        );
+        peers.value = updatedList;
+      }
+      lastSyncMs.value = now;
+      status.value = 'Synced with ${peer.deviceName}';
+      return true;
+    } catch (e, st) {
+      appLogger.w('LanBubble sync with ${peer.endpoint} failed', error: e, stackTrace: st);
+      status.value = 'Small bubble · ${peer.deviceName} unreachable';
+      return false;
+    }
+  }
+
+  /// Sends an authenticated POST JSON request to [peer] signed with the bubble secret.
+  Future<Map<String, dynamic>> signedPost(
+    LanPeerInfo peer,
+    String path,
+    Map<String, dynamic> body, {
+    Duration timeout = const Duration(seconds: 6),
+  }) async {
+    final cfg = config.value;
+    if (!cfg.paired) throw StateError('Not paired with a LAN bubble');
+    final bytes = utf8.encode(json.encode(body));
+    final ts = DateTime.now().millisecondsSinceEpoch;
+    final nonce = LanSyncCrypto.randomHex(12);
+    final sig = LanSyncCrypto.signRequest(
+      secretHex: cfg.secretHex,
+      method: 'POST',
+      path: path,
+      tsMs: ts,
+      nonce: nonce,
+      bodyBytes: bytes,
+    );
+    final client = HttpClient()..connectionTimeout = timeout;
+    try {
+      final req = await client.postUrl(Uri.parse('http://${peer.host}:${peer.port}$path')).timeout(timeout);
+      req.headers.contentType = ContentType.json;
+      req.headers.set('x-vyse-bubble', cfg.bubbleId);
+      req.headers.set('x-vyse-dev', identity.value.deviceId);
+      req.headers.set('x-vyse-ts', '$ts');
+      req.headers.set('x-vyse-nonce', nonce);
+      req.headers.set('x-vyse-sig', sig);
+      req.add(bytes);
+      final res = await req.close().timeout(timeout);
+      final text = await utf8.decoder.bind(res).join().timeout(timeout);
+      if (res.statusCode < 200 || res.statusCode >= 300) {
+        throw HttpException('HTTP ${res.statusCode}: $text');
+      }
+      final parsed = json.decode(text);
+      return parsed is Map ? Map<String, dynamic>.from(parsed) : <String, dynamic>{};
+    } finally {
+      client.close(force: true);
+    }
+  }
+
+  /// Builds signed request headers for custom authenticated GET requests (such as file streaming).
+  Map<String, String> buildSignedHeaders(String method, String path, {List<int> bodyBytes = const []}) {
+    final cfg = config.value;
+    final ts = DateTime.now().millisecondsSinceEpoch;
+    final nonce = LanSyncCrypto.randomHex(12);
+    final sig = LanSyncCrypto.signRequest(
+      secretHex: cfg.secretHex,
+      method: method,
+      path: path,
+      tsMs: ts,
+      nonce: nonce,
+      bodyBytes: bodyBytes,
+    );
+    return {
+      'x-vyse-bubble': cfg.bubbleId,
+      'x-vyse-dev': identity.value.deviceId,
+      'x-vyse-ts': '$ts',
+      'x-vyse-nonce': nonce,
+      'x-vyse-sig': sig,
+    };
+  }
+
+  void _onLocalSourceChanged(String kind) {
+    if (_paused || _applyingRemote || !config.value.enabled || !config.value.paired) return;
+    _debounceTimers[kind]?.cancel();
+    _debounceTimers[kind] = Timer(const Duration(milliseconds: 350), () {
+      unawaited(_captureAndPushKind(kind));
+    });
+  }
+
+  Future<void> _captureAndPushKind(String kind) async {
+    final changed = await _captureLocalDiffs(currentProfileId, onlyKind: kind);
+    if (changed > 0 && isRunning) {
+      await syncAllPeers();
+    }
+  }
+
+  /// Snapshots local sources and updates the Lamport ledger + deletion tombstones.
+  Future<int> _captureLocalDiffs(String profileId, {String? onlyKind}) async {
+    final byKind = _ledger[profileId] ??= {};
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final myDev = identity.value.deviceId;
+    var changes = 0;
+
+    for (final src in _sources.values) {
+      if (onlyKind != null && src.kind != onlyKind) continue;
+      final local = await src.snapshot();
+      final known = byKind[src.kind] ??= {};
+      for (final e in local.entries) {
+        final h = LanSyncCrypto.canonicalHash(e.value);
+        final prev = known[e.key];
+        if (prev == null || prev.deleted || prev.hash != h) {
+          final ts = src.timeOf?.call(e.value) ?? now;
+          known[e.key] = _LedgerEntry(
+            hash: h,
+            updatedMs: ts,
+            lamport: ++_lamport,
+            deviceId: myDev,
+            deleted: false,
+          );
+          changes++;
+        }
+      }
+      for (final key in [...known.keys]) {
+        final prev = known[key]!;
+        if (!prev.deleted && !local.containsKey(key)) {
+          known[key] = _LedgerEntry(
+            hash: 0,
+            updatedMs: now,
+            lamport: ++_lamport,
+            deviceId: myDev,
+            deleted: true,
+          );
+          changes++;
+        }
+      }
+    }
+    if (changes > 0) _scheduleSaveState();
+    return changes;
+  }
+
+  Future<List<LanSyncRecord>> _collectDeltaRecords({required int sinceLamport}) async {
+    final activeProf = currentProfileId;
+    final out = <LanSyncRecord>[];
+    for (final prof in _ledger.entries) {
+      final pid = prof.key;
+      final snapByKind = <String, Map<String, Map<String, dynamic>>>{};
+      if (pid == activeProf) {
+        for (final src in _sources.values) {
+          snapByKind[src.kind] = await src.snapshot();
+        }
+      } else {
+        snapByKind.addAll(_readStagedProfile(pid));
+      }
+      for (final kindEntry in prof.value.entries) {
+        final kind = kindEntry.key;
+        final snap = snapByKind[kind] ?? const {};
+        for (final itemEntry in kindEntry.value.entries) {
+          final meta = itemEntry.value;
+          if (sinceLamport > 0 && meta.lamport <= sinceLamport) continue;
+          if (meta.deleted) {
+            out.add(
+              LanSyncRecord(
+                profileId: pid,
+                kind: kind,
+                key: itemEntry.key,
+                data: const {},
+                updatedMs: meta.updatedMs,
+                lamport: meta.lamport,
+                deviceId: meta.deviceId,
+                deleted: true,
+                hash: 0,
+              ),
+            );
+          } else {
+            final data = snap[itemEntry.key];
+            if (data == null) continue;
+            out.add(
+              LanSyncRecord(
+                profileId: pid,
+                kind: kind,
+                key: itemEntry.key,
+                data: data,
+                updatedMs: meta.updatedMs,
+                lamport: meta.lamport,
+                deviceId: meta.deviceId,
+                deleted: false,
+                hash: meta.hash,
+              ),
+            );
+          }
+        }
+      }
+    }
+    return out;
+  }
+
+  Future<List<LanSyncRecord>> _applyIncomingRecords(
+    List<LanSyncRecord> incoming, {
+    required int clockOffsetMs,
+  }) async {
+    if (incoming.isEmpty) return const [];
+    final counterDiffs = <LanSyncRecord>[];
+    final activeProf = currentProfileId;
+    var activeChanged = false;
+    var ledgerDirty = false;
+    var cursorsDirty = false;
+    final maxRemoteLamport = incoming.fold<int>(_lamport, (m, r) => math.max(m, r.lamport));
+    _lamport = math.max(_lamport, maxRemoteLamport);
+
+    final activeSnapshots = <String, Map<String, Map<String, dynamic>>>{};
+    for (final src in _sources.values) {
+      activeSnapshots[src.kind] = await src.snapshot();
+    }
+
+    for (final r in incoming) {
+      final pid = r.profileId;
+      final normalizedRemoteMs = r.updatedMs - clockOffsetMs;
+
+      if (r.kind == 'progress' && !r.deleted && r.deviceId.isNotEmpty) {
+        final devMap = (_deviceCursors[pid] ??= {})[r.key] ??= {};
+        devMap[r.deviceId] = {
+          'deviceId': r.deviceId,
+          's': r.data['s'],
+          'e': r.data['e'],
+          'p': r.data['p'],
+          'u': normalizedRemoteMs,
+        };
+        cursorsDirty = true;
+      }
+
+      final byKind = _ledger[pid] ??= {};
+      final known = byKind[r.kind] ??= {};
+      final localMeta = known[r.key];
+
+      if (pid != activeProf) {
+        final staged = _readStagedProfile(pid);
+        final kindMap = staged[r.kind] ??= {};
+        final localData = kindMap[r.key];
+        final won = _mergeIntoMap(
+          r: r,
+          normalizedRemoteMs: normalizedRemoteMs,
+          localMeta: localMeta,
+          localData: localData,
+          mergeFn: _sources[r.kind]?.merge,
+          onApply: (nextData, nextMeta) {
+            known[r.key] = nextMeta;
+            ledgerDirty = true;
+            if (nextData == null) {
+              kindMap.remove(r.key);
+            } else {
+              kindMap[r.key] = nextData;
+            }
+          },
+          onCounterDiff: counterDiffs.add,
+        );
+        if (won) _writeStagedProfile(pid, staged);
+        continue;
+      }
+
+      final src = _sources[r.kind];
+      if (src == null) continue;
+      final snap = activeSnapshots[r.kind] ?? const {};
+      final localData = snap[r.key];
+      Map<String, dynamic>? toApply;
+      var shouldApply = false;
+      _mergeIntoMap(
+        r: r,
+        normalizedRemoteMs: normalizedRemoteMs,
+        localMeta: localMeta,
+        localData: localData,
+        mergeFn: src.merge,
+        onApply: (nextData, nextMeta) {
+          known[r.key] = nextMeta;
+          ledgerDirty = true;
+          toApply = nextData;
+          shouldApply = true;
+        },
+        onCounterDiff: counterDiffs.add,
+      );
+      if (shouldApply) {
+        _applyingRemote = true;
+        try {
+          await src.apply(r.key, toApply);
+          activeChanged = true;
+        } catch (_) {} finally {
+          _applyingRemote = false;
+        }
+      }
+    }
+
+    if (cursorsDirty) {
+      cursorsRevision.value++;
+    }
+    if (ledgerDirty || cursorsDirty || activeChanged) {
+      _scheduleSaveState();
+    }
+    return counterDiffs;
+  }
+
+  bool _mergeIntoMap({
+    required LanSyncRecord r,
+    required int normalizedRemoteMs,
+    required _LedgerEntry? localMeta,
+    required Map<String, dynamic>? localData,
+    required Map<String, dynamic> Function(Map<String, dynamic> mine, Map<String, dynamic> theirs)? mergeFn,
+    required void Function(Map<String, dynamic>? nextData, _LedgerEntry nextMeta) onApply,
+    required void Function(LanSyncRecord counter) onCounterDiff,
+  }) {
+    if (r.deleted) {
+      if (localData == null && localMeta?.deleted == true) {
+        return false;
+      }
+      if (localMeta == null || _remoteWinsCausal(r, normalizedRemoteMs, localMeta)) {
+        onApply(
+          null,
+          _LedgerEntry(
+            hash: 0,
+            updatedMs: normalizedRemoteMs,
+            lamport: math.max(r.lamport, (localMeta?.lamport ?? 0) + 1),
+            deviceId: r.deviceId,
+            deleted: true,
+          ),
+        );
+        return true;
+      }
+      if (localData != null) {
+        onCounterDiff(
+          LanSyncRecord(
+            profileId: r.profileId,
+            kind: r.kind,
+            key: r.key,
+            data: localData,
+            updatedMs: localMeta.updatedMs,
+            lamport: localMeta.lamport,
+            deviceId: localMeta.deviceId,
+            deleted: false,
+            hash: localMeta.hash,
+          ),
+        );
+      }
+      return false;
+    }
+
+    if (localData == null) {
+      if (localMeta != null && localMeta.deleted && !_remoteWinsCausal(r, normalizedRemoteMs, localMeta)) {
+        // Local deletion tombstone beats stale incoming item: notify sender to delete too.
+        onCounterDiff(
+          LanSyncRecord(
+            profileId: r.profileId,
+            kind: r.kind,
+            key: r.key,
+            data: const {},
+            updatedMs: localMeta.updatedMs,
+            lamport: localMeta.lamport,
+            deviceId: localMeta.deviceId,
+            deleted: true,
+            hash: 0,
+          ),
+        );
+        return false;
+      }
+      onApply(
+        r.data,
+        _LedgerEntry(
+          hash: LanSyncCrypto.canonicalHash(r.data),
+          updatedMs: normalizedRemoteMs,
+          lamport: r.lamport,
+          deviceId: r.deviceId,
+          deleted: false,
+        ),
+      );
+      return true;
+    }
+
+    final localHash = LanSyncCrypto.canonicalHash(localData);
+    if (localHash == r.hash) return false;
+
+    if (mergeFn != null) {
+      final merged = mergeFn(localData, r.data);
+      final mergedHash = LanSyncCrypto.canonicalHash(merged);
+      final mergedLamport = math.max(localMeta?.lamport ?? 0, r.lamport) + (mergedHash != r.hash ? 1 : 0);
+      final mergedMs = math.max(localMeta?.updatedMs ?? 0, normalizedRemoteMs);
+      if (mergedHash != localHash) {
+        onApply(
+          merged,
+          _LedgerEntry(
+            hash: mergedHash,
+            updatedMs: mergedMs,
+            lamport: mergedLamport,
+            deviceId: identity.value.deviceId,
+            deleted: false,
+          ),
+        );
+      }
+      if (mergedHash != r.hash) {
+        onCounterDiff(
+          LanSyncRecord(
+            profileId: r.profileId,
+            kind: r.kind,
+            key: r.key,
+            data: merged,
+            updatedMs: mergedMs,
+            lamport: mergedLamport,
+            deviceId: identity.value.deviceId,
+            deleted: false,
+            hash: mergedHash,
+          ),
+        );
+      }
+      return mergedHash != localHash;
+    }
+
+    if (localMeta == null || _remoteWinsCausal(r, normalizedRemoteMs, localMeta)) {
+      onApply(
+        r.data,
+        _LedgerEntry(
+          hash: LanSyncCrypto.canonicalHash(r.data),
+          updatedMs: normalizedRemoteMs,
+          lamport: r.lamport,
+          deviceId: r.deviceId,
+          deleted: false,
+        ),
+      );
+      return true;
+    }
+
+    onCounterDiff(
+      LanSyncRecord(
+        profileId: r.profileId,
+        kind: r.kind,
+        key: r.key,
+        data: localData,
+        updatedMs: localMeta.updatedMs,
+        lamport: localMeta.lamport,
+        deviceId: localMeta.deviceId,
+        deleted: false,
+        hash: localHash,
+      ),
+    );
+    return false;
+  }
+
+  static bool _remoteWinsCausal(LanSyncRecord r, int normalizedRemoteMs, _LedgerEntry local) {
+    if (r.lamport != local.lamport) return r.lamport > local.lamport;
+    if (normalizedRemoteMs != local.updatedMs) return normalizedRemoteMs > local.updatedMs;
+    return r.deviceId.compareTo(local.deviceId) > 0;
+  }
+
+  Map<String, Map<String, Map<String, dynamic>>> _readStagedProfile(String profileId) {
+    final p = _prefs;
+    if (p == null) return {};
+    try {
+      final raw = p.getString('device.lan.profile.$profileId');
+      if (raw == null || raw.isEmpty) return {};
+      final m = json.decode(raw) as Map<String, dynamic>;
+      return {
+        for (final k in m.entries)
+          k.key: {
+            if (k.value is Map)
+              for (final e in (k.value as Map).entries)
+                if (e.value is Map) '${e.key}': Map<String, dynamic>.from(e.value as Map),
+          },
+      };
+    } catch (_) {
+      return {};
+    }
+  }
+
+  void _writeStagedProfile(String profileId, Map<String, Map<String, Map<String, dynamic>>> data) {
+    _prefs?.setString('device.lan.profile.$profileId', json.encode(data));
+  }
+
+  Future<void> _applyStagedProfileIfAny(String profileId) async {
+    final staged = _readStagedProfile(profileId);
+    final ledgerByKind = _ledger[profileId];
+    if (staged.isEmpty && (ledgerByKind == null || ledgerByKind.isEmpty)) return;
+    _applyingRemote = true;
+    try {
+      for (final src in _sources.values) {
+        final kindMap = staged[src.kind];
+        if (kindMap != null) {
+          for (final e in kindMap.entries) {
+            await src.apply(e.key, e.value);
+          }
+        }
+        final tombstones = ledgerByKind?[src.kind];
+        if (tombstones != null) {
+          for (final e in tombstones.entries) {
+            if (e.value.deleted) await src.apply(e.key, null);
+          }
+        }
+      }
+    } finally {
+      _applyingRemote = false;
+    }
+    _prefs?.remove('device.lan.profile.$profileId');
+  }
+
+  Future<void> dispose() async {
+    for (final e in _sourceListeners.entries) {
+      _sources[e.key]?.changes.removeListener(e.value);
+    }
+    _sourceListeners.clear();
+    for (final t in _debounceTimers.values) {
+      t.cancel();
+    }
+    _debounceTimers.clear();
+    _saveTimer?.cancel();
+    await _saveStateNow();
+    await _stopNetwork();
+  }
+
+  static Future<void> _sendJson(HttpResponse res, int status, Map<String, Object?> data) async {
+    res.statusCode = status;
+    res.headers.contentType = ContentType.json;
+    res.write(json.encode(data));
+    await res.close();
+  }
+
+  static String? normalizeHostPort(String raw) {
+    final clean = raw.trim().replaceFirst(RegExp(r'^https?://', caseSensitive: false), '');
+    final parts = splitHostPort(clean);
+    if (parts == null) return null;
+    return '${parts.$1}:${parts.$2}';
+  }
+
+  static (String, int)? splitHostPort(String raw) {
+    final clean = raw.trim();
+    if (clean.isEmpty) return null;
+    final idx = clean.lastIndexOf(':');
+    if (idx < 0) return (clean, defaultHttpPort);
+    final host = clean.substring(0, idx).trim();
+    final port = int.tryParse(clean.substring(idx + 1).trim());
+    if (host.isEmpty || port == null || port <= 0 || port > 65535) return null;
+    return (host, port);
+  }
+
+  static Future<String?> firstLocalIPv4() async {
+    try {
+      final ifaces = await NetworkInterface.list(type: InternetAddressType.IPv4, includeLoopback: false);
+      for (final iface in ifaces) {
+        for (final addr in iface.addresses) {
+          if (!addr.isLoopback && !addr.address.startsWith('169.254.')) return addr.address;
+        }
+      }
+    } catch (_) {}
+    return null;
+  }
+}
+
+/// Global singleton entry point for LAN Bubble Sync across VyseTV.
+abstract final class LanBubbleSync {
+  static final LanBubbleNode instance = LanBubbleNode();
+
+  static Future<void> initialize(List<SyncSource> sources) => instance.initialize(sources);
+  static void pause() => instance.pause();
+  static Future<void> resume() => instance.resume();
+}

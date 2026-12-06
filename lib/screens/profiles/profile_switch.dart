@@ -10,6 +10,7 @@ import 'package:flutter/foundation.dart' show debugPrint;
 
 import '../../data/account/account.dart';
 import '../../data/account/account_sync.dart';
+import '../../data/lan_sync/lan_bubble_sync.dart';
 import '../../data/app_settings.dart';
 import '../../data/audiobooks/audiobook_player.dart';
 import '../../data/catalog/tmdb.dart' show MyList;
@@ -38,6 +39,7 @@ Future<void> switchProfile(String id) async {
   ]);
   // no syncing while the data changes hands
   AccountSync.pause();
+  LanBubbleSync.pause();
   try {
     await Profiles.swapTo(id);
     // the account first: a setting read in below that goes to the account (the name, the
@@ -62,5 +64,6 @@ Future<void> switchProfile(String id) async {
     MangaHistory.reload();
   } finally {
     AccountSync.resume();
+    await LanBubbleSync.resume();
   }
 }
