@@ -84,9 +84,44 @@ import 'seek_burst.dart';
 import 'sources_page.dart';
 import 'volume_slider.dart';
 import '../../media_servers/media_servers.dart' show serverError;
+import '../../data/lan_sync/lan_bubble_sync.dart';
+import '../../data/lan_sync/lan_handoff.dart';
+import '../../data/lan_sync/lan_sync_models.dart' show LanPeerInfo;
+import 'lan_handoff_sheet.dart';
 import 'subtitle_sync_panel.dart';
 import '../../core/platform/platform_detector.dart' show PlatformDetector;
 import '../../core/nav_sections.dart';
+
+/// Opens [PlayerPage] directly when receiving a LAN bubble playback handoff.
+Future<bool> openPlayerFromLanHandoff(HandoffPayload payload) async {
+  final nav = rootNavigatorKey.currentState;
+  final media = payload.media;
+  if (nav == null || media == null) return false;
+  final ep = payload.season != null && payload.episode != null
+      ? PlayerEpisode(season: payload.season!, number: payload.episode!, name: payload.episodeName)
+      : null;
+  final pick = payload.source != null
+      ? WatchParty.sourcePick(WatchState(media: media, season: payload.season, episode: payload.episode, source: payload.source))
+      : null;
+  unawaited(
+    nav.push(
+      PageRouteBuilder<void>(
+        transitionDuration: const Duration(milliseconds: 300),
+        reverseTransitionDuration: const Duration(milliseconds: 220),
+        pageBuilder: (_, _, _) => PlayerPage(
+          media: media,
+          episode: ep,
+          pick: pick,
+          startAt: payload.positionMs > 0 ? Duration(milliseconds: payload.positionMs) : null,
+          initialSubDelay: payload.subDelay,
+          initialRate: payload.rate,
+        ),
+        transitionsBuilder: (_, a, _, child) => FadeTransition(opacity: a, child: child),
+      ),
+    ),
+  );
+  return true;
+}
 
 /// The episode being played, when the title is a show.
 class PlayerEpisode {
@@ -251,6 +286,9 @@ class PlayerPage extends StatefulWidget {
     this.onMinimize,
     this.onRestore,
     this.onClose,
+    this.startAt,
+    this.initialSubDelay,
+    this.initialRate,
   }) : _session = null;
 
   /// The page a minimized player comes back to: the same player, carried over.
@@ -269,6 +307,9 @@ class PlayerPage extends StatefulWidget {
       onMinimize = null,
       onRestore = null,
       onClose = null,
+      startAt = null,
+      initialSubDelay = null,
+      initialRate = null,
       _session = session;
 
   final Media media;
@@ -309,6 +350,9 @@ class PlayerPage extends StatefulWidget {
 
   /// Minutes, for films (episodes carry their own).
   final int? runtime;
+  final Duration? startAt;
+  final double? initialSubDelay;
+  final double? initialRate;
 
   @override
   State<PlayerPage> createState() => _PlayerHostState();
@@ -416,7 +460,10 @@ class _PlayerView extends StatefulWidget {
       onExpand = p.onExpand,
       anime = p.anime,
       pick = p.pick,
-      server = p.server;
+      server = p.server,
+      startAt = p.startAt,
+      initialSubDelay = p.initialSubDelay,
+      initialRate = p.initialRate;
 
   final Media media;
   final PlayerEpisode? episode;
@@ -428,6 +475,9 @@ class _PlayerView extends StatefulWidget {
   final AnimeTarget? anime;
   final AddonPick? pick;
   final OutsidePlayback? server;
+  final Duration? startAt;
+  final double? initialSubDelay;
+  final double? initialRate;
   final bool mini;
   final VoidCallback? onMinimize;
   final VoidCallback? onRestore;
@@ -530,7 +580,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
   bool _sourcesOverlay = false; // the sources list over the video ("Choose another source")
   final _buffered = ValueNotifier(Duration.zero); // how far ahead the player has it
   List<PlayerChapter> _chapters = const []; // the file's chapters, for the rail
-  Duration? _resumeOverride; // switching source mid-video: carry on from here
+  late Duration? _resumeOverride = widget.startAt; // switching source or LAN handoff: carry on from here
   List<sub.SubtitleTrack> _addonSubs = const []; // your subtitle addons' files for this video
   List<sub.SubtitleTrack> _siteSubs = const []; // anime: the subtitle sites', by the episode's place on TMDB
   int? _siteSubsFor; // the load they were asked for (once each)
@@ -766,6 +816,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
         if (!v) _saveProgress();
         if (v) _track(playing: true);
         if (v) _discord();
+        _publishLanPresence();
         _partyReport();
       }))
       ..add(_player.streams.buffering.listen((v) {
@@ -924,6 +975,14 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     if (_touch) {
       ScreenBrightness.instance.application.then<void>((b) => _brightness = b, onError: (Object _) {});
     }
+    if (widget.initialSubDelay != null) _subOffset = widget.initialSubDelay!;
+    if (widget.initialRate != null) {
+      _speed = widget.initialRate!;
+      unawaited(_player.setRate(_speed));
+    }
+    if (!widget.embedded && !widget.mini) {
+      LanHandoffService.instance.attachActivePlayer(_handoffDelegate);
+    }
     _openSideways();
     _loadAndPlay();
     // Opened from a plain Play button: fill in the episode's name and length.
@@ -1050,6 +1109,9 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
       if (_follower) WatchParty.wait(false); // nobody waits for a player that's closed
     }
     _player.dispose();
+    if (!widget.embedded && !widget.mini) {
+      LanHandoffService.instance.detachActivePlayer(_handoffDelegate);
+    }
     PartyPresence.stopped();
     DiscordStatus.video.hide(this);
     _position.dispose();
@@ -5215,6 +5277,129 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     }
     // "Watching …" in Party (only changes reach the server)
     PartyPresence.watching(title: m.title, tv: m.isTv, season: ep?.season, episode: ep?.number, poster: m.posterPath, tmdbId: m.id);
+    _publishLanPresence();
+  }
+
+  late final _handoffDelegate = HandoffPlayerDelegate(
+    capturePayload: _buildLanPayload,
+    pauseOrYield: () async {
+      await _player.pause();
+    },
+    applyCommand: (cmd) async {
+      switch (cmd.type) {
+        case LanRemoteCommandType.togglePause:
+          _togglePause();
+        case LanRemoteCommandType.play:
+          if (!_playing) _togglePause();
+        case LanRemoteCommandType.pause:
+          if (_playing) _togglePause();
+        case LanRemoteCommandType.seekByMs:
+          final delta = Duration(milliseconds: (cmd.numValue ?? 0).round());
+          _seek(_position.value + delta);
+        case LanRemoteCommandType.seekToMs:
+          _seek(Duration(milliseconds: (cmd.numValue ?? 0).round()));
+        case LanRemoteCommandType.setSubDelay:
+          if (mounted) setState(() => _subOffset = cmd.numValue ?? 0);
+          _applySubDelay();
+        case LanRemoteCommandType.setRate:
+          final next = (cmd.numValue ?? 1.0).clamp(0.25, 8.0);
+          if (mounted) setState(() => _speed = next);
+          await _player.setRate(next);
+        case LanRemoteCommandType.nextEpisode:
+          if (_store != null || widget.anime != null) _playNext();
+        case LanRemoteCommandType.previousEpisode:
+          if (_store != null) _playPrevious();
+        case LanRemoteCommandType.stop:
+          await _player.pause();
+          if (mounted) Navigator.of(context).maybePop();
+          return null;
+      }
+      final payload = await _buildLanPayload();
+      return LanPlaybackPresence(
+        peer: LanPeerInfo(
+          deviceId: LanBubbleSync.instance.identity.value.deviceId,
+          deviceName: LanBubbleSync.instance.identity.value.deviceName,
+          platform: LanBubbleSync.instance.identity.value.platform,
+          host: '127.0.0.1',
+          port: LanBubbleSync.instance.httpPort,
+          bubbleId: LanBubbleSync.instance.config.value.bubbleId,
+        ),
+        title: payload.title,
+        subtitle: payload.subtitle,
+        positionMs: payload.positionMs,
+        durationMs: payload.durationMs,
+        playing: payload.playing,
+        updatedMs: DateTime.now().millisecondsSinceEpoch,
+      );
+    },
+  );
+
+  Future<HandoffPayload> _buildLanPayload() async {
+    final m = widget.media;
+    final ep = _ep;
+    final subTrack = _activeSubTrack;
+    final id = LanBubbleSync.instance.identity.value;
+    return HandoffPayload(
+      id: m.key,
+      kind: 'video',
+      profileId: LanBubbleSync.instance.currentProfileId,
+      fromDeviceId: id.deviceId,
+      fromDeviceName: id.deviceName,
+      title: m.title,
+      subtitle: ep != null ? '${ep.code}${ep.name != null ? ' · ${ep.name}' : ''}' : (m.year ?? ''),
+      mediaJson: {
+        'id': m.id,
+        'title': m.title,
+        'tv': m.isTv,
+        'overview': m.overview,
+        'poster_path': m.posterPath,
+        'backdrop_path': m.backdropPath,
+        'vote_average': m.rating,
+        'genre_ids': m.genreIds,
+        'date': m.date.isNotEmpty ? m.date : (m.year ?? ''),
+        if (m.anime) 'anime': true,
+        ...m.addonFields,
+      },
+      season: ep?.season,
+      episode: ep?.number,
+      episodeName: ep?.name,
+      positionMs: _position.value.inMilliseconds,
+      durationMs: _duration.value.inMilliseconds,
+      rate: _speed,
+      playing: _playing,
+      subtitleTrack: subTrack == null
+          ? null
+          : {
+              'id': subTrack.id,
+              'provider': subTrack.provider,
+              'lang': subTrack.lang,
+              'language': subTrack.language,
+              'release': subTrack.release,
+              'url': subTrack.url,
+              'format': subTrack.format,
+              'translated': subTrack.translated,
+            },
+      subDelay: _subOffset,
+      source: _pick == null ? null : WatchParty.sourceJson(_pick!),
+      server: _films ? _playingLink?.partyKey : null,
+      sentAtMs: DateTime.now().millisecondsSinceEpoch,
+    );
+  }
+
+  void _publishLanPresence() {
+    if (widget.embedded || widget.mini || !LanBubbleSync.instance.isRunning) return;
+    unawaited(_buildLanPayload().then((p) {
+      if (mounted) LanHandoffService.instance.publishLocalPlayback(p);
+    }));
+  }
+
+  void _openSwitchDevice() {
+    unawaited(
+      showLanSwitchDeviceDialog(
+        context,
+        capturePayload: _buildLanPayload,
+      ),
+    );
   }
 
   void _togglePause() {
@@ -5647,6 +5832,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
                               },
                               landscape: size.width > size.height,
                               onRotate: _turnable ? _turn : null,
+                              onSwitchDevice: !widget.embedded && !widget.mini ? _openSwitchDevice : null,
                             )
                           else if (tvMenus)
                             TvDock(
@@ -5661,6 +5847,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
                               onEpisodes: _store == null ? null : _toggleEpisodes,
                               onNext: _store == null && widget.anime == null ? null : _playNext,
                               onPrevious: _store == null ? null : _playPrevious,
+                              onSwitchDevice: !widget.embedded && !widget.mini ? _openSwitchDevice : null,
                             )
                           else
                             PlayerDock(
@@ -5686,6 +5873,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
                               onEpisodes: _store == null ? null : _toggleEpisodes,
                               onNext: _store == null && widget.anime == null ? null : _playNext,
                               onPrevious: _store == null ? null : _playPrevious,
+                              onSwitchDevice: !widget.embedded && !widget.mini ? _openSwitchDevice : null,
                               onPip: _pipOk && !widget.embedded ? _enterPip : null,
                               onFullscreen: isDesktopNative ? _toggleFullscreen : null,
                             ),

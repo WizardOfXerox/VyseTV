@@ -20,12 +20,14 @@ import '../../widgets/common.dart';
 import '../../widgets/hero_carousel.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 
+import '../../data/lan_sync/lan_handoff.dart';
 import '../../data/playback/watch_progress.dart';
 import 'addon_home.dart';
 import 'continue_watching.dart';
 import 'home_look.dart';
 import '../../widgets/media_rows.dart';
 import '../../widgets/page_scrollbar.dart';
+import '../../widgets/section_chrome.dart' show pageRight;
 import '../../widgets/tv.dart' show TvCard;
 
 class HomePage extends StatefulWidget {
@@ -455,6 +457,43 @@ class _HomePageState extends State<HomePage> {
                   },
                 ),
                 row(const ValueKey('top'), SizedBox(height: phone ? 8 : 4)),
+                ValueListenableBuilder<List<LanPlaybackPresence>>(
+                  valueListenable: LanHandoffService.instance.remotePresences,
+                  builder: (context, list, _) {
+                    if (list.isEmpty) return const SizedBox.shrink();
+                    final p = list.first;
+                    return Padding(
+                      padding: EdgeInsets.fromLTRB(Layout.inset(context), 4, pageRight(context), 10),
+                      child: Pressable(
+                        onTap: () => unawaited(LanHandoffService.instance.pullFromPeer(p.peer)),
+                        builder: (context, hovered, _) => Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                          decoration: BoxDecoration(
+                            color: hovered ? VyseColors.surfaceHi : VyseColors.surface,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: hovered ? VyseColors.accent : VyseColors.stroke),
+                          ),
+                          child: Row(
+                            children: [
+                              Icon(Icons.cast_connected_rounded, size: 18, color: VyseColors.accent),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Text(
+                                  'Playing on ${p.peer.deviceName}: ${p.title}',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700),
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              Text('Take over', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: VyseColors.accent)),
+                            ],
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                ),
                 row(
                   const ValueKey('continue'),
                   ContinueWatchingRow(

@@ -82,6 +82,7 @@ import '../../data/usenet/usenet_engine.dart' show UsenetEngine;
 import '../../data/usenet/usenet_play.dart' show UsenetPlay;
 import '../../data/usenet/usenet_profile_json.dart';
 import '../../data/usenet/usenet_sources.dart';
+import 'lan_sync_settings.dart';
 import 'usenet_stats_view.dart' show UsenetDiagnosticsCard, UsenetStatisticsSection;
 import 'usenet_tuner_dialog.dart' show showConnectionTuner;
 import '../../models/translation/translation_models.dart';
@@ -98,6 +99,7 @@ const _danger = Color(0xFFF26B6B);
 
 enum _Tab {
   account('Account', 'Your profile, sign-in and sync.', Icons.person_outline_rounded),
+  lanSync('LAN Sync', 'Sync watch history, lists, and settings across your home network without cloud servers.', Icons.wifi_tethering_rounded),
   party('Party profile', 'How everyone in Party sees you.', Icons.public_rounded),
   appearance('Appearance', 'The ambient light behind every page, how Home looks, and what the navbar shows.', Icons.palette_outlined),
   addons('Addons', 'Stremio addons for catalogs, details, sources and subtitles. Synced with your account.', Icons.extension_outlined),
@@ -166,6 +168,7 @@ class _ProfilePageState extends State<ProfilePage> {
           const SizedBox(height: 26),
           switch (_tab) {
             _Tab.account => const _AccountTab(),
+            _Tab.lanSync => const LanSyncSettingsView(),
             _Tab.party => const _PartyTab(),
             _Tab.appearance => const _AppearanceTab(),
             _Tab.addons => const _AddonsTab(),
