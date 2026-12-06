@@ -82,7 +82,7 @@ var __scrapers = (function () {
       var id = q.ownId != null ? String(q.ownId) : (q.tmdbId == null ? null : String(q.tmdbId));
       if (id == null) return [];
       var tv = !!q.isTv;
-      var r = await found(id, tv ? 'tv' : 'movie', tv ? q.season : undefined, tv ? q.episode : undefined);
+      var r = await found(id, tv ? 'tv' : 'movie', tv ? q.season : undefined, tv ? q.episode : undefined, q);
       return (Array.isArray(r) ? r : []).filter(function (s) { return s && typeof s.url === 'string'; }).map(function (s) {
         var hints = s.behaviorHints || {};
         var proxy = hints.proxyHeaders && hints.proxyHeaders.request;
@@ -104,6 +104,7 @@ var __scrapers = (function () {
           quality: text(s.quality) || undefined,
           server: text(s.name) || text(s.provider) || undefined,
           label: label || undefined,
+          audio: text(s.audio) || undefined,
           headers: s.headers || proxy || undefined,
           subtitles: subs && subs.length ? subs : undefined,
           thumbsVtt: text(s.thumbsVtt) || undefined
