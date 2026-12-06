@@ -444,6 +444,7 @@ class PlayerDock extends StatelessWidget {
     this.onEpisodes,
     this.onNext,
     this.onPrevious,
+    this.onSwitchDevice,
     this.onPip,
     this.onFullscreen,
     this.fullscreen = false,
@@ -479,6 +480,7 @@ class PlayerDock extends StatelessWidget {
   /// Picture-in-picture (I), where this device has it.
   final VoidCallback? onPip;
   final VoidCallback? onFullscreen;
+  final VoidCallback? onSwitchDevice;
 
   @override
   Widget build(BuildContext context) {
@@ -518,6 +520,8 @@ class PlayerDock extends StatelessWidget {
                         _Tool(icon: Icons.stream_rounded, tooltip: 'Sources', onTap: onSources),
                       ],
                       _Tool(icon: Icons.tune_rounded, tooltip: 'Settings (S)', onTap: onSettings),
+                      if (onSwitchDevice != null)
+                        _Tool(icon: Icons.cast_connected_rounded, tooltip: 'Switch device (D)', onTap: onSwitchDevice!),
                       if (onPip != null && mid) _Tool(icon: Icons.picture_in_picture_alt_rounded, tooltip: 'Picture-in-picture (I)', onTap: onPip!),
                       if (onFullscreen != null)
                         _Tool(icon: fullscreen ? Icons.fullscreen_exit_rounded : Icons.fullscreen_rounded, tooltip: 'Full screen (F)', onTap: onFullscreen!),
@@ -562,6 +566,7 @@ class TvDock extends StatelessWidget {
     this.onEpisodes,
     this.onNext,
     this.onPrevious,
+    this.onSwitchDevice,
   });
   final bool paused;
   final bool subtitlesOn;
@@ -576,6 +581,7 @@ class TvDock extends StatelessWidget {
   final VoidCallback? onEpisodes;
   final VoidCallback? onNext;
   final VoidCallback? onPrevious;
+  final VoidCallback? onSwitchDevice;
 
   @override
   Widget build(BuildContext context) => SizedBox(
@@ -600,6 +606,7 @@ class TvDock extends StatelessWidget {
         _TvKey(icon: Icons.graphic_eq_rounded, tooltip: 'Audio', onTap: onAudio),
         _TvKey(icon: Icons.stream_rounded, tooltip: 'Sources', onTap: onSources),
         _TvKey(icon: Icons.tune_rounded, tooltip: 'Settings (S)', onTap: onSettings),
+        if (onSwitchDevice != null) _TvKey(icon: Icons.cast_connected_rounded, tooltip: 'Switch device (D)', onTap: onSwitchDevice!),
         if (onInfo != null) _TvKey(icon: Icons.info_outline_rounded, tooltip: 'Stream info', onTap: onInfo!),
         ],
       ),
@@ -666,6 +673,7 @@ class PhoneTools extends StatelessWidget {
     this.onShape,
     this.landscape = false,
     this.onRotate,
+    this.onSwitchDevice,
   });
   final bool subtitlesOn;
   final VoidCallback onSubtitles;
@@ -688,6 +696,7 @@ class PhoneTools extends StatelessWidget {
 
   /// Turns the screen, whatever the phone's own rotation lock says.
   final VoidCallback? onRotate;
+  final VoidCallback? onSwitchDevice;
 
   @override
   Widget build(BuildContext context) => Center(
@@ -700,6 +709,7 @@ class PhoneTools extends StatelessWidget {
         if (onPrevious != null && landscape) _Tool(icon: Icons.skip_previous_rounded, tooltip: 'Previous episode', onTap: onPrevious!),
         if (onNext != null) _Tool(icon: Icons.skip_next_rounded, tooltip: 'Next episode', onTap: onNext!),
         if (onShape != null) _Tool(icon: Icons.aspect_ratio_rounded, tooltip: 'Aspect ratio', on: shapeLabel != null, onTap: onShape!),
+        if (onSwitchDevice != null) _Tool(icon: Icons.cast_connected_rounded, tooltip: 'Switch device', onTap: onSwitchDevice!),
         if (onRotate != null)
           _Tool(icon: landscape ? Icons.stay_current_portrait_rounded : Icons.screen_rotation_rounded, tooltip: landscape ? 'Turn upright' : 'Turn sideways', onTap: onRotate!),
       ],
