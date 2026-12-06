@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -8,6 +9,8 @@ import 'package:vyse_tv/data/profiles/profiles.dart';
 import 'package:vyse_tv/data/radio/radio_library.dart';
 import 'package:vyse_tv/data/radio/radio_service.dart';
 import 'package:vyse_tv/models/radio/radio_station.dart';
+import 'package:vyse_tv/screens/radio/radio_page.dart';
+import 'package:vyse_tv/widgets/common.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -194,6 +197,31 @@ http://backup.example.org/chill.mp3
       expect(Profiles.mine('radio.favorites'), isTrue);
       expect(Profiles.mine('radio.recents'), isTrue);
       expect(Profiles.mine('radio.custom'), isTrue);
+    });
+  });
+
+  group('RadioPage viewport & D-pad smoke tests', () {
+    testWidgets('renders cleanly at phone (390x844) and TV (960x540) sizes with Pressable controls', (t) async {
+      SharedPreferences.setMockInitialValues({});
+      await RadioLibrary.reload();
+      final errors = <FlutterErrorDetails>[];
+      final prevOnError = FlutterError.onError;
+      FlutterError.onError = errors.add;
+      try {
+        for (final size in const [Size(390, 844), Size(960, 540)]) {
+          t.view.physicalSize = size;
+          t.view.devicePixelRatio = 1.0;
+          addTearDown(t.view.reset);
+          await t.pumpWidget(const SizedBox.shrink());
+          await t.pumpWidget(MaterialApp(theme: ThemeData.dark(), home: const Scaffold(body: RadioPage())));
+          await t.pump(const Duration(milliseconds: 50));
+          expect(find.byType(RadioPage), findsOneWidget);
+          expect(find.byType(Pressable), findsWidgets);
+        }
+        expect(errors, isEmpty);
+      } finally {
+        FlutterError.onError = prevOnError;
+      }
     });
   });
 

@@ -27,6 +27,7 @@ class MainFlutterWindow: NSWindow {
     MpvPlayerPlugin.register(with: flutterViewController.registrar(forPlugin: "MpvPlayerPlugin"))
     MpvAudioPlayerPlugin.register(with: flutterViewController.registrar(forPlugin: "MpvAudioPlayerPlugin"))
     MpvAudioPlayerPlugin.registerSecondary(with: flutterViewController.registrar(forPlugin: "MpvAudio2PlayerPlugin"))
+    MpvAudioPlayerPlugin.registerRadio(with: flutterViewController.registrar(forPlugin: "MpvAudio3PlayerPlugin"))
     MpvAudioPlayerPlugin.registerListener(with: flutterViewController.registrar(forPlugin: "MpvAudioListenerPlugin"))
 
     // Game controllers (lib/dpad/gamepad.dart), read once the app turns them on
