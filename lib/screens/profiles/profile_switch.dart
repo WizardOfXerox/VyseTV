@@ -16,6 +16,9 @@ import '../../data/catalog/tmdb.dart' show MyList;
 import '../../data/live_tv/live_favorites.dart';
 import '../../data/manga/manga_library.dart' show MangaFavorites, MangaHistory;
 import '../../data/manga/sites/site_list.dart' show MangaSites;
+import '../../data/merge/cross_source_merge.dart' show MergedMangaLinks, MergedNovelLinks;
+import '../../data/novel/novel_library.dart' show NovelFavorites, NovelHistory, NovelReaderSettings, NovelSourcesPrefs;
+import '../../data/novel/novel_plugins.dart' show NovelPlugins;
 import '../../data/music/music_library.dart';
 import '../../data/music/music_player.dart';
 import '../../data/party/rooms.dart';
@@ -55,11 +58,19 @@ Future<void> switchProfile(String id) async {
       MusicLibrary.reload(),
       MangaFavorites.reload(),
       MangaSites.reload(),
+      NovelFavorites.reload(),
+      NovelSourcesPrefs.reload(),
+      NovelReaderSettings.reload(),
+      MergedNovelLinks.reload(),
+      MergedMangaLinks.reload(),
       LiveFavorites.reload(),
       AudiobookPlayer.reloadRecents(),
       TrackerHub.reload(),
     ].map((f) => f.catchError((Object _) {})));
     MangaHistory.reload();
+    NovelHistory.reload();
+    NovelPlugins.resetBootstrap();
+    unawaited(NovelPlugins.ensureDefaultRepo());
   } finally {
     AccountSync.resume();
   }

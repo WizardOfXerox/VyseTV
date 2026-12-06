@@ -12,7 +12,15 @@ import '../../widgets/section_chrome.dart';
 
 /// Cover with its title and type underneath. [heroTag] flies the cover into the details page.
 class MangaCard extends StatelessWidget {
-  const MangaCard({super.key, required this.manga, required this.heroTag, required this.onTap, this.caption, this.onRemove});
+  const MangaCard({
+    super.key,
+    required this.manga,
+    required this.heroTag,
+    required this.onTap,
+    this.caption,
+    this.sourceBadge,
+    this.onRemove,
+  });
   final Manga manga;
   final String heroTag;
   final VoidCallback onTap;
@@ -22,6 +30,9 @@ class MangaCard extends StatelessWidget {
 
   /// Replaces the type / year line (e.g. "Chapter 12" on Continue reading).
   final String? caption;
+
+  /// Optional pill overlay on bottom-right corner (e.g. "3 sources" for merged matches).
+  final String? sourceBadge;
 
   @override
   Widget build(BuildContext context) {
@@ -47,6 +58,23 @@ class MangaCard extends StatelessWidget {
                 top: 6,
                 right: 6,
                 child: Icon(Icons.favorite_rounded, size: 16, color: VyseColors.accent, shadows: [Shadow(blurRadius: 8)]),
+              ),
+            if (sourceBadge != null)
+              Positioned(
+                bottom: 6,
+                right: 6,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(6),
+                    color: Colors.black.withValues(alpha: .78),
+                    border: Border.all(color: VyseColors.accent.withValues(alpha: .65)),
+                  ),
+                  child: Text(
+                    sourceBadge!,
+                    style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: VyseColors.accent),
+                  ),
+                ),
               ),
             if (onRemove != null)
               Positioned(

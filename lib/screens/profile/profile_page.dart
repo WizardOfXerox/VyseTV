@@ -4122,8 +4122,9 @@ class _PluginCatalogListState extends State<_PluginCatalogList> {
   late final Future<PluginRepoInfo> _info = _read();
   late final Set<String> _on = {...?widget.addon.browse};
 
-  /// Its comic plugins turned off (the others' catalogs are in Manga).
+  /// Its comic and novel plugins turned off (the others show in Manga / Novels).
   late final Set<String> _comicsOff = {...widget.addon.comicsOff};
+  late final Set<String> _novelsOff = {...widget.addon.novelsOff};
 
   /// The repository as this device has it; read again when the copy here predates its plugins'
   /// catalogs (a Vega provider's come down again with them).
@@ -4134,19 +4135,19 @@ class _PluginCatalogListState extends State<_PluginCatalogList> {
     if (stale) info = await PluginRepos.install(url);
     // none picked yet (added before catalogs were read): a scraper list's that list titles are on
     final unpicked = widget.addon.browse == null;
-    if (unpicked) _on.addAll([for (final p in info.plugins) if (!p.vega && !p.comic && p.catalogs.isNotEmpty) p.id]);
+    if (unpicked) _on.addAll([for (final p in info.plugins) if (!p.vega && !p.comic && !p.novel && p.catalogs.isNotEmpty) p.id]);
     if (stale || unpicked) await Addons.setBrowse(widget.addon, [..._on]);
     return info;
   }
 
-  bool _isOn(PluginEntry p) => p.comic ? !_comicsOff.contains(p.id) : _on.contains(p.id);
+  bool _isOn(PluginEntry p) => p.comic ? !_comicsOff.contains(p.id) : p.novel ? !_novelsOff.contains(p.id) : _on.contains(p.id);
 
   void _flip(PluginEntry p) {
     setState(() {
-      final set = p.comic ? _comicsOff : _on;
+      final set = p.comic ? _comicsOff : p.novel ? _novelsOff : _on;
       set.contains(p.id) ? set.remove(p.id) : set.add(p.id);
     });
-    unawaited(Addons.setBrowse(widget.addon, [..._on], comicsOff: [..._comicsOff]));
+    unawaited(Addons.setBrowse(widget.addon, [..._on], comicsOff: [..._comicsOff], novelsOff: [..._novelsOff]));
   }
 
   @override
@@ -4177,7 +4178,7 @@ class _PluginCatalogListState extends State<_PluginCatalogList> {
           ),
         );
       }
-      final listing = [for (final p in info.plugins) if (p.catalogs.isNotEmpty) p];
+      final listing = [for (final p in info.plugins) if (p.catalogs.isNotEmpty || p.novel) p];
       if (listing.isEmpty) {
         return Center(
           child: Text(
@@ -4191,7 +4192,7 @@ class _PluginCatalogListState extends State<_PluginCatalogList> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            "Turned on, a plugin's catalogs show on Home, Discover and search, and its titles open on their own pages. A comic plugin's show in Manga.",
+            "Turned on, a plugin's catalogs show on Home, Discover and search, and its titles open on their own pages. Comic and novel plugins show in Manga and Novels.",
             style: TextStyle(fontSize: 13, color: VyseColors.textDim, height: 1.35),
           ),
           const SizedBox(height: 12),

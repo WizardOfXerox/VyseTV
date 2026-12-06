@@ -10,6 +10,7 @@ import '../../data/manga/plugin_comics.dart';
 import '../../data/manga/sites/manga_site.dart';
 import '../../data/manga/sites/site_comics.dart';
 import '../../data/manga/sites/site_list.dart';
+import '../../data/merge/cross_source_merge.dart';
 import '../../data/sources/addons.dart';
 import '../../data/sources/plugins/js_plugins.dart' show PluginCatalog;
 import '../../models/manga/manga.dart';
@@ -23,8 +24,14 @@ import 'manga_details_page.dart';
 import 'manga_reader_page.dart';
 import 'manga_sources_page.dart';
 
-Future<void> openManga(BuildContext context, Manga m, {String? heroTag}) =>
-    Navigator.of(context).push(ShellRoute(child: MangaDetailsPage(manga: m, heroTag: heroTag)));
+Future<void> openManga(
+  BuildContext context,
+  Manga m, {
+  String? heroTag,
+  List<Manga> alternates = const [],
+}) => Navigator.of(context).push(
+  ShellRoute(child: MangaDetailsPage(manga: m, heroTag: heroTag, initialMirrors: alternates)),
+);
 
 /// Manga tab: search, tag filters, Continue reading + Favorites shelves, then a slider for every
 /// source (the built-in one, your comic plugins, every site of Sources), each one's latest; a
@@ -332,6 +339,8 @@ class _MangaPageState extends State<MangaPage> {
               ..._providerSliders(context, coverW),
               SliverToBoxAdapter(child: SizedBox(height: pageBottom(context))),
             ] else if (_home) ...[
+              if (_found.isNotEmpty)
+                SliverToBoxAdapter(child: _mergedSearchShelf(coverW)),
               SliverList.builder(
                 itemCount: _found.length,
                 itemBuilder: (context, i) => _providerShelf(context, _found[i].p, coverW, found: _found[i].items),
@@ -423,6 +432,35 @@ class _MangaPageState extends State<MangaPage> {
           _ => _SeeAll(open: () => p.open(found == null ? null : _query), width: coverW, height: coverW * 1.5),
         },
       );
+
+  Widget _mergedSearchShelf(double coverW) {
+    final merged = mergeByTitle<Manga>(
+      items: [for (final r in _found) ...r.items],
+      titleOf: (m) => m.title,
+      idOf: (m) => m.id,
+      coverOf: (m) => m.coverNormal ?? m.coverSmall ?? '',
+      sourceKeyOf: mangaSourceKey,
+    )..sort((a, b) => b.sourceCount.compareTo(a.sourceCount));
+    if (merged.isEmpty) return const SizedBox.shrink();
+    return Shelf<MergedGroup<Manga>>(
+      key: ValueKey('manga/merged/$_query/${merged.length}/${_found.length}'),
+      title: 'Merged Matches',
+      load: () async => merged,
+      itemWidth: coverW,
+      itemHeight: coverW * 1.5 + 38,
+      itemBuilder: (context, grp, i) {
+        final m = grp.primary;
+        final srcName = mangaSourceName(m);
+        return MangaCard(
+          manga: m,
+          heroTag: 'manga/merged/${m.id}/$i',
+          caption: grp.alternates.isEmpty ? srcName : '$srcName +${grp.alternates.length}',
+          sourceBadge: grp.sourceCount > 1 ? '${grp.sourceCount} sources' : null,
+          onTap: () => openManga(context, m, heroTag: 'manga/merged/${m.id}/$i', alternates: grp.alternates),
+        );
+      },
+    );
+  }
 
   Widget _searchFooter() {
     if (_waiting > 0) {

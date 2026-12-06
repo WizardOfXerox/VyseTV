@@ -35,6 +35,7 @@ import '../film_sources/common.dart';
 import 'web_crypto.dart';
 
 const _maxPlugins = 100;
+const _maxNovelPlugins = 1000;
 const _maxScript = 512 * 1024;
 const _maxBody = 8 * 1024 * 1024;
 const _runTimeout = Duration(seconds: 25);
@@ -190,6 +191,10 @@ class PluginEntry {
     this.details = false,
     this.format = 1,
     this.comic = false,
+    this.novel = false,
+    this.lang = '',
+    this.site = '',
+    this.iconUrl = '',
   });
 
   /// Its own id in the repository (also its script's file name).
@@ -223,6 +228,11 @@ class PluginEntry {
   /// asked for a video's streams.
   final bool comic;
 
+  /// A Light Novel JS plugin (LNReader / Tadami contract): browsed and read in Novels, never asked
+  /// for video streams.
+  final bool novel;
+  final String lang, site, iconUrl;
+
   /// Kept before its catalogs were read (an update downloads it again).
   bool get stale => (vega || scraper) && format < _catalogFormat;
 
@@ -239,6 +249,10 @@ class PluginEntry {
     details: details,
     format: format,
     comic: comic,
+    novel: novel,
+    lang: lang,
+    site: site,
+    iconUrl: iconUrl,
   );
 
   Map<String, Object?> toJson() => {
@@ -254,25 +268,43 @@ class PluginEntry {
     if (details) 'details': true,
     if (format != 1) 'format': format,
     if (comic) 'comic': true,
+    if (novel) 'novel': true,
+    if (lang.isNotEmpty) 'lang': lang,
+    if (site.isNotEmpty) 'site': site,
+    if (iconUrl.isNotEmpty) 'iconUrl': iconUrl,
   };
 
   static PluginEntry? fromJson(Object? j) {
     if (j is! Map || j['id'] is! String || j['name'] is! String || j['url'] is! String) return null;
+    final types = _types(j['types']);
     return PluginEntry(
       id: j['id'] as String,
       name: j['name'] as String,
       url: j['url'] as String,
       version: '${j['version'] ?? ''}',
       note: '${j['note'] ?? ''}',
-      types: _types(j['types']),
+      types: types,
       vega: j['vega'] == true,
       scraper: j['scraper'] == true,
       catalogs: [for (final c in j['catalogs'] is List ? j['catalogs'] as List : const []) ?PluginCatalog.fromJson(c)],
       details: j['details'] == true,
       format: j['format'] is int ? j['format'] as int : 1,
       comic: j['comic'] == true || (j['vega'] == true && (j['note'] == 'comic' || j['note'] == 'manga')),
+      novel: j['novel'] == true || _hasNovelType(j['types']),
+      lang: '${j['lang'] ?? ''}',
+      site: '${j['site'] ?? ''}',
+      iconUrl: '${j['iconUrl'] ?? ''}',
     );
   }
+}
+
+bool _hasNovelType(Object? v) {
+  if (v is! List) return false;
+  for (final e in v) {
+    final s = '$e'.trim().toLowerCase();
+    if (s == 'novel' || s == 'lightnovel' || s == 'light_novel') return true;
+  }
+  return false;
 }
 
 List<String> _types(Object? v) {
@@ -312,9 +344,54 @@ String normalizeRepoUrl(String input) {
 }
 
 /// Whether [j] (a JSON file just read) is a plugin repository: a `repo.json` with a "plugins"
-/// list, a scraper list (a "scrapers" list), or a Vega manifest (a list of providers).
+/// list, a scraper list (a "scrapers" list), a Vega manifest, or an LNReader novel plugin index.
 bool isPluginRepo(Object? j) =>
-    (j is Map && (j['plugins'] is List || j['scrapers'] is List)) || (j is List && j.isNotEmpty && j.every((p) => p is Map && p['value'] is String));
+    (j is Map && (j['plugins'] is List || j['scrapers'] is List)) ||
+    (j is List && j.isNotEmpty && (_isVegaManifest(j) || _isNovelRepoList(j)));
+
+bool _isVegaManifest(List<Object?> l) => l.every((p) => p is Map && p['value'] is String);
+
+bool _isNovelRepoList(List<Object?> l) =>
+    l.any((p) => p is Map && p['id'] is String && p['url'] is String && p['site'] is String);
+
+/// The text that starts a Light Novel JS plugin's script (LNReader v3 / Tadami).
+const novelMarker = '// @novel-plugin ';
+
+String composeNovelPlugin(String id, String version, String code) =>
+    '$novelMarker$id\n// @novel-version $version\n$code';
+
+({String name, List<PluginEntry> plugins}) _parseNovelRepoList(List<Object?> list, String repoUrl) {
+  final base = Uri.parse(repoUrl);
+  final out = <PluginEntry>[];
+  final seen = <String>{};
+  for (final p in list) {
+    if (p is! Map || p['url'] is! String) continue;
+    // Skip Kotlin APK rows if a combined index includes legacy Android APK descriptors.
+    if (p['isNovel'] == true && (p['pkg'] != null || p['apk'] != null)) continue;
+    final url = base.resolve((p['url'] as String).trim());
+    if (url.scheme != 'https' && url.scheme != 'http') continue;
+    final id = '${p['id'] ?? ''}'.trim();
+    if (!RegExp(r'^[A-Za-z0-9_.-]{1,80}$').hasMatch(id) || !seen.add(id)) continue;
+    final lang = '${p['lang'] ?? ''}'.trim();
+    final site = '${p['site'] ?? ''}'.trim();
+    final iconRaw = '${p['iconUrl'] ?? p['icon'] ?? ''}'.trim();
+    final iconUrl = iconRaw.isEmpty ? '' : '${base.resolve(iconRaw)}';
+    out.add(PluginEntry(
+      id: id,
+      name: '${p['name'] ?? id}'.trim().isEmpty ? id : '${p['name']}'.trim(),
+      url: '$url',
+      version: '${p['version'] ?? ''}'.trim(),
+      note: lang.isEmpty ? site : (site.isEmpty ? lang : '$lang · $site'),
+      types: const ['novel'],
+      novel: true,
+      lang: lang,
+      site: site,
+      iconUrl: iconUrl,
+    ));
+    if (out.length >= _maxNovelPlugins) break;
+  }
+  return (name: '', plugins: out);
+}
 
 // ── scraper lists ──
 // A manifest.json with a "scrapers" list: each scraper a CommonJS script (its `filename`, next to
@@ -457,7 +534,11 @@ Future<String> composeVegaPlugin(String distUrl, String version, Future<String> 
   } catch (_) {
     throw const FormatException('That link is not a JSON file.');
   }
-  if (j is List) return _parseVegaManifest(j, repoUrl);
+  if (j is List) {
+    if (_isVegaManifest(j)) return _parseVegaManifest(j, repoUrl);
+    if (_isNovelRepoList(j)) return _parseNovelRepoList(j, repoUrl);
+    throw const FormatException('Not a supported plugin list.');
+  }
   if (j is Map && j['plugins'] is! List && j['scrapers'] is List) return _parseScraperList(j, repoUrl);
   if (j is! Map || j['plugins'] is! List) throw const FormatException('Not a plugin repository: it has no "plugins" list.');
   final base = Uri.parse(repoUrl);
@@ -469,7 +550,23 @@ Future<String> composeVegaPlugin(String distUrl, String version, Future<String> 
     if (url.scheme != 'https' && url.scheme != 'http') continue;
     final id = '${p['id'] ?? ''}'.trim().isEmpty ? url.pathSegments.last.replaceAll(RegExp(r'\.js$'), '') : '${p['id']}'.trim();
     if (!RegExp(r'^[A-Za-z0-9_.-]{1,64}$').hasMatch(id) || !seen.add(id)) continue;
-    out.add(PluginEntry(id: id, name: '${p['name'] ?? id}', url: '$url', version: '${p['version'] ?? ''}', note: '${p['note'] ?? ''}', types: _types(p['types'])));
+    final isNovel = p['novel'] == true || _hasNovelType(p['types']);
+    final lang = '${p['lang'] ?? ''}'.trim();
+    final site = '${p['site'] ?? ''}'.trim();
+    final iconRaw = '${p['iconUrl'] ?? p['icon'] ?? ''}'.trim();
+    final iconUrl = iconRaw.isEmpty ? '' : '${base.resolve(iconRaw)}';
+    out.add(PluginEntry(
+      id: id,
+      name: '${p['name'] ?? id}',
+      url: '$url',
+      version: '${p['version'] ?? ''}',
+      note: '${p['note'] ?? ''}',
+      types: _types(p['types']),
+      novel: isNovel,
+      lang: lang,
+      site: site,
+      iconUrl: iconUrl,
+    ));
     if (out.length >= _maxPlugins) break;
   }
   return (name: '${j['name'] ?? ''}'.trim(), plugins: out);
@@ -712,10 +809,12 @@ abstract final class PluginRepos {
 
   static Future<PluginRepoInfo> _install(String url, String? text) async {
     final uri = Uri.tryParse(url);
-    if (uri == null || !(uri.scheme == 'https' || uri.scheme == 'http') || uri.host.isEmpty) throw const FormatException('Paste a link starting with https://');
+    if (uri == null || !(uri.scheme == 'https' || uri.scheme == 'http') || uri.host.isEmpty) {
+      throw const FormatException('Paste a link starting with https://');
+    }
     if (text == null) {
       try {
-        text = await fetchText(url, timeout: const Duration(seconds: 20));
+        text = await _readSourceText(url);
       } catch (e) {
         if (e is HttpError && (e.status == 404 || e.status == 410)) throw RepoGone(url);
         throw FormatException('Could not open that link ($e).');
@@ -731,10 +830,15 @@ abstract final class PluginRepos {
     final entries = parsed.plugins;
     final had = {for (final p in old?.plugins ?? const <PluginEntry>[]) p.id: p};
     // the ones still at the same version are kept (a Vega provider with the catalogs read when it
-    // came down); the rest are downloaded, several at once
+    // came down); novel plugins download lazily on first use unless already cached locally and bumped.
     final got = <PluginEntry?>[
       for (final e in entries)
-        if (plan.keep.contains(e.id) && file(e).existsSync()) e.vega && had[e.id] != null ? e.withCatalogs(had[e.id]!.catalogs, details: had[e.id]!.details) : e else null,
+        if (plan.keep.contains(e.id) && file(e).existsSync())
+          e.vega && had[e.id] != null ? e.withCatalogs(had[e.id]!.catalogs, details: had[e.id]!.details) : e
+        else if (e.novel && !file(e).existsSync())
+          e
+        else
+          null,
     ];
     final todo = [for (var i = 0; i < entries.length; i++) if (got[i] == null) i];
     var next = 0, done = 0;
@@ -764,18 +868,25 @@ abstract final class PluginRepos {
       installing.value = null;
     }
     final kept = [for (final e in got) ?e];
-    if (kept.isEmpty) throw const FormatException("None of the repository's scripts could be downloaded.");
+    if (kept.isEmpty && !entries.every((e) => e.novel)) {
+      throw const FormatException("None of the repository's scripts could be downloaded.");
+    }
+    final finalList = [for (var i = 0; i < entries.length; i++) got[i] ?? (entries[i].novel ? entries[i] : null)].whereType<PluginEntry>().toList();
+    if (finalList.isEmpty) throw const FormatException("None of the repository's scripts could be downloaded.");
     for (final id in plan.drop) {
       try {
         File('${dir.path}${Platform.pathSeparator}$id.js').deleteSync();
       } catch (_) {}
+      try {
+        File('${dir.path}${Platform.pathSeparator}${id}_storage.json').deleteSync();
+      } catch (_) {}
       _scripts.remove('$url#$id');
     }
-    final info = PluginRepoInfo(url: url, name: parsed.name.isEmpty ? uri.host : parsed.name, plugins: kept);
+    final info = PluginRepoInfo(url: url, name: parsed.name.isEmpty ? uri.host : parsed.name, plugins: finalList);
     await File('${dir.path}${Platform.pathSeparator}index.json').writeAsString(jsonEncode({
       'url': url,
       'name': info.name,
-      'plugins': [for (final p in kept) p.toJson()],
+      'plugins': [for (final p in finalList) p.toJson()],
     }));
     _info[url] = info;
     _listed.remove(url);
@@ -800,14 +911,47 @@ abstract final class PluginRepos {
     final key = '$url#${p.id}';
     if (_scripts[key] case final s?) return s;
     try {
-      final f = File('${(await _dir(url)).path}${Platform.pathSeparator}${p.id}.js');
+      final d = await _dir(url);
+      final f = File('${d.path}${Platform.pathSeparator}${p.id}.js');
       if (f.existsSync()) return _scripts[key] = await f.readAsString();
-      if (!fetch || _plainlyLocal(Uri.parse(p.url))) return null;
+      if ((!fetch && !p.novel) || _plainlyLocal(Uri.parse(p.url))) return null;
       final code = await _download(p);
-      return code.length <= _maxScript ? _scripts[key] = code : null;
+      if (code.length > _maxScript) return null;
+      if (p.novel) {
+        try {
+          d.createSync(recursive: true);
+          await f.writeAsString(code);
+        } catch (_) {}
+      }
+      return _scripts[key] = code;
     } catch (_) {
       return null;
     }
+  }
+
+  static Future<File> _storageFile(String url, String id) async {
+    final d = await _dir(url);
+    return File('${d.path}${Platform.pathSeparator}${id}_storage.json');
+  }
+
+  static Future<Map<String, String>> _readStorage(String url, String id) async {
+    try {
+      final f = await _storageFile(url, id);
+      if (!f.existsSync()) return {};
+      final raw = jsonDecode(await f.readAsString());
+      if (raw is! Map) return {};
+      return {for (final e in raw.entries) '${e.key}': '${e.value}'};
+    } catch (_) {
+      return {};
+    }
+  }
+
+  static Future<void> _writeStorage(String url, String id, Map<String, String> data) async {
+    try {
+      final f = await _storageFile(url, id);
+      f.parent.createSync(recursive: true);
+      await f.writeAsString(jsonEncode(data));
+    } catch (_) {}
   }
 
   /// Plugin [id] of the repository at [url] asked [entry] ([args]: a page of one of its catalogs, a
@@ -822,9 +966,18 @@ abstract final class PluginRepos {
       p = info.plugins.where((x) => x.id == id).firstOrNull;
     }
     if (p == null) throw StateError('the repository no longer has that plugin');
-    final code = await _script(url, p, fetch: true);
+    final plugin = p;
+    final code = await _script(url, plugin, fetch: true);
     if (code == null) throw StateError("the plugin's script isn't on this device");
-    return callPlugin(code, entry, args, name: p.name);
+    final initialStorage = plugin.novel ? await _readStorage(url, plugin.id) : null;
+    return callPlugin(
+      code,
+      entry,
+      args,
+      name: plugin.name,
+      storage: initialStorage,
+      onStorageChanged: plugin.novel ? (updated) => unawaited(_writeStorage(url, plugin.id, updated)) : null,
+    );
   }
 
   /// A Vega provider's lists to browse, read from its catalog module ([code]: its script) in an
@@ -857,11 +1010,16 @@ abstract final class PluginRepos {
   }
 
   /// A plugin's script, from where its repository says.
+  static Future<String> _readSourceText(String url) =>
+      fetchText(url, timeout: const Duration(seconds: 20));
+
   static Future<String> _download(PluginEntry e) async => e.vega
-      ? await composeVegaPlugin(e.url, e.version, (u) => fetchText(u, timeout: const Duration(seconds: 20)))
+      ? await composeVegaPlugin(e.url, e.version, _readSourceText)
       : e.scraper
-      ? composeScraperPlugin(e.id, e.version, await fetchText(e.url, timeout: const Duration(seconds: 20)))
-      : await fetchText(e.url, timeout: const Duration(seconds: 20));
+      ? composeScraperPlugin(e.id, e.version, await _readSourceText(e.url))
+      : e.novel
+      ? composeNovelPlugin(e.id, e.version, await _readSourceText(e.url))
+      : await _readSourceText(e.url);
 
   /// The repository at [url] as its file lists it today, read once and kept in memory: one that
   /// isn't installed here, or whose copy here lacks a plugin.
@@ -953,7 +1111,7 @@ abstract final class PluginRepos {
     // asked only by name, for its own chapter)
     final plugins = [
       for (final p in info.plugins)
-        if ((!p.comic || only != null) && p.types.contains(tv ? 'tv' : 'movie') && (only == null || p.id == only) && p.id != except) p,
+        if (((!p.comic && !p.novel) || only != null) && p.types.contains(tv ? 'tv' : 'movie') && (only == null || p.id == only) && p.id != except) p,
     ];
     int fails(int i) => _failures['$url#${plugins[i].id}'] ?? 0;
     final order = [for (var i = 0; i < plugins.length; i++) i]..sort((a, b) => fails(a) != fails(b) ? fails(a) - fails(b) : a - b);
@@ -1226,7 +1384,7 @@ void _loadQuickJsDeepBound() {
   } catch (_) {}
 }
 
-String? _vegaRuntimeJs, _scraperRuntimeJs;
+String? _vegaRuntimeJs, _scraperRuntimeJs, _novelRuntimeJs;
 
 /// assets/plugins/vega_runtime.js: what a Vega provider runs on (see tool/vega_runtime).
 Future<String> _vegaRuntime() async => _vegaRuntimeJs ??= await rootBundle.loadString('assets/plugins/vega_runtime.js');
@@ -1234,6 +1392,9 @@ Future<String> _vegaRuntime() async => _vegaRuntimeJs ??= await rootBundle.loadS
 /// assets/plugins/scraper_runtime.js: what a scraper from a scraper list runs on, after the Vega
 /// runtime (see tool/vega_runtime).
 Future<String> _scraperRuntime() async => _scraperRuntimeJs ??= await rootBundle.loadString('assets/plugins/scraper_runtime.js');
+
+/// assets/plugins/novel_runtime.js: Light Novel runtime (LNReader v3 / Tadami) run after Vega runtime.
+Future<String> _novelRuntime() async => _novelRuntimeJs ??= await rootBundle.loadString('assets/plugins/novel_runtime.js');
 
 String? _helpersJs;
 
@@ -1284,10 +1445,11 @@ Future<List<FoundStream>> runPlugin(String code, Map<String, Object?> query, {St
   return streams;
 }
 
-/// [code] after the runtime its kind runs on (a Vega provider's, a scraper list's).
+/// [code] after the runtime its kind runs on (a Vega provider's, a scraper list's, or a novel plugin's).
 Future<String> _withRuntime(String code) async {
   if (code.startsWith(vegaMarker)) return '${await _vegaRuntime()}\n$code';
   if (code.startsWith(scraperMarker)) return '${await _vegaRuntime()}\n${await _scraperRuntime()}\n$code';
+  if (code.startsWith(novelMarker)) return '${await _vegaRuntime()}\n${await _novelRuntime()}\n$code';
   return code;
 }
 
@@ -1295,7 +1457,15 @@ Future<String> _withRuntime(String code) async {
 /// page, a title's details) with [args], and returns its answer (plain JSON). Throws when it
 /// failed (said in the plugin log, with its own lines). [bare]: without the runtime and the
 /// helpers (a Vega provider's catalog module read at install).
-Future<Object?> callPlugin(String code, String entry, Map<String, Object?> args, {String name = '', bool bare = false}) async {
+Future<Object?> callPlugin(
+  String code,
+  String entry,
+  Map<String, Object?> args, {
+  String name = '',
+  bool bare = false,
+  Map<String, String>? storage,
+  void Function(Map<String, String> updated)? onStorageChanged,
+}) async {
   final Map<String, Object?> res;
   final hook = debugPluginCall;
   if (hook != null) {
@@ -1309,12 +1479,15 @@ Future<Object?> callPlugin(String code, String entry, Map<String, Object?> args,
     try {
       res = await _Engines.run(() => Isolate.run(() {
         EncryptedDns.adopt(dns);
-        return _execute(script, args, helpers, entry: entry, memoryLimit: memory);
+        return _execute(script, args, helpers, entry: entry, memoryLimit: memory, storage: storage);
       }), _runTimeout + const Duration(seconds: 5));
     } on TimeoutException {
       PluginLog.add(name, ['$entry stopped: no answer in ${(_runTimeout + const Duration(seconds: 5)).inSeconds} s']);
       rethrow;
     }
+  }
+  if (onStorageChanged != null && res['storage'] is Map) {
+    onStorageChanged({for (final e in (res['storage'] as Map).entries) '${e.key}': '${e.value}'});
   }
   final error = res['error'] as String?;
   PluginLog.add(name, [
@@ -1328,17 +1501,32 @@ Future<Object?> callPlugin(String code, String entry, Map<String, Object?> args,
 /// [_execute] for tests that have the real engine: runs [code] (after [helpers]) and returns
 /// {streams, log, error?}; with [entry], that function's answer: {value, log, error?}.
 @visibleForTesting
-Future<Map<String, Object?>> executeScriptForTest(String code, Map<String, Object?> query, String helpers, {String? entry}) {
+Future<Map<String, Object?>> executeScriptForTest(
+  String code,
+  Map<String, Object?> query,
+  String helpers, {
+  String? entry,
+  Map<String, String>? storage,
+}) {
   _loadQuickJsDeepBound();
-  return _execute(code, query, helpers, entry: entry);
+  return _execute(code, query, helpers, entry: entry, storage: storage);
 }
 
 /// Runs the script in a fresh engine. Returns {streams, log, error?}: what it answered, the lines
 /// it logged (kept even when it fails or runs out of time), and the reason when it failed. With
-/// [entry], that function is asked instead of getStreams: {value, log, error?}. [memoryLimit]:
-/// what the script may hold.
-Future<Map<String, Object?>> _execute(String code, Map<String, Object?> query, String helpers, {String? entry, int memoryLimit = _memoryLimit}) async {
+/// [entry], that function is asked instead of getStreams: {value, log, error?, storage?}.
+/// [memoryLimit]: what the script may hold.
+Future<Map<String, Object?>> _execute(
+  String code,
+  Map<String, Object?> query,
+  String helpers, {
+  String? entry,
+  int memoryLimit = _memoryLimit,
+  Map<String, String>? storage,
+}) async {
   final logs = <String>[];
+  final storageState = <String, String>{...?storage};
+  var storageDirty = false;
   final rt = _newRuntime(memoryLimit);
   final done = Completer<Map<String, dynamic>>();
   var closed = false;
@@ -1349,6 +1537,26 @@ Future<Map<String, Object?>> _execute(String code, Map<String, Object?> query, S
   try {
     rt.onMessage('plog', (a) {
       if (a is String && logs.length < 300) logs.add(a.length > 400 ? '${a.substring(0, 400)}…' : a);
+      return null;
+    });
+    rt.onMessage('storage', (a) {
+      if (a is! Map) return null;
+      final op = '${a['op'] ?? ''}';
+      final key = '${a['key'] ?? ''}';
+      if (op == 'set' && key.isNotEmpty && storageState.length < 256) {
+        final v = '${a['value'] ?? ''}';
+        if (v.length <= 65536) {
+          storageState[key] = v;
+          storageDirty = true;
+        }
+      } else if (op == 'delete') {
+        if (storageState.remove(key) != null) storageDirty = true;
+      } else if (op == 'clear') {
+        if (storageState.isNotEmpty) {
+          storageState.clear();
+          storageDirty = true;
+        }
+      }
       return null;
     });
     rt.onMessage('done', (a) {
@@ -1394,6 +1602,10 @@ Future<Map<String, Object?>> _execute(String code, Map<String, Object?> query, S
     });
     final pre = rt.evaluate(_prelude);
     if (pre.isError) throw StateError('engine: ${pre.stringResult}');
+    if (storageState.isNotEmpty) {
+      final st = rt.evaluate('globalThis.__novelStorage = ${jsonEncode(storageState)};');
+      if (st.isError) throw StateError('storage: ${st.stringResult}');
+    }
     if (helpers.isNotEmpty) {
       final h = rt.evaluate(helpers, sourceUrl: 'helpers.js');
       if (h.isError) throw StateError('helpers: ${h.stringResult}');
@@ -1409,7 +1621,9 @@ Future<Map<String, Object?>> _execute(String code, Map<String, Object?> query, S
     rt.executePendingJob();
     final r = await done.future.timeout(_runTimeout);
     if (r['ok'] != true) throw StateError('${r['error']}');
-    if (entry != null) return {'value': r['value'], 'log': logs};
+    if (entry != null) {
+      return {'value': r['value'], 'log': logs, if (storageDirty) 'storage': storageState};
+    }
     return {'streams': r['streams'] is List ? r['streams'] as List : const [], 'log': logs};
   } catch (e) {
     return {if (entry == null) 'streams': const [], 'log': logs, 'error': e.toString().split('\n').first};
@@ -1496,7 +1710,23 @@ Future<Map<String, Object?>> _request(String url, Map<String, dynamic> opts) asy
       for (final e in (opts['headers'] as Map).entries) '${e.key}': '${e.value}',
   };
   headers.putIfAbsent('User-Agent', () => sdkUA);
-  final body = opts['body'] == null ? null : (opts['body'] is String ? opts['body'] as String : jsonEncode(opts['body']));
+  String? body;
+  if (opts['formEntries'] is List) {
+    final pairs = <String>[];
+    for (final entry in opts['formEntries'] as List) {
+      if (entry is Map && entry['key'] != null) {
+        pairs.add('${Uri.encodeQueryComponent('${entry['key']}')}=${Uri.encodeQueryComponent('${entry['value'] ?? ''}')}');
+      }
+    }
+    body = pairs.join('&');
+    if (!headers.keys.any((k) => k.toLowerCase() == 'content-type')) {
+      headers['Content-Type'] = 'application/x-www-form-urlencoded;charset=UTF-8';
+    }
+  } else if (opts['body'] != null) {
+    body = opts['body'] is String ? opts['body'] as String : jsonEncode(opts['body']);
+  }
+  final textEncoding = '${opts['textEncoding'] ?? ''}'.trim().toLowerCase();
+  final binary = opts['binary'] == true;
   final timeout = Duration(milliseconds: ((opts['timeout'] as num?)?.toInt() ?? 15000).clamp(1000, 20000));
   http.Response? res;
   // redirects are followed here, so each one is checked
@@ -1521,10 +1751,16 @@ Future<Map<String, Object?>> _request(String url, Map<String, dynamic> opts) asy
     break;
   }
   final r = res!;
+  final text = switch (textEncoding) {
+    'latin1' || 'iso-8859-1' => latin1.decode(r.bodyBytes, allowInvalid: true),
+    'ascii' => ascii.decode(r.bodyBytes, allowInvalid: true),
+    _ => utf8.decode(r.bodyBytes, allowMalformed: true),
+  };
   return {
     'status': r.statusCode,
     'url': '$u',
     'headers': {for (final e in r.headers.entries) e.key.toLowerCase(): e.value},
-    'text': utf8.decode(r.bodyBytes, allowMalformed: true),
+    'text': text,
+    if (binary) 'base64': base64Encode(r.bodyBytes),
   };
 }

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ui';
 
 import 'package:flutter/gestures.dart' show kBackMouseButton;
@@ -14,6 +15,7 @@ import '../../data/downloads/downloads.dart' show DownloadKind, DownloadState, D
 import '../../data/manga/plugin_comics.dart';
 import '../../data/manga/sites/site_comics.dart';
 import '../../data/manga/sites/site_list.dart' show MangaSites;
+import '../../data/merge/cross_source_merge.dart';
 import '../../models/manga/manga.dart';
 import '../../models/manga/manga_chapter.dart';
 import '../../widgets/common.dart';
@@ -28,9 +30,15 @@ import 'manga_reader_page.dart';
 /// A series, built like the movie Details page: the cover blown up and blurred as a full-screen
 /// backdrop, cover + facts + actions over it, then every chapter as a grid of flat tiles.
 class MangaDetailsPage extends StatefulWidget {
-  const MangaDetailsPage({super.key, required this.manga, this.heroTag});
+  const MangaDetailsPage({
+    super.key,
+    required this.manga,
+    this.heroTag,
+    this.initialMirrors = const [],
+  });
   final Manga manga;
   final String? heroTag;
+  final List<Manga> initialMirrors;
 
   @override
   State<MangaDetailsPage> createState() => _MangaDetailsPageState();
@@ -38,12 +46,13 @@ class MangaDetailsPage extends StatefulWidget {
 
 class _MangaDetailsPageState extends State<MangaDetailsPage> {
   final _scroll = ScrollController();
-  late Future<List<MangaChapter>> _chapters = chaptersOf(widget.manga);
+  late Manga _activeManga = widget.manga;
+  late Future<List<MangaChapter>> _chapters = chaptersOf(_activeManga);
   late Future<MangaProgress?> _progress = MangaHistory.forManga(widget.manga);
   bool _newestFirst = true;
   bool _synopsisOpen = false;
 
-  /// The series: as it was opened, then (a plugin's, a site's) with its details once they come.
+  /// Canonical metadata shown (starts from [widget.manga], updated when details resolve).
   late Manga _m = widget.manga;
   Manga get m => _m;
 
@@ -53,15 +62,51 @@ class _MangaDetailsPageState extends State<MangaDetailsPage> {
     MangaHistory.revision.addListener(_refreshProgress);
     Downloads.instance.addListener(_onDownloads);
     Downloads.instance.initialize().then((_) => _onDownloads());
-    if (PluginComics.isPlugin(widget.manga.id)) {
-      PluginComics.series(widget.manga).then((x) {
-        if (mounted) setState(() => _m = x.manga);
+    if (widget.initialMirrors.isNotEmpty) {
+      unawaited(MergedMangaLinks.mergeAutoMirrors(widget.manga.id, widget.initialMirrors));
+    }
+    _refreshMetadataFor(_activeManga);
+  }
+
+  void _refreshMetadataFor(Manga target) {
+    if (PluginComics.isPlugin(target.id)) {
+      PluginComics.series(target).then((x) {
+        if (mounted && _activeManga.id == target.id) setState(() => _m = x.manga);
       }, onError: (Object _) {});
-    } else if (MangaSites.isSite(widget.manga.id)) {
-      SiteComics.series(widget.manga).then((x) {
-        if (mounted) setState(() => _m = x.manga);
+    } else if (MangaSites.isSite(target.id)) {
+      SiteComics.series(target).then((x) {
+        if (mounted && _activeManga.id == target.id) setState(() => _m = x.manga);
       }, onError: (Object _) {});
     }
+  }
+
+  void _switchMangaSource(Manga target) {
+    if (target.id == _activeManga.id) return;
+    setState(() {
+      _activeManga = target;
+      _m = target;
+      _chapters = chaptersOf(target);
+    });
+    _refreshMetadataFor(target);
+  }
+
+  Future<void> _openMirrorPicker() async {
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: VyseColors.surface,
+      isScrollControlled: true,
+      builder: (_) => _MangaMirrorSearchSheet(
+        canonical: widget.manga,
+        onToggleMirror: (candidate) async {
+          final existing = MergedMangaLinks.linksFor(widget.manga.id);
+          if (existing.any((e) => e.id == candidate.id)) {
+            await MergedMangaLinks.removeLink(widget.manga.id, candidate.id);
+          } else {
+            await MergedMangaLinks.addLink(widget.manga.id, candidate);
+          }
+        },
+      ),
+    );
   }
 
   @override
@@ -73,7 +118,7 @@ class _MangaDetailsPageState extends State<MangaDetailsPage> {
   }
 
   void _refreshProgress() => setState(() {
-        _progress = MangaHistory.forManga(m);
+        _progress = MangaHistory.forManga(widget.manga);
       });
 
   // (the chapters' Downloaded marks: drawn again when a chapter finishes, not at each tick)
@@ -97,7 +142,7 @@ class _MangaDetailsPageState extends State<MangaDetailsPage> {
   }
 
   void _read(List<MangaChapter> chapters, int index, {int page = 0}) =>
-      openReader(context, manga: m, chapters: chapters, index: index, startPage: page);
+      openReader(context, manga: widget.manga, chapters: chapters, index: index, startPage: page);
 
   @override
   Widget build(BuildContext context) {
@@ -207,6 +252,31 @@ class _MangaDetailsPageState extends State<MangaDetailsPage> {
         ],
         const SizedBox(height: 24),
         _actions(),
+        ValueListenableBuilder<int>(
+          valueListenable: MergedMangaLinks.revision,
+          builder: (_, _, _) {
+            final mirrors = MergedMangaLinks.linksFor(widget.manga.id);
+            if (mirrors.isEmpty) return const SizedBox.shrink();
+            final allSources = [widget.manga, ...mirrors];
+            return Padding(
+              padding: const EdgeInsets.only(top: 16),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('Merged Sources (${allSources.length})', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: VyseColors.textSoft)),
+                const SizedBox(height: 8),
+                Wrap(spacing: 8, runSpacing: 8, children: [
+                  for (final s in allSources)
+                    InputChip(
+                      label: Text(mangaSourceName(s)),
+                      selected: s.id == _activeManga.id,
+                      selectedColor: VyseColors.accent.withValues(alpha: .24),
+                      onPressed: () => _switchMangaSource(s),
+                      onDeleted: s.id == widget.manga.id ? null : () => MergedMangaLinks.removeLink(widget.manga.id, s.id),
+                    ),
+                ]),
+              ]),
+            );
+          },
+        ),
       ]),
     );
   }
@@ -218,8 +288,15 @@ class _MangaDetailsPageState extends State<MangaDetailsPage> {
           builder: (context, prog) {
             final order = readingOrder(chaps.data ?? const []);
             final p = prog.data;
-            final at = p?.indexIn(order) ?? 0;
-            final resume = p != null && at >= 0 && at < order.length;
+            final rawAt = p?.indexIn(order) ?? -1;
+            final alignedAt = p != null && rawAt < 0 && order.isNotEmpty
+                ? bestMatchingMangaChapterIndex(
+                    order,
+                    previousLabel: p.chapterLabel,
+                    fallbackIndex: p.chapterIndex,
+                  )
+                : rawAt;
+            final resume = p != null && alignedAt >= 0 && alignedAt < order.length;
             return Wrap(spacing: 10, runSpacing: 10, children: [
               PillButton(
                 primary: true,
@@ -227,27 +304,32 @@ class _MangaDetailsPageState extends State<MangaDetailsPage> {
                 label: order.isEmpty
                     ? (chaps.connectionState == ConnectionState.waiting ? 'Loading…' : 'No chapters')
                     : resume
-                        ? 'Continue ${order[at].label}${p.page > 0 ? ' · p. ${p.page + 1}' : ''}'
+                        ? 'Continue ${order[alignedAt].label}${p.page > 0 ? ' · p. ${p.page + 1}' : ''}'
                         : 'Start reading',
-                onTap: order.isEmpty ? () {} : () => resume ? _read(order, at, page: p.page) : _read(order, 0),
+                onTap: order.isEmpty ? () {} : () => resume ? _read(order, alignedAt, page: p.page) : _read(order, 0),
               ),
               ValueListenableBuilder<List<Manga>>(
                 valueListenable: MangaFavorites.items,
                 builder: (context, _, _) {
-                  final on = MangaFavorites.has(m);
+                  final on = MangaFavorites.has(widget.manga);
                   return PillButton(
                     icon: on ? Icons.check_rounded : Icons.add_rounded,
                     label: on ? 'In Favorites' : 'Favorite',
-                    onTap: () => MangaFavorites.toggle(m),
+                    onTap: () => MangaFavorites.toggle(widget.manga),
                   );
                 },
+              ),
+              PillButton(
+                icon: Icons.merge_type_rounded,
+                label: 'Find Mirrors',
+                onTap: _openMirrorPicker,
               ),
               // (all of it or the chapters you pick, into Downloads; not on a TV, which has none)
               if (NavLayout.downloadsHere && order.isNotEmpty)
                 PillButton(
                   icon: Icons.download_rounded,
                   label: 'Download',
-                  onTap: () => Navigator.of(context).push(ShellRoute(child: MangaDownloadPage(manga: m, chapters: order))),
+                  onTap: () => Navigator.of(context).push(ShellRoute(child: MangaDownloadPage(manga: _activeManga, chapters: order))),
                 ),
             ]);
           },
@@ -262,9 +344,9 @@ class _MangaDetailsPageState extends State<MangaDetailsPage> {
               child: EmptyState(
                 icon: Icons.wifi_off_rounded,
                 title: "Couldn't load chapters",
-                body: 'Check your connection and try again.',
+                body: 'Check your connection or try another mirror source.',
                 action: ('Retry', () => setState(() {
-                      _chapters = chaptersOf(widget.manga);
+                      _chapters = chaptersOf(_activeManga);
                     })),
               ),
             );
@@ -424,4 +506,120 @@ class _ChapterTile extends StatelessWidget {
           ]),
         ),
       );
+}
+
+class _MangaMirrorSearchSheet extends StatefulWidget {
+  const _MangaMirrorSearchSheet({
+    required this.canonical,
+    required this.onToggleMirror,
+  });
+
+  final Manga canonical;
+  final Future<void> Function(Manga candidate) onToggleMirror;
+
+  @override
+  State<_MangaMirrorSearchSheet> createState() => _MangaMirrorSearchSheetState();
+}
+
+class _MangaMirrorSearchSheetState extends State<_MangaMirrorSearchSheet> {
+  late final TextEditingController _queryCtrl = TextEditingController(text: widget.canonical.title);
+  Future<List<Manga>>? _searchFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _runSearch();
+  }
+
+  @override
+  void dispose() {
+    _queryCtrl.dispose();
+    super.dispose();
+  }
+
+  void _runSearch() {
+    setState(() {
+      _searchFuture = MergedMangaLinks.searchCandidates(widget.canonical, query: _queryCtrl.text);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return DraggableScrollableSheet(
+      expand: false,
+      initialChildSize: 0.72,
+      minChildSize: 0.4,
+      maxChildSize: 0.92,
+      builder: (ctx, sc) => Column(children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+          child: Row(children: [
+            const Expanded(child: Text('Find & Link Mirror Sources', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16))),
+            IconButton(onPressed: () => Navigator.pop(ctx), icon: const Icon(Icons.close_rounded)),
+          ]),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+          child: Row(children: [
+            Expanded(
+              child: TextField(
+                controller: _queryCtrl,
+                decoration: const InputDecoration(hintText: 'Search alternate title across manga sites…', isDense: true),
+                onSubmitted: (_) => _runSearch(),
+              ),
+            ),
+            const SizedBox(width: 8),
+            FilledButton(onPressed: _runSearch, child: const Text('Search')),
+          ]),
+        ),
+        const Divider(height: 1),
+        Expanded(
+          child: ValueListenableBuilder<int>(
+            valueListenable: MergedMangaLinks.revision,
+            builder: (_, _, _) {
+              final linkedIds = {for (final l in MergedMangaLinks.linksFor(widget.canonical.id)) l.id};
+              return FutureBuilder<List<Manga>>(
+                future: _searchFuture,
+                builder: (_, snap) {
+                  if (snap.connectionState == ConnectionState.waiting) {
+                    return const Center(child: CircularProgressIndicator(strokeWidth: 2));
+                  }
+                  final items = snap.data ?? const [];
+                  if (items.isEmpty) {
+                    return Center(child: Text('No mirror matches found across active sites.', style: TextStyle(color: VyseColors.textDim)));
+                  }
+                  return ListView.builder(
+                    controller: sc,
+                    itemCount: items.length,
+                    itemBuilder: (_, i) {
+                      final m = items[i];
+                      final linked = linkedIds.contains(m.id);
+                      final exact = titlesMatch(m.title, widget.canonical.title);
+                      return ListTile(
+                        leading: ClipRRect(
+                          borderRadius: BorderRadius.circular(6),
+                          child: SizedBox(
+                            width: 40,
+                            height: 56,
+                            child: NetImage(url: m.coverNormal ?? m.coverSmall ?? '', fallback: Icons.menu_book_rounded),
+                          ),
+                        ),
+                        title: Text(m.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+                        subtitle: Text('${mangaSourceName(m)}${exact ? ' · Exact match' : ''}'),
+                        trailing: FilledButton.tonalIcon(
+                          icon: Icon(linked ? Icons.link_off_rounded : Icons.add_link_rounded, size: 18),
+                          label: Text(linked ? 'Unlink' : 'Link'),
+                          onPressed: () => widget.onToggleMirror(m),
+                        ),
+                      );
+                    },
+                  );
+                },
+              );
+            },
+          ),
+        ),
+      ]),
+    );
+  }
 }

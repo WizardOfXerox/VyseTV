@@ -10,6 +10,9 @@ import 'data/discord/discord_presence.dart' show DiscordPresence;
 import 'data/playback/now_playing.dart';
 import 'data/manga/manga_library.dart' show MangaFavorites, MangaHistory;
 import 'data/manga/sites/site_list.dart' show MangaSites;
+import 'data/merge/cross_source_merge.dart' show MergedMangaLinks, MergedNovelLinks;
+import 'data/novel/novel_library.dart' show NovelFavorites, NovelHistory, NovelReaderSettings, NovelSourcesPrefs;
+import 'data/novel/novel_plugins.dart' show NovelPlugins;
 import 'data/party/alerts.dart' show PartyAlerts;
 import 'data/party/dms.dart' show Dms;
 import 'data/party/friends.dart' show Friends;
@@ -114,6 +117,7 @@ Future<void> main() async {
   unawaited(Downloads.instance.initialize()); // the saved list; nothing starts by itself
   Addons.start();
   Badges.start();
+  unawaited(NovelPlugins.ensureDefaultRepo());
   // Read together: each of these reads only its own saved data and the settings above, never
   // what another of them reads, and the first frame waits for all of them. One after another,
   // every keychain read (Debrid's five, FebBox's, the TMDB key's, Usenet's) was a trip to the
@@ -124,6 +128,11 @@ Future<void> main() async {
     UpNext.initialize(), // Continue watching's next episodes, as last found
     MyList.initialize(),
     MusicLibrary.initialize(),
+    NovelFavorites.reload(),
+    NovelSourcesPrefs.reload(),
+    NovelReaderSettings.reload(),
+    MergedNovelLinks.reload(),
+    MergedMangaLinks.reload(),
     Debrid.initialize(),
     FebBox.initialize(), // (its token, from the keychain: the FebBox source is asked with one)
     TmdbKey.initialize(), // (your own TMDB key, from the keychain: TMDB is asked with it)
@@ -174,6 +183,16 @@ Future<void> main() async {
       changes: MangaHistory.revision,
       timeOf: (d) => (d['t'] as num?)?.toInt(),
     ),
+    SyncSource(kind: 'novel_fav', snapshot: NovelFavorites.syncSnapshot, apply: NovelFavorites.syncApply, changes: NovelFavorites.items),
+    SyncSource(
+      kind: 'novel_read',
+      snapshot: NovelHistory.syncSnapshot,
+      apply: NovelHistory.syncApply,
+      changes: NovelHistory.revision,
+      timeOf: (d) => (d['t'] as num?)?.toInt(),
+    ),
+    SyncSource(kind: 'novel_merged', snapshot: MergedNovelLinks.syncSnapshot, apply: MergedNovelLinks.syncApply, changes: MergedNovelLinks.revision),
+    SyncSource(kind: 'manga_merged', snapshot: MergedMangaLinks.syncSnapshot, apply: MergedMangaLinks.syncApply, changes: MergedMangaLinks.revision),
     SyncSource(
       kind: 'audiobooks',
       snapshot: AudiobookPlayer.syncSnapshot,
