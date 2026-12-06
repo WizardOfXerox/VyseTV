@@ -17,6 +17,7 @@ import '../../core/theme.dart';
 import '../../data/app_settings.dart';
 import '../../data/playback/audio_focus.dart';
 import '../../data/playback/decode_check.dart';
+import '../../data/playback/seek_thumbs.dart';
 import '../../data/anime/anilist.dart' show Anime, AniList;
 import '../../data/sources/addons.dart';
 import '../../data/sources/badges.dart';
@@ -515,6 +516,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
   List<Segment> _segments = const []; // intro / recap / credits / preview from TheIntroDB
   Segment? _segNow; // the skippable segment playing right now
   final _segDismissed = <Segment>{};
+  SeekThumbTrack? _thumbs;
   DateTime _savedAt = DateTime.fromMillisecondsSinceEpoch(0);
   Duration? _resumeAt; // where this film or episode was left last time
   FilmSession? _session;
@@ -1021,6 +1023,8 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     _startTimer?.cancel();
     FocusManager.instance.removeListener(_onFocusChange);
     _picture.dispose();
+    _thumbs?.dispose();
+    _thumbs = null;
     _tileNode.dispose();
     _panelRegion.dispose();
     _syncRegion.dispose();
@@ -1466,7 +1470,9 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     _playUrl = i != null
         ? _variants[i].url
         : (src.hls && !_nativeHlsSeek && _variants.isNotEmpty ? StreamProxy.narrow(src.url, _highest.url) : src.url);
-    if (!src.hls) {
+    if (!src.hls && !(!_notMpv && _isDashUrl(_playUrl))) {
+      // otra: plain video files (addon links, some anime servers) or native Media3/TV DASH
+      _playUrl = i != null ? _variants[i].url : src.url;
       // another file of the same episode: open it where we are
       _holdAt(at);
       await _prepOpen();
@@ -4402,6 +4408,11 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
   }
 
   /// Everything plays through the local relay, which sends each host the headers it expects.
+  static bool _isDashUrl(String url) {
+    final u = Uri.tryParse(url);
+    return u != null && (u.scheme == 'http' || u.scheme == 'https') && u.path.toLowerCase().endsWith('.mpd');
+  }
+
   Future<void> _playSource(StreamSource src, {Duration? at}) async {
     AudioFocus.claim(this, _player.pause);
     setState(() {
@@ -4426,21 +4437,35 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
       _variants = const [];
       _videoW = _videoH = 0;
       _displayTried = false;
+      _thumbs?.dispose();
+      _thumbs = null;
       // (the link's own subtitle files, in place of another link's, once the list is there)
       if (!_subsLoading) _subtitleTracks = _withStreamSubs(_subtitleTracks);
     });
-    if (!src.hls) {
-      // plain video files (addon links, some anime servers) and DASH: mpv fetches them itself,
-      // with their host's headers; one file per quality, 1080p first
-      final files = [for (final q in src.qualities) StreamVariant(url: q.url, name: q.label)];
-      final hd = files.indexWhere((v) => v.label == '1080p');
-      final own = src.playsUrlFirst ? files.indexWhere((v) => v.url == src.url) : -1;
-      final wanted = _preferredPick(files);
+    if (src.thumbsVtt case final vttUrl?) {
+      unawaited(SeekThumbTrack.load(vttUrl, headers: src.headers).then((t) {
+        if (!mounted || src.url != _sources.elementAtOrNull(_source)?.url) {
+          t?.dispose();
+          return;
+        }
+        setState(() => _thumbs = t);
+      }));
+    }
+    final files = [for (final q in src.qualities) StreamVariant(url: q.url, name: q.label)];
+    final hd = files.indexWhere((v) => v.label == '1080p');
+    final own = src.playsUrlFirst ? files.indexWhere((v) => v.url == src.url) : -1;
+    final wanted = _preferredPick(files);
+    final chosenFile = files.isEmpty ? null : (wanted ?? (own >= 0 ? own : (hd >= 0 ? hd : 0)));
+    final entryUrl = chosenFile == null ? src.url : files[chosenFile].url;
+    // mpv on Android phones / desktops has no libmpv DASH demuxer (`Failed to recognize file format.`);
+    // HTTP(S) .mpd manifests go through StreamProxy, which converts SegmentTemplate MPDs into fMP4 HLS.
+    final proxyDash = !_notMpv && _isDashUrl(entryUrl);
+    if (!src.hls && !proxyDash) {
       setState(() {
         _variants = files;
-        _variant = files.isEmpty ? null : (wanted ?? (own >= 0 ? own : (hd >= 0 ? hd : 0)));
+        _variant = chosenFile;
       });
-      _playUrl = _variant == null ? src.url : files[_variant!].url;
+      _playUrl = entryUrl;
       await _prepOpen();
       // a torrent can make the player wait on pieces still arriving: let it wait (2 min)
       // instead of giving up on the stream at 60 s
@@ -4448,21 +4473,31 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
       await _open(pz.Media(_playUrl, headers: src.headers, start: resume));
       return;
     }
+    _playUrl = entryUrl;
     final proxy = StreamProxy.instance;
+    if (proxyDash && (src.headers.isNotEmpty || src.referrer.isNotEmpty || src.userAgent.isNotEmpty)) {
+      proxy.useHeaders(entryUrl, {
+        if (src.userAgent.isNotEmpty) 'User-Agent': src.userAgent,
+        if (src.referrer.isNotEmpty) 'Referer': src.referrer,
+        ...src.headers,
+      });
+    }
     // Read the server's qualities first so playback starts on the right one: 1080p when it's
     // there. (mpv can't switch quality on its own, so "Auto" would always take the 4K stream.)
-    final listed = src.qualities.isNotEmpty
-        ? [for (final q in src.qualities) StreamVariant(url: q.url, name: q.label)]
-        : await proxy.variants(src.url).catchError((Object _) => const <StreamVariant>[]);
-    if (!mounted || _playUrl != src.url) return;
+    final listed = proxyDash && src.qualities.isEmpty
+        ? await proxy.variants(entryUrl).catchError((Object _) => const <StreamVariant>[])
+        : (src.qualities.isNotEmpty
+            ? files
+            : await proxy.variants(entryUrl).catchError((Object _) => const <StreamVariant>[]));
+    if (!mounted || _playUrl != entryUrl) return;
     // (a quality bigger than 1080p that this device's decoders don't take is left out)
     final variants = await DecodeCheck.playable(listed);
-    if (!mounted || _playUrl != src.url) return;
-    final hd = variants.indexWhere((v) => v.label == '1080p');
+    if (!mounted || _playUrl != entryUrl) return;
+    final hdVar = variants.indexWhere((v) => v.label == '1080p');
     // (a film source's link starts on the size its source picked: CNO's is its 4K)
-    final own = src.playsUrlFirst ? variants.indexWhere((v) => v.url == src.url) : -1;
+    final ownVar = src.playsUrlFirst ? variants.indexWhere((v) => v.url == src.url) : -1;
     // (Settings > Playback > Preferred quality, when it isn't Automatic, comes before both)
-    var pick = _preferredPick(variants) ?? (own >= 0 ? own : (hd >= 0 ? hd : (src.qualities.isNotEmpty ? 0 : null)));
+    var pick = _preferredPick(variants) ?? (ownVar >= 0 ? ownVar : (hdVar >= 0 ? hdVar : (src.qualities.isNotEmpty ? 0 : null)));
     // mpv is never handed a master with several qualities: FFmpeg opens and probes every one of
     // them and their sound and subtitles, one after another, before it plays a frame (a 4K
     // master took longer than the start watch). It plays one, picked here, from a master narrowed
@@ -4473,7 +4508,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
       _variants = variants;
       _variant = pick;
     });
-    final url0 = pick == null ? src.url : (mpvPicked ? StreamProxy.narrow(src.url, variants[pick].url) : variants[pick].url);
+    final url0 = pick == null ? entryUrl : (mpvPicked ? StreamProxy.narrow(entryUrl, variants[pick].url) : variants[pick].url);
     _playUrl = url0;
     final frag = !_nativeHlsSeek && await proxy.fragmentedStart(url0, 0).then((s) => s != null, onError: (Object _) => false);
     final tl = frag ? await proxy.timeline(url0).catchError((Object _) => null) : null;
@@ -5592,6 +5627,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
                             buffered: _buffered,
                             chapters: _chapters,
                             marks: _segments,
+                            thumbs: _thumbs,
                             onSeek: _seek,
                             seekSeconds: AppSettings.seekSeconds.value,
                           ),

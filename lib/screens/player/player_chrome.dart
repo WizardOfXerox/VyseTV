@@ -13,6 +13,7 @@ import '../../dpad/input_mode_tracker.dart';
 import '../../data/sources/addons.dart' show Addon;
 import '../../data/sources/badges.dart' show SourceBadge;
 import '../../data/playback/intro_db.dart' show Segment;
+import '../../data/playback/seek_thumbs.dart';
 import '../../widgets/common.dart';
 import '../../widgets/section_chrome.dart' show NetImage;
 import 'sources_page.dart' show AddonLogo, BadgeRow;
@@ -185,11 +186,13 @@ class PlayerRail extends StatefulWidget {
     required this.onSeek,
     this.chapters = const [],
     this.marks = const [],
+    this.thumbs,
     this.seekSeconds = 10,
   });
 
   /// How far one press of Left or Right moves, with focus on the rail.
   final int seekSeconds;
+  final SeekThumbTrack? thumbs;
   final ValueListenable<Duration> position;
   final ValueListenable<Duration> duration;
   final ValueListenable<Duration> buffered;
@@ -302,11 +305,11 @@ class _PlayerRailState extends State<PlayerRail> with SingleTickerProviderStateM
                 if (time != null && total > Duration.zero)
                   Positioned(
                     bottom: 26,
-                    left: (shown! * w - 80).clamp(0.0, math.max(0.0, w - 160)),
-                    width: 160,
+                    left: (shown! * w - 90).clamp(0.0, math.max(0.0, w - 180)),
+                    width: 180,
                     child: IgnorePointer(
                       child: Center(
-                        child: _RailBubble(time: time, chapter: chapter?.title),
+                        child: _RailBubble(time: time, chapter: chapter?.title, thumbs: widget.thumbs),
                       ),
                     ),
                   ),
@@ -321,35 +324,87 @@ class _PlayerRailState extends State<PlayerRail> with SingleTickerProviderStateM
 }
 
 class _RailBubble extends StatelessWidget {
-  const _RailBubble({required this.time, this.chapter});
+  const _RailBubble({required this.time, this.chapter, this.thumbs});
   final Duration time;
   final String? chapter;
+  final SeekThumbTrack? thumbs;
 
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-    decoration: BoxDecoration(
-      color: const Color(0xF20E1020),
-      borderRadius: BorderRadius.circular(8),
-      border: Border.all(color: VyseDark.stroke),
-    ),
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(
-          formatTime(time),
-          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, fontFeatures: [FontFeature.tabularFigures()]),
-        ),
-        if (chapter != null && chapter!.isNotEmpty)
+  Widget build(BuildContext context) {
+    final cue = thumbs?.at(time);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: const Color(0xF20E1020),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: VyseDark.stroke),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (cue != null) ...[
+            _SeekThumbFrame(track: thumbs!, cue: cue),
+            const SizedBox(height: 6),
+          ],
           Text(
-            chapter!,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 11, color: VyseDark.textDim),
+            formatTime(time),
+            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, fontFeatures: [FontFeature.tabularFigures()]),
           ),
-      ],
-    ),
-  );
+          if (chapter != null && chapter!.isNotEmpty)
+            Text(
+              chapter!,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 11, color: VyseDark.textDim),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SeekThumbFrame extends StatefulWidget {
+  const _SeekThumbFrame({required this.track, required this.cue});
+  final SeekThumbTrack track;
+  final SeekThumbCue cue;
+
+  @override
+  State<_SeekThumbFrame> createState() => _SeekThumbFrameState();
+}
+
+class _SeekThumbFrameState extends State<_SeekThumbFrame> {
+  @override
+  void initState() {
+    super.initState();
+    _prime();
+  }
+
+  @override
+  void didUpdateWidget(covariant _SeekThumbFrame oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.cue.imageUrl != widget.cue.imageUrl || oldWidget.track != widget.track) _prime();
+  }
+
+  void _prime() {
+    if (widget.track.cachedImage(widget.cue.imageUrl) != null) return;
+    widget.track.loadImage(widget.cue.imageUrl).then((img) {
+      if (mounted && img != null) setState(() {});
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final img = widget.track.cachedImage(widget.cue.imageUrl);
+    if (img == null) return const SizedBox.shrink();
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(5),
+      child: SizedBox(
+        width: 152,
+        height: 85.5,
+        child: CustomPaint(painter: SeekThumbPainter(image: img, crop: widget.cue.crop)),
+      ),
+    );
+  }
 }
 
 class _RailPainter extends CustomPainter {

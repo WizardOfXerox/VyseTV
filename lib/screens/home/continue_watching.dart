@@ -9,6 +9,7 @@ import '../../core/layout.dart';
 import '../../core/nav.dart' show openDetails;
 import '../../core/theme.dart';
 import '../../core/tv_theme.dart';
+import '../../data/catalog/meta_addons.dart';
 import '../../data/catalog/tmdb.dart';
 import '../../data/playback/watch_progress.dart';
 import '../player/player_page.dart';
@@ -16,6 +17,7 @@ import '../../dpad/dpad_reveal.dart';
 import '../../dpad/dpad_traversal.dart';
 import '../../widgets/common.dart';
 import '../../widgets/media_rows.dart' show CardName, ShelfHeader, coverWidth, decodeWidth, tvRowGap, tvRowRoom;
+import '../../widgets/section_chrome.dart' show NetImage;
 import '../../widgets/tv.dart' show TvCard;
 import '../../widgets/watched_marks.dart';
 import 'up_next.dart';
@@ -183,7 +185,59 @@ class _ResumeCard extends StatefulWidget {
 }
 
 class _ResumeCardState extends State<_ResumeCard> {
+  static final _artRefreshed = <String>{};
   late final Future<String?> _logo = HomeFeed.instance.logo(widget.entry.media);
+
+  @override
+  void initState() {
+    super.initState();
+    _repairAddonArt();
+  }
+
+  @override
+  void didUpdateWidget(_ResumeCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.entry.media.key != widget.entry.media.key) _repairAddonArt();
+  }
+
+  void _repairAddonArt() {
+    final m = widget.entry.media;
+    if (!m.isAddon) return;
+    if (m.backdropPath != null &&
+        m.posterPath != null &&
+        !MetaAddons.isPlaceholderArt(m.backdropPath) &&
+        !MetaAddons.isPlaceholderArt(m.posterPath)) {
+      return;
+    }
+    if (!_artRefreshed.add(m.key)) return;
+    MetaAddons.meta(m).then((meta) {
+      if (meta.media.backdropPath != null || meta.media.posterPath != null) {
+        WatchProgress.refreshMedia(meta.media);
+      }
+    }, onError: (Object _) {
+      _artRefreshed.remove(m.key);
+    });
+  }
+
+  Widget _artImage(BuildContext context, String url, {int? memWidth, String? fallbackUrl}) => CachedNetworkImage(
+    imageUrl: url,
+    httpHeaders: NetImage.effectiveHeaders(url),
+    fit: BoxFit.cover,
+    memCacheWidth: memWidth,
+    fadeInDuration: const Duration(milliseconds: 300),
+    placeholder: (_, _) => ColoredBox(color: VyseColors.surface),
+    errorWidget: (_, _, _) => fallbackUrl != null && fallbackUrl != url
+        ? CachedNetworkImage(
+            imageUrl: fallbackUrl,
+            httpHeaders: NetImage.effectiveHeaders(fallbackUrl),
+            fit: BoxFit.cover,
+            memCacheWidth: memWidth,
+            fadeInDuration: const Duration(milliseconds: 220),
+            placeholder: (_, _) => ColoredBox(color: VyseColors.surface),
+            errorWidget: (_, _, _) => ColoredBox(color: VyseColors.surface),
+          )
+        : ColoredBox(color: VyseColors.surface),
+  );
 
   /// The name, not the logo art (Settings > Appearance > Home): never looked for.
   static final Future<String?> _noLogo = Future.value();
@@ -264,18 +318,21 @@ class _ResumeCardState extends State<_ResumeCard> {
         : (e.media.year ?? e.media.kind);
     final fraction = next != null ? 0.0 : e.fraction;
     final left = next != null ? 'Up next' : _left(e.left);
-    // the poster; a wide card's backdrop (anime without a banner: their cover)
-    final art = widget.poster ? (e.media.poster() ?? e.media.backdrop('w780')) : (e.media.backdrop('w780') ?? (e.media.anime ? e.media.poster() : null));
+    // the poster; a wide card's backdrop (anime or addon without a banner: their cover)
+    final art = widget.poster
+        ? (e.media.poster() ?? e.media.backdrop('w780'))
+        : (e.media.backdrop('w780') ?? (e.media.anime || e.media.isAddon ? e.media.poster() : null));
+    final fallbackArt = widget.poster ? e.media.backdrop('w780') : e.media.poster();
     // (a poster card with the backdrop instead: decoded wide enough to fill the card's height)
     final wideArt = widget.poster && e.media.poster() == null;
-    return _card(context, e, sub: sub, left: left, art: art, wideArt: wideArt, fraction: fraction);
+    return _card(context, e, sub: sub, left: left, art: art, fallbackArt: fallbackArt, wideArt: wideArt, fraction: fraction);
   }
 
-  Widget _card(BuildContext context, WatchEntry e, {required String sub, required String left, required String? art, required double fraction, bool wideArt = false}) {
+  Widget _card(BuildContext context, WatchEntry e, {required String sub, required String left, required String? art, String? fallbackArt, required double fraction, bool wideArt = false}) {
     final phone = widget.phone;
     final poster = widget.poster;
     // (part of what is pressed, outside the card's outline)
-    if (tvLook) return _tvCard(context, sub: sub, left: left, art: art, wideArt: wideArt, fraction: fraction);
+    if (tvLook) return _tvCard(context, sub: sub, left: left, art: art, fallbackArt: fallbackArt, wideArt: wideArt, fraction: fraction);
     final below = widget.named ? CardName(title: e.media.title, detail: sub) : null;
     return GestureDetector(
       onLongPressStart: (d) => _menu(d.globalPosition),
@@ -314,13 +371,11 @@ class _ResumeCardState extends State<_ResumeCard> {
                 child: art == null
                     ? ColoredBox(color: VyseColors.surface)
                     : LayoutBuilder(
-                        builder: (context, c) => CachedNetworkImage(
-                          imageUrl: art,
-                          fit: BoxFit.cover,
-                          memCacheWidth: decodeWidth(context, coverWidth(c, wideArt ? 16 / 9 : 0)),
-                          fadeInDuration: const Duration(milliseconds: 300),
-                          placeholder: (_, _) => ColoredBox(color: VyseColors.surface),
-                          errorWidget: (_, _, _) => ColoredBox(color: VyseColors.surface),
+                        builder: (context, c) => _artImage(
+                          context,
+                          art,
+                          memWidth: decodeWidth(context, coverWidth(c, wideArt ? 16 / 9 : 0)),
+                          fallbackUrl: fallbackArt,
                         ),
                       ),
               ),
@@ -497,7 +552,7 @@ class _HoverButton extends StatelessWidget {
 extension on _ResumeCardState {
   /// A TV: the TV look's card. The picture with how far in you are along its foot; the title, and
   /// the episode and the time left (or Up next), under it. Holding OK opens the card's menu.
-  Widget _tvCard(BuildContext context, {required String sub, required String left, required String? art, required double fraction, bool wideArt = false}) {
+  Widget _tvCard(BuildContext context, {required String sub, required String left, required String? art, String? fallbackArt, required double fraction, bool wideArt = false}) {
     final scheme = Theme.of(context).colorScheme;
     return TvCard(
       title: widget.entry.media.title,
@@ -508,11 +563,11 @@ extension on _ResumeCardState {
         if (art != null)
           // (decoded at the size it is drawn)
           LayoutBuilder(
-            builder: (context, c) => CachedNetworkImage(
-              imageUrl: art,
-              fit: BoxFit.cover,
-              memCacheWidth: decodeWidth(context, coverWidth(c, wideArt ? 16 / 9 : 0)),
-              fadeInDuration: const Duration(milliseconds: 300),
+            builder: (context, c) => _artImage(
+              context,
+              art,
+              memWidth: decodeWidth(context, coverWidth(c, wideArt ? 16 / 9 : 0)),
+              fallbackUrl: fallbackArt,
             ),
           ),
         if (fraction > 0)

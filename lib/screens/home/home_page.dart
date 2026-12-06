@@ -64,6 +64,7 @@ class _HomePageState extends State<HomePage> {
     return [
       Addons.tmdbOn,
       Addons.catalogAddons.isNotEmpty,
+      AppSettings.showAdultHomeCatalogs.value,
       _heroSource,
       AddonHome.genreSource?.key,
       for (final a in _order) addon(a),
@@ -118,6 +119,7 @@ class _HomePageState extends State<HomePage> {
     _scroll.addListener(_onScroll);
     _shownAddons = _addonsShown;
     Addons.list.addListener(_onAddons);
+    AppSettings.showAdultHomeCatalogs.addListener(_onAddons);
     HomeLook.changes.addListener(_onLook);
     AppSettings.unreleased.addListener(_onUnreleased);
     _armIdle();
@@ -127,6 +129,7 @@ class _HomePageState extends State<HomePage> {
   void dispose() {
     AppSettings.unreleased.removeListener(_onUnreleased);
     HomeLook.changes.removeListener(_onLook);
+    AppSettings.showAdultHomeCatalogs.removeListener(_onAddons);
     Addons.list.removeListener(_onAddons);
     _idle?.cancel();
     _scroll.dispose();

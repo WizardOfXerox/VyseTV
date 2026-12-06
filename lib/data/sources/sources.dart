@@ -22,11 +22,13 @@ class StreamSource {
     this.qualities = const [],
     this.playsUrlFirst = false,
     this.subtitles = const [],
+    this.thumbsVtt,
   });
 
   /// Subtitle files made for this very stream, which its source gives with it (a Cinejoy
   /// server's captions): listed first while it plays.
   final List<SubtitleTrack> subtitles;
+  final String? thumbsVtt;
 
   /// The master playlist when the server has one (its qualities are read from it), otherwise
   /// the best single stream.

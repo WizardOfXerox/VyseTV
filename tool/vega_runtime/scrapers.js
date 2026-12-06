@@ -61,13 +61,26 @@ var __scrapers = (function () {
         var hints = s.behaviorHints || {};
         var proxy = hints.proxyHeaders && hints.proxyHeaders.request;
         var label = [text(s.title), text(s.size)].filter(Boolean).join(' · ');
+        var subs = Array.isArray(s.subtitles)
+          ? s.subtitles.filter(function (x) { return x && typeof x.url === 'string'; }).map(function (x) {
+              return {
+                url: x.url,
+                lang: text(x.lang || x.srclang || x.language) || undefined,
+                format: text(x.format || x.type) || undefined,
+                label: text(x.label || x.name) || undefined,
+                headers: x.headers || undefined
+              };
+            })
+          : undefined;
         return {
           url: s.url,
           type: typeof s.type === 'string' ? s.type : undefined,
           quality: text(s.quality) || undefined,
           server: text(s.name) || text(s.provider) || undefined,
           label: label || undefined,
-          headers: s.headers || proxy || undefined
+          headers: s.headers || proxy || undefined,
+          subtitles: subs && subs.length ? subs : undefined,
+          thumbsVtt: text(s.thumbsVtt) || undefined
         };
       });
     },

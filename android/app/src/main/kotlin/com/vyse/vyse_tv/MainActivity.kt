@@ -439,6 +439,8 @@ class MainActivity : FlutterActivity() {
     flutterEngine.plugins.add(MpvAudioPlayerPlugin())
     // VyseTV: second audio-only core so audiobooks keep their own track next to music
     flutterEngine.plugins.add(MpvAudio2PlayerPlugin())
+    // VyseTV: third audio-only core dedicated to live radio playback
+    flutterEngine.plugins.add(MpvAudio3PlayerPlugin())
     // VyseTV: a third that plays nothing out loud: it decodes a video's sound for subtitle sync
     flutterEngine.plugins.add(MpvAudioListenerPlugin())
     externalPlayerChannel.attach(flutterEngine.dartExecutor.binaryMessenger)
@@ -488,6 +490,14 @@ class MainActivity : FlutterActivity() {
             }.getOrDefault("unknown")
           }
           runOnUiThread { result.success(answers) }
+        }.start()
+        return@setMethodCallHandler
+      }
+      if (call.method == "hasHardwareDecoder") {
+        val mime = call.argument<String>("mime") ?: "video/av01"
+        Thread {
+          val ok = runCatching { VideoDecodeCheck.hasHardwareDecoder(mime) }.getOrDefault(false)
+          runOnUiThread { result.success(ok) }
         }.start()
         return@setMethodCallHandler
       }
@@ -727,6 +737,9 @@ class MainActivity : FlutterActivity() {
 
   /** Audiobooks' own mpv audio core (upstream ships one; VyseTV needs two). */
   class MpvAudio2PlayerPlugin : MpvPlayerPlugin(channelBase = "vyse/mpv_audio_player_2", audioOnly = true)
+
+  /** Radios' own mpv audio core (`vyse/mpv_audio_player_3`), independent of music and audiobooks. */
+  class MpvAudio3PlayerPlugin : MpvPlayerPlugin(channelBase = "vyse/mpv_audio_player_3", audioOnly = true)
 
   /** Decodes stretches of a video's sound to a file (ao=pcm) for subtitle sync by ear. */
   class MpvAudioListenerPlugin : MpvPlayerPlugin(channelBase = "vyse/mpv_audio_listener", audioOnly = true)

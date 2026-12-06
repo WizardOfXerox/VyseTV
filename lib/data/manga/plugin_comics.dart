@@ -65,15 +65,21 @@ abstract final class PluginComics {
     return out;
   }
 
-  /// A page of [c], one of [s]'s lists (or a search in it), as series.
-  static Future<List<Manga>> page(ComicSource s, PluginCatalog c, {int page = 1, String? search}) async {
+  /// A page of [c], one of [s]'s lists (or a search / genre filter in it), as series.
+  static Future<List<Manga>> page(ComicSource s, PluginCatalog c, {int page = 1, String? search, String? genre}) async {
     final url = s.addon.manifestUrl;
     final Object? r;
     if (s.plugin.vega) {
-      r = await PluginRepos.ask(url, s.plugin.id, '__vegaCatalog', {'filter': c.filter ?? '', 'page': page, 'search': ?search, 'comic': true});
+      r = await PluginRepos.ask(url, s.plugin.id, '__vegaCatalog', {'filter': c.filter ?? '', 'page': page, 'search': ?search, 'genre': ?genre, 'comic': true});
     } else {
-      if (page > 1) return const []; // (a scraper's list comes in one page here)
-      r = await PluginRepos.ask(url, s.plugin.id, '__scraperCatalog', {'catalogId': c.id, 'type': c.type, 'skip': 0, 'search': ?search});
+      r = await PluginRepos.ask(url, s.plugin.id, '__scraperCatalog', {
+        'catalogId': c.id,
+        'type': c.type,
+        'page': page,
+        'skip': page > 1 ? (page - 1) * 24 : 0,
+        'search': ?search,
+        'genre': ?genre,
+      });
     }
     final metas = r is Map && r['metas'] is List ? r['metas'] as List : const [];
     return [

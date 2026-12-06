@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../catalog/meta_addons.dart';
 import '../catalog/tmdb.dart';
 
 /// One episode to mark watched or unwatched: its season and number (anime: season 0, numbered
@@ -78,6 +79,7 @@ class WatchEntry {
   bool seen(String item) => item == WatchProgress.film ? finished : (episodes[item] ?? 0) >= WatchProgress.finishedAt;
 
   WatchEntry copyWith({
+    Media? media,
     bool? hidden,
     Duration? position,
     Duration? duration,
@@ -85,7 +87,7 @@ class WatchEntry {
     Map<String, double>? episodes,
     Map<String, int>? marks,
   }) => WatchEntry(
-    media: media,
+    media: media ?? this.media,
     position: position ?? this.position,
     duration: duration ?? this.duration,
     updated: updated ?? this.updated,
@@ -133,7 +135,7 @@ class WatchEntry {
     final tv = m['tv'] as bool;
     final date = (m['date'] ?? '') as String;
     return WatchEntry(
-      media: Media.fromJson({...m, tv ? 'first_air_date' : 'release_date': date}, tv: tv),
+      media: WatchProgress.sanitizeMedia(Media.fromJson({...m, tv ? 'first_air_date' : 'release_date': date}, tv: tv)),
       season: j['s'] as int?,
       episode: j['e'] as int?,
       episodeName: j['n'] as String?,
@@ -199,6 +201,66 @@ class WatchProgress {
     return s.position.inMilliseconds / 1000;
   }
 
+  static Media sanitizeMedia(Media m) {
+    final cleanPoster = MetaAddons.isPlaceholderArt(m.posterPath) ? null : m.posterPath;
+    final cleanBackdrop = MetaAddons.isPlaceholderArt(m.backdropPath) ? null : m.backdropPath;
+    if (cleanPoster == m.posterPath && cleanBackdrop == m.backdropPath) return m;
+    return Media(
+      id: m.id,
+      title: m.title,
+      isTv: m.isTv,
+      overview: m.overview,
+      posterPath: cleanPoster,
+      backdropPath: cleanBackdrop,
+      rating: m.rating,
+      year: m.year,
+      genreIds: m.genreIds,
+      popularity: m.popularity,
+      voteCount: m.voteCount,
+      date: m.date,
+      anime: m.anime,
+      addonId: m.addonId,
+      addonType: m.addonType,
+    );
+  }
+
+  /// Updates stored poster/backdrop art on an existing watch entry without disturbing progress.
+  static void refreshMedia(Media updated) {
+    final clean = sanitizeMedia(updated);
+    var changed = false;
+    final next = [
+      for (final e in entries.value)
+        if (_same(e.media, clean) &&
+            ((clean.posterPath != null && clean.posterPath != e.media.posterPath) ||
+                (clean.backdropPath != null && clean.backdropPath != e.media.backdropPath)))
+          () {
+            changed = true;
+            return e.copyWith(
+              media: Media(
+                id: clean.id > 0 ? clean.id : e.media.id,
+                title: clean.title.isNotEmpty ? clean.title : e.media.title,
+                isTv: e.media.isTv,
+                overview: clean.overview.isNotEmpty ? clean.overview : e.media.overview,
+                posterPath: clean.posterPath ?? e.media.posterPath,
+                backdropPath: clean.backdropPath ?? e.media.backdropPath,
+                rating: clean.rating > 0 ? clean.rating : e.media.rating,
+                year: clean.year ?? e.media.year,
+                genreIds: e.media.genreIds.isNotEmpty ? e.media.genreIds : clean.genreIds,
+                popularity: e.media.popularity,
+                voteCount: e.media.voteCount,
+                date: clean.date.isNotEmpty ? clean.date : e.media.date,
+                anime: e.media.anime,
+                addonId: e.media.addonId ?? clean.addonId,
+                addonType: e.media.addonType ?? clean.addonType,
+              ),
+            );
+          }()
+        else
+          e,
+    ];
+    if (changed) _set(next);
+  }
+
   /// Records where playback is. Anything actually started counts.
   static void record(
     Media media, {
@@ -212,7 +274,8 @@ class WatchProgress {
     String? server,
   }) {
     if (duration < const Duration(minutes: 1) || position < const Duration(seconds: 3)) return;
-    final old = find(media);
+    final cleanMedia = sanitizeMedia(media);
+    final old = find(cleanMedia);
     final f = (position.inMilliseconds / duration.inMilliseconds).clamp(0.0, 1.0);
     final episodes = {...?old?.episodes};
     final marks = {...?old?.marks};
@@ -222,7 +285,7 @@ class WatchProgress {
     if (f >= finishedAt && (marks[k] ?? 0) < 0) marks[k] = DateTime.now().millisecondsSinceEpoch;
     _set([
       WatchEntry(
-        media: media,
+        media: cleanMedia,
         season: season,
         episode: episode,
         episodeName: episodeName,
@@ -235,7 +298,7 @@ class WatchProgress {
         marks: marks,
         server: server ?? old?.server,
       ),
-      ...entries.value.where((e) => !_same(e.media, media)),
+      ...entries.value.where((e) => !_same(e.media, cleanMedia)),
     ].take(_max).toList());
   }
 

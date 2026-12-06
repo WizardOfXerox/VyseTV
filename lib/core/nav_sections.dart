@@ -35,8 +35,11 @@ const navItems = [
   NavItem('history', 'History', Icons.history_rounded, Icons.history_rounded),
   NavItem('servers', 'Servers', Icons.dns_outlined, Icons.dns_rounded),
   NavItem('manga', 'Manga', Icons.menu_book_outlined, Icons.menu_book_rounded),
+  NavItem('novels', 'Novels', Icons.auto_stories_outlined, Icons.auto_stories_rounded),
+  NavItem('reels', 'Reels', Icons.slow_motion_video_outlined, Icons.slow_motion_video_rounded),
   NavItem('music', 'Music', Icons.music_note_outlined, Icons.music_note_rounded),
   NavItem('audiobooks', 'Audiobooks', Icons.headphones_outlined, Icons.headphones_rounded),
+  NavItem('radio', 'Radio', Icons.radio_outlined, Icons.radio_rounded),
   NavItem('live', 'Live TV', Icons.live_tv_outlined, Icons.live_tv_rounded),
 ];
 

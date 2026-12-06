@@ -506,13 +506,13 @@ abstract class Player {
   ///
   /// VyseTV: [listener] is a third audio-only core that plays nothing out loud: it decodes
   /// stretches of a video's sound to a file (`ao=pcm`) for subtitle sync by ear.
-  factory Player.audio({bool secondary = false, bool listener = false}) {
+  factory Player.audio({bool secondary = false, bool listener = false, bool radio = false}) {
     // VyseTV: on an LG TV music plays through the TV's player too. (It has nothing that
     // decodes sound to a file: whoever asks for a listener there gets a player that hears nothing.)
-    if (WebOS.isTv) return PlayerWebos.audio(secondary: secondary || listener);
-    if (TizenTv.isTv) return PlayerTizen.audio(secondary: secondary || listener);
+    if (WebOS.isTv) return PlayerWebos.audio(secondary: secondary || listener || radio);
+    if (TizenTv.isTv) return PlayerTizen.audio(secondary: secondary || listener || radio);
     if (Platform.isAndroid || Platform.isMacOS || Platform.isIOS || Platform.isWindows || Platform.isLinux) {
-      return PlayerNative.audio(secondary: secondary, listener: listener);
+      return PlayerNative.audio(secondary: secondary, listener: listener, radio: radio);
     }
     throw UnsupportedError('Player is not supported on this platform');
   }

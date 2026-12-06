@@ -548,6 +548,26 @@ class NetImage extends StatelessWidget {
   /// What a picture is asked for with, when its site wants something (a manga site's Referer).
   static Map<String, String>? Function(String url)? headersFor;
 
+  static final _resolvedUrls = <String, String>{};
+  static final _genesisDirectusPng = RegExp(r'^(https://api\.genesistudio\.com/storage/v1/object/public/directus/[^?#]+)\.png(\?.*)?$', caseSensitive: false);
+
+  static List<String> _fallbackUrls(String u) {
+    final m = _genesisDirectusPng.firstMatch(u);
+    if (m == null) return const [];
+    final stem = m.group(1)!;
+    final query = m.group(2) ?? '';
+    return ['$stem.jpg$query', '$stem.webp$query', '$stem.jpeg$query'];
+  }
+
+  static Map<String, String>? effectiveHeaders(String u) => _effectiveHeaders(u);
+
+  static Map<String, String>? _effectiveHeaders(String u) {
+    final h = headersFor?.call(u);
+    if (h != null) return h;
+    if (u.contains('genesistudio.com')) return const {'Referer': 'https://genesistudio.com/'};
+    return null;
+  }
+
   @override
   Widget build(BuildContext context) {
     final empty = ColoredBox(
@@ -555,12 +575,23 @@ class NetImage extends StatelessWidget {
       child: Center(child: Icon(fallback, color: VyseColors.textFaint, size: 22)),
     );
     if (url == null || url!.isEmpty) return empty;
-    final u = url!;
+    final raw = url!;
+    final u = _resolvedUrls[raw] ?? raw;
+    final fallbacks = _resolvedUrls.containsKey(raw) ? const <String>[] : _fallbackUrls(raw);
     Widget image(int? width) {
       note(u, width);
+      if (fallbacks.isNotEmpty) {
+        return _FallbackNetImage(
+          originalUrl: raw,
+          candidates: [u, ...fallbacks],
+          fit: fit,
+          width: width,
+          empty: empty,
+        );
+      }
       return CachedNetworkImage(
         imageUrl: u,
-        httpHeaders: headersFor?.call(u),
+        httpHeaders: _effectiveHeaders(u),
         fit: fit,
         memCacheWidth: width,
         fadeInDuration: const Duration(milliseconds: 300),
@@ -576,6 +607,68 @@ class NetImage extends StatelessWidget {
     final a = aspect ?? (_wide(u) ? 16 / 9 : 0);
     return LayoutBuilder(
       builder: (context, c) => image(decodeWidthFor(context, math.max(c.maxWidth, fit == BoxFit.cover && c.maxHeight.isFinite ? c.maxHeight * a : 0))),
+    );
+  }
+}
+
+class _FallbackNetImage extends StatefulWidget {
+  const _FallbackNetImage({
+    required this.originalUrl,
+    required this.candidates,
+    required this.fit,
+    required this.width,
+    required this.empty,
+  });
+
+  final String originalUrl;
+  final List<String> candidates;
+  final BoxFit fit;
+  final int? width;
+  final Widget empty;
+
+  @override
+  State<_FallbackNetImage> createState() => _FallbackNetImageState();
+}
+
+class _FallbackNetImageState extends State<_FallbackNetImage> {
+  int _idx = 0;
+
+  @override
+  void didUpdateWidget(_FallbackNetImage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.originalUrl != widget.originalUrl) _idx = 0;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_idx >= widget.candidates.length) return widget.empty;
+    final u = widget.candidates[_idx];
+    return CachedNetworkImage(
+      key: ValueKey(u),
+      imageUrl: u,
+      httpHeaders: NetImage._effectiveHeaders(u),
+      fit: widget.fit,
+      memCacheWidth: widget.width,
+      fadeInDuration: const Duration(milliseconds: 220),
+      placeholder: (_, _) => ColoredBox(color: VyseColors.surface),
+      imageBuilder: (_, provider) {
+        if (_idx > 0 && NetImage._resolvedUrls[widget.originalUrl] != u) {
+          if (NetImage._resolvedUrls.length > 500) {
+            NetImage._resolvedUrls.remove(NetImage._resolvedUrls.keys.first);
+          }
+          NetImage._resolvedUrls[widget.originalUrl] = u;
+        }
+        return Image(image: provider, fit: widget.fit);
+      },
+      errorWidget: (_, _, _) {
+        if (_idx + 1 < widget.candidates.length) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) setState(() => _idx++);
+          });
+          return ColoredBox(color: VyseColors.surface);
+        }
+        return widget.empty;
+      },
     );
   }
 }

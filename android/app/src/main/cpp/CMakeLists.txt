@@ -4,6 +4,7 @@ project(vyse_native)
 option(DOVI_ENABLE_LIBDOVI "Link real libdovi" ON)
 set(DOVI_LIBDOVI_PREBUILT_ROOT "" CACHE PATH "Path to prebuilt libdovi")
 set(MPV_FFMPEG_ROOT "" CACHE PATH "Path to libmpv's FFmpeg headers and shared libraries")
+set(LLAMA_CPP_ROOT "" CACHE PATH "Path to vendored llama.cpp source tree")
 
 add_library(dovi_bridge SHARED dovi_bridge.cpp)
 
@@ -56,3 +57,29 @@ target_link_libraries(media3ext
     swscale
     android
     log)
+
+# Embedded local GGUF offline translation runtime (llama.cpp) on 64-bit ABIs
+if(LLAMA_CPP_ROOT AND EXISTS "${LLAMA_CPP_ROOT}/CMakeLists.txt" AND CMAKE_SIZEOF_VOID_P EQUAL 8)
+    set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
+    set(LLAMA_BUILD_COMMON OFF CACHE BOOL "" FORCE)
+    set(LLAMA_BUILD_TESTS OFF CACHE BOOL "" FORCE)
+    set(LLAMA_BUILD_TOOLS OFF CACHE BOOL "" FORCE)
+    set(LLAMA_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
+    set(LLAMA_BUILD_SERVER OFF CACHE BOOL "" FORCE)
+    set(LLAMA_CURL OFF CACHE BOOL "" FORCE)
+    set(GGML_OPENMP OFF CACHE BOOL "" FORCE)
+    set(GGML_NATIVE OFF CACHE BOOL "" FORCE)
+    set(GGML_LLAMAFILE OFF CACHE BOOL "" FORCE)
+    add_subdirectory("${LLAMA_CPP_ROOT}" llama_cpp_build EXCLUDE_FROM_ALL)
+
+    add_library(vysetv_llama SHARED vysetv_llama.cpp)
+    target_compile_features(vysetv_llama PRIVATE cxx_std_17)
+    target_include_directories(vysetv_llama PRIVATE
+        "${LLAMA_CPP_ROOT}/include"
+        "${LLAMA_CPP_ROOT}/ggml/include")
+    target_link_options(vysetv_llama PRIVATE "-Wl,-z,max-page-size=16384")
+    target_link_libraries(vysetv_llama
+        llama
+        android
+        log)
+endif()

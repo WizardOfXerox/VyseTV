@@ -46,8 +46,10 @@ class FoundStream {
     this.audio,
     this.qualities = const [],
     this.subtitles = const [],
+    this.thumbsVtt,
   }) : _type = type;
   final String url;
+  final String? thumbsVtt;
 
   /// Subtitle files the server gives with this stream, made for it (a Cinejoy server's captions).
   final List<SubtitleTrack> subtitles;

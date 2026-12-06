@@ -1,10 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io' show Platform;
 
 import 'package:flutter/foundation.dart';
 
-import '../../core/platform/tizen_tv.dart';
 import '../anime/anilist.dart';
 import '../app_settings.dart';
 import 'badges.dart';
@@ -19,6 +17,7 @@ import 'plugins/js_plugins.dart';
 import 'plugins/plugin_catalogs.dart';
 import '../net.dart';
 import 'sources.dart' show StreamSource;
+import '../playback/decode_check.dart';
 import '../playback/stream_proxy.dart';
 import '../subtitles/subtitles.dart' show SubtitleTrack, subtitleTrack;
 import '../catalog/meta_addons.dart';
@@ -151,6 +150,7 @@ class Addon {
     this.plugins = false,
     this.browse,
     this.comicsOff = const [],
+    this.novelsOff = const [],
     this.catalogsOff = const [],
   });
 
@@ -202,6 +202,9 @@ class Addon {
   /// A plugin repository's comic plugins you turned off: the others' catalogs are in the Manga
   /// section (data/manga/plugin_comics.dart), never on Home.
   final List<String> comicsOff;
+
+  /// A plugin repository's Light Novel plugins you turned off in the Novels section.
+  final List<String> novelsOff;
 
   /// Its catalogs you turned off (Settings > Addons, "Rows on Home"), by [catalogKey]: they leave
   /// Home and Discover, and the next ones take their place. A plugin repository's are picked by
@@ -291,32 +294,40 @@ class Addon {
     browse: browse,
     catalogsOff: catalogsOff ?? this.catalogsOff,
     comicsOff: comicsOff,
+    novelsOff: novelsOff,
   );
 
   /// A plugin repository as an addon: films and shows' streams, from its plugins; and the
   /// catalogs of those you browse ([browse]; not picked yet: a scraper list's that list titles,
   /// none of a Vega provider's), with their titles' details.
-  factory Addon.ofPlugins(PluginRepoInfo r, {List<String>? browse, List<String> comicsOff = const []}) {
-    final on = browse ?? [for (final p in r.plugins) if (!p.vega && !p.comic && p.catalogs.isNotEmpty) p.id];
+  factory Addon.ofPlugins(
+    PluginRepoInfo r, {
+    List<String>? browse,
+    List<String> comicsOff = const [],
+    List<String> novelsOff = const [],
+  }) {
+    final on = browse ?? [for (final p in r.plugins) if (!p.vega && !p.comic && !p.novel && !p.reel && p.catalogs.isNotEmpty) p.id];
+    final hasVideo = r.plugins.any((p) => !p.comic && !p.novel && !p.reel);
     return Addon(
       manifestUrl: r.url,
       id: 'plugins.${PluginRepos.repoKey(r.url)}',
       name: r.name,
       description: pluginsAbout(r.plugins),
-      streams: true,
-      streamTypes: const ['movie', 'series'],
+      streams: hasVideo,
+      streamTypes: hasVideo ? const ['movie', 'series'] : const [],
       plugins: true,
-      // (a comic plugin's catalogs are in the Manga section instead)
+      // (comic, novel, and reel plugins belong in Manga / Novels / Reels instead)
       catalogs: [
         for (final p in r.plugins)
-          if (on.contains(p.id) && !p.comic)
+          if (on.contains(p.id) && !p.comic && !p.novel && !p.reel)
             for (final c in p.catalogs) PluginCatalogs.addonCatalog(p, c),
       ],
       // (its titles' details stay, with their catalogs off: they are in your history)
-      meta: r.plugins.any((p) => p.catalogs.isNotEmpty && !p.comic),
-      metaPrefixes: [PluginCatalogs.prefix(r.url)],
+      meta: r.plugins.any((p) => p.catalogs.isNotEmpty && !p.comic && !p.novel && !p.reel),
+      metaPrefixes: hasVideo ? [PluginCatalogs.prefix(r.url)] : const [],
       browse: on,
       comicsOff: comicsOff,
+      novelsOff: novelsOff,
     );
   }
 
@@ -385,6 +396,7 @@ class Addon {
     if (plugins) 'pl': true,
     'pb': ?browse,
     if (comicsOff.isNotEmpty) 'co': comicsOff,
+    if (novelsOff.isNotEmpty) 'no': novelsOff,
     if (catalogsOff.isNotEmpty) 'cf': catalogsOff,
   };
 
@@ -415,6 +427,7 @@ class Addon {
         plugins: j['pl'] == true,
         browse: j['pb'] is List ? [for (final x in j['pb'] as List) '$x'] : null,
         comicsOff: l('co'),
+        novelsOff: l('no'),
         catalogsOff: l('cf'),
       );
     } catch (_) {
@@ -569,8 +582,10 @@ class AddonStream {
     this.usenetServers = const [],
     this.fileMustInclude,
     this.usenetRelease,
+    this.thumbsVtt,
   });
   final Addon addon;
+  final String? thumbsVtt;
 
   /// A release on Usenet: its NZB, which the Usenet engine opens (lib/data/usenet). From an
   /// addon (Stremio's `nzbUrl`) or from your own indexers (the built-in Usenet source).
@@ -870,6 +885,8 @@ class AddonStream {
     userAgent: headers['User-Agent'] ?? headers['user-agent'] ?? _ua,
     headers: headers,
     hls: hls ?? url.contains('.m3u8'),
+    subtitles: subtitles,
+    thumbsVtt: thumbsVtt,
   );
 }
 
@@ -950,8 +967,12 @@ class AutoplayOrder {
       groups[step < 0 ? order.length : step].add((i, s));
     }
     if (order.isNotEmpty && !AppSettings.autoplayRest.value) groups.last.clear();
+    final avoidSoftAv1 = AppSettings.avoidSoftwareAv1.value && DecodeCheck.cachedHardwareAv1 == false;
+    int softAv1Rank(AddonStream s) => avoidSoftAv1 && s.codec == 'AV1' ? 1 : 0;
     for (final g in groups) {
       g.sort((a, b) {
+        final av1 = softAv1Rank(a.$2) - softAv1Rank(b.$2);
+        if (av1 != 0) return av1;
         final d = Addons.byBest(a.$2, b.$2);
         return d != 0 ? d : a.$1 - b.$1;
       });
@@ -1010,7 +1031,7 @@ class Addons {
             try {
               // a plugin repository: its plugins whose version changed are downloaded again
               fresh[a.manifestUrl] = a.plugins
-                  ? Addon.ofPlugins(await PluginRepos.install(a.manifestUrl), browse: a.browse, comicsOff: a.comicsOff)
+                  ? Addon.ofPlugins(await PluginRepos.install(a.manifestUrl), browse: a.browse, comicsOff: a.comicsOff, novelsOff: a.novelsOff)
                   : Addon.fromManifest(a.manifestUrl, await _manifest(a.manifestUrl));
             } catch (_) {}
           }(),
@@ -1115,6 +1136,12 @@ class Addons {
   /// Throws a readable message when it offers nothing VyseTV uses. A new addon with catalogs goes
   /// just above TMDB, so its rows lead on Home; any other goes at the end. A plugin repository's
   /// link (a `repo.json`, or a Vega `manifest.json`: a list) adds it as an addon of its own.
+  /// Returns true when [url] points to an adult-focused extension repository.
+  static bool isAdultRepo(String url) {
+    final low = url.toLowerCase();
+    return low.contains('hstream') || low.contains('hentaimama') || low.contains('nhentai');
+  }
+
   static Future<Addon> install(String input) async {
     final given = normalizeRepoUrl(input);
     // a .json link is read as it is: a plugin repository, or a Stremio manifest
@@ -1172,7 +1199,12 @@ class Addons {
     }
     final l = [...list.value];
     final i = l.indexWhere((x) => x.manifestUrl == url);
-    final a = Addon.ofPlugins(info, browse: i >= 0 ? l[i].browse : null, comicsOff: i >= 0 ? l[i].comicsOff : const []);
+    final a = Addon.ofPlugins(
+      info,
+      browse: i >= 0 ? l[i].browse : null,
+      comicsOff: i >= 0 ? l[i].comicsOff : const [],
+      novelsOff: i >= 0 ? l[i].novelsOff : const [],
+    );
     if (i >= 0) {
       l[i] = a.copyWith(enabled: l[i].enabled);
     } else if (a.catalogs.isNotEmpty) {
@@ -1195,14 +1227,19 @@ class Addons {
     _save(l);
   }
 
-  /// Plugin repository [a]'s catalogs: those of the plugins in [on] (Settings > Addons), and of
-  /// its comic plugins all but [comicsOff] (null: as they are).
-  static Future<void> setBrowse(Addon a, List<String> on, {List<String>? comicsOff}) async {
+  /// Plugin repository [a]'s catalogs: those of the plugins in [on] (Settings > Addons), of its
+  /// comic plugins all but [comicsOff], and of its novel plugins all but [novelsOff].
+  static Future<void> setBrowse(Addon a, List<String> on, {List<String>? comicsOff, List<String>? novelsOff}) async {
     final info = await PluginRepos.local(a.manifestUrl) ?? await PluginRepos.install(a.manifestUrl);
     final l = [...list.value];
     final i = l.indexWhere((x) => x.manifestUrl == a.manifestUrl);
     if (i < 0) return;
-    l[i] = Addon.ofPlugins(info, browse: on, comicsOff: comicsOff ?? l[i].comicsOff).copyWith(enabled: l[i].enabled);
+    l[i] = Addon.ofPlugins(
+      info,
+      browse: on,
+      comicsOff: comicsOff ?? l[i].comicsOff,
+      novelsOff: novelsOff ?? l[i].novelsOff,
+    ).copyWith(enabled: l[i].enabled);
     _save(l);
   }
 
@@ -1312,8 +1349,7 @@ class Addons {
     final ask = await _pluginAsk(a.manifestUrl, t);
     if (ask == null) return null;
     List<AddonStream> streams(List<PluginHit> hits) => [
-      for (final h in hits)
-        if (_playsHere(h)) pluginStream(a, h),
+      for (final h in hits) pluginStream(a, h),
     ];
     // one of its plugins' own titles: that plugin alone, asked for it by its own id
     final hits = ask.plugin != null
@@ -1349,10 +1385,6 @@ class Addons {
     final q = await _pluginQuery(t);
     return q == null ? null : (query: q, plugin: null);
   }
-
-  /// (the Linux build's mpv has no DASH: a manifest it can't open isn't offered. An LG TV says
-  /// it is Linux, and its own player reads DASH.)
-  static bool _playsHere(PluginHit h) => !(h.stream.type == 'dash' && Platform.isLinux && !LinuxTv.isTv);
 
   /// What plugins are asked for [t] (the plugin contract's query: plugins/README.md). Null when
   /// it can't be asked: no title known, or a show's episode without its numbers.
@@ -1393,6 +1425,8 @@ class Addons {
       name: h.plugin.name,
       description: description,
       headers: s.headers,
+      subtitles: s.subtitles,
+      thumbsVtt: s.thumbsVtt,
       hls: s.type == 'hls',
       plugin: ref ?? PluginRef.of(a.manifestUrl, h),
     );
@@ -1416,7 +1450,7 @@ class Addons {
     if (asked == null) return const [];
     Future<List<PluginHit>> ask({String? only, String? except}) async {
       try {
-        return (await PluginRepos.findFor(ref.repo, asked!.query, only: only, except: except)).where(_playsHere).toList();
+        return await PluginRepos.findFor(ref.repo, asked!.query, only: only, except: except);
       } catch (_) {
         return const []; // (the repository couldn't be read)
       }
@@ -1473,6 +1507,7 @@ class Addons {
   static Future<List<AddonStream>> best(AddonTarget t, {Duration patience = const Duration(seconds: 8), bool Function(AddonStream)? where}) async {
     final addons = streamAddons;
     if (addons.isEmpty) return const [];
+    unawaited(DecodeCheck.hardwareAv1());
     final got = List<List<AddonStream>>.filled(addons.length, const []);
     final done = Completer<void>();
     var left = addons.length, timeUp = false;

@@ -10,6 +10,7 @@ import '../../data/manga/plugin_comics.dart';
 import '../../data/manga/sites/manga_site.dart';
 import '../../data/manga/sites/site_comics.dart';
 import '../../data/manga/sites/site_list.dart';
+import '../../data/merge/cross_source_merge.dart';
 import '../../data/sources/addons.dart';
 import '../../data/sources/plugins/js_plugins.dart' show PluginCatalog;
 import '../../models/manga/manga.dart';
@@ -23,8 +24,14 @@ import 'manga_details_page.dart';
 import 'manga_reader_page.dart';
 import 'manga_sources_page.dart';
 
-Future<void> openManga(BuildContext context, Manga m, {String? heroTag}) =>
-    Navigator.of(context).push(ShellRoute(child: MangaDetailsPage(manga: m, heroTag: heroTag)));
+Future<void> openManga(
+  BuildContext context,
+  Manga m, {
+  String? heroTag,
+  List<Manga> alternates = const [],
+}) => Navigator.of(context).push(
+  ShellRoute(child: MangaDetailsPage(manga: m, heroTag: heroTag, initialMirrors: alternates)),
+);
 
 /// Manga tab: search, tag filters, Continue reading + Favorites shelves, then a slider for every
 /// source (the built-in one, your comic plugins, every site of Sources), each one's latest; a
@@ -59,6 +66,7 @@ class _MangaPageState extends State<MangaPage> {
   Timer? _debounce;
 
   late String? _tag = widget.initialTag;
+  String? _genre;
   late String _query = widget.initialQuery?.trim() ?? '';
   final _items = <Manga>[];
   final _ids = <String>{};
@@ -158,6 +166,7 @@ class _MangaPageState extends State<MangaPage> {
   void _pickTag(String? tag) {
     if (tag == _tag) return;
     _tag = tag;
+    _genre = null;
     if (_query.isNotEmpty) _text.clear();
     _query = '';
     _searchGen++;
@@ -166,6 +175,14 @@ class _MangaPageState extends State<MangaPage> {
       if (_scroll.hasClients && _scroll.offset > 0) _scroll.jumpTo(0);
       return;
     }
+    _restart();
+  }
+
+  void _pickGenre(String? genre) {
+    if (genre == _genre) return;
+    _genre = genre;
+    if (_query.isNotEmpty) _text.clear();
+    _query = '';
     _restart();
   }
 
@@ -200,7 +217,7 @@ class _MangaPageState extends State<MangaPage> {
           : s != null
           ? (_query.isNotEmpty
                 ? (s.search == null ? const <Manga>[] : await PluginComics.page(s, s.search!, page: _page, search: _query))
-                : await PluginComics.page(s, _list(s), page: _page))
+                : await PluginComics.page(s, _list(s), page: _page, genre: _genre))
           : _query.isNotEmpty
           ? await mangaService.searchManga(_query, page: _page)
           : await mangaService.getManga(page: _page, tag: _tag);
@@ -246,6 +263,8 @@ class _MangaPageState extends State<MangaPage> {
     final tags = site != null ? (site.lists.length > 1 ? site.lists : const <String>[]) : source != null ? [for (final c in source.shelves) c.name] : MangaService.availableTags;
     final all = source == null && site == null;
     final picked = site != null ? _siteList(site) : source != null ? _list(source).name : _tag;
+    final activeShelf = source == null || source.shelves.isEmpty ? null : _list(source);
+    final genres = activeShelf?.genres ?? const <String>[];
 
     return ColoredBox(
       color: VyseColors.bg,
@@ -324,6 +343,29 @@ class _MangaPageState extends State<MangaPage> {
                   ),
                 ),
               ),
+            if (genres.isNotEmpty) ...[
+              const SliverToBoxAdapter(child: SizedBox(height: 10)),
+              SliverToBoxAdapter(
+                child: SizedBox(
+                  height: 34,
+                  child: ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    padding: EdgeInsets.only(left: inset, right: right),
+                    itemCount: genres.length + (activeShelf?.genreRequired == true ? 0 : 1),
+                    separatorBuilder: (_, _) => const SizedBox(width: 8),
+                    itemBuilder: (_, i) {
+                      final req = activeShelf?.genreRequired == true;
+                      if (!req && i == 0) {
+                        return FilterChipPill(label: 'All genres', selected: _genre == null && browsing, onTap: () => _pickGenre(null));
+                      }
+                      final g = genres[i - (req ? 0 : 1)];
+                      final sel = browsing && (_genre == g || (req && _genre == null && i == 0));
+                      return FilterChipPill(label: g, selected: sel, onTap: () => _pickGenre(g));
+                    },
+                  ),
+                ),
+              ),
+            ],
             const SliverToBoxAdapter(child: SizedBox(height: 26)),
             if (_home && browsing) ...[
               SliverToBoxAdapter(child: _ContinueShelf(coverW: coverW)),
@@ -332,6 +374,8 @@ class _MangaPageState extends State<MangaPage> {
               ..._providerSliders(context, coverW),
               SliverToBoxAdapter(child: SizedBox(height: pageBottom(context))),
             ] else if (_home) ...[
+              if (_found.isNotEmpty)
+                SliverToBoxAdapter(child: _mergedSearchShelf(coverW)),
               SliverList.builder(
                 itemCount: _found.length,
                 itemBuilder: (context, i) => _providerShelf(context, _found[i].p, coverW, found: _found[i].items),
@@ -423,6 +467,35 @@ class _MangaPageState extends State<MangaPage> {
           _ => _SeeAll(open: () => p.open(found == null ? null : _query), width: coverW, height: coverW * 1.5),
         },
       );
+
+  Widget _mergedSearchShelf(double coverW) {
+    final merged = mergeByTitle<Manga>(
+      items: [for (final r in _found) ...r.items],
+      titleOf: (m) => m.title,
+      idOf: (m) => m.id,
+      coverOf: (m) => m.coverNormal ?? m.coverSmall ?? '',
+      sourceKeyOf: mangaSourceKey,
+    )..sort((a, b) => b.sourceCount.compareTo(a.sourceCount));
+    if (merged.isEmpty) return const SizedBox.shrink();
+    return Shelf<MergedGroup<Manga>>(
+      key: ValueKey('manga/merged/$_query/${merged.length}/${_found.length}'),
+      title: 'Merged Matches',
+      load: () async => merged,
+      itemWidth: coverW,
+      itemHeight: coverW * 1.5 + 38,
+      itemBuilder: (context, grp, i) {
+        final m = grp.primary;
+        final srcName = mangaSourceName(m);
+        return MangaCard(
+          manga: m,
+          heroTag: 'manga/merged/${m.id}/$i',
+          caption: grp.alternates.isEmpty ? srcName : '$srcName +${grp.alternates.length}',
+          sourceBadge: grp.sourceCount > 1 ? '${grp.sourceCount} sources' : null,
+          onTap: () => openManga(context, m, heroTag: 'manga/merged/${m.id}/$i', alternates: grp.alternates),
+        );
+      },
+    );
+  }
 
   Widget _searchFooter() {
     if (_waiting > 0) {
