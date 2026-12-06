@@ -16,6 +16,8 @@ import '../../data/catalog/tmdb.dart' show MyList;
 import '../../data/live_tv/live_favorites.dart';
 import '../../data/manga/manga_library.dart' show MangaFavorites, MangaHistory;
 import '../../data/manga/sites/site_list.dart' show MangaSites;
+import '../../data/radio/radio_library.dart' show RadioLibrary;
+import '../../data/radio/radio_player.dart' show RadioPlayer;
 import '../../data/music/music_library.dart';
 import '../../data/music/music_player.dart';
 import '../../data/party/rooms.dart';
@@ -34,6 +36,7 @@ Future<void> switchProfile(String id) async {
   await Future.wait([
     MusicPlayer.stopIfAny().catchError((Object _) {}),
     AudiobookPlayer.stopIfAny().catchError((Object _) {}),
+    RadioPlayer.stopIfAny().catchError((Object _) {}),
     if (Rooms.mine.value != null) Rooms.leave().catchError((Object _) {}),
   ]);
   // no syncing while the data changes hands
@@ -55,6 +58,7 @@ Future<void> switchProfile(String id) async {
       MusicLibrary.reload(),
       MangaFavorites.reload(),
       MangaSites.reload(),
+      RadioLibrary.reload(),
       LiveFavorites.reload(),
       AudiobookPlayer.reloadRecents(),
       TrackerHub.reload(),

@@ -10,6 +10,7 @@ import 'data/discord/discord_presence.dart' show DiscordPresence;
 import 'data/playback/now_playing.dart';
 import 'data/manga/manga_library.dart' show MangaFavorites, MangaHistory;
 import 'data/manga/sites/site_list.dart' show MangaSites;
+import 'data/radio/radio_library.dart' show RadioLibrary;
 import 'data/party/alerts.dart' show PartyAlerts;
 import 'data/party/dms.dart' show Dms;
 import 'data/party/friends.dart' show Friends;
@@ -124,6 +125,7 @@ Future<void> main() async {
     UpNext.initialize(), // Continue watching's next episodes, as last found
     MyList.initialize(),
     MusicLibrary.initialize(),
+    RadioLibrary.reload(),
     Debrid.initialize(),
     FebBox.initialize(), // (its token, from the keychain: the FebBox source is asked with one)
     TmdbKey.initialize(), // (your own TMDB key, from the keychain: TMDB is asked with it)
@@ -174,6 +176,7 @@ Future<void> main() async {
       changes: MangaHistory.revision,
       timeOf: (d) => (d['t'] as num?)?.toInt(),
     ),
+    SyncSource(kind: 'radio_fav', snapshot: RadioLibrary.syncSnapshot, apply: RadioLibrary.syncApply, changes: RadioLibrary.favorites),
     SyncSource(
       kind: 'audiobooks',
       snapshot: AudiobookPlayer.syncSnapshot,

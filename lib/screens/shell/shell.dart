@@ -58,6 +58,7 @@ import '../party/lounges_view.dart' show openLounge;
 import '../manga/manga_page.dart';
 import '../audiobooks/audiobooks_page.dart';
 import '../music/music_shell.dart';
+import '../radio/radio_page.dart';
 import '../profile/profile_page.dart';
 import '../search/search_page.dart';
 import '../servers/servers_page.dart';
@@ -96,6 +97,7 @@ Widget _tabRoot(NavItem item) => switch (item.id) {
       'manga' => const MangaPage(),
       'music' => const MusicShell(),
       'audiobooks' => const AudiobooksPage(),
+      'radio' => const RadioPage(),
       'live' => const LiveTvPage(),
       _ => _PlaceholderPage(item: item),
     };
