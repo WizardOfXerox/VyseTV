@@ -170,6 +170,133 @@ class LanPeerInfo {
   );
 }
 
+/// Paired household bubble discovered passively over UDP on the same LAN.
+class NearbyBubbleBeacon {
+  const NearbyBubbleBeacon({
+    required this.bubbleId,
+    required this.deviceId,
+    required this.deviceName,
+    required this.platform,
+    required this.host,
+    required this.port,
+    this.inviteOpen = false,
+    this.lastSeenMs = 0,
+  });
+
+  final String bubbleId;
+  final String deviceId;
+  final String deviceName;
+  final String platform;
+  final String host;
+  final int port;
+  final bool inviteOpen;
+  final int lastSeenMs;
+
+  String get endpoint => '$host:$port';
+
+  bool isOnline(int nowMs, {Duration ttl = const Duration(seconds: 25)}) =>
+      lastSeenMs > 0 && (nowMs - lastSeenMs).abs() <= ttl.inMilliseconds;
+}
+
+/// Unpaired VyseTV device listening on the same Wi-Fi/LAN that can receive a 1-tap bubble invite.
+class UnpairedLanDevice {
+  const UnpairedLanDevice({
+    required this.deviceId,
+    required this.deviceName,
+    required this.platform,
+    required this.host,
+    required this.port,
+    this.lastSeenMs = 0,
+  });
+
+  final String deviceId;
+  final String deviceName;
+  final String platform;
+  final String host;
+  final int port;
+  final int lastSeenMs;
+
+  String get endpoint => '$host:$port';
+
+  bool isOnline(int nowMs, {Duration ttl = const Duration(seconds: 25)}) =>
+      lastSeenMs > 0 && (nowMs - lastSeenMs).abs() <= ttl.inMilliseconds;
+}
+
+/// Active short-lived 6-digit numeric invite window opened on an already-paired device.
+class LanPairPinSession {
+  const LanPairPinSession({
+    required this.pin,
+    required this.token,
+    required this.expiresAtMs,
+    this.remainingAttempts = 5,
+  });
+
+  final String pin;
+  final LanPairingToken token;
+  final int expiresAtMs;
+  final int remainingAttempts;
+
+  String get formattedPin => pin.length == 6 ? '${pin.substring(0, 3)} ${pin.substring(3)}' : pin;
+
+  bool isExpired(int nowMs) => nowMs >= expiresAtMs || remainingAttempts <= 0;
+
+  LanPairPinSession copyWith({int? remainingAttempts}) => LanPairPinSession(
+    pin: pin,
+    token: token,
+    expiresAtMs: expiresAtMs,
+    remainingAttempts: remainingAttempts ?? this.remainingAttempts,
+  );
+}
+
+/// Incoming 1-tap household bubble invite awaiting explicit TV/device confirmation.
+class PendingBubbleOffer {
+  const PendingBubbleOffer({
+    required this.senderDeviceId,
+    required this.senderDeviceName,
+    required this.senderPlatform,
+    required this.senderHost,
+    required this.confirmCode,
+    required this.token,
+    required this.expiresAtMs,
+  });
+
+  final String senderDeviceId;
+  final String senderDeviceName;
+  final String senderPlatform;
+  final String senderHost;
+  final String confirmCode;
+  final LanPairingToken token;
+  final int expiresAtMs;
+
+  bool isExpired(int nowMs) => nowMs >= expiresAtMs;
+}
+
+/// Ephemeral local web pairing page hosted by an unpaired TV/device so a phone camera can push an invite.
+class WebPairSession {
+  const WebPairSession({
+    required this.code,
+    required this.url,
+    required this.expiresAtMs,
+    this.remainingAttempts = 5,
+  });
+
+  final String code;
+  final String url;
+  final int expiresAtMs;
+  final int remainingAttempts;
+
+  String get formattedCode => code.length == 6 ? '${code.substring(0, 3)} ${code.substring(3)}' : code;
+
+  bool isExpired(int nowMs) => nowMs >= expiresAtMs || remainingAttempts <= 0;
+
+  WebPairSession copyWith({int? remainingAttempts}) => WebPairSession(
+    code: code,
+    url: url,
+    expiresAtMs: expiresAtMs,
+    remainingAttempts: remainingAttempts ?? this.remainingAttempts,
+  );
+}
+
 /// One replicated sync entry or deletion tombstone scoped to `(profileId, kind, key)`.
 class LanSyncRecord {
   const LanSyncRecord({
@@ -298,6 +425,11 @@ abstract final class LanSyncCrypto {
   static String generateDeviceId([Random? rng]) => randomHex(12, rng);
 
   static String generateSecretHex([Random? rng]) => randomHex(32, rng);
+
+  static String generateDigits(int length, [Random? rng]) {
+    final r = rng ?? Random.secure();
+    return List.generate(length, (_) => r.nextInt(10).toString()).join();
+  }
 
   static String randomHex(int byteCount, [Random? rng]) {
     final r = rng ?? Random.secure();

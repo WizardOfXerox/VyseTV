@@ -136,12 +136,18 @@ class LanBubbleNode {
   );
   final config = ValueNotifier<LanBubbleConfig>(const LanBubbleConfig());
   final peers = ValueNotifier<List<LanPeerInfo>>(const []);
+  final nearbyBubbles = ValueNotifier<List<NearbyBubbleBeacon>>(const []);
+  final nearbyUnpairedDevices = ValueNotifier<List<UnpairedLanDevice>>(const []);
+  final activePairPin = ValueNotifier<LanPairPinSession?>(null);
+  final pendingPairOffer = ValueNotifier<PendingBubbleOffer?>(null);
+  final activeWebPair = ValueNotifier<WebPairSession?>(null);
   final status = ValueNotifier<String>('Disabled');
   final lastSyncMs = ValueNotifier<int>(0);
   final cursorsRevision = ValueNotifier<int>(0);
 
   int get httpPort => _server?.port ?? 0;
   int get lamport => _lamport;
+  bool get isListening => _server != null && config.value.enabled;
   bool get isRunning => _server != null && config.value.enabled && config.value.paired;
   String get currentProfileId => _activeProfileProvider();
 
@@ -345,6 +351,9 @@ class LanBubbleNode {
       final ep = '${token.host}:${token.port ?? defaultHttpPort}';
       if (!manual.contains(ep)) manual.add(ep);
     }
+    pendingPairOffer.value = null;
+    activeWebPair.value = null;
+    nearbyBubbles.value = const [];
     _peerWatermarks.clear();
     _saveConfig(
       config.value.copyWith(
@@ -360,6 +369,158 @@ class LanBubbleNode {
     if (isRunning) {
       unawaited(syncAllPeers());
     }
+  }
+
+  /// Opens a short-lived 6-digit PIN window so a nearby TV or phone can join without typing links.
+  Future<LanPairPinSession> openPairPinWindow({Duration ttl = const Duration(minutes: 3)}) async {
+    if (!config.value.paired) {
+      throw StateError('Create or join a household bubble first');
+    }
+    if (!config.value.enabled) {
+      await setEnabled(true);
+    }
+    final token = await buildInviteToken();
+    if (token == null) throw StateError('Invite token unavailable');
+    final session = LanPairPinSession(
+      pin: LanSyncCrypto.generateDigits(6),
+      token: token,
+      expiresAtMs: DateTime.now().add(ttl).millisecondsSinceEpoch,
+    );
+    activePairPin.value = session;
+    _broadcastBeacon();
+    return session;
+  }
+
+  /// Closes any open 6-digit pairing PIN window immediately.
+  void closePairPinWindow() {
+    if (activePairPin.value == null) return;
+    activePairPin.value = null;
+    _broadcastBeacon();
+  }
+
+  /// Claims membership from an already-paired peer at [host]:[port] using its 6-digit [pin].
+  Future<void> joinWithPin({required String host, required int port, required String pin}) async {
+    final cleanHost = host.trim();
+    final cleanPin = pin.replaceAll(RegExp(r'\s+'), '');
+    if (cleanHost.isEmpty) throw const FormatException('Peer host is empty');
+    if (!RegExp(r'^\d{6}$').hasMatch(cleanPin)) {
+      throw const FormatException('Enter the 6-digit numeric pairing code');
+    }
+    final client = HttpClient()..connectionTimeout = const Duration(seconds: 6);
+    try {
+      final req = await client
+          .postUrl(Uri.parse('http://$cleanHost:$port/v1/pair/claim'))
+          .timeout(const Duration(seconds: 6));
+      req.headers.contentType = ContentType.json;
+      final id = identity.value;
+      req.write(
+        json.encode({
+          'pin': cleanPin,
+          'deviceId': id.deviceId,
+          'deviceName': id.deviceName,
+          'platform': id.platform,
+        }),
+      );
+      final res = await req.close().timeout(const Duration(seconds: 8));
+      final body = await utf8.decoder.bind(res).join();
+      final decoded = json.decode(body);
+      if (res.statusCode != 200) {
+        final msg = decoded is Map ? '${decoded['error'] ?? 'Pairing rejected (${res.statusCode})'}' : 'Pairing failed';
+        throw HttpException(msg);
+      }
+      if (decoded is! Map || decoded['token'] is! String) {
+        throw const FormatException('Malformed pairing response');
+      }
+      var parsed = LanPairingToken.parse(decoded['token'] as String);
+      if (parsed == null) throw const FormatException('Invalid invite returned by peer');
+      if (parsed.host == null || parsed.host!.isEmpty) {
+        parsed = LanPairingToken(
+          bubbleId: parsed.bubbleId,
+          secretHex: parsed.secretHex,
+          host: cleanHost,
+          port: port,
+          deviceName: parsed.deviceName,
+        );
+      }
+      await joinBubble(parsed);
+    } finally {
+      client.close(force: true);
+    }
+  }
+
+  /// Pushes a 1-tap household bubble invite directly to an unpaired [target] TV or device on LAN.
+  Future<String> sendPairOfferToDevice(UnpairedLanDevice target) async {
+    if (!config.value.paired) throw StateError('Create or join a bubble first');
+    final token = await buildInviteToken();
+    if (token == null) throw StateError('Invite token unavailable');
+    final confirmCode = LanSyncCrypto.generateDigits(4);
+    final client = HttpClient()..connectionTimeout = const Duration(seconds: 5);
+    try {
+      final req = await client
+          .postUrl(Uri.parse('http://${target.host}:${target.port}/v1/pair/offer'))
+          .timeout(const Duration(seconds: 5));
+      req.headers.contentType = ContentType.json;
+      final id = identity.value;
+      req.write(
+        json.encode({
+          'senderDeviceId': id.deviceId,
+          'senderDeviceName': id.deviceName,
+          'senderPlatform': id.platform,
+          'confirmCode': confirmCode,
+          'token': token.encode(),
+        }),
+      );
+      final res = await req.close().timeout(const Duration(seconds: 6));
+      final body = await utf8.decoder.bind(res).join();
+      if (res.statusCode != 200) {
+        final decoded = json.decode(body);
+        final msg = decoded is Map ? '${decoded['error'] ?? 'Invite rejected'}' : 'Invite failed (${res.statusCode})';
+        throw HttpException(msg);
+      }
+      return confirmCode;
+    } finally {
+      client.close(force: true);
+    }
+  }
+
+  /// Accepts an incoming 1-tap [pendingPairOffer] on this TV/device and joins the household bubble.
+  Future<bool> acceptPendingPairOffer() async {
+    final offer = pendingPairOffer.value;
+    if (offer == null) return false;
+    pendingPairOffer.value = null;
+    if (offer.isExpired(DateTime.now().millisecondsSinceEpoch)) return false;
+    await joinBubble(offer.token);
+    return true;
+  }
+
+  /// Dismisses the pending incoming 1-tap bubble invite.
+  void declinePendingPairOffer() {
+    pendingPairOffer.value = null;
+  }
+
+  /// Opens a local phone-camera QR bridge (`http://<tv-ip>:<port>/pair?c=<code>`) on this device.
+  Future<WebPairSession> openWebPairSession({Duration ttl = const Duration(minutes: 5)}) async {
+    if (!config.value.enabled) {
+      await setEnabled(true);
+    } else if (_server == null) {
+      await _syncLifecycle();
+    }
+    if (_server == null) throw StateError('Local pairing listener is unavailable');
+    final host = _bindAddress.isLoopback ? _bindAddress.address : (await firstLocalIPv4() ?? '127.0.0.1');
+    final code = LanSyncCrypto.generateDigits(6);
+    final url = 'http://$host:${_server!.port}/pair?c=$code';
+    final session = WebPairSession(
+      code: code,
+      url: url,
+      expiresAtMs: DateTime.now().add(ttl).millisecondsSinceEpoch,
+    );
+    activeWebPair.value = session;
+    return session;
+  }
+
+  /// Closes the local phone-camera QR web bridge session.
+  void closeWebPairSession() {
+    activeWebPair.value = null;
   }
 
   /// Builds a shareable pairing URI for adding another TV, phone, or PC to this bubble.
@@ -444,10 +605,6 @@ class LanBubbleNode {
       status.value = 'Disabled';
       return;
     }
-    if (!cfg.paired) {
-      status.value = 'Not paired · create or join a bubble';
-      return;
-    }
     try {
       try {
         _server = await HttpServer.bind(_bindAddress, cfg.preferredPort, shared: true);
@@ -466,13 +623,17 @@ class LanBubbleNode {
     if (_enableUdp && cfg.autoDiscovery) {
       await _startUdpDiscovery();
     }
-    _pollTimer = Timer.periodic(const Duration(seconds: 20), (_) {
-      if (isRunning) unawaited(_pollManualPeers());
-    });
-    if (cfg.manualPeers.isNotEmpty) {
-      unawaited(_pollManualPeers());
+    if (cfg.paired) {
+      _pollTimer = Timer.periodic(const Duration(seconds: 20), (_) {
+        if (isRunning) unawaited(_pollManualPeers());
+      });
+      if (cfg.manualPeers.isNotEmpty) {
+        unawaited(_pollManualPeers());
+      }
+      status.value = 'Ready on port ${_server!.port}';
+    } else {
+      status.value = 'Ready to pair on port ${_server!.port}';
     }
-    status.value = 'Ready on port ${_server!.port}';
   }
 
   Future<void> _stopNetwork() async {
@@ -480,6 +641,11 @@ class LanBubbleNode {
     _beaconTimer = null;
     _pollTimer?.cancel();
     _pollTimer = null;
+    activePairPin.value = null;
+    pendingPairOffer.value = null;
+    activeWebPair.value = null;
+    nearbyBubbles.value = const [];
+    nearbyUnpairedDevices.value = const [];
     try {
       await _udp?.close();
     } catch (_) {}
@@ -511,10 +677,14 @@ class LanBubbleNode {
     final udp = _udp;
     final srv = _server;
     final cfg = config.value;
-    if (udp == null || srv == null || !cfg.paired || !cfg.enabled) return;
+    if (udp == null || srv == null || !cfg.enabled) return;
+    final now = DateTime.now().millisecondsSinceEpoch;
     final id = identity.value;
-    final msg = utf8.encode(
-      json.encode({
+    final Map<String, Object?> payload;
+    if (cfg.paired) {
+      final pin = activePairPin.value;
+      final inviteOpen = pin != null && !pin.isExpired(now);
+      payload = {
         'v': 1,
         'b': cfg.bubbleId,
         'd': id.deviceId,
@@ -522,10 +692,22 @@ class LanBubbleNode {
         'p': id.platform,
         'hp': srv.port,
         'clk': _lamport,
-        'ts': DateTime.now().millisecondsSinceEpoch,
+        'ts': now,
+        if (inviteOpen) 'inv': 1,
         if (_localStatus != null) 'st': _localStatus,
-      }),
-    );
+      };
+    } else {
+      payload = {
+        'v': 1,
+        'm': 'pair',
+        'd': id.deviceId,
+        'n': id.deviceName,
+        'p': id.platform,
+        'hp': srv.port,
+        'ts': now,
+      };
+    }
+    final msg = utf8.encode(json.encode(payload));
     udp.send(msg, UdpBroadcastSockets.limitedBroadcastAddress, _discoveryPort);
   }
 
@@ -534,20 +716,59 @@ class LanBubbleNode {
       final raw = json.decode(utf8.decode(d.data));
       if (raw is! Map || raw['v'] != 1) return;
       final cfg = config.value;
-      if (!cfg.paired || raw['b'] != cfg.bubbleId) return;
+      if (!cfg.enabled) return;
       final peerId = '${raw['d'] ?? ''}'.trim();
       if (peerId.isEmpty || peerId == identity.value.deviceId) return;
       final port = (raw['hp'] as num?)?.toInt() ?? 0;
       if (port <= 0 || port > 65535) return;
       final host = d.address.address;
       final now = DateTime.now().millisecondsSinceEpoch;
+      final peerName = '${raw['n'] ?? 'VyseTV Device'}'.trim();
+      final peerPlatform = '${raw['p'] ?? 'unknown'}'.trim();
+
+      if (raw['m'] == 'pair') {
+        _upsertUnpairedDevice(
+          UnpairedLanDevice(
+            deviceId: peerId,
+            deviceName: peerName.isEmpty ? 'VyseTV Device' : peerName,
+            platform: peerPlatform,
+            host: host,
+            port: port,
+            lastSeenMs: now,
+          ),
+          now,
+        );
+        return;
+      }
+
+      final bubbleId = '${raw['b'] ?? ''}'.trim();
+      if (bubbleId.isEmpty) return;
+
+      if (!cfg.paired || bubbleId != cfg.bubbleId) {
+        _upsertNearbyBubble(
+          NearbyBubbleBeacon(
+            bubbleId: bubbleId,
+            deviceId: peerId,
+            deviceName: peerName.isEmpty ? 'VyseTV Peer' : peerName,
+            platform: peerPlatform,
+            host: host,
+            port: port,
+            inviteOpen: raw['inv'] == 1,
+            lastSeenMs: now,
+          ),
+          now,
+        );
+        return;
+      }
+
+      _removePairingCandidate(peerId);
       final peerTs = (raw['ts'] as num?)?.toInt() ?? now;
       final peerLamport = (raw['clk'] as num?)?.toInt() ?? 0;
       final statusMap = raw['st'] is Map ? Map<String, dynamic>.from(raw['st'] as Map) : null;
       final info = LanPeerInfo(
         deviceId: peerId,
-        deviceName: '${raw['n'] ?? 'VyseTV Peer'}',
-        platform: '${raw['p'] ?? 'unknown'}',
+        deviceName: peerName.isEmpty ? 'VyseTV Peer' : peerName,
+        platform: peerPlatform,
         host: host,
         port: port,
         bubbleId: cfg.bubbleId,
@@ -561,6 +782,29 @@ class LanBubbleNode {
         unawaited(syncWithPeer(info));
       }
     } catch (_) {}
+  }
+
+  void _upsertUnpairedDevice(UnpairedLanDevice dev, int now) {
+    final list = nearbyUnpairedDevices.value.where((e) => e.deviceId != dev.deviceId && e.isOnline(now)).toList();
+    list.add(dev);
+    nearbyUnpairedDevices.value = list;
+  }
+
+  void _upsertNearbyBubble(NearbyBubbleBeacon beacon, int now) {
+    final list = nearbyBubbles.value
+        .where((e) => !(e.bubbleId == beacon.bubbleId && e.deviceId == beacon.deviceId) && e.isOnline(now))
+        .toList();
+    list.add(beacon);
+    nearbyBubbles.value = list;
+  }
+
+  void _removePairingCandidate(String deviceId) {
+    if (nearbyUnpairedDevices.value.any((e) => e.deviceId == deviceId)) {
+      nearbyUnpairedDevices.value = nearbyUnpairedDevices.value.where((e) => e.deviceId != deviceId).toList();
+    }
+    if (nearbyBubbles.value.any((e) => e.deviceId == deviceId)) {
+      nearbyBubbles.value = nearbyBubbles.value.where((e) => e.deviceId != deviceId).toList();
+    }
   }
 
   /// Returns true when this peer is new or advertises a newer Lamport counter.
@@ -604,7 +848,7 @@ class LanBubbleNode {
       final body = json.decode(text);
       if (body is! Map) return null;
       final cfg = config.value;
-      if (body['bubbleId'] != cfg.bubbleId) return null;
+      if (!cfg.paired || body['bubbleId'] != cfg.bubbleId) return null;
       final devId = '${body['deviceId'] ?? ''}'.trim();
       if (devId.isEmpty || devId == identity.value.deviceId) return null;
       final now = DateTime.now().millisecondsSinceEpoch;
@@ -637,20 +881,38 @@ class LanBubbleNode {
       final path = req.uri.path;
       if (req.method == 'GET' && path == '/v1/ping') {
         final id = identity.value;
+        final now = DateTime.now().millisecondsSinceEpoch;
+        final pin = activePairPin.value;
         await _sendJson(req.response, HttpStatus.ok, {
           'ok': true,
+          'paired': config.value.paired,
           'bubbleId': config.value.bubbleId,
           'deviceId': id.deviceId,
           'deviceName': id.deviceName,
           'platform': id.platform,
           'lamport': _lamport,
-          'ts': DateTime.now().millisecondsSinceEpoch,
+          'ts': now,
+          if (pin != null && !pin.isExpired(now)) 'inviteOpen': true,
           if (_localStatus != null) 'status': _localStatus,
         });
         return;
       }
 
+      if (path == '/pair') {
+        await _handleWebPair(req);
+        return;
+      }
+
       final bodyBytes = await _readBodyBytes(req);
+      if (req.method == 'POST' && path == '/v1/pair/claim') {
+        await _handlePairClaim(req, bodyBytes);
+        return;
+      }
+      if (req.method == 'POST' && path == '/v1/pair/offer') {
+        await _handlePairOffer(req, bodyBytes);
+        return;
+      }
+
       final senderId = _verifyIncomingAuth(req, path, bodyBytes);
       if (senderId == null) {
         await _sendJson(req.response, HttpStatus.unauthorized, {'error': 'Invalid LAN bubble authentication'});
@@ -685,6 +947,227 @@ class LanBubbleNode {
       if (builder.length > 8 * 1024 * 1024) throw const FormatException('Payload too large');
     }
     return builder.takeBytes();
+  }
+
+  Future<void> _handlePairClaim(HttpRequest req, List<int> bodyBytes) async {
+    final cfg = config.value;
+    if (!cfg.enabled || !cfg.paired) {
+      await _sendJson(req.response, HttpStatus.conflict, {'error': 'This device is not in a household bubble'});
+      return;
+    }
+    final session = activePairPin.value;
+    final now = DateTime.now().millisecondsSinceEpoch;
+    if (session == null || session.isExpired(now)) {
+      activePairPin.value = null;
+      await _sendJson(req.response, HttpStatus.forbidden, {
+        'error': 'No active 6-digit pairing code on this device. Open "Show 6-Digit TV Code" first.',
+      });
+      return;
+    }
+    Object? raw;
+    try {
+      raw = json.decode(utf8.decode(bodyBytes));
+    } catch (_) {}
+    if (raw is! Map) {
+      await _sendJson(req.response, HttpStatus.badRequest, {'error': 'Invalid pairing payload'});
+      return;
+    }
+    final pin = '${raw['pin'] ?? ''}'.replaceAll(RegExp(r'\s+'), '');
+    if (!LanSyncCrypto.constantTimeEquals(pin, session.pin)) {
+      final remaining = session.remainingAttempts - 1;
+      if (remaining <= 0) {
+        activePairPin.value = null;
+        _broadcastBeacon();
+        await _sendJson(req.response, HttpStatus.tooManyRequests, {
+          'error': 'Too many wrong attempts. Generate a new 6-digit code.',
+        });
+      } else {
+        activePairPin.value = session.copyWith(remainingAttempts: remaining);
+        await _sendJson(req.response, HttpStatus.forbidden, {
+          'error': 'Wrong 6-digit code ($remaining attempts remaining)',
+        });
+      }
+      return;
+    }
+
+    await _sendJson(req.response, HttpStatus.ok, {
+      'ok': true,
+      'bubbleId': cfg.bubbleId,
+      'deviceName': identity.value.deviceName,
+      'token': session.token.encode(),
+    });
+  }
+
+  Future<void> _handlePairOffer(HttpRequest req, List<int> bodyBytes) async {
+    final cfg = config.value;
+    if (!cfg.enabled) {
+      await _sendJson(req.response, HttpStatus.serviceUnavailable, {'error': 'LAN Bubble Sync is disabled'});
+      return;
+    }
+    if (cfg.paired) {
+      await _sendJson(req.response, HttpStatus.conflict, {'error': 'This device already belongs to a bubble'});
+      return;
+    }
+    Object? raw;
+    try {
+      raw = json.decode(utf8.decode(bodyBytes));
+    } catch (_) {}
+    if (raw is! Map) {
+      await _sendJson(req.response, HttpStatus.badRequest, {'error': 'Invalid offer payload'});
+      return;
+    }
+    final senderId = '${raw['senderDeviceId'] ?? ''}'.trim();
+    final senderName = '${raw['senderDeviceName'] ?? 'VyseTV Device'}'.trim();
+    final senderPlatform = '${raw['senderPlatform'] ?? 'unknown'}'.trim();
+    final confirmCode = '${raw['confirmCode'] ?? ''}'.trim();
+    final token = LanPairingToken.parse('${raw['token'] ?? ''}');
+    if (senderId.isEmpty || confirmCode.isEmpty || token == null) {
+      await _sendJson(req.response, HttpStatus.badRequest, {'error': 'Invalid bubble invite parameters'});
+      return;
+    }
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final current = pendingPairOffer.value;
+    if (current != null && !current.isExpired(now) && current.senderDeviceId != senderId) {
+      await _sendJson(req.response, HttpStatus.conflict, {'error': 'Another pairing prompt is already open on TV'});
+      return;
+    }
+    final senderHost = req.connectionInfo?.remoteAddress.address ?? '';
+    pendingPairOffer.value = PendingBubbleOffer(
+      senderDeviceId: senderId,
+      senderDeviceName: senderName.isEmpty ? 'VyseTV Device' : senderName,
+      senderPlatform: senderPlatform,
+      senderHost: senderHost,
+      confirmCode: confirmCode,
+      token: token,
+      expiresAtMs: now + const Duration(minutes: 3).inMilliseconds,
+    );
+    await _sendJson(req.response, HttpStatus.ok, {'ok': true, 'confirmCode': confirmCode});
+  }
+
+  Future<void> _handleWebPair(HttpRequest req) async {
+    final cfg = config.value;
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final session = activeWebPair.value;
+    if (!cfg.enabled || session == null || session.isExpired(now)) {
+      if (session != null && session.isExpired(now)) activeWebPair.value = null;
+      await _sendHtml(
+        req.response,
+        HttpStatus.notFound,
+        _pairPageHtml(
+          deviceName: identity.value.deviceName,
+          code: '',
+          error: 'No active QR pairing session on this TV. Re-open "Pair via Phone Camera (QR)" on the TV.',
+        ),
+      );
+      return;
+    }
+    if (req.method == 'GET') {
+      final qCode = (req.uri.queryParameters['c'] ?? '').trim();
+      await _sendHtml(
+        req.response,
+        HttpStatus.ok,
+        _pairPageHtml(deviceName: identity.value.deviceName, code: qCode),
+      );
+      return;
+    }
+    if (req.method == 'POST') {
+      final bytes = await _readBodyBytes(req);
+      final rawText = utf8.decode(bytes);
+      String code = '';
+      String tokenText = '';
+      final ct = req.headers.contentType?.mimeType ?? '';
+      if (ct == 'application/json') {
+        try {
+          final j = json.decode(rawText);
+          if (j is Map) {
+            code = '${j['code'] ?? j['c'] ?? ''}'.trim();
+            tokenText = '${j['token'] ?? ''}'.trim();
+          }
+        } catch (_) {}
+      } else {
+        final form = Uri.splitQueryString(rawText);
+        code = (form['c'] ?? form['code'] ?? '').trim();
+        tokenText = (form['token'] ?? '').trim();
+      }
+      final cleanCode = code.replaceAll(RegExp(r'\s+'), '');
+      if (!LanSyncCrypto.constantTimeEquals(cleanCode, session.code)) {
+        final remaining = session.remainingAttempts - 1;
+        activeWebPair.value = remaining <= 0 ? null : session.copyWith(remainingAttempts: remaining);
+        await _sendHtml(
+          req.response,
+          HttpStatus.forbidden,
+          _pairPageHtml(
+            deviceName: identity.value.deviceName,
+            code: '',
+            error: remaining <= 0
+                ? 'Too many incorrect codes. Re-open QR pairing on the TV.'
+                : 'Wrong 6-digit TV code ($remaining tries left).',
+          ),
+        );
+        return;
+      }
+      final parsed = LanPairingToken.parse(tokenText);
+      if (parsed == null) {
+        await _sendHtml(
+          req.response,
+          HttpStatus.badRequest,
+          _pairPageHtml(
+            deviceName: identity.value.deviceName,
+            code: cleanCode,
+            error: 'Paste the full vysetv://bubble?... invite link copied from VyseTV.',
+          ),
+        );
+        return;
+      }
+      activeWebPair.value = null;
+      await _sendHtml(
+        req.response,
+        HttpStatus.ok,
+        _pairPageHtml(deviceName: identity.value.deviceName, code: '', success: true),
+      );
+      unawaited(joinBubble(parsed));
+      return;
+    }
+    await _sendJson(req.response, HttpStatus.methodNotAllowed, {'error': 'Method not allowed'});
+  }
+
+  static Future<void> _sendHtml(HttpResponse res, int status, String html) async {
+    res.statusCode = status;
+    res.headers.contentType = ContentType.html;
+    res.write(html);
+    await res.close();
+  }
+
+  static String _pairPageHtml({
+    required String deviceName,
+    required String code,
+    String? error,
+    bool success = false,
+  }) {
+    const esc = HtmlEscape();
+    final safeName = esc.convert(deviceName);
+    final safeCode = esc.convert(code);
+    final safeErr = error == null ? '' : '<p style="color:#ff6b6b;font-weight:600">${esc.convert(error)}</p>';
+    final body = success
+        ? '<h2 style="color:#4ade80">TV Connected!</h2><p>Your TV has joined the household LAN bubble. You can close this tab.</p>'
+        : '<form method="POST" action="/pair">'
+            '<label style="display:block;font-size:13px;color:#aaa;margin-bottom:6px">TV 6-digit code</label>'
+            '<input name="c" value="$safeCode" inputmode="numeric" required '
+            'style="width:100%;box-sizing:border-box;padding:12px;border-radius:10px;border:1px solid #333;background:#111;color:#fff;font-size:18px;letter-spacing:3px;margin-bottom:14px" />'
+            '<label style="display:block;font-size:13px;color:#aaa;margin-bottom:6px">Paste VyseTV invite link (copied on this phone)</label>'
+            '<textarea name="token" rows="3" placeholder="vysetv://bubble?id=..." required '
+            'style="width:100%;box-sizing:border-box;padding:12px;border-radius:10px;border:1px solid #333;background:#111;color:#fff;font-size:14px;margin-bottom:16px"></textarea>'
+            '<button type="submit" '
+            'style="width:100%;padding:14px;border:none;border-radius:999px;background:#e50914;color:#fff;font-size:16px;font-weight:700">Pair $safeName</button>'
+            '</form>';
+    return '<!doctype html><html><head><meta charset="utf-8">'
+        '<meta name="viewport" content="width=device-width,initial-scale=1">'
+        '<title>Pair $safeName · VyseTV</title></head>'
+        '<body style="margin:0;background:#0b0b0e;color:#f4f4f6;font-family:system-ui,-apple-system,sans-serif;padding:24px">'
+        '<div style="max-width:440px;margin:24px auto;background:#15161c;border:1px solid #262833;border-radius:16px;padding:22px">'
+        '<h1 style="margin:0 0 8px;font-size:20px">Add $safeName to Bubble</h1>'
+        '<p style="margin:0 0 18px;color:#9ea3b0;font-size:14px">Copy your bubble invite inside VyseTV on this phone, paste it below, and tap Pair — no typing on your TV remote.</p>'
+        '$safeErr$body</div></body></html>';
   }
 
   String? _verifyIncomingAuth(HttpRequest req, String path, List<int> bodyBytes) {

@@ -1,14 +1,147 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart' show Clipboard, ClipboardData;
+import 'package:flutter/services.dart' show Clipboard, ClipboardData, KeyDownEvent, LogicalKeyboardKey;
+import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../core/theme.dart';
 import '../../core/tv_theme.dart';
 import '../../data/lan_sync/lan_bubble_sync.dart';
 import '../../data/lan_sync/lan_sync_models.dart';
+import '../../dpad/dpad_traversal.dart' show DpadStart;
 import '../../widgets/common.dart';
 import '../../widgets/m3.dart';
+
+String? _activeOfferDialogKey;
+
+/// Displays a 1-click D-pad approval modal when a nearby phone/PC sends a bubble invite to this TV/device.
+Future<void> showBubbleOfferDialogIfPending(BuildContext context, LanBubbleNode node) async {
+  final offer = node.pendingPairOffer.value;
+  if (offer == null || offer.isExpired(DateTime.now().millisecondsSinceEpoch)) return;
+  final key = '${offer.senderDeviceId}:${offer.confirmCode}';
+  if (_activeOfferDialogKey == key) return;
+  _activeOfferDialogKey = key;
+  try {
+    await showDialog<void>(
+      context: context,
+      useRootNavigator: true,
+      barrierColor: Colors.black.withValues(alpha: .65),
+      builder: (ctx) => _BubbleOfferDialog(node: node, offer: offer),
+    );
+  } finally {
+    if (_activeOfferDialogKey == key) _activeOfferDialogKey = null;
+  }
+}
+
+class _BubbleOfferDialog extends StatefulWidget {
+  const _BubbleOfferDialog({required this.node, required this.offer});
+  final LanBubbleNode node;
+  final PendingBubbleOffer offer;
+
+  @override
+  State<_BubbleOfferDialog> createState() => _BubbleOfferDialogState();
+}
+
+class _BubbleOfferDialogState extends State<_BubbleOfferDialog> {
+  bool _busy = false;
+  String? _error;
+
+  @override
+  Widget build(BuildContext context) => Dialog(
+    backgroundColor: VyseColors.surface,
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+    insetPadding: const EdgeInsets.all(24),
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 460),
+      child: Padding(
+        padding: const EdgeInsets.all(26),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('Household Bubble Invite', style: TextStyle(fontSize: 21, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 10),
+            Text(
+              '${widget.offer.senderDeviceName} (${widget.offer.senderPlatform}) wants to add this device to Bubble ${widget.offer.token.bubbleId}.',
+              style: TextStyle(fontSize: 14, color: VyseColors.textSoft, height: 1.4),
+            ),
+            const SizedBox(height: 16),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              decoration: BoxDecoration(
+                color: VyseColors.bg,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: VyseColors.stroke),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text('Match code: ', style: TextStyle(color: VyseColors.textDim, fontSize: 13)),
+                  Text(
+                    widget.offer.confirmCode,
+                    style: const TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 3,
+                      fontFeatures: [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (_error != null) ...[
+              const SizedBox(height: 10),
+              Text(_error!, style: const TextStyle(color: Color(0xFFFF6B6B), fontSize: 12.5)),
+            ],
+            const SizedBox(height: 22),
+            Wrap(
+              spacing: 12,
+              runSpacing: 10,
+              children: [
+                DpadStart(
+                  child: PillButton(
+                    label: _busy ? 'Joining…' : 'Join Bubble',
+                    icon: Icons.check_rounded,
+                    primary: true,
+                    onTap: _busy
+                        ? null
+                        : () async {
+                            setState(() {
+                              _busy = true;
+                              _error = null;
+                            });
+                            try {
+                              await widget.node.acceptPendingPairOffer();
+                              if (context.mounted) Navigator.of(context).pop();
+                            } catch (e) {
+                              if (mounted) {
+                                setState(() {
+                                  _busy = false;
+                                  _error = '$e';
+                                });
+                              }
+                            }
+                          },
+                  ),
+                ),
+                PillButton(
+                  label: 'Decline',
+                  icon: Icons.close_rounded,
+                  onTap: _busy
+                      ? null
+                      : () {
+                          widget.node.declinePendingPairOffer();
+                          Navigator.of(context).pop();
+                        },
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
 
 /// Reusable settings panel for household LAN Bubble Sync (desktop, phone, and TV D-pad ready).
 class LanSyncSettingsView extends StatefulWidget {
@@ -28,20 +161,36 @@ class _LanSyncSettingsViewState extends State<LanSyncSettingsView> {
   String? _localIp;
   String? _feedback;
   bool _busy = false;
+  bool _showManualLink = false;
+  String? _lastOfferSeenKey;
 
   @override
   void initState() {
     super.initState();
     _nameCtrl.text = _sync.identity.value.deviceName;
+    _sync.pendingPairOffer.addListener(_onPendingOfferChanged);
     unawaited(_refreshLocalIp());
+    WidgetsBinding.instance.addPostFrameCallback((_) => _onPendingOfferChanged());
   }
 
   @override
   void dispose() {
+    _sync.pendingPairOffer.removeListener(_onPendingOfferChanged);
     _nameCtrl.dispose();
     _tokenCtrl.dispose();
     _manualCtrl.dispose();
     super.dispose();
+  }
+
+  void _onPendingOfferChanged() {
+    final offer = _sync.pendingPairOffer.value;
+    if (offer == null || !mounted) return;
+    final key = '${offer.senderDeviceId}:${offer.confirmCode}';
+    if (_lastOfferSeenKey == key) return;
+    _lastOfferSeenKey = key;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(showBubbleOfferDialogIfPending(context, _sync));
+    });
   }
 
   Future<void> _refreshLocalIp() async {
@@ -55,10 +204,9 @@ class _LanSyncSettingsViewState extends State<LanSyncSettingsView> {
       _feedback = null;
     });
     try {
-      final token = await _sync.createBubble();
-      await Clipboard.setData(ClipboardData(text: token.encode()));
+      await _sync.createBubble();
       if (!mounted) return;
-      setState(() => _feedback = 'Created household bubble & copied pairing link to clipboard.');
+      setState(() => _feedback = 'Created household bubble. Share the 6-digit code or invite nearby TVs below.');
     } catch (e) {
       if (mounted) setState(() => _feedback = 'Could not create bubble: $e');
     } finally {
@@ -71,6 +219,250 @@ class _LanSyncSettingsViewState extends State<LanSyncSettingsView> {
     if (token == null) return;
     await Clipboard.setData(ClipboardData(text: token.encode()));
     if (mounted) setState(() => _feedback = 'Pairing link copied to clipboard.');
+  }
+
+  Future<void> _openPinShareDialog() async {
+    try {
+      final session = await _sync.openPairPinWindow();
+      if (!mounted) return;
+      await showDialog<void>(
+        context: context,
+        useRootNavigator: true,
+        barrierColor: Colors.black.withValues(alpha: .65),
+        builder: (ctx) => _PinAndQrShareDialog(node: _sync, initialSession: session, onCopyLink: _copyInvite),
+      );
+      _sync.closePairPinWindow();
+    } catch (e) {
+      if (mounted) setState(() => _feedback = 'Could not open pairing code: $e');
+    }
+  }
+
+  Future<void> _openWebQrPairDialog() async {
+    try {
+      final session = await _sync.openWebPairSession();
+      if (!mounted) return;
+      await showDialog<void>(
+        context: context,
+        useRootNavigator: true,
+        barrierColor: Colors.black.withValues(alpha: .65),
+        builder: (ctx) => _TvWebQrDialog(node: _sync, session: session),
+      );
+      _sync.closeWebPairSession();
+    } catch (e) {
+      if (mounted) setState(() => _feedback = 'Could not open phone QR pairing: $e');
+    }
+  }
+
+  Future<void> _promptPinForPeer({NearbyBubbleBeacon? beacon}) async {
+    final hostCtrl = TextEditingController(text: beacon?.endpoint ?? '');
+    var digits = '';
+    String? dialogErr;
+    var submitting = false;
+
+    try {
+      final joined = await showDialog<bool>(
+        context: context,
+        useRootNavigator: true,
+        barrierColor: Colors.black.withValues(alpha: .65),
+        builder: (ctx) => StatefulBuilder(
+          builder: (ctx, setDlgState) {
+            Future<void> submit() async {
+              final target = LanBubbleNode.splitHostPort(hostCtrl.text);
+              if (target == null) {
+                setDlgState(() => dialogErr = 'Enter peer host or host:port (e.g. 192.168.1.20)');
+                return;
+              }
+              if (digits.length != 6) {
+                setDlgState(() => dialogErr = 'Enter all 6 digits shown on your phone or PC');
+                return;
+              }
+              setDlgState(() {
+                submitting = true;
+                dialogErr = null;
+              });
+              try {
+                await _sync.joinWithPin(host: target.$1, port: target.$2, pin: digits);
+                if (ctx.mounted) Navigator.of(ctx).pop(true);
+              } catch (e) {
+                if (ctx.mounted) {
+                  setDlgState(() {
+                    submitting = false;
+                    dialogErr = '$e'.replaceFirst('HttpException: ', '');
+                  });
+                }
+              }
+            }
+
+            void pressDigit(String d) {
+              if (submitting || digits.length >= 6) return;
+              setDlgState(() {
+                digits += d;
+                dialogErr = null;
+              });
+            }
+
+            void backspace() {
+              if (submitting || digits.isEmpty) return;
+              setDlgState(() => digits = digits.substring(0, digits.length - 1));
+            }
+
+            return Focus(
+              autofocus: beacon != null,
+              onKeyEvent: (_, event) {
+                if (event is! KeyDownEvent) return KeyEventResult.ignored;
+                final ch = event.character;
+                if (ch != null && ch.length == 1 && ch.codeUnitAt(0) >= 48 && ch.codeUnitAt(0) <= 57) {
+                  pressDigit(ch);
+                  return KeyEventResult.handled;
+                }
+                if (event.logicalKey == LogicalKeyboardKey.backspace) {
+                  backspace();
+                  return KeyEventResult.handled;
+                }
+                if (event.logicalKey == LogicalKeyboardKey.enter && digits.length == 6) {
+                  unawaited(submit());
+                  return KeyEventResult.handled;
+                }
+                return KeyEventResult.ignored;
+              },
+              child: Dialog(
+                backgroundColor: VyseColors.surface,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+                insetPadding: const EdgeInsets.all(24),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 420),
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          beacon != null ? 'Join ${beacon.deviceName}' : 'Pair with 6-Digit Code',
+                          style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          'Tap "6-Digit Code & QR" on your already-paired phone or PC, then enter the 6 digits.',
+                          style: TextStyle(fontSize: 13, color: VyseColors.textDim, height: 1.35),
+                        ),
+                        if (beacon == null) ...[
+                          const SizedBox(height: 14),
+                          TextField(
+                            controller: hostCtrl,
+                            decoration: const InputDecoration(
+                              labelText: 'Peer IP or host:port (e.g. 192.168.1.25)',
+                              isDense: true,
+                            ),
+                          ),
+                        ],
+                        const SizedBox(height: 16),
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 14),
+                          decoration: BoxDecoration(
+                            color: VyseColors.bg,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: VyseColors.stroke),
+                          ),
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              _formatSixSlots(digits),
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                fontSize: 28,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: 6,
+                                fontFeatures: [FontFeature.tabularFigures()],
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+                        Center(
+                          child: Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            alignment: WrapAlignment.center,
+                            children: [
+                              for (var n = 1; n <= 9; n++)
+                                _PadDigitButton(label: '$n', onTap: () => pressDigit('$n')),
+                              _PadDigitButton(label: 'Clear', onTap: () => setDlgState(() => digits = '')),
+                              _PadDigitButton(label: '0', onTap: () => pressDigit('0')),
+                              _PadDigitButton(label: '⌫', onTap: backspace),
+                            ],
+                          ),
+                        ),
+                        if (dialogErr != null) ...[
+                          const SizedBox(height: 12),
+                          Text(dialogErr!, style: const TextStyle(color: Color(0xFFFF6B6B), fontSize: 12.5)),
+                        ],
+                        const SizedBox(height: 18),
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: Wrap(
+                            spacing: 10,
+                            runSpacing: 10,
+                            alignment: WrapAlignment.end,
+                            children: [
+                              PillButton(
+                                label: 'Cancel',
+                                icon: Icons.close_rounded,
+                                onTap: submitting ? null : () => Navigator.of(ctx).pop(false),
+                              ),
+                              DpadStart(
+                                child: PillButton(
+                                  label: submitting ? 'Joining…' : 'Join Bubble',
+                                  icon: Icons.login_rounded,
+                                  primary: true,
+                                  onTap: submitting ? null : submit,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            );
+          },
+        ),
+      );
+      if (joined == true && mounted) {
+        setState(() => _feedback = 'Joined household bubble.');
+      }
+    } finally {
+      hostCtrl.dispose();
+    }
+  }
+
+  static String _formatSixSlots(String digits) {
+    final buf = StringBuffer();
+    for (var i = 0; i < 6; i++) {
+      if (i == 3) buf.write(' ');
+      buf.write(i < digits.length ? digits[i] : '•');
+    }
+    return buf.toString();
+  }
+
+  Future<void> _sendOffer(UnpairedLanDevice target) async {
+    setState(() {
+      _busy = true;
+      _feedback = null;
+    });
+    try {
+      final code = await _sync.sendPairOfferToDevice(target);
+      if (mounted) {
+        setState(() => _feedback = 'Sent invite to ${target.deviceName} — press Join on that screen (Code $code).');
+      }
+    } catch (e) {
+      if (mounted) setState(() => _feedback = 'Could not invite ${target.deviceName}: $e');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   Future<void> _joinWithToken() async {
@@ -111,6 +503,9 @@ class _LanSyncSettingsViewState extends State<LanSyncSettingsView> {
         _sync.config,
         _sync.identity,
         _sync.peers,
+        _sync.nearbyBubbles,
+        _sync.nearbyUnpairedDevices,
+        _sync.pendingPairOffer,
         _sync.status,
         _sync.lastSyncMs,
       ]),
@@ -118,6 +513,9 @@ class _LanSyncSettingsViewState extends State<LanSyncSettingsView> {
         final cfg = _sync.config.value;
         final id = _sync.identity.value;
         final peers = _sync.peers.value;
+        final nearbyBubbles = _sync.nearbyBubbles.value;
+        final unpaired = _sync.nearbyUnpairedDevices.value;
+        final offer = _sync.pendingPairOffer.value;
         final now = DateTime.now().millisecondsSinceEpoch;
         final listenPort = _sync.httpPort > 0 ? _sync.httpPort : cfg.preferredPort;
         final localEndpoint = _localIp != null ? '$_localIp:$listenPort' : 'Port $listenPort';
@@ -138,7 +536,7 @@ class _LanSyncSettingsViewState extends State<LanSyncSettingsView> {
                 _LanRow(
                   title: 'Auto-discover devices on Wi-Fi',
                   subtitle:
-                      'Broadcasts anonymized bubble heartbeats on UDP ${LanBubbleNode.defaultDiscoveryPort}. Off still supports manual IP peers for isolated TVs.',
+                      'Discovers nearby household bubbles and TVs on UDP ${LanBubbleNode.defaultDiscoveryPort}. Off still supports QR and manual IP peers.',
                   trailing: _LanSwitch(value: cfg.autoDiscovery, onChanged: (v) => unawaited(_sync.setAutoDiscovery(v))),
                 ),
                 _LanRow(
@@ -166,35 +564,98 @@ class _LanSyncSettingsViewState extends State<LanSyncSettingsView> {
                 ),
               ],
             ),
-            _LanSection(
-              title: cfg.paired ? 'Household Bubble (${cfg.bubbleId})' : 'Pair a Household Bubble',
-              subtitle: cfg.paired
-                  ? 'All paired devices share one encrypted LAN key and merge deltas automatically by profile.'
-                  : 'Create a bubble on your first device, then paste its vysetv://bubble link on your other phones, PCs, and TVs.',
-              children: [
-                if (!cfg.paired)
+            if (offer != null && !offer.isExpired(now))
+              _LanSection(
+                title: 'Incoming Household Invite',
+                subtitle: 'Confirm below with one click — no typing needed.',
+                children: [
                   _LanRow(
-                    title: 'Start a new bubble',
-                    subtitle: 'Generates a fresh LAN secret key on this device and starts listening for household peers.',
-                    below: PillButton(
-                      label: 'Create Bubble',
-                      icon: Icons.add_link_rounded,
-                      primary: true,
-                      onTap: _busy ? null : _createBubble,
-                    ),
-                  )
-                else
-                  _LanRow(
-                    title: 'Invite another device',
-                    subtitle: 'Share or paste the pairing link on another VyseTV device in your LAN.',
+                    title: '${offer.senderDeviceName} (${offer.senderPlatform})',
+                    subtitle: 'Bubble ${offer.token.bubbleId} · Match code ${offer.confirmCode}',
                     below: Wrap(
                       spacing: 10,
                       runSpacing: 10,
                       children: [
                         PillButton(
+                          label: 'Join Bubble',
+                          icon: Icons.check_rounded,
+                          primary: true,
+                          onTap: () => unawaited(_sync.acceptPendingPairOffer()),
+                        ),
+                        PillButton(
+                          label: 'Decline',
+                          icon: Icons.close_rounded,
+                          onTap: _sync.declinePendingPairOffer,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            _LanSection(
+              title: cfg.paired ? 'Household Bubble (${cfg.bubbleId})' : 'Join or Start a Household Bubble',
+              subtitle: cfg.paired
+                  ? 'Add TVs, phones, and PCs with 1 tap, a 6-digit code, or QR — no link typing needed.'
+                  : 'Tap Invite from an already-paired phone or PC, scan the QR with your phone camera, or enter a 6-digit code.',
+              children: [
+                if (!cfg.paired) ...[
+                  _LanRow(
+                    title: 'Easy TV & Device Pairing (No link typing)',
+                    subtitle: cfg.enabled
+                        ? 'Visible on Wi-Fi as "${id.deviceName}". Tap "Send Invite to Device" on your phone/PC, or scan a QR with your phone camera.'
+                        : 'Turn on Enable LAN Bubble Sync above to discover household bubbles or accept a phone invite.',
+                    below: Wrap(
+                      spacing: 10,
+                      runSpacing: 10,
+                      children: [
+                        PillButton(
+                          label: 'Phone QR',
+                          icon: Icons.qr_code_2_rounded,
+                          primary: true,
+                          onTap: _busy ? null : _openWebQrPairDialog,
+                        ),
+                        PillButton(
+                          label: '6-Digit Code',
+                          icon: Icons.pin_outlined,
+                          onTap: _busy ? null : () => unawaited(_promptPinForPeer()),
+                        ),
+                        PillButton(
+                          label: 'Create Bubble',
+                          icon: Icons.add_link_rounded,
+                          onTap: _busy ? null : _createBubble,
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (nearbyBubbles.isNotEmpty)
+                    for (final b in nearbyBubbles)
+                      _LanRow(
+                        title: 'Nearby: ${b.deviceName} (${b.platform})',
+                        subtitle: 'Bubble ${b.bubbleId} · ${b.endpoint}${b.inviteOpen ? ' · 6-digit code ready' : ''}',
+                        below: PillButton(
+                          label: 'Enter Code',
+                          icon: Icons.dialpad_rounded,
+                          primary: b.inviteOpen,
+                          onTap: _busy ? null : () => unawaited(_promptPinForPeer(beacon: b)),
+                        ),
+                      ),
+                ] else ...[
+                  _LanRow(
+                    title: 'Add a TV, Phone, or PC',
+                    subtitle: 'Show a temporary 6-digit code & QR for another device, or invite any nearby TV below.',
+                    below: Wrap(
+                      spacing: 10,
+                      runSpacing: 10,
+                      children: [
+                        PillButton(
+                          label: 'Code & QR',
+                          icon: Icons.qr_code_2_rounded,
+                          primary: true,
+                          onTap: _openPinShareDialog,
+                        ),
+                        PillButton(
                           label: 'Copy Pair Link',
                           icon: Icons.copy_rounded,
-                          primary: true,
                           onTap: _copyInvite,
                         ),
                         PillButton(
@@ -210,28 +671,50 @@ class _LanSyncSettingsViewState extends State<LanSyncSettingsView> {
                       ],
                     ),
                   ),
+                  for (final dev in unpaired)
+                    _LanRow(
+                      title: 'Unpaired on Wi-Fi: ${dev.deviceName} (${dev.platform})',
+                      subtitle: '${dev.endpoint} · Ready for 1-click invite',
+                      below: PillButton(
+                        label: 'Send Invite',
+                        icon: Icons.send_to_mobile_rounded,
+                        primary: true,
+                        onTap: _busy ? null : () => unawaited(_sendOffer(dev)),
+                      ),
+                    ),
+                ],
                 _LanRow(
-                  title: cfg.paired ? 'Switch to another bubble' : 'Join an existing bubble',
+                  title: _showManualLink ? 'Manual Invite Link (Advanced)' : 'Have a vysetv://bubble link?',
+                  subtitle: _showManualLink
+                      ? 'Only needed on PCs/phones where UDP and QR camera are unavailable.'
+                      : 'Optional clipboard/manual link fallback for desktop.',
                   below: Wrap(
                     spacing: 10,
                     runSpacing: 10,
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
-                      SizedBox(
-                        width: 240,
-                        child: TextField(
-                          controller: _tokenCtrl,
-                          decoration: const InputDecoration(
-                            labelText: 'Paste vysetv://bubble?... invite',
-                            isDense: true,
+                      PillButton(
+                        label: _showManualLink ? 'Hide' : 'Paste Link',
+                        icon: _showManualLink ? Icons.expand_less_rounded : Icons.link_rounded,
+                        onTap: () => setState(() => _showManualLink = !_showManualLink),
+                      ),
+                      if (_showManualLink) ...[
+                        SizedBox(
+                          width: 240,
+                          child: TextField(
+                            controller: _tokenCtrl,
+                            decoration: const InputDecoration(
+                              labelText: 'Paste vysetv://bubble?... invite',
+                              isDense: true,
+                            ),
                           ),
                         ),
-                      ),
-                      PillButton(
-                        label: 'Join Bubble',
-                        icon: Icons.login_rounded,
-                        onTap: _busy ? null : _joinWithToken,
-                      ),
+                        PillButton(
+                          label: 'Join Bubble',
+                          icon: Icons.login_rounded,
+                          onTap: _busy ? null : _joinWithToken,
+                        ),
+                      ],
                     ],
                   ),
                 ),
@@ -306,6 +789,204 @@ class _LanSyncSettingsViewState extends State<LanSyncSettingsView> {
       },
     );
   }
+}
+
+class _PadDigitButton extends StatelessWidget {
+  const _PadDigitButton({required this.label, required this.onTap});
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Pressable(
+    onTap: onTap,
+    focusRadius: 10,
+    builder: (_, hovered, focused) => Container(
+      width: 68,
+      height: 44,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: hovered || focused ? VyseColors.ink.withValues(alpha: .2) : VyseColors.bg,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: focused ? VyseColors.accent : VyseColors.stroke),
+      ),
+      child: Text(label, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+    ),
+  );
+}
+
+class _PinAndQrShareDialog extends StatelessWidget {
+  const _PinAndQrShareDialog({required this.node, required this.initialSession, required this.onCopyLink});
+  final LanBubbleNode node;
+  final LanPairPinSession initialSession;
+  final VoidCallback onCopyLink;
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<LanPairPinSession?>(
+    valueListenable: node.activePairPin,
+    builder: (ctx, live, _) {
+      final session = live ?? initialSession;
+      return Dialog(
+        backgroundColor: VyseColors.surface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        insetPadding: const EdgeInsets.all(24),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 640),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: LayoutBuilder(
+              builder: (_, box) {
+                final wide = box.maxWidth >= 460;
+                final qr = Container(
+                  width: 170,
+                  height: 170,
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12)),
+                  child: QrImageView(
+                    data: session.token.encode(),
+                    errorCorrectionLevel: QrErrorCorrectLevel.M,
+                    padding: EdgeInsets.zero,
+                    backgroundColor: Colors.white,
+                  ),
+                );
+                final info = Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('Pair Another Device', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+                    const SizedBox(height: 8),
+                    Text(
+                      'On your TV, pick this device under Nearby Household Bubbles and enter:',
+                      style: TextStyle(fontSize: 13.5, color: VyseColors.textDim, height: 1.4),
+                    ),
+                    const SizedBox(height: 14),
+                    Text(
+                      session.formattedPin,
+                      style: const TextStyle(
+                        fontSize: 32,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 4,
+                        fontFeatures: [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      'Host: ${session.token.host ?? 'LAN'}:${session.token.port ?? LanBubbleNode.defaultHttpPort} · ${session.remainingAttempts} tries left',
+                      style: TextStyle(fontSize: 12.5, color: VyseColors.textDim),
+                    ),
+                    const SizedBox(height: 18),
+                    Wrap(
+                      spacing: 10,
+                      runSpacing: 8,
+                      children: [
+                        PillButton(label: 'Copy Link', icon: Icons.copy_rounded, onTap: onCopyLink),
+                        DpadStart(
+                          child: PillButton(
+                            label: 'Done',
+                            icon: Icons.check_rounded,
+                            primary: true,
+                            onTap: () => Navigator.of(ctx).pop(),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                );
+                if (wide) {
+                  return Row(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [qr, const SizedBox(width: 24), Expanded(child: info)],
+                  );
+                }
+                return Column(mainAxisSize: MainAxisSize.min, children: [qr, const SizedBox(height: 18), info]);
+              },
+            ),
+          ),
+        ),
+      );
+    },
+  );
+}
+
+class _TvWebQrDialog extends StatelessWidget {
+  const _TvWebQrDialog({required this.node, required this.session});
+  final LanBubbleNode node;
+  final WebPairSession session;
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: Listenable.merge([node.config, node.activeWebPair]),
+    builder: (ctx, _) {
+      final paired = node.config.value.paired;
+      return Dialog(
+        backgroundColor: VyseColors.surface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        insetPadding: const EdgeInsets.all(24),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 660),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: LayoutBuilder(
+              builder: (_, box) {
+                final wide = box.maxWidth >= 460;
+                final qr = Container(
+                  width: 180,
+                  height: 180,
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12)),
+                  child: QrImageView(
+                    data: session.url,
+                    errorCorrectionLevel: QrErrorCorrectLevel.M,
+                    padding: EdgeInsets.zero,
+                    backgroundColor: Colors.white,
+                  ),
+                );
+                final info = Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      paired ? 'Connected!' : 'Scan with Phone Camera',
+                      style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      paired
+                          ? 'This TV has joined your household bubble (${node.config.value.bubbleId}).'
+                          : 'Copy the invite link on your phone, scan this QR with your phone camera, and paste it in the browser — zero typing on TV.',
+                      style: TextStyle(fontSize: 13.5, color: VyseColors.textDim, height: 1.4),
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      session.url,
+                      style: TextStyle(fontSize: 12.5, color: VyseColors.textSoft, fontWeight: FontWeight.w600),
+                    ),
+                    const SizedBox(height: 18),
+                    DpadStart(
+                      child: PillButton(
+                        label: paired ? 'Done' : 'Close',
+                        icon: Icons.check_rounded,
+                        primary: true,
+                        onTap: () => Navigator.of(ctx).pop(),
+                      ),
+                    ),
+                  ],
+                );
+                if (wide) {
+                  return Row(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [qr, const SizedBox(width: 24), Expanded(child: info)],
+                  );
+                }
+                return Column(mainAxisSize: MainAxisSize.min, children: [qr, const SizedBox(height: 18), info]);
+              },
+            ),
+          ),
+        ),
+      );
+    },
+  );
 }
 
 class _LanSection extends StatelessWidget {

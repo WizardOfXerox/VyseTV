@@ -25,6 +25,7 @@ import '../../data/party/party_music.dart';
 import '../../data/party/watch_party.dart';
 import '../../data/catalog/discover.dart';
 import '../../data/discord/discord_status.dart';
+import '../../data/lan_sync/lan_bubble_sync.dart';
 import '../../data/updates/updater.dart';
 import '../../dpad/covered_route_focus_boundary.dart';
 import '../../dpad/dpad_reveal.dart';
@@ -47,6 +48,7 @@ import '../home/home_page.dart';
 import '../live_tv/live_tv_page.dart';
 import '../library/history_page.dart';
 import '../library/my_list_page.dart';
+import '../profile/lan_sync_settings.dart' show showBubbleOfferDialogIfPending;
 import 'floating.dart';
 import '../party/dm_page.dart' show openDm, MiniChat;
 import '../party/party_page.dart';
@@ -168,6 +170,14 @@ class _AppShellState extends State<AppShell> {
     WidgetsBinding.instance.addPostFrameCallback((_) => offer());
     // (a frame is asked for: on a still screen none may come until a key is pressed, and the box
     // would then come up under that key press instead of now)
+    WidgetsBinding.instance.scheduleFrame();
+  }
+
+  void _pairOfferChanged() {
+    if (!mounted || LanBubbleSync.instance.pendingPairOffer.value == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(showBubbleOfferDialogIfPending(context, LanBubbleSync.instance));
+    });
     WidgetsBinding.instance.scheduleFrame();
   }
 
@@ -296,6 +306,7 @@ class _AppShellState extends State<AppShell> {
     // (to the navbar entry it was entered from, which the navbar remembers)
     FloatingLayer.onLeave = () => Dpad.enter(_navRegion);
     Updater.instance.addListener(_updateChanged);
+    LanBubbleSync.instance.pendingPairOffer.addListener(_pairOfferChanged);
     unawaited(Updater.instance.initialize());
     if (AppleTv.isTv) FocusManager.instance.addListener(_menuToSystem);
     // a tapped notification: the conversation, or the room, in the Party tab (also when the
@@ -375,6 +386,7 @@ class _AppShellState extends State<AppShell> {
     NavLayout.changes.removeListener(_layoutChanged);
     hideBottomBar.removeListener(_barAsked);
     Updater.instance.removeListener(_updateChanged);
+    LanBubbleSync.instance.pendingPairOffer.removeListener(_pairOfferChanged);
     if (AppleTv.isTv) {
       FocusManager.instance.removeListener(_menuToSystem);
       AppleTv.setMenuToSystem(false);
