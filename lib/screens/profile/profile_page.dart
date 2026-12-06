@@ -2480,6 +2480,11 @@ class _EngineRow extends StatelessWidget {
               ),
             ),
           ),
+        _Row(
+          title: 'Prefer H.264 over software AV1',
+          subtitle: 'Automatically skips CPU-heavy 1080p/4K/48fps AV1 streams when this device has no hardware AV1 decoder',
+          trailing: _Toggle(AppSettings.avoidSoftwareAv1),
+        ),
       ],
     ),
   );
@@ -3697,6 +3702,16 @@ class _AddonsTabState extends State<_AddonsTab> {
         ],
       ),
       const _TmdbKeySection(),
+      _Section(
+        title: 'Content visibility',
+        children: [
+          _Row(
+            title: 'Show 18+ extension rows on Home',
+            subtitle: 'Off keeps adult extensions like HStream out of Home while leaving them in Search and Discover',
+            trailing: _Toggle(AppSettings.showAdultHomeCatalogs),
+          ),
+        ],
+      ),
       ValueListenableBuilder<List<Addon>>(
         valueListenable: Addons.list,
         builder: (context, list, _) => _Section(

@@ -7,6 +7,7 @@ import '../../core/layout.dart';
 import '../../core/nav.dart';
 import '../../core/theme.dart';
 import '../../core/tv_theme.dart' show tvLook;
+import '../../data/app_settings.dart';
 import '../../data/catalog/meta_addons.dart';
 import '../../data/catalog/tmdb.dart';
 import '../../data/catalog/unreleased.dart';
@@ -37,6 +38,9 @@ abstract final class AddonHome {
   /// [a]'s catalogs that are rows on Home, and the rest, of which the first two rows are cards (a
   /// catalog that needs a genre picked is a card: it opens on its first genre).
   static (List<CatalogRef>, List<CatalogRef>) split(Addon a) {
+    if (!AppSettings.showAdultHomeCatalogs.value && Addons.isAdultRepo(a.manifestUrl)) {
+      return const ([], []);
+    }
     // (those you turned off are left out, and the next ones take their place)
     final board = [for (final c in a.catalogs) if (c.board && a.catalogOn(c)) CatalogRef(a, c)];
     final more = [for (final c in a.catalogs) if (!c.board && c.browsable && a.catalogOn(c)) CatalogRef(a, c)];

@@ -31,6 +31,7 @@ import '../../../core/platform/platform_detector.dart' show PlatformDetector;
 import '../../../core/platform/webos.dart';
 import '../../../core/platform/tizen_tv.dart';
 import '../../net.dart';
+import '../../subtitles/subtitles.dart' show SubtitleTrack, streamSubtitle;
 import '../film_sources/common.dart';
 import 'web_crypto.dart';
 
@@ -1422,7 +1423,7 @@ Future<Map<String, Object?>> _execute(String code, Map<String, Object?> query, S
   }
 }
 
-/// A plugin's answer as streams: `[{url, type?, quality?, server?, label?, audio?, headers?}]`.
+/// A plugin's answer as streams: `[{url, type?, quality?, server?, label?, audio?, headers?, subtitles?}]`.
 /// Anything that isn't an http(s) link is left out.
 @visibleForTesting
 List<FoundStream> parseStreams(Object? v) {
@@ -1433,15 +1434,35 @@ List<FoundStream> parseStreams(Object? v) {
     final url = s['url'];
     if (url is! String || !(url.startsWith('http://') || url.startsWith('https://'))) continue;
     final h = s['headers'];
+    final headers = h is Map ? {for (final e in h.entries) '${e.key}': '${e.value}'} : const <String, String>{};
+    final server = s['server'] == null ? 'Server' : '${s['server']}';
+    final subs = <SubtitleTrack>[];
+    if (s['subtitles'] is List) {
+      for (final (i, subItem) in (s['subtitles'] as List).indexed) {
+        if (subItem is! Map) continue;
+        final subUrl = subItem['url'];
+        if (subUrl is! String || !(subUrl.startsWith('http://') || subUrl.startsWith('https://'))) continue;
+        final subHeaders = subItem['headers'] is Map
+            ? {...headers, for (final e in (subItem['headers'] as Map).entries) '${e.key}': '${e.value}'}
+            : headers;
+        final rawFmt = '${subItem['format'] ?? ''}'.trim().toLowerCase();
+        final extMatch = RegExp(r'\.(vtt|ass|ssa|srt)(?:$|\?)', caseSensitive: false).firstMatch(subUrl)?.group(1)?.toLowerCase();
+        final fmt = rawFmt.isNotEmpty ? (rawFmt == 'ssa' ? 'ass' : rawFmt) : (extMatch == 'ssa' ? 'ass' : (extMatch ?? 'srt'));
+        final rawLang = '${subItem['lang'] ?? subItem['language'] ?? 'en'}'.trim();
+        subs.add(streamSubtitle(i, server, rawLang.isEmpty ? 'en' : rawLang, subUrl, format: fmt, headers: subHeaders));
+      }
+    }
     out.add(
       FoundStream(
         url: url,
         type: s['type'] is String ? s['type'] as String : null,
         quality: s['quality'] == null ? 'Auto' : '${s['quality']}',
-        server: s['server'] == null ? 'Server' : '${s['server']}',
+        server: server,
         label: s['label'] is String ? s['label'] as String : null,
         audio: audioOf(s['audio']),
-        headers: h is Map ? {for (final e in h.entries) '${e.key}': '${e.value}'} : const {},
+        headers: headers,
+        subtitles: subs,
+        thumbsVtt: s['thumbsVtt'] is String ? s['thumbsVtt'] as String : null,
       ),
     );
   }
@@ -1496,7 +1517,23 @@ Future<Map<String, Object?>> _request(String url, Map<String, dynamic> opts) asy
       for (final e in (opts['headers'] as Map).entries) '${e.key}': '${e.value}',
   };
   headers.putIfAbsent('User-Agent', () => sdkUA);
-  final body = opts['body'] == null ? null : (opts['body'] is String ? opts['body'] as String : jsonEncode(opts['body']));
+  String? body;
+  if (opts['formEntries'] is List) {
+    final pairs = <String>[];
+    for (final entry in opts['formEntries'] as List) {
+      if (entry is Map && entry['key'] != null) {
+        pairs.add('${Uri.encodeQueryComponent('${entry['key']}')}=${Uri.encodeQueryComponent('${entry['value'] ?? ''}')}');
+      }
+    }
+    body = pairs.join('&');
+    if (!headers.keys.any((k) => k.toLowerCase() == 'content-type')) {
+      headers['Content-Type'] = 'application/x-www-form-urlencoded;charset=UTF-8';
+    }
+  } else if (opts['body'] != null) {
+    body = opts['body'] is String ? opts['body'] as String : jsonEncode(opts['body']);
+  }
+  final textEncoding = '${opts['textEncoding'] ?? ''}'.trim().toLowerCase();
+  final binary = opts['binary'] == true;
   final timeout = Duration(milliseconds: ((opts['timeout'] as num?)?.toInt() ?? 15000).clamp(1000, 20000));
   http.Response? res;
   // redirects are followed here, so each one is checked
@@ -1521,10 +1558,16 @@ Future<Map<String, Object?>> _request(String url, Map<String, dynamic> opts) asy
     break;
   }
   final r = res!;
+  final text = switch (textEncoding) {
+    'latin1' || 'iso-8859-1' => latin1.decode(r.bodyBytes, allowInvalid: true),
+    'ascii' => ascii.decode(r.bodyBytes, allowInvalid: true),
+    _ => utf8.decode(r.bodyBytes, allowMalformed: true),
+  };
   return {
     'status': r.statusCode,
     'url': '$u',
     'headers': {for (final e in r.headers.entries) e.key.toLowerCase(): e.value},
-    'text': utf8.decode(r.bodyBytes, allowMalformed: true),
+    'text': text,
+    if (binary) 'base64': base64Encode(r.bodyBytes),
   };
 }

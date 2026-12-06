@@ -1,10 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io' show Platform;
 
 import 'package:flutter/foundation.dart';
 
-import '../../core/platform/tizen_tv.dart';
 import '../anime/anilist.dart';
 import '../app_settings.dart';
 import 'badges.dart';
@@ -19,6 +17,7 @@ import 'plugins/js_plugins.dart';
 import 'plugins/plugin_catalogs.dart';
 import '../net.dart';
 import 'sources.dart' show StreamSource;
+import '../playback/decode_check.dart';
 import '../playback/stream_proxy.dart';
 import '../subtitles/subtitles.dart' show SubtitleTrack, subtitleTrack;
 import '../catalog/meta_addons.dart';
@@ -569,8 +568,10 @@ class AddonStream {
     this.usenetServers = const [],
     this.fileMustInclude,
     this.usenetRelease,
+    this.thumbsVtt,
   });
   final Addon addon;
+  final String? thumbsVtt;
 
   /// A release on Usenet: its NZB, which the Usenet engine opens (lib/data/usenet). From an
   /// addon (Stremio's `nzbUrl`) or from your own indexers (the built-in Usenet source).
@@ -870,6 +871,8 @@ class AddonStream {
     userAgent: headers['User-Agent'] ?? headers['user-agent'] ?? _ua,
     headers: headers,
     hls: hls ?? url.contains('.m3u8'),
+    subtitles: subtitles,
+    thumbsVtt: thumbsVtt,
   );
 }
 
@@ -950,8 +953,12 @@ class AutoplayOrder {
       groups[step < 0 ? order.length : step].add((i, s));
     }
     if (order.isNotEmpty && !AppSettings.autoplayRest.value) groups.last.clear();
+    final avoidSoftAv1 = AppSettings.avoidSoftwareAv1.value && DecodeCheck.cachedHardwareAv1 == false;
+    int softAv1Rank(AddonStream s) => avoidSoftAv1 && s.codec == 'AV1' ? 1 : 0;
     for (final g in groups) {
       g.sort((a, b) {
+        final av1 = softAv1Rank(a.$2) - softAv1Rank(b.$2);
+        if (av1 != 0) return av1;
         final d = Addons.byBest(a.$2, b.$2);
         return d != 0 ? d : a.$1 - b.$1;
       });
@@ -1115,6 +1122,12 @@ class Addons {
   /// Throws a readable message when it offers nothing VyseTV uses. A new addon with catalogs goes
   /// just above TMDB, so its rows lead on Home; any other goes at the end. A plugin repository's
   /// link (a `repo.json`, or a Vega `manifest.json`: a list) adds it as an addon of its own.
+  /// Returns true when [url] points to an adult-focused extension repository.
+  static bool isAdultRepo(String url) {
+    final low = url.toLowerCase();
+    return low.contains('hstream') || low.contains('hentaimama') || low.contains('nhentai');
+  }
+
   static Future<Addon> install(String input) async {
     final given = normalizeRepoUrl(input);
     // a .json link is read as it is: a plugin repository, or a Stremio manifest
@@ -1312,8 +1325,7 @@ class Addons {
     final ask = await _pluginAsk(a.manifestUrl, t);
     if (ask == null) return null;
     List<AddonStream> streams(List<PluginHit> hits) => [
-      for (final h in hits)
-        if (_playsHere(h)) pluginStream(a, h),
+      for (final h in hits) pluginStream(a, h),
     ];
     // one of its plugins' own titles: that plugin alone, asked for it by its own id
     final hits = ask.plugin != null
@@ -1349,10 +1361,6 @@ class Addons {
     final q = await _pluginQuery(t);
     return q == null ? null : (query: q, plugin: null);
   }
-
-  /// (the Linux build's mpv has no DASH: a manifest it can't open isn't offered. An LG TV says
-  /// it is Linux, and its own player reads DASH.)
-  static bool _playsHere(PluginHit h) => !(h.stream.type == 'dash' && Platform.isLinux && !LinuxTv.isTv);
 
   /// What plugins are asked for [t] (the plugin contract's query: plugins/README.md). Null when
   /// it can't be asked: no title known, or a show's episode without its numbers.
@@ -1393,6 +1401,8 @@ class Addons {
       name: h.plugin.name,
       description: description,
       headers: s.headers,
+      subtitles: s.subtitles,
+      thumbsVtt: s.thumbsVtt,
       hls: s.type == 'hls',
       plugin: ref ?? PluginRef.of(a.manifestUrl, h),
     );
@@ -1416,7 +1426,7 @@ class Addons {
     if (asked == null) return const [];
     Future<List<PluginHit>> ask({String? only, String? except}) async {
       try {
-        return (await PluginRepos.findFor(ref.repo, asked!.query, only: only, except: except)).where(_playsHere).toList();
+        return await PluginRepos.findFor(ref.repo, asked!.query, only: only, except: except);
       } catch (_) {
         return const []; // (the repository couldn't be read)
       }
@@ -1473,6 +1483,7 @@ class Addons {
   static Future<List<AddonStream>> best(AddonTarget t, {Duration patience = const Duration(seconds: 8), bool Function(AddonStream)? where}) async {
     final addons = streamAddons;
     if (addons.isEmpty) return const [];
+    unawaited(DecodeCheck.hardwareAv1());
     final got = List<List<AddonStream>>.filled(addons.length, const []);
     final done = Completer<void>();
     var left = addons.length, timeUp = false;

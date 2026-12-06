@@ -153,4 +153,9 @@ object VideoDecodeCheck {
       }
     }.getOrDefault("unknown")
   }
+
+  /** Whether this device has at least one hardware-accelerated decoder for [mime] (e.g. `video/av01`). */
+  fun hasHardwareDecoder(mime: String): Boolean = runCatching {
+    MediaCodecUtil.getDecoderInfos(mime, false, false).any { it.hardwareAccelerated && !it.softwareOnly }
+  }.getOrDefault(false)
 }
