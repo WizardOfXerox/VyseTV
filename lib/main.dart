@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'core/accent.dart';
+import 'core/nav_sections.dart' show NavLayout;
 import 'data/account/account.dart';
 import 'data/account/account_sync.dart';
 import 'data/lan_sync/lan_bubble_sync.dart';
@@ -140,10 +141,12 @@ Future<void> main() async {
     NovelReaderSettings.reload(),
     MergedNovelLinks.reload(),
     MergedMangaLinks.reload(),
-    ReelsFavorites.reload(),
-    ReelsFollows.reload(),
-    ReelsHidden.reload(),
-    ReelsSettings.reload(),
+    if (NavLayout.reelsEnabled) ...[
+      ReelsFavorites.reload(),
+      ReelsFollows.reload(),
+      ReelsHidden.reload(),
+      ReelsSettings.reload(),
+    ],
     RadioLibrary.reload(),
     AiTranslationSettings.reload(),
     LocalModelManager.instance.refresh(),
@@ -205,8 +208,10 @@ Future<void> main() async {
       changes: NovelHistory.revision,
       timeOf: (d) => (d['t'] as num?)?.toInt(),
     ),
-    SyncSource(kind: 'reels_fav', snapshot: ReelsFavorites.syncSnapshot, apply: ReelsFavorites.syncApply, changes: ReelsFavorites.items),
-    SyncSource(kind: 'reels_follows', snapshot: ReelsFollows.syncSnapshot, apply: ReelsFollows.syncApply, changes: ReelsFollows.items),
+    if (NavLayout.reelsEnabled) ...[
+      SyncSource(kind: 'reels_fav', snapshot: ReelsFavorites.syncSnapshot, apply: ReelsFavorites.syncApply, changes: ReelsFavorites.items),
+      SyncSource(kind: 'reels_follows', snapshot: ReelsFollows.syncSnapshot, apply: ReelsFollows.syncApply, changes: ReelsFollows.items),
+    ],
     SyncSource(kind: 'radio_fav', snapshot: RadioLibrary.syncSnapshot, apply: RadioLibrary.syncApply, changes: RadioLibrary.favorites),
     SyncSource(kind: 'novel_merged', snapshot: MergedNovelLinks.syncSnapshot, apply: MergedNovelLinks.syncApply, changes: MergedNovelLinks.revision),
     SyncSource(kind: 'manga_merged', snapshot: MergedMangaLinks.syncSnapshot, apply: MergedMangaLinks.syncApply, changes: MergedMangaLinks.revision),

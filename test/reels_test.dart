@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:vyse_tv/core/nav_sections.dart';
 import 'package:vyse_tv/data/profiles/profiles.dart';
 import 'package:vyse_tv/data/reels/reel_sources.dart';
 import 'package:vyse_tv/data/reels/reels_library.dart';
@@ -243,6 +244,13 @@ void main() {
     expect(resolved.videoUrlHd, 'https://manifest.test/master.m3u8');
     expect(resolved.preferredPlayUrl(preferHd: false), 'https://progressive.test/360.mp4');
     expect(resolved.preferredPlayUrl(preferHd: true), 'https://manifest.test/master.m3u8');
+  });
+
+  test('Reels navigation section is disabled while NavLayout.reelsEnabled is false', () async {
+    SharedPreferences.setMockInitialValues({'nav.order': 'home,reels,movies'});
+    expect(NavLayout.reelsEnabled, isFalse);
+    expect(NavLayout.shows('reels'), isFalse);
+    expect(NavLayout.all.any((s) => s.id == 'reels'), isFalse);
   });
 
   test(

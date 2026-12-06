@@ -363,5 +363,168 @@ void main() {
         await node.dispose();
       }
     });
+
+    test('zero-typing TV pairing works via 6-digit PIN (with brute-force lockout), 1-tap offer, and QR web bridge', () async {
+      await HttpOverrides.runWithHttpOverrides(() async {
+        SharedPreferences.setMockInitialValues({});
+        final prefsA = await SharedPreferences.getInstance();
+        final storeA = _MemStore();
+        final nodeA = LanBubbleNode(
+          prefs: prefsA,
+          enableUdp: false,
+          bindAddress: InternetAddress.loopbackIPv4,
+          initialIdentity: const LanDeviceIdentity(deviceId: 'dev_pc', deviceName: 'Desktop PC', platform: 'windows'),
+        );
+
+        SharedPreferences.setMockInitialValues({});
+        final prefsB = await SharedPreferences.getInstance();
+        final storeB = _MemStore();
+        final nodeB = LanBubbleNode(
+          prefs: prefsB,
+          enableUdp: false,
+          bindAddress: InternetAddress.loopbackIPv4,
+          initialIdentity: const LanDeviceIdentity(deviceId: 'dev_tv', deviceName: 'Living Room TV', platform: 'android'),
+        );
+
+        try {
+          await nodeA.initialize(storeA.sources(), overridePort: 0);
+          await nodeB.initialize(storeB.sources(), overridePort: 0);
+          await nodeB.setEnabled(true);
+          expect(nodeB.isListening, isTrue);
+          expect(nodeB.httpPort, greaterThan(0));
+
+          final tokenA = await nodeA.createBubble(preferredPort: 0);
+          storeA.mylist['item1'] = {'id': 1, 'title': 'Blade Runner', 'a': 5000};
+          storeA.bumpList();
+
+          // 1) Wrong PINs trigger 5-attempt brute-force lockout, then valid 6-digit PIN succeeds.
+          final pinSess = await nodeA.openPairPinWindow();
+          final wrongPin = pinSess.pin == '000000' ? '111111' : '000000';
+          for (var i = 0; i < 5; i++) {
+            await expectLater(
+              nodeB.joinWithPin(host: '127.0.0.1', port: nodeA.httpPort, pin: wrongPin),
+              throwsA(isA<HttpException>()),
+            );
+          }
+          expect(nodeA.activePairPin.value, isNull);
+
+          final freshPin = await nodeA.openPairPinWindow();
+          await nodeB.joinWithPin(host: '127.0.0.1', port: nodeA.httpPort, pin: freshPin.pin);
+          await nodeB.syncAllPeers();
+          expect(nodeB.config.value.bubbleId, tokenA.bubbleId);
+          expect(storeB.mylist['item1']?['title'], 'Blade Runner');
+
+          // 2) Reset nodeB and verify 1-tap offer sent from paired nodeA -> acceptPendingPairOffer on TV.
+          await nodeB.leaveBubble();
+          await nodeB.setEnabled(true);
+          final targetDev = UnpairedLanDevice(
+            deviceId: 'dev_tv',
+            deviceName: 'Living Room TV',
+            platform: 'android',
+            host: '127.0.0.1',
+            port: nodeB.httpPort,
+          );
+          final confirmCode = await nodeA.sendPairOfferToDevice(targetDev);
+          final offer = nodeB.pendingPairOffer.value;
+          expect(offer, isNotNull);
+          expect(offer!.confirmCode, confirmCode);
+          expect(offer.senderDeviceName, 'Desktop PC');
+          expect(await nodeB.acceptPendingPairOffer(), isTrue);
+          expect(nodeB.config.value.bubbleId, tokenA.bubbleId);
+
+          // 3) Reset nodeB and verify local Phone-Camera QR web bridge (GET/POST /pair).
+          await nodeB.leaveBubble();
+          await nodeB.setEnabled(true);
+          final webSess = await nodeB.openWebPairSession();
+          final client = HttpClient();
+          try {
+            final getReq = await client.getUrl(Uri.parse(webSess.url));
+            final getRes = await getReq.close();
+            expect(getRes.statusCode, 200);
+            final html = await utf8.decoder.bind(getRes).join();
+            expect(html, contains('Add Living Room TV to Bubble'));
+
+            final inviteUri = (await nodeA.buildInviteToken())!.encode();
+            final postReq = await client.postUrl(Uri.parse('http://127.0.0.1:${nodeB.httpPort}/pair'));
+            postReq.headers.contentType = ContentType('application', 'x-www-form-urlencoded');
+            postReq.write(Uri(queryParameters: {'c': webSess.code, 'token': inviteUri}).query);
+            final postRes = await postReq.close();
+            expect(postRes.statusCode, 200);
+            await postRes.drain<void>();
+          } finally {
+            client.close(force: true);
+          }
+          // Wait briefly for post-response joinBubble microtask to settle.
+          for (var i = 0; i < 20 && !nodeB.config.value.paired; i++) {
+            await Future<void>.delayed(const Duration(milliseconds: 25));
+          }
+          expect(nodeB.config.value.bubbleId, tokenA.bubbleId);
+        } finally {
+          await nodeA.dispose();
+          await nodeB.dispose();
+        }
+      }, _TestHttpOverrides());
+    });
+
+    testWidgets('QR & 6-digit PIN pairing dialogs fit phone (390x844) and TV (960x540) cleanly', (t) async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final node = LanBubbleNode(
+        prefs: prefs,
+        enableUdp: false,
+        bindAddress: InternetAddress.loopbackIPv4,
+      );
+      await node.initialize(const [], overridePort: 0);
+      await node.setEnabled(true);
+      final errors = <String>[];
+      final prev = FlutterError.onError;
+      FlutterError.onError = (d) => errors.add(d.exceptionAsString());
+      try {
+        for (final size in const [Size(390, 844), Size(960, 540)]) {
+          t.view.physicalSize = size;
+          t.view.devicePixelRatio = 1.0;
+          addTearDown(t.view.reset);
+          await t.pumpWidget(
+            MaterialApp(
+              theme: ThemeData.dark(),
+              home: Scaffold(
+                body: SingleChildScrollView(
+                  padding: const EdgeInsets.all(20),
+                  child: LanSyncSettingsView(node: node),
+                ),
+              ),
+            ),
+          );
+          await t.pump(const Duration(milliseconds: 50));
+          expect(find.text('Phone QR'), findsOneWidget);
+
+          await t.ensureVisible(find.text('Phone QR'));
+          await t.pumpAndSettle();
+          await t.tap(find.text('Phone QR'));
+          await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 40)));
+          await t.pumpAndSettle();
+          expect(find.text('Scan with Phone Camera'), findsOneWidget);
+          await t.ensureVisible(find.text('Close'));
+          await t.pumpAndSettle();
+          await t.tap(find.text('Close'));
+          await t.pumpAndSettle();
+
+          await t.ensureVisible(find.text('6-Digit Code'));
+          await t.pumpAndSettle();
+          await t.tap(find.text('6-Digit Code'));
+          await t.pumpAndSettle();
+          expect(find.text('Pair with 6-Digit Code'), findsOneWidget);
+          await t.ensureVisible(find.text('Cancel'));
+          await t.pumpAndSettle();
+          await t.tap(find.text('Cancel'));
+          await t.pumpAndSettle();
+        }
+        await t.pumpWidget(const SizedBox.shrink());
+        expect(errors, isEmpty);
+      } finally {
+        FlutterError.onError = prev;
+        await t.runAsync(node.dispose);
+      }
+    });
   });
 }

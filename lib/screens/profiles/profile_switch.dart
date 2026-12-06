@@ -8,6 +8,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart' show debugPrint;
 
+import '../../core/nav_sections.dart' show NavLayout;
 import '../../data/account/account.dart';
 import '../../data/account/account_sync.dart';
 import '../../data/lan_sync/lan_bubble_sync.dart';
@@ -70,10 +71,12 @@ Future<void> switchProfile(String id) async {
       NovelReaderSettings.reload(),
       MergedNovelLinks.reload(),
       MergedMangaLinks.reload(),
-      ReelsFavorites.reload(),
-      ReelsFollows.reload(),
-      ReelsHidden.reload(),
-      ReelsSettings.reload(),
+      if (NavLayout.reelsEnabled) ...[
+        ReelsFavorites.reload(),
+        ReelsFollows.reload(),
+        ReelsHidden.reload(),
+        ReelsSettings.reload(),
+      ],
       RadioLibrary.reload(),
       AiTranslationSettings.reload(),
       LiveFavorites.reload(),
