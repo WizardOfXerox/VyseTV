@@ -1,5 +1,7 @@
 import 'dart:async';
+import 'dart:ui' show PointerDeviceKind;
 
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -37,6 +39,9 @@ class _ReelsPageState extends State<ReelsPage> with WidgetsBindingObserver {
 
   final _items = <ReelItem>[];
   final _seenIds = <String>{};
+  final _resolvedCache = <String, ReelItem>{};
+  final _resolving = <String, Future<ReelItem>>{};
+  final _prefetchedPosters = <String>{};
   int _page = 1;
   String? _cursor;
   bool _hasMore = true;
@@ -47,51 +52,79 @@ class _ReelsPageState extends State<ReelsPage> with WidgetsBindingObserver {
   int _activeIndex = 0;
   int _openGen = 0;
   bool _pausedByUser = false;
-  bool _buffering = true;
   bool _playing = false;
   bool _showLikeHeart = false;
-  String? _playError;
-  Duration _position = Duration.zero;
-  Duration _duration = Duration.zero;
   Timer? _heartTimer;
+  Timer? _swipeDebounce;
+  DateTime? _lastTapAt;
+
+  bool? _appliedLoop;
+  bool? _appliedFill;
+  double? _appliedVol;
+  double? _appliedRate;
+
+  // Fine-grained notifiers eliminate full-page 60Hz rebuilds during playback & swipe gestures.
+  final _posN = ValueNotifier<Duration>(Duration.zero);
+  final _durN = ValueNotifier<Duration>(Duration.zero);
+  final _bufN = ValueNotifier<bool>(true);
+  final _pausedN = ValueNotifier<bool>(false);
+  final _playErrN = ValueNotifier<String?>(null);
+  final _frameReadyIndexN = ValueNotifier<int>(-1);
+  final _draggingN = ValueNotifier<bool>(false);
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _warmStaticPlayerConfig();
     _subs
-      ..add(_player.streams.buffering.listen((b) {
-        if (mounted) setState(() => _buffering = b);
-      }))
+      ..add(_player.streams.buffering.listen((b) => _bufN.value = b))
       ..add(_player.streams.playing.listen((p) {
-        if (mounted) setState(() => _playing = p);
+        _playing = p;
+        if (p) _bufN.value = false;
       }))
-      ..add(_player.streams.position.listen((pos) {
-        if (mounted) setState(() => _position = pos);
-      }))
-      ..add(_player.streams.duration.listen((dur) {
-        if (mounted) setState(() => _duration = dur);
-      }))
-      ..add(_player.streams.error.listen((err) {
-        if (mounted) setState(() => _playError = err.message);
+      ..add(_player.streams.position.listen((pos) => _posN.value = pos))
+      ..add(_player.streams.duration.listen((dur) => _durN.value = dur))
+      ..add(_player.streams.error.listen((err) => _playErrN.value = err.message))
+      ..add(_player.streams.playbackRestart.listen((_) {
+        _frameReadyIndexN.value = _activeIndex;
+        _bufN.value = false;
       }))
       ..add(_player.streams.completed.listen((done) {
         if (!done || !mounted) return;
         if (!ReelsSettings.current.value.loopClip && _activeIndex + 1 < _items.length) {
-          _pageCtrl.nextPage(duration: const Duration(milliseconds: 280), curve: Curves.easeOutCubic);
+          _pageCtrl.nextPage(duration: const Duration(milliseconds: 240), curve: Curves.easeOutCubic);
         }
       }));
     _initSources();
+  }
+
+  void _warmStaticPlayerConfig() {
+    unawaited(_player.setProperty('cache', 'yes').catchError((Object _) {}));
+    unawaited(_player.setProperty('demuxer-max-bytes', '12MiB').catchError((Object _) {}));
+    unawaited(_player.setProperty('demuxer-max-back-bytes', '4MiB').catchError((Object _) {}));
+    unawaited(_player.setProperty('demuxer-readahead-secs', '6').catchError((Object _) {}));
+    unawaited(_player.setProperty('cache-pause-initial', 'no').catchError((Object _) {}));
+    unawaited(_player.setProperty('cache-pause-wait', '0.5').catchError((Object _) {}));
+    unawaited(_player.setProperty('network-timeout', '8').catchError((Object _) {}));
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _heartTimer?.cancel();
+    _swipeDebounce?.cancel();
     for (final s in _subs) {
       s.cancel();
     }
     AudioFocus.release(this);
+    _posN.dispose();
+    _durN.dispose();
+    _bufN.dispose();
+    _pausedN.dispose();
+    _playErrN.dispose();
+    _frameReadyIndexN.dispose();
+    _draggingN.dispose();
     _player.dispose();
     _pageCtrl.dispose();
     _focusNode.dispose();
@@ -108,8 +141,8 @@ class _ReelsPageState extends State<ReelsPage> with WidgetsBindingObserver {
   void _pauseForFocusLoss() {
     if (!mounted) return;
     _pausedByUser = true;
+    _pausedN.value = true;
     unawaited(_player.pause());
-    if (mounted) setState(() {});
   }
 
   Future<void> _initSources() async {
@@ -139,19 +172,25 @@ class _ReelsPageState extends State<ReelsPage> with WidgetsBindingObserver {
 
   Future<void> _reloadFeed() async {
     final gen = ++_feedGen;
+    _swipeDebounce?.cancel();
+    _frameReadyIndexN.value = -1;
+    _playErrN.value = null;
+    _pausedN.value = false;
     setState(() {
       _items.clear();
       _seenIds.clear();
+      _resolvedCache.clear();
+      _resolving.clear();
+      _prefetchedPosters.clear();
       _page = 1;
       _cursor = null;
       _hasMore = true;
       _loadingFeed = true;
       _feedError = null;
       _activeIndex = 0;
-      _playError = null;
     });
     if (_pageCtrl.hasClients) _pageCtrl.jumpToPage(0);
-    await _player.stop().catchError((Object _) {});
+    unawaited(_player.stop().catchError((Object _) {}));
     await _loadMore(gen);
     if (mounted && gen == _feedGen && _items.isNotEmpty) {
       unawaited(_openIndex(0));
@@ -176,6 +215,7 @@ class _ReelsPageState extends State<ReelsPage> with WidgetsBindingObserver {
         for (final item in res.items)
           if (!hidden.contains(item.id) && _seenIds.add(item.id)) item,
       ];
+      final startIdx = _items.length;
       setState(() {
         _items.addAll(fresh);
         _page++;
@@ -183,6 +223,9 @@ class _ReelsPageState extends State<ReelsPage> with WidgetsBindingObserver {
         _hasMore = res.hasNextPage;
         _loadingFeed = false;
       });
+      if (fresh.isNotEmpty) {
+        _prefetchWindow(startIdx);
+      }
     } catch (e) {
       if (!mounted || gen != _feedGen) return;
       setState(() {
@@ -192,78 +235,159 @@ class _ReelsPageState extends State<ReelsPage> with WidgetsBindingObserver {
     }
   }
 
-  Future<void> _openIndex(int index) async {
-    if (index < 0 || index >= _items.length) return;
-    final gen = ++_openGen;
-    var item = _items[index];
-    setState(() {
-      _activeIndex = index;
-      _pausedByUser = false;
-      _buffering = true;
-      _playError = null;
-      _position = Duration.zero;
-      _duration = Duration.zero;
-    });
-
-    if (_hasMore && !_loadingFeed && index >= _items.length - 4) {
-      unawaited(_loadMore());
+  Future<ReelItem> _resolveCached(ReelItem item) {
+    final cached = _resolvedCache[item.id];
+    if (cached != null) return Future.value(cached);
+    if (item.videoUrl.isNotEmpty) {
+      _resolvedCache[item.id] = item;
+      return Future.value(item);
     }
+    return _resolving.putIfAbsent(item.id, () async {
+      try {
+        final resolved = await _source.resolvePlayable(item);
+        _resolvedCache[item.id] = resolved;
+        return resolved;
+      } finally {
+        _resolving.remove(item.id);
+      }
+    });
+  }
 
-    try {
-      item = await _source.resolvePlayable(item);
-      if (!mounted || gen != _openGen) return;
-      setState(() => _items[index] = item);
-      if (index + 1 < _items.length && _items[index + 1].videoUrl.isEmpty) {
-        final nextIdx = index + 1;
+  void _prefetchWindow(int centerIndex) {
+    final decodeW = mounted ? NetImage.decodeWidthFor(context, MediaQuery.sizeOf(context).width) : null;
+    for (var offset = 0; offset <= 3; offset++) {
+      final idx = centerIndex + offset;
+      if (idx < 0 || idx >= _items.length) continue;
+      final it = _items[idx];
+      if (it.posterUrl.isNotEmpty && _prefetchedPosters.add(it.posterUrl) && mounted) {
+        final rawProvider = CachedNetworkImageProvider(
+          it.posterUrl,
+          headers: it.headers.isEmpty ? null : it.headers,
+        );
+        final ImageProvider sizedProvider = decodeW == null ? rawProvider : ResizeImage.resizeIfNeeded(decodeW, null, rawProvider);
+        unawaited(precacheImage(sizedProvider, context).catchError((Object _) {}));
+      }
+      if (it.videoUrl.isEmpty && !_resolvedCache.containsKey(it.id)) {
         unawaited(
-          _source.resolvePlayable(_items[nextIdx]).then((resolved) {
-            if (mounted && nextIdx < _items.length && _items[nextIdx].id == resolved.id) {
-              _items[nextIdx] = resolved;
+          _resolveCached(it).then((resolved) {
+            if (mounted && idx < _items.length && _items[idx].id == resolved.id) {
+              _items[idx] = resolved;
             }
           }).catchError((Object _) {}),
         );
       }
+    }
+  }
+
+  void _onPageChanged(int i) {
+    _activeIndex = i;
+    _frameReadyIndexN.value = -1;
+    _bufN.value = true;
+    _playErrN.value = null;
+    _pausedByUser = false;
+    _pausedN.value = false;
+    _posN.value = Duration.zero;
+    _durN.value = Duration.zero;
+    _prefetchWindow(i + 1);
+    if (_hasMore && !_loadingFeed && i >= _items.length - 4) {
+      unawaited(_loadMore());
+    }
+    _swipeDebounce?.cancel();
+    _swipeDebounce = Timer(const Duration(milliseconds: 55), () {
+      if (mounted && _activeIndex == i) {
+        unawaited(_openIndex(i));
+      }
+    });
+  }
+
+  Future<void> _openIndex(int index) async {
+    if (index < 0 || index >= _items.length) return;
+    final gen = ++_openGen;
+    _activeIndex = index;
+    _pausedByUser = false;
+    _pausedN.value = false;
+    _bufN.value = true;
+    _playErrN.value = null;
+    _posN.value = Duration.zero;
+    _durN.value = Duration.zero;
+    if (_frameReadyIndexN.value != index) _frameReadyIndexN.value = -1;
+
+    _prefetchWindow(index + 1);
+    if (_hasMore && !_loadingFeed && index >= _items.length - 4) {
+      unawaited(_loadMore());
+    }
+
+    var item = _items[index];
+    try {
+      item = await _resolveCached(item);
+      if (!mounted || gen != _openGen) return;
+      _items[index] = item;
       final settings = ReelsSettings.current.value;
       final url = item.preferredPlayUrl(preferHd: settings.preferHd);
       if (url.isEmpty) throw StateError('No playable stream URL');
 
       AudioFocus.claim(this, _pauseForFocusLoss);
-      await _player.setProperty('cache', 'yes');
-      await _player.setProperty('demuxer-max-bytes', '48MiB');
-      await _player.setProperty('loop-file', settings.loopClip ? 'inf' : 'no');
-      await _player.setProperty('panscan', settings.fillScreen ? '1.0' : '0.0');
-      await _player.setVolume(settings.muted || !item.hasAudio ? 0.0 : 100.0);
-      await _player.setRate(settings.playbackRate);
+
+      // Push delta playback options without blocking open() behind serial awaits.
+      if (_appliedLoop != settings.loopClip) {
+        _appliedLoop = settings.loopClip;
+        unawaited(_player.setProperty('loop-file', settings.loopClip ? 'inf' : 'no').catchError((Object _) {}));
+      }
+      if (_appliedFill != settings.fillScreen) {
+        _appliedFill = settings.fillScreen;
+        unawaited(_player.setProperty('panscan', settings.fillScreen ? '1.0' : '0.0').catchError((Object _) {}));
+      }
+      final targetVol = settings.muted || !item.hasAudio ? 0.0 : 100.0;
+      if (_appliedVol != targetVol) {
+        _appliedVol = targetVol;
+        unawaited(_player.setVolume(targetVol).catchError((Object _) {}));
+      }
+      if (_appliedRate != settings.playbackRate) {
+        _appliedRate = settings.playbackRate;
+        unawaited(_player.setRate(settings.playbackRate).catchError((Object _) {}));
+      }
+
       await _player.open(
         Media(url, headers: item.headers.isEmpty ? null : item.headers),
         play: true,
       );
     } catch (e) {
       if (!mounted || gen != _openGen) return;
-      setState(() {
-        _buffering = false;
-        _playError = '$e';
-      });
+      _bufN.value = false;
+      _playErrN.value = '$e';
     }
   }
 
   Future<void> _togglePlayPause() async {
     if (_pausedByUser || !_playing) {
       _pausedByUser = false;
+      _pausedN.value = false;
       AudioFocus.claim(this, _pauseForFocusLoss);
       await _player.play();
     } else {
       _pausedByUser = true;
+      _pausedN.value = true;
       await _player.pause();
     }
-    if (mounted) setState(() {});
   }
 
   Future<void> _toggleMute() async {
     final next = ReelsSettings.current.value.copyWith(muted: !ReelsSettings.current.value.muted);
     await ReelsSettings.save(next);
-    await _player.setVolume(next.muted ? 0.0 : 100.0);
+    _appliedVol = next.muted ? 0.0 : 100.0;
+    await _player.setVolume(_appliedVol!);
     if (mounted) setState(() {});
+  }
+
+  void _handleViewportTap(ReelItem item, bool active) {
+    final now = DateTime.now();
+    if (_lastTapAt != null && now.difference(_lastTapAt!) < const Duration(milliseconds: 260)) {
+      _lastTapAt = null;
+      _triggerDoubleTapLike(item);
+      return;
+    }
+    _lastTapAt = now;
+    if (active) unawaited(_togglePlayPause());
   }
 
   void _triggerDoubleTapLike(ReelItem item) {
@@ -562,16 +686,43 @@ class _ReelsPageState extends State<ReelsPage> with WidgetsBindingObserver {
               ]),
             )
           else
-            PageView.builder(
-              controller: _pageCtrl,
-              scrollDirection: Axis.vertical,
-              itemCount: _items.length,
-              onPageChanged: (i) => unawaited(_openIndex(i)),
-              itemBuilder: (context, i) {
-                final item = _items[i];
-                final active = i == _activeIndex;
-                return _buildReelViewport(item, active: active, bottomReserve: bottomReserve);
-              },
+            Stack(
+              fit: StackFit.expand,
+              children: [
+                // Single stationary native video surface: avoids tearing/re-creating surfaces while swiping.
+                Positioned.fill(
+                  child: VyseVideo(player: _player, backgroundColor: Colors.transparent),
+                ),
+                ScrollConfiguration(
+                  behavior: ScrollConfiguration.of(context).copyWith(
+                    dragDevices: const {
+                      PointerDeviceKind.touch,
+                      PointerDeviceKind.mouse,
+                      PointerDeviceKind.trackpad,
+                      PointerDeviceKind.stylus,
+                    },
+                  ),
+                  child: NotificationListener<ScrollNotification>(
+                    onNotification: (n) {
+                      if (n is ScrollStartNotification) {
+                        _draggingN.value = true;
+                      } else if (n is ScrollEndNotification) {
+                        _draggingN.value = false;
+                      }
+                      return false;
+                    },
+                    child: PageView.builder(
+                      controller: _pageCtrl,
+                      scrollDirection: Axis.vertical,
+                      allowImplicitScrolling: true,
+                      physics: const PageScrollPhysics(parent: BouncingScrollPhysics()),
+                      itemCount: _items.length,
+                      onPageChanged: _onPageChanged,
+                      itemBuilder: (context, i) => _buildReelViewport(_items[i], index: i, bottomReserve: bottomReserve),
+                    ),
+                  ),
+                ),
+              ],
             ),
 
           // Top selector bar (sources + categories + search + saved).
@@ -686,24 +837,31 @@ class _ReelsPageState extends State<ReelsPage> with WidgetsBindingObserver {
     );
   }
 
-  Widget _buildReelViewport(ReelItem item, {required bool active, required double bottomReserve}) {
-    final maxMs = _duration.inMilliseconds > 0 ? _duration.inMilliseconds.toDouble() : 1.0;
-    final posMs = _position.inMilliseconds.clamp(0, maxMs.toInt()).toDouble();
+  Widget _buildReelViewport(ReelItem item, {required int index, required double bottomReserve}) {
+    final active = index == _activeIndex;
+    final decodeW = NetImage.decodeWidthFor(context, MediaQuery.sizeOf(context).width);
 
     return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: active ? _togglePlayPause : null,
-      onDoubleTap: () => _triggerDoubleTapLike(item),
+      behavior: HitTestBehavior.translucent,
+      onTap: () => _handleViewportTap(item, active),
       child: Stack(fit: StackFit.expand, children: [
-        if (item.posterUrl.isNotEmpty)
-          Positioned.fill(child: NetImage(url: item.posterUrl, fit: BoxFit.contain, fallback: Icons.movie_creation_outlined))
-        else
-          const ColoredBox(color: Colors.black),
-
-        if (active)
-          Positioned.fill(
-            child: VyseVideo(player: _player, backgroundColor: Colors.transparent),
+        // Poster backdrop slides smoothly at GPU speed during swipes and hides only once frame 1 arrives.
+        ValueListenableBuilder<int>(
+          valueListenable: _frameReadyIndexN,
+          builder: (_, readyIdx, _) => ValueListenableBuilder<bool>(
+            valueListenable: _draggingN,
+            builder: (_, dragging, _) {
+              final showVideo = active && !dragging && readyIdx == index;
+              if (showVideo) return const SizedBox.shrink();
+              return ColoredBox(
+                color: Colors.black,
+                child: item.posterUrl.isNotEmpty
+                    ? NetImage(url: item.posterUrl, fit: BoxFit.contain, decodeWidth: decodeW, fallback: Icons.movie_creation_outlined)
+                    : const SizedBox.shrink(),
+              );
+            },
           ),
+        ),
 
         // Subtle bottom gradient scrim for legible metadata without opaque hole-blocking layers above video.
         Positioned(
@@ -724,35 +882,57 @@ class _ReelsPageState extends State<ReelsPage> with WidgetsBindingObserver {
           ),
         ),
 
-        if (active && _buffering && _playError == null)
-          const Center(child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white70)),
-
-        if (active && _pausedByUser && _playError == null)
-          Center(
-            child: Container(
-              width: 64,
-              height: 64,
-              decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.black.withValues(alpha: .55)),
-              child: const Icon(Icons.play_arrow_rounded, size: 42, color: Colors.white),
+        if (active)
+          ValueListenableBuilder<bool>(
+            valueListenable: _bufN,
+            builder: (_, buffering, _) => ValueListenableBuilder<String?>(
+              valueListenable: _playErrN,
+              builder: (_, err, _) => buffering && err == null
+                  ? const Center(child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white70))
+                  : const SizedBox.shrink(),
             ),
           ),
 
-        if (active && _playError != null)
-          Center(
-            child: Container(
-              margin: const EdgeInsets.symmetric(horizontal: 28),
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), color: Colors.black87),
-              child: Column(mainAxisSize: MainAxisSize.min, children: [
-                Text('Playback error: $_playError', textAlign: TextAlign.center, style: const TextStyle(fontSize: 12.5)),
-                const SizedBox(height: 8),
-                TextButton.icon(
-                  onPressed: () => _openIndex(_activeIndex),
-                  icon: const Icon(Icons.refresh_rounded),
-                  label: const Text('Retry'),
-                ),
-              ]),
+        if (active)
+          ValueListenableBuilder<bool>(
+            valueListenable: _pausedN,
+            builder: (_, paused, _) => ValueListenableBuilder<String?>(
+              valueListenable: _playErrN,
+              builder: (_, err, _) => paused && err == null
+                  ? Center(
+                      child: Container(
+                        width: 64,
+                        height: 64,
+                        decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.black.withValues(alpha: .55)),
+                        child: const Icon(Icons.play_arrow_rounded, size: 42, color: Colors.white),
+                      ),
+                    )
+                  : const SizedBox.shrink(),
             ),
+          ),
+
+        if (active)
+          ValueListenableBuilder<String?>(
+            valueListenable: _playErrN,
+            builder: (_, err, _) {
+              if (err == null) return const SizedBox.shrink();
+              return Center(
+                child: Container(
+                  margin: const EdgeInsets.symmetric(horizontal: 28),
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), color: Colors.black87),
+                  child: Column(mainAxisSize: MainAxisSize.min, children: [
+                    Text('Playback error: $err', textAlign: TextAlign.center, style: const TextStyle(fontSize: 12.5)),
+                    const SizedBox(height: 8),
+                    TextButton.icon(
+                      onPressed: () => _openIndex(_activeIndex),
+                      icon: const Icon(Icons.refresh_rounded),
+                      label: const Text('Retry'),
+                    ),
+                  ]),
+                ),
+              );
+            },
           ),
 
         if (active && _showLikeHeart)
@@ -893,24 +1073,38 @@ class _ReelsPageState extends State<ReelsPage> with WidgetsBindingObserver {
                   ],
                 ),
               ),
-            if (active && _duration.inMilliseconds > 0) ...[
-              const SizedBox(height: 8),
-              SliderTheme(
-                data: SliderTheme.of(context).copyWith(
-                  trackHeight: 2.5,
-                  thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 5),
-                  overlayShape: SliderComponentShape.noOverlay,
-                ),
-                child: Slider(
-                  value: posMs,
-                  min: 0,
-                  max: maxMs,
-                  activeColor: VyseColors.accent,
-                  inactiveColor: Colors.white24,
-                  onChanged: (v) => unawaited(_player.seek(Duration(milliseconds: v.round()))),
-                ),
+            if (active)
+              ValueListenableBuilder<Duration>(
+                valueListenable: _durN,
+                builder: (_, dur, _) {
+                  if (dur.inMilliseconds <= 0) return const SizedBox.shrink();
+                  final maxMs = dur.inMilliseconds.toDouble();
+                  return ValueListenableBuilder<Duration>(
+                    valueListenable: _posN,
+                    builder: (_, pos, _) {
+                      final posMs = pos.inMilliseconds.clamp(0, maxMs.toInt()).toDouble();
+                      return Padding(
+                        padding: const EdgeInsets.only(top: 8),
+                        child: SliderTheme(
+                          data: SliderTheme.of(context).copyWith(
+                            trackHeight: 2.5,
+                            thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 5),
+                            overlayShape: SliderComponentShape.noOverlay,
+                          ),
+                          child: Slider(
+                            value: posMs,
+                            min: 0,
+                            max: maxMs,
+                            activeColor: VyseColors.accent,
+                            inactiveColor: Colors.white24,
+                            onChanged: (v) => unawaited(_player.seek(Duration(milliseconds: v.round()))),
+                          ),
+                        ),
+                      );
+                    },
+                  );
+                },
               ),
-            ],
           ]),
         ),
       ]),
