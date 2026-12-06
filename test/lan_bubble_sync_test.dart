@@ -473,6 +473,107 @@ void main() {
             await Future<void>.delayed(const Duration(milliseconds: 25));
           }
           expect(nodeB.config.value.bubbleId, tokenA.bubbleId);
+
+          // 4) Verify GET /join?c=<pin> camera QR bridge + vysetv:// deep-link handler + LAN IP ranking
+          expect(
+            LanBubbleNode.pickBestLanIPv4(const [
+              (name: 'Ethernet 3', address: '192.168.56.1'),
+              (name: 'vEthernet (WSL)', address: '172.22.0.1'),
+              (name: 'Tailscale', address: '100.100.10.1'),
+              (name: 'Wi-Fi', address: '192.168.254.101'),
+            ]),
+            '192.168.254.101',
+          );
+
+          await nodeB.leaveBubble();
+          await nodeB.setEnabled(true);
+          final joinPin = await nodeA.openPairPinWindow();
+          final joinClient = HttpClient();
+          try {
+            final badJoinReq = await joinClient.getUrl(
+              Uri.parse('http://127.0.0.1:${nodeA.httpPort}/join?c=${joinPin.pin == "000000" ? "111111" : "000000"}'),
+            );
+            final badJoinRes = await badJoinReq.close();
+            expect(badJoinRes.statusCode, HttpStatus.forbidden);
+            await badJoinRes.drain<void>();
+
+            final okJoinReq = await joinClient.getUrl(
+              Uri.parse('http://127.0.0.1:${nodeA.httpPort}/join?c=${joinPin.pin}'),
+            );
+            final okJoinRes = await okJoinReq.close();
+            expect(okJoinRes.statusCode, 200);
+            final joinHtml = await utf8.decoder.bind(okJoinRes).join();
+            expect(joinHtml, contains('vysetv://bubble?'));
+            expect(joinHtml, contains('Open in VyseTV'));
+
+            final joinedId = await nodeB.handleDeepLinkUri(joinPin.token.encode());
+            expect(joinedId, tokenA.bubbleId);
+            expect(nodeB.config.value.bubbleId, tokenA.bubbleId);
+
+            // 5) Verify pairFromScannedQr works with HTTP /join URL AND HTTP /pair TV URL
+            await nodeB.leaveBubble();
+            await nodeB.setEnabled(true);
+            final joinMsg = await nodeB.pairFromScannedQr('http://127.0.0.1:${nodeA.httpPort}/join?c=${joinPin.pin}');
+            expect(joinMsg, contains(tokenA.bubbleId));
+            expect(nodeB.config.value.bubbleId, tokenA.bubbleId);
+
+            await nodeB.leaveBubble();
+            await nodeB.setEnabled(true);
+            final tvWeb = await nodeB.openWebPairSession();
+            final pushMsg = await nodeA.pairFromScannedQr(tvWeb.url);
+            expect(pushMsg, contains(tokenA.bubbleId));
+            for (var i = 0; i < 20 && !nodeB.config.value.paired; i++) {
+              await Future<void>.delayed(const Duration(milliseconds: 25));
+            }
+            expect(nodeB.config.value.bubbleId, tokenA.bubbleId);
+
+            // 6) Verify per-category sync toggles isolate disabled categories without deleting peer data
+            final musicARev = ValueNotifier(0);
+            final musicBRev = ValueNotifier(0);
+            final musicA = <String, Map<String, dynamic>>{'song_1': {'t': 'Track One', 'u': 1000}};
+            final musicB = <String, Map<String, dynamic>>{};
+            nodeA.attachSources([
+              SyncSource(
+                kind: 'music_like',
+                snapshot: () async => {for (final e in musicA.entries) e.key: Map<String, dynamic>.from(e.value)},
+                apply: (k, d) async {
+                  if (d == null) {
+                    musicA.remove(k);
+                  } else {
+                    musicA[k] = Map<String, dynamic>.from(d);
+                  }
+                  musicARev.value++;
+                },
+                changes: musicARev,
+              ),
+            ]);
+            nodeB.attachSources([
+              SyncSource(
+                kind: 'music_like',
+                snapshot: () async => {for (final e in musicB.entries) e.key: Map<String, dynamic>.from(e.value)},
+                apply: (k, d) async {
+                  if (d == null) {
+                    musicB.remove(k);
+                  } else {
+                    musicB[k] = Map<String, dynamic>.from(d);
+                  }
+                  musicBRev.value++;
+                },
+                changes: musicBRev,
+              ),
+            ]);
+
+            await nodeB.setCategoryEnabled(LanSyncCategories.music, false);
+            await nodeB.syncAllPeers();
+            expect(musicB.containsKey('song_1'), isFalse);
+            expect(musicA.containsKey('song_1'), isTrue);
+
+            await nodeB.setCategoryEnabled(LanSyncCategories.music, true);
+            await nodeB.syncAllPeers();
+            expect(musicB['song_1']?['t'], 'Track One');
+          } finally {
+            joinClient.close(force: true);
+          }
         } finally {
           await nodeA.dispose();
           await nodeB.dispose();

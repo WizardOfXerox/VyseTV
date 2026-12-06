@@ -96,6 +96,7 @@ dependencies:
   dynamic_color: ^1.8.1
   # Inter, VyseTV's own look's font (Settings > Appearance > Style: VyseTV, on phones and computers)
   google_fonts: ^9.0.0
+  mobile_scanner: ^7.5.0
 
 dependency_overrides:
   # Only phones use brightness. This keeps the real Windows part, which talks to the monitor, out.

@@ -371,6 +371,62 @@ class LanBubbleNode {
     }
   }
 
+  /// Parses and joins an incoming deep-link URI (for example `vysetv://bubble?...`).
+  /// Returns the joined `bubbleId`, or `null` if [raw] is not a valid bubble invite link.
+  Future<String?> handleDeepLinkUri(String raw) async {
+    final token = LanPairingToken.parse(raw);
+    if (token == null) return null;
+    await joinBubble(token);
+    return token.bubbleId;
+  }
+
+  /// Handles any QR payload scanned by the in-app camera:
+  /// - `vysetv://bubble?...` (or JSON invite): joins the bubble
+  /// - `http://<host>:<port>/join?c=<pin>`: claims and joins the paired peer's bubble
+  /// - `http://<host>:<port>/pair?c=<code>`: sends our bubble invite to an unpaired TV/device
+  Future<String> pairFromScannedQr(String raw) async {
+    final clean = raw.trim();
+    if (clean.isEmpty) throw const FormatException('Scanned QR code is empty');
+    final direct = LanPairingToken.parse(clean);
+    if (direct != null) {
+      await joinBubble(direct);
+      return 'Joined Bubble ${direct.bubbleId}';
+    }
+    final uri = Uri.tryParse(clean);
+    if (uri != null && (uri.scheme == 'http' || uri.scheme == 'https') && uri.host.isNotEmpty) {
+      final port = uri.hasPort ? uri.port : defaultHttpPort;
+      final code = (uri.queryParameters['c'] ?? uri.queryParameters['code'] ?? '').replaceAll(RegExp(r'\s+'), '');
+      if (uri.path == '/join' && RegExp(r'^\d{6}$').hasMatch(code)) {
+        await joinWithPin(host: uri.host, port: port, pin: code);
+        return 'Joined Bubble ${config.value.bubbleId}';
+      }
+      if (uri.path == '/pair' && RegExp(r'^\d{6}$').hasMatch(code)) {
+        if (!config.value.paired) {
+          throw StateError('Create or join a bubble on this device first before pairing a TV.');
+        }
+        final token = await buildInviteToken();
+        if (token == null) throw StateError('Invite token unavailable');
+        final client = HttpClient()..connectionTimeout = const Duration(seconds: 6);
+        try {
+          final req = await client
+              .postUrl(Uri.parse('${uri.scheme}://${uri.host}:$port/pair'))
+              .timeout(const Duration(seconds: 6));
+          req.headers.contentType = ContentType('application', 'x-www-form-urlencoded');
+          req.write(Uri(queryParameters: {'c': code, 'token': token.encode()}).query);
+          final res = await req.close().timeout(const Duration(seconds: 8));
+          await res.drain<void>();
+          if (res.statusCode < 200 || res.statusCode >= 300) {
+            throw HttpException('Pairing rejected (${res.statusCode})');
+          }
+          return 'Connected ${uri.host} to Bubble ${token.bubbleId}';
+        } finally {
+          client.close(force: true);
+        }
+      }
+    }
+    throw const FormatException('Unrecognized VyseTV QR code');
+  }
+
   /// Opens a short-lived 6-digit PIN window so a nearby TV or phone can join without typing links.
   Future<LanPairPinSession> openPairPinWindow({Duration ttl = const Duration(minutes: 3)}) async {
     if (!config.value.paired) {
@@ -546,6 +602,23 @@ class LanBubbleNode {
   Future<void> setAutoDiscovery(bool autoDiscovery) async {
     _saveConfig(config.value.copyWith(autoDiscovery: autoDiscovery));
     await _syncLifecycle();
+  }
+
+  /// Whether sync source [kind] is currently enabled by the user's category toggles.
+  bool isKindEnabled(String kind) => LanSyncCategories.isKindEnabled(kind, config.value.disabledCategories);
+
+  /// Enables or disables syncing for [categoryId] on this device (does not erase local data).
+  Future<void> setCategoryEnabled(String categoryId, bool enabled) async {
+    final disabled = {...config.value.disabledCategories};
+    final changed = enabled ? disabled.remove(categoryId) : disabled.add(categoryId);
+    if (!changed) return;
+    _saveConfig(config.value.copyWith(disabledCategories: disabled));
+    if (enabled && isRunning) {
+      // Clear watermarks so any items updated by peers while this category was off are pulled cleanly.
+      _peerWatermarks.clear();
+      await _captureLocalDiffs(currentProfileId);
+      unawaited(syncAllPeers());
+    }
   }
 
   Future<void> addManualPeer(String hostPort) async {
@@ -903,6 +976,11 @@ class LanBubbleNode {
         return;
       }
 
+      if (req.method == 'GET' && path == '/join') {
+        await _handleWebJoin(req);
+        return;
+      }
+
       final bodyBytes = await _readBodyBytes(req);
       if (req.method == 'POST' && path == '/v1/pair/claim') {
         await _handlePairClaim(req, bodyBytes);
@@ -1129,6 +1207,97 @@ class LanBubbleNode {
       return;
     }
     await _sendJson(req.response, HttpStatus.methodNotAllowed, {'error': 'Method not allowed'});
+  }
+
+  Future<void> _handleWebJoin(HttpRequest req) async {
+    final cfg = config.value;
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final session = activePairPin.value;
+    if (!cfg.enabled || !cfg.paired || session == null || session.isExpired(now)) {
+      if (session != null && session.isExpired(now)) activePairPin.value = null;
+      await _sendHtml(
+        req.response,
+        HttpStatus.notFound,
+        _joinPageHtml(
+          deviceName: identity.value.deviceName,
+          bubbleId: cfg.bubbleId,
+          pin: '',
+          inviteUri: '',
+          error: 'No active QR invite is open on ${identity.value.deviceName}. Re-open "Code & QR" in VyseTV.',
+        ),
+      );
+      return;
+    }
+    final qCode = (req.uri.queryParameters['c'] ?? '').replaceAll(RegExp(r'\s+'), '');
+    if (!LanSyncCrypto.constantTimeEquals(qCode, session.pin)) {
+      await _sendHtml(
+        req.response,
+        HttpStatus.forbidden,
+        _joinPageHtml(
+          deviceName: identity.value.deviceName,
+          bubbleId: cfg.bubbleId,
+          pin: '',
+          inviteUri: '',
+          error: 'Invalid or expired invite code. Scan the QR code shown inside VyseTV again.',
+        ),
+      );
+      return;
+    }
+    await _sendHtml(
+      req.response,
+      HttpStatus.ok,
+      _joinPageHtml(
+        deviceName: identity.value.deviceName,
+        bubbleId: cfg.bubbleId,
+        pin: session.formattedPin,
+        inviteUri: session.token.encode(),
+        endpoint: '${session.token.host ?? ''}:${session.token.port ?? defaultHttpPort}',
+      ),
+    );
+  }
+
+  static String _joinPageHtml({
+    required String deviceName,
+    required String bubbleId,
+    required String pin,
+    required String inviteUri,
+    String endpoint = '',
+    String? error,
+  }) {
+    const esc = HtmlEscape(HtmlEscapeMode.attribute);
+    final safeName = esc.convert(deviceName);
+    final safeBubble = esc.convert(bubbleId);
+    final safePin = esc.convert(pin);
+    final safeUri = esc.convert(inviteUri);
+    final safeEp = esc.convert(endpoint);
+    if (error != null) {
+      return '<!doctype html><html><head><meta charset="utf-8">'
+          '<meta name="viewport" content="width=device-width,initial-scale=1">'
+          '<title>Join $safeName · VyseTV</title></head>'
+          '<body style="margin:0;background:#0b0b0e;color:#f4f4f6;font-family:system-ui,-apple-system,sans-serif;padding:24px">'
+          '<div style="max-width:440px;margin:24px auto;background:#15161c;border:1px solid #262833;border-radius:16px;padding:22px">'
+          '<h1 style="margin:0 0 10px;font-size:20px">VyseTV Bubble Invite</h1>'
+          '<p style="color:#ff6b6b;font-weight:600;margin:0">${esc.convert(error)}</p>'
+          '</div></body></html>';
+    }
+    return '<!doctype html><html><head><meta charset="utf-8">'
+        '<meta name="viewport" content="width=device-width,initial-scale=1">'
+        '<title>Join $safeName · VyseTV</title></head>'
+        '<body style="margin:0;background:#0b0b0e;color:#f4f4f6;font-family:system-ui,-apple-system,sans-serif;padding:24px">'
+        '<div style="max-width:440px;margin:24px auto;background:#15161c;border:1px solid #262833;border-radius:16px;padding:22px">'
+        '<h1 style="margin:0 0 8px;font-size:20px">Join $safeName\'s Bubble</h1>'
+        '<p style="margin:0 0 16px;color:#9ea3b0;font-size:14px">Tap below to open VyseTV on this phone and join Household Bubble <b>$safeBubble</b> automatically.</p>'
+        '<a href="$safeUri" style="display:block;text-align:center;text-decoration:none;width:100%;box-sizing:border-box;padding:14px 16px;border-radius:999px;background:#e50914;color:#fff;font-size:16px;font-weight:700;margin-bottom:12px">Open in VyseTV &amp; Join</a>'
+        '<button type="button" onclick="copyInvite()" style="width:100%;padding:12px 16px;border-radius:999px;border:1px solid #333746;background:#1e2029;color:#f4f4f6;font-size:14px;font-weight:600;cursor:pointer">Copy Invite Link</button>'
+        '<p id="copied" style="display:none;color:#4ade80;font-size:13px;margin:8px 0 0">Copied! Open VyseTV → Profile → LAN Bubble → Paste Link if needed.</p>'
+        '<div style="margin-top:16px;padding-top:14px;border-top:1px solid #262833;font-size:12.5px;color:#9ea3b0">'
+        '<div>6-Digit Code: <b style="color:#fff;letter-spacing:2px">$safePin</b></div>'
+        '<div style="margin-top:4px">Host: <code style="color:#d4d7e0">$safeEp</code></div>'
+        '</div>'
+        '<textarea id="tok" readonly rows="2" style="width:100%;box-sizing:border-box;margin-top:10px;padding:8px;border-radius:8px;border:1px solid #262833;background:#0e0f14;color:#9ea3b0;font-size:11px">$safeUri</textarea>'
+        '</div>'
+        '<script>function copyInvite(){var t=document.getElementById("tok");t.select();if(navigator.clipboard){navigator.clipboard.writeText(t.value).catch(function(){});}document.execCommand("copy");document.getElementById("copied").style.display="block";}</script>'
+        '</body></html>';
   }
 
   static Future<void> _sendHtml(HttpResponse res, int status, String html) async {
@@ -1425,6 +1594,7 @@ class LanBubbleNode {
 
   void _onLocalSourceChanged(String kind) {
     if (_paused || _applyingRemote || !config.value.enabled || !config.value.paired) return;
+    if (!isKindEnabled(kind)) return;
     _debounceTimers[kind]?.cancel();
     _debounceTimers[kind] = Timer(const Duration(milliseconds: 350), () {
       unawaited(_captureAndPushKind(kind));
@@ -1432,6 +1602,7 @@ class LanBubbleNode {
   }
 
   Future<void> _captureAndPushKind(String kind) async {
+    if (!isKindEnabled(kind)) return;
     final changed = await _captureLocalDiffs(currentProfileId, onlyKind: kind);
     if (changed > 0 && isRunning) {
       await syncAllPeers();
@@ -1447,6 +1618,7 @@ class LanBubbleNode {
 
     for (final src in _sources.values) {
       if (onlyKind != null && src.kind != onlyKind) continue;
+      if (!isKindEnabled(src.kind)) continue;
       final local = await src.snapshot();
       final known = byKind[src.kind] ??= {};
       for (final e in local.entries) {
@@ -1490,6 +1662,7 @@ class LanBubbleNode {
       final snapByKind = <String, Map<String, Map<String, dynamic>>>{};
       if (pid == activeProf) {
         for (final src in _sources.values) {
+          if (!isKindEnabled(src.kind)) continue;
           snapByKind[src.kind] = await src.snapshot();
         }
       } else {
@@ -1497,6 +1670,7 @@ class LanBubbleNode {
       }
       for (final kindEntry in prof.value.entries) {
         final kind = kindEntry.key;
+        if (!isKindEnabled(kind)) continue;
         final snap = snapByKind[kind] ?? const {};
         for (final itemEntry in kindEntry.value.entries) {
           final meta = itemEntry.value;
@@ -1553,10 +1727,12 @@ class LanBubbleNode {
 
     final activeSnapshots = <String, Map<String, Map<String, dynamic>>>{};
     for (final src in _sources.values) {
+      if (!isKindEnabled(src.kind)) continue;
       activeSnapshots[src.kind] = await src.snapshot();
     }
 
     for (final r in incoming) {
+      if (!isKindEnabled(r.kind)) continue;
       final pid = r.profileId;
       final normalizedRemoteMs = r.updatedMs - clockOffsetMs;
 
@@ -1879,14 +2055,65 @@ class LanBubbleNode {
     return (host, port);
   }
 
+  /// Ranks interface addresses so real home Wi-Fi / Ethernet LAN adapters win over
+  /// VirtualBox (`192.168.56.*`), WSL/Docker bridges (`172.17-31.*`), and VPN overlays (`100.*`).
+  static String? pickBestLanIPv4(Iterable<({String name, String address})> candidates) {
+    String? bestAddr;
+    var bestScore = -9999;
+    for (final c in candidates) {
+      final addr = c.address.trim();
+      final parts = addr.split('.');
+      if (parts.length != 4) continue;
+      final a = int.tryParse(parts[0]);
+      final b = int.tryParse(parts[1]);
+      if (a == null || b == null || a == 127 || a == 0 || (a == 169 && b == 254)) continue;
+
+      final iface = c.name.toLowerCase();
+      var score = 0;
+
+      if (RegExp(
+        r'virtualbox|vbox|vmware|vmnet|hyper-v|vethernet|wsl|docker|veth|br-|virbr|tailscale|zerotier|wireguard|nordlynx|proton|tun\d*|tap\d*|utun|teredo|isatap|npcap|bluetooth|loopback',
+      ).hasMatch(iface)) {
+        score -= 100;
+      }
+      if (a == 192 && b == 168 && (parts[2] == '56' || parts[2] == '137')) {
+        score -= 80; // VirtualBox host-only & Windows Mobile Hotspot
+      } else if (a == 172 && b >= 17 && b <= 31) {
+        score -= 60; // Docker / WSL2 default bridge subnets
+      } else if (a == 100 && b >= 64 && b <= 127) {
+        score -= 60; // CGNAT / Tailscale / overlay VPN
+      }
+
+      if (a == 192 && b == 168) {
+        score += 40;
+      } else if (a == 10) {
+        score += 30;
+      } else if (a == 172 && b == 16) {
+        score += 20;
+      }
+
+      if (RegExp(r'\b(wi-?fi|wlan|wireless)\b|^en0$|^wlan\d+$').hasMatch(iface)) {
+        score += 35;
+      } else if (RegExp(r'\b(eth|ethernet)\b|^en\d+$').hasMatch(iface)) {
+        score += 20;
+      }
+
+      if (score > bestScore) {
+        bestScore = score;
+        bestAddr = addr;
+      }
+    }
+    return bestAddr;
+  }
+
   static Future<String?> firstLocalIPv4() async {
     try {
       final ifaces = await NetworkInterface.list(type: InternetAddressType.IPv4, includeLoopback: false);
-      for (final iface in ifaces) {
-        for (final addr in iface.addresses) {
-          if (!addr.isLoopback && !addr.address.startsWith('169.254.')) return addr.address;
-        }
-      }
+      final candidates = <({String name, String address})>[
+        for (final iface in ifaces)
+          for (final addr in iface.addresses) (name: iface.name, address: addr.address),
+      ];
+      return pickBestLanIPv4(candidates);
     } catch (_) {}
     return null;
   }

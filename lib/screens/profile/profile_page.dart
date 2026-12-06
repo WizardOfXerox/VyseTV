@@ -3903,12 +3903,29 @@ class _AddonLists extends StatefulWidget {
 
 class _AddonListsState extends State<_AddonLists> {
   static const _first = 20; // shown before "Show all"
+  final _search = TextEditingController();
+  String _query = '';
   String? _picked; // the list on show (its key)
   Future<List<Addon>>? _future;
   String? _futureOf;
   bool _all = false;
   final _busy = <String>{};
   final _failed = <String, String>{};
+
+  @override
+  void initState() {
+    super.initState();
+    _search.addListener(() {
+      final q = _search.text.trim();
+      if (q != _query) setState(() => _query = q);
+    });
+  }
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
 
   static String _key((Addon, AddonCatalog) l) => '${l.$1.manifestUrl}|${l.$2.id}';
 
@@ -3995,9 +4012,59 @@ class _AddonListsState extends State<_AddonLists> {
                   child: Text('This list is empty.', style: TextStyle(fontSize: 13.5, color: VyseColors.textDim)),
                 );
               }
-              final shown = _all ? found : found.take(_first).toList();
+              final q = _query.toLowerCase();
+              final filtered = q.isEmpty
+                  ? found
+                  : [
+                      for (final a in found)
+                        if (a.name.toLowerCase().contains(q) || a.description.toLowerCase().contains(q)) a,
+                    ];
+              final shown = (_all || q.isNotEmpty) ? filtered : filtered.take(_first).toList();
               return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: TextField(
+                      controller: _search,
+                      autocorrect: false,
+                      enableSuggestions: false,
+                      cursorColor: VyseColors.accent,
+                      style: const TextStyle(fontSize: 14),
+                      decoration: InputDecoration(
+                        hintText: 'Search ${picked.$2.name} (${found.length} addons)',
+                        hintStyle: TextStyle(color: VyseColors.textFaint, fontSize: 13.5),
+                        prefixIcon: Icon(Icons.search_rounded, size: 18, color: VyseColors.textDim),
+                        suffixIcon: _query.isEmpty
+                            ? null
+                            : IconButton(
+                                icon: Icon(Icons.close_rounded, size: 18, color: VyseColors.textDim),
+                                onPressed: () => _search.clear(),
+                              ),
+                        isDense: true,
+                        filled: true,
+                        fillColor: VyseColors.bg,
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(10),
+                          borderSide: BorderSide(color: VyseColors.stroke),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(10),
+                          borderSide: BorderSide(color: VyseColors.stroke),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(10),
+                          borderSide: BorderSide(color: VyseColors.accent),
+                        ),
+                      ),
+                    ),
+                  ),
+                  if (filtered.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 20),
+                      child: Text('No addons match "$_query".', style: TextStyle(fontSize: 13.5, color: VyseColors.textDim)),
+                    ),
                   for (final (i, a) in shown.indexed) ...[
                     if (i > 0) Divider(height: 1, thickness: 1, color: VyseColors.stroke),
                     _ListedAddon(
@@ -4008,13 +4075,13 @@ class _AddonListsState extends State<_AddonLists> {
                       onInstall: () => _install(a),
                     ),
                   ],
-                  if (shown.length < found.length) ...[
+                  if (q.isEmpty && shown.length < filtered.length) ...[
                     Divider(height: 1, thickness: 1, color: VyseColors.stroke),
                     Padding(
                       padding: const EdgeInsets.symmetric(vertical: 14),
                       child: Align(
                         alignment: Alignment.centerLeft,
-                        child: _SmallButton(label: 'Show all ${found.length}', onTap: () => setState(() => _all = true)),
+                        child: _SmallButton(label: 'Show all ${filtered.length}', onTap: () => setState(() => _all = true)),
                       ),
                     ),
                   ],

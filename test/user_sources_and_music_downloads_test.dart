@@ -17,8 +17,11 @@ import 'package:vyse_tv/data/novel/novel_plugins.dart';
 import 'package:vyse_tv/data/sources/addons.dart';
 import 'package:vyse_tv/data/sources/film_sources/source_settings.dart';
 import 'package:vyse_tv/data/sources/plugins/js_plugins.dart';
+import 'package:vyse_tv/data/sources/plugins/plugin_index.dart';
 import 'package:vyse_tv/models/music/music_track.dart';
 import 'package:vyse_tv/screens/downloads/downloads_page.dart';
+import 'package:vyse_tv/screens/manga/manga_page.dart';
+import 'package:vyse_tv/screens/profile/plugin_index_page.dart';
 
 class _TestHttpOverrides extends HttpOverrides {}
 
@@ -82,6 +85,88 @@ void main() {
 
       await NovelPlugins.ensureDefaultRepo();
       expect(Addons.list.value.any((a) => a.manifestUrl == NovelPlugins.defaultLnReaderRepo), isFalse);
+    });
+
+    test('installs pure addon_catalog Stremio manifests cleanly', () async {
+      await HttpOverrides.runWithHttpOverrides(() async {
+        SharedPreferences.setMockInitialValues({});
+        final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+        try {
+          server.listen((req) async {
+            req.response.statusCode = 200;
+            req.response.headers.contentType = ContentType.json;
+            req.response.write(json.encode({
+              'id': 'community.stremio.stremio-addons-dot-net',
+              'version': '1.0.1',
+              'name': 'stremio-addons.net',
+              'description': 'Community Stremio Addons catalog.',
+              'types': ['movie', 'series', 'channel', 'tv'],
+              'resources': ['addon_catalog'],
+              'catalogs': [],
+              'addonCatalogs': [
+                {'type': 'all', 'id': 'stremio-addons.net', 'name': 'stremio-addons.net'},
+              ],
+            }));
+            await req.response.close();
+          });
+
+          final installed = await Addons.install('http://127.0.0.1:${server.port}/manifest.json');
+          expect(installed.name, 'stremio-addons.net');
+          expect(installed.addonCatalogs, hasLength(1));
+          expect(Addons.list.value.any((a) => a.id == 'community.stremio.stremio-addons-dot-net'), isTrue);
+        } finally {
+          await server.close(force: true);
+        }
+      }, _TestHttpOverrides());
+    });
+
+    testWidgets('MangaPage home tab renders cleanly without sliver layout errors', (t) async {
+      SharedPreferences.setMockInitialValues({});
+      await AppSettings.initialize();
+      final errors = <String>[];
+      final prev = FlutterError.onError;
+      FlutterError.onError = (d) => errors.add(d.exceptionAsString());
+      try {
+        await t.pumpWidget(const MaterialApp(home: Scaffold(body: MangaPage())));
+        await t.pump(const Duration(milliseconds: 100));
+        expect(find.text('Manga'), findsOneWidget);
+        expect(find.text('Sources'), findsOneWidget);
+        await t.pumpWidget(const SizedBox.shrink());
+        await t.pump(const Duration(seconds: 15));
+        expect(errors, isEmpty);
+      } finally {
+        FlutterError.onError = prev;
+      }
+    });
+
+    testWidgets('PluginIndex falls back to curated community index and shows search bar', (t) async {
+      final tmp = Directory.systemTemp.createTempSync('vysetv_idx_fallback_');
+      final prevPaths = PathProviderPlatform.instance;
+      PathProviderPlatform.instance = _TempPaths(tmp.path);
+      PluginIndex.debugDir = tmp;
+      PluginIndex.debugUrl = null;
+      PluginIndex.debugReset();
+      try {
+        await t.pumpWidget(const MaterialApp(home: PluginIndexPage()));
+        for (var i = 0; i < 20 && find.text('LNReader Novel Plugins').evaluate().isEmpty; i++) {
+          await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+          await t.pump();
+        }
+        expect(find.text('Search plugins, sites, languages'), findsOneWidget);
+        await t.enterText(find.byType(TextField), 'animexin');
+        await t.pump();
+        expect(find.text('AnimeXin Extension'), findsOneWidget);
+        expect(find.text('Michat88 Repo'), findsNothing);
+        await t.pumpWidget(const SizedBox.shrink());
+        await t.pump(const Duration(seconds: 15));
+      } finally {
+        PluginIndex.debugReset();
+        PluginIndex.debugDir = null;
+        PathProviderPlatform.instance = prevPaths;
+        try {
+          tmp.deleteSync(recursive: true);
+        } catch (_) {}
+      }
     });
   });
 

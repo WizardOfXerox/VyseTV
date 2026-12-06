@@ -1,0 +1,13 @@
+{
+  "name": "AnimeXin Extension",
+  "plugins": [
+    {
+      "id": "animexin",
+      "name": "AnimeXin",
+      "version": "1.0.0",
+      "note": "Donghua & Anime (Odysee, Dailymotion, Ok.ru)",
+      "types": ["movie", "tv"],
+      "url": "animexin.js"
+    }
+  ]
+}

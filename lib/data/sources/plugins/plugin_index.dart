@@ -150,10 +150,205 @@ abstract final class PluginIndex {
       final f = await _file();
       if (f.existsSync()) return _memory = PluginIndexData.parse(await f.readAsString());
     } catch (_) {}
+    if (debugUrl == null && _url.startsWith('/')) {
+      return _memory = PluginIndexData(DateTime.now(), _curatedListings);
+    }
     return null;
   }
 
+  static const _nuvioLibraryUrl = 'https://nuvio-plugin-library.vercel.app/api/notion/326981dcb87e80f6b9f6f23469a00fd3';
+
+  static final List<PluginListing> _curatedListings = [
+    PluginListing(
+      url: 'https://raw.githubusercontent.com/WizardOfXerox/VyseTV/main/extensions/animexin/repo.json',
+      name: 'AnimeXin Extension',
+      kind: 'plugins',
+      author: 'VyseTV',
+      description: 'Donghua & Anime from AnimeXin via Odysee, Dailymotion & Ok.ru direct streams.',
+      plugins: 1,
+      names: const ['AnimeXin'],
+      languages: const ['en', 'id'],
+      types: const ['tv', 'movie'],
+      featured: true,
+    ),
+    PluginListing(
+      url: 'https://raw.githubusercontent.com/michat88/nuvio-providers/refs/heads/main/manifest.json',
+      name: 'Michat88 Repo',
+      kind: 'scrapers',
+      author: 'michat88',
+      description: 'Global movies, series, anime & Asian drama providers including Kisskh, 4khdhub, Animekai & Castle.',
+      plugins: 30,
+      names: const ['Kisskh', '4khdhub', 'Animekai', 'Castle'],
+      languages: const ['en'],
+      types: const ['movie', 'tv'],
+      featured: true,
+    ),
+    PluginListing(
+      url: 'https://raw.githubusercontent.com/PirateZoro9/asura-providers/refs/heads/main/manifest.json',
+      name: 'Asura Synthesis',
+      kind: 'scrapers',
+      author: 'PirateZoro9',
+      description: 'Movies & shows including VegaMovies, MoviesHunt, BiaVox & CineMM.',
+      plugins: 17,
+      names: const ['VegaMovies', 'MoviesHunt', 'BiaVox', 'CineMM'],
+      languages: const ['en', 'hi'],
+      types: const ['movie', 'tv'],
+      featured: true,
+    ),
+    PluginListing(
+      url: 'https://codeberg.org/CENSORED/Nuvio-Plugin/raw/branch/main/manifest.json',
+      name: "CENSORED's Repo",
+      kind: 'scrapers',
+      author: 'CENSORED',
+      description: 'High-bitrate movies & series including MoviesDrive, HDhub4u, UHDmovies & Desicinemas.',
+      plugins: 15,
+      names: const ['MoviesDrive', 'HDhub4u', 'UHDmovies', 'Desicinemas'],
+      languages: const ['en', 'hi'],
+      types: const ['movie', 'tv'],
+      featured: true,
+    ),
+    PluginListing(
+      url: 'https://codeberg.org/api/v1/repos/eclipsia/nuvio-plugin/raw/manifest.json',
+      name: 'Eclipsia',
+      kind: 'scrapers',
+      author: 'eclipsia',
+      description: 'Large multi-host scraper pack including Brellor, Circle FTP, DhakaFlix FTP & Durnel.',
+      plugins: 52,
+      names: const ['Brellor', 'Circle FTP', 'DhakaFlix FTP', 'Durnel'],
+      languages: const ['en', 'bn'],
+      types: const ['movie', 'tv'],
+      featured: true,
+    ),
+    PluginListing(
+      url: 'https://raw.githubusercontent.com/Abinanthankv/NuvioRepo/refs/heads/master/manifest.json',
+      name: "Spidey's Providers",
+      kind: 'scrapers',
+      author: 'Abinanthankv',
+      description: 'Indian & regional film providers including TamilMV, Tamilblasters, Tamilian & Moviesda.',
+      plugins: 10,
+      names: const ['TamilMV', 'Tamilblasters', 'Tamilian', 'Moviesda'],
+      languages: const ['ta', 'ml', 'te', 'hi', 'en'],
+      types: const ['movie', 'tv'],
+      featured: true,
+    ),
+    PluginListing(
+      url: 'https://raw.githubusercontent.com/LNReader/lnreader-plugins/plugins/v3.0.0/.dist/plugins.min.json',
+      name: 'LNReader Novel Plugins',
+      kind: 'plugins',
+      author: 'LNReader',
+      description: 'Community Light Novel sources (NovelUpdates, RoyalRoad, WuxiaWorld & 370+ more).',
+      plugins: 375,
+      names: const ['NovelUpdates', 'RoyalRoad', 'WuxiaWorld', 'LightNovelPub'],
+      languages: const ['en', 'es', 'fr', 'ar', 'id', 'ru'],
+      types: const ['novel'],
+      featured: true,
+    ),
+  ];
+
+  static String _normRepoKey(String u) => u.trim().toLowerCase().replaceAll('refs/heads/', '');
+
+  static String _extractPlainText(Object? raw) {
+    if (raw is! List) return '';
+    final buf = StringBuffer();
+    for (final part in raw) {
+      if (part is List && part.isNotEmpty && part.first is String) {
+        buf.write(part.first);
+      } else if (part is String) {
+        buf.write(part);
+      }
+    }
+    return buf.toString().trim();
+  }
+
+  static Future<PluginIndexData> _loadCommunityFallback() async {
+    final map = <String, PluginListing>{
+      for (final r in _curatedListings) _normRepoKey(r.url): r,
+    };
+    try {
+      final res = await netClient
+          .get(Uri.parse(_nuvioLibraryUrl), headers: const {'Accept': 'application/json'})
+          .timeout(const Duration(seconds: 12));
+      if (res.statusCode == 200) {
+        final decoded = json.decode(utf8.decode(res.bodyBytes));
+        if (decoded is Map) {
+          for (final entry in decoded.values) {
+            final block = (entry is Map && entry['value'] is Map) ? entry['value'] as Map : null;
+            final val = (block != null && block['value'] is Map) ? block['value'] as Map : block;
+            if (val is! Map || val['type'] != 'table_row' || val['properties'] is! Map) continue;
+            final props = val['properties'] as Map;
+            String repoUrl = '';
+            String langText = '';
+            for (final cell in props.values) {
+              final text = _extractPlainText(cell);
+              if (text.startsWith('https://') && text.contains('manifest.json')) {
+                repoUrl = text;
+              } else if (text.isNotEmpty && !text.startsWith('http') && text.length < 40) {
+                langText = text;
+              }
+            }
+            if (repoUrl.isEmpty) continue;
+            final key = _normRepoKey(repoUrl);
+            if (map.containsKey(key)) continue;
+            final segs = Uri.tryParse(repoUrl)?.pathSegments ?? const [];
+            final repoName = segs.length >= 2 ? '${segs[0]} / ${segs[1]}' : repoUrl;
+            final langs = <String>[
+              for (final part in langText.toLowerCase().split(RegExp(r'[,/& ]+')))
+                if (part == 'english' || part == 'en' || part == 'all' || part == 'multi') 'en'
+                else if (part == 'latino' || part == 'spanish' || part == 'es') 'es'
+                else if (part == 'french' || part == 'fr') 'fr'
+                else if (part == 'turkish' || part == 'tr') 'tr'
+                else if (part == 'portuguese' || part == 'pt') 'pt'
+                else if (part == 'arabic' || part == 'ar') 'ar'
+                else if (part == 'indian' || part == 'hindi' || part == 'hi') 'hi',
+            ];
+            map[key] = PluginListing(
+              url: repoUrl,
+              name: repoName,
+              kind: 'scrapers',
+              author: segs.isNotEmpty ? segs.first : '',
+              description: langText.isEmpty ? 'Community Nuvio scraper repository.' : 'Community Nuvio repository ($langText).',
+              plugins: 1,
+              languages: langs.isEmpty ? const ['en'] : langs.toSet().toList(),
+              types: const ['movie', 'tv'],
+            );
+          }
+        }
+      }
+    } catch (_) {}
+    final list = map.values.toList();
+    final data = PluginIndexData(DateTime.now(), list);
+    _memory = data;
+    _fetched = DateTime.now();
+    try {
+      await (await _file()).writeAsString(
+        json.encode({
+          'updated': DateTime.now().toUtc().toIso8601String(),
+          'repos': [
+            for (final p in list)
+              {
+                'url': p.url,
+                'name': p.name,
+                'kind': p.kind,
+                'author': p.author,
+                'description': p.description,
+                'plugins': p.plugins,
+                'names': p.names,
+                'languages': p.languages,
+                'types': p.types,
+                'featured': p.featured,
+                'adult': p.adult,
+              },
+          ],
+        }),
+      );
+    } catch (_) {}
+    return data;
+  }
+
   static Future<PluginIndexData> _load() async {
+    if (debugUrl == null && _url.startsWith('/')) {
+      return _loadCommunityFallback();
+    }
     try {
       if (_url.startsWith('/')) throw StateError('no server');
       final r = await netClient.get(Uri.parse(_url), headers: {'Accept': 'application/json'}).timeout(const Duration(seconds: 20));
@@ -169,6 +364,7 @@ abstract final class PluginIndex {
     } catch (_) {
       final copy = await kept();
       if (copy != null) return copy;
+      if (debugUrl == null) return _loadCommunityFallback();
       throw "Couldn't load the plugin list. Check your connection and try again.";
     }
   }

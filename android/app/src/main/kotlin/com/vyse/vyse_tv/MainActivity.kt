@@ -85,10 +85,34 @@ class MainActivity : FlutterActivity() {
   private var imeLeakRestartBudget = 0
   private var lastImeLeakRestartUptime = 0L
 
+  // Incoming deep links (`vysetv://bubble?...` from QR codes or share links)
+  private var deepLinkChannel: MethodChannel? = null
+  private var pendingDeepLink: String? = null
+
+  private fun extractDeepLink(intent: Intent?): String? {
+    if (intent?.action != Intent.ACTION_VIEW) return null
+    val uri = intent.data ?: return null
+    val scheme = uri.scheme?.lowercase() ?: return null
+    return if (scheme == "vysetv") uri.toString() else null
+  }
+
   override fun onCreate(savedInstanceState: Bundle?) {
     alive++
     super.onCreate(savedInstanceState)
+    extractDeepLink(intent)?.let { pendingDeepLink = it }
     if (TvDetection.isTv(this)) installTextEditorProxy()
+  }
+
+  override fun onNewIntent(intent: Intent) {
+    super.onNewIntent(intent)
+    setIntent(intent)
+    val link = extractDeepLink(intent) ?: return
+    val ch = deepLinkChannel
+    if (ch != null) {
+      ch.invokeMethod("onLink", link)
+    } else {
+      pendingDeepLink = link
+    }
   }
 
   // ── Music and audiobooks after the app's screen is closed (phones and tablets) ──
@@ -563,6 +587,19 @@ class MainActivity : FlutterActivity() {
       } catch (e: ActivityNotFoundException) {
         pendingVoice = null
         result.error("UNAVAILABLE", "Nothing on this device listens for speech.", null)
+      }
+    }
+
+    // VyseTV: deep links (`vysetv://bubble?...` scanned with phone camera or tapped in browser)
+    deepLinkChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "vyse/deep_link").also { ch ->
+      ch.setMethodCallHandler { call, result ->
+        if (call.method == "getInitialLink") {
+          val link = pendingDeepLink
+          pendingDeepLink = null
+          result.success(link)
+        } else {
+          result.notImplemented()
+        }
       }
     }
 

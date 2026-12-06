@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show Clipboard, ClipboardData, KeyDownEvent, LogicalKeyboardKey;
+import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../core/theme.dart';
@@ -251,6 +252,17 @@ class _LanSyncSettingsViewState extends State<LanSyncSettingsView> {
     } catch (e) {
       if (mounted) setState(() => _feedback = 'Could not open phone QR pairing: $e');
     }
+  }
+
+  Future<void> _openQrScanner() async {
+    final result = await showDialog<String>(
+      context: context,
+      useRootNavigator: true,
+      barrierColor: Colors.black.withValues(alpha: .78),
+      builder: (_) => _QrScannerDialog(node: _sync),
+    );
+    if (!mounted || result == null) return;
+    setState(() => _feedback = result);
   }
 
   Future<void> _promptPinForPeer({NearbyBubbleBeacon? beacon}) async {
@@ -609,9 +621,14 @@ class _LanSyncSettingsViewState extends State<LanSyncSettingsView> {
                       runSpacing: 10,
                       children: [
                         PillButton(
+                          label: 'Scan QR',
+                          icon: Icons.qr_code_scanner_rounded,
+                          primary: true,
+                          onTap: _busy ? null : _openQrScanner,
+                        ),
+                        PillButton(
                           label: 'Phone QR',
                           icon: Icons.qr_code_2_rounded,
-                          primary: true,
                           onTap: _busy ? null : _openWebQrPairDialog,
                         ),
                         PillButton(
@@ -652,6 +669,11 @@ class _LanSyncSettingsViewState extends State<LanSyncSettingsView> {
                           icon: Icons.qr_code_2_rounded,
                           primary: true,
                           onTap: _openPinShareDialog,
+                        ),
+                        PillButton(
+                          label: 'Scan QR',
+                          icon: Icons.qr_code_scanner_rounded,
+                          onTap: _busy ? null : _openQrScanner,
                         ),
                         PillButton(
                           label: 'Copy Pair Link',
@@ -722,6 +744,21 @@ class _LanSyncSettingsViewState extends State<LanSyncSettingsView> {
                   Padding(
                     padding: const EdgeInsets.only(bottom: 14),
                     child: Text(_feedback!, style: TextStyle(color: VyseColors.textSoft, fontSize: 12.5)),
+                  ),
+              ],
+            ),
+            _LanSection(
+              title: 'What to Sync on This Device',
+              subtitle: 'Choose which categories stay synced across devices in your bubble. Turning one off keeps your local library intact.',
+              children: [
+                for (final cat in LanSyncCategories.all)
+                  _LanRow(
+                    title: cat.title,
+                    subtitle: cat.subtitle,
+                    trailing: _LanSwitch(
+                      value: !cfg.disabledCategories.contains(cat.id),
+                      onChanged: (on) => unawaited(_sync.setCategoryEnabled(cat.id, on)),
+                    ),
                   ),
               ],
             ),
@@ -836,13 +873,17 @@ class _PinAndQrShareDialog extends StatelessWidget {
             child: LayoutBuilder(
               builder: (_, box) {
                 final wide = box.maxWidth >= 460;
+                final joinHost = session.token.host;
+                final joinUrl = (joinHost != null && joinHost.isNotEmpty)
+                    ? 'http://$joinHost:${session.token.port ?? LanBubbleNode.defaultHttpPort}/join?c=${session.pin}'
+                    : session.token.encode();
                 final qr = Container(
                   width: 170,
                   height: 170,
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12)),
                   child: QrImageView(
-                    data: session.token.encode(),
+                    data: joinUrl,
                     errorCorrectionLevel: QrErrorCorrectLevel.M,
                     padding: EdgeInsets.zero,
                     backgroundColor: Colors.white,
@@ -855,7 +896,7 @@ class _PinAndQrShareDialog extends StatelessWidget {
                     const Text('Pair Another Device', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
                     const SizedBox(height: 8),
                     Text(
-                      'On your TV, pick this device under Nearby Household Bubbles and enter:',
+                      'Scan the QR with your phone camera to join in one tap, or enter this code inside VyseTV:',
                       style: TextStyle(fontSize: 13.5, color: VyseColors.textDim, height: 1.4),
                     ),
                     const SizedBox(height: 14),
@@ -986,6 +1027,134 @@ class _TvWebQrDialog extends StatelessWidget {
         ),
       );
     },
+  );
+}
+
+class _QrScannerDialog extends StatefulWidget {
+  const _QrScannerDialog({required this.node});
+  final LanBubbleNode node;
+
+  @override
+  State<_QrScannerDialog> createState() => _QrScannerDialogState();
+}
+
+class _QrScannerDialogState extends State<_QrScannerDialog> {
+  final _controller = MobileScannerController(formats: const [BarcodeFormat.qrCode]);
+  bool _handling = false;
+  bool _torchOn = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  Future<void> _onDetect(BarcodeCapture capture) async {
+    if (_handling) return;
+    final raw = capture.barcodes.map((b) => b.rawValue).whereType<String>().firstWhere((s) => s.trim().isNotEmpty, orElse: () => '');
+    if (raw.isEmpty) return;
+    setState(() {
+      _handling = true;
+      _error = null;
+    });
+    try {
+      final msg = await widget.node.pairFromScannedQr(raw);
+      if (!mounted) return;
+      Navigator.of(context).pop(msg);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _handling = false;
+        _error = '$e';
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Dialog(
+    backgroundColor: VyseColors.surface,
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+    insetPadding: const EdgeInsets.all(20),
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 460),
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('Scan VyseTV QR Code', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 6),
+            Text(
+              'Point your camera at "Code & QR" on a paired PC/phone or "Phone QR" on a TV.',
+              style: TextStyle(fontSize: 13, color: VyseColors.textDim, height: 1.35),
+            ),
+            const SizedBox(height: 14),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(14),
+              child: AspectRatio(
+                aspectRatio: 1.0,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    MobileScanner(
+                      controller: _controller,
+                      onDetect: _onDetect,
+                      errorBuilder: (_, error) => Container(
+                        color: VyseColors.bg,
+                        padding: const EdgeInsets.all(20),
+                        alignment: Alignment.center,
+                        child: Text(
+                          'Camera unavailable (${error.errorCode.name}). Use 6-Digit Code or Paste Link instead.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(color: VyseColors.textDim, fontSize: 13),
+                        ),
+                      ),
+                    ),
+                    if (_handling)
+                      Container(
+                        color: Colors.black.withValues(alpha: .55),
+                        alignment: Alignment.center,
+                        child: const CircularProgressIndicator(),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+            if (_error != null) ...[
+              const SizedBox(height: 10),
+              Text(_error!, style: const TextStyle(color: Color(0xFFFF6B6B), fontSize: 12.5)),
+            ],
+            const SizedBox(height: 14),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                PillButton(
+                  label: _torchOn ? 'Flash Off' : 'Flashlight',
+                  icon: _torchOn ? Icons.flash_off_rounded : Icons.flash_on_rounded,
+                  onTap: () async {
+                    try {
+                      await _controller.toggleTorch();
+                      if (mounted) setState(() => _torchOn = !_torchOn);
+                    } catch (_) {}
+                  },
+                ),
+                const SizedBox(width: 10),
+                DpadStart(
+                  child: PillButton(
+                    label: 'Cancel',
+                    icon: Icons.close_rounded,
+                    primary: true,
+                    onTap: () => Navigator.of(context).pop(),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    ),
   );
 }
 

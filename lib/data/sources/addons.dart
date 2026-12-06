@@ -1175,7 +1175,7 @@ class Addons {
     if ((j['behaviorHints'] is Map) && (j['behaviorHints'] as Map)['configurationRequired'] == true) {
       throw '${a.name} needs setting up first: open its configure page, then paste the link it gives you.';
     }
-    if (!a.streams && !a.subtitles && !a.metadata) {
+    if (!a.streams && !a.subtitles && !a.metadata && a.addonCatalogs.isEmpty) {
       throw "${a.name} doesn't offer catalogs, details, streams or subtitles, so it has nothing to add here.";
     }
     final l = [...list.value];

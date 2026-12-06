@@ -173,7 +173,7 @@ class _PluginIndexPageState extends State<PluginIndexPage> {
               ),
               SliverPadding(
                 padding: EdgeInsets.fromLTRB(left, 18, right, 8),
-                sliver: SliverToBoxAdapter(child: d == null ? const SizedBox.shrink() : _filters(d)),
+                sliver: SliverToBoxAdapter(child: d == null ? _SearchBox(controller: _query) : _filters(d)),
               ),
               if (d == null)
                 SliverFillRemaining(

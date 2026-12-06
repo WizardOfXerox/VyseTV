@@ -39,6 +39,88 @@ class LanDeviceIdentity {
   }
 }
 
+/// Metadata and mapping for user-togglable LAN Bubble sync categories.
+class LanSyncCategory {
+  const LanSyncCategory({
+    required this.id,
+    required this.title,
+    required this.subtitle,
+  });
+
+  final String id;
+  final String title;
+  final String subtitle;
+}
+
+abstract final class LanSyncCategories {
+  static const video = 'video';
+  static const manga = 'manga';
+  static const novels = 'novels';
+  static const liveTv = 'live_tv';
+  static const music = 'music';
+  static const radio = 'radio';
+  static const audiobooks = 'audiobooks';
+  static const settings = 'settings';
+
+  static const List<LanSyncCategory> all = [
+    LanSyncCategory(
+      id: video,
+      title: 'Movies, TV Shows & Anime',
+      subtitle: 'Watch progress, episode marks, resume positions & My List',
+    ),
+    LanSyncCategory(
+      id: manga,
+      title: 'Manga',
+      subtitle: 'Favorites, reading history, pinned sites, 18+ toggle & merged links',
+    ),
+    LanSyncCategory(
+      id: novels,
+      title: 'Novels',
+      subtitle: 'Favorites, reading history, pinned sources, language & merged links',
+    ),
+    LanSyncCategory(
+      id: liveTv,
+      title: 'Live TV & IPTV',
+      subtitle: 'Favorite channels, portals, M3U playlists & Live TV settings',
+    ),
+    LanSyncCategory(
+      id: music,
+      title: 'Music',
+      subtitle: 'Liked songs, playlists, saved albums/artists & play history',
+    ),
+    LanSyncCategory(
+      id: radio,
+      title: 'Radio',
+      subtitle: 'Favorite stations, custom streams (My Streams) & recents',
+    ),
+    LanSyncCategory(
+      id: audiobooks,
+      title: 'Audiobooks',
+      subtitle: 'Listening progress & recent books',
+    ),
+    LanSyncCategory(
+      id: settings,
+      title: 'App Settings & Addons',
+      subtitle: 'Appearance, playback defaults, addons & user-only source list',
+    ),
+  ];
+
+  static String categoryForKind(String kind) => switch (kind) {
+    'progress' || 'mylist' => video,
+    'manga_fav' || 'manga_read' || 'manga_sites' || 'manga_merged' => manga,
+    'novel_fav' || 'novel_read' || 'novel_prefs' || 'novel_merged' => novels,
+    'live_fav' || 'iptv_settings' || 'iptv_portals' || 'iptv_m3u' => liveTv,
+    'music_like' || 'music_pl' || 'music_album' || 'music_artist' || 'music_savedpl' || 'music_history' => music,
+    'radio_fav' || 'radio_custom' || 'radio_recents' => radio,
+    'audiobooks' => audiobooks,
+    'settings' => settings,
+    _ => kind,
+  };
+
+  static bool isKindEnabled(String kind, Set<String> disabledCategories) =>
+      !disabledCategories.contains(categoryForKind(kind));
+}
+
 /// Persisted household LAN bubble membership and network settings (`device.lan.bubble`).
 class LanBubbleConfig {
   const LanBubbleConfig({
@@ -49,6 +131,7 @@ class LanBubbleConfig {
     this.pairedAtMs = 0,
     this.manualPeers = const [],
     this.preferredPort = 47832,
+    this.disabledCategories = const {},
   });
 
   final bool enabled;
@@ -58,6 +141,7 @@ class LanBubbleConfig {
   final int pairedAtMs;
   final List<String> manualPeers;
   final int preferredPort;
+  final Set<String> disabledCategories;
 
   bool get paired => bubbleId.isNotEmpty && secretHex.length >= 32;
 
@@ -69,6 +153,7 @@ class LanBubbleConfig {
     int? pairedAtMs,
     List<String>? manualPeers,
     int? preferredPort,
+    Set<String>? disabledCategories,
   }) => LanBubbleConfig(
     enabled: enabled ?? this.enabled,
     autoDiscovery: autoDiscovery ?? this.autoDiscovery,
@@ -77,6 +162,7 @@ class LanBubbleConfig {
     pairedAtMs: pairedAtMs ?? this.pairedAtMs,
     manualPeers: manualPeers ?? this.manualPeers,
     preferredPort: preferredPort ?? this.preferredPort,
+    disabledCategories: disabledCategories ?? this.disabledCategories,
   );
 
   Map<String, Object?> toJson() => {
@@ -87,6 +173,7 @@ class LanBubbleConfig {
     'pairedAtMs': pairedAtMs,
     'manualPeers': manualPeers,
     'preferredPort': preferredPort,
+    if (disabledCategories.isNotEmpty) 'disabledCategories': (disabledCategories.toList()..sort()),
   };
 
   static LanBubbleConfig fromJson(Object? j) {
@@ -101,6 +188,9 @@ class LanBubbleConfig {
           ? [for (final p in j['manualPeers'] as List) if ('$p'.trim().isNotEmpty) '$p'.trim()]
           : const [],
       preferredPort: ((j['preferredPort'] as num?)?.toInt() ?? 47832).clamp(1024, 65535),
+      disabledCategories: j['disabledCategories'] is List
+          ? {for (final c in j['disabledCategories'] as List) if ('$c'.trim().isNotEmpty) '$c'.trim()}
+          : const {},
     );
   }
 }

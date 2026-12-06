@@ -187,6 +187,22 @@ class _AppShellState extends State<AppShell> {
     WidgetsBinding.instance.scheduleFrame();
   }
 
+  static const _deepLinkChannel = MethodChannel('vyse/deep_link');
+
+  Future<void> _handleIncomingDeepLink(String? raw) async {
+    if (!mounted || raw == null || raw.trim().isEmpty) return;
+    final bubbleId = await LanBubbleSync.instance.handleDeepLinkUri(raw);
+    if (!mounted || bubbleId == null) return;
+    showToast(
+      context,
+      Text(
+        'Joined LAN Bubble $bubbleId',
+        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+      ),
+      icon: Icons.hub_rounded,
+    );
+  }
+
   void _friendsChanged() {
     final lists = Friends.lists.value;
     if (identical(lists, FriendLists.empty)) {
@@ -313,6 +329,17 @@ class _AppShellState extends State<AppShell> {
     FloatingLayer.onLeave = () => Dpad.enter(_navRegion);
     Updater.instance.addListener(_updateChanged);
     LanBubbleSync.instance.pendingPairOffer.addListener(_pairOfferChanged);
+    _deepLinkChannel.setMethodCallHandler((call) async {
+      if (call.method == 'onLink') {
+        unawaited(_handleIncomingDeepLink(call.arguments as String?));
+      }
+    });
+    unawaited(
+      _deepLinkChannel
+          .invokeMethod<String>('getInitialLink')
+          .then(_handleIncomingDeepLink)
+          .catchError((Object _) {}),
+    );
     unawaited(Updater.instance.initialize());
     if (AppleTv.isTv) FocusManager.instance.addListener(_menuToSystem);
     // a tapped notification: the conversation, or the room, in the Party tab (also when the
@@ -393,6 +420,7 @@ class _AppShellState extends State<AppShell> {
     hideBottomBar.removeListener(_barAsked);
     Updater.instance.removeListener(_updateChanged);
     LanBubbleSync.instance.pendingPairOffer.removeListener(_pairOfferChanged);
+    _deepLinkChannel.setMethodCallHandler(null);
     if (AppleTv.isTv) {
       FocusManager.instance.removeListener(_menuToSystem);
       AppleTv.setMenuToSystem(false);

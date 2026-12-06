@@ -434,11 +434,13 @@ class _MangaPageState extends State<MangaPage> {
   }
 
   List<Widget> _providerSliders(BuildContext context, double coverW) => [
-        ValueListenableBuilder<bool>(
-          valueListenable: AppSettings.userSourcesOnly,
-          builder: (context, userOnly, _) => userOnly
-              ? const SizedBox.shrink()
-              : _providerShelf(context, _providers(context).first, coverW),
+        SliverToBoxAdapter(
+          child: ValueListenableBuilder<bool>(
+            valueListenable: AppSettings.userSourcesOnly,
+            builder: (context, userOnly, _) => userOnly
+                ? const SizedBox.shrink()
+                : _providerShelf(context, _providers(context).first, coverW),
+          ),
         ),
         SliverToBoxAdapter(child: _PluginShelves(coverW: coverW)),
         ListenableBuilder(
