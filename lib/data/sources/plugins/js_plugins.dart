@@ -190,6 +190,7 @@ class PluginEntry {
     this.details = false,
     this.format = 1,
     this.comic = false,
+    this.reel = false,
   });
 
   /// Its own id in the repository (also its script's file name).
@@ -223,6 +224,9 @@ class PluginEntry {
   /// asked for a video's streams.
   final bool comic;
 
+  /// A Reels short-video JS plugin (FEED_CONTRACT): browsed in Reels, never asked for film streams.
+  final bool reel;
+
   /// Kept before its catalogs were read (an update downloads it again).
   bool get stale => (vega || scraper) && format < _catalogFormat;
 
@@ -239,6 +243,7 @@ class PluginEntry {
     details: details,
     format: format,
     comic: comic,
+    reel: reel,
   );
 
   Map<String, Object?> toJson() => {
@@ -254,6 +259,7 @@ class PluginEntry {
     if (details) 'details': true,
     if (format != 1) 'format': format,
     if (comic) 'comic': true,
+    if (reel) 'reel': true,
   };
 
   static PluginEntry? fromJson(Object? j) {
@@ -271,8 +277,18 @@ class PluginEntry {
       details: j['details'] == true,
       format: j['format'] is int ? j['format'] as int : 1,
       comic: j['comic'] == true || (j['vega'] == true && (j['note'] == 'comic' || j['note'] == 'manga')),
+      reel: j['reel'] == true || _hasReelType(j['types']),
     );
   }
+}
+
+bool _hasReelType(Object? v) {
+  if (v is! List) return false;
+  for (final e in v) {
+    final s = '$e'.trim().toLowerCase();
+    if (s == 'reel' || s == 'reels' || s == 'feed' || s == 'shorts') return true;
+  }
+  return false;
 }
 
 List<String> _types(Object? v) {
@@ -469,7 +485,15 @@ Future<String> composeVegaPlugin(String distUrl, String version, Future<String> 
     if (url.scheme != 'https' && url.scheme != 'http') continue;
     final id = '${p['id'] ?? ''}'.trim().isEmpty ? url.pathSegments.last.replaceAll(RegExp(r'\.js$'), '') : '${p['id']}'.trim();
     if (!RegExp(r'^[A-Za-z0-9_.-]{1,64}$').hasMatch(id) || !seen.add(id)) continue;
-    out.add(PluginEntry(id: id, name: '${p['name'] ?? id}', url: '$url', version: '${p['version'] ?? ''}', note: '${p['note'] ?? ''}', types: _types(p['types'])));
+    out.add(PluginEntry(
+      id: id,
+      name: '${p['name'] ?? id}',
+      url: '$url',
+      version: '${p['version'] ?? ''}',
+      note: '${p['note'] ?? ''}',
+      types: _types(p['types']),
+      reel: p['reel'] == true || _hasReelType(p['types']),
+    ));
     if (out.length >= _maxPlugins) break;
   }
   return (name: '${j['name'] ?? ''}'.trim(), plugins: out);
@@ -953,7 +977,7 @@ abstract final class PluginRepos {
     // asked only by name, for its own chapter)
     final plugins = [
       for (final p in info.plugins)
-        if ((!p.comic || only != null) && p.types.contains(tv ? 'tv' : 'movie') && (only == null || p.id == only) && p.id != except) p,
+        if (((!p.comic && !p.reel) || only != null) && p.types.contains(tv ? 'tv' : 'movie') && (only == null || p.id == only) && p.id != except) p,
     ];
     int fails(int i) => _failures['$url#${plugins[i].id}'] ?? 0;
     final order = [for (var i = 0; i < plugins.length; i++) i]..sort((a, b) => fails(a) != fails(b) ? fails(a) - fails(b) : a - b);

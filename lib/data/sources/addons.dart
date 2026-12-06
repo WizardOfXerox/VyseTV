@@ -297,23 +297,23 @@ class Addon {
   /// catalogs of those you browse ([browse]; not picked yet: a scraper list's that list titles,
   /// none of a Vega provider's), with their titles' details.
   factory Addon.ofPlugins(PluginRepoInfo r, {List<String>? browse, List<String> comicsOff = const []}) {
-    final on = browse ?? [for (final p in r.plugins) if (!p.vega && !p.comic && p.catalogs.isNotEmpty) p.id];
+    final on = browse ?? [for (final p in r.plugins) if (!p.vega && !p.comic && !p.reel && p.catalogs.isNotEmpty) p.id];
     return Addon(
       manifestUrl: r.url,
       id: 'plugins.${PluginRepos.repoKey(r.url)}',
       name: r.name,
       description: pluginsAbout(r.plugins),
-      streams: true,
+      streams: r.plugins.any((p) => !p.comic && !p.reel),
       streamTypes: const ['movie', 'series'],
       plugins: true,
-      // (a comic plugin's catalogs are in the Manga section instead)
+      // (comic and reel plugins' catalogs live in Manga / Reels instead)
       catalogs: [
         for (final p in r.plugins)
-          if (on.contains(p.id) && !p.comic)
+          if (on.contains(p.id) && !p.comic && !p.reel)
             for (final c in p.catalogs) PluginCatalogs.addonCatalog(p, c),
       ],
       // (its titles' details stay, with their catalogs off: they are in your history)
-      meta: r.plugins.any((p) => p.catalogs.isNotEmpty && !p.comic),
+      meta: r.plugins.any((p) => p.catalogs.isNotEmpty && !p.comic && !p.reel),
       metaPrefixes: [PluginCatalogs.prefix(r.url)],
       browse: on,
       comicsOff: comicsOff,
