@@ -19,6 +19,17 @@ import '../dpad/input_mode_tracker.dart';
 import 'm3.dart';
 import 'tv.dart' show TvButton;
 
+/// Extra HTTP headers required by hotlink-protected media/image hosts (such as animexin.dev).
+Map<String, String>? Function(String url)? netImageHeadersFor;
+
+Map<String, String>? netImageHeaders(String u) {
+  final h = netImageHeadersFor?.call(u);
+  if (h != null) return h;
+  if (u.contains('genesistudio.com')) return const {'Referer': 'https://genesistudio.com/'};
+  if (u.contains('animexin.dev') || u.contains('animexin.vip')) return const {'Referer': 'https://animexin.dev/'};
+  return null;
+}
+
 /// Hover + press state for any tappable surface, with a pointer cursor.
 ///
 /// It is also what a D-pad lands on: every enabled Pressable is a focus stop. In D-pad mode
@@ -466,7 +477,7 @@ class ArtWash extends StatelessWidget {
     return DecoratedBox(
       decoration: BoxDecoration(
         image: DecorationImage(
-          image: ResizeImage(CachedNetworkImageProvider(u), width: (1600 / sigma).round().clamp(16, 48)),
+          image: ResizeImage(CachedNetworkImageProvider(u, headers: netImageHeaders(u)), width: (1600 / sigma).round().clamp(16, 48)),
           fit: BoxFit.cover,
           alignment: alignment,
           colorFilter: filter,

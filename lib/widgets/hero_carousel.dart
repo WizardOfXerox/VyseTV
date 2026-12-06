@@ -120,7 +120,7 @@ class HeroCarouselState extends State<HeroCarousel> {
     final nextMedia = widget.items[(_index + 1) % n];
     void warm(String? url) {
       if (url == null || !mounted) return;
-      precacheImage(ResizeImage(CachedNetworkImageProvider(url), width: screenDecodeWidth(context)), context);
+      precacheImage(ResizeImage(CachedNetworkImageProvider(url, headers: NetImage.effectiveHeaders(url)), width: screenDecodeWidth(context)), context);
     }
 
     if (phone) {
@@ -362,6 +362,7 @@ class _Drift extends StatelessWidget {
     final image = RepaintBoundary(
       child: CachedNetworkImage(
         imageUrl: url!,
+        httpHeaders: NetImage.effectiveHeaders(url!),
         fit: BoxFit.cover,
         alignment: alignment,
         memCacheWidth: screenDecodeWidth(context),
@@ -474,6 +475,7 @@ class _FoldingPoster extends StatelessWidget {
                     ? ColoredBox(color: VyseColors.surface)
                     : CachedNetworkImage(
                         imageUrl: media.poster('w500')!,
+                        httpHeaders: NetImage.effectiveHeaders(media.poster('w500')!),
                         fit: BoxFit.cover,
                         // (decoded as wide as it is drawn, not as the file: an addon's poster
                         // can be 2000 pixels wide)

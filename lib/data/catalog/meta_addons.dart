@@ -258,7 +258,7 @@ abstract final class MetaAddons {
   static Media bare(String type, String id) =>
       Media(id: _tmdbOf(id, const {}) ?? Media.addonNumber(id), title: '', isTv: _seriesLike(type), addonId: id, addonType: type);
 
-  static bool _seriesLike(String type) => type == 'series' || type == 'anime' || type == 'channel';
+  static bool _seriesLike(String type) => type == 'series' || type == 'anime' || type == 'channel' || type == 'shorts' || type == 'short';
 
   /// More than one video, and they are the title's own (`tt0944947:1:1` under `tt0944947`), not
   /// other titles (a collection's films).
@@ -329,6 +329,7 @@ abstract final class MetaAddons {
     'movie' => 'Movies',
     'series' => 'Series',
     'anime' => 'Anime',
+    'shorts' || 'short' => 'Shorts',
     'channel' => 'Channels',
     'tv' => 'TV channels',
     'other' => 'Videos',

@@ -332,6 +332,7 @@ Widget _image(String? url, {Alignment alignment = Alignment.center, double dim =
           final width = NetImage.note(url, decodeWidth(context, coverWidth(c)));
           return CachedNetworkImage(
             imageUrl: url,
+            httpHeaders: NetImage.effectiveHeaders(url),
             fit: BoxFit.cover,
             alignment: alignment,
             memCacheWidth: width,

@@ -546,7 +546,8 @@ class NetImage extends StatelessWidget {
   static bool _wide(String url) => url.contains('ytimg.com/');
 
   /// What a picture is asked for with, when its site wants something (a manga site's Referer).
-  static Map<String, String>? Function(String url)? headersFor;
+  static Map<String, String>? Function(String url)? get headersFor => netImageHeadersFor;
+  static set headersFor(Map<String, String>? Function(String url)? f) => netImageHeadersFor = f;
 
   static final _resolvedUrls = <String, String>{};
   static final _genesisDirectusPng = RegExp(r'^(https://api\.genesistudio\.com/storage/v1/object/public/directus/[^?#]+)\.png(\?.*)?$', caseSensitive: false);
@@ -559,14 +560,9 @@ class NetImage extends StatelessWidget {
     return ['$stem.jpg$query', '$stem.webp$query', '$stem.jpeg$query'];
   }
 
-  static Map<String, String>? effectiveHeaders(String u) => _effectiveHeaders(u);
+  static Map<String, String>? effectiveHeaders(String u) => netImageHeaders(u);
 
-  static Map<String, String>? _effectiveHeaders(String u) {
-    final h = headersFor?.call(u);
-    if (h != null) return h;
-    if (u.contains('genesistudio.com')) return const {'Referer': 'https://genesistudio.com/'};
-    return null;
-  }
+  static Map<String, String>? _effectiveHeaders(String u) => netImageHeaders(u);
 
   @override
   Widget build(BuildContext context) {

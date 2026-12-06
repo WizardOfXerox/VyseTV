@@ -54,13 +54,19 @@ class _DiscoverPageState extends State<DiscoverPage> {
   /// your addons change in Settings (a section's page stays while you're away from it).
   late List<CatalogRef> _catalogs = _fitting();
 
+  static bool _isShortsCatalog(AddonCatalog c) =>
+      c.type == 'shorts' || c.type == 'short' || c.name.toLowerCase().contains('short');
+
+  bool get _hasTmdbFeed => Addons.tmdbOn && widget.initial.type != MediaType.shorts;
+
   List<CatalogRef> _fitting() {
     final q = widget.initial;
     final tmdbOnly = widget.catalog == null && (widget.logo != null || q.providers.isNotEmpty || q.companies.isNotEmpty || q.networks.isNotEmpty || q.hasGenres);
     if (tmdbOnly && Addons.tmdbOn) return const <CatalogRef>[];
     bool fits(AddonCatalog c) => switch (q.type) {
       MediaType.movie => c.type == 'movie',
-      MediaType.tv => c.type != 'movie',
+      MediaType.shorts => _isShortsCatalog(c),
+      MediaType.tv => c.type != 'movie' && !_isShortsCatalog(c),
       MediaType.all => true,
     };
     final all = [for (final r in MetaAddons.catalogs) if (r.catalog.browsable && (widget.catalog != null || fits(r.catalog))) r];
@@ -68,10 +74,10 @@ class _DiscoverPageState extends State<DiscoverPage> {
   }
 
   /// Where it starts: the catalog asked for, or with TMDB off the first one that fits.
-  late final CatalogRef? _first = widget.catalog ?? (Addons.tmdbOn ? null : _catalogs.firstOrNull);
+  late final CatalogRef? _first = widget.catalog ?? (_hasTmdbFeed ? null : _catalogs.firstOrNull);
 
   /// TMDB is off and none of your catalogs fits this page: nothing to ask anyone.
-  bool get _empty => !Addons.tmdbOn && (_made?.catalog ?? _first) == null && _catalogs.isEmpty;
+  bool get _empty => !_hasTmdbFeed && (_made?.catalog ?? _first) == null && _catalogs.isEmpty;
 
   /// Your addons changed: the catalogs on offer follow, and what's on show moves to one that is
   /// still there (TMDB turned off: the first catalog; back on, or the catalog gone: TMDB).
@@ -84,8 +90,8 @@ class _DiscoverPageState extends State<DiscoverPage> {
       if (made == null) return;
       final cat = made.catalog;
       if (cat != null && !_catalogs.contains(cat)) {
-        _browse(Addons.tmdbOn ? null : _catalogs.firstOrNull);
-      } else if (cat == null && !Addons.tmdbOn && _catalogs.isNotEmpty) {
+        _browse(_hasTmdbFeed ? null : _catalogs.firstOrNull);
+      } else if (cat == null && !_hasTmdbFeed && _catalogs.isNotEmpty) {
         _browse(_catalogs.first);
       }
     });
@@ -302,13 +308,19 @@ class _DiscoverPageState extends State<DiscoverPage> {
 
     if (_empty) {
       final phone = Layout.isPhone(context);
+      final isShorts = widget.initial.type == MediaType.shorts;
       return ColoredBox(
         color: VyseColors.bg,
         child: ListView(
           padding: EdgeInsets.fromLTRB(phone ? 16.0 : Layout.inset(context), top, phone ? 16.0 : 40.0, 40),
           children: [
             _Header(title: widget.title, subtitle: 'From your addons', total: 0, logo: null),
-            const NoMetadata(compact: true, message: 'TMDB is off and none of your metadata addons has a catalog for this page. Turn one on in Settings > Addons.'),
+            NoMetadata(
+              compact: true,
+              message: isShorts
+                  ? 'No Shorts sources installed yet. Install DramaBox or ReelShort in Profile -> Addons -> Browse plugins.'
+                  : 'TMDB is off and none of your metadata addons has a catalog for this page. Turn one on in Settings > Addons.',
+            ),
           ],
         ),
       );
@@ -324,8 +336,8 @@ class _DiscoverPageState extends State<DiscoverPage> {
           builder: (context, _) {
             _fill();
             final cat = _c.catalog;
-            // TMDB (while it's on) and your addons' catalogs, when there's a choice
-            final choices = (Addons.tmdbOn && widget.catalog == null ? 1 : 0) + _catalogs.length;
+            // TMDB (while it's on and applicable) and your addons' catalogs, when there's a choice
+            final choices = (_hasTmdbFeed && widget.catalog == null ? 1 : 0) + _catalogs.length;
             return _Results(
               controller: _c,
               scroll: _scroll,
@@ -342,7 +354,7 @@ class _DiscoverPageState extends State<DiscoverPage> {
                   ? null
                   : _CatalogBar(
                       catalogs: _catalogs,
-                      tmdb: Addons.tmdbOn && widget.catalog == null,
+                      tmdb: _hasTmdbFeed && widget.catalog == null,
                       selected: cat,
                       onPick: _browse,
                     ),
@@ -1117,7 +1129,7 @@ class _FilterPanel extends StatelessWidget {
       const _Label('Type'),
       _Segmented(
         options: const ['All', 'Movies', 'TV Shows'],
-        index: q.type.index,
+        index: q.type.index > 2 ? 0 : q.type.index,
         // Drop genres the new catalogue can't filter by.
         onChanged: (i) => onChanged(q.copyWith(type: MediaType.values[i]).availableGenresOnly()),
       ),

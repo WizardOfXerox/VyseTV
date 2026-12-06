@@ -10,7 +10,7 @@ import 'unreleased.dart';
 
 export 'genre_mode.dart' show GenreMode;
 
-enum MediaType { all, movie, tv }
+enum MediaType { all, movie, tv, shorts }
 
 enum SortBy {
   popular('Popular'),
@@ -222,18 +222,21 @@ class DiscoverQuery {
         MediaType.all => true,
         MediaType.movie => g.movie != null,
         MediaType.tv => g.tv != null,
+        MediaType.shorts => g.tv != null,
       };
 
   /// Which catalogues to query. A side drops out if a must-have genre doesn't exist there, or
   /// none of the any-ofs does (Horror has no TV id, so "Horror" under All shows films only).
-  List<bool> get sides => [
-        for (final tv in [false, true])
-          if ((tv ? type != MediaType.movie : type != MediaType.tv) &&
-              (tv || networks.isEmpty) && // networks only air series
-              genresAnd.every((g) => _on(g, tv)) &&
-              (genres.isEmpty || genres.any((g) => _on(g, tv))))
-            tv,
-      ];
+  List<bool> get sides => type == MediaType.shorts
+      ? const []
+      : [
+          for (final tv in [false, true])
+            if ((tv ? type != MediaType.movie : type != MediaType.tv) &&
+                (tv || networks.isEmpty) && // networks only air series
+                genresAnd.every((g) => _on(g, tv)) &&
+                (genres.isEmpty || genres.any((g) => _on(g, tv))))
+              tv,
+        ];
 
   static bool _on(String genre, bool tv) => DiscoverGenre.byName(genre)?.idFor(tv: tv) != null;
 

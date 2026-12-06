@@ -4501,8 +4501,8 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
       _displayTried = false;
       _thumbs?.dispose();
       _thumbs = null;
-      // (the link's own subtitle files, in place of another link's, once the list is there)
-      if (!_subsLoading) _subtitleTracks = _withStreamSubs(_subtitleTracks);
+      // (the link's own subtitle files, in place of another link's)
+      _subtitleTracks = _withStreamSubs(_subtitleTracks);
     });
     if (src.thumbsVtt case final vttUrl?) {
       unawaited(SeekThumbTrack.load(vttUrl, headers: src.headers).then((t) {
