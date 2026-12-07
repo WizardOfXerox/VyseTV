@@ -480,11 +480,23 @@ class _HomePageState extends State<HomePage> {
                           ),
                           child: Row(
                             children: [
-                              Icon(Icons.cast_connected_rounded, size: 18, color: VyseColors.accent),
+                              Icon(
+                                switch (p.kind) {
+                                  'music' => Icons.music_note_rounded,
+                                  'audiobook' => Icons.headphones_rounded,
+                                  'radio' => Icons.radio_rounded,
+                                  'live_tv' => Icons.live_tv_rounded,
+                                  _ => Icons.cast_connected_rounded,
+                                },
+                                size: 18,
+                                color: VyseColors.accent,
+                              ),
                               const SizedBox(width: 10),
                               Expanded(
                                 child: Text(
-                                  'Playing on ${p.peer.deviceName}: ${p.title}',
+                                  p.subtitle.isNotEmpty
+                                      ? 'Playing on ${p.peer.deviceName}: ${p.title} · ${p.subtitle}'
+                                      : 'Playing on ${p.peer.deviceName}: ${p.title}',
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700),

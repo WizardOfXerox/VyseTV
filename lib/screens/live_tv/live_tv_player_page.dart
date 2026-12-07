@@ -11,6 +11,10 @@ import '../../core/theme.dart';
 import '../../data/cast/cast_client.dart';
 import '../../data/cast/cast_models.dart';
 import '../../data/discord/discord_status.dart';
+import '../../data/lan_sync/lan_bubble_sync.dart';
+import '../../data/lan_sync/lan_handoff.dart';
+import '../../data/lan_sync/lan_handoff_router.dart';
+import '../../data/lan_sync/lan_sync_models.dart';
 import '../../data/playback/audio_focus.dart';
 import '../../data/playback/player_engine.dart';
 import '../../data/live_tv/live_tv.dart';
@@ -27,7 +31,7 @@ import '../../dpad/input_mode_tracker.dart';
 import '../../widgets/audiobook_widgets.dart' show SeekBar;
 import '../../widgets/common.dart';
 import '../../widgets/section_chrome.dart';
-import '../player/lan_handoff_sheet.dart' show showCastMediaDialog;
+import '../player/lan_handoff_sheet.dart' show showLanSwitchDeviceDialog;
 import '../player/picture_shape.dart';
 import '../player/picture_shape_button.dart';
 import '../player/volume_slider.dart';
@@ -52,10 +56,19 @@ Future<void> openLivePlayer(BuildContext context, List<LiveItem> items, int inde
 /// controls up. The controls shown: arrows move between them, Back hides them, Back again
 /// leaves. The channel list opens in place and keeps the arrows while it is open.
 class LiveTvPlayerPage extends StatefulWidget {
-  const LiveTvPlayerPage({super.key, required this.items, required this.index, this.tab});
+  const LiveTvPlayerPage({
+    super.key,
+    required this.items,
+    required this.index,
+    this.tab,
+    this.initialPosition,
+    this.startPaused = false,
+  });
   final List<LiveItem> items;
   final int index;
   final NavigatorState? tab;
+  final Duration? initialPosition;
+  final bool startPaused;
 
   @override
   State<LiveTvPlayerPage> createState() => _LiveTvPlayerPageState();
@@ -160,6 +173,7 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
       ..add(_player.streams.playing.listen((v) {
         setState(() => _playing = v);
         _discord();
+        _publishLanPresence();
       }))
       ..add(_player.streams.buffering.listen((v) => setState(() => _buffering = v)))
       ..add(_player.streams.position.listen((p) {
@@ -167,13 +181,18 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
         if ((p - _position.value).abs() >= const Duration(milliseconds: 200)) _position.value = p;
         // (a film from a portal has a bar on Discord too: where it is, now and then, for seeks)
         if (!_item.live && DateTime.now().difference(_toldDiscord) > const Duration(seconds: 10)) _discord();
+        if (!_item.live && DateTime.now().difference(_lastLanPublish) > const Duration(seconds: 5)) {
+          _publishLanPresence();
+        }
       }))
       ..add(_player.streams.duration.listen((d) => _duration.value = d))
       ..add(_player.streams.error.listen((e) => setState(() => _error = e.message)));
     LiveFavorites.load();
+    LanHandoffRouter.registerFullscreenPlayerCloser(_closeForHandoff);
+    LanHandoffService.instance.attachActivePlayer(_handoffDelegate);
     // After the first frame: claiming focus updates the shell's mini player.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _open();
+      if (mounted) _open(initialSeek: widget.initialPosition, play: !widget.startPaused);
     });
     _picture.attach();
     _poke();
@@ -211,6 +230,8 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
     _picture.dispose();
     _listRegion.dispose();
     _player.dispose();
+    LanHandoffRouter.unregisterFullscreenPlayerCloser(_closeForHandoff);
+    LanHandoffService.instance.detachActivePlayer(_handoffDelegate);
     _position.dispose();
     _duration.dispose();
     super.dispose();
@@ -274,7 +295,113 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
     await openRoom(widget.tab ?? nav, theater: true);
   }
 
-  Future<void> _open() async {
+  DateTime _lastLanPublish = DateTime.fromMillisecondsSinceEpoch(0);
+
+  Future<void> _closeForHandoff() async {
+    if (!mounted) return;
+    await Navigator.of(context).maybePop();
+  }
+
+  late final _handoffDelegate = HandoffPlayerDelegate(
+    capturePayload: _buildLanPayload,
+    pauseOrYield: () async {
+      await _player.pause();
+    },
+    applyCommand: (cmd) async {
+      switch (cmd.type) {
+        case LanRemoteCommandType.togglePause:
+          _toggle();
+        case LanRemoteCommandType.play:
+          if (!_playing) _toggle();
+        case LanRemoteCommandType.pause:
+          if (_playing) _toggle();
+        case LanRemoteCommandType.seekByMs:
+          if (!_item.live) _seekBy(((cmd.numValue ?? 0) / 1000).round());
+        case LanRemoteCommandType.seekToMs:
+          if (!_item.live) {
+            final to = Duration(milliseconds: (cmd.numValue ?? 0).round());
+            await _player.seek(to < Duration.zero ? Duration.zero : to);
+          }
+        case LanRemoteCommandType.setSubDelay:
+        case LanRemoteCommandType.setRate:
+          break;
+        case LanRemoteCommandType.nextEpisode:
+          if (widget.items.length > 1) _zap(1);
+        case LanRemoteCommandType.previousEpisode:
+          if (widget.items.length > 1) _zap(-1);
+        case LanRemoteCommandType.stop:
+          await _player.pause();
+          if (mounted) Navigator.of(context).maybePop();
+          return null;
+      }
+      final payload = await _buildLanPayload();
+      return LanPlaybackPresence(
+        peer: LanPeerInfo(
+          deviceId: LanBubbleSync.instance.identity.value.deviceId,
+          deviceName: LanBubbleSync.instance.identity.value.deviceName,
+          platform: LanBubbleSync.instance.identity.value.platform,
+          host: '127.0.0.1',
+          port: LanBubbleSync.instance.httpPort,
+          bubbleId: LanBubbleSync.instance.config.value.bubbleId,
+        ),
+        kind: 'live_tv',
+        title: payload.title,
+        subtitle: payload.subtitle,
+        positionMs: payload.positionMs,
+        durationMs: payload.durationMs,
+        playing: payload.playing,
+        updatedMs: DateTime.now().millisecondsSinceEpoch,
+      );
+    },
+  );
+
+  Future<HandoffPayload> _buildLanPayload() async {
+    final it = _item;
+    final id = LanBubbleSync.instance.identity.value;
+    final total = widget.items.length;
+    final start = (_index - 25).clamp(0, total);
+    final end = (start + 60).clamp(0, total);
+    final slice = widget.items.sublist(start, end);
+    final relIndex = (_index - start).clamp(0, slice.isEmpty ? 0 : slice.length - 1);
+    return HandoffPayload(
+      id: 'live_tv:${it.favoriteKey ?? it.url}',
+      kind: 'live_tv',
+      profileId: LanBubbleSync.instance.currentProfileId,
+      fromDeviceId: id.deviceId,
+      fromDeviceName: id.deviceName,
+      title: it.title,
+      subtitle: it.subtitle ?? (it.live ? 'Live TV' : ''),
+      positionMs: it.live ? 0 : _position.value.inMilliseconds,
+      durationMs: it.live ? 0 : _duration.value.inMilliseconds,
+      playing: _playing,
+      directStreamUrl: HandoffPayload.sanitizeDirectUrl(it.url),
+      source: {
+        'index': relIndex,
+        'items': [
+          for (final x in slice)
+            {
+              'title': x.title,
+              'url': x.url,
+              if (x.subtitle != null) 'subtitle': x.subtitle,
+              if (x.logo != null) 'logo': x.logo,
+              'live': x.live,
+              if (x.favoriteKey != null) 'favoriteKey': x.favoriteKey,
+            },
+        ],
+      },
+      sentAtMs: DateTime.now().millisecondsSinceEpoch,
+    );
+  }
+
+  void _publishLanPresence() {
+    if (!mounted || !LanBubbleSync.instance.isRunning) return;
+    _lastLanPublish = DateTime.now();
+    unawaited(_buildLanPayload().then((p) {
+      if (mounted) LanHandoffService.instance.publishLocalPlayback(p);
+    }));
+  }
+
+  Future<void> _open({Duration? initialSeek, bool play = true}) async {
     AudioFocus.claim(this, _player.pause);
     setState(() {
       _error = null;
@@ -283,12 +410,17 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
     });
     _tunedAt = DateTime.now();
     _discord();
+    _publishLanPresence();
     try {
       // (Media3 introduces itself to the provider the way mpv does, so a line that plays on one
       // plays on the other. An LG TV's player too: it cannot be told what to call itself, so
       // the channel is asked for through the relay on this device, which says it for it.)
       final asMpv = _player.playerType == 'exoplayer' || _player.playerType == 'webos' || _player.playerType == 'tizen';
-      await _player.open(Media(_item.url, headers: asMpv ? const {'User-Agent': 'libmpv'} : null));
+      final start = !_item.live && initialSeek != null && initialSeek > Duration.zero ? initialSeek : null;
+      await _player.open(
+        Media(_item.url, headers: asMpv ? const {'User-Agent': 'libmpv'} : null, start: start),
+        play: play,
+      );
       // (said again for each channel: a new file is a new picture to the engines)
       if (mounted) unawaited(applyPictureShape(_player, _shape, _box));
     } catch (e) {
@@ -503,11 +635,12 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
                           valueListenable: CastController.instance.activeDevice,
                           builder: (_, castDev, _) => GlassIconButton(
                             icon: castDev != null ? Icons.cast_connected_rounded : Icons.cast_rounded,
-                            label: castDev != null ? 'Casting to ${castDev.name}' : 'Cast to TV',
+                            label: castDev != null ? 'Casting to ${castDev.name}' : 'Switch device / Cast',
                             size: 40,
                             onTap: () => unawaited(
-                              showCastMediaDialog(
+                              showLanSwitchDeviceDialog(
                                 context,
+                                capturePayload: _buildLanPayload,
                                 captureCastMedia: () async => CastMediaItem(
                                   title: _item.title,
                                   subtitle: _item.subtitle ?? '',

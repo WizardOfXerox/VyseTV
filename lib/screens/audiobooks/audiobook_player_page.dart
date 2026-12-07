@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
@@ -7,12 +8,14 @@ import '../../core/layout.dart';
 import '../../core/theme.dart';
 import '../../core/lean.dart';
 import '../../data/audiobooks/audiobook_player.dart';
+import '../../data/lan_sync/lan_handoff_router.dart' show LanHandoffRouter;
 import '../../widgets/audiobook_widgets.dart';
 import '../../dpad/dpad_picture.dart';
 import '../../dpad/dpad_traversal.dart';
 import '../../widgets/common.dart';
 import '../../widgets/music_widgets.dart';
 import '../../widgets/section_chrome.dart';
+import '../player/lan_handoff_sheet.dart' show showLanSwitchDeviceDialog;
 import '../shell/shell.dart' show WindowBar;
 
 Future<void> openAudiobookPlayer(BuildContext context) => Navigator.of(context, rootNavigator: true).push(PageRouteBuilder(
@@ -198,7 +201,17 @@ class _AudiobookPlayerPageState extends State<AudiobookPlayerPage> {
                           const Text('AUDIOBOOK',
                               style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, letterSpacing: 1.2, color: VyseDark.textDim)),
                           const Spacer(),
-                          const SizedBox(width: 40),
+                          GlassIconButton(
+                            icon: Icons.devices_rounded,
+                            label: 'Switch device',
+                            size: 40,
+                            onTap: () => unawaited(
+                              showLanSwitchDeviceDialog(
+                                context,
+                                capturePayload: LanHandoffRouter.captureAudiobookPayload,
+                              ),
+                            ),
+                          ),
                         ]),
                       ),
                       SizedBox(height: phone ? 12 : 24),

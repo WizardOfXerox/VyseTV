@@ -67,12 +67,13 @@ class HandoffPayload {
     this.outside = false,
     this.directStreamUrl,
     this.directStreamHeaders,
+    this.directStreamHls,
     this.lanStreamPath,
     this.sentAtMs = 0,
   });
 
   final String id;
-  final String kind; // 'video', 'music', 'audiobook', 'radio'
+  final String kind; // 'video', 'live_tv', 'music', 'audiobook', 'radio'
   final String profileId;
   final String fromDeviceId;
   final String fromDeviceName;
@@ -99,6 +100,7 @@ class HandoffPayload {
   /// Only non-loopback HTTP(S) URLs; local proxy URLs (`127.0.0.1`) are stripped by [sanitizeDirectUrl].
   final String? directStreamUrl;
   final Map<String, String>? directStreamHeaders;
+  final bool? directStreamHls;
 
   /// Authenticated LAN stream route path (`/v1/handoff/stream/<token>`) when handing off a local file.
   final String? lanStreamPath;
@@ -152,6 +154,7 @@ class HandoffPayload {
     outside: outside,
     directStreamUrl: directStreamUrl,
     directStreamHeaders: directStreamHeaders,
+    directStreamHls: directStreamHls,
     lanStreamPath: lanStreamPath ?? this.lanStreamPath,
     sentAtMs: sentAtMs,
   );
@@ -179,6 +182,7 @@ class HandoffPayload {
     if (outside) 'outside': true,
     if (directStreamUrl != null) 'directUrl': directStreamUrl,
     if (directStreamHeaders != null && directStreamHeaders!.isNotEmpty) 'directHeaders': directStreamHeaders,
+    if (directStreamHls != null) 'directHls': directStreamHls,
     if (lanStreamPath != null) 'lanStreamPath': lanStreamPath,
     'sentAtMs': sentAtMs,
   };
@@ -215,6 +219,7 @@ class HandoffPayload {
       outside: raw['outside'] == true,
       directStreamUrl: sanitizeDirectUrl(raw['directUrl'] as String?),
       directStreamHeaders: parsedHeaders,
+      directStreamHls: raw['directHls'] is bool ? raw['directHls'] as bool : null,
       lanStreamPath: raw['lanStreamPath'] is String ? raw['lanStreamPath'] as String : null,
       sentAtMs: (raw['sentAtMs'] as num?)?.toInt() ?? 0,
     );
@@ -291,15 +296,24 @@ class LanHandoffService {
 
   Future<bool> Function(HandoffPayload payload)? _onIncomingHandoff;
   HandoffPlayerDelegate? _activeDelegate;
+  HandoffPlayerDelegate? _standbyAudioDelegate;
+  VoidCallback? _onPrimaryDetached;
   HandoffPayload? _localPlayback;
+
+  bool get hasActiveDelegate => _activeDelegate != null;
+  HandoffPlayerDelegate? get _effectiveDelegate => _activeDelegate ?? _standbyAudioDelegate;
 
   final activeControlledPeer = ValueNotifier<LanPeerInfo?>(null);
   final activeRemotePresence = ValueNotifier<LanPlaybackPresence?>(null);
   final remotePresences = ValueNotifier<List<LanPlaybackPresence>>(const []);
   bool _started = false;
 
-  void start({required Future<bool> Function(HandoffPayload payload) onIncomingHandoff}) {
+  void start({
+    required Future<bool> Function(HandoffPayload payload) onIncomingHandoff,
+    VoidCallback? onPrimaryDetached,
+  }) {
     _onIncomingHandoff = onIncomingHandoff;
+    _onPrimaryDetached = onPrimaryDetached;
     if (_started) return;
     _started = true;
     node.peers.addListener(_recomputeRemotePresences);
@@ -321,11 +335,19 @@ class LanHandoffService {
     if (identical(_activeDelegate, delegate)) {
       _activeDelegate = null;
       publishLocalPlayback(null);
+      _onPrimaryDetached?.call();
     }
   }
 
+  /// Registers a fallback background audio delegate (Music / Audiobook / Radio) used when
+  /// no foreground video or Live TV player is attached.
+  void attachStandbyAudioDelegate(HandoffPlayerDelegate? delegate) {
+    _standbyAudioDelegate = delegate;
+  }
+
   /// Advertises (or clears) what this device is currently playing to the LAN bubble.
-  void publishLocalPlayback(HandoffPayload? payload) {
+  void publishLocalPlayback(HandoffPayload? payload, {bool fromStandbyAudio = false}) {
+    if (fromStandbyAudio && _activeDelegate != null) return;
     _localPlayback = payload;
     if (payload == null) {
       node.updateLocalStatus(null);
@@ -382,7 +404,7 @@ class LanHandoffService {
           playing: true,
           updatedMs: DateTime.now().millisecondsSinceEpoch,
         );
-        await _activeDelegate?.pauseOrYield();
+        await _effectiveDelegate?.pauseOrYield();
       }
       return accepted;
     } catch (e, st) {
@@ -457,7 +479,7 @@ class LanHandoffService {
   }
 
   Future<void> _handleTakeover(HttpRequest req, List<int> bodyBytes, String senderId) async {
-    final delegate = _activeDelegate;
+    final delegate = _effectiveDelegate;
     HandoffPayload? payload = delegate != null ? await delegate.capturePayload() : _localPlayback;
     if (payload == null) {
       await _writeJson(req.response, HttpStatus.notFound, {'error': 'Nothing active to hand off'});
@@ -477,7 +499,7 @@ class LanHandoffService {
       await _writeJson(req.response, HttpStatus.badRequest, {'error': 'Invalid remote command'});
       return;
     }
-    final delegate = _activeDelegate;
+    final delegate = _effectiveDelegate;
     if (delegate == null) {
       await _writeJson(req.response, HttpStatus.conflict, {'stopped': true});
       return;

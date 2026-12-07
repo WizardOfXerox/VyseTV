@@ -86,6 +86,7 @@ import 'volume_slider.dart';
 import '../../media_servers/media_servers.dart' show serverError;
 import '../../data/lan_sync/lan_bubble_sync.dart';
 import '../../data/lan_sync/lan_handoff.dart';
+import '../../data/lan_sync/lan_handoff_router.dart';
 import '../../data/lan_sync/lan_sync_models.dart' show LanPeerInfo;
 import '../../data/cast/cast_client.dart';
 import '../../data/cast/cast_models.dart';
@@ -99,12 +100,17 @@ Future<bool> openPlayerFromLanHandoff(HandoffPayload payload) async {
   final nav = rootNavigatorKey.currentState;
   final media = payload.media;
   if (nav == null || media == null) return false;
+  await LanHandoffRouter.closeActiveFullscreenPlayerIfAny();
+  if (!nav.mounted) return false;
   final ep = payload.season != null && payload.episode != null
       ? PlayerEpisode(season: payload.season!, number: payload.episode!, name: payload.episodeName)
       : null;
-  final pick = payload.source != null
+  var pick = payload.source != null
       ? WatchParty.sourcePick(WatchState(media: media, season: payload.season, episode: payload.episode, source: payload.source))
       : null;
+  if (pick != null && pick.stream.url.isEmpty && pick.stream.plugin == null) {
+    pick = null;
+  }
 
   OutsidePlayback? lanStreamServer;
   if (payload.lanStreamPath case final path?) {
@@ -131,6 +137,7 @@ Future<bool> openPlayerFromLanHandoff(HandoffPayload payload) async {
           title: payload.title,
           url: payload.directStreamUrl!,
           headers: payload.directStreamHeaders ?? const {},
+          hls: payload.directStreamHls,
           label: payload.server ?? 'LAN Handoff',
           note: 'Continued from ${payload.fromDeviceName}',
           poster: media.posterPath,
@@ -1059,6 +1066,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
       unawaited(_player.setRate(_speed));
     }
     if (!widget.embedded && !widget.mini) {
+      LanHandoffRouter.registerFullscreenPlayerCloser(_closeForHandoff);
       LanHandoffService.instance.attachActivePlayer(_handoffDelegate);
     }
     _openSideways();
@@ -1188,6 +1196,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     }
     _player.dispose();
     if (!widget.embedded && !widget.mini) {
+      LanHandoffRouter.unregisterFullscreenPlayerCloser(_closeForHandoff);
       LanHandoffService.instance.detachActivePlayer(_handoffDelegate);
     }
     PartyPresence.stopped();
@@ -2384,7 +2393,8 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     if (!mounted || id != _loadId) return;
     if (!_userPicked) {
       if (hit == null) {
-        if (widget.handoffFallback != null) {
+        if (widget.handoffFallback != null && !_handoffFallbackTried) {
+          _handoffFallbackTried = true;
           return _loadServer(id, widget.handoffFallback);
         }
         setState(() {
@@ -2955,7 +2965,8 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
       final found = await Addons.pluginAgain(pick);
       if (!mounted || id != _loadId) return;
       if (found.isEmpty) {
-        if (widget.handoffFallback != null) {
+        if (widget.handoffFallback != null && !_handoffFallbackTried) {
+          _handoffFallbackTried = true;
           setState(() => _loadNote = null);
           return _loadServer(id, widget.handoffFallback);
         }
@@ -3349,7 +3360,8 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     final found = await first.future;
     if (!mounted || id != _loadId || _userPicked) return;
     if (found == null) {
-      if (widget.handoffFallback != null) {
+      if (widget.handoffFallback != null && !_handoffFallbackTried) {
+        _handoffFallbackTried = true;
         return _loadServer(id, widget.handoffFallback);
       }
       setState(() {
@@ -4398,6 +4410,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     // (a server that kept saying it is busy refuses its other links too: 111477's limit is per
     // client, so the next source is asked instead)
     if (!_started && src != null && await _moveOn(src, seq, id, busy: e.cause == pz.PlayerError.serverHttp429)) return;
+    if (!_started && _tryHandoffRecovery(id, seq, failedUrl: _playUrl.isNotEmpty ? _playUrl : src?.url)) return;
     if (!mounted || seq != _openSeq || id != _loadId) return;
     final w = PlaybackFailure.words(
       e.message,
@@ -4416,6 +4429,48 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
       _veil = false;
     });
     _poke();
+  }
+
+  bool _handoffFallbackTried = false;
+  bool _handoffTmdbFallbackTried = false;
+
+  Future<void> _closeForHandoff() async {
+    if (!mounted) return;
+    await Navigator.of(context).maybePop();
+  }
+
+  /// When a handed-over source/pick fails on this device before starting playback, fall back
+  /// first to [widget.handoffFallback] (sender's direct stream + headers), then to local TMDB discovery.
+  bool _tryHandoffRecovery(int id, int seq, {String? failedUrl}) {
+    if (!mounted || seq != _openSeq || id != _loadId || _userPicked || widget.server != null) return false;
+    final fb = widget.handoffFallback;
+    if (!_handoffFallbackTried && fb != null) {
+      _handoffFallbackTried = true;
+      final sameUrl = fb is DirectPlayback && failedUrl != null && fb.url == failedUrl;
+      if (!sameUrl) {
+        setState(() {
+          _error = null;
+          _failure = null;
+          _loadingSources = true;
+          _loadNote = 'Trying handoff stream directly…';
+        });
+        unawaited(_loadServer(id, fb));
+        return true;
+      }
+    }
+    if (!_handoffTmdbFallbackTried && _pick != null && widget.media.tmdbKnown && !widget.media.anime && !widget.media.isAddon) {
+      _handoffTmdbFallbackTried = true;
+      _pick = null;
+      setState(() {
+        _error = null;
+        _failure = null;
+        _loadingSources = true;
+        _loadNote = 'Handoff source unavailable · finding another…';
+      });
+      unawaited(_loadAndPlay());
+      return true;
+    }
+    return false;
   }
 
   /// Carries the search on past a link that was picked for you and will not play: an addon's
@@ -5546,6 +5601,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
       outside: widget.server != null,
       directStreamUrl: directUrl,
       directStreamHeaders: directHeaders,
+      directStreamHls: activeSrc?.hls,
       lanStreamPath: lanStreamPath,
       sentAtMs: DateTime.now().millisecondsSinceEpoch,
     );

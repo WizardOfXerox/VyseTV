@@ -11,6 +11,7 @@ import 'package:vyse_tv/data/lan_sync/lan_sync_models.dart';
 import 'package:vyse_tv/data/party/watch_party.dart';
 import 'package:vyse_tv/data/sources/addons.dart';
 import 'package:vyse_tv/screens/player/lan_handoff_sheet.dart';
+import 'package:vyse_tv/screens/profile/lan_sync_settings.dart';
 import 'package:vyse_tv/widgets/common.dart';
 
 class _TestHttpOverrides extends HttpOverrides {}
@@ -64,12 +65,30 @@ void main() {
         outside: true,
         directStreamUrl: 'https://cdn.example.com/master.m3u8',
         directStreamHeaders: {'Referer': 'https://player.example.com/'},
+        directStreamHls: true,
       );
       final round = HandoffPayload.fromJson(payload.toJson())!;
       expect(round.server, 'VidSrc·1080p');
       expect(round.outside, isTrue);
       expect(round.directStreamUrl, 'https://cdn.example.com/master.m3u8');
       expect(round.directStreamHeaders, {'Referer': 'https://player.example.com/'});
+      expect(round.directStreamHls, isTrue);
+
+      for (final kind in const ['live_tv', 'music', 'audiobook', 'radio']) {
+        final p = HandoffPayload(
+          id: '$kind:1',
+          kind: kind,
+          profileId: 'default',
+          fromDeviceId: 'pc1',
+          fromDeviceName: 'Desktop',
+          title: 'Item $kind',
+          subtitle: 'Sub $kind',
+          source: {'kind': kind},
+        );
+        final dec = HandoffPayload.fromJson(p.toJson())!;
+        expect(dec.kind, kind);
+        expect(dec.source?['kind'], kind);
+      }
 
       const addon = Addon(
         manifestUrl: 'https://custom-addon.example.com/manifest.json',
@@ -318,6 +337,87 @@ void main() {
       } finally {
         FlutterError.onError = prev;
         handoff.dispose();
+        await node.dispose();
+      }
+    });
+  });
+
+  group('Standby audio delegate & TV QR scanner hiding', () {
+    test('standby audio delegate answers takeover when no primary video delegate is attached', () async {
+      await HttpOverrides.runWithHttpOverrides(() async {
+        SharedPreferences.setMockInitialValues({});
+        final prefsA = await SharedPreferences.getInstance();
+        final nodeA = LanBubbleNode(
+          prefs: prefsA,
+          enableUdp: false,
+          bindAddress: InternetAddress.loopbackIPv4,
+          initialIdentity: const LanDeviceIdentity(deviceId: 'phone_audio', deviceName: 'Phone', platform: 'android'),
+        );
+        await nodeA.initialize(const [], overridePort: 0);
+        SharedPreferences.setMockInitialValues({});
+        final prefsB = await SharedPreferences.getInstance();
+        final nodeB = LanBubbleNode(
+          prefs: prefsB,
+          enableUdp: false,
+          bindAddress: InternetAddress.loopbackIPv4,
+          initialIdentity: const LanDeviceIdentity(deviceId: 'tv_audio', deviceName: 'TV', platform: 'android'),
+        );
+        await nodeB.initialize(const [], overridePort: 0);
+        final hA = LanHandoffService(nodeA);
+        final hB = LanHandoffService(nodeB);
+        var audioPaused = false;
+        hA.start(onIncomingHandoff: (_) async => true);
+        hB.start(onIncomingHandoff: (_) async => true);
+        hA.attachStandbyAudioDelegate(HandoffPlayerDelegate(
+          capturePayload: () async => const HandoffPayload(
+            id: 'music:track1',
+            kind: 'music',
+            profileId: 'default',
+            fromDeviceId: 'a',
+            fromDeviceName: 'Phone',
+            title: 'Nightcall',
+          ),
+          pauseOrYield: () async => audioPaused = true,
+          applyCommand: (_) async => null,
+        ));
+        try {
+          final invite = await nodeA.createBubble();
+          await nodeB.joinBubble(invite);
+          await nodeB.syncAllPeers();
+          final peerAOnB = nodeB.peers.value.first;
+          final taken = await hB.pullFromPeer(peerAOnB);
+          expect(taken?.kind, 'music');
+          expect(taken?.title, 'Nightcall');
+          expect(audioPaused, isTrue);
+        } finally {
+          hA.dispose();
+          hB.dispose();
+          await nodeA.dispose();
+          await nodeB.dispose();
+        }
+      }, _TestHttpOverrides());
+    });
+
+    testWidgets('hides Scan QR button on non-camera TV targets when canScanQrOverride is false', (t) async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final node = LanBubbleNode(prefs: prefs, enableUdp: false, bindAddress: InternetAddress.loopbackIPv4);
+      await node.initialize(const [], overridePort: 0);
+      try {
+        await t.pumpWidget(
+          MaterialApp(
+            theme: ThemeData.dark(),
+            home: Scaffold(
+              body: SingleChildScrollView(
+                child: LanSyncSettingsView(node: node, canScanQrOverride: false),
+              ),
+            ),
+          ),
+        );
+        await t.pump(const Duration(milliseconds: 50));
+        expect(find.text('Scan QR'), findsNothing);
+        expect(find.text('Phone QR'), findsOneWidget);
+      } finally {
         await node.dispose();
       }
     });

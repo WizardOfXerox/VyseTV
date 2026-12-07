@@ -5,8 +5,7 @@ import 'core/nav_sections.dart' show NavLayout;
 import 'data/account/account.dart';
 import 'data/account/account_sync.dart';
 import 'data/lan_sync/lan_bubble_sync.dart';
-import 'data/lan_sync/lan_handoff.dart';
-import 'screens/player/player_page.dart' show openPlayerFromLanHandoff;
+import 'data/lan_sync/lan_handoff_router.dart';
 import 'data/sources/addons.dart' show Addons;
 import 'data/sources/badges.dart' show Badges;
 import 'data/audiobooks/audiobook_player.dart' show AudiobookPlayer;
@@ -256,7 +255,7 @@ Future<void> main() async {
   ];
   await AccountSync.initialize(syncSources);
   unawaited(LanBubbleSync.initialize(syncSources).then((_) {
-    LanHandoffService.instance.start(onIncomingHandoff: openPlayerFromLanHandoff);
+    LanHandoffRouter.start();
   }));
   // Trakt, Simkl, AniList: sign-ins on this device, and updates still waiting to go out
   unawaited(TrackerHub.initialize());

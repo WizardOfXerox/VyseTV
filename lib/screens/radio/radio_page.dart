@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/layout.dart';
 import '../../core/theme.dart';
+import '../../data/lan_sync/lan_handoff_router.dart' show LanHandoffRouter;
 import '../../data/radio/radio_library.dart';
 import '../../data/radio/radio_player.dart';
 import '../../data/radio/radio_service.dart';
@@ -11,6 +12,7 @@ import '../../models/radio/radio_station.dart';
 import '../../widgets/common.dart';
 import '../../widgets/page_scrollbar.dart';
 import '../../widgets/section_chrome.dart';
+import '../player/lan_handoff_sheet.dart' show showLanSwitchDeviceDialog;
 
 /// Browse and listen to live global internet radio stations (SomaFM,
 /// Radio Browser categories/search, Favorites, Recent history, and custom streams).
@@ -527,6 +529,17 @@ class _RadioNowPlayingDeck extends StatelessWidget {
                 iconSize: 21,
               ),
             ],
+            IconButton(
+              tooltip: 'Switch device',
+              onPressed: () => unawaited(
+                showLanSwitchDeviceDialog(
+                  context,
+                  capturePayload: LanHandoffRouter.captureRadioPayload,
+                ),
+              ),
+              icon: const Icon(Icons.devices_rounded, size: 20),
+              color: VyseColors.textDim,
+            ),
             IconButton(
               tooltip: 'Stop',
               onPressed: player.stop,

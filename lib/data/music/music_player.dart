@@ -161,7 +161,7 @@ class MusicPlayer extends ChangeNotifier {
   Future<LyricsData> lyricsFor(MusicTrack t) => _lyrics.putIfAbsent(t.id, () => MusicService.instance.fetchLyrics(t));
 
   /// Replaces the queue with [tracks] and starts at [start].
-  Future<void> playQueue(List<MusicTrack> tracks, {int start = 0, bool shuffled = false}) async {
+  Future<void> playQueue(List<MusicTrack> tracks, {int start = 0, bool shuffled = false, Duration? at}) async {
     if (tracks.isEmpty) return;
     _gated('own');
     _failStreak = 0;
@@ -172,7 +172,7 @@ class MusicPlayer extends ChangeNotifier {
     index = start.clamp(0, tracks.length - 1);
     shuffle = shuffled;
     if (shuffled) _shuffleRest(fromStart: true);
-    await _playCurrent();
+    await _playCurrent(resume: at != null && at > Duration.zero ? at : null);
   }
 
   /// Plays [t] now, keeping the rest of the queue after it.

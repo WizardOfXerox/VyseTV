@@ -11,6 +11,7 @@ import '../../core/layout.dart';
 import '../../core/platform/platform_detector.dart';
 import '../../core/theme.dart';
 import '../../core/lean.dart';
+import '../../data/lan_sync/lan_handoff_router.dart' show LanHandoffRouter;
 import '../../data/music/music_player.dart';
 import '../../data/party/rooms.dart';
 import '../../data/party/watch_party.dart';
@@ -24,6 +25,7 @@ import '../../widgets/music_widgets.dart';
 import '../../widgets/section_chrome.dart';
 import 'music_detail_pages.dart';
 import '../party/party_music_room.dart' show shareMusicWithRoom;
+import '../player/lan_handoff_sheet.dart' show showLanSwitchDeviceDialog;
 import '../shell/shell.dart' show WindowBar;
 import 'music_ui.dart' show LikeButton, showAddToPlaylist;
 
@@ -252,6 +254,18 @@ class _MusicPlayerPageState extends State<MusicPlayerPage> {
           GlassIconButton(icon: Icons.groups_rounded, label: 'Play in my room', size: 40, onTap: () => shareMusicWithRoom(context)),
           const SizedBox(width: 8),
         ],
+        GlassIconButton(
+          icon: Icons.devices_rounded,
+          label: 'Switch device',
+          size: 40,
+          onTap: () => unawaited(
+            showLanSwitchDeviceDialog(
+              context,
+              capturePayload: LanHandoffRouter.captureMusicPayload,
+            ),
+          ),
+        ),
+        const SizedBox(width: 8),
         GlassIconButton(
           icon: Icons.more_horiz_rounded,
           label: 'More',
