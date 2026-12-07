@@ -268,7 +268,7 @@ void main() {
             ),
           );
           await t.pump(const Duration(milliseconds: 50));
-          expect(find.text('Switch Device (LAN Bubble)'), findsOneWidget);
+          expect(find.text('Cast & Devices'), findsOneWidget);
           expect(find.byType(Pressable), findsWidgets);
         }
         expect(errors, isEmpty);
