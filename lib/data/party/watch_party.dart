@@ -247,7 +247,11 @@ class WatchParty {
     final s = p.stream, t = p.target, plugin = s.plugin;
     String cut(String x) => x.length > 600 ? x.substring(0, 600) : x;
     return {
-      'addon': {'id': s.addon.id, 'name': s.addon.name},
+      'addon': {
+        'id': s.addon.id,
+        'name': s.addon.name,
+        if (s.addon.manifestUrl.isNotEmpty) 'manifestUrl': s.addon.manifestUrl,
+      },
       if (plugin != null) 'plugin': plugin.toJson() else 'url': s.url,
       'infoHash': ?s.infoHash,
       'fileIdx': ?s.fileIdx,
@@ -306,12 +310,15 @@ class WatchParty {
       if (s!.episode != null && (target.episode != s.episode || (!target.anime && target.season != s.season))) return null;
       final a = j['addon'] as Map<String, dynamic>;
       final id = '${a['id'] ?? ''}', name = '${a['name'] ?? 'Addon'}';
+      final manifestUrl = a['manifestUrl'] as String?;
       // a plugin's: which plugin and link (found again here); one that names none isn't playable
       final plugin = j.containsKey('plugin') ? PluginRef.fromJson(j['plugin']) : null;
       if (j.containsKey('plugin') && plugin == null) return null;
       final addon =
-          Addons.list.value.where((x) => x.id == id).firstOrNull ??
-          (plugin != null ? Addon(manifestUrl: plugin.repo, id: id, name: name, streams: true, plugins: true) : Addon(manifestUrl: '', id: id, name: name));
+          Addons.list.value.where((x) => x.id == id || (manifestUrl != null && x.manifestUrl == manifestUrl)).firstOrNull ??
+          (plugin != null
+              ? Addon(manifestUrl: manifestUrl ?? plugin.repo, id: id, name: name, streams: true, plugins: true)
+              : Addon(manifestUrl: manifestUrl ?? '', id: id, name: name));
       final hash = j['infoHash'] as String?;
       return AddonPick(
         AddonStream(

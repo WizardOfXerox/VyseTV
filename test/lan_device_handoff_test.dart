@@ -4,9 +4,12 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:vyse_tv/data/catalog/tmdb.dart' show Media;
 import 'package:vyse_tv/data/lan_sync/lan_bubble_sync.dart';
 import 'package:vyse_tv/data/lan_sync/lan_handoff.dart';
 import 'package:vyse_tv/data/lan_sync/lan_sync_models.dart';
+import 'package:vyse_tv/data/party/watch_party.dart';
+import 'package:vyse_tv/data/sources/addons.dart';
 import 'package:vyse_tv/screens/player/lan_handoff_sheet.dart';
 import 'package:vyse_tv/widgets/common.dart';
 
@@ -47,6 +50,46 @@ void main() {
       expect(HandoffPayload.sanitizeDirectUrl('http://localhost:8080/video.mp4'), isNull);
       expect(HandoffPayload.sanitizeDirectUrl('http://[::1]:8080/video.mp4'), isNull);
       expect(HandoffPayload.sanitizeDirectUrl('https://cdn.example.com/movie.mp4'), 'https://cdn.example.com/movie.mp4');
+    });
+
+    test('preserves server, outside flag, direct headers, and addon manifestUrl across handoff', () {
+      const payload = HandoffPayload(
+        id: 'movie/550',
+        kind: 'video',
+        profileId: 'default',
+        fromDeviceId: 'pc1',
+        fromDeviceName: 'Desktop',
+        title: 'Fight Club',
+        server: 'VidSrc·1080p',
+        outside: true,
+        directStreamUrl: 'https://cdn.example.com/master.m3u8',
+        directStreamHeaders: {'Referer': 'https://player.example.com/'},
+      );
+      final round = HandoffPayload.fromJson(payload.toJson())!;
+      expect(round.server, 'VidSrc·1080p');
+      expect(round.outside, isTrue);
+      expect(round.directStreamUrl, 'https://cdn.example.com/master.m3u8');
+      expect(round.directStreamHeaders, {'Referer': 'https://player.example.com/'});
+
+      const addon = Addon(
+        manifestUrl: 'https://custom-addon.example.com/manifest.json',
+        id: 'custom.addon',
+        name: 'Custom Addon',
+        streams: true,
+      );
+      const target = AddonTarget(type: 'movie', imdb: 'tt0137523', tmdb: 550);
+      final jsonSource = WatchParty.sourceJson(
+        AddonPick(
+          AddonStream(addon: addon, url: 'https://cdn.example.com/video.mp4', text: '1080p'),
+          target,
+        ),
+      );
+      final restored = WatchParty.sourcePick(
+        WatchState(media: const Media(id: 550, title: 'Fight Club', isTv: false), source: jsonSource),
+      );
+      expect(restored, isNotNull);
+      expect(restored!.stream.addon.manifestUrl, 'https://custom-addon.example.com/manifest.json');
+      expect(restored.stream.url, 'https://cdn.example.com/video.mp4');
     });
   });
 

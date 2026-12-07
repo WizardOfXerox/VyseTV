@@ -64,7 +64,9 @@ class HandoffPayload {
     this.subDelay = 0.0,
     this.source,
     this.server,
+    this.outside = false,
     this.directStreamUrl,
+    this.directStreamHeaders,
     this.lanStreamPath,
     this.sentAtMs = 0,
   });
@@ -89,8 +91,14 @@ class HandoffPayload {
   final Map<String, dynamic>? source;
   final String? server;
 
+  /// True when the sender was playing an [OutsidePlayback] stream (local download, pasted link,
+  /// or Plex/Jellyfin/Emby), so the receiver uses [lanStreamPath]/[directStreamUrl] directly
+  /// instead of searching public film servers with a synthetic media id.
+  final bool outside;
+
   /// Only non-loopback HTTP(S) URLs; local proxy URLs (`127.0.0.1`) are stripped by [sanitizeDirectUrl].
   final String? directStreamUrl;
+  final Map<String, String>? directStreamHeaders;
 
   /// Authenticated LAN stream route path (`/v1/handoff/stream/<token>`) when handing off a local file.
   final String? lanStreamPath;
@@ -141,7 +149,9 @@ class HandoffPayload {
     subDelay: subDelay ?? this.subDelay,
     source: source,
     server: server,
+    outside: outside,
     directStreamUrl: directStreamUrl,
+    directStreamHeaders: directStreamHeaders,
     lanStreamPath: lanStreamPath ?? this.lanStreamPath,
     sentAtMs: sentAtMs,
   );
@@ -166,7 +176,9 @@ class HandoffPayload {
     if (subDelay != 0) 'subDelay': subDelay,
     if (source != null) 'source': source,
     if (server != null) 'server': server,
+    if (outside) 'outside': true,
     if (directStreamUrl != null) 'directUrl': directStreamUrl,
+    if (directStreamHeaders != null && directStreamHeaders!.isNotEmpty) 'directHeaders': directStreamHeaders,
     if (lanStreamPath != null) 'lanStreamPath': lanStreamPath,
     'sentAtMs': sentAtMs,
   };
@@ -176,6 +188,10 @@ class HandoffPayload {
     final id = '${raw['id'] ?? ''}'.trim();
     final title = '${raw['title'] ?? ''}'.trim();
     if (id.isEmpty || title.isEmpty) return null;
+    final rawHeaders = raw['directHeaders'];
+    final parsedHeaders = rawHeaders is Map && rawHeaders.isNotEmpty
+        ? <String, String>{for (final e in rawHeaders.entries) '${e.key}': '${e.value}'}
+        : null;
     return HandoffPayload(
       id: id,
       kind: '${raw['kind'] ?? 'video'}',
@@ -196,7 +212,9 @@ class HandoffPayload {
       subDelay: (raw['subDelay'] as num?)?.toDouble() ?? 0.0,
       source: raw['source'] is Map ? Map<String, dynamic>.from(raw['source'] as Map) : null,
       server: raw['server'] as String?,
+      outside: raw['outside'] == true,
       directStreamUrl: sanitizeDirectUrl(raw['directUrl'] as String?),
+      directStreamHeaders: parsedHeaders,
       lanStreamPath: raw['lanStreamPath'] is String ? raw['lanStreamPath'] as String : null,
       sentAtMs: (raw['sentAtMs'] as num?)?.toInt() ?? 0,
     );

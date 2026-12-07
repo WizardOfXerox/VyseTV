@@ -105,6 +105,57 @@ Future<bool> openPlayerFromLanHandoff(HandoffPayload payload) async {
   final pick = payload.source != null
       ? WatchParty.sourcePick(WatchState(media: media, season: payload.season, episode: payload.episode, source: payload.source))
       : null;
+
+  OutsidePlayback? lanStreamServer;
+  if (payload.lanStreamPath case final path?) {
+    final peer = LanBubbleSync.instance.peers.value.where((p) => p.deviceId == payload.fromDeviceId).firstOrNull;
+    if (peer != null) {
+      final url = 'http://${peer.host}:${peer.port}$path';
+      final hdrs = LanBubbleSync.instance.buildSignedHeaders('GET', path);
+      lanStreamServer = DirectPlayback(
+        title: payload.title,
+        url: url,
+        headers: hdrs,
+        label: 'From ${payload.fromDeviceName}',
+        note: 'Streaming from device on LAN',
+        downloadable: false,
+        poster: media.posterPath,
+        backdrop: media.backdropPath,
+      );
+    }
+  }
+
+  final fallbackServer = payload.directStreamUrl == null
+      ? null
+      : DirectPlayback(
+          title: payload.title,
+          url: payload.directStreamUrl!,
+          headers: payload.directStreamHeaders ?? const {},
+          label: payload.server ?? 'LAN Handoff',
+          note: 'Continued from ${payload.fromDeviceName}',
+          poster: media.posterPath,
+          backdrop: media.backdropPath,
+          lookup: media.tmdbKnown && !payload.outside
+              ? {
+                  'tmdb': media.id,
+                  'tv': media.isTv,
+                  if (ep != null) ...{'season': ep.season, 'episode': ep.number},
+                }
+              : null,
+        );
+
+  AnimeTarget? animeTarget;
+  if (media.anime && pick == null && lanStreamServer == null && !payload.outside) {
+    try {
+      animeTarget = AnimeTarget(await AniList.details(media.id));
+    } catch (_) {}
+  }
+
+  final directServer = lanStreamServer ??
+      (pick == null && animeTarget == null && (payload.outside || !media.tmdbKnown || payload.server == null)
+          ? fallbackServer
+          : null);
+
   unawaited(
     nav.push(
       PageRouteBuilder<void>(
@@ -113,7 +164,11 @@ Future<bool> openPlayerFromLanHandoff(HandoffPayload payload) async {
         pageBuilder: (_, _, _) => PlayerPage(
           media: media,
           episode: ep,
-          pick: pick,
+          pick: directServer == null ? pick : null,
+          anime: directServer == null ? animeTarget : null,
+          server: directServer,
+          initialServer: payload.server,
+          handoffFallback: directServer == null ? fallbackServer : null,
           startAt: payload.positionMs > 0 ? Duration(milliseconds: payload.positionMs) : null,
           initialSubDelay: payload.subDelay,
           initialRate: payload.rate,
@@ -284,6 +339,8 @@ class PlayerPage extends StatefulWidget {
     this.anime,
     this.pick,
     this.server,
+    this.initialServer,
+    this.handoffFallback,
     this.mini = false,
     this.onMinimize,
     this.onRestore,
@@ -305,6 +362,8 @@ class PlayerPage extends StatefulWidget {
       anime = session.page.anime,
       pick = session.page.pick,
       server = session.page.server,
+      initialServer = session.page.initialServer,
+      handoffFallback = session.page.handoffFallback,
       mini = false,
       onMinimize = null,
       onRestore = null,
@@ -329,6 +388,12 @@ class PlayerPage extends StatefulWidget {
   /// Played from your own Plex, Jellyfin or Emby server: its stream, subtitles and episodes,
   /// with your progress going back to the server instead of VyseTV's history.
   final OutsidePlayback? server;
+
+  /// Preferred built-in server or anime server name carried across from a LAN device handoff.
+  final String? initialServer;
+
+  /// Direct HTTP(S) fallback supplied by a LAN handoff if re-resolving [pick]/[anime]/film servers yields nothing.
+  final OutsidePlayback? handoffFallback;
 
   /// A stream picked from your addons on the sources screen: it plays as it is (no server
   /// search), and the next episode comes from the same addon, the same release when it can.
@@ -463,6 +528,8 @@ class _PlayerView extends StatefulWidget {
       anime = p.anime,
       pick = p.pick,
       server = p.server,
+      initialServer = p.initialServer,
+      handoffFallback = p.handoffFallback,
       startAt = p.startAt,
       initialSubDelay = p.initialSubDelay,
       initialRate = p.initialRate;
@@ -477,6 +544,8 @@ class _PlayerView extends StatefulWidget {
   final AnimeTarget? anime;
   final AddonPick? pick;
   final OutsidePlayback? server;
+  final String? initialServer;
+  final OutsidePlayback? handoffFallback;
   final Duration? startAt;
   final double? initialSubDelay;
   final double? initialRate;
@@ -2311,10 +2380,13 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     // One source at a time: the first link that plays is used, and nothing else is asked
     // unless you pick another source from the menu.
     // (in a party the host's source; carrying on, the one it played from last time)
-    final hit = await session.firstHit(first: host?.server ?? saved?.server, stop: () => !mounted || id != _loadId || _userPicked);
+    final hit = await session.firstHit(first: host?.server ?? widget.initialServer ?? saved?.server, stop: () => !mounted || id != _loadId || _userPicked);
     if (!mounted || id != _loadId) return;
     if (!_userPicked) {
       if (hit == null) {
+        if (widget.handoffFallback != null) {
+          return _loadServer(id, widget.handoffFallback);
+        }
         setState(() {
           _loadingSources = false;
           _error = 'No sources found';
@@ -2455,10 +2527,10 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
 
   // ── your own server (Plex, Jellyfin, Emby) ──
 
-  Future<void> _loadServer(int id) async {
+  Future<void> _loadServer(int id, [OutsidePlayback? override]) async {
     final ServerStream stream;
     try {
-      stream = await widget.server!.open(_ep);
+      stream = await (override ?? widget.server!).open(_ep);
     } catch (e) {
       if (!mounted || id != _loadId) return;
       setState(() {
@@ -2883,6 +2955,10 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
       final found = await Addons.pluginAgain(pick);
       if (!mounted || id != _loadId) return;
       if (found.isEmpty) {
+        if (widget.handoffFallback != null) {
+          setState(() => _loadNote = null);
+          return _loadServer(id, widget.handoffFallback);
+        }
         setState(() {
           _loadNote = null;
           _loadingSources = false;
@@ -3247,7 +3323,14 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     final all = animeServersFor(widget.anime!.anime);
     final want = AppSettings.animeAudio.value;
     final dub = want.isNotEmpty && all.any((s) => s.audio == want);
-    final order = [...all.where((s) => dub ? s.audio == want : s.audio == null), if (dub) ...all.where((s) => s.audio == null)];
+    final baseOrder = [...all.where((s) => dub ? s.audio == want : s.audio == null), if (dub) ...all.where((s) => s.audio == null)];
+    final preferredName = widget.initialServer;
+    final order = preferredName == null || preferredName.isEmpty
+        ? baseOrder
+        : [
+            ...baseOrder.where((s) => s.name == preferredName),
+            ...baseOrder.where((s) => s.name != preferredName),
+          ];
     final first = Completer<StreamSource?>();
     final asked = <Future<void>>[];
     for (final server in order) {
@@ -3266,6 +3349,9 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     final found = await first.future;
     if (!mounted || id != _loadId || _userPicked) return;
     if (found == null) {
+      if (widget.handoffFallback != null) {
+        return _loadServer(id, widget.handoffFallback);
+      }
       setState(() {
         _loadingSources = false;
         _subsLoading = false;
@@ -5322,6 +5408,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     if (widget.anime != null) {
       // not a TMDB title: Party shows its name and episode, no TMDB poster
       PartyPresence.watching(title: m.title, tv: m.isTv, episode: ep?.number);
+      _publishLanPresence();
       return;
     }
     // "Watching …" in Party (only changes reach the server)
@@ -5388,6 +5475,31 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     final ep = _ep;
     final subTrack = _activeSubTrack;
     final id = LanBubbleSync.instance.identity.value;
+    final activeSrc = _sources.isNotEmpty && _source >= 0 && _source < _sources.length ? _sources[_source] : null;
+    final rawUrl = _playUrl.isNotEmpty ? _playUrl : (activeSrc?.url ?? '');
+    String? lanStreamPath;
+    String? directUrl;
+    Map<String, String>? directHeaders;
+    if (rawUrl.isNotEmpty && !rawUrl.startsWith('http://') && !rawUrl.startsWith('https://')) {
+      final f = File(rawUrl);
+      if (f.existsSync()) {
+        lanStreamPath = LanHandoffService.instance.registerLocalFileStream(f);
+      }
+    } else {
+      directUrl = HandoffPayload.sanitizeDirectUrl(activeSrc?.url) ?? HandoffPayload.sanitizeDirectUrl(rawUrl);
+      if (directUrl != null && activeSrc != null) {
+        final hdrs = <String, String>{
+          ...activeSrc.headers,
+          if (activeSrc.referrer.isNotEmpty &&
+              !(activeSrc.headers.containsKey('Referer') || activeSrc.headers.containsKey('referer')))
+            'Referer': activeSrc.referrer,
+          if (activeSrc.userAgent.isNotEmpty &&
+              !(activeSrc.headers.containsKey('User-Agent') || activeSrc.headers.containsKey('user-agent')))
+            'User-Agent': activeSrc.userAgent,
+        };
+        if (hdrs.isNotEmpty) directHeaders = hdrs;
+      }
+    }
     return HandoffPayload(
       id: m.key,
       kind: 'video',
@@ -5430,7 +5542,11 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
             },
       subDelay: _subOffset,
       source: _pick == null ? null : WatchParty.sourceJson(_pick!),
-      server: _films ? _playingLink?.partyKey : null,
+      server: _films ? _playingLink?.partyKey : (activeSrc?.server.isNotEmpty == true ? activeSrc!.server : widget.server?.label),
+      outside: widget.server != null,
+      directStreamUrl: directUrl,
+      directStreamHeaders: directHeaders,
+      lanStreamPath: lanStreamPath,
       sentAtMs: DateTime.now().millisecondsSinceEpoch,
     );
   }
