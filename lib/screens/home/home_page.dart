@@ -142,7 +142,11 @@ class _HomePageState extends State<HomePage> {
 
   /// Scrolling back up to the top (wheel, trackpad, scrollbar drag or touch) opens the spotlight.
   void _onScroll() {
-    if (_immersive || !_atTop || !_cooledDown) return;
+    if (_immersive) {
+      if (!_atTop) _setImmersive(false);
+      return;
+    }
+    if (!_atTop || !_cooledDown) return;
     if (_scroll.position.userScrollDirection == ScrollDirection.forward) {
       _setImmersive(true);
     }
@@ -157,7 +161,7 @@ class _HomePageState extends State<HomePage> {
     _idle?.cancel();
     if (_immersive || !HomeLook.hero) return;
     _idle = Timer(_idleToSpotlight, () {
-      if (mounted && _atTop) _setImmersive(true);
+      if (mounted && _atTop && TickerMode.valuesOf(context).enabled) _setImmersive(true);
     });
   }
 

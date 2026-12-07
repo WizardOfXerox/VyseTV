@@ -201,7 +201,22 @@ abstract final class Dpad {
   static Iterable<FocusNode> stopsIn(FocusScopeNode scope) => scope.traversalDescendants.where((n) => identical(n.nearestScope, scope) && isStop(n) && !n.rect.isEmpty);
 
   /// Every stop under [scope], in the scopes inside it too. For choosing a first focus.
-  static Iterable<FocusNode> stopsUnder(FocusScopeNode scope) => scope.traversalDescendants.where((n) => isStop(n) && !n.rect.isEmpty);
+  static Iterable<FocusNode> stopsUnder(FocusScopeNode scope) sync* {
+    if (!scope.canRequestFocus || !scope.descendantsAreFocusable) return;
+    yield* _stopsUnderChildren(scope);
+  }
+
+  static Iterable<FocusNode> _stopsUnderChildren(FocusNode node) sync* {
+    for (final child in node.children) {
+      if (!child.descendantsAreFocusable) continue;
+      if (isStop(child) && !child.rect.isEmpty) yield child;
+      if (child is FocusScopeNode) {
+        if (child.canRequestFocus) yield* _stopsUnderChildren(child);
+      } else {
+        yield* _stopsUnderChildren(child);
+      }
+    }
+  }
 
   /// The stop a page starts on when nothing says otherwise: the top-most, then left-most,
   /// that is on screen.
@@ -534,8 +549,6 @@ abstract final class Dpad {
     if (identical(_foundNothingFrom, from) && _foundNothingWay == direction && _foundNothingIn == presses) return false;
     final context = from.context, scope = from.nearestScope;
     if (context == null || scope == null) return false;
-    final here = from.rect;
-    if (_loadingWhere(scope, (r) => _isCandidate(here, r, direction))) return false;
     final step = DpadReveal.scrollOn(context, direction);
     if (step == null) return false;
     final seek = _seeking = _Seek(from, direction, step.$1, step.$2);
@@ -578,7 +591,9 @@ abstract final class Dpad {
       _foundNothingFrom = from;
       _foundNothingWay = seek.direction;
       _foundNothingIn = presses;
-      DpadReveal.reveal(context);
+      if (!_loadingWhere(scope, (r) => _isCandidate(from.rect, r, seek.direction))) {
+        DpadReveal.reveal(context);
+      }
       _exit(from, seek.direction, scope);
     });
     WidgetsBinding.instance.scheduleFrame();

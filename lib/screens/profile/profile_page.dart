@@ -65,7 +65,7 @@ import '../../widgets/service_logos.dart';
 import '../../data/manga/manga_library.dart';
 import '../../dpad/dpad_traversal.dart';
 import '../../dpad/gamepad.dart' show Gamepad;
-import '../../dpad/dpad_root.dart' show backBindings;
+import '../../dpad/dpad_root.dart' show DpadBackScope, backBindings;
 import '../../dpad/input_mode_tracker.dart' show InputMode, InputModeTracker;
 import '../../widgets/common.dart';
 import '../../widgets/voice_search.dart';
@@ -914,26 +914,33 @@ class _PartsState extends State<_Parts> {
         ),
       );
     }
-    return CallbackShortcuts(
-      bindings: backBindings(_close), // Escape, a remote's Back, a controller's B
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Transform.translate(offset: const Offset(-8, 0), child: _PartBack(label: 'Back to ${widget.tab}', focusNode: _back, onTap: _close)),
-          const SizedBox(height: 10),
-          Row(children: [
-            Icon(part.icon, size: 22, color: VyseColors.accent),
-            const SizedBox(width: 10),
-            Text(part.title,
-                style: tvLook
-                    ? Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)
-                    : const TextStyle(fontSize: 21, fontWeight: FontWeight.w800, letterSpacing: -.4)),
-          ]),
-          const SizedBox(height: 4),
-          Text(part.blurb, style: TextStyle(fontSize: 13, color: VyseColors.textDim)),
-          const SizedBox(height: 20),
-          Focus(focusNode: _inside, child: part.build(context)),
-        ],
+    return DpadBackScope(
+      onBack: () {
+        if (_open == null) return false;
+        _close();
+        return true;
+      },
+      child: CallbackShortcuts(
+        bindings: backBindings(_close), // Escape, a remote's Back, a controller's B
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Transform.translate(offset: const Offset(-8, 0), child: _PartBack(label: 'Back to ${widget.tab}', focusNode: _back, onTap: _close)),
+            const SizedBox(height: 10),
+            Row(children: [
+              Icon(part.icon, size: 22, color: VyseColors.accent),
+              const SizedBox(width: 10),
+              Text(part.title,
+                  style: tvLook
+                      ? Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)
+                      : const TextStyle(fontSize: 21, fontWeight: FontWeight.w800, letterSpacing: -.4)),
+            ]),
+            const SizedBox(height: 4),
+            Text(part.blurb, style: TextStyle(fontSize: 13, color: VyseColors.textDim)),
+            const SizedBox(height: 20),
+            Focus(focusNode: _inside, child: part.build(context)),
+          ],
+        ),
       ),
     );
   }

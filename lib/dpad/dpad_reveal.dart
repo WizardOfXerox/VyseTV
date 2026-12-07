@@ -143,10 +143,17 @@ abstract final class DpadReveal {
         final vertical = position.axis == Axis.vertical;
         double delta;
         if (vertical) {
-          // the block, when it is this list that scrolls it and it fits
+          // the block, when it is this list that scrolls it and it fits; if a tall block starts
+          // above the view while the control still fits below its top, show from the block's top
+          // so a Hero returns cleanly to the start instead of stopping partway down.
           final inThisList = blockElement != null && Scrollable.maybeOf(blockElement!) == scrollable;
-          final target = inThisList && block != null && block.height + margin * 2 <= seen.height ? block : item!;
-          delta = _towards(target.top, target.bottom, seen.top, seen.bottom, alignment, comfortable);
+          if (inThisList && block != null && block.height + margin * 2 <= seen.height) {
+            delta = _towards(block.top, block.bottom, seen.top, seen.bottom, alignment, comfortable);
+          } else if (inThisList && block != null && block.top < seen.top && (item!.bottom - block.top + margin * 2) <= seen.height) {
+            delta = (block.top - margin) - seen.top;
+          } else {
+            delta = _towards(item!.top, item.bottom, seen.top, seen.bottom, alignment, comfortable);
+          }
         } else {
           delta = _justEnough(item!.left, item.right, seen.left, seen.right);
         }
@@ -154,8 +161,8 @@ abstract final class DpadReveal {
 
         var to = (position.pixels + delta).clamp(position.minScrollExtent, position.maxScrollExtent);
         // nearly back at an end, and heading for it: go all the way
-        if (to < position.pixels && to - position.minScrollExtent < snapToEnd) to = position.minScrollExtent;
-        if (to > position.pixels && position.maxScrollExtent - to < snapToEnd) to = position.maxScrollExtent;
+        if (to < position.pixels && to - position.minScrollExtent <= snapToEnd) to = position.minScrollExtent;
+        if (to > position.pixels && position.maxScrollExtent - to <= snapToEnd) to = position.maxScrollExtent;
         final moved = to - position.pixels;
         if (moved.abs() > 0.5) {
           position.animateTo(
