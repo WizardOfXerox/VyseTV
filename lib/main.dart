@@ -239,6 +239,14 @@ Future<void> main() async {
     if (NavLayout.reelsEnabled) ...[
       SyncSource(kind: 'reels_fav', snapshot: ReelsFavorites.syncSnapshot, apply: ReelsFavorites.syncApply, changes: ReelsFavorites.items),
       SyncSource(kind: 'reels_follows', snapshot: ReelsFollows.syncSnapshot, apply: ReelsFollows.syncApply, changes: ReelsFollows.items),
+      SyncSource(kind: 'reels_hidden', snapshot: ReelsHidden.syncSnapshot, apply: ReelsHidden.syncApply, changes: ReelsHidden.ids),
+      SyncSource(
+        kind: 'reels_settings',
+        snapshot: ReelsSettings.syncSnapshot,
+        apply: ReelsSettings.syncApply,
+        changes: ReelsSettings.current,
+        remoteWinsFirst: true,
+      ),
     ],
     SyncSource(kind: 'radio_fav', snapshot: RadioLibrary.syncSnapshot, apply: RadioLibrary.syncApply, changes: RadioLibrary.favorites),
     SyncSource(kind: 'radio_custom', snapshot: RadioLibrary.syncCustomSnapshot, apply: RadioLibrary.syncCustomApply, changes: RadioLibrary.custom),

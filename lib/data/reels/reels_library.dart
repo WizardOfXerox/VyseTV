@@ -210,6 +210,25 @@ abstract final class ReelsHidden {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_key);
   }
+
+  // ── account sync ──
+
+  static Future<Map<String, Map<String, dynamic>>> syncSnapshot() async {
+    if (ids.value.isEmpty) await reload();
+    return {for (final id in ids.value) id: const {'h': true}};
+  }
+
+  static Future<void> syncApply(String id, Map<String, dynamic>? data) async {
+    final next = {...ids.value};
+    if (data == null) {
+      next.remove(id);
+    } else {
+      next.add(id);
+    }
+    ids.value = next;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList(_key, next.toList());
+  }
 }
 
 /// Playback settings for the vertical Reels player (`reels.settings`).
@@ -289,5 +308,20 @@ class ReelsSettings {
     current.value = next;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_key, jsonEncode(next.toJson()));
+  }
+
+  // ── account sync ──
+
+  static Future<Map<String, Map<String, dynamic>>> syncSnapshot() async => {
+    'prefs': current.value.toJson().map((k, v) => MapEntry(k, v as dynamic)),
+  };
+
+  static Future<void> syncApply(String key, Map<String, dynamic>? data) async {
+    if (key != 'prefs') return;
+    if (data == null) {
+      await save(const ReelsSettings());
+      return;
+    }
+    await save(fromJson(data));
   }
 }

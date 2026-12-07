@@ -54,6 +54,7 @@ class LanSyncCategory {
 
 abstract final class LanSyncCategories {
   static const video = 'video';
+  static const shorts = 'shorts';
   static const manga = 'manga';
   static const novels = 'novels';
   static const liveTv = 'live_tv';
@@ -66,47 +67,53 @@ abstract final class LanSyncCategories {
     LanSyncCategory(
       id: video,
       title: 'Movies, TV Shows & Anime',
-      subtitle: 'Watch progress, episode marks, resume positions & My List',
+      subtitle: 'Syncs Continue Watching progress, episode marks, resume timestamps & My List. Offline downloads stay local.',
+    ),
+    LanSyncCategory(
+      id: shorts,
+      title: 'Shorts',
+      subtitle: 'Syncs saved Shorts, followed creators, hidden clips & Shorts player defaults (mute, loop, fill, speed).',
     ),
     LanSyncCategory(
       id: manga,
       title: 'Manga',
-      subtitle: 'Favorites, reading history, pinned sites, 18+ toggle & merged links',
+      subtitle: 'Syncs favorites, read chapters & page history, pinned sites, 18+ toggle & cross-source links. Downloaded chapters stay local.',
     ),
     LanSyncCategory(
       id: novels,
       title: 'Novels',
-      subtitle: 'Favorites, reading history, pinned sources, language & merged links',
+      subtitle: 'Syncs favorites, chapter & scroll progress, pinned sources, language filter & merged links. Cached chapters stay local.',
     ),
     LanSyncCategory(
       id: liveTv,
       title: 'Live TV & IPTV',
-      subtitle: 'Favorite channels, portals, M3U playlists & Live TV settings',
+      subtitle: 'Syncs favorite channels, Xtream/MAC portals, M3U playlists, spotlight & channel grid settings.',
     ),
     LanSyncCategory(
       id: music,
       title: 'Music',
-      subtitle: 'Liked songs, playlists, saved albums/artists & play history',
+      subtitle: 'Syncs liked songs, custom & saved playlists, saved albums/artists & play history. Offline audio downloads stay local.',
     ),
     LanSyncCategory(
       id: radio,
       title: 'Radio',
-      subtitle: 'Favorite stations, custom streams (My Streams) & recents',
+      subtitle: 'Syncs favorite stations, custom streams (My Streams) & recently played stations.',
     ),
     LanSyncCategory(
       id: audiobooks,
       title: 'Audiobooks',
-      subtitle: 'Listening progress & recent books',
+      subtitle: 'Syncs chapter positions, exact millisecond resume points, playback speed & recent books. Downloaded audio stays local.',
     ),
     LanSyncCategory(
       id: settings,
       title: 'App Settings & Addons',
-      subtitle: 'Appearance, playback defaults, addons & user-only source list',
+      subtitle: 'Syncs theme, UI layout, player & subtitle defaults, source order, debrid/torrent/usenet prefs, addons & user-only mode. Profile/device names stay local.',
     ),
   ];
 
   static String categoryForKind(String kind) => switch (kind) {
     'progress' || 'mylist' => video,
+    'reels_fav' || 'reels_follows' || 'reels_hidden' || 'reels_settings' => shorts,
     'manga_fav' || 'manga_read' || 'manga_sites' || 'manga_merged' => manga,
     'novel_fav' || 'novel_read' || 'novel_prefs' || 'novel_merged' => novels,
     'live_fav' || 'iptv_settings' || 'iptv_portals' || 'iptv_m3u' => liveTv,
