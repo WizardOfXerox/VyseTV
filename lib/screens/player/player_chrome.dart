@@ -499,7 +499,13 @@ class PlayerDock extends StatelessWidget {
     this.onEpisodes,
     this.onNext,
     this.onPrevious,
+    this.onAspectRatio,
+    this.shapeActive = false,
+    this.onLoop,
+    this.loop = false,
+    this.onSkipIntro,
     this.onSwitchDevice,
+    this.casting = false,
     this.onPip,
     this.onFullscreen,
     this.fullscreen = false,
@@ -535,7 +541,13 @@ class PlayerDock extends StatelessWidget {
   /// Picture-in-picture (I), where this device has it.
   final VoidCallback? onPip;
   final VoidCallback? onFullscreen;
+  final VoidCallback? onAspectRatio;
+  final bool shapeActive;
+  final VoidCallback? onLoop;
+  final bool loop;
+  final VoidCallback? onSkipIntro;
   final VoidCallback? onSwitchDevice;
+  final bool casting;
 
   @override
   Widget build(BuildContext context) {
@@ -547,6 +559,7 @@ class PlayerDock extends StatelessWidget {
     };
     return LayoutBuilder(
       builder: (context, c) {
+        final extraWide = c.maxWidth >= 980;
         final wide = c.maxWidth >= 860; // everything
         final mid = c.maxWidth >= 620; // the slider and the shortcuts go first
         return SizedBox(
@@ -574,9 +587,25 @@ class PlayerDock extends StatelessWidget {
                         _Tool(icon: Icons.speed_rounded, tooltip: 'Speed', onTap: onSpeed),
                         _Tool(icon: Icons.stream_rounded, tooltip: 'Sources', onTap: onSources),
                       ],
+                      if (extraWide && onSkipIntro != null)
+                        _Tool(icon: Icons.double_arrow_rounded, tooltip: 'Skip +85s (K)', onTap: onSkipIntro!),
+                      if (extraWide && onLoop != null)
+                        _Tool(
+                          icon: loop ? Icons.repeat_one_rounded : Icons.repeat_rounded,
+                          tooltip: loop ? 'Loop: On (R)' : 'Loop: Off (R)',
+                          on: loop,
+                          onTap: onLoop!,
+                        ),
+                      if (extraWide && onAspectRatio != null)
+                        _Tool(icon: Icons.aspect_ratio_rounded, tooltip: 'Aspect ratio (A)', on: shapeActive, onTap: onAspectRatio!),
                       _Tool(icon: Icons.tune_rounded, tooltip: 'Settings (S)', onTap: onSettings),
                       if (onSwitchDevice != null)
-                        _Tool(icon: Icons.cast_connected_rounded, tooltip: 'Switch device (D)', onTap: onSwitchDevice!),
+                        _Tool(
+                          icon: casting ? Icons.cast_connected_rounded : Icons.cast_rounded,
+                          tooltip: 'Cast / Switch device (D)',
+                          on: casting,
+                          onTap: onSwitchDevice!,
+                        ),
                       if (onPip != null && mid) _Tool(icon: Icons.picture_in_picture_alt_rounded, tooltip: 'Picture-in-picture (I)', onTap: onPip!),
                       if (onFullscreen != null)
                         _Tool(icon: fullscreen ? Icons.fullscreen_exit_rounded : Icons.fullscreen_rounded, tooltip: 'Full screen (F)', onTap: onFullscreen!),
@@ -726,9 +755,15 @@ class PhoneTools extends StatelessWidget {
     this.onPrevious,
     this.shapeLabel,
     this.onShape,
+    this.onSpeed,
+    this.speedActive = false,
+    this.onLoop,
+    this.loop = false,
+    this.onSkipIntro,
     this.landscape = false,
     this.onRotate,
     this.onSwitchDevice,
+    this.casting = false,
   });
   final bool subtitlesOn;
   final VoidCallback onSubtitles;
@@ -745,6 +780,11 @@ class PhoneTools extends StatelessWidget {
 
   /// Fit, Fill, Stretch and round again.
   final VoidCallback? onShape;
+  final VoidCallback? onSpeed;
+  final bool speedActive;
+  final VoidCallback? onLoop;
+  final bool loop;
+  final VoidCallback? onSkipIntro;
 
   /// Whether the screen is on its side now: the rotate button turns it the other way.
   final bool landscape;
@@ -752,22 +792,29 @@ class PhoneTools extends StatelessWidget {
   /// Turns the screen, whatever the phone's own rotation lock says.
   final VoidCallback? onRotate;
   final VoidCallback? onSwitchDevice;
+  final bool casting;
 
   @override
   Widget build(BuildContext context) => Center(
-    child: _Capsule(
-      children: [
-        _Tool(icon: subtitlesOn ? Icons.closed_caption_rounded : Icons.closed_caption_off_outlined, tooltip: 'Subtitles', on: subtitlesOn, onTap: onSubtitles),
-        _Tool(icon: Icons.graphic_eq_rounded, tooltip: 'Audio', onTap: onAudio),
-        _Tool(icon: Icons.tune_rounded, tooltip: 'Settings', onTap: onSettings),
-        if (onEpisodes != null) _Tool(icon: Icons.video_library_outlined, tooltip: 'Episodes', onTap: onEpisodes!),
-        if (onPrevious != null && landscape) _Tool(icon: Icons.skip_previous_rounded, tooltip: 'Previous episode', onTap: onPrevious!),
-        if (onNext != null) _Tool(icon: Icons.skip_next_rounded, tooltip: 'Next episode', onTap: onNext!),
-        if (onShape != null) _Tool(icon: Icons.aspect_ratio_rounded, tooltip: 'Aspect ratio', on: shapeLabel != null, onTap: onShape!),
-        if (onSwitchDevice != null) _Tool(icon: Icons.cast_connected_rounded, tooltip: 'Switch device', onTap: onSwitchDevice!),
-        if (onRotate != null)
-          _Tool(icon: landscape ? Icons.stay_current_portrait_rounded : Icons.screen_rotation_rounded, tooltip: landscape ? 'Turn upright' : 'Turn sideways', onTap: onRotate!),
-      ],
+    child: SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: _Capsule(
+        children: [
+          _Tool(icon: subtitlesOn ? Icons.closed_caption_rounded : Icons.closed_caption_off_outlined, tooltip: 'Subtitles', on: subtitlesOn, onTap: onSubtitles),
+          _Tool(icon: Icons.graphic_eq_rounded, tooltip: 'Audio', onTap: onAudio),
+          if (onSpeed != null) _Tool(icon: Icons.speed_rounded, tooltip: 'Speed', on: speedActive, onTap: onSpeed!),
+          _Tool(icon: Icons.tune_rounded, tooltip: 'Settings', onTap: onSettings),
+          if (onEpisodes != null) _Tool(icon: Icons.video_library_outlined, tooltip: 'Episodes', onTap: onEpisodes!),
+          if (onPrevious != null && landscape) _Tool(icon: Icons.skip_previous_rounded, tooltip: 'Previous episode', onTap: onPrevious!),
+          if (onNext != null) _Tool(icon: Icons.skip_next_rounded, tooltip: 'Next episode', onTap: onNext!),
+          if (onSkipIntro != null) _Tool(icon: Icons.double_arrow_rounded, tooltip: 'Skip +85s', onTap: onSkipIntro!),
+          if (onLoop != null) _Tool(icon: loop ? Icons.repeat_one_rounded : Icons.repeat_rounded, tooltip: loop ? 'Loop: On' : 'Loop: Off', on: loop, onTap: onLoop!),
+          if (onShape != null) _Tool(icon: Icons.aspect_ratio_rounded, tooltip: 'Aspect ratio', on: shapeLabel != null, onTap: onShape!),
+          if (onSwitchDevice != null) _Tool(icon: casting ? Icons.cast_connected_rounded : Icons.cast_rounded, tooltip: 'Cast / Devices', on: casting, onTap: onSwitchDevice!),
+          if (onRotate != null)
+            _Tool(icon: landscape ? Icons.stay_current_portrait_rounded : Icons.screen_rotation_rounded, tooltip: landscape ? 'Turn upright' : 'Turn sideways', onTap: onRotate!),
+        ],
+      ),
     ),
   );
 }

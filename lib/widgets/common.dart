@@ -19,16 +19,10 @@ import '../dpad/input_mode_tracker.dart';
 import 'm3.dart';
 import 'tv.dart' show TvButton;
 
-/// Extra HTTP headers required by hotlink-protected media/image hosts (such as animexin.dev).
+/// Extra HTTP headers required by hotlink-protected media/image hosts.
 Map<String, String>? Function(String url)? netImageHeadersFor;
 
-Map<String, String>? netImageHeaders(String u) {
-  final h = netImageHeadersFor?.call(u);
-  if (h != null) return h;
-  if (u.contains('genesistudio.com')) return const {'Referer': 'https://genesistudio.com/'};
-  if (u.contains('animexin.dev') || u.contains('animexin.vip')) return const {'Referer': 'https://animexin.dev/'};
-  return null;
-}
+Map<String, String>? netImageHeaders(String u) => netImageHeadersFor?.call(u);
 
 /// Hover + press state for any tappable surface, with a pointer cursor.
 ///

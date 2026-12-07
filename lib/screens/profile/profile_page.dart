@@ -63,9 +63,10 @@ import '../../widgets/trackers/import_dialog.dart';
 import '../../widgets/trackers/tracker_signin.dart';
 import '../../widgets/service_logos.dart';
 import '../../data/manga/manga_library.dart';
+import '../../data/novel/novel_library.dart' show NovelFontFamily, NovelHistory, NovelReaderSettings, NovelReaderTheme;
 import '../../dpad/dpad_traversal.dart';
 import '../../dpad/gamepad.dart' show Gamepad;
-import '../../dpad/dpad_root.dart' show backBindings;
+import '../../dpad/dpad_root.dart' show DpadBackScope, backBindings;
 import '../../dpad/input_mode_tracker.dart' show InputMode, InputModeTracker;
 import '../../widgets/common.dart';
 import '../../widgets/voice_search.dart';
@@ -930,9 +931,15 @@ class _PartsState extends State<_Parts> {
         ),
       );
     }
-    return CallbackShortcuts(
-      bindings: backBindings(_close), // Escape, a remote's Back, a controller's B
-      child: Column(
+    return DpadBackScope(
+      onBack: () {
+        if (_open == null) return false;
+        _close();
+        return true;
+      },
+      child: CallbackShortcuts(
+        bindings: backBindings(_close), // Escape, a remote's Back, a controller's B
+        child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Transform.translate(offset: const Offset(-8, 0), child: _PartBack(label: 'Back to ${widget.tab}', focusNode: _back, onTap: _close)),
@@ -948,8 +955,9 @@ class _PartsState extends State<_Parts> {
           const SizedBox(height: 4),
           Text(part.blurb, style: TextStyle(fontSize: 13, color: VyseColors.textDim)),
           const SizedBox(height: 20),
-          Focus(focusNode: _inside, child: part.build(context)),
-        ],
+            Focus(focusNode: _inside, child: part.build(context)),
+          ],
+        ),
       ),
     );
   }
@@ -1598,6 +1606,7 @@ class _AppearanceTab extends StatelessWidget {
           children: [const _LeanRow(), const _FrameTimingRow(), if (defaultTargetPlatform == TargetPlatform.android) const _RendererRow()],
         )),
       _Part('Navigation', 'The tabs in the navigation bar and their order', Icons.view_sidebar_outlined, (context) => const _Navigation()),
+      _Part('WebNovel reader', 'Theme, font, tap navigation and auto-scroll defaults', Icons.menu_book_outlined, (context) => const _WebNovelSection()),
     ],
   );
 }
@@ -1647,6 +1656,150 @@ class _TitlePagesSection extends StatelessWidget {
         trailing: _Toggle(AppSettings.franchise),
       ),
     ],
+  );
+}
+
+/// Settings > Appearance > WebNovel reader.
+class _WebNovelSection extends StatelessWidget {
+  const _WebNovelSection();
+
+  Widget _slider(BuildContext context, {required double value, required double min, required double max, required int divisions, required ValueChanged<double> onChanged}) => SliderTheme(
+    data: SliderTheme.of(context).copyWith(
+      activeTrackColor: VyseColors.accent,
+      inactiveTrackColor: VyseColors.ink.withValues(alpha: .14),
+      thumbColor: VyseColors.accent,
+      overlayColor: VyseColors.accent.withValues(alpha: .14),
+    ),
+    child: Slider(value: value.clamp(min, max), min: min, max: max, divisions: divisions, onChanged: onChanged),
+  );
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<NovelReaderSettings>(
+    valueListenable: NovelReaderSettings.current,
+    builder: (context, s, _) => _Section(
+      title: 'WebNovel reader',
+      subtitle: 'Default theme, typography and reading controls when opening chapters.',
+      children: [
+        _Row(
+          title: 'Theme',
+          subtitle: 'Default page background and text palette',
+          trailing: PopupMenuButton<NovelReaderTheme>(
+            tooltip: '',
+            color: VyseColors.surfaceHi,
+            initialValue: s.theme,
+            onSelected: (t) => NovelReaderSettings.save(s.copyWith(theme: t)),
+            itemBuilder: (_) => [for (final t in NovelReaderTheme.values) PopupMenuItem(value: t, height: 38, child: Text(t.label))],
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(16, 10, 10, 10),
+              decoration: BoxDecoration(color: VyseColors.ink.withValues(alpha: .07), borderRadius: BorderRadius.circular(10)),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(s.theme.label, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700)),
+                  const SizedBox(width: 6),
+                  Icon(Icons.expand_more_rounded, size: 18, color: VyseColors.textDim),
+                ],
+              ),
+            ),
+          ),
+        ),
+        _Row(
+          title: 'Font style',
+          subtitle: 'Default typeface for chapter text',
+          trailing: _Choice<NovelFontFamily>(
+            value: s.fontFamily,
+            options: NovelFontFamily.values,
+            label: (f) => f.label,
+            onChanged: (f) => NovelReaderSettings.save(s.copyWith(fontFamily: f)),
+          ),
+        ),
+        _Row(
+          title: 'Font size',
+          subtitle: 'Default body text size in pixels',
+          trailing: Text('${s.fontSize.round()} px', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: VyseColors.textDim)),
+          below: _slider(context, value: s.fontSize, min: 13, max: 30, divisions: 17, onChanged: (v) => NovelReaderSettings.save(s.copyWith(fontSize: v))),
+        ),
+        _Row(
+          title: 'Line height',
+          subtitle: 'Vertical spacing between lines',
+          trailing: Text(s.lineHeight.toStringAsFixed(2), style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: VyseColors.textDim)),
+          below: _slider(context, value: s.lineHeight, min: 1.25, max: 2.25, divisions: 20, onChanged: (v) => NovelReaderSettings.save(s.copyWith(lineHeight: v))),
+        ),
+        _Row(
+          title: 'Paragraph spacing',
+          subtitle: 'Gap between paragraphs',
+          trailing: Text('${s.paragraphSpacing.round()} px', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: VyseColors.textDim)),
+          below: _slider(
+            context,
+            value: s.paragraphSpacing,
+            min: 6,
+            max: 32,
+            divisions: 13,
+            onChanged: (v) => NovelReaderSettings.save(s.copyWith(paragraphSpacing: v)),
+          ),
+        ),
+        _Row(
+          title: 'Column width',
+          subtitle: 'Maximum readable text column width',
+          trailing: Text('${s.maxWidth.round()} px', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: VyseColors.textDim)),
+          below: _slider(context, value: s.maxWidth, min: 540, max: 1080, divisions: 18, onChanged: (v) => NovelReaderSettings.save(s.copyWith(maxWidth: v))),
+        ),
+        _Row(
+          title: 'Reader brightness',
+          subtitle: 'In-reader dim level over the page',
+          trailing: Text('${(s.brightness * 100).round()}%', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: VyseColors.textDim)),
+          below: _slider(context, value: s.brightness, min: 0.35, max: 1.0, divisions: 13, onChanged: (v) => NovelReaderSettings.save(s.copyWith(brightness: v))),
+        ),
+        _Row(
+          title: 'Justify text',
+          subtitle: 'Align both left and right edges of paragraphs',
+          trailing: _Switch(value: s.justifyText, onChanged: (v) => NovelReaderSettings.save(s.copyWith(justifyText: v))),
+        ),
+        _Row(
+          title: 'Tap edges to scroll',
+          subtitle: 'Tap left/right page margins to page up/down; center toggles controls',
+          trailing: _Switch(value: s.tapToScroll, onChanged: (v) => NovelReaderSettings.save(s.copyWith(tapToScroll: v))),
+        ),
+        _Row(
+          title: 'Smooth page scroll',
+          subtitle: 'Animate page jumps when tapping or using keys',
+          trailing: _Switch(value: s.pageTurnAnimation, onChanged: (v) => NovelReaderSettings.save(s.copyWith(pageTurnAnimation: v))),
+        ),
+        _Row(
+          title: 'Volume keys turn pages',
+          subtitle: 'Use volume up/down buttons for scrolling',
+          trailing: _Switch(value: s.volumeKeyTurn, onChanged: (v) => NovelReaderSettings.save(s.copyWith(volumeKeyTurn: v))),
+        ),
+        _Row(
+          title: 'Auto-scroll speed',
+          subtitle: 'Continuous reading scroll rate',
+          trailing: Text('${s.autoScrollSpeed.round()} px/s', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: VyseColors.textDim)),
+          below: _slider(
+            context,
+            value: s.autoScrollSpeed,
+            min: 10,
+            max: 120,
+            divisions: 22,
+            onChanged: (v) => NovelReaderSettings.save(s.copyWith(autoScrollSpeed: v)),
+          ),
+        ),
+        _Row(
+          title: 'Keep screen awake',
+          subtitle: 'Prevent display sleep while reading a chapter',
+          trailing: _Switch(value: s.keepScreenAwake, onChanged: (v) => NovelReaderSettings.save(s.copyWith(keepScreenAwake: v))),
+        ),
+        _Row(
+          title: 'Show progress bar',
+          subtitle: 'Slim chapter completion indicator along the bottom edge',
+          trailing: _Switch(value: s.showProgressBar, onChanged: (v) => NovelReaderSettings.save(s.copyWith(showProgressBar: v))),
+        ),
+        _Row(
+          title: 'Reset WebNovel defaults',
+          subtitle: 'Restore default theme, typography and reader controls',
+          trailing: _SmallButton(label: 'Reset', onTap: () => NovelReaderSettings.reset()),
+        ),
+      ],
+    ),
   );
 }
 
@@ -3469,6 +3622,24 @@ class _DangerTab extends StatelessWidget {
               },
             ),
           ),
+          _Row(
+            title: 'Clear novel reading history',
+            subtitle: 'Empties Continue reading and forgets every saved chapter position.',
+            trailing: _SmallButton(
+              label: 'Clear',
+              danger: true,
+              onTap: () async {
+                final all = await NovelHistory.load();
+                if (!context.mounted) return;
+                if (all.isEmpty) return _done(context, 'No novel history to clear', Icons.auto_stories_rounded);
+                if (!await _confirm(context, 'Clear novel reading history?', 'Continue reading will be empty (${all.length} ${all.length == 1 ? 'novel' : 'novels'}).', 'Clear')) return;
+                for (final p in all) {
+                  await NovelHistory.remove(p.novel);
+                }
+                if (context.mounted) _done(context, 'Novel reading history cleared', Icons.auto_stories_rounded);
+              },
+            ),
+          ),
         ],
       ),
       ValueListenableBuilder(
@@ -3733,7 +3904,7 @@ class _AddonsTabState extends State<_AddonsTab> {
         children: [
           _Row(
             title: 'Show 18+ extension rows on Home',
-            subtitle: 'Off keeps adult extensions like HStream out of Home while leaving them in Search and Discover',
+            subtitle: 'Off keeps 18+ extensions out of Home while leaving them in Search and Discover',
             trailing: _Toggle(AppSettings.showAdultHomeCatalogs),
           ),
         ],
@@ -4544,6 +4715,7 @@ class _AddonRow extends StatelessWidget {
           children: [
             Text(a.name, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: a.enabled ? VyseColors.text : VyseColors.textDim)),
             if (a.version.isNotEmpty) Text('v${a.version}', style: TextStyle(fontSize: 12, color: VyseColors.textFaint)),
+            for (final tag in a.categoryTags) _Kind(tag.label, _categoryIcon(tag.label), accent: tag.adult),
             if (a.builtIn) const _Kind('Built in', Icons.verified_outlined),
             if (a.plugins) const _Kind('Plugins', Icons.code_rounded),
             if (a.catalogs.isNotEmpty || a.manifestUrl == Addon.tmdb.manifestUrl) const _Kind('Catalogs', Icons.view_carousel_outlined),
@@ -4605,24 +4777,41 @@ class _Initial extends StatelessWidget {
   );
 }
 
+IconData _categoryIcon(String label) => switch (label) {
+  '18+' => Icons.local_fire_department_rounded,
+  'Shorts' => Icons.bolt_rounded,
+  'Anime' => Icons.auto_awesome_rounded,
+  'Asian Drama' => Icons.theaters_rounded,
+  'Manga' => Icons.menu_book_outlined,
+  'Novels' => Icons.auto_stories_outlined,
+  'Movies' => Icons.movie_outlined,
+  'Series' => Icons.tv_rounded,
+  _ => Icons.category_outlined,
+};
+
 class _Kind extends StatelessWidget {
-  const _Kind(this.label, this.icon);
+  const _Kind(this.label, this.icon, {this.accent = false});
   final String label;
   final IconData icon;
+  final bool accent;
 
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.fromLTRB(7, 3, 9, 3),
-    decoration: BoxDecoration(color: VyseColors.ink.withValues(alpha: .07), borderRadius: BorderRadius.circular(20)),
-    child: Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, size: 12, color: VyseColors.textDim),
-        const SizedBox(width: 4),
-        Text(label, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: VyseColors.textDim)),
-      ],
-    ),
-  );
+  Widget build(BuildContext context) {
+    final fg = accent ? VyseColors.accent : VyseColors.textDim;
+    final bg = accent ? VyseColors.accent.withValues(alpha: .16) : VyseColors.ink.withValues(alpha: .07);
+    return Container(
+      padding: const EdgeInsets.fromLTRB(7, 3, 9, 3),
+      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(20)),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 12, color: fg),
+          const SizedBox(width: 4),
+          Text(label, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: fg)),
+        ],
+      ),
+    );
+  }
 }
 
 class _IconAction extends StatelessWidget {

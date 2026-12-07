@@ -20,7 +20,6 @@ import 'data/manga/manga_library.dart' show MangaFavorites, MangaHistory;
 import 'data/manga/sites/site_list.dart' show MangaSites;
 import 'data/merge/cross_source_merge.dart' show MergedMangaLinks, MergedNovelLinks;
 import 'data/novel/novel_library.dart' show NovelFavorites, NovelHistory, NovelReaderSettings, NovelSourcesPrefs;
-import 'data/novel/novel_plugins.dart' show NovelPlugins;
 import 'data/radio/radio_library.dart' show RadioLibrary;
 import 'data/reels/reels_library.dart' show ReelsFavorites, ReelsFollows, ReelsHidden, ReelsSettings;
 import 'data/translation/local_model_manager.dart' show LocalModelManager;
@@ -124,13 +123,13 @@ Future<void> main() async {
   // from here on (package:http, images, WebSockets, the relays) looks names up with it
   // (data/net.dart). Before anything else goes online, so the long-lived clients get it too.
   EncryptedDns.start();
+  NetImage.installCache();
   // On a TV the interface is drawn the lean way (fewer frames, less paint), unless Settings says not
   Lean.decide();
   await Torrents.initialize(); // iPhone and iPad: is the engine in this build (instant elsewhere)
   unawaited(Downloads.instance.initialize()); // the saved list; nothing starts by itself
   Addons.start();
   Badges.start();
-  unawaited(NovelPlugins.ensureDefaultRepo());
   // Read together: each of these reads only its own saved data and the settings above, never
   // what another of them reads, and the first frame waits for all of them. One after another,
   // every keychain read (Debrid's five, FebBox's, the TMDB key's, Usenet's) was a trip to the

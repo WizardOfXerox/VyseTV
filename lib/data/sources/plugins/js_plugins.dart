@@ -39,7 +39,7 @@ const _maxPlugins = 100;
 const _maxNovelPlugins = 1000;
 const _maxScript = 512 * 1024;
 const _maxBody = 8 * 1024 * 1024;
-const _runTimeout = Duration(seconds: 25);
+const _runTimeout = Duration(seconds: 40);
 
 /// What one script may hold in memory: one that runs away is stopped, not the app.
 const _memoryLimit = 96 * 1024 * 1024;
@@ -238,6 +238,16 @@ class PluginEntry {
   final bool reel;
   final String lang, site, iconUrl;
 
+  /// Whether this plugin serves vertical short dramas (`shorts`).
+  bool get isShorts =>
+      types.contains('shorts') || catalogs.any((c) => c.type == 'shorts' || c.type == 'short');
+
+  /// Whether this plugin exclusively serves `shorts` catalogs rather than films/series.
+  bool get isShortsOnly =>
+      isShorts &&
+      ((catalogs.isNotEmpty && catalogs.every((c) => c.type == 'shorts' || c.type == 'short')) ||
+          (!types.contains('movie') && !types.contains('tv') && !types.contains('anime')));
+
   /// Kept before its catalogs were read (an update downloads it again).
   bool get stale => (vega || scraper) && format < _catalogFormat;
 
@@ -319,7 +329,7 @@ bool _hasReelType(Object? v) {
   if (v is! List) return false;
   for (final e in v) {
     final s = '$e'.trim().toLowerCase();
-    if (s == 'reel' || s == 'reels' || s == 'feed' || s == 'shorts') return true;
+    if (s == 'reel' || s == 'reels' || s == 'feed') return true;
   }
   return false;
 }
@@ -328,7 +338,14 @@ List<String> _types(Object? v) {
   final t = <String>{
     if (v is List)
       for (final x in v)
-        if (x == 'movie') 'movie' else if (x == 'tv' || x == 'series') 'tv',
+        if (x == 'movie')
+          'movie'
+        else if (x == 'shorts' || x == 'short')
+          'shorts'
+        else if (x == 'anime')
+          'anime'
+        else if (x == 'tv' || x == 'series')
+          'tv',
   }.toList();
   return t.isEmpty ? const ['movie', 'tv'] : t;
 }
@@ -1131,11 +1148,17 @@ abstract final class PluginRepos {
     }
     info ??= await install(url);
     final tv = query['isTv'] == true;
+    final shorts = query['isShorts'] == true || '${query['type'] ?? ''}'.toLowerCase() == 'shorts';
     // (a comic's plugin is never asked for a video: its "streams" are a chapter's pages; it is
     // asked only by name, for its own chapter)
     final plugins = [
       for (final p in info.plugins)
-        if (((!p.comic && !p.novel && !p.reel) || only != null) && p.types.contains(tv ? 'tv' : 'movie') && (only == null || p.id == only) && p.id != except) p,
+        if (((!p.comic && !p.novel && !p.reel) || only != null) &&
+            (only != null ||
+                (shorts ? p.isShorts : (!p.isShortsOnly && p.types.contains(tv ? 'tv' : 'movie')))) &&
+            (only == null || p.id == only) &&
+            p.id != except)
+          p,
     ];
     int fails(int i) => _failures['$url#${plugins[i].id}'] ?? 0;
     final order = [for (var i = 0; i < plugins.length; i++) i]..sort((a, b) => fails(a) != fails(b) ? fails(a) - fails(b) : a - b);
@@ -1686,7 +1709,29 @@ List<FoundStream> parseStreams(Object? v) {
         final extMatch = RegExp(r'\.(vtt|ass|ssa|srt)(?:$|\?)', caseSensitive: false).firstMatch(subUrl)?.group(1)?.toLowerCase();
         final fmt = rawFmt.isNotEmpty ? (rawFmt == 'ssa' ? 'ass' : rawFmt) : (extMatch == 'ssa' ? 'ass' : (extMatch ?? 'srt'));
         final rawLang = '${subItem['lang'] ?? subItem['language'] ?? 'en'}'.trim();
-        subs.add(streamSubtitle(i, server, rawLang.isEmpty ? 'en' : rawLang, subUrl, format: fmt, headers: subHeaders));
+        final subLabel = '${subItem['label'] ?? subItem['name'] ?? ''}'.trim();
+        subs.add(
+          streamSubtitle(
+            i,
+            server,
+            rawLang.isEmpty ? 'en' : rawLang,
+            subUrl,
+            format: fmt,
+            release: subLabel,
+            headers: subHeaders,
+          ),
+        );
+      }
+    }
+    final quals = <({String label, String url})>[];
+    if (s['qualities'] is List) {
+      for (final q in s['qualities'] as List) {
+        if (q is! Map) continue;
+        final qUrl = q['url'];
+        if (qUrl is! String || !(qUrl.startsWith('http://') || qUrl.startsWith('https://'))) continue;
+        final label = '${q['label'] ?? q['quality'] ?? ''}'.trim();
+        if (label.isEmpty) continue;
+        quals.add((label: label, url: qUrl));
       }
     }
     out.add(
@@ -1698,6 +1743,7 @@ List<FoundStream> parseStreams(Object? v) {
         label: s['label'] is String ? s['label'] as String : null,
         audio: audioOf(s['audio']),
         headers: headers,
+        qualities: quals.length > 1 ? quals : const [],
         subtitles: subs,
         thumbsVtt: s['thumbsVtt'] is String ? s['thumbsVtt'] as String : null,
       ),
@@ -1771,7 +1817,7 @@ Future<Map<String, Object?>> _request(String url, Map<String, dynamic> opts) asy
   }
   final textEncoding = '${opts['textEncoding'] ?? ''}'.trim().toLowerCase();
   final binary = opts['binary'] == true;
-  final timeout = Duration(milliseconds: ((opts['timeout'] as num?)?.toInt() ?? 15000).clamp(1000, 20000));
+  final timeout = Duration(milliseconds: ((opts['timeout'] as num?)?.toInt() ?? 15000).clamp(1000, 30000));
   http.Response? res;
   // redirects are followed here, so each one is checked
   for (var hop = 0; hop < 6; hop++) {

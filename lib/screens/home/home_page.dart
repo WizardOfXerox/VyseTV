@@ -6,6 +6,7 @@ import 'package:flutter/rendering.dart' show ScrollDirection;
 import 'package:flutter/services.dart';
 
 import '../../core/layout.dart';
+import '../../core/platform/platform_detector.dart' show PlatformDetector;
 import '../../core/logs/perf.dart';
 import '../../core/theme.dart';
 import '../../core/tv_theme.dart';
@@ -147,7 +148,11 @@ class _HomePageState extends State<HomePage> {
 
   /// Scrolling back up to the top (wheel, trackpad, scrollbar drag or touch) opens the spotlight.
   void _onScroll() {
-    if (_immersive || !_atTop || !_cooledDown) return;
+    if (_immersive) {
+      if (!_atTop) _setImmersive(false);
+      return;
+    }
+    if (!_atTop || !_cooledDown) return;
     if (_scroll.position.userScrollDirection == ScrollDirection.forward) {
       _setImmersive(true);
     }
@@ -162,7 +167,7 @@ class _HomePageState extends State<HomePage> {
     _idle?.cancel();
     if (_immersive || !HomeLook.hero) return;
     _idle = Timer(_idleToSpotlight, () {
-      if (mounted && _atTop) _setImmersive(true);
+      if (mounted && _atTop && TickerMode.valuesOf(context).enabled) _setImmersive(true);
     });
   }
 
@@ -170,7 +175,7 @@ class _HomePageState extends State<HomePage> {
     // phones never enter the spotlight, but must always be able to leave it (e.g. after rotating
     // from landscape, where they count as wide, back to portrait); with the hero turned off in
     // Settings there is none
-    if (value == _immersive || (value && (Layout.isPhone(context) || !HomeLook.hero))) return;
+    if (value == _immersive || (value && (Layout.isPhone(context) || PlatformDetector.isPhone(context) || !HomeLook.hero))) return;
     if (value && !_atTop) {
       _scroll.animateTo(
         0,
@@ -831,6 +836,7 @@ class _SeedItem extends StatelessWidget {
                 ? ColoredBox(color: VyseColors.surface)
                 : CachedNetworkImage(
                     imageUrl: media.poster()!,
+                    httpHeaders: netImageHeaders(media.poster()!),
                     fit: BoxFit.cover,
                     memCacheWidth: decodeWidth(context, 30),
                     errorWidget: (_, _, _) => ColoredBox(color: VyseColors.surface),

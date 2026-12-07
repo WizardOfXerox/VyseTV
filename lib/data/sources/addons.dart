@@ -225,7 +225,50 @@ class Addon {
       meta && (metaTypes.isEmpty || metaTypes.contains(type)) && (metaPrefixes.isEmpty || metaPrefixes.any(id.startsWith));
 
   String get base => manifestUrl.replaceFirst(RegExp(r'/manifest\.json$'), '');
+  /// URL for opening the addon's web configure page when supported.
   String? get configureUrl => configurable && !plugins ? '$base/configure' : null;
+
+  /// Human-readable category tags inferred from declared stream/catalog types and generic metadata
+  /// (e.g., `18+`, `Shorts`, `Anime`, `Asian Drama`, `Manga`, `Novels`, `Movies`, `Series`).
+  List<({String label, bool adult})> get categoryTags {
+    final hay = '$name $description'.toLowerCase();
+    bool hasWord(List<String> keys) => keys.any(hay.contains);
+    final catTypes = {for (final c in catalogs) c.type.toLowerCase()};
+    final out = <({String label, bool adult})>[];
+    final adult = Addons.isAdultRepo(hay) || hasWord(const ['18+', 'nsfw', 'adult']);
+    if (adult) out.add((label: '18+', adult: true));
+
+    final isShorts =
+        streamTypes.contains('shorts') || catTypes.contains('shorts') || catTypes.contains('short') || hasWord(const ['short drama', 'shorts']);
+    if (isShorts) out.add((label: 'Shorts', adult: false));
+
+    final isAnime =
+        streamTypes.contains('anime') ||
+        catTypes.contains('anime') ||
+        (streams && (hasWord(const ['anime', 'donghua']) || RegExp(r'\bhentai\b').hasMatch(hay)));
+    if (isAnime) out.add((label: 'Anime', adult: false));
+
+    final isAsianDrama = hasWord(const ['asian drama', 'kdrama', 'k-drama', 'cdrama', 'c-drama']);
+    if (isAsianDrama) out.add((label: 'Asian Drama', adult: false));
+
+    final isManga = catTypes.contains('manga') || catTypes.contains('comic') || hasWord(const ['comic', 'manga', 'manhwa', 'manhua']);
+    if (isManga) out.add((label: 'Manga', adult: false));
+
+    final isNovels = hasWord(const ['novel', 'light novel', 'webnovel']);
+    if (isNovels) out.add((label: 'Novels', adult: false));
+
+    // Emit Movies / Series whenever the addon actually supports movie/series streams or broad metadata.
+    final broadNeeded = streamTypes.contains('movie') || streamTypes.contains('series') || (!isShorts && !isAnime && !isAsianDrama);
+    if (broadNeeded) {
+      if (streamTypes.contains('movie') || catTypes.contains('movie') || metaTypes.contains('movie')) {
+        out.add((label: 'Movies', adult: false));
+      }
+      if (streamTypes.contains('series') || catTypes.contains('series') || metaTypes.contains('series')) {
+        out.add((label: 'Series', adult: false));
+      }
+    }
+    return out;
+  }
 
   /// Part of VyseTV itself, not installed from a link: it can be turned off and moved in the
   /// list, but not removed. Its "manifest" is just a name (`builtin:…`).
@@ -307,14 +350,46 @@ class Addon {
     List<String> novelsOff = const [],
   }) {
     final on = browse ?? [for (final p in r.plugins) if (!p.vega && !p.comic && !p.novel && !p.reel && p.catalogs.isNotEmpty) p.id];
-    final hasVideo = r.plugins.any((p) => !p.comic && !p.novel && !p.reel);
+    final videoPlugins = [for (final p in r.plugins) if (!p.comic && !p.novel && !p.reel) p];
+    final hasVideo = videoPlugins.isNotEmpty;
+    final derivedTypes = <String>{};
+    final allAnimePlugins =
+        hasVideo &&
+        videoPlugins.every((p) {
+          if (p.isShorts) return false;
+          final low = '${p.id} ${p.name} ${r.name} ${r.url}'.toLowerCase();
+          return p.types.contains('anime') ||
+              p.catalogs.any((c) => c.type.toLowerCase() == 'anime') ||
+              Addons.isAnimeIdentifier(low);
+        });
+    if (allAnimePlugins) {
+      derivedTypes.add('anime');
+    } else {
+      for (final p in videoPlugins) {
+        if (p.isShorts) derivedTypes.add('shorts');
+        if (!p.isShortsOnly) {
+          for (final t in p.types) {
+            if (t == 'movie') derivedTypes.add('movie');
+            if (t == 'tv' || t == 'series') derivedTypes.add('series');
+            if (t == 'anime') derivedTypes.add('anime');
+          }
+          for (final c in p.catalogs) {
+            if (c.type == 'movie') derivedTypes.add('movie');
+            if (c.type == 'series') derivedTypes.add('series');
+            if (c.type == 'anime') derivedTypes.add('anime');
+          }
+        }
+      }
+    }
     return Addon(
       manifestUrl: r.url,
       id: 'plugins.${PluginRepos.repoKey(r.url)}',
       name: r.name,
       description: pluginsAbout(r.plugins),
       streams: hasVideo,
-      streamTypes: hasVideo ? const ['movie', 'series'] : const [],
+      streamTypes: !hasVideo
+          ? const []
+          : (derivedTypes.isEmpty ? const ['movie', 'series'] : derivedTypes.toList()),
       plugins: true,
       // (comic, novel, and reel plugins belong in Manga / Novels / Reels instead)
       catalogs: [
@@ -544,7 +619,7 @@ class AddonTarget {
       }
       return null;
     }
-    final series = type == 'series';
+    final series = isSeriesType;
     final tt = imdb == null ? null : (anime ? (series ? null : imdb) : (series ? '$imdb:$season:$episode' : imdb));
     final kt = kitsu == null ? null : (series ? 'kitsu:$kitsu:$episode' : 'kitsu:$kitsu');
     final tm = tmdb == null || anime ? null : (series ? 'tmdb:$tmdb:$season:$episode' : 'tmdb:$tmdb');
@@ -555,7 +630,20 @@ class AddonTarget {
     return null;
   }
 
-  bool typeOk(List<String> types) => types.isEmpty || types.contains(type) || (anime && types.contains('anime'));
+  /// Whether this target represents an episodic catalog/series type (including Short Dramas).
+  bool get isSeriesType => type == 'series' || type == 'shorts' || type == 'short';
+
+  /// Whether [streamTypes] applies to a given [mediaType] (`shorts` never matches plain `series`).
+  static bool typeMatches(String mediaType, {required bool anime, required List<String> streamTypes}) {
+    if (streamTypes.isEmpty) return true;
+    final t = mediaType.toLowerCase();
+    if (t == 'shorts' || t == 'short') {
+      return streamTypes.contains('shorts') || streamTypes.contains('short');
+    }
+    return streamTypes.contains(t) || (anime && streamTypes.contains('anime'));
+  }
+
+  bool typeOk(List<String> types) => typeMatches(type, anime: anime, streamTypes: types);
 }
 
 /// One stream an addon offered, with what its text says about it read out: quality, source,
@@ -576,6 +664,7 @@ class AddonStream {
     this.trackers = const [],
     this.external,
     this.subtitles = const [],
+    this.qualities = const [],
     this.hls,
     this.plugin,
     this.nzbUrl,
@@ -633,6 +722,9 @@ class AddonStream {
 
   /// The stream's own subtitle files (Stremio's `subtitles` on a stream), offered with it.
   final List<SubtitleTrack> subtitles;
+
+  /// Multiple resolutions offered on the same link (from plugins whose server returns separate URLs).
+  final List<({String label, String url})> qualities;
   final String? infoHash; // a torrent, played peer to peer by our engine
   final int? fileIdx; // which file in the torrent (from 0)
   final List<String> trackers;
@@ -885,6 +977,8 @@ class AddonStream {
     userAgent: headers['User-Agent'] ?? headers['user-agent'] ?? _ua,
     headers: headers,
     hls: hls ?? url.contains('.m3u8'),
+    qualities: qualities,
+    playsUrlFirst: qualities.isNotEmpty,
     subtitles: subtitles,
     thumbsVtt: thumbsVtt,
   );
@@ -1013,7 +1107,32 @@ class Addons {
     _started = true;
     AppSettings.addons.addListener(_load);
     _load();
+    unawaited(_rehydrateLocalPlugins());
     unawaited(refresh());
+  }
+
+  /// Recomputes cached plugin-repository categories/streamTypes from local disk on startup so
+  /// existing installs immediately pick up updated category inference without network requests.
+  static Future<void> _rehydrateLocalPlugins() async {
+    final cur = [...list.value];
+    var changed = false;
+    for (var i = 0; i < cur.length; i++) {
+      final a = cur[i];
+      if (!a.plugins) continue;
+      final info = await PluginRepos.local(a.manifestUrl);
+      if (info == null) continue;
+      final rebuilt = Addon.ofPlugins(info, browse: a.browse, comicsOff: a.comicsOff, novelsOff: a.novelsOff)
+          .copyWith(enabled: a.enabled, catalogsOff: a.catalogsOff);
+      final sameTypes =
+          rebuilt.streamTypes.length == a.streamTypes.length &&
+          rebuilt.streamTypes.every((t) => a.streamTypes.contains(t));
+      if (!sameTypes || rebuilt.streams != a.streams || rebuilt.meta != a.meta) {
+        cur[i] = rebuilt;
+        changed = true;
+      }
+    }
+    if (!changed) return;
+    _save([for (final a in cur) if (!a.builtIn) a]);
   }
 
   /// Reads every installed addon's manifest again, at most once a day unless [force]: an addon
@@ -1140,10 +1259,16 @@ class Addons {
   /// Throws a readable message when it offers nothing VyseTV uses. A new addon with catalogs goes
   /// just above TMDB, so its rows lead on Home; any other goes at the end. A plugin repository's
   /// link (a `repo.json`, or a Vega `manifest.json`: a list) adds it as an addon of its own.
-  /// Returns true when [url] points to an adult-focused extension repository.
-  static bool isAdultRepo(String url) {
-    final low = url.toLowerCase();
-    return low.contains('hstream') || low.contains('hentaimama') || low.contains('nhentai');
+  /// Returns true when [text] marks adult/18+ metadata generically (e.g., '18+', 'nsfw', 'hentai').
+  static bool isAdultRepo(String text) {
+    final low = text.toLowerCase();
+    return low.contains('18+') || low.contains('nsfw') || RegExp(r'\b(adult|hentai)\b').hasMatch(low);
+  }
+
+  /// Returns true when [text] (name, type, or description) declares anime/donghua content.
+  static bool isAnimeIdentifier(String text) {
+    final low = text.toLowerCase();
+    return low.contains('anime') || low.contains('donghua') || RegExp(r'\bhentai\b').hasMatch(low);
   }
 
   static Future<Addon> install(String input) async {
@@ -1323,7 +1448,7 @@ class Addons {
   /// without a file picked: the episode's file is found by name when it plays.
   static Future<({List<AddonStream> streams, int torrents})?> _builtInStreams(Addon a, AddonTarget t) async {
     final title = t.title;
-    final series = t.type == 'series';
+    final series = t.isSeriesType;
     if (t.anime || title == null || title.trim().isEmpty || !t.typeOk(a.streamTypes)) return null;
     if (series && (t.season == null || t.episode == null)) return null;
     // (an addon title's episode: where IMDb counts it, which release names go by, when known)
@@ -1369,13 +1494,15 @@ class Addons {
     // (an episode of its own goes by its own id; a show of its own whose episodes came from TMDB,
     // by the show's and TMDB's numbers)
     final own = PluginCatalogs.unwrap(repo, t.video) ?? PluginCatalogs.unwrap(repo, t.raw);
+    final shorts = t.type == 'shorts' || t.type == 'short';
     if (own != null) {
-      final series = t.type == 'series';
+      final series = t.isSeriesType;
       return (
         query: <String, Object?>{
           'ownId': own.own,
           'type': series ? 'tv' : 'movie',
           'isTv': series,
+          'isShorts': shorts,
           'season': series ? t.season : null,
           'episode': series ? t.episode : null,
           'title': t.title,
@@ -1393,7 +1520,8 @@ class Addons {
   /// What plugins are asked for [t] (the plugin contract's query: plugins/README.md). Null when
   /// it can't be asked: no title known, or a show's episode without its numbers.
   static Future<Map<String, Object?>?> _pluginQuery(AddonTarget t) async {
-    final series = t.type == 'series';
+    final series = t.isSeriesType;
+    final shorts = t.type == 'shorts' || t.type == 'short';
     // (an addon title's episode: where IMDb counts it, which sites go by, when known)
     final season = t.imdbSeason ?? t.season, episode = t.imdbEpisode ?? t.episode;
     if (series && (season == null || episode == null)) return null;
@@ -1405,6 +1533,7 @@ class Addons {
       'imdbId': meta?.imdbId ?? t.imdb,
       'type': series ? 'tv' : 'movie',
       'isTv': series,
+      'isShorts': shorts,
       'title': title,
       'originalTitle': meta != null && meta.originalTitle.isNotEmpty ? meta.originalTitle : title,
       'titles': meta != null && meta.titles.isNotEmpty ? meta.titles : [title],
@@ -1430,6 +1559,7 @@ class Addons {
       description: description,
       headers: s.headers,
       subtitles: s.subtitles,
+      qualities: s.qualities,
       thumbsVtt: s.thumbsVtt,
       hls: s.type == 'hls',
       plugin: ref ?? PluginRef.of(a.manifestUrl, h),
@@ -1607,7 +1737,12 @@ class Addons {
   /// The player's source for [p], with the headers its host wants on every request.
   static StreamSource sourceOf(AddonPick p) {
     final s = p.stream.toSource();
-    if (s.headers.isNotEmpty) StreamProxy.instance.useHeaders(s.url, s.headers);
+    if (s.headers.isNotEmpty) {
+      StreamProxy.instance.useHeaders(s.url, s.headers);
+      for (final q in s.qualities) {
+        StreamProxy.instance.useHeaders(q.url, s.headers);
+      }
+    }
     return s;
   }
 }

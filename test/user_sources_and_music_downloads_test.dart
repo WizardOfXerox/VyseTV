@@ -13,7 +13,6 @@ import 'package:vyse_tv/data/downloads/downloads.dart';
 import 'package:vyse_tv/data/manga/sites/site_list.dart';
 import 'package:vyse_tv/data/music/music_downloads.dart';
 import 'package:vyse_tv/data/music/yt_audio.dart';
-import 'package:vyse_tv/data/novel/novel_plugins.dart';
 import 'package:vyse_tv/data/sources/addons.dart';
 import 'package:vyse_tv/data/sources/film_sources/source_settings.dart';
 import 'package:vyse_tv/data/sources/plugins/js_plugins.dart';
@@ -82,9 +81,6 @@ void main() {
       expect(MangaSites.active, isEmpty);
       expect(Addons.streamAddons.any((a) => a.manifestUrl == Addon.knaben.manifestUrl), isFalse);
       expect(Addons.streamAddons.any((a) => a.manifestUrl == 'https://user-addon.test/manifest.json'), isTrue);
-
-      await NovelPlugins.ensureDefaultRepo();
-      expect(Addons.list.value.any((a) => a.manifestUrl == NovelPlugins.defaultLnReaderRepo), isFalse);
     });
 
     test('installs pure addon_catalog Stremio manifests cleanly', () async {
@@ -132,37 +128,74 @@ void main() {
         expect(find.text('Manga'), findsOneWidget);
         expect(find.text('Sources'), findsOneWidget);
         await t.pumpWidget(const SizedBox.shrink());
-        await t.pump(const Duration(seconds: 15));
+        await t.pump(const Duration(seconds: 21));
         expect(errors, isEmpty);
       } finally {
         FlutterError.onError = prev;
       }
     });
 
-    testWidgets('PluginIndex falls back to curated community index and shows search bar', (t) async {
-      final tmp = Directory.systemTemp.createTempSync('vysetv_idx_fallback_');
+    testWidgets('PluginIndex loads server index and shows search bar', (t) async {
+      final tmp = Directory.systemTemp.createTempSync('vysetv_idx_server_');
       final prevPaths = PathProviderPlatform.instance;
+      final prevOverrides = HttpOverrides.current;
       PathProviderPlatform.instance = _TempPaths(tmp.path);
       PluginIndex.debugDir = tmp;
-      PluginIndex.debugUrl = null;
       PluginIndex.debugReset();
+      HttpOverrides.global = _TestHttpOverrides();
+      HttpServer? server;
       try {
+        server = await t.runAsync(() async {
+          final s = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+          s.listen((req) async {
+            req.response.statusCode = 200;
+            req.response.headers.contentType = ContentType.json;
+            req.response.headers.set(HttpHeaders.connectionHeader, 'close');
+            req.response.write(json.encode({
+              'repos': [
+                {
+                  'url': 'https://example.com/demo/manifest.json',
+                  'name': 'Demo Anime Extension',
+                  'kind': 'scrapers',
+                  'types': ['anime', 'series'],
+                  'languages': ['en'],
+                  'plugins': 1,
+                },
+                {
+                  'url': 'https://example.com/shorts/manifest.json',
+                  'name': 'Demo Shorts Repo',
+                  'kind': 'scrapers',
+                  'types': ['shorts'],
+                  'languages': ['en'],
+                  'plugins': 1,
+                },
+              ],
+            }));
+            await req.response.close();
+          });
+          return s;
+        });
+        PluginIndex.debugUrl = 'http://127.0.0.1:${server!.port}/index.json';
         await t.pumpWidget(const MaterialApp(home: PluginIndexPage()));
-        for (var i = 0; i < 20 && find.text('LNReader Novel Plugins').evaluate().isEmpty; i++) {
+        for (var i = 0; i < 20 && find.text('Demo Anime Extension').evaluate().isEmpty; i++) {
           await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
           await t.pump();
         }
         expect(find.text('Search plugins, sites, languages'), findsOneWidget);
-        await t.enterText(find.byType(TextField), 'animexin');
+        expect(find.text('Demo Anime Extension'), findsOneWidget);
+        await t.enterText(find.byType(TextField), 'shorts');
         await t.pump();
-        expect(find.text('AnimeXin Extension'), findsOneWidget);
-        expect(find.text('Michat88 Repo'), findsNothing);
+        expect(find.text('Demo Shorts Repo'), findsOneWidget);
+        expect(find.text('Demo Anime Extension'), findsNothing);
         await t.pumpWidget(const SizedBox.shrink());
-        await t.pump(const Duration(seconds: 15));
+        await t.pump(const Duration(seconds: 21));
       } finally {
         PluginIndex.debugReset();
+        PluginIndex.debugUrl = null;
         PluginIndex.debugDir = null;
         PathProviderPlatform.instance = prevPaths;
+        HttpOverrides.global = prevOverrides;
+        if (server != null) await t.runAsync(() => server!.close(force: true));
         try {
           tmp.deleteSync(recursive: true);
         } catch (_) {}

@@ -4,6 +4,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 
 import '../../core/layout.dart';
+import '../../core/nav.dart' show ShellRoute;
 import '../../core/theme.dart';
 import '../../data/merge/cross_source_merge.dart';
 import '../../data/novel/novel_library.dart';
@@ -73,6 +74,7 @@ class _NovelDetailsPageState extends State<NovelDetailsPage> {
   @override
   void initState() {
     super.initState();
+    NovelHistory.revision.addListener(_onHistoryChanged);
     _filterCtrl.addListener(() {
       if (mounted) setState(() => _chapterQuery = _filterCtrl.text.trim().toLowerCase());
     });
@@ -82,8 +84,15 @@ class _NovelDetailsPageState extends State<NovelDetailsPage> {
     _load();
   }
 
+  void _onHistoryChanged() {
+    unawaited(NovelHistory.forNovel(_canonical).then((prog) {
+      if (mounted) setState(() => _progress = prog);
+    }));
+  }
+
   @override
   void dispose() {
+    NovelHistory.revision.removeListener(_onHistoryChanged);
     _scroll.dispose();
     _filterCtrl.dispose();
     super.dispose();
@@ -175,17 +184,18 @@ class _NovelDetailsPageState extends State<NovelDetailsPage> {
     }
   }
 
-  Future<void> _openReader(int chapterIndex, {double fraction = 0.0}) async {
+  Future<void> _openReader(int chapterIndex, {double fraction = 0.0, double? offset}) async {
     final src = _source;
     if (src == null || _chapters.isEmpty) return;
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => NovelReaderPage(
+    await Navigator.of(context, rootNavigator: true).push(
+      ShellRoute(
+        child: NovelReaderPage(
           novel: _canonical,
           source: src,
           chapters: _chapters,
           initialChapterIndex: chapterIndex,
           initialScrollFraction: fraction,
+          initialScrollOffset: offset,
         ),
       ),
     );
@@ -315,7 +325,11 @@ class _NovelDetailsPageState extends State<NovelDetailsPage> {
                               primary: true,
                               onTap: _chapters.isEmpty
                                   ? null
-                                  : () => _openReader(startIdx, fraction: hasProgress ? _progress!.scrollFraction : 0.0),
+                                  : () => _openReader(
+                                        startIdx,
+                                        fraction: hasProgress ? _progress!.scrollFraction : 0.0,
+                                        offset: hasProgress ? _progress!.scrollOffset : null,
+                                      ),
                             ),
                             ValueListenableBuilder<List<Novel>>(
                               valueListenable: NovelFavorites.items,
@@ -465,9 +479,13 @@ class _NovelDetailsPageState extends State<NovelDetailsPage> {
                     separatorBuilder: (_, _) => const SizedBox(height: 6),
                     itemBuilder: (context, i) {
                       final entry = filtered[i];
-                      final current = hasProgress && entry.index == _progress!.chapterIndex;
+                      final current = hasProgress && entry.index == startIdx;
                       return Pressable(
-                        onTap: () => _openReader(entry.index, fraction: current ? _progress!.scrollFraction : 0.0),
+                        onTap: () => _openReader(
+                          entry.index,
+                          fraction: current ? _progress!.scrollFraction : 0.0,
+                          offset: current ? _progress!.scrollOffset : null,
+                        ),
                         builder: (context, hovered, _) => AnimatedContainer(
                           duration: const Duration(milliseconds: 120),
                           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),

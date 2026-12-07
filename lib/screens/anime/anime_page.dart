@@ -587,6 +587,7 @@ class AnimeCard extends StatelessWidget {
                   )
                 : CachedNetworkImage(
                     imageUrl: cover,
+                    httpHeaders: NetImage.effectiveHeaders(cover),
                     fit: BoxFit.cover,
                     memCacheWidth: NetImage.note(cover, decodeWidth(context, coverWidth(c))),
                     fadeInDuration: const Duration(milliseconds: 300),

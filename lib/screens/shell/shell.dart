@@ -146,13 +146,17 @@ class _AppShellState extends State<AppShell> {
   /// The section on screen, by id. The app opens on the first one the navbar shows.
   String _current = NavLayout.visible.first.id;
 
+  /// Tabs that have been opened at least once in this session, kept alive across tab switches.
+  late final List<String> _visited = [_current];
+
   /// Whether that section has been in the navbar since it opened. One that never was (Party,
   /// hidden, opened by a notification) stays until you leave it; one that was and got switched
   /// off in Settings is left for the first section (see [_settle]).
   bool _inBar = true;
 
-  /// Settings pages open inside the section on screen (they live in its navigator).
-  int _settingsOpen = 0;
+  /// Settings pages open inside each tab's navigator, keyed by section id.
+  final _settingsCounts = <String, int>{};
+  int get _settingsOpen => _settingsCounts[_current] ?? 0;
   bool _railOpen = false;
   StreamSubscription<(String, DmMessage)>? _dms;
   StreamSubscription<ReplyNotice>? _replies;
@@ -466,12 +470,12 @@ class _AppShellState extends State<AppShell> {
   void _go(String id) {
     setState(() {
       _current = id;
+      if (!_visited.contains(id)) _visited.add(id);
       _inBar = NavLayout.shows(id);
-      _settingsOpen = 0; // a tab's navigator starts over each time it's shown
     });
     _section.value = id;
     DiscordStatus.section.value = id;
-    DiscordStatus.inSettings.value = false;
+    DiscordStatus.inSettings.value = _settingsOpen > 0;
   }
 
   void _select(String id) {
@@ -508,15 +512,15 @@ class _AppShellState extends State<AppShell> {
 
   /// A Settings page opened or closed in the navigator of section [id].
   void _settingsRoute(String id, bool opened) {
-    if (id != _current) return; // the tab fading out
-    if (opened) {
-      _settingsOpen++;
-    } else {
-      if (_settingsOpen > 0) _settingsOpen--;
+    final prev = _settingsCounts[id] ?? 0;
+    final next = opened ? prev + 1 : (prev > 0 ? prev - 1 : 0);
+    _settingsCounts[id] = next;
+    if (id != _current) return; // the tab is offstage
+    if (!opened) {
       // after the pop that reported it has finished
       scheduleMicrotask(_settle);
     }
-    DiscordStatus.inSettings.value = _settingsOpen > 0;
+    DiscordStatus.inSettings.value = next > 0;
   }
 
   /// Profile & settings open inside the current tab, so Back returns to where you were.
@@ -614,20 +618,28 @@ class _AppShellState extends State<AppShell> {
     final phone = Layout.isPhone(context);
     final id = _current;
 
-    // keyed by the section, not by its place in the navbar: reordering leaves the page alone
-    final page = AnimatedSwitcher(
-      duration: const Duration(milliseconds: 380),
-      switchInCurve: Curves.easeOutCubic,
-      switchOutCurve: Curves.easeInCubic,
-      transitionBuilder: (child, a) => FadeTransition(opacity: a, child: child),
-      child: _TabNavigator(
-        key: ValueKey(id),
-        id: id,
-        current: _section,
-        navigatorKey: _nav(id),
-        root: _tabRoot(navItem(id)),
-        onSettings: (opened) => _settingsRoute(id, opened),
-      ),
+    // Keep visited tabs mounted in an IndexedStack so switching tabs preserves
+    // scroll position, pushed pages, filters, and open forms; keyed by section id
+    // so navbar reordering never resets a tab.
+    final activeIndex = _visited.indexOf(id);
+    final page = IndexedStack(
+      index: activeIndex < 0 ? 0 : activeIndex,
+      sizing: StackFit.expand,
+      children: [
+        for (final tabId in _visited)
+          TickerMode(
+            key: ValueKey('tab:$tabId'),
+            enabled: tabId == id,
+            child: _TabNavigator(
+              key: ValueKey(tabId),
+              id: tabId,
+              current: _section,
+              navigatorKey: _nav(tabId),
+              root: _tabRoot(navItem(tabId)),
+              onSettings: (opened) => _settingsRoute(tabId, opened),
+            ),
+          ),
+      ],
     );
 
     return PopScope(

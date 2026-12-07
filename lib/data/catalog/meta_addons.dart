@@ -267,8 +267,11 @@ abstract final class MetaAddons {
     return ids.length > 1 && ids.any((v) => v.startsWith(id));
   }
 
-  static bool isPlaceholderArt(String? url) =>
-      url != null && (url.contains('hstream.moe/images/default-avatar') || url.contains('hstream.moe/images/cropped-HS'));
+  static bool isPlaceholderArt(String? url) {
+    if (url == null) return false;
+    final low = url.toLowerCase();
+    return low.contains('/default-avatar.') || low.contains('/cropped-hs-');
+  }
 
   static String? _http(Object? v) => v is String && v.startsWith('http') && !isPlaceholderArt(v) ? v : null;
 
@@ -744,14 +747,24 @@ abstract final class MetaAddons {
         ? null
         : (x.videos.where((v) => v.id == x!.defaultVideo).firstOrNull ?? (x.videos.length == 1 ? x.videos.single : null));
     final tmdb = m.id > 0 ? m.id : ((x?.media.id ?? 0) > 0 ? x!.media.id : null);
+    final kind = x?.type ?? m.addonType ?? (m.isTv ? 'series' : 'movie');
+    final originUrl = x?.from.manifestUrl ?? _origin[m.key] ?? '';
+    final fromStreamTypes = x?.from.streamTypes ?? const <String>[];
+    final isAnime =
+        kind == 'anime' ||
+        isAnimeOrigin(m) ||
+        Addons.isAdultRepo(originUrl) ||
+        Addons.isAnimeIdentifier(originUrl) ||
+        (fromStreamTypes.length == 1 && fromStreamTypes.contains('anime'));
     return AddonTarget(
-      type: x?.type ?? m.addonType ?? (m.isTv ? 'series' : 'movie'),
+      type: kind,
       raw: raw,
       video: v?.id ?? (episodeOf ? null : (x?.defaultVideo ?? film?.id)),
       imdb: x?.imdb ?? _imdb[m.key] ?? (raw.startsWith('tt') ? raw.split(':').first : null),
       tmdb: tmdb,
       season: season,
       episode: episode,
+      anime: isAnime,
       imdbSeason: v?.imdbSeason ?? (imdbNumbers ? season : null),
       imdbEpisode: v?.imdbEpisode ?? (imdbNumbers ? episode : null),
       title: m.title,
@@ -760,6 +773,13 @@ abstract final class MetaAddons {
       inline: v?.inline ?? film?.inline ?? const [],
       inlineFrom: x?.from,
     );
+  }
+
+  /// Whether [m] originated from an anime/hentai catalog addon (so anime-only extensions match).
+  static bool isAnimeOrigin(Media m) {
+    if (m.addonType == 'anime') return true;
+    final url = _origin[m.key] ?? '';
+    return url.isNotEmpty && (Addons.isAdultRepo(url) || Addons.isAnimeIdentifier(url));
   }
 
   /// [m] matched to TMDB, so the built-in film sources can play it: by the TMDB id its addon

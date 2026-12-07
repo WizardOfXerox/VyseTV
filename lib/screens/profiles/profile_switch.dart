@@ -20,7 +20,6 @@ import '../../data/manga/manga_library.dart' show MangaFavorites, MangaHistory;
 import '../../data/manga/sites/site_list.dart' show MangaSites;
 import '../../data/merge/cross_source_merge.dart' show MergedMangaLinks, MergedNovelLinks;
 import '../../data/novel/novel_library.dart' show NovelFavorites, NovelHistory, NovelReaderSettings, NovelSourcesPrefs;
-import '../../data/novel/novel_plugins.dart' show NovelPlugins;
 import '../../data/radio/radio_library.dart' show RadioLibrary;
 import '../../data/radio/radio_player.dart' show RadioPlayer;
 import '../../data/reels/reels_library.dart' show ReelsFavorites, ReelsFollows, ReelsHidden, ReelsSettings;
@@ -85,8 +84,6 @@ Future<void> switchProfile(String id) async {
     ].map((f) => f.catchError((Object _) {})));
     MangaHistory.reload();
     NovelHistory.reload();
-    NovelPlugins.resetBootstrap();
-    unawaited(NovelPlugins.ensureDefaultRepo());
   } finally {
     AccountSync.resume();
     await LanBubbleSync.resume();

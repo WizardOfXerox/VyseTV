@@ -35,7 +35,7 @@ void main() {
   late PathProviderPlatform prevPath;
 
   setUpAll(() async {
-    tmpDir = await Directory.systemTemp.createTemp('vysetv_hstream_test_');
+    tmpDir = await Directory.systemTemp.createTemp('vysetv_stream_test_');
     prevPath = PathProviderPlatform.instance;
     PathProviderPlatform.instance = _FakePathProvider(tmpDir);
   });
@@ -108,7 +108,7 @@ void main() {
 
         final mpdUrl = 'http://127.0.0.1:${upstream.port}/1080/manifest.mpd';
         final proxy = StreamProxy.instance;
-        proxy.useHeaders(mpdUrl, {'Referer': 'https://hstream.moe/', 'Origin': 'https://hstream.moe'});
+        proxy.useHeaders(mpdUrl, {'Referer': 'https://cdn.example/', 'Origin': 'https://cdn.example'});
 
         final variants = await proxy.variants(mpdUrl);
         expect(variants, hasLength(1));
@@ -154,7 +154,7 @@ void main() {
 
         final seg4Text = await getText(segLines[3]);
         expect(seg4Text, '/1080/chunks/chunk-stream0-00004.webp');
-        expect(seenReferers.where((r) => r == 'https://hstream.moe/').length, greaterThanOrEqualTo(3));
+        expect(seenReferers.where((r) => r == 'https://cdn.example/').length, greaterThanOrEqualTo(3));
         client.close();
       } finally {
         await StreamProxy.instance.close();
@@ -183,10 +183,10 @@ sprite.jpg#xywh=320,0,320,180
     });
 
     test('AutoplayOrder deprioritizes AV1 on devices without hardware AV1 when enabled', () {
-      const addon = Addon(manifestUrl: 'https://example.com/extensions/hstream/manifest.json', id: 'hstream', name: 'HStream');
-      final av1Uhd = AddonStream(addon: addon, url: 'https://cdn/2160/manifest.mpd', text: 'HStream\n2160p · HStream 4K UHD (2160p AV1)', name: 'HStream', description: '2160p · HStream 4K UHD (2160p AV1)');
-      final av1Hd = AddonStream(addon: addon, url: 'https://cdn/1080/manifest.mpd', text: 'HStream\n1080p · HStream 1080p (AV1)', name: 'HStream', description: '1080p · HStream 1080p (AV1)');
-      final h264 = AddonStream(addon: addon, url: 'https://cdn/x264.720p.mp4', text: 'HStream\n720p · HStream 720p MP4 (H.264 Direct)', name: 'HStream', description: '720p · HStream 720p MP4 (H.264 Direct)');
+      const addon = Addon(manifestUrl: 'https://example.com/extensions/demo/manifest.json', id: 'demo', name: 'Demo Streamer');
+      final av1Uhd = AddonStream(addon: addon, url: 'https://cdn/2160/manifest.mpd', text: 'Demo\n2160p · Demo 4K UHD (2160p AV1)', name: 'Demo', description: '2160p · Demo 4K UHD (2160p AV1)');
+      final av1Hd = AddonStream(addon: addon, url: 'https://cdn/1080/manifest.mpd', text: 'Demo\n1080p · Demo 1080p (AV1)', name: 'Demo', description: '1080p · Demo 1080p (AV1)');
+      final h264 = AddonStream(addon: addon, url: 'https://cdn/x264.720p.mp4', text: 'Demo\n720p · Demo 720p MP4 (H.264 Direct)', name: 'Demo', description: '720p · Demo 720p MP4 (H.264 Direct)');
 
       final prevHw = DecodeCheck.debugHardwareAv1;
       final prevSetting = AppSettings.avoidSoftwareAv1.value;
@@ -207,10 +207,10 @@ sprite.jpg#xywh=320,0,320,180
 
     test('AddonHome.split hides adult addon rows when showAdultHomeCatalogs is false', () {
       const addon = Addon(
-        manifestUrl: 'https://example.com/extensions/hstream/manifest.json',
-        id: 'hstream',
-        name: 'HStream',
-        catalogs: [AddonCatalog(type: 'series', id: 'hstream_popular', name: 'Popular')],
+        manifestUrl: 'https://example.com/extensions/adult-demo/manifest.json',
+        id: 'adult-demo',
+        name: 'Demo 18+',
+        catalogs: [AddonCatalog(type: 'series', id: 'demo_popular', name: 'Popular')],
       );
       final prevAdult = AppSettings.showAdultHomeCatalogs.value;
       try {
@@ -226,14 +226,14 @@ sprite.jpg#xywh=320,0,320,180
       }
     });
 
-    test('MetaAddons rejects HStream placeholder avatars from poster and background', () {
-      const addon = Addon(manifestUrl: 'https://example.com/extensions/hstream/manifest.json', id: 'hstream', name: 'HStream');
+    test('MetaAddons rejects generic placeholder avatars from poster and background', () {
+      const addon = Addon(manifestUrl: 'https://example.com/extensions/demo/manifest.json', id: 'demo', name: 'Demo');
       final m = MetaAddons.media({
-        'id': 'pl:hstream:test-show',
+        'id': 'pl:demo:test-show',
         'type': 'series',
         'name': 'Test Show',
-        'poster': 'https://hstream.moe/images/default-avatar.webp',
-        'background': 'https://hstream.moe/images/cropped-HS-1-192x192.webp',
+        'poster': 'https://cdn.example/images/default-avatar.webp',
+        'background': 'https://cdn.example/images/cropped-hs-1-192x192.webp',
       }, type: 'series', from: addon);
       expect(m, isNotNull);
       expect(m!.posterPath, isNull);
@@ -241,9 +241,9 @@ sprite.jpg#xywh=320,0,320,180
     });
 
     test('WatchProgress clears saved placeholder avatars and refreshes addon art in place', () async {
-      const badAvatar = 'https://hstream.moe/images/default-avatar.webp';
-      const realCover = 'https://hstream.moe/images/hentai/demo-show/cover-ep-1.webp';
-      const realBg = 'https://hstream.moe/images/hentai/demo-show/gallery-ep-1-0.webp';
+      const badAvatar = 'https://cdn.example/images/default-avatar.webp';
+      const realCover = 'https://cdn.example/images/demo/cover-ep-1.webp';
+      const realBg = 'https://cdn.example/images/demo/gallery-ep-1-0.webp';
       final stale = WatchEntry(
         media: Media(
           id: Media.addonNumber('pl:fboxdu:demo-show'),

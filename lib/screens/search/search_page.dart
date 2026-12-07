@@ -1186,6 +1186,7 @@ class _TopResult extends StatelessWidget {
               child: LayoutBuilder(
                 builder: (context, c) => CachedNetworkImage(
                   imageUrl: media.backdrop()!,
+                  httpHeaders: NetImage.effectiveHeaders(media.backdrop()!),
                   fit: BoxFit.cover,
                   alignment: const Alignment(.5, -.3),
                   memCacheWidth: NetImage.decodeWidthFor(context, coverWidth(c, 16 / 9), most: 3840),
@@ -1216,7 +1217,12 @@ class _TopResult extends StatelessWidget {
                         boxShadow: tvLook ? null : [BoxShadow(color: Colors.black.withValues(alpha: .5), blurRadius: 20, offset: const Offset(0, 8))],
                       ),
                       clipBehavior: Clip.antiAlias,
-                      child: CachedNetworkImage(imageUrl: media.poster()!, fit: BoxFit.cover, memCacheWidth: NetImage.note(media.poster()!, decodeWidth(context, 140))),
+                      child: CachedNetworkImage(
+                        imageUrl: media.poster()!,
+                        httpHeaders: NetImage.effectiveHeaders(media.poster()!),
+                        fit: BoxFit.cover,
+                        memCacheWidth: NetImage.note(media.poster()!, decodeWidth(context, 140)),
+                      ),
                     ),
                   ),
                   const SizedBox(width: 24),

@@ -17,6 +17,7 @@ import '../../widgets/section_chrome.dart' show NetImage;
 enum _Kind {
   all('All'),
   scrapers('Scraper lists'),
+  shorts('Shorts'),
   vega('Vega');
 
   const _Kind(this.label);
@@ -56,7 +57,8 @@ String _ago(DateTime? d) {
 }
 
 class PluginIndexPage extends StatefulWidget {
-  const PluginIndexPage({super.key});
+  const PluginIndexPage({super.key, this.shortsOnly = false});
+  final bool shortsOnly;
 
   @override
   State<PluginIndexPage> createState() => _PluginIndexPageState();
@@ -67,7 +69,7 @@ class _PluginIndexPageState extends State<PluginIndexPage> {
   PluginIndexData? _data;
   String? _error;
   bool _loading = true;
-  _Kind _kind = _Kind.all;
+  late _Kind _kind = widget.shortsOnly ? _Kind.shorts : _Kind.all;
   String? _language;
   _Sort _sort = _Sort.best;
   final _busy = <String>{};
@@ -123,7 +125,10 @@ class _PluginIndexPageState extends State<PluginIndexPage> {
     final l = [
       for (final p in d.repos)
         if ((adult || !p.adult) &&
-            (_kind == _Kind.all || p.kind == _kind.name) &&
+            (_kind == _Kind.all ||
+                (_kind == _Kind.shorts
+                    ? p.types.any((t) => t.toLowerCase() == 'shorts')
+                    : p.kind == _kind.name)) &&
             (_language == null || p.languages.contains(_language)) &&
             p.matches(_query.text))
           p,

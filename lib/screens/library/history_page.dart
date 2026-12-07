@@ -397,6 +397,7 @@ class _HistoryRow extends StatelessWidget {
                     ? ColoredBox(color: VyseColors.surface)
                     : CachedNetworkImage(
                         imageUrl: m.poster()!,
+                        httpHeaders: NetImage.effectiveHeaders(m.poster()!),
                         fit: BoxFit.cover,
                         memCacheWidth: NetImage.decodeWidthFor(context, thumbW),
                         fadeInDuration: const Duration(milliseconds: 250),

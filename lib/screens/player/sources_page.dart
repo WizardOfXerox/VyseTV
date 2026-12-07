@@ -159,7 +159,19 @@ class SourcesPage extends StatefulWidget {
 class _SourcesPageState extends State<SourcesPage> {
   // (growable: the addon whose details carry streams of their own joins it)
   late final List<Addon> _addons = [...Addons.streamAddons];
-  late final _results = {for (final a in _addons) a.manifestUrl: _Result()};
+  late final Map<String, _Result> _results = {
+    for (final a in _addons)
+      a.manifestUrl: _initialResult(a),
+  };
+
+  _Result _initialResult(Addon a) {
+    final prelimType = widget.anime != null ? 'series' : (_m.addonType ?? (_m.isTv ? 'series' : 'movie'));
+    final prelimAnime = widget.anime != null || MetaAddons.isAnimeOrigin(_m);
+    final ok = AddonTarget.typeMatches(prelimType, anime: prelimAnime, streamTypes: a.streamTypes);
+    return _Result()
+      ..loading = ok
+      ..covered = ok;
+  }
   AddonTarget? _target;
   late final Future<_Info> _info = _loadInfo();
   late final Future<String?> _logo = widget.anime != null ? Future.value() : HomeFeed.instance.logo(widget.media);
@@ -298,10 +310,20 @@ class _SourcesPageState extends State<SourcesPage> {
           ..loading = false
           ..streams = inline;
       }
+      for (final a in _addons) {
+        final r = _results[a.manifestUrl]!;
+        final ok = a.manifestUrl == from?.manifestUrl || t.typeOk(a.streamTypes);
+        r.covered = ok;
+        if (!ok) r.loading = false;
+      }
+      if (_addon != null && !(_results[_addon]?.covered ?? false)) _addon = null;
     });
     for (final a in [..._addons]) {
       final r = _results[a.manifestUrl]!;
-      if (!a.streams) continue; // (there only for the streams its details carry)
+      if (!r.covered || !a.streams) {
+        r.loading = false;
+        continue; // (doesn't apply to this category, or only here for its own details streams)
+      }
       final own = a.manifestUrl == from?.manifestUrl ? inline : const <AddonStream>[];
       unawaited(
         Addons.streams(
@@ -881,14 +903,15 @@ class _SourcesPageState extends State<SourcesPage> {
             children: [
               _Tab(label: 'All', count: all.length, loading: _loading, selected: _addon == null, onTap: () => setState(() => _addon = null)),
               for (final a in _addons)
-                _Tab(
-                  label: a.name,
-                  count: _results[a.manifestUrl]!.streams.length,
-                  loading: _results[a.manifestUrl]!.loading,
-                  failed: _results[a.manifestUrl]!.error != null,
-                  selected: _addon == a.manifestUrl,
-                  onTap: () => setState(() => _addon = a.manifestUrl),
-                ),
+                if (_results[a.manifestUrl]!.covered)
+                  _Tab(
+                    label: a.name,
+                    count: _results[a.manifestUrl]!.streams.length,
+                    loading: _results[a.manifestUrl]!.loading,
+                    failed: _results[a.manifestUrl]!.error != null,
+                    selected: _addon == a.manifestUrl,
+                    onTap: () => setState(() => _addon = a.manifestUrl),
+                  ),
             ],
           )),
         ),
@@ -914,12 +937,16 @@ class _SourcesPageState extends State<SourcesPage> {
       padding: pad,
       sliver: SliverToBoxAdapter(child: child),
     );
-    if (_addons.isEmpty) {
+    final visibleAddons = [for (final a in _addons) if (_results[a.manifestUrl]!.covered) a];
+    if (_addons.isEmpty || (visibleAddons.isEmpty && !_loading && list.isEmpty)) {
+      final category = _target?.type ?? _m.addonType ?? (_m.isTv ? 'series' : 'movie');
       return [
         one(
           _Note(
-            title: 'No source addons',
-            text: 'Install a Stremio addon in Settings › Addons and its sources show up here.',
+            title: _addons.isEmpty ? 'No source addons' : 'No addons for $category',
+            text: _addons.isEmpty
+                ? 'Install a Stremio addon in Settings › Addons and its sources show up here.'
+                : 'None of your enabled addons cover $category sources. Enable or install a $category extension in Settings › Addons.',
             actions: [
               _Primary(label: 'Add addons', onTap: _openAddons),
               if (!widget.overlay) _Secondary(label: 'VyseTV servers', onTap: _builtIn),

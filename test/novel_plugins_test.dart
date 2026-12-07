@@ -18,13 +18,13 @@ void main() {
   test('parseRepoFile recognizes LNReader v3 JSON index and skips Kotlin APK rows', () {
     final jsonText = jsonEncode([
       {
-        'id': 'novelfire',
-        'name': 'Novel Fire',
-        'site': 'https://novelfire.net',
+        'id': 'demo-novel',
+        'name': 'Demo Novel',
+        'site': 'https://example.com',
         'lang': 'English',
         'version': '1.0.5',
-        'url': 'plugins/en/novelfire.js',
-        'iconUrl': 'icons/en/novelfire.png',
+        'url': 'plugins/en/demo-novel.js',
+        'iconUrl': 'icons/en/demo-novel.png',
       },
       {
         'id': 'legacy-apk-row',
@@ -39,15 +39,15 @@ void main() {
     ]);
 
     expect(isPluginRepo(jsonDecode(jsonText)), isTrue);
-    final parsed = parseRepoFile(jsonText, 'https://raw.githubusercontent.com/LNReader/lnreader-plugins/plugins/v3.0.0/.dist/plugins.min.json');
+    final parsed = parseRepoFile(jsonText, 'https://example.com/plugins/v3.0.0/.dist/plugins.min.json');
     expect(parsed.plugins.length, 1);
     final p = parsed.plugins.first;
-    expect(p.id, 'novelfire');
+    expect(p.id, 'demo-novel');
     expect(p.novel, isTrue);
     expect(p.lang, 'English');
-    expect(p.site, 'https://novelfire.net');
-    expect(p.url, 'https://raw.githubusercontent.com/LNReader/lnreader-plugins/plugins/v3.0.0/.dist/plugins/en/novelfire.js');
-    expect(p.iconUrl, 'https://raw.githubusercontent.com/LNReader/lnreader-plugins/plugins/v3.0.0/.dist/icons/en/novelfire.png');
+    expect(p.site, 'https://example.com');
+    expect(p.url, 'https://example.com/plugins/v3.0.0/.dist/plugins/en/demo-novel.js');
+    expect(p.iconUrl, 'https://example.com/plugins/v3.0.0/.dist/icons/en/demo-novel.png');
   });
 
   test('parseRepoFile parses repo.json with novel type entry', () {
@@ -141,12 +141,12 @@ void main() {
     await NovelReaderSettings.reload();
 
     const novel = Novel(
-      id: 'nl:abc:novelfire:/book/ss',
-      title: 'Shadow Slave',
-      path: '/book/ss',
+      id: 'nl:abc:demo-novel:/book/demo',
+      title: 'Demo Novel Book',
+      path: '/book/demo',
       sourceRepo: 'https://example.com/plugins.min.json',
-      sourcePluginId: 'novelfire',
-      sourceName: 'Novel Fire',
+      sourcePluginId: 'demo-novel',
+      sourceName: 'Demo Novel',
       cover: 'https://example.com/c.jpg',
     );
     const chapters = [
@@ -178,8 +178,6 @@ void main() {
     expect(Profiles.mine('novel.favorites'), isTrue);
     expect(Profiles.mine('novel.history'), isTrue);
     expect(Profiles.mine('novel.reader.settings'), isTrue);
-    expect(Profiles.mine('novel.default_seeded'), isTrue);
-    expect(NovelPlugins.recommendedPluginIds, containsAll(['novelfire', 'novelbin', 'readnovelfull', 'anf.net', 'genesistudio']));
   });
 
   test('novel_runtime.js executes an LNReader v3 plugin in QuickJS (cheerio, htmlparser2, storage, proseMirror)', () async {

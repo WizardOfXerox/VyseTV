@@ -257,9 +257,8 @@ abstract final class MergedNovelLinks {
     if (q.isEmpty) return const [];
     final all = pool ?? await NovelPlugins.sources();
     final ranked = <NovelSource>[
-      for (final recId in NovelPlugins.recommendedPluginIds)
-        ...all.where((s) => s.pluginId == recId),
-      ...all.where((s) => !NovelPlugins.recommendedPluginIds.contains(s.pluginId) && s.lang.toLowerCase().contains('en')),
+      ...all.where((s) => s.lang.toLowerCase().contains('en')),
+      ...all.where((s) => !s.lang.toLowerCase().contains('en')),
     ];
     final picked = <NovelSource>[];
     final seen = <String>{'${target.sourceRepo}|${target.sourcePluginId}'};

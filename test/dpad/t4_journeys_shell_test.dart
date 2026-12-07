@@ -283,4 +283,28 @@ void main() {
     expect(box.hasPrimaryFocus, isFalse, reason: 'Down leaves a one-line box');
     expect(Bed.focused(), isNot('nothing'));
   }, variant: screen);
+
+  testWidgets('returning to Home from Search scrolls all the way down and back up to Hero', (t) async {
+    await Bed.pumpShell(t);
+    await Bed.openSection(t, 'search');
+    await t.enterText(find.byType(TextField).first, 'Marrow');
+    await t.pump(const Duration(milliseconds: 400));
+    await Bed.settle(t);
+
+    await Bed.openSection(t, 'home');
+    final list = find.descendant(of: find.byType(HomePage), matching: find.byType(ListView)).first;
+    final ctrl = t.widget<ListView>(list).controller!;
+
+    for (var i = 0; i < 30; i++) {
+      await Bed.down(t);
+    }
+    expect(Bed.focused(), contains('Discord'), reason: 'D-pad Down reaches the bottom of Home');
+
+    for (var i = 0; i < 30; i++) {
+      if (ctrl.offset < 1 && Bed.focused().contains('_PlayButton')) break;
+      await Bed.up(t);
+    }
+    expect(ctrl.offset, lessThan(1), reason: 'D-pad Up returns Home all the way to the top');
+    expect(Bed.focused(), contains('_PlayButton'));
+  }, variant: OnScreens([Screens.tv, Screens.laptop]));
 }

@@ -72,6 +72,14 @@ var __scrapers = (function () {
               };
             })
           : undefined;
+        var quals = Array.isArray(s.qualities)
+          ? s.qualities.filter(function (x) { return x && typeof x.url === 'string'; }).map(function (x) {
+              return {
+                url: x.url,
+                label: text(x.label || x.quality) || undefined
+              };
+            })
+          : undefined;
         return {
           url: s.url,
           type: typeof s.type === 'string' ? s.type : undefined,
@@ -80,6 +88,7 @@ var __scrapers = (function () {
           label: label || undefined,
           audio: text(s.audio) || undefined,
           headers: s.headers || proxy || undefined,
+          qualities: quals && quals.length > 1 ? quals : undefined,
           subtitles: subs && subs.length ? subs : undefined,
           thumbsVtt: text(s.thumbsVtt) || undefined
         };

@@ -87,6 +87,8 @@ import '../../media_servers/media_servers.dart' show serverError;
 import '../../data/lan_sync/lan_bubble_sync.dart';
 import '../../data/lan_sync/lan_handoff.dart';
 import '../../data/lan_sync/lan_sync_models.dart' show LanPeerInfo;
+import '../../data/cast/cast_client.dart';
+import '../../data/cast/cast_models.dart';
 import 'lan_handoff_sheet.dart';
 import 'subtitle_sync_panel.dart';
 import '../../core/platform/platform_detector.dart' show PlatformDetector;
@@ -714,6 +716,8 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
   late final _effects = pz.PictureEffects(_player);
   late final _display = pz.DisplayMatch(_player);
   int _zoom = 100; // %, this session only
+  bool _loop = false;
+  int _audioDelayMs = 0;
 
   // ── the picture's shape (picture_shape.dart) and, on a phone, which way the screen is turned ──
 
@@ -872,6 +876,11 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
       }))
       ..add(_player.videoSize.listen(_onVideoSize))
       ..add(_player.streams.completed.listen((done) {
+        if (done && _loop && !widget.party) {
+          _player.seek(Duration.zero);
+          _player.play();
+          return;
+        }
         if (done && _sleepMinutes == -1) _sleepNow();
         // (the position stops moving at the end: the card for the end is looked for here)
         _atEnd = done;
@@ -1473,6 +1482,46 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
         ? 'Brightness: as it comes'
         : (_notMpv && b > 100 ? 'Brighter needs the mpv player (Settings > Playback)' : 'Brightness $b%');
     _switch(note, () {});
+  }
+
+  void _toggleLoop() {
+    setState(() => _loop = !_loop);
+    if (!_notMpv) {
+      unawaited(_player.setProperty('loop-file', _loop ? 'inf' : 'no').catchError((Object _) {}));
+    }
+    _switch(_loop ? 'Loop: On' : 'Loop: Off', () {});
+  }
+
+  void _setAudioDelay(int ms) {
+    final clamped = ms.clamp(-5000, 5000);
+    setState(() => _audioDelayMs = clamped);
+    unawaited(_player.setProperty('audio-delay', (clamped / 1000.0).toStringAsFixed(3)).catchError((Object _) {}));
+    final sign = clamped > 0 ? '+' : '';
+    _switch(clamped == 0 ? 'Audio sync: 0 ms' : 'Audio sync: $sign$clamped ms', () {});
+  }
+
+  void _skip85() {
+    if (_follower) return _hostOnly();
+    final target = _position.value + const Duration(seconds: 85);
+    final dur = _duration.value;
+    _seek(dur > Duration.zero && target > dur ? dur : target);
+    _switch('Skipped +85s', () {});
+  }
+
+  Future<void> _takeSnapshot() async {
+    if (_notMpv) return;
+    try {
+      final dir = Directory('${Directory.systemTemp.path}${Platform.pathSeparator}vyse_snapshots');
+      if (!dir.existsSync()) dir.createSync(recursive: true);
+      final name = 'vyse_${DateTime.now().millisecondsSinceEpoch}.png';
+      final path = '${dir.path}${Platform.pathSeparator}$name';
+      await _player.command(['screenshot-to-file', path, 'subtitles']);
+      if (!mounted) return;
+      showToast(context, Text('Saved snapshot: $name', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.camera_alt_rounded);
+    } catch (_) {
+      if (!mounted) return;
+      showToast(context, const Text('Snapshot failed on this video output', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.error_outline_rounded);
+    }
   }
 
   /// Opens [m]. Media3 and an LG TV's player take the subtitle file in use along with the video
@@ -5393,11 +5442,54 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     }));
   }
 
+  Future<CastMediaItem?> _buildCastMedia() async {
+    if (_playUrl.isEmpty) return null;
+    final src = _sources.isNotEmpty && _source < _sources.length ? _sources[_source] : null;
+    final headers = <String, String>{
+      if (src != null) ...src.headers,
+      if (src != null && src.referrer.isNotEmpty && !(src.headers.containsKey('Referer') || src.headers.containsKey('referer')))
+        'Referer': src.referrer,
+      if (src != null && src.userAgent.isNotEmpty && !(src.headers.containsKey('User-Agent') || src.headers.containsKey('user-agent')))
+        'User-Agent': src.userAgent,
+    };
+    final subTrack = _activeSubTrack;
+    final subPath = _subPath;
+    final subs = <CastSubtitle>[
+      if (subPath != null && subPath.isNotEmpty)
+        CastSubtitle(
+          url: subPath,
+          title: subTrack?.language.isNotEmpty == true ? subTrack!.language : 'Subtitles',
+          language: subTrack?.lang.isNotEmpty == true ? subTrack!.lang : 'en',
+        )
+      else if (subTrack != null && (subTrack.url.startsWith('http://') || subTrack.url.startsWith('https://')))
+        CastSubtitle(
+          url: subTrack.url,
+          title: subTrack.language.isNotEmpty ? subTrack.language : 'Subtitles',
+          language: subTrack.lang.isNotEmpty ? subTrack.lang : 'en',
+          headers: headers,
+        ),
+    ];
+    final ep = _ep;
+    return CastMediaItem(
+      title: widget.media.title,
+      subtitle: ep != null ? '${episodeLabel(ep.season, ep.number)}${ep.name == null ? '' : ' · ${ep.name}'}' : (widget.media.year ?? ''),
+      streamUrl: _playUrl,
+      posterUrl: widget.media.poster('w500') ?? widget.media.backdrop('w780'),
+      headers: headers,
+      position: _position.value,
+      subtitles: subs,
+    );
+  }
+
   void _openSwitchDevice() {
     unawaited(
       showLanSwitchDeviceDialog(
         context,
         capturePayload: _buildLanPayload,
+        captureCastMedia: _buildCastMedia,
+        onCastStarted: () {
+          if (mounted) unawaited(_player.pause());
+        },
       ),
     );
   }
@@ -5609,6 +5701,14 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
         const SingleActivator(LogicalKeyboardKey.keyE): _toggleEpisodes,
         const SingleActivator(LogicalKeyboardKey.keyN): _playNext,
         const SingleActivator(LogicalKeyboardKey.keyP): _playPrevious,
+        const SingleActivator(LogicalKeyboardKey.keyA): () {
+          _setShape(_shape.next, note: true);
+          _poke();
+        },
+        const SingleActivator(LogicalKeyboardKey.keyD): _openSwitchDevice,
+        const SingleActivator(LogicalKeyboardKey.keyR): _toggleLoop,
+        const SingleActivator(LogicalKeyboardKey.keyK): _skip85,
+        const SingleActivator(LogicalKeyboardKey.keyL): () => _setLocked(!_locked),
         if (_pipOk) const SingleActivator(LogicalKeyboardKey.keyI, includeRepeats: false): _enterPip,
         const SingleActivator(LogicalKeyboardKey.keyM): _minimize,
         const SingleActivator(LogicalKeyboardKey.bracketLeft): () => _stepBrightness(-10),
@@ -5817,22 +5917,31 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
                             seekSeconds: AppSettings.seekSeconds.value,
                           ),
                           if (phone)
-                            PhoneTools(
-                              subtitlesOn: _subtitle != 'Off',
-                              onSubtitles: () => _openPanel(_Tab.subtitles),
-                              onAudio: () => _openPanel(_Tab.audio),
-                              onSettings: _openPanel,
-                              onEpisodes: _store == null ? null : _toggleEpisodes,
-                              onNext: _store == null && widget.anime == null ? null : _playNext,
-                              onPrevious: _store == null ? null : _playPrevious,
-                              shapeLabel: _shape == PictureShape.fit ? null : _shape.label,
-                              onShape: () {
-                                _setShape(_shape.next, note: true);
-                                _poke(); // (the controls stay up to read what it changed to)
-                              },
-                              landscape: size.width > size.height,
-                              onRotate: _turnable ? _turn : null,
-                              onSwitchDevice: !widget.embedded && !widget.mini ? _openSwitchDevice : null,
+                            ValueListenableBuilder<CastDevice?>(
+                              valueListenable: CastController.instance.activeDevice,
+                              builder: (_, castDev, _) => PhoneTools(
+                                subtitlesOn: _subtitle != 'Off',
+                                onSubtitles: () => _openPanel(_Tab.subtitles),
+                                onAudio: () => _openPanel(_Tab.audio),
+                                onSpeed: () => _openPanel(_Tab.speed),
+                                speedActive: _speed != 1.0,
+                                onSettings: _openPanel,
+                                onEpisodes: _store == null ? null : _toggleEpisodes,
+                                onNext: _store == null && widget.anime == null ? null : _playNext,
+                                onPrevious: _store == null ? null : _playPrevious,
+                                onSkipIntro: widget.party ? null : _skip85,
+                                onLoop: widget.party ? null : _toggleLoop,
+                                loop: _loop,
+                                shapeLabel: _shape == PictureShape.fit ? null : _shape.label,
+                                onShape: () {
+                                  _setShape(_shape.next, note: true);
+                                  _poke(); // (the controls stay up to read what it changed to)
+                                },
+                                landscape: size.width > size.height,
+                                onRotate: _turnable ? _turn : null,
+                                onSwitchDevice: !widget.embedded && !widget.mini ? _openSwitchDevice : null,
+                                casting: castDev != null,
+                              ),
                             )
                           else if (tvMenus)
                             TvDock(
@@ -5850,32 +5959,44 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
                               onSwitchDevice: !widget.embedded && !widget.mini ? _openSwitchDevice : null,
                             )
                           else
-                            PlayerDock(
-                              paused: !_playing,
-                              seekSeconds: AppSettings.seekSeconds.value,
-                              volume: _volume,
-                              maxVolume: volumeTopOf(_player), // (130: the boost, where mpv plays)
-                              showVolume: playersHaveVolume, // (a TV: the remote sets it)
-                              subtitlesOn: _subtitle != 'Off',
-                              fullscreen: _fullscreen,
-                              onPause: _togglePause,
-                              onBack: () => _seek(_position.value - Duration(seconds: AppSettings.seekSeconds.value)),
-                              onForward: () => _seek(_position.value + Duration(seconds: AppSettings.seekSeconds.value)),
-                              onVolume: (v) {
-                                setState(() => _volume = v);
-                                _player.setVolume(v);
-                              },
-                              onSubtitles: () => _openPanel(_Tab.subtitles),
-                              onAudio: () => _openPanel(_Tab.audio),
-                              onSpeed: () => _openPanel(_Tab.speed),
-                              onSources: () => _openPanel(_Tab.sources),
-                              onSettings: _openPanel,
-                              onEpisodes: _store == null ? null : _toggleEpisodes,
-                              onNext: _store == null && widget.anime == null ? null : _playNext,
-                              onPrevious: _store == null ? null : _playPrevious,
-                              onSwitchDevice: !widget.embedded && !widget.mini ? _openSwitchDevice : null,
-                              onPip: _pipOk && !widget.embedded ? _enterPip : null,
-                              onFullscreen: isDesktopNative ? _toggleFullscreen : null,
+                            ValueListenableBuilder<CastDevice?>(
+                              valueListenable: CastController.instance.activeDevice,
+                              builder: (_, castDev, _) => PlayerDock(
+                                paused: !_playing,
+                                seekSeconds: AppSettings.seekSeconds.value,
+                                volume: _volume,
+                                maxVolume: volumeTopOf(_player), // (130: the boost, where mpv plays)
+                                showVolume: playersHaveVolume, // (a TV: the remote sets it)
+                                subtitlesOn: _subtitle != 'Off',
+                                fullscreen: _fullscreen,
+                                onPause: _togglePause,
+                                onBack: () => _seek(_position.value - Duration(seconds: AppSettings.seekSeconds.value)),
+                                onForward: () => _seek(_position.value + Duration(seconds: AppSettings.seekSeconds.value)),
+                                onVolume: (v) {
+                                  setState(() => _volume = v);
+                                  _player.setVolume(v);
+                                },
+                                onSubtitles: () => _openPanel(_Tab.subtitles),
+                                onAudio: () => _openPanel(_Tab.audio),
+                                onSpeed: () => _openPanel(_Tab.speed),
+                                onSources: () => _openPanel(_Tab.sources),
+                                onSettings: _openPanel,
+                                onEpisodes: _store == null ? null : _toggleEpisodes,
+                                onNext: _store == null && widget.anime == null ? null : _playNext,
+                                onPrevious: _store == null ? null : _playPrevious,
+                                onAspectRatio: () {
+                                  _setShape(_shape.next, note: true);
+                                  _poke();
+                                },
+                                shapeActive: _shape != PictureShape.fit,
+                                onLoop: widget.party ? null : _toggleLoop,
+                                loop: _loop,
+                                onSkipIntro: widget.party ? null : _skip85,
+                                onSwitchDevice: !widget.embedded && !widget.mini ? _openSwitchDevice : null,
+                                casting: castDev != null,
+                                onPip: _pipOk && !widget.embedded ? _enterPip : null,
+                                onFullscreen: isDesktopNative ? _toggleFullscreen : null,
+                              ),
                             ),
                         ],
                       ),
@@ -6061,6 +6182,51 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
                             }),
                           ),
                   ),
+                ),
+                ValueListenableBuilder<CastDevice?>(
+                  valueListenable: CastController.instance.activeDevice,
+                  builder: (_, castDev, _) {
+                    if (castDev == null || _locked) return const SizedBox.shrink();
+                    return Positioned(
+                      top: top + (phone ? 60 : 72),
+                      left: 0,
+                      right: 0,
+                      child: Center(
+                        child: Glass(
+                          radius: 999,
+                          opacity: .84,
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.cast_connected_rounded, size: 16, color: VyseColors.accent),
+                              const SizedBox(width: 8),
+                              Text(
+                                'Casting to ${castDev.name}',
+                                style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
+                              ),
+                              const SizedBox(width: 10),
+                              GestureDetector(
+                                onTap: _openSwitchDevice,
+                                child: Text(
+                                  'Controls',
+                                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: VyseColors.accent),
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              GestureDetector(
+                                onTap: () => unawaited(CastController.instance.disconnect(stopMedia: true)),
+                                child: Text(
+                                  'Stop',
+                                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: VyseDark.textDim),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    );
+                  },
                 ),
                 if (_locked)
                   Positioned(
@@ -6350,6 +6516,15 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
             onPlus: () => _setZoom(_zoom + 5),
             onReset: () => _setZoom(100),
           ),
+          MenuStepper(
+            title: 'Brightness',
+            detail: 'Adjust picture luminance (50%–200%)',
+            label: '$_pictureBrightness%',
+            changed: _pictureBrightness != 100,
+            onMinus: () => _stepBrightness(-10),
+            onPlus: () => _stepBrightness(10),
+            onReset: () => _stepBrightness(0),
+          ),
           // (ambient lighting and upscaling are mpv shaders: not offered on a Media3 player or
           // an LG TV's)
           if (!_notMpv)
@@ -6363,6 +6538,44 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
                 if (on && _shape != PictureShape.fit) _setShape(PictureShape.fit);
               },
             ),
+        ]),
+        ('CONTROLS', [
+          if (!widget.party)
+            MenuToggle(
+              title: 'Loop video',
+              detail: 'Replay automatically when this video ends (R)',
+              value: _loop,
+              onChanged: (_) => _toggleLoop(),
+            ),
+          if (!widget.party)
+            MenuRow(
+              title: 'Skip +85s',
+              detail: 'Jump forward past openings or recaps (K)',
+              onTap: _skip85,
+            ),
+          MenuStepper(
+            title: 'Audio sync',
+            detail: 'Shift audio forward/back for Bluetooth speakers or headphones',
+            label: _audioDelayMs == 0 ? '0 ms' : '${_audioDelayMs > 0 ? '+' : ''}$_audioDelayMs ms',
+            changed: _audioDelayMs != 0,
+            onMinus: () => _setAudioDelay(_audioDelayMs - 50),
+            onPlus: () => _setAudioDelay(_audioDelayMs + 50),
+            onReset: () => _setAudioDelay(0),
+          ),
+          if (!_notMpv)
+            MenuRow(
+              title: 'Take snapshot',
+              detail: 'Save the current video frame as a PNG image',
+              onTap: _takeSnapshot,
+            ),
+          MenuRow(
+            title: _locked ? 'Unlock controls' : 'Lock screen controls',
+            detail: 'Prevent accidental taps or key presses (L)',
+            onTap: () {
+              setState(() => _panel = false);
+              _setLocked(!_locked);
+            },
+          ),
         ]),
         if (!_notMpv)
           ('UPSCALING', [
@@ -6406,6 +6619,16 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
             ),
         ]),
         ('OPEN', [
+          if (!widget.embedded && !widget.mini)
+            MenuRow(
+              title: 'Cast to TV / Switch device',
+              detail: 'Stream to Chromecast, DLNA TVs, or another VyseTV device (D)',
+              chevron: true,
+              onTap: () {
+                setState(() => _panel = false);
+                _openSwitchDevice();
+              },
+            ),
           if (_pipOk) MenuRow(title: 'Picture-in-picture', detail: 'Keep watching in a small window', chevron: true, onTap: _enterPip),
           if (_canDownload)
             MenuRow(

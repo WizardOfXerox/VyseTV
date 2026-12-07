@@ -17,6 +17,7 @@ import '../screens/player/player_page.dart';
 
 import '../data/trackers/tracker_hub.dart';
 import '../core/platform/platform_detector.dart' show PlatformDetector;
+import '../dpad/input_mode_tracker.dart' show InputMode, InputModeTracker;
 import 'common.dart';
 import 'section_chrome.dart' show NetImage;
 import 'm3.dart';
@@ -253,7 +254,7 @@ class HeroCarouselState extends State<HeroCarousel> {
                 bottom: math.max(28, widget.height * .07),
                 child: TvIndicatorRow(count: widget.items.length, index: _index, onTap: go),
               ),
-            if (!phone)
+            if (!phone && (PlatformDetector.isTV() || InputModeTracker.currentMode == InputMode.keyboard))
               Positioned(
                 right: 28,
                 bottom: 22,

@@ -3,10 +3,8 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../models/novel/novel.dart';
-import '../app_settings.dart';
 import '../sources/addons.dart';
 import '../sources/plugins/js_plugins.dart';
 
@@ -71,60 +69,8 @@ class NovelFilterField {
 
 /// Bridge between LNReader / Tadami JS novel plugins and VyseTV's UI.
 abstract final class NovelPlugins {
-  /// Upstream LNReader v3 plugin index preset URL installed automatically on first run.
-  static const defaultLnReaderRepo =
-      'https://raw.githubusercontent.com/LNReader/lnreader-plugins/plugins/v3.0.0/.dist/plugins.min.json';
-
-  /// Live-verified working English plugins featured by default before the user stars custom picks.
-  static const recommendedPluginIds = [
-    'novelfire',
-    'novelbuddy',
-    'novelbin',
-    'readnovelfull',
-    'anf.net',
-    'genesistudio',
-  ];
-
-  static const _seededKey = 'novel.default_seeded';
-  static Future<void>? _bootstrapInFlight;
-  static bool _bootstrapped = false;
-
-  static void resetBootstrap() {
-    _bootstrapped = false;
-    _bootstrapInFlight = null;
-  }
-
-  /// Ensures the built-in LNReader v3 repository is installed once per profile so Novels shows
-  /// real catalogs right out of the box, just like Manga / Home. Safe to call concurrently.
-  static Future<void> ensureDefaultRepo() {
-    if (_bootstrapped || AppSettings.userSourcesOnly.value) return Future.value();
-    return _bootstrapInFlight ??= () async {
-      try {
-        final addons = Addons.list.value;
-        final hasDefault = addons.any((a) => a.manifestUrl == defaultLnReaderRepo);
-        if (hasDefault) {
-          _bootstrapped = true;
-          return;
-        }
-        final prefs = await SharedPreferences.getInstance();
-        if (prefs.getBool(_seededKey) == true) {
-          _bootstrapped = true;
-          return;
-        }
-        await Addons.install(defaultLnReaderRepo);
-        await prefs.setBool(_seededKey, true);
-        _bootstrapped = true;
-      } catch (_) {
-        // Leave _bootstrapped false so an offline first launch retries when back online.
-      } finally {
-        _bootstrapInFlight = null;
-      }
-    }();
-  }
-
   /// Lists every enabled Light Novel JS source across installed plugin repository addons.
   static Future<List<NovelSource>> sources() async {
-    await ensureDefaultRepo();
     final addons = [
       for (final a in Addons.list.value)
         if (a.enabled && a.plugins) a,

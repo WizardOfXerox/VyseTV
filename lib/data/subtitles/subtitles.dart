@@ -337,13 +337,21 @@ const _streamId = 'stream-';
 /// A film source's own subtitle file for one of its links (a Cinejoy server's captions), asked
 /// with [headers]. [rawLang] as the source gives it; when it says nothing ("und"), the language
 /// is read from the file's name ("albanian.vtt").
-SubtitleTrack streamSubtitle(int n, String provider, String rawLang, String url, {String format = 'vtt', Map<String, String> headers = const {}}) {
+SubtitleTrack streamSubtitle(
+  int n,
+  String provider,
+  String rawLang,
+  String url, {
+  String format = 'vtt',
+  String release = '',
+  Map<String, String> headers = const {},
+}) {
   var lang = rawLang.trim();
   if (lang.isEmpty || lang.toLowerCase() == 'und') {
     final name = Uri.tryParse(url)?.pathSegments.where((p) => p.isNotEmpty).lastOrNull ?? '';
     lang = name.contains('.') ? name.substring(0, name.lastIndexOf('.')) : name;
   }
-  return _track('$_streamId$n', provider, lang, url, format: format, headers: headers);
+  return _track('$_streamId$n', provider, lang, url, release: release, format: format, headers: headers);
 }
 
 /// It came with the link playing ([streamSubtitle]).

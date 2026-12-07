@@ -51,8 +51,6 @@ class _NovelsPageState extends State<NovelsPage> {
   int _gen = 0;
   bool _loading = false;
   bool _done = false;
-  bool _installingDefault = false;
-  String? _installError;
   Object? _error;
 
   // Cross-source search futures and merged groups in hub mode.
@@ -291,13 +289,6 @@ class _NovelsPageState extends State<NovelsPage> {
     final starred = [for (final s in pool) if (pinned.contains(s.key)) s];
     if (starred.isNotEmpty) return starred;
 
-    final out = <NovelSource>[];
-    final seen = <String>{};
-    for (final recId in NovelPlugins.recommendedPluginIds) {
-      final hit = pool.where((s) => s.pluginId == recId).firstOrNull;
-      if (hit != null && seen.add(hit.key)) out.add(hit);
-    }
-    if (out.isNotEmpty) return out;
     final en = [for (final s in pool) if (s.lang.toLowerCase().contains('en')) s];
     final picked = en.isNotEmpty ? en : pool;
     return picked.take(6).toList();
@@ -362,22 +353,6 @@ class _NovelsPageState extends State<NovelsPage> {
         _error = e;
         _loading = false;
       });
-    }
-  }
-
-  Future<void> _installDefaultRepo() async {
-    if (_installingDefault) return;
-    setState(() {
-      _installingDefault = true;
-      _installError = null;
-    });
-    try {
-      await NovelPlugins.addRepo(NovelPlugins.defaultLnReaderRepo);
-      await _refreshSources();
-    } catch (e) {
-      if (mounted) setState(() => _installError = '$e');
-    } finally {
-      if (mounted) setState(() => _installingDefault = false);
     }
   }
 
@@ -583,6 +558,7 @@ class _NovelsPageState extends State<NovelsPage> {
                     novel: p.novel,
                     heroTag: 'novel-hist-${p.novel.id}',
                     caption: p.chapterName ?? 'Chapter ${p.chapterIndex + 1}',
+                    progressText: p.scrollFraction > 0.01 ? '${(p.scrollFraction * 100).round()}%' : null,
                     onRemove: () => NovelHistory.remove(p.novel),
                     onTap: () => openNovel(context, p.novel, heroTag: 'novel-hist-${p.novel.id}'),
                   ),
@@ -636,28 +612,18 @@ class _NovelsPageState extends State<NovelsPage> {
                 const Text('No Light Novel Sources Installed', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
                 const SizedBox(height: 6),
                 Text(
-                  'Install the community LNReader v3 JS plugin index or add a custom JS novel repository in Sources. Plugins download only when you open them.',
+                  'Add a JS novel repository URL in Sources to browse and read Light Novels. Plugins download only when you open them.',
                   style: TextStyle(color: VyseColors.textDim, fontSize: 13.5, height: 1.4),
                 ),
                 const SizedBox(height: 16),
                 Wrap(spacing: 10, runSpacing: 10, children: [
                   PillButton(
-                    label: _installingDefault ? 'Installing…' : 'Install Plugins',
-                    icon: Icons.download_rounded,
-                    primary: true,
-                    onTap: _installingDefault ? null : _installDefaultRepo,
-                  ),
-                  PillButton(
                     label: 'Manage Sources',
                     icon: Icons.extension_rounded,
+                    primary: true,
                     onTap: () => Navigator.of(context).push(ShellRoute(child: const NovelSourcesPage())),
                   ),
                 ]),
-                if (_installError != null)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 10),
-                    child: Text(_installError!, style: const TextStyle(color: Color(0xFFFF7A7A), fontSize: 12.5)),
-                  ),
               ]),
             ),
           ),
@@ -807,6 +773,7 @@ class _NovelCard extends StatelessWidget {
     required this.heroTag,
     required this.onTap,
     this.caption,
+    this.progressText,
     this.sourceBadge,
     this.onRemove,
   });
@@ -815,11 +782,18 @@ class _NovelCard extends StatelessWidget {
   final String heroTag;
   final VoidCallback onTap;
   final String? caption;
+  final String? progressText;
   final String? sourceBadge;
   final VoidCallback? onRemove;
 
   @override
   Widget build(BuildContext context) {
+    final subtitle = Text(
+      caption ?? (novel.sourceName.isEmpty ? 'Light Novel' : novel.sourceName),
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: TextStyle(fontSize: 11, color: caption != null ? VyseColors.accent : VyseColors.textFaint),
+    );
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Expanded(
         child: OutlineCard(
@@ -886,12 +860,18 @@ class _NovelCard extends StatelessWidget {
       const SizedBox(height: 7),
       Text(novel.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
       const SizedBox(height: 1),
-      Text(
-        caption ?? (novel.sourceName.isEmpty ? 'Light Novel' : novel.sourceName),
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: TextStyle(fontSize: 11, color: caption != null ? VyseColors.accent : VyseColors.textFaint),
-      ),
+      if (progressText != null)
+        Row(children: [
+          Expanded(child: subtitle),
+          const SizedBox(width: 4),
+          Text(
+            '· $progressText',
+            maxLines: 1,
+            style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: VyseColors.accent),
+          ),
+        ])
+      else
+        subtitle,
     ]);
   }
 }

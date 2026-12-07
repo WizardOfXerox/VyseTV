@@ -133,7 +133,6 @@ class _NovelSourcesPageState extends State<NovelSourcesPage> {
                       installing: _installing,
                       error: _repoError,
                       onInstall: () => _installRepo(_repoCtrl.text),
-                      onInstallDefault: () => _installRepo(NovelPlugins.defaultLnReaderRepo),
                     ),
                     const SizedBox(height: 18),
                     VyseSearchField(
@@ -215,14 +214,12 @@ class _RepoInstallerCard extends StatelessWidget {
     required this.installing,
     required this.error,
     required this.onInstall,
-    required this.onInstallDefault,
   });
 
   final TextEditingController controller;
   final bool installing;
   final String? error;
   final VoidCallback onInstall;
-  final VoidCallback onInstallDefault;
 
   @override
   Widget build(BuildContext context) {
@@ -238,13 +235,7 @@ class _RepoInstallerCard extends StatelessWidget {
           const Icon(Icons.extension_rounded, size: 18),
           const SizedBox(width: 8),
           const Expanded(
-            child: Text('Add LNReader v3 / Novel JS Repository', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5)),
-          ),
-          PillButton(
-            label: installing ? 'Installing…' : 'Install LNReader Plugins',
-            icon: Icons.download_rounded,
-            primary: true,
-            onTap: installing ? null : onInstallDefault,
+            child: Text('Add Novel JS Repository', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5)),
           ),
         ]),
         const SizedBox(height: 10),

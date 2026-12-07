@@ -550,6 +550,7 @@ class _Preview extends StatelessWidget {
               LayoutBuilder(
                 builder: (context, c) => CachedNetworkImage(
                   imageUrl: art,
+                  httpHeaders: NetImage.effectiveHeaders(art),
                   fit: BoxFit.cover,
                   memCacheWidth: NetImage.decodeWidthFor(context, c.maxWidth, most: 3840),
                   fadeInDuration: const Duration(milliseconds: 250),
@@ -1184,7 +1185,13 @@ class _HoverCard extends StatelessWidget {
             height: 32,
             child: episode.thumb == null
                 ? ColoredBox(color: VyseColors.surfaceHi)
-                : CachedNetworkImage(imageUrl: episode.thumb!, fit: BoxFit.cover, memCacheWidth: NetImage.decodeWidthFor(context, 56), fadeInDuration: Duration.zero),
+                : CachedNetworkImage(
+                    imageUrl: episode.thumb!,
+                    httpHeaders: NetImage.effectiveHeaders(episode.thumb!),
+                    fit: BoxFit.cover,
+                    memCacheWidth: NetImage.decodeWidthFor(context, 56),
+                    fadeInDuration: Duration.zero,
+                  ),
           ),
         ),
         const SizedBox(width: 9),

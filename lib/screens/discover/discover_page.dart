@@ -17,6 +17,7 @@ import '../../widgets/media_rows.dart';
 import '../../widgets/page_scrollbar.dart';
 import '../../widgets/section_chrome.dart' show NetImage, GenreChip, GenreLegend;
 import '../home/addon_home.dart' show NoMetadata, afterBuild;
+import '../profile/plugin_index_page.dart' show PluginIndexPage;
 
 /// Browse everything on TMDB: a filter column on the left, sort pills and an endless poster grid
 /// on the right. On tablets and phones the filters live in a sheet. With metadata addons on, a
@@ -140,18 +141,20 @@ class _DiscoverPageState extends State<DiscoverPage> {
     super.dispose();
   }
 
-  // With many any-of genres beside must-haves, the any-ofs are checked here (genreAsks) and a
-  // page can come back too short to scroll, so nothing would ask for more: the next page comes
-  // by itself, a few at most.
+  // With short pages (dense TMDB genre filters, or short initial extension pages on wide screens),
+  // a single batch may leave the viewport short of scroll threshold; auto-load up to a cap.
   int _fillFor = -1, _fills = 0;
   void _fill() {
     final c = _c, q = c.query;
-    if (c.catalog != null || c.loading || !c.hasMore || c.error != null || !q.sides.any((tv) => q.genreAsks(tv: tv).check)) return;
+    if (c.loading || !c.hasMore || c.error != null) return;
+    final tmdbAuto = c.catalog == null && q.sides.any((tv) => q.genreAsks(tv: tv).check);
+    final catAuto = c.catalog != null && _scroll.hasClients && _scroll.position.extentAfter < 1000;
+    if (!tmdbAuto && !catAuto) return;
     if (_fillFor != c.generation) {
       _fillFor = c.generation;
       _fills = 0;
     }
-    if (_fills >= 4) return;
+    if (_fills >= (c.catalog != null ? 2 : 4)) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || c.loading || !_scroll.hasClients || _scroll.position.extentAfter >= 1000) return;
       _fills++;
@@ -160,6 +163,22 @@ class _DiscoverPageState extends State<DiscoverPage> {
   }
 
   void _apply(DiscoverQuery q, {bool debounce = false}) {
+    if (q.type == MediaType.shorts) {
+      final shorts = [
+        for (final r in MetaAddons.catalogs)
+          if (r.catalog.browsable && _isShortsCatalog(r.catalog)) r,
+      ];
+      if (shorts.isNotEmpty) {
+        _browse(shorts.first);
+      } else {
+        showToast(
+          context,
+          const Text('No Shorts sources installed. Open Browse plugins > Shorts to install DramaBox or ReelShort.', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+          icon: Icons.bolt_rounded,
+        );
+      }
+      return;
+    }
     _c.update(q, debounce: debounce);
     if (_scroll.hasClients && _scroll.offset > 0) {
       _scroll.animateTo(0, duration: const Duration(milliseconds: 450), curve: Curves.easeOutCubic);
@@ -318,9 +337,20 @@ class _DiscoverPageState extends State<DiscoverPage> {
             NoMetadata(
               compact: true,
               message: isShorts
-                  ? 'No Shorts sources installed yet. Install DramaBox or ReelShort in Profile -> Addons -> Browse plugins.'
+                  ? 'No Shorts sources installed yet. Install DramaBox, ReelShort, or ShortTV in Browse plugins.'
                   : 'TMDB is off and none of your metadata addons has a catalog for this page. Turn one on in Settings > Addons.',
             ),
+            if (isShorts) ...[
+              const SizedBox(height: 16),
+              Center(
+                child: PillButton(
+                  label: 'Browse Shorts plugins',
+                  icon: Icons.extension_rounded,
+                  primary: true,
+                  onTap: () => Navigator.of(context).push(ShellRoute<void>(child: const PluginIndexPage(shortsOnly: true))),
+                ),
+              ),
+            ],
           ],
         ),
       );
@@ -711,6 +741,7 @@ class _DiscoverCard extends StatelessWidget {
                   )
                 : CachedNetworkImage(
                     imageUrl: media.poster()!,
+                    httpHeaders: NetImage.effectiveHeaders(media.poster()!),
                     fit: BoxFit.cover,
                     memCacheWidth: NetImage.note(media.poster()!, decodeWidth(context, coverWidth(c))),
                     fadeInDuration: const Duration(milliseconds: 300),
@@ -1128,8 +1159,8 @@ class _FilterPanel extends StatelessWidget {
       ]),
       const _Label('Type'),
       _Segmented(
-        options: const ['All', 'Movies', 'TV Shows'],
-        index: q.type.index > 2 ? 0 : q.type.index,
+        options: const ['All', 'Movies', 'TV Shows', 'Shorts'],
+        index: q.type.index.clamp(0, 3),
         // Drop genres the new catalogue can't filter by.
         onChanged: (i) => onChanged(q.copyWith(type: MediaType.values[i]).availableGenresOnly()),
       ),

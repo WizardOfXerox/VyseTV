@@ -8,6 +8,8 @@ import 'package:window_manager/window_manager.dart';
 import '../../core/layout.dart';
 import '../../core/platform/platform_detector.dart' show PlatformDetector;
 import '../../core/theme.dart';
+import '../../data/cast/cast_client.dart';
+import '../../data/cast/cast_models.dart';
 import '../../data/discord/discord_status.dart';
 import '../../data/playback/audio_focus.dart';
 import '../../data/playback/player_engine.dart';
@@ -25,6 +27,7 @@ import '../../dpad/input_mode_tracker.dart';
 import '../../widgets/audiobook_widgets.dart' show SeekBar;
 import '../../widgets/common.dart';
 import '../../widgets/section_chrome.dart';
+import '../player/lan_handoff_sheet.dart' show showCastMediaDialog;
 import '../player/picture_shape.dart';
 import '../player/picture_shape_button.dart';
 import '../player/volume_slider.dart';
@@ -495,6 +498,31 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
                             );
                           }),
                         ],
+                        const SizedBox(width: 10),
+                        ValueListenableBuilder<CastDevice?>(
+                          valueListenable: CastController.instance.activeDevice,
+                          builder: (_, castDev, _) => GlassIconButton(
+                            icon: castDev != null ? Icons.cast_connected_rounded : Icons.cast_rounded,
+                            label: castDev != null ? 'Casting to ${castDev.name}' : 'Cast to TV',
+                            size: 40,
+                            onTap: () => unawaited(
+                              showCastMediaDialog(
+                                context,
+                                captureCastMedia: () async => CastMediaItem(
+                                  title: _item.title,
+                                  subtitle: _item.subtitle ?? '',
+                                  streamUrl: _item.url,
+                                  posterUrl: _item.logo,
+                                  isLive: _item.live,
+                                  position: _item.live ? Duration.zero : _position.value,
+                                ),
+                                onCastStarted: () {
+                                  if (mounted) unawaited(_player.pause());
+                                },
+                              ),
+                            ),
+                          ),
+                        ),
                         if (widget.items.length > 1) ...[
                           const SizedBox(width: 10),
                           GlassIconButton(

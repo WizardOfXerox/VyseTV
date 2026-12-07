@@ -382,7 +382,12 @@ class _Header extends StatelessWidget {
                 opacity: .45,
                 child: ImageFiltered(
                   imageFilter: ui.ImageFilter.blur(sigmaX: 36, sigmaY: 36, tileMode: TileMode.decal),
-                  child: CachedNetworkImage(imageUrl: backdrop, fit: BoxFit.cover, fadeInDuration: const Duration(milliseconds: 500)),
+                  child: CachedNetworkImage(
+                    imageUrl: backdrop,
+                    httpHeaders: NetImage.effectiveHeaders(backdrop),
+                    fit: BoxFit.cover,
+                    fadeInDuration: const Duration(milliseconds: 500),
+                  ),
                 ),
               ),
             ),
@@ -744,6 +749,7 @@ Widget _img(String? url, {int? width}) {
   if (url == null) return ColoredBox(color: VyseColors.surface, child: Center(child: Icon(Icons.movie_outlined, color: VyseColors.textFaint)));
   Widget image(int? w) => CachedNetworkImage(
         imageUrl: url,
+        httpHeaders: NetImage.effectiveHeaders(url),
         fit: BoxFit.cover,
         memCacheWidth: NetImage.note(url, w),
         fadeInDuration: const Duration(milliseconds: 250),
