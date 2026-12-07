@@ -204,7 +204,6 @@ class PluginEntry {
     this.format = 1,
     this.comic = false,
     this.novel = false,
-    this.reel = false,
     this.adult = false,
     this.lang = '',
     this.site = '',
@@ -245,9 +244,6 @@ class PluginEntry {
   /// A Light Novel JS plugin (LNReader / Tadami contract): browsed and read in Novels, never asked
   /// for video streams.
   final bool novel;
-
-  /// A Reels short-video JS plugin (FEED_CONTRACT): browsed in Reels, never asked for film streams.
-  final bool reel;
   final bool adult;
   final String lang, site, iconUrl;
 
@@ -280,7 +276,6 @@ class PluginEntry {
     format: format,
     comic: comic,
     novel: novel,
-    reel: reel,
     adult: adult,
     lang: lang,
     site: site,
@@ -301,7 +296,6 @@ class PluginEntry {
     if (format != 1) 'format': format,
     if (comic) 'comic': true,
     if (novel) 'novel': true,
-    if (reel) 'reel': true,
     if (adult) 'adult': true,
     if (lang.isNotEmpty) 'lang': lang,
     if (site.isNotEmpty) 'site': site,
@@ -325,7 +319,6 @@ class PluginEntry {
       format: j['format'] is int ? j['format'] as int : 1,
       comic: j['comic'] == true || (j['vega'] == true && (j['note'] == 'comic' || j['note'] == 'manga')),
       novel: j['novel'] == true || _hasNovelType(j['types']),
-      reel: j['reel'] == true || _hasReelType(j['types']),
       adult: j['adult'] == true || j['nsfw'] == true,
       lang: '${j['lang'] ?? ''}',
       site: '${j['site'] ?? ''}',
@@ -339,15 +332,6 @@ bool _hasNovelType(Object? v) {
   for (final e in v) {
     final s = '$e'.trim().toLowerCase();
     if (s == 'novel' || s == 'lightnovel' || s == 'light_novel') return true;
-  }
-  return false;
-}
-
-bool _hasReelType(Object? v) {
-  if (v is! List) return false;
-  for (final e in v) {
-    final s = '$e'.trim().toLowerCase();
-    if (s == 'reel' || s == 'reels' || s == 'feed') return true;
   }
   return false;
 }
@@ -621,7 +605,6 @@ Future<String> composeVegaPlugin(String distUrl, String version, Future<String> 
     final id = '${p['id'] ?? ''}'.trim().isEmpty ? url.pathSegments.last.replaceAll(RegExp(r'\.js$'), '') : '${p['id']}'.trim();
     if (!RegExp(r'^[A-Za-z0-9_.-]{1,64}$').hasMatch(id) || !seen.add(id)) continue;
     final isNovel = p['novel'] == true || _hasNovelType(p['types']);
-    final isReel = p['reel'] == true || _hasReelType(p['types']);
     final lang = '${p['lang'] ?? ''}'.trim();
     final site = '${p['site'] ?? ''}'.trim();
     final iconRaw = '${p['iconUrl'] ?? p['icon'] ?? ''}'.trim();
@@ -634,7 +617,6 @@ Future<String> composeVegaPlugin(String distUrl, String version, Future<String> 
       note: '${p['note'] ?? ''}',
       types: _types(p['types']),
       novel: isNovel,
-      reel: isReel,
       adult: p['adult'] == true || p['nsfw'] == true,
       lang: lang,
       site: site,
@@ -1185,7 +1167,7 @@ abstract final class PluginRepos {
     // asked only by name, for its own chapter)
     final plugins = [
       for (final p in info.plugins)
-        if (((!p.comic && !p.novel && !p.reel) || only != null) &&
+        if (((!p.comic && !p.novel) || only != null) &&
             (only != null ||
                 (shorts ? p.isShorts : (!p.isShortsOnly && p.types.contains(tv ? 'tv' : 'movie')))) &&
             (only == null || p.id == only) &&

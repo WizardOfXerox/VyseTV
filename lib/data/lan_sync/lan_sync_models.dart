@@ -54,7 +54,6 @@ class LanSyncCategory {
 
 abstract final class LanSyncCategories {
   static const video = 'video';
-  static const shorts = 'shorts';
   static const manga = 'manga';
   static const novels = 'novels';
   static const liveTv = 'live_tv';
@@ -66,13 +65,8 @@ abstract final class LanSyncCategories {
   static const List<LanSyncCategory> all = [
     LanSyncCategory(
       id: video,
-      title: 'Movies, TV Shows & Anime',
-      subtitle: 'Syncs Continue Watching progress, episode marks, resume timestamps & My List. Offline downloads stay local.',
-    ),
-    LanSyncCategory(
-      id: shorts,
-      title: 'Shorts',
-      subtitle: 'Syncs saved Shorts, followed creators, hidden clips & Shorts player defaults (mute, loop, fill, speed).',
+      title: 'Movies, TV Shows, Anime & Shorts',
+      subtitle: 'Syncs Continue Watching progress, episode marks, resume timestamps & My List for films, shows, anime & Shorts. Offline downloads stay local.',
     ),
     LanSyncCategory(
       id: manga,
@@ -113,7 +107,6 @@ abstract final class LanSyncCategories {
 
   static String categoryForKind(String kind) => switch (kind) {
     'progress' || 'mylist' => video,
-    'reels_fav' || 'reels_follows' || 'reels_hidden' || 'reels_settings' => shorts,
     'manga_fav' || 'manga_read' || 'manga_sites' || 'manga_merged' => manga,
     'novel_fav' || 'novel_read' || 'novel_prefs' || 'novel_merged' => novels,
     'live_fav' || 'iptv_settings' || 'iptv_portals' || 'iptv_m3u' => liveTv,

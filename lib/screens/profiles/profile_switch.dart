@@ -8,7 +8,6 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart' show debugPrint;
 
-import '../../core/nav_sections.dart' show NavLayout;
 import '../../data/account/account.dart';
 import '../../data/account/account_sync.dart';
 import '../../data/lan_sync/lan_bubble_sync.dart';
@@ -22,7 +21,6 @@ import '../../data/merge/cross_source_merge.dart' show MergedMangaLinks, MergedN
 import '../../data/novel/novel_library.dart' show NovelFavorites, NovelHistory, NovelReaderSettings, NovelSourcesPrefs;
 import '../../data/radio/radio_library.dart' show RadioLibrary;
 import '../../data/radio/radio_player.dart' show RadioPlayer;
-import '../../data/reels/reels_library.dart' show ReelsFavorites, ReelsFollows, ReelsHidden, ReelsSettings;
 import '../../data/translation/translation_settings.dart' show AiTranslationSettings;
 import '../../data/music/music_library.dart';
 import '../../data/music/music_player.dart';
@@ -70,12 +68,6 @@ Future<void> switchProfile(String id) async {
       NovelReaderSettings.reload(),
       MergedNovelLinks.reload(),
       MergedMangaLinks.reload(),
-      if (NavLayout.reelsEnabled) ...[
-        ReelsFavorites.reload(),
-        ReelsFollows.reload(),
-        ReelsHidden.reload(),
-        ReelsSettings.reload(),
-      ],
       RadioLibrary.reload(),
       AiTranslationSettings.reload(),
       LiveFavorites.reload(),

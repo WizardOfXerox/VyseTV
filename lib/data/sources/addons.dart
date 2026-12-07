@@ -370,8 +370,8 @@ class Addon {
     List<String> comicsOff = const [],
     List<String> novelsOff = const [],
   }) {
-    final on = browse ?? [for (final p in r.plugins) if (!p.vega && !p.comic && !p.novel && !p.reel && p.catalogs.isNotEmpty) p.id];
-    final videoPlugins = [for (final p in r.plugins) if (!p.comic && !p.novel && !p.reel) p];
+    final on = browse ?? [for (final p in r.plugins) if (!p.vega && !p.comic && !p.novel && p.catalogs.isNotEmpty) p.id];
+    final videoPlugins = [for (final p in r.plugins) if (!p.comic && !p.novel) p];
     final hasVideo = videoPlugins.isNotEmpty;
     final derivedTypes = <String>{};
     final allAnimePlugins =
@@ -412,14 +412,14 @@ class Addon {
           ? const []
           : (derivedTypes.isEmpty ? const ['movie', 'series'] : derivedTypes.toList()),
       plugins: true,
-      // (comic, novel, and reel plugins belong in Manga / Novels / Reels instead)
+      // (comic and novel plugins belong in Manga / Novels instead)
       catalogs: [
         for (final p in r.plugins)
-          if (on.contains(p.id) && !p.comic && !p.novel && !p.reel)
+          if (on.contains(p.id) && !p.comic && !p.novel)
             for (final c in p.catalogs) PluginCatalogs.addonCatalog(p, c),
       ],
       // (its titles' details stay, with their catalogs off: they are in your history)
-      meta: r.plugins.any((p) => p.catalogs.isNotEmpty && !p.comic && !p.novel && !p.reel),
+      meta: r.plugins.any((p) => p.catalogs.isNotEmpty && !p.comic && !p.novel),
       metaPrefixes: hasVideo ? [PluginCatalogs.prefix(r.url)] : const [],
       browse: on,
       comicsOff: comicsOff,

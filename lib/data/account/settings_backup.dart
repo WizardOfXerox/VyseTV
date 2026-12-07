@@ -557,7 +557,6 @@ class VyseBackupService {
     'settings',
     'iptv_settings',
     'novel_prefs',
-    'reels_settings',
   };
 
   Directory? _testFolder;

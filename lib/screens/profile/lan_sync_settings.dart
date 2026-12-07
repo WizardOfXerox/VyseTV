@@ -771,7 +771,7 @@ class _LanSyncSettingsViewState extends State<LanSyncSettingsView> {
             ),
             _LanSection(
               title: 'What to Sync on This Device',
-              subtitle: 'Only selected categories sync over your LAN bubble; offline downloads, local cache, and device/profile names always stay on this device. Shorts sync covers phones, tablets, and desktops where Shorts is enabled. Turning a toggle off keeps your local library intact.',
+              subtitle: 'Only selected categories sync over your LAN bubble; offline downloads, local cache, and device/profile names always stay on this device. Turning a toggle off keeps your local library intact.',
               children: [
                 for (final cat in LanSyncCategories.all)
                   _LanRow(

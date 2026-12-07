@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'core/accent.dart';
-import 'core/nav_sections.dart' show NavLayout;
 import 'data/account/account.dart';
 import 'data/account/account_sync.dart';
 import 'data/lan_sync/lan_bubble_sync.dart';
@@ -20,7 +19,6 @@ import 'data/manga/sites/site_list.dart' show MangaSites;
 import 'data/merge/cross_source_merge.dart' show MergedMangaLinks, MergedNovelLinks;
 import 'data/novel/novel_library.dart' show NovelFavorites, NovelHistory, NovelReaderSettings, NovelSourcesPrefs;
 import 'data/radio/radio_library.dart' show RadioLibrary;
-import 'data/reels/reels_library.dart' show ReelsFavorites, ReelsFollows, ReelsHidden, ReelsSettings;
 import 'data/translation/local_model_manager.dart' show LocalModelManager;
 import 'data/translation/translation_settings.dart' show AiTranslationSettings;
 import 'data/party/alerts.dart' show PartyAlerts;
@@ -144,12 +142,6 @@ Future<void> main() async {
     NovelReaderSettings.reload(),
     MergedNovelLinks.reload(),
     MergedMangaLinks.reload(),
-    if (NavLayout.reelsEnabled) ...[
-      ReelsFavorites.reload(),
-      ReelsFollows.reload(),
-      ReelsHidden.reload(),
-      ReelsSettings.reload(),
-    ],
     RadioLibrary.reload(),
     AiTranslationSettings.reload(),
     LocalModelManager.instance.refresh(),
@@ -236,18 +228,6 @@ Future<void> main() async {
     ),
     SyncSource(kind: 'iptv_portals', snapshot: IptvStore.syncSnapshot, apply: IptvStore.syncApply, changes: IptvStore.changes),
     SyncSource(kind: 'iptv_m3u', snapshot: M3uStore.syncSnapshot, apply: M3uStore.syncApply, changes: M3uStore.changes),
-    if (NavLayout.reelsEnabled) ...[
-      SyncSource(kind: 'reels_fav', snapshot: ReelsFavorites.syncSnapshot, apply: ReelsFavorites.syncApply, changes: ReelsFavorites.items),
-      SyncSource(kind: 'reels_follows', snapshot: ReelsFollows.syncSnapshot, apply: ReelsFollows.syncApply, changes: ReelsFollows.items),
-      SyncSource(kind: 'reels_hidden', snapshot: ReelsHidden.syncSnapshot, apply: ReelsHidden.syncApply, changes: ReelsHidden.ids),
-      SyncSource(
-        kind: 'reels_settings',
-        snapshot: ReelsSettings.syncSnapshot,
-        apply: ReelsSettings.syncApply,
-        changes: ReelsSettings.current,
-        remoteWinsFirst: true,
-      ),
-    ],
     SyncSource(kind: 'radio_fav', snapshot: RadioLibrary.syncSnapshot, apply: RadioLibrary.syncApply, changes: RadioLibrary.favorites),
     SyncSource(kind: 'radio_custom', snapshot: RadioLibrary.syncCustomSnapshot, apply: RadioLibrary.syncCustomApply, changes: RadioLibrary.custom),
     SyncSource(kind: 'radio_recents', snapshot: RadioLibrary.syncRecentsSnapshot, apply: RadioLibrary.syncRecentsApply, changes: RadioLibrary.recents),

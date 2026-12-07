@@ -15,12 +15,10 @@ import 'package:vyse_tv/data/novel/novel_library.dart';
 import 'package:vyse_tv/data/playback/watch_progress.dart';
 import 'package:vyse_tv/data/profiles/profiles.dart';
 import 'package:vyse_tv/data/radio/radio_library.dart';
-import 'package:vyse_tv/data/reels/reels_library.dart';
 import 'package:vyse_tv/models/iptv/iptv_models.dart';
 import 'package:vyse_tv/models/iptv/m3u_models.dart';
 import 'package:vyse_tv/models/music/music_track.dart';
 import 'package:vyse_tv/models/radio/radio_station.dart';
-import 'package:vyse_tv/models/reels/reel_item.dart';
 import 'package:vyse_tv/screens/profile/lan_sync_settings.dart';
 import 'package:vyse_tv/services/iptv/iptv_controller.dart';
 import 'package:vyse_tv/services/iptv/iptv_settings.dart';
@@ -981,135 +979,14 @@ void main() {
       }, _TestHttpOverrides());
     });
 
-    test('Shorts category toggle gates all reels sync kinds and adapters roundtrip over HTTP', () async {
-      await HttpOverrides.runWithHttpOverrides(() async {
-        expect(
-          LanSyncCategories.all.any((c) => c.id == LanSyncCategories.shorts && c.title == 'Shorts'),
-          isTrue,
-        );
-        for (final kind in const ['reels_fav', 'reels_follows', 'reels_hidden', 'reels_settings']) {
-          expect(LanSyncCategories.categoryForKind(kind), LanSyncCategories.shorts);
-        }
-        const disabled = {LanSyncCategories.shorts};
-        for (final kind in const ['reels_fav', 'reels_follows', 'reels_hidden', 'reels_settings']) {
-          expect(LanSyncCategories.isKindEnabled(kind, disabled), isFalse);
-        }
-        expect(LanSyncCategories.isKindEnabled('mylist', disabled), isTrue);
-
-        final captured = <String, Map<String, Map<String, dynamic>>>{};
-        final captureRevs = <String, ValueNotifier<int>>{};
-        const reelsKinds = ['reels_fav', 'reels_follows', 'reels_hidden', 'reels_settings'];
-
-        List<SyncSource> sourcesB() => [
-          for (final kind in reelsKinds)
-            SyncSource(
-              kind: kind,
-              remoteWinsFirst: kind == 'reels_settings',
-              snapshot: () async => {
-                for (final e in (captured[kind] ?? const {}).entries) e.key: Map<String, dynamic>.from(e.value),
-              },
-              apply: (k, d) async {
-                final bucket = captured.putIfAbsent(kind, () => {});
-                if (d == null) {
-                  bucket.remove(k);
-                } else {
-                  bucket[k] = Map<String, dynamic>.from(d);
-                }
-                (captureRevs.putIfAbsent(kind, () => ValueNotifier(0))).value++;
-              },
-              changes: captureRevs.putIfAbsent(kind, () => ValueNotifier(0)),
-            ),
-        ];
-
-        SharedPreferences.setMockInitialValues({});
-        final prefsB = await SharedPreferences.getInstance();
-        final nodeB = LanBubbleNode(
-          prefs: prefsB,
-          enableUdp: false,
-          bindAddress: InternetAddress.loopbackIPv4,
-          initialIdentity: const LanDeviceIdentity(deviceId: 'devB', deviceName: 'Phone 2', platform: 'android'),
-        );
-        await nodeB.initialize(sourcesB(), overridePort: 0);
-
-        SharedPreferences.setMockInitialValues({});
-        final prefsA = await SharedPreferences.getInstance();
-        await ReelsFavorites.reload();
-        await ReelsFollows.reload();
-        await ReelsHidden.reload();
-        await ReelsSettings.reload();
-
-        final sampleClip = ReelItem(
-          id: 'src1:clip42',
-          ownId: 'clip42',
-          sourceId: 'src1',
-          sourceName: 'SampleSource',
-          videoUrl: 'https://example.com/clip42.mp4',
-          title: 'Sample Short',
-          author: 'creator1',
-        );
-        final sampleFollow = const ReelFollow(sourceId: 'src1', creatorId: 'creator1', displayName: 'Creator One');
-        await ReelsFavorites.toggle(sampleClip);
-        await ReelsFollows.toggle(sampleFollow);
-        await ReelsHidden.hide('src1:hidden9');
-        await ReelsSettings.save(
-          ReelsSettings.current.value.copyWith(muted: true, preferHd: true, loopClip: false, playbackRate: 1.5),
-        );
-
-        final nodeA = LanBubbleNode(
-          prefs: prefsA,
-          enableUdp: false,
-          bindAddress: InternetAddress.loopbackIPv4,
-          initialIdentity: const LanDeviceIdentity(deviceId: 'devA', deviceName: 'Phone 1', platform: 'android'),
-        );
-        final sourcesA = [
-          SyncSource(
-            kind: 'reels_fav',
-            snapshot: ReelsFavorites.syncSnapshot,
-            apply: ReelsFavorites.syncApply,
-            changes: ReelsFavorites.items,
-          ),
-          SyncSource(
-            kind: 'reels_follows',
-            snapshot: ReelsFollows.syncSnapshot,
-            apply: ReelsFollows.syncApply,
-            changes: ReelsFollows.items,
-          ),
-          SyncSource(
-            kind: 'reels_hidden',
-            snapshot: ReelsHidden.syncSnapshot,
-            apply: ReelsHidden.syncApply,
-            changes: ReelsHidden.ids,
-          ),
-          SyncSource(
-            kind: 'reels_settings',
-            remoteWinsFirst: true,
-            snapshot: ReelsSettings.syncSnapshot,
-            apply: ReelsSettings.syncApply,
-            changes: ReelsSettings.current,
-          ),
-        ];
-        await nodeA.initialize(sourcesA, overridePort: 0);
-
-        try {
-          final token = await nodeA.createBubble();
-          await nodeB.joinBubble(token);
-          await nodeB.syncAllPeers();
-
-          expect(captured['reels_fav']?.containsKey('src1:clip42'), isTrue);
-          expect(captured['reels_follows']?.containsKey('src1:creator1'), isTrue);
-          expect(captured['reels_hidden']?.containsKey('src1:hidden9'), isTrue);
-          expect(captured['reels_settings']?['prefs']?['muted'], isTrue);
-          expect(captured['reels_settings']?['prefs']?['playbackRate'], 1.5);
-
-          // Removing a favorited short propagates as a tombstone on the next exchange.
-          await ReelsFavorites.toggle(sampleClip);
-          await nodeB.syncAllPeers();
-          expect(captured['reels_fav']?.containsKey('src1:clip42'), isFalse);
-        } finally {
-          await nodeA.dispose();
-          await nodeB.dispose();
-        }
-      }, _TestHttpOverrides());
+    test('Video + Shorts category covers progress and mylist without Reels sources', () {
+      final videoCat = LanSyncCategories.all.firstWhere((c) => c.id == LanSyncCategories.video);
+      expect(videoCat.title, contains('Shorts'));
+      expect(LanSyncCategories.categoryForKind('progress'), LanSyncCategories.video);
+      expect(LanSyncCategories.categoryForKind('mylist'), LanSyncCategories.video);
+      expect(LanSyncCategories.isKindEnabled('progress', const {LanSyncCategories.video}), isFalse);
+      expect(LanSyncCategories.isKindEnabled('mylist', const {LanSyncCategories.video}), isFalse);
+      expect(LanSyncCategories.isKindEnabled('settings', const {LanSyncCategories.video}), isTrue);
     });
   });
 }

@@ -19,7 +19,7 @@ class _TestHttpOverrides extends HttpOverrides {}
 class _MemStore {
   final settings = <String, Map<String, dynamic>>{'themeId': {'v': 'vyse'}, 'autoNext': {'v': true}};
   final mylist = <String, Map<String, dynamic>>{};
-  final reelsFav = <String, Map<String, dynamic>>{};
+  final mangaFav = <String, Map<String, dynamic>>{};
   final rev = ValueNotifier(0);
 
   List<SyncSource> sources() => [
@@ -51,13 +51,13 @@ class _MemStore {
       changes: rev,
     ),
     SyncSource(
-      kind: 'reels_fav',
-      snapshot: () async => {for (final e in reelsFav.entries) e.key: Map<String, dynamic>.from(e.value)},
+      kind: 'manga_fav',
+      snapshot: () async => {for (final e in mangaFav.entries) e.key: Map<String, dynamic>.from(e.value)},
       apply: (k, d) async {
         if (d == null) {
-          reelsFav.remove(k);
+          mangaFav.remove(k);
         } else {
-          reelsFav[k] = Map<String, dynamic>.from(d);
+          mangaFav[k] = Map<String, dynamic>.from(d);
         }
         rev.value++;
       },
@@ -91,7 +91,7 @@ void main() {
     test('exports selected scopes, preserves credentials privacy by default, and roundtrips merge vs replace', () async {
       final storeA = _MemStore();
       storeA.mylist['movie_1'] = {'title': 'Dune'};
-      storeA.reelsFav['src:clip1'] = {'title': 'Clip One'};
+      storeA.mangaFav['site:m1'] = {'title': 'Manga One'};
       AppSettings.displayName.set('Alex');
       await AiTranslationSettings.setProvider(TranslationProvider.openRouter);
       await AiTranslationSettings.setTargetLanguage('ja');
@@ -122,9 +122,9 @@ void main() {
         final parsed = VyseBackupDocument.parseJsonOrThrow(noCredsDoc.encode());
         final p = parsed.preview();
         expect(p.containsCredentials, isFalse);
-        expect(p.availableScopes, containsAll(['settings', 'video', 'shorts', 'ai_translation', 'lan_prefs', 'profile_identity']));
+        expect(p.availableScopes, containsAll(['settings', 'video', 'manga', 'ai_translation', 'lan_prefs', 'profile_identity']));
         expect(p.scopeCounts['video'], 1);
-        expect(p.scopeCounts['shorts'], 1);
+        expect(p.scopeCounts['manga'], 1);
 
         // 2. Complete preset includes API keys & Usenet credentials.
         UsenetSourcesStore.debugSet(
@@ -173,7 +173,7 @@ void main() {
           expect(mergeRes.safetyBackupPath, isNotNull);
           expect(File(mergeRes.safetyBackupPath!).existsSync(), isTrue);
           expect(storeB.mylist.keys, containsAll(['movie_1', 'movie_local_only']));
-          expect(storeB.reelsFav.keys, contains('src:clip1'));
+          expect(storeB.mangaFav.keys, contains('site:m1'));
           expect(AppSettings.displayName.value, 'Alex');
           expect(AiTranslationSettings.provider.value, TranslationProvider.openRouter);
           expect(AiTranslationSettings.apiKeyFor(TranslationProvider.openRouter), 'secret-openrouter-key');

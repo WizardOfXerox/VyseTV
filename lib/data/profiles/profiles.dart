@@ -80,7 +80,6 @@ abstract final class Profiles {
         k.startsWith('music.') ||
         k.startsWith('manga.') ||
         k.startsWith('novel.') ||
-        k.startsWith('reels.') ||
         k.startsWith('radio.') ||
         k.startsWith('ai_trans.') ||
         k == 'audiobooks.recents' ||

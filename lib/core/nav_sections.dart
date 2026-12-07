@@ -37,7 +37,6 @@ const navItems = [
   NavItem('servers', 'Servers', Icons.dns_outlined, Icons.dns_rounded),
   NavItem('manga', 'Manga', Icons.menu_book_outlined, Icons.menu_book_rounded),
   NavItem('novels', 'Novels', Icons.auto_stories_outlined, Icons.auto_stories_rounded),
-  NavItem('reels', 'Reels', Icons.slow_motion_video_outlined, Icons.slow_motion_video_rounded),
   NavItem('music', 'Music', Icons.music_note_outlined, Icons.music_note_rounded),
   NavItem('audiobooks', 'Audiobooks', Icons.headphones_outlined, Icons.headphones_rounded),
   NavItem('radio', 'Radio', Icons.radio_outlined, Icons.radio_rounded),
@@ -83,11 +82,7 @@ abstract final class NavLayout {
   /// Whether this device has the section at all. Downloads are on no TV (the user's call,
   /// 2026-11-26): Android TV, LG, Samsung and Apple TV alike. A TV has little room, an Apple
   /// TV's system clears an app's files when it runs short, and a TV streams anyway.
-  /// Reels is temporarily disabled until stable short-video sources are available.
-  static const bool reelsEnabled = false;
-
-  static bool _here(NavItem s) =>
-      (reelsEnabled || s.id != 'reels') && !(s.id == 'downloads' && !downloadsHere);
+  static bool _here(NavItem s) => !(s.id == 'downloads' && !downloadsHere);
 
   /// Whether anything is downloaded on this device: the section, and the player's Download.
   /// Not on a TV, whatever the layout setting says (the device, not the look).
