@@ -124,7 +124,7 @@ abstract final class LanSyncCategories {
 /// Persisted household LAN bubble membership and network settings (`device.lan.bubble`).
 class LanBubbleConfig {
   const LanBubbleConfig({
-    this.enabled = false,
+    this.enabled = true,
     this.autoDiscovery = true,
     this.bubbleId = '',
     this.secretHex = '',
@@ -179,7 +179,7 @@ class LanBubbleConfig {
   static LanBubbleConfig fromJson(Object? j) {
     if (j is! Map) return const LanBubbleConfig();
     return LanBubbleConfig(
-      enabled: j['enabled'] == true,
+      enabled: j['enabled'] != false,
       autoDiscovery: j['autoDiscovery'] != false,
       bubbleId: '${j['bubbleId'] ?? ''}'.trim(),
       secretHex: '${j['secretHex'] ?? ''}'.trim(),

@@ -304,7 +304,7 @@ void main() {
       SharedPreferences.setMockInitialValues({});
       final prefs = await SharedPreferences.getInstance();
       final node = LanBubbleNode(prefs: prefs, enableUdp: false, bindAddress: InternetAddress.loopbackIPv4);
-      await node.initialize(const [], overridePort: 0);
+      await t.runAsync(() => node.initialize(const [], overridePort: 0));
       final handoff = LanHandoffService(node);
       final errors = <FlutterErrorDetails>[];
       final prev = FlutterError.onError;
@@ -337,7 +337,7 @@ void main() {
       } finally {
         FlutterError.onError = prev;
         handoff.dispose();
-        await node.dispose();
+        await t.runAsync(node.dispose);
       }
     });
   });
@@ -402,7 +402,7 @@ void main() {
       SharedPreferences.setMockInitialValues({});
       final prefs = await SharedPreferences.getInstance();
       final node = LanBubbleNode(prefs: prefs, enableUdp: false, bindAddress: InternetAddress.loopbackIPv4);
-      await node.initialize(const [], overridePort: 0);
+      await t.runAsync(() => node.initialize(const [], overridePort: 0));
       try {
         await t.pumpWidget(
           MaterialApp(
@@ -418,7 +418,7 @@ void main() {
         expect(find.text('Scan QR'), findsNothing);
         expect(find.text('Phone QR'), findsOneWidget);
       } finally {
-        await node.dispose();
+        await t.runAsync(node.dispose);
       }
     });
   });

@@ -346,7 +346,7 @@ void main() {
         enableUdp: false,
         bindAddress: InternetAddress.loopbackIPv4,
       );
-      await node.initialize(const [], overridePort: 0);
+      await t.runAsync(() => node.initialize(const [], overridePort: 0));
       final errors = <FlutterErrorDetails>[];
       final prev = FlutterError.onError;
       FlutterError.onError = errors.add;
@@ -374,7 +374,7 @@ void main() {
         expect(errors, isEmpty);
       } finally {
         FlutterError.onError = prev;
-        await node.dispose();
+        await t.runAsync(node.dispose);
       }
     });
 
@@ -589,8 +589,10 @@ void main() {
         enableUdp: false,
         bindAddress: InternetAddress.loopbackIPv4,
       );
-      await node.initialize(const [], overridePort: 0);
-      await node.setEnabled(true);
+      await t.runAsync(() async {
+        await node.initialize(const [], overridePort: 0);
+        await node.setEnabled(true);
+      });
       final errors = <String>[];
       final prev = FlutterError.onError;
       FlutterError.onError = (d) => errors.add(d.exceptionAsString());
@@ -916,6 +918,63 @@ void main() {
         } finally {
           await nodeA.dispose();
           await isolatedB.dispose();
+        }
+      }, _TestHttpOverrides());
+    });
+
+    test('default enabled=true & 3-device peer gossip automatically connects every bubble device via one join', () async {
+      await HttpOverrides.runWithHttpOverrides(() async {
+        final storeA = _MemStore();
+        final storeB = _MemStore();
+        final storeC = _MemStore();
+        SharedPreferences.setMockInitialValues({});
+        final nodeA = LanBubbleNode(
+          prefs: await SharedPreferences.getInstance(),
+          enableUdp: false,
+          bindAddress: InternetAddress.loopbackIPv4,
+          initialIdentity: const LanDeviceIdentity(deviceId: 'devA', deviceName: 'PC', platform: 'windows'),
+        );
+        await nodeA.initialize(storeA.sources(), overridePort: 0);
+
+        SharedPreferences.setMockInitialValues({});
+        final nodeB = LanBubbleNode(
+          prefs: await SharedPreferences.getInstance(),
+          enableUdp: false,
+          bindAddress: InternetAddress.loopbackIPv4,
+          initialIdentity: const LanDeviceIdentity(deviceId: 'devB', deviceName: 'Phone 1', platform: 'android'),
+        );
+        await nodeB.initialize(storeB.sources(), overridePort: 0);
+
+        SharedPreferences.setMockInitialValues({});
+        final nodeC = LanBubbleNode(
+          prefs: await SharedPreferences.getInstance(),
+          enableUdp: false,
+          bindAddress: InternetAddress.loopbackIPv4,
+          initialIdentity: const LanDeviceIdentity(deviceId: 'devC', deviceName: 'Phone 2', platform: 'android'),
+        );
+        await nodeC.initialize(storeC.sources(), overridePort: 0);
+
+        try {
+          expect(nodeC.config.value.enabled, isTrue);
+          expect(nodeC.isListening, isTrue);
+
+          storeA.mylist['movie_from_a'] = {'a': 1000, 'm': {'id': 77, 'title': 'From PC'}};
+          final tokenA = await nodeA.createBubble();
+          await nodeB.joinBubble(tokenA);
+          await nodeB.syncAllPeers();
+
+          // Pair C ONLY with B via a 6-digit PIN; C must auto-discover and sync with A via gossip.
+          final pinB = await nodeB.openPairPinWindow();
+          await nodeC.joinWithPin(host: '127.0.0.1', port: nodeB.httpPort, pin: pinB.pin);
+          for (var i = 0; i < 40 && !storeC.mylist.containsKey('movie_from_a'); i++) {
+            await Future<void>.delayed(const Duration(milliseconds: 50));
+          }
+          expect(nodeC.peers.value.map((p) => p.deviceId), containsAll(['devA', 'devB']));
+          expect(storeC.mylist.containsKey('movie_from_a'), isTrue);
+        } finally {
+          await nodeA.dispose();
+          await nodeB.dispose();
+          await nodeC.dispose();
         }
       }, _TestHttpOverrides());
     });

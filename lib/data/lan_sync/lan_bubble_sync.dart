@@ -116,6 +116,7 @@ class LanBubbleNode {
 
   /// Tracked peer high-water Lamport counters (`deviceId` -> last synced local lamport).
   final _peerWatermarks = <String, int>{};
+  final _gossipProbing = <String>{};
 
   HttpServer? _server;
   UdpBroadcastSocketSet? _udp;
@@ -475,6 +476,7 @@ class LanBubbleNode {
           'deviceId': id.deviceId,
           'deviceName': id.deviceName,
           'platform': id.platform,
+          if (httpPort > 0) 'httpPort': httpPort,
         }),
       );
       final res = await req.close().timeout(const Duration(seconds: 8));
@@ -499,6 +501,7 @@ class LanBubbleNode {
         );
       }
       await joinBubble(parsed);
+      _ingestGossipPeers(decoded['peers']);
     } finally {
       client.close(force: true);
     }
@@ -594,6 +597,10 @@ class LanBubbleNode {
   }
 
   Future<void> setEnabled(bool enabled) async {
+    if (_initialized && config.value.enabled == enabled && isListening == enabled) {
+      if (isRunning) unawaited(syncAllPeers());
+      return;
+    }
     _saveConfig(config.value.copyWith(enabled: enabled));
     await _syncLifecycle();
     if (isRunning) unawaited(syncAllPeers());
@@ -643,7 +650,12 @@ class LanBubbleNode {
   Future<void> leaveBubble() async {
     _peerWatermarks.clear();
     peers.value = const [];
-    _saveConfig(const LanBubbleConfig());
+    _saveConfig(
+      LanBubbleConfig(
+        enabled: config.value.enabled,
+        preferredPort: config.value.preferredPort,
+      ),
+    );
     await _syncLifecycle();
   }
 
@@ -731,9 +743,9 @@ class LanBubbleNode {
 
   Future<void> _startUdpDiscovery() async {
     try {
-      var sockets = await UdpBroadcastSockets.bind(port: _discoveryPort);
+      var sockets = await UdpBroadcastSockets.bind(port: _discoveryPort, includeAnyIpv4: true);
       if (sockets.isEmpty) {
-        sockets = await UdpBroadcastSockets.bind(port: 0);
+        sockets = await UdpBroadcastSockets.bind(port: 0, includeAnyIpv4: true);
       }
       if (sockets.isEmpty) return;
       _udp = sockets;
@@ -781,7 +793,7 @@ class LanBubbleNode {
       };
     }
     final msg = utf8.encode(json.encode(payload));
-    udp.send(msg, UdpBroadcastSockets.limitedBroadcastAddress, _discoveryPort);
+    udp.broadcastAll(msg, _discoveryPort);
   }
 
   void _onDatagram(Datagram d) {
@@ -890,6 +902,14 @@ class LanBubbleNode {
       triggerSync = true;
     } else {
       final old = list[idx];
+      if (old.endpoint != info.endpoint) {
+        final cfg = config.value;
+        if (cfg.manualPeers.contains(old.endpoint)) {
+          final updated = [...cfg.manualPeers]..remove(old.endpoint);
+          if (!updated.contains(info.endpoint)) updated.add(info.endpoint);
+          _saveConfig(cfg.copyWith(manualPeers: updated));
+        }
+      }
       if (info.lamport > old.lamport || old.lastSyncedMs == 0) {
         triggerSync = true;
       }
@@ -1073,7 +1093,15 @@ class LanBubbleNode {
       'bubbleId': cfg.bubbleId,
       'deviceName': identity.value.deviceName,
       'token': session.token.encode(),
+      'peers': _gossipPeersPayload(),
     });
+    final claimHost = req.connectionInfo?.remoteAddress.address ?? '';
+    final claimPort = (raw['httpPort'] as num?)?.toInt() ?? 0;
+    if (claimHost.isNotEmpty && claimPort > 0 && claimPort <= 65535) {
+      final ep = '$claimHost:$claimPort';
+      _rememberManualEndpoint(ep);
+      unawaited(Future<void>.delayed(const Duration(milliseconds: 500), () => _probeManualEndpoint(ep)));
+    }
   }
 
   Future<void> _handlePairOffer(HttpRequest req, List<int> bodyBytes) async {
@@ -1386,6 +1414,72 @@ class LanBubbleNode {
     return devHdr;
   }
 
+  static bool _isLoopbackHost(String host) {
+    final h = host.trim().toLowerCase();
+    return h == '127.0.0.1' || h == 'localhost' || h == '::1' || h == '0.0.0.0';
+  }
+
+  void _rememberManualEndpoint(String endpoint) {
+    final clean = endpoint.trim();
+    if (clean.isEmpty) return;
+    final parts = splitHostPort(clean);
+    if (parts == null) return;
+    if (_isLoopbackHost(parts.$1) && !_bindAddress.isLoopback) return;
+    final cfg = config.value;
+    if (cfg.manualPeers.contains(clean)) return;
+    _saveConfig(cfg.copyWith(manualPeers: [...cfg.manualPeers, clean]));
+  }
+
+  List<Map<String, Object?>> _gossipPeersPayload({String? excludeDeviceId}) {
+    final cfg = config.value;
+    if (!cfg.paired) return const [];
+    final selfId = identity.value.deviceId;
+    final seen = <String>{};
+    final out = <Map<String, Object?>>[];
+    for (final p in peers.value) {
+      if (p.bubbleId != cfg.bubbleId || p.deviceId == selfId || p.deviceId == excludeDeviceId) continue;
+      if (p.host.isEmpty || p.port <= 0) continue;
+      if (_isLoopbackHost(p.host) && !_bindAddress.isLoopback) continue;
+      final ep = p.endpoint;
+      if (!seen.add(ep)) continue;
+      out.add({
+        'deviceId': p.deviceId,
+        'deviceName': p.deviceName,
+        'platform': p.platform,
+        'host': p.host,
+        'port': p.port,
+      });
+      if (out.length >= 16) break;
+    }
+    return out;
+  }
+
+  void _ingestGossipPeers(Object? rawPeers) {
+    if (!isRunning || !config.value.paired || rawPeers is! List) return;
+    final selfId = identity.value.deviceId;
+    for (final item in rawPeers) {
+      if (item is! Map) continue;
+      final devId = '${item['deviceId'] ?? ''}'.trim();
+      if (devId.isNotEmpty && devId == selfId) continue;
+      final host = '${item['host'] ?? ''}'.trim();
+      final port = (item['port'] as num?)?.toInt() ?? 0;
+      if (host.isEmpty || port <= 0 || port > 65535) continue;
+      if (_isLoopbackHost(host) && !_bindAddress.isLoopback) continue;
+      final ep = '$host:$port';
+      if (port == httpPort && _isLoopbackHost(host)) continue;
+      final alreadyLive = peers.value.any((p) => (devId.isNotEmpty && p.deviceId == devId) || p.endpoint == ep);
+      if (alreadyLive) continue;
+      _rememberManualEndpoint(ep);
+      if (_gossipProbing.add(ep)) {
+        unawaited(
+          _probeManualEndpoint(ep).whenComplete(() {
+            _gossipProbing.remove(ep);
+          }),
+        );
+      }
+    }
+  }
+
   Future<void> _handleExchange(HttpRequest req, List<int> bodyBytes, String senderId) async {
     final payload = json.decode(utf8.decode(bodyBytes)) as Map<String, dynamic>;
     final now = DateTime.now().millisecondsSinceEpoch;
@@ -1395,6 +1489,7 @@ class LanBubbleNode {
     final fromPort = (payload['httpPort'] as num?)?.toInt() ?? 0;
     final remoteHost = req.connectionInfo?.remoteAddress.address ?? '';
     if (remoteHost.isNotEmpty && fromPort > 0) {
+      _rememberManualEndpoint('$remoteHost:$fromPort');
       _upsertPeer(
         LanPeerInfo(
           deviceId: senderId,
@@ -1410,6 +1505,7 @@ class LanBubbleNode {
         ),
       );
     }
+    _ingestGossipPeers(payload['peers']);
 
     final incomingRaw = payload['items'] is List ? payload['items'] as List : const [];
     final incoming = [for (final r in incomingRaw) ?LanSyncRecord.fromJson(r)];
@@ -1431,6 +1527,7 @@ class LanBubbleNode {
       'lamport': _lamport,
       'clockMs': DateTime.now().millisecondsSinceEpoch,
       if (_localStatus != null) 'status': _localStatus,
+      'peers': _gossipPeersPayload(excludeDeviceId: senderId),
       'items': [for (final r in mergedMap.values) r.toJson()],
     });
   }
@@ -1482,8 +1579,10 @@ class LanBubbleNode {
         'sinceLamport': since,
         'clockMs': DateTime.now().millisecondsSinceEpoch,
         if (_localStatus != null) 'status': _localStatus,
+        'peers': _gossipPeersPayload(excludeDeviceId: peer.deviceId),
         'items': [for (final r in outItems) r.toJson()],
       });
+      _ingestGossipPeers(reply['peers']);
       final now = DateTime.now().millisecondsSinceEpoch;
       final peerClockMs = (reply['clockMs'] as num?)?.toInt() ?? now;
       final clockOffsetMs = peerClockMs - now;
