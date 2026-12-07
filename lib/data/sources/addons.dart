@@ -40,6 +40,7 @@ class AddonCatalog {
     this.searchOnly = false,
     this.skip = false,
     this.otherRequired = false,
+    this.adult = false,
   });
 
   /// What it lists (movie, series, anime, channel, tv…) and its id within the addon.
@@ -63,6 +64,12 @@ class AddonCatalog {
   /// It needs something VyseTV can't give it (the ids of what you follow): never asked.
   final bool otherRequired;
 
+  /// Catalog explicitly flagged adult/NSFW by its manifest or plugin metadata.
+  final bool adult;
+
+  /// Whether this catalog exposes 18+/NSFW content (either explicit flag or metadata keywords).
+  bool get isAdult => adult || Addons.isAdultRepo('$type $id $name ${genres.join(' ')}');
+
   /// It can be a row on Home: it lists something without being asked for a genre or a search.
   bool get board => !genreRequired && !searchOnly && !otherRequired;
 
@@ -80,6 +87,7 @@ class AddonCatalog {
     final genre = extra.where((e) => e['name'] == 'genre').firstOrNull;
     final genres = genre != null && genre['options'] is List ? strings(genre['options']) : strings(j['genres']);
     final name = '${j['name'] ?? ''}'.trim();
+    final hints = j['behaviorHints'] is Map ? j['behaviorHints'] as Map : const {};
     return AddonCatalog(
       type: '${j['type']}',
       id: '${j['id']}',
@@ -90,6 +98,7 @@ class AddonCatalog {
       searchOnly: required.contains('search'),
       skip: supported.contains('skip'),
       otherRequired: required.any((n) => n != 'genre' && n != 'search' && n != 'skip'),
+      adult: j['adult'] == true || j['nsfw'] == true || hints['adult'] == true,
     );
   }
 
@@ -103,6 +112,7 @@ class AddonCatalog {
     if (searchOnly) 'so': true,
     if (skip) 'k': true,
     if (otherRequired) 'x': true,
+    if (adult) 'ad': true,
   };
 
   static AddonCatalog? fromJson(Object? j) {
@@ -117,6 +127,7 @@ class AddonCatalog {
       searchOnly: j['so'] == true,
       skip: j['k'] == true,
       otherRequired: j['x'] == true,
+      adult: j['ad'] == true,
     );
   }
 }
@@ -152,6 +163,7 @@ class Addon {
     this.comicsOff = const [],
     this.novelsOff = const [],
     this.catalogsOff = const [],
+    this.adult = false,
   });
 
   /// Where its manifest is: `https://…/manifest.json` (a plugin repository: its `repo.json`).
@@ -211,6 +223,14 @@ class Addon {
   /// plugin instead ([browse]).
   final List<String> catalogsOff;
 
+  /// Explicitly marked as adult/18+ by its manifest (`behaviorHints.adult`) or plugin list.
+  final bool adult;
+
+  /// Whether this addon or repository declares 18+/NSFW content (flag or metadata).
+  bool get isAdult =>
+      adult ||
+      Addons.isAdultRepo('$name $description $manifestUrl ${streamTypes.join(' ')}');
+
   /// How [catalogsOff] names a catalog.
   static String catalogKey(AddonCatalog c) => '${c.type}/${c.id}';
 
@@ -235,8 +255,8 @@ class Addon {
     bool hasWord(List<String> keys) => keys.any(hay.contains);
     final catTypes = {for (final c in catalogs) c.type.toLowerCase()};
     final out = <({String label, bool adult})>[];
-    final adult = Addons.isAdultRepo(hay) || hasWord(const ['18+', 'nsfw', 'adult']);
-    if (adult) out.add((label: '18+', adult: true));
+    final is18Plus = isAdult || catalogs.any((c) => c.isAdult);
+    if (is18Plus) out.add((label: '18+', adult: true));
 
     final isShorts =
         streamTypes.contains('shorts') || catTypes.contains('shorts') || catTypes.contains('short') || hasWord(const ['short drama', 'shorts']);
@@ -338,6 +358,7 @@ class Addon {
     catalogsOff: catalogsOff ?? this.catalogsOff,
     comicsOff: comicsOff,
     novelsOff: novelsOff,
+    adult: adult,
   );
 
   /// A plugin repository as an addon: films and shows' streams, from its plugins; and the
@@ -403,6 +424,8 @@ class Addon {
       browse: on,
       comicsOff: comicsOff,
       novelsOff: novelsOff,
+      adult: Addons.isAdultRepo('${r.name} ${r.url}') ||
+          (videoPlugins.isNotEmpty && videoPlugins.every((p) => p.isAdult)),
     );
   }
 
@@ -445,6 +468,7 @@ class Addon {
       metaPrefixes: prefixes('meta'),
       addonCatalogs: [for (final c in (j['addonCatalogs'] is List ? j['addonCatalogs'] as List : const [])) ?AddonCatalog.fromManifest(c)],
       needsSetup: hints['configurationRequired'] == true,
+      adult: hints['adult'] == true || j['adult'] == true || rootTypes.any(Addons.isAdultRepo),
     );
   }
 
@@ -473,6 +497,7 @@ class Addon {
     if (comicsOff.isNotEmpty) 'co': comicsOff,
     if (novelsOff.isNotEmpty) 'no': novelsOff,
     if (catalogsOff.isNotEmpty) 'cf': catalogsOff,
+    if (adult) 'ad': true,
   };
 
   static Addon? fromJson(Map<String, dynamic> j) {
@@ -504,6 +529,7 @@ class Addon {
         comicsOff: l('co'),
         novelsOff: l('no'),
         catalogsOff: l('cf'),
+        adult: j['ad'] == true,
       );
     } catch (_) {
       return null;
@@ -1259,11 +1285,8 @@ class Addons {
   /// Throws a readable message when it offers nothing VyseTV uses. A new addon with catalogs goes
   /// just above TMDB, so its rows lead on Home; any other goes at the end. A plugin repository's
   /// link (a `repo.json`, or a Vega `manifest.json`: a list) adds it as an addon of its own.
-  /// Returns true when [text] marks adult/18+ metadata generically (e.g., '18+', 'nsfw', 'hentai').
-  static bool isAdultRepo(String text) {
-    final low = text.toLowerCase();
-    return low.contains('18+') || low.contains('nsfw') || RegExp(r'\b(adult|hentai)\b').hasMatch(low);
-  }
+  /// Returns true when [text] marks adult/18+ metadata (e.g., '18+', 'nsfw', 'hentai', 'xxx', 'jav').
+  static bool isAdultRepo(String text) => isAdultMetadataText(text);
 
   /// Returns true when [text] (name, type, or description) declares anime/donghua content.
   static bool isAnimeIdentifier(String text) {

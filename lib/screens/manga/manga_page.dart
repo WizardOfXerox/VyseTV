@@ -644,42 +644,51 @@ class _PluginShelves extends StatelessWidget {
   final double coverW;
 
   @override
-  Widget build(BuildContext context) => ValueListenableBuilder<List<Addon>>(
-    valueListenable: Addons.list,
-    builder: (context, addons, _) => FutureBuilder<List<ComicSource>>(
-      // (asked again when your addons change: a repository added, a plugin turned off)
-      key: ValueKey(Object.hashAll([for (final a in addons) if (a.plugins) '${a.manifestUrl}${a.enabled}${a.comicsOff.join(',')}'])),
-      future: PluginComics.sources(),
-      builder: (context, snap) {
-        final sources = [for (final s in snap.data ?? const <ComicSource>[]) if (s.shelves.isNotEmpty) s];
-        if (sources.isEmpty) return const SizedBox.shrink();
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            for (final s in sources)
-              Shelf<Object>(
-                key: ValueKey('comics/${s.key}'),
-                title: '${s.name} · ${s.shelves.first.name}',
-                hideOnError: true,
-                load: () async {
-                  final l = await PluginComics.page(s, s.shelves.first);
-                  return l.isEmpty ? const <Object>[] : <Object>[...l.take(19), s];
-                },
-                itemWidth: coverW,
-                itemHeight: coverW * 1.5 + 38,
-                itemBuilder: (context, item, _) => switch (item) {
-                  final Manga m => MangaCard(
-                    manga: m,
-                    heroTag: 'manga/plugin/${s.key}/${m.id}',
-                    onTap: () => openManga(context, m, heroTag: 'manga/plugin/${s.key}/${m.id}'),
-                  ),
-                  _ => _SeeAll(open: () => MangaPage(source: s), width: coverW, height: coverW * 1.5),
-                },
-              ),
-          ],
-        );
-      },
-    ),
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: Listenable.merge([Addons.list, MangaSites.adult]),
+    builder: (context, _) {
+      final addons = Addons.list.value;
+      final showAdult = MangaSites.adult.value;
+      return FutureBuilder<List<ComicSource>>(
+        // (asked again when your addons change: a repository added, a plugin turned off)
+        key: ValueKey(Object.hashAll([showAdult, for (final a in addons) if (a.plugins) '${a.manifestUrl}${a.enabled}${a.comicsOff.join(',')}'])),
+        future: PluginComics.sources(),
+        builder: (context, snap) {
+          final sources = [
+            for (final s in snap.data ?? const <ComicSource>[])
+              if (s.shelves.isNotEmpty &&
+                  (showAdult || (!s.plugin.isAdult && !s.addon.isAdult && !s.plugin.catalogs.any((c) => Addons.isAdultRepo('${c.type} ${c.name}')))))
+                s,
+          ];
+          if (sources.isEmpty) return const SizedBox.shrink();
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (final s in sources)
+                Shelf<Object>(
+                  key: ValueKey('comics/${s.key}'),
+                  title: '${s.name} · ${s.shelves.first.name}',
+                  hideOnError: true,
+                  load: () async {
+                    final l = await PluginComics.page(s, s.shelves.first);
+                    return l.isEmpty ? const <Object>[] : <Object>[...l.take(19), s];
+                  },
+                  itemWidth: coverW,
+                  itemHeight: coverW * 1.5 + 38,
+                  itemBuilder: (context, item, _) => switch (item) {
+                    final Manga m => MangaCard(
+                      manga: m,
+                      heroTag: 'manga/plugin/${s.key}/${m.id}',
+                      onTap: () => openManga(context, m, heroTag: 'manga/plugin/${s.key}/${m.id}'),
+                    ),
+                    _ => _SeeAll(open: () => MangaPage(source: s), width: coverW, height: coverW * 1.5),
+                  },
+                ),
+            ],
+          );
+        },
+      );
+    },
   );
 }
 

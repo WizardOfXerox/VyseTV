@@ -13,6 +13,7 @@ import '../../core/tv_theme.dart';
 import '../../dpad/dpad_root.dart' show backBindings;
 import '../../dpad/dpad_traversal.dart';
 import '../../dpad/input_mode_tracker.dart';
+import '../../data/app_settings.dart';
 import '../../data/catalog/discover.dart';
 import '../../data/catalog/meta_addons.dart';
 import '../../data/catalog/tmdb.dart';
@@ -26,7 +27,7 @@ import '../../widgets/m3.dart';
 import '../../widgets/tv.dart';
 import '../../data/trackers/tracker_hub.dart';
 import 'open_link.dart';
-import '../home/addon_home.dart' show AddonGenreGrid, NoMetadata, afterBuild;
+import '../home/addon_home.dart' show AddonGenreGrid, AddonHome, NoMetadata, afterBuild;
 import '../player/player_page.dart';
 
 /// Search: a glowing bar up top, then sliders. Before typing you get recents, suggestions,
@@ -603,7 +604,12 @@ class _Idle extends StatefulWidget {
 class _IdleState extends State<_Idle> {
   /// What to try searching for: TMDB's trending titles, or with TMDB off your first catalog's
   /// (asked again when that changes in Settings > Addons).
-  CatalogRef? get _source => Addons.tmdbOn ? null : [for (final r in MetaAddons.catalogs) if (r.catalog.board) r].firstOrNull;
+  CatalogRef? get _source => Addons.tmdbOn
+      ? null
+      : [
+          for (final r in MetaAddons.catalogs)
+            if (r.catalog.board && AddonHome.isAllowedOnHome(r.addon, r.catalog)) r,
+        ].firstOrNull;
   late CatalogRef? _from = _source;
   late bool _tmdb = Addons.tmdbOn;
   late Future<List<Media>> _trending = _load();
@@ -626,10 +632,12 @@ class _IdleState extends State<_Idle> {
   void initState() {
     super.initState();
     Addons.list.addListener(_onAddons);
+    AppSettings.showAdultHomeCatalogs.addListener(_onAddons);
   }
 
   @override
   void dispose() {
+    AppSettings.showAdultHomeCatalogs.removeListener(_onAddons);
     Addons.list.removeListener(_onAddons);
     super.dispose();
   }

@@ -15,6 +15,7 @@ import 'package:vyse_tv/data/playback/seek_thumbs.dart';
 import 'package:vyse_tv/data/playback/stream_proxy.dart';
 import 'package:vyse_tv/data/playback/watch_progress.dart';
 import 'package:vyse_tv/data/sources/addons.dart';
+import 'package:vyse_tv/data/sources/plugins/js_plugins.dart';
 import 'package:vyse_tv/screens/home/addon_home.dart';
 
 class _FakePathProvider extends PathProviderPlatform {
@@ -221,6 +222,87 @@ sprite.jpg#xywh=320,0,320,180
         final hidden = AddonHome.split(addon);
         expect(hidden.$1, isEmpty);
         expect(hidden.$2, isEmpty);
+
+        // Stremio manifest behaviorHints.adult == true with neutral title must also be hidden.
+        final hintedAddon = Addon.fromManifest('https://example.com/community/manifest.json', {
+          'id': 'community.feed',
+          'name': 'Community Feed',
+          'resources': ['catalog'],
+          'types': ['movie'],
+          'behaviorHints': {'adult': true},
+          'catalogs': [
+            {'type': 'movie', 'id': 'latest', 'name': 'Latest Releases'},
+          ],
+        });
+        expect(hintedAddon.isAdult, isTrue);
+        expect(AddonHome.split(hintedAddon).$1, isEmpty);
+
+        // Mixed addon: keep SFW catalog row while hiding 18+/XXX/JAV catalog rows.
+        const mixedAddon = Addon(
+          manifestUrl: 'https://example.com/mixed/manifest.json',
+          id: 'mixed.addon',
+          name: 'Mixed Hub',
+          catalogs: [
+            AddonCatalog(type: 'movie', id: 'trending', name: 'Trending Movies'),
+            AddonCatalog(type: 'movie', id: 'xxx_hot', name: 'XXX Hot'),
+            AddonCatalog(type: 'series', id: 'jav_new', name: 'JAV Latest'),
+          ],
+        );
+        final mixedFiltered = AddonHome.split(mixedAddon);
+        expect(mixedFiltered.$1.map((r) => r.catalog.id), ['trending']);
+
+        // Multi-plugin repo with >3 plugins where plugin #4 (omitted from description) is adult.
+        final repoAddon = Addon.ofPlugins(
+          PluginRepoInfo(
+            url: 'https://example.com/repo.json',
+            name: 'Mega Repo',
+            plugins: [
+              PluginEntry(
+                id: 'p1',
+                name: 'Cinema One',
+                url: 'https://example.com/p1.js',
+                catalogs: const [PluginCatalog(id: 'hot', name: 'Hot', type: 'movie')],
+              ),
+              const PluginEntry(id: 'p2', name: 'Series Two', url: 'https://example.com/p2.js'),
+              const PluginEntry(id: 'p3', name: 'Anime Three', url: 'https://example.com/p3.js'),
+              PluginEntry(
+                id: 'missav',
+                name: 'MissAV',
+                url: 'https://example.com/missav.js',
+                adult: true,
+                catalogs: const [PluginCatalog(id: 'latest', name: 'Latest', type: 'movie')],
+              ),
+            ],
+          ),
+        );
+        final repoFiltered = AddonHome.split(repoAddon);
+        expect(repoFiltered.$1.map((r) => r.catalog.id), ['p1/hot']);
+
+        // genreSource must also skip 18+ catalogs when showAdultHomeCatalogs is false.
+        final prevAddons = Addons.list.value;
+        Addons.list.value = const [
+          Addon(
+            manifestUrl: 'https://example.com/hanime/manifest.json',
+            id: 'hanime',
+            name: 'Hanime TV',
+            catalogs: [
+              AddonCatalog(type: 'anime', id: 'popular', name: 'Popular', genres: ['Uncensored']),
+            ],
+          ),
+          Addon(
+            manifestUrl: 'https://example.com/cinemeta/manifest.json',
+            id: 'cinemeta',
+            name: 'Cinemeta',
+            catalogs: [
+              AddonCatalog(type: 'movie', id: 'top', name: 'Popular', genres: ['Action', 'Drama']),
+            ],
+          ),
+        ];
+        try {
+          expect(AddonHome.genreSource?.addon.id, 'cinemeta');
+        } finally {
+          Addons.list.value = prevAddons;
+        }
       } finally {
         AppSettings.showAdultHomeCatalogs.value = prevAdult;
       }

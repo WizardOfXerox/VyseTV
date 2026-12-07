@@ -172,6 +172,17 @@ class PluginCatalog {
   }
 }
 
+/// Returns true when [text] declares 18+/NSFW/adult content metadata.
+bool isAdultMetadataText(String text) {
+  final low = text.toLowerCase();
+  if (low.contains('18+') || low.contains('+18') || low.contains('nsfw')) return true;
+  return _adultWordRe.hasMatch(low);
+}
+
+final _adultWordRe = RegExp(
+  r'\b(adult|adults|hentai|hanime|xxx|porn|pornhub|eporner|xvideos|xnxx|xhamster|spankbang|missav|javhd|javgg|jav|r18|r-18|erotic|erotica|ecchi|doujin|doujinshi|nhentai|e-hentai|hentaihaven|rule34|uncensored|onlyfans|chaturbate)\b',
+);
+
 /// How a Vega provider's script is put together now (with its catalog module), and a scraper
 /// list's entry kept (with its catalogs): one from before is downloaded again.
 const _catalogFormat = 2;
@@ -194,6 +205,7 @@ class PluginEntry {
     this.comic = false,
     this.novel = false,
     this.reel = false,
+    this.adult = false,
     this.lang = '',
     this.site = '',
     this.iconUrl = '',
@@ -236,7 +248,10 @@ class PluginEntry {
 
   /// A Reels short-video JS plugin (FEED_CONTRACT): browsed in Reels, never asked for film streams.
   final bool reel;
+  final bool adult;
   final String lang, site, iconUrl;
+
+  bool get isAdult => adult || isAdultMetadataText('$id $name $note $site $url ${types.join(' ')}');
 
   /// Whether this plugin serves vertical short dramas (`shorts`).
   bool get isShorts =>
@@ -266,6 +281,7 @@ class PluginEntry {
     comic: comic,
     novel: novel,
     reel: reel,
+    adult: adult,
     lang: lang,
     site: site,
     iconUrl: iconUrl,
@@ -286,6 +302,7 @@ class PluginEntry {
     if (comic) 'comic': true,
     if (novel) 'novel': true,
     if (reel) 'reel': true,
+    if (adult) 'adult': true,
     if (lang.isNotEmpty) 'lang': lang,
     if (site.isNotEmpty) 'site': site,
     if (iconUrl.isNotEmpty) 'iconUrl': iconUrl,
@@ -309,6 +326,7 @@ class PluginEntry {
       comic: j['comic'] == true || (j['vega'] == true && (j['note'] == 'comic' || j['note'] == 'manga')),
       novel: j['novel'] == true || _hasNovelType(j['types']),
       reel: j['reel'] == true || _hasReelType(j['types']),
+      adult: j['adult'] == true || j['nsfw'] == true,
       lang: '${j['lang'] ?? ''}',
       site: '${j['site'] ?? ''}',
       iconUrl: '${j['iconUrl'] ?? ''}',
@@ -470,6 +488,7 @@ const scraperMarker = '// @scraper ';
           if (p[k] is List)
             for (final t in p[k] as List) '$t'.toLowerCase(),
       ].any((t) => t == 'manga' || t == 'comic'),
+      adult: p['adult'] == true || p['nsfw'] == true,
     ));
     if (out.length >= _maxPlugins) break;
   }
@@ -536,7 +555,19 @@ const vegaMarker = '// @vega-provider ';
     final id = 'vega-$value';
     if (!seen.add(id)) continue;
     final kind = '${p['type'] ?? ''}';
-    out.add(PluginEntry(id: id, name: '${p['display_name'] ?? value}', url: '$base/dist/$value', version: '${p['version'] ?? ''}', note: kind, vega: true, format: _catalogFormat, comic: kind == 'comic' || kind == 'manga'));
+    out.add(
+      PluginEntry(
+        id: id,
+        name: '${p['display_name'] ?? value}',
+        url: '$base/dist/$value',
+        version: '${p['version'] ?? ''}',
+        note: kind,
+        vega: true,
+        format: _catalogFormat,
+        comic: kind == 'comic' || kind == 'manga',
+        adult: p['adult'] == true || p['nsfw'] == true,
+      ),
+    );
     if (out.length >= _maxPlugins) break;
   }
   return (name: 'Vega providers', plugins: out);
@@ -604,6 +635,7 @@ Future<String> composeVegaPlugin(String distUrl, String version, Future<String> 
       types: _types(p['types']),
       novel: isNovel,
       reel: isReel,
+      adult: p['adult'] == true || p['nsfw'] == true,
       lang: lang,
       site: site,
       iconUrl: iconUrl,

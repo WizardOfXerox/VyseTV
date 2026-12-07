@@ -43,6 +43,7 @@ abstract final class PluginCatalogs {
     search: c.search,
     searchOnly: c.searchOnly,
     skip: true,
+    adult: p.isAdult || isAdultMetadataText('${c.type} ${c.id} ${c.name} ${c.genres.join(' ')}'),
   );
 
   // ── pages ──

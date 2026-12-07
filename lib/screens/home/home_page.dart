@@ -50,7 +50,12 @@ class _HomePageState extends State<HomePage> {
   // The hero is TMDB's while TMDB is on, else made from your first catalogs: asked again when
   // that changes in Settings > Addons.
   late String _heroFrom = _heroSource;
-  String get _heroSource => Addons.tmdbOn ? 'tmdb' : [for (final r in MetaAddons.catalogs) r.key].take(3).join(',');
+  String get _heroSource => Addons.tmdbOn
+      ? 'tmdb'
+      : [
+          for (final r in MetaAddons.catalogs)
+            if (r.catalog.board && AddonHome.isAllowedOnHome(r.addon, r.catalog)) r.key,
+        ].take(3).join(',');
   Future<List<Media>> _loadHero() => Addons.tmdbOn ? _feed.hero() : AddonHome.hero();
 
   /// What Home shows of your addons: TMDB on or off, which addons give rows and in what order, the
@@ -562,7 +567,7 @@ class _HomePageState extends State<HomePage> {
                       row(piece.key!, piece),
                 // TMDB off: genre cards from your addons, or where to turn one on
                 if (!Addons.tmdbOn)
-                  if (Addons.catalogAddons.isEmpty)
+                  if (!Addons.catalogAddons.any((a) => AddonHome.isAllowedOnHome(a)))
                     row(const ValueKey('no-metadata'), const NoMetadata())
                   else if (categories)
                     row(const ValueKey('addon-genres'), const AddonGenreGrid()),
