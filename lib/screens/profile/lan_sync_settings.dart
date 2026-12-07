@@ -1,10 +1,16 @@
 import 'dart:async';
+import 'dart:io' show Platform;
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show Clipboard, ClipboardData, KeyDownEvent, LogicalKeyboardKey;
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
+import '../../core/platform/apple_tv.dart';
+import '../../core/platform/platform_detector.dart';
+import '../../core/platform/tizen_tv.dart';
+import '../../core/platform/webos.dart';
 import '../../core/theme.dart';
 import '../../core/tv_theme.dart';
 import '../../data/lan_sync/lan_bubble_sync.dart';
@@ -146,9 +152,10 @@ class _BubbleOfferDialogState extends State<_BubbleOfferDialog> {
 
 /// Reusable settings panel for household LAN Bubble Sync (desktop, phone, and TV D-pad ready).
 class LanSyncSettingsView extends StatefulWidget {
-  const LanSyncSettingsView({super.key, this.node});
+  const LanSyncSettingsView({super.key, this.node, this.canScanQrOverride});
 
   final LanBubbleNode? node;
+  final bool? canScanQrOverride;
 
   @override
   State<LanSyncSettingsView> createState() => _LanSyncSettingsViewState();
@@ -254,7 +261,17 @@ class _LanSyncSettingsViewState extends State<LanSyncSettingsView> {
     }
   }
 
+  bool get _canScanQr =>
+      widget.canScanQrOverride ??
+      (!kIsWeb &&
+          (Platform.isAndroid || Platform.isIOS || Platform.isMacOS) &&
+          !PlatformDetector.isTV() &&
+          !AppleTv.isTv &&
+          !TizenTv.isTv &&
+          !WebOS.isTv);
+
   Future<void> _openQrScanner() async {
+    if (!_canScanQr) return;
     final result = await showDialog<String>(
       context: context,
       useRootNavigator: true,
@@ -614,21 +631,25 @@ class _LanSyncSettingsViewState extends State<LanSyncSettingsView> {
                   _LanRow(
                     title: 'Easy TV & Device Pairing (No link typing)',
                     subtitle: cfg.enabled
-                        ? 'Visible on Wi-Fi as "${id.deviceName}". Tap "Send Invite to Device" on your phone/PC, or scan a QR with your phone camera.'
+                        ? (_canScanQr
+                            ? 'Visible on Wi-Fi as "${id.deviceName}". Tap "Send Invite to Device" on your phone/PC, or scan a QR with your phone camera.'
+                            : 'Visible on Wi-Fi as "${id.deviceName}". Use Phone QR, enter a 6-digit code, or accept a phone invite.')
                         : 'Turn on Enable LAN Bubble Sync above to discover household bubbles or accept a phone invite.',
                     below: Wrap(
                       spacing: 10,
                       runSpacing: 10,
                       children: [
-                        PillButton(
-                          label: 'Scan QR',
-                          icon: Icons.qr_code_scanner_rounded,
-                          primary: true,
-                          onTap: _busy ? null : _openQrScanner,
-                        ),
+                        if (_canScanQr)
+                          PillButton(
+                            label: 'Scan QR',
+                            icon: Icons.qr_code_scanner_rounded,
+                            primary: true,
+                            onTap: _busy ? null : _openQrScanner,
+                          ),
                         PillButton(
                           label: 'Phone QR',
                           icon: Icons.qr_code_2_rounded,
+                          primary: !_canScanQr,
                           onTap: _busy ? null : _openWebQrPairDialog,
                         ),
                         PillButton(
@@ -670,11 +691,12 @@ class _LanSyncSettingsViewState extends State<LanSyncSettingsView> {
                           primary: true,
                           onTap: _openPinShareDialog,
                         ),
-                        PillButton(
-                          label: 'Scan QR',
-                          icon: Icons.qr_code_scanner_rounded,
-                          onTap: _busy ? null : _openQrScanner,
-                        ),
+                        if (_canScanQr)
+                          PillButton(
+                            label: 'Scan QR',
+                            icon: Icons.qr_code_scanner_rounded,
+                            onTap: _busy ? null : _openQrScanner,
+                          ),
                         PillButton(
                           label: 'Copy Pair Link',
                           icon: Icons.copy_rounded,

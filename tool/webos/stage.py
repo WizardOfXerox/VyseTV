@@ -80,7 +80,7 @@ LG_PLUGINS = {
 #                       model is asked of LG's embedder directly
 
 # The app's own packages that have a webOS part.
-OWN_PACKAGES = ["vyse_webos", "torrserver_flutter", "vyse_usenet"]
+OWN_PACKAGES = ["vyse_webos", "torrserver_flutter", "vyse_usenet", "mobile_scanner_stub"]
 
 # Of the torrent engine's archives only the TV's is needed (the others are 270 MB).
 ENGINE_ARCHIVE = "torrserver-linux-arm7.tar.gz"
@@ -107,6 +107,11 @@ def webos_pubspec(text: str) -> str:
     overrides.append("  # (the interface the app's own version of the plugin uses: see INTERFACES in stage.py)")
     for name, version in INTERFACES.items():
         overrides.append(f"  {name}: {version}")
+    overrides += [
+        "  # Non-camera TV target: swap mobile_scanner for a no-op Dart stub.",
+        "  mobile_scanner:",
+        "    path: packages/mobile_scanner_stub",
+    ]
     text = re.sub(r"(?m)^dev_dependencies:\n", "\n".join(overrides) + "\n\ndev_dependencies:\n", text, count=1)
 
     # 3. the webOS sides: LG's plugins, and the app's own native side
