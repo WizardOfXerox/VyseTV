@@ -122,4 +122,30 @@ class TmdbKey {
     stale.value = false;
     own.value = false;
   }
+
+  /// Returns the user's own TMDB API key (if configured) for explicit settings backup.
+  static Future<String?> exportKeyForBackup() async {
+    if (_own != null && _own!.trim().isNotEmpty) return _own!.trim();
+    try {
+      final v = await _storage.read(key: _key);
+      return (v != null && v.trim().isNotEmpty) ? v.trim() : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Restores a custom TMDB key from backup without requiring an immediate network verify.
+  static Future<void> restoreKeyFromBackup(String? raw) async {
+    final key = raw == null ? '' : tidy(raw);
+    if (key.isEmpty) {
+      await remove();
+      return;
+    }
+    _own = key;
+    try {
+      await _storage.write(key: _key, value: key);
+    } catch (_) {}
+    stale.value = false;
+    own.value = true;
+  }
 }

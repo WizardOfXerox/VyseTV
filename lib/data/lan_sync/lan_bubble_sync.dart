@@ -151,6 +151,7 @@ class LanBubbleNode {
   bool get isListening => _server != null && config.value.enabled;
   bool get isRunning => _server != null && config.value.enabled && config.value.paired;
   String get currentProfileId => _activeProfileProvider();
+  List<SyncSource> get attachedSources => _sources.values.toList(growable: false);
 
   /// Returns active peer resume cursors for [mediaKey] on [profileId] (default: active profile).
   Map<String, Map<String, Object?>> deviceCursorsFor(String mediaKey, {String? profileId}) {
@@ -626,6 +627,31 @@ class LanBubbleNode {
       await _captureLocalDiffs(currentProfileId);
       unawaited(syncAllPeers());
     }
+  }
+
+  /// Restores portable LAN Sync preferences from a backup without overwriting deviceId or pairing secrets.
+  Future<void> applyBackupPreferences({
+    Set<String>? disabledCategories,
+    List<String>? manualPeers,
+    bool? autoDiscovery,
+    int? preferredPort,
+  }) async {
+    final cleanPeers = manualPeers == null
+        ? null
+        : [
+            for (final raw in manualPeers)
+              if (normalizeHostPort(raw) != null) normalizeHostPort(raw)!,
+          ];
+    _saveConfig(
+      config.value.copyWith(
+        disabledCategories: disabledCategories,
+        manualPeers: cleanPeers,
+        autoDiscovery: autoDiscovery,
+        preferredPort: preferredPort != null && preferredPort > 0 && preferredPort <= 65535 ? preferredPort : null,
+      ),
+    );
+    await _syncLifecycle();
+    if (isRunning) unawaited(syncAllPeers());
   }
 
   Future<void> addManualPeer(String hostPort) async {

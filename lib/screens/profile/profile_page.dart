@@ -83,6 +83,7 @@ import '../../data/usenet/usenet_engine.dart' show UsenetEngine;
 import '../../data/usenet/usenet_play.dart' show UsenetPlay;
 import '../../data/usenet/usenet_profile_json.dart';
 import '../../data/usenet/usenet_sources.dart';
+import 'backup_settings.dart';
 import 'lan_sync_settings.dart';
 import 'usenet_stats_view.dart' show UsenetDiagnosticsCard, UsenetStatisticsSection;
 import 'usenet_tuner_dialog.dart' show showConnectionTuner;
@@ -101,6 +102,7 @@ const _danger = Color(0xFFF26B6B);
 enum _Tab {
   account('Account', 'Your profile, sign-in and sync.', Icons.person_outline_rounded),
   lanSync('LAN Sync', 'Sync watch history, lists, and settings across your home network without cloud servers.', Icons.wifi_tethering_rounded),
+  backup('Backup & Restore', 'Export or restore settings, libraries, addons, and optional keys to a file, clipboard, or browser.', Icons.backup_outlined),
   party('Party profile', 'How everyone in Party sees you.', Icons.public_rounded),
   appearance('Appearance', 'The ambient light behind every page, how Home looks, and what the navbar shows.', Icons.palette_outlined),
   addons('Addons', 'Stremio addons for catalogs, details, sources and subtitles. Synced with your account.', Icons.extension_outlined),
@@ -121,7 +123,7 @@ enum _Tab {
 
 /// Profile & settings, opened from the avatar at the bottom of the rail.
 class ProfilePage extends StatefulWidget {
-  const ProfilePage({super.key, this.partyProfile = false, this.addons = false, this.translation = false});
+  const ProfilePage({super.key, this.partyProfile = false, this.addons = false, this.translation = false, this.backup = false});
   static const route = 'profile';
 
   /// Open on the Party profile tab.
@@ -133,15 +135,20 @@ class ProfilePage extends StatefulWidget {
   /// Open on the AI Translation tab.
   final bool translation;
 
+  /// Open on the Backup & Restore tab.
+  final bool backup;
+
   @override
   State<ProfilePage> createState() => _ProfilePageState();
 }
 
 class _ProfilePageState extends State<ProfilePage> {
   static _Tab _last = _Tab.account;
-  late _Tab _tab = widget.translation
-      ? (_last = _Tab.translation)
-      : (widget.partyProfile ? (_last = _Tab.party) : (widget.addons ? (_last = _Tab.addons) : _last));
+  late _Tab _tab = widget.backup
+      ? (_last = _Tab.backup)
+      : widget.translation
+          ? (_last = _Tab.translation)
+          : (widget.partyProfile ? (_last = _Tab.party) : (widget.addons ? (_last = _Tab.addons) : _last));
   final _scroll = ScrollController();
 
   @override
@@ -170,6 +177,7 @@ class _ProfilePageState extends State<ProfilePage> {
           switch (_tab) {
             _Tab.account => const _AccountTab(),
             _Tab.lanSync => const LanSyncSettingsView(),
+            _Tab.backup => const BackupSettingsView(),
             _Tab.party => const _PartyTab(),
             _Tab.appearance => const _AppearanceTab(),
             _Tab.addons => const _AddonsTab(),

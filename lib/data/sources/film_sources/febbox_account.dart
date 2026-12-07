@@ -67,4 +67,29 @@ class FebBox {
     user.value = null;
     signedIn.value = false;
   }
+
+  /// Returns the current saved FebBox "ui" token for explicit settings backup.
+  static Future<String?> exportTokenForBackup() async {
+    if (febboxToken != null && febboxToken!.trim().isNotEmpty) return febboxToken!.trim();
+    try {
+      final v = await _storage.read(key: _key);
+      return (v != null && v.trim().isNotEmpty) ? v.trim() : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Restores a FebBox "ui" token from backup without requiring a live network verify.
+  static Future<void> restoreTokenFromBackup(String? raw) async {
+    final clean = raw == null ? '' : febboxTidy(raw);
+    if (clean.isEmpty) {
+      await signOut();
+      return;
+    }
+    febboxToken = clean;
+    try {
+      await _storage.write(key: _key, value: clean);
+    } catch (_) {}
+    signedIn.value = febboxReady();
+  }
 }

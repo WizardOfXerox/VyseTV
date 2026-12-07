@@ -244,6 +244,94 @@ class AiTranslationSettings {
     await prefs.setString(_keyGlossary, encodeGlossaryList(next));
   }
 
+  /// Exports non-secret AI translation preferences (provider, languages, prompt, models, URLs, glossary).
+  static Future<Map<String, dynamic>> exportPreferences() async {
+    await _ensureLoaded();
+    return {
+      'provider': provider.value.id,
+      'targetLanguage': targetLanguage.value,
+      'sourceLanguage': sourceLanguage.value,
+      'stylePreset': stylePreset.value.id,
+      'novelViewMode': novelViewMode.value.name,
+      'autoTranslateNovels': autoTranslateNovels.value,
+      'showMangaOverlay': showMangaOverlay.value,
+      'customPrompt': customPrompt.value,
+      'temperature': temperature.value,
+      'glossary': encodeGlossaryList(glossary.value),
+      'models': Map<String, String>.from(_models),
+      'baseUrls': Map<String, String>.from(_baseUrls),
+    };
+  }
+
+  /// Imports non-secret AI translation preferences from a backup payload.
+  static Future<void> importPreferences(Map<String, dynamic> data, {bool replaceGlossary = false}) async {
+    await _ensureLoaded();
+    final prefs = await SharedPreferences.getInstance();
+    if (data['provider'] is String) await setProvider(TranslationProvider.fromId(data['provider'] as String));
+    if (data['targetLanguage'] is String) await setTargetLanguage(data['targetLanguage'] as String);
+    if (data['sourceLanguage'] is String) await setSourceLanguage(data['sourceLanguage'] as String);
+    if (data['stylePreset'] is String) await setStylePreset(TranslationStylePreset.fromId(data['stylePreset'] as String));
+    if (data['novelViewMode'] is String) await setNovelViewMode(NovelTranslationViewMode.fromName(data['novelViewMode'] as String));
+    if (data['autoTranslateNovels'] is bool) await setAutoTranslateNovels(data['autoTranslateNovels'] as bool);
+    if (data['showMangaOverlay'] is bool) await setShowMangaOverlay(data['showMangaOverlay'] as bool);
+    if (data['customPrompt'] is String) await setCustomPrompt(data['customPrompt'] as String);
+    if (data['temperature'] is num) await setTemperature((data['temperature'] as num).toDouble());
+
+    if (data['glossary'] is String) {
+      final incoming = decodeGlossaryList(data['glossary'] as String);
+      if (replaceGlossary) {
+        glossary.value = incoming;
+      } else {
+        final merged = <String, GlossaryEntry>{
+          for (final e in glossary.value) e.source.toLowerCase(): e,
+          for (final e in incoming) e.source.toLowerCase(): e,
+        };
+        glossary.value = merged.values.toList();
+      }
+      await prefs.setString(_keyGlossary, encodeGlossaryList(glossary.value));
+    }
+
+    if (data['models'] is Map) {
+      final incomingModels = {
+        for (final e in (data['models'] as Map).entries)
+          if ('${e.value}'.trim().isNotEmpty) '${e.key}': '${e.value}'.trim(),
+      };
+      _models = replaceGlossary ? incomingModels : {..._models, ...incomingModels};
+      await prefs.setString(_keyModels, jsonEncode(_models));
+    }
+    if (data['baseUrls'] is Map) {
+      final incomingUrls = {
+        for (final e in (data['baseUrls'] as Map).entries)
+          if ('${e.value}'.trim().isNotEmpty) '${e.key}': '${e.value}'.trim(),
+      };
+      _baseUrls = replaceGlossary ? incomingUrls : {..._baseUrls, ...incomingUrls};
+      await prefs.setString(_keyBaseUrls, jsonEncode(_baseUrls));
+    }
+    configRevision.value++;
+  }
+
+  /// Exports configured provider API keys for encrypted/explicit backup.
+  static Future<Map<String, String>> exportApiKeys() async {
+    await _ensureLoaded();
+    return {
+      for (final e in _apiKeys.entries)
+        if (e.value.trim().isNotEmpty) e.key: e.value.trim(),
+    };
+  }
+
+  /// Imports provider API keys from an explicit backup.
+  static Future<void> importApiKeys(Map<String, dynamic> keys, {bool replaceMissing = false}) async {
+    await _ensureLoaded();
+    for (final p in TranslationProvider.values) {
+      final raw = keys[p.id];
+      if (raw is String && raw.trim().isNotEmpty) {
+        await setApiKey(p, raw);
+      } else if (replaceMissing && _apiKeys.containsKey(p.id)) {
+        await setApiKey(p, '');
+      }
+    }
+  }
+
   static Map<String, String> _decodeStringMap(String? raw) {
     if (raw == null || raw.isEmpty) return {};
     try {
