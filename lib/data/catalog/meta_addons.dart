@@ -267,8 +267,11 @@ abstract final class MetaAddons {
     return ids.length > 1 && ids.any((v) => v.startsWith(id));
   }
 
-  static bool isPlaceholderArt(String? url) =>
-      url != null && (url.contains('hstream.moe/images/default-avatar') || url.contains('hstream.moe/images/cropped-HS'));
+  static bool isPlaceholderArt(String? url) {
+    if (url == null) return false;
+    final low = url.toLowerCase();
+    return low.contains('/default-avatar.') || low.contains('/cropped-hs-');
+  }
 
   static String? _http(Object? v) => v is String && v.startsWith('http') && !isPlaceholderArt(v) ? v : null;
 

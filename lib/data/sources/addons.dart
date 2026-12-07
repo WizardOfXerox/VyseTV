@@ -1122,10 +1122,10 @@ class Addons {
   /// Throws a readable message when it offers nothing VyseTV uses. A new addon with catalogs goes
   /// just above TMDB, so its rows lead on Home; any other goes at the end. A plugin repository's
   /// link (a `repo.json`, or a Vega `manifest.json`: a list) adds it as an addon of its own.
-  /// Returns true when [url] points to an adult-focused extension repository.
-  static bool isAdultRepo(String url) {
-    final low = url.toLowerCase();
-    return low.contains('hstream') || low.contains('hentaimama') || low.contains('nhentai');
+  /// Returns true when [text] marks adult/18+ metadata generically (e.g., '18+', 'nsfw', 'hentai').
+  static bool isAdultRepo(String text) {
+    final low = text.toLowerCase();
+    return low.contains('18+') || low.contains('nsfw') || RegExp(r'\b(adult|hentai)\b').hasMatch(low);
   }
 
   static Future<Addon> install(String input) async {

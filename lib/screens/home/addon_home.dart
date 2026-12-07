@@ -38,7 +38,7 @@ abstract final class AddonHome {
   /// [a]'s catalogs that are rows on Home, and the rest, of which the first two rows are cards (a
   /// catalog that needs a genre picked is a card: it opens on its first genre).
   static (List<CatalogRef>, List<CatalogRef>) split(Addon a) {
-    if (!AppSettings.showAdultHomeCatalogs.value && Addons.isAdultRepo(a.manifestUrl)) {
+    if (!AppSettings.showAdultHomeCatalogs.value && Addons.isAdultRepo('${a.name} ${a.description} ${a.manifestUrl}')) {
       return const ([], []);
     }
     // (those you turned off are left out, and the next ones take their place)

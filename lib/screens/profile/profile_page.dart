@@ -3707,7 +3707,7 @@ class _AddonsTabState extends State<_AddonsTab> {
         children: [
           _Row(
             title: 'Show 18+ extension rows on Home',
-            subtitle: 'Off keeps adult extensions like HStream out of Home while leaving them in Search and Discover',
+            subtitle: 'Off keeps 18+ extensions out of Home while leaving them in Search and Discover',
             trailing: _Toggle(AppSettings.showAdultHomeCatalogs),
           ),
         ],
