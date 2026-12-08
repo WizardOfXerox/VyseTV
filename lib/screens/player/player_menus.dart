@@ -1401,6 +1401,9 @@ class SubtitlesPane extends StatefulWidget {
     this.autoSync = false,
     this.autoSyncNote,
     this.onAutoSync,
+    this.onLoadLocal,
+    this.secondaryActive,
+    this.onSecondaryTrack,
   });
   final PanelFit fit;
   final double offset;
@@ -1416,20 +1419,27 @@ class SubtitlesPane extends StatefulWidget {
   final bool autoSync;
   final String? autoSyncNote;
   final ValueChanged<bool>? onAutoSync;
+  final VoidCallback? onLoadLocal;
+  final sub.SubtitleTrack? secondaryActive;
+  final ValueChanged<sub.SubtitleTrack?>? onSecondaryTrack;
 
   @override
   State<SubtitlesPane> createState() => _SubtitlesPaneState();
 }
 
 class _SubtitlesPaneState extends State<SubtitlesPane> {
+  static const _dualKey = '__dual__';
   bool _style = false;
-  String? _open; // the language being browsed
+  String? _open; // the language being browsed (or [_dualKey] for dual subtitles)
   bool _onOff = false; // a TV: the ring is on Off, so no language's subtitles show beside it
 
   @override
   Widget build(BuildContext context) {
     if (widget.fit.tv) return _tvRails();
-    final list = MenuSlide(index: _open == null ? 0 : 1, child: _open == null ? _languages() : _files(_open!));
+    final list = MenuSlide(
+      index: _open == null ? 0 : (_open == _dualKey ? 2 : 1),
+      child: _open == null ? _languages() : (_open == _dualKey ? _dualFiles() : _files(_open!)),
+    );
     if (!widget.fit.narrow) {
       return SizedBox(
         height: widget.fit.maxBody,
@@ -1492,6 +1502,20 @@ class _SubtitlesPaneState extends State<SubtitlesPane> {
           Rise(
             index: i++,
             child: MenuRow(title: 'Sync automatically', detail: widget.autoSyncNote, value: widget.autoSync ? 'On' : 'Off', onTap: () => onAutoSync(!widget.autoSync)),
+          ),
+        if (widget.onLoadLocal case final onLoadLocal?)
+          Rise(
+            index: i++,
+            child: _Onward(title: 'Load local file…', detail: 'Load .srt, .vtt or .ass from this device', onTap: onLoadLocal),
+          ),
+        if (widget.onSecondaryTrack != null && widget.tracks.isNotEmpty)
+          Rise(
+            index: i++,
+            child: _Onward(
+              title: 'Dual subtitles',
+              detail: widget.secondaryActive == null ? 'Off · show a second language alongside' : '${widget.secondaryActive!.language} · ${_name(widget.secondaryActive!, widget.tracks)}',
+              onTap: () => setState(() => _open = _dualKey),
+            ),
           ),
         Rise(
           index: i++,
@@ -1595,8 +1619,8 @@ class _SubtitlesPaneState extends State<SubtitlesPane> {
     final made = groups.entries.where((e) => e.value.every((t) => t.translated)).toList();
     final active = widget.active;
     final using = active != null && groups.containsKey(active.language) ? active.language : null;
-    final open = _onOff ? null : (_open != null && groups.containsKey(_open) ? _open : using);
-    final files = open == null ? const <sub.SubtitleTrack>[] : _ordered(open);
+    final open = _onOff ? null : (_open == _dualKey ? _dualKey : (_open != null && groups.containsKey(_open) ? _open : using));
+    final files = open == null || open == _dualKey ? const <sub.SubtitleTrack>[] : _ordered(open);
     final first = files.any((t) => t.id == active?.id) ? null : files.firstOrNull;
 
     Widget language(String lang, List<sub.SubtitleTrack> list) {
@@ -1627,6 +1651,22 @@ class _SubtitlesPaneState extends State<SubtitlesPane> {
             () => _browse(null),
             MenuRow(title: 'Off', selected: active == null, entry: open == null, onTap: () => widget.onTrack(null)),
           ),
+          if (widget.onLoadLocal case final onLoadLocal?)
+            MenuRow(title: 'Load local file…', detail: '.srt / .vtt / .ass', onTap: onLoadLocal),
+          if (widget.onSecondaryTrack != null && widget.tracks.isNotEmpty)
+            _onRing(
+              () => _browse(_dualKey),
+              MenuRow(
+                title: 'Dual subtitles',
+                detail: widget.secondaryActive?.language ?? 'Off',
+                selected: widget.secondaryActive != null,
+                entry: open == _dualKey,
+                onTap: () {
+                  _browse(_dualKey);
+                  stepRightSoon(this);
+                },
+              ),
+            ),
           if (widget.loading) const TvNote('Looking…', busy: true),
           for (final e in real) language(e.key, e.value),
           if (made.isNotEmpty) ...[
@@ -1636,11 +1676,22 @@ class _SubtitlesPaneState extends State<SubtitlesPane> {
         ],
       ),
       TvRail(
-        title: open ?? 'Subtitles',
+        title: open == _dualKey ? 'Dual subtitles' : (open ?? 'Subtitles'),
         width: 330,
-        count: files.isEmpty ? null : files.length,
+        count: open == _dualKey ? widget.tracks.length : (files.isEmpty ? null : files.length),
         children: [
-          if (open != null)
+          if (open == _dualKey && widget.onSecondaryTrack != null) ...[
+            MenuRow(title: 'Off', selected: widget.secondaryActive == null, entry: widget.secondaryActive == null, onTap: () => widget.onSecondaryTrack!(null)),
+            for (final t in widget.tracks)
+              MenuRow(
+                title: '${t.language} · ${_name(t, widget.tracks)}',
+                titleLines: 2,
+                selected: t.id == widget.secondaryActive?.id,
+                entry: t.id == widget.secondaryActive?.id,
+                tags: [MenuTag(t.format.toUpperCase())],
+                onTap: () => widget.onSecondaryTrack!(t),
+              ),
+          ] else if (open != null && open != _dualKey)
             for (final t in files) _fileRow(t, files, entry: t.id == active?.id || identical(t, first))
           else if (widget.loading && groups.isEmpty)
             const TvNote('Looking for subtitles…', busy: true)
@@ -1684,6 +1735,43 @@ class _SubtitlesPaneState extends State<SubtitlesPane> {
           ),
         ),
         for (var i = 0; i < list.length; i++) Rise(index: i, child: _fileRow(list[i], list)),
+      ],
+    );
+  }
+
+  Widget _dualFiles() {
+    final list = widget.tracks;
+    return MenuScroll(
+      children: [
+        Pressable(
+          onTap: () => setState(() => _open = null),
+          builder: (context, hovered, _) => Padding(
+            padding: const EdgeInsets.fromLTRB(6, 4, 12, 6),
+            child: Row(
+              children: [
+                Icon(Icons.chevron_left_rounded, size: 23, color: hovered ? Colors.white : MenuInk.dim),
+                const SizedBox(width: 3),
+                const Expanded(
+                  child: Text('Dual subtitles', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, letterSpacing: -.15, color: MenuInk.title)),
+                ),
+                const SizedBox(width: 8),
+                Text('${list.length}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: MenuInk.faint)),
+              ],
+            ),
+          ),
+        ),
+        MenuRow(title: 'Off', selected: widget.secondaryActive == null, onTap: () => widget.onSecondaryTrack?.call(null)),
+        for (var i = 0; i < list.length; i++)
+          Rise(
+            index: i,
+            child: MenuRow(
+              title: '${list[i].language} · ${_name(list[i], list)}',
+              titleLines: 2,
+              selected: list[i].id == widget.secondaryActive?.id,
+              tags: [MenuTag(list[i].format.toUpperCase())],
+              onTap: () => widget.onSecondaryTrack?.call(list[i]),
+            ),
+          ),
       ],
     );
   }

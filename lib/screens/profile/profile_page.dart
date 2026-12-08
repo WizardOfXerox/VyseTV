@@ -2997,7 +2997,7 @@ class _SubtitlesTab extends StatelessWidget {
             trailing: ListenableBuilder(
               listenable: Listenable.merge([AppSettings.subtitleLanguage, AppSettings.autoSubtitles]),
               builder: (context, _) {
-                final lang = AppSettings.autoSubtitles.value ? AppSettings.subtitleLanguage.value : 'Off';
+                final lang = AppSettings.subtitlesEnabled ? AppSettings.subtitleLanguage.value : 'Off';
                 return PopupMenuButton<String>(
                 tooltip: '',
                 color: VyseColors.surfaceHi,
@@ -3007,7 +3007,7 @@ class _SubtitlesTab extends StatelessWidget {
                   AppSettings.autoSubtitles.set(l != 'Off');
                   if (l != 'Off') AppSettings.subtitleLanguage.set(l);
                 },
-                itemBuilder: (_) => [for (final l in ['Off', ...subtitleLanguages]) PopupMenuItem(value: l, height: 38, child: Text(l))],
+                itemBuilder: (_) => [for (final l in ['Off', ...subtitleLanguages]) PopupMenuItem(value: l, height: 38, child: Text(l == 'Off' ? 'None (Off)' : l))],
                 child: Container(
                   padding: const EdgeInsets.fromLTRB(16, 10, 10, 10),
                   decoration: BoxDecoration(color: VyseColors.ink.withValues(alpha: .07), borderRadius: BorderRadius.circular(10)),

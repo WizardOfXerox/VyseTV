@@ -143,6 +143,12 @@ class AppSettings {
   static final autoplayOrder = Setting<String>('play.autoplayOrder', '');
   static final autoplayRest = Setting<bool>('play.autoplayRest', true);
   static final autoSubtitles = Setting<bool>('play.autoSubs', true);
+  /// Whether subtitles should start automatically (off when Auto-enable is off or Default language is Off/None).
+  static bool get subtitlesEnabled {
+    if (!autoSubtitles.value) return false;
+    final lang = subtitleLanguage.value.trim().toLowerCase();
+    return lang.isNotEmpty && lang != 'off' && lang != 'none';
+  }
   static final avoidSoftwareAv1 = Setting<bool>('play.avoidSoftAv1', true);
   static final seekSeconds = Setting<int>('play.seek', 10);
 

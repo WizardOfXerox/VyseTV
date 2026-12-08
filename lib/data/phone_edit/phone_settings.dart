@@ -1082,7 +1082,7 @@ List<PhoneSection> phoneSections({required List<SubtitleFontChoice> fonts}) {
       if (Platform.isWindows || Platform.isAndroid) _Toggle(AppSettings.matchRefreshRate, 'Match refresh rate', "Switches the screen to the video's frame rate"),
     ]),
     PhoneSection('subtitles', 'Subtitles', 'Default captions for the player.', [
-      _Choice<String>(AppSettings.subtitleLanguage, 'Default language', [for (final l in subtitleLanguages) (l, l)], kind: 'select', sub: "If a video doesn't have it, no subtitles are loaded."),
+      _Choice<String>(AppSettings.subtitleLanguage, 'Default language', [('Off', 'None (Off)'), for (final l in subtitleLanguages) (l, l)], kind: 'select', sub: "If a video doesn't have it, or None is picked, no subtitles are loaded."),
       _Toggle(AppSettings.autoSyncSubtitles, 'Sync automatically', "Lines downloaded subtitles up with the video's own, or with the voices in it"),
       _Group('Caption style'),
       if (!m3)
