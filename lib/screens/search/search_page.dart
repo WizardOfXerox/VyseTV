@@ -335,6 +335,7 @@ class _SearchBar extends StatefulWidget {
 }
 
 class _SearchBarState extends State<_SearchBar> {
+  final _fieldKey = GlobalKey();
   bool _focused = false;
   bool _hovered = false;
 
@@ -364,6 +365,7 @@ class _SearchBarState extends State<_SearchBar> {
           }
         }),
         child: TextField(
+          key: _fieldKey,
           controller: widget.controller,
           focusNode: widget.focus,
           textInputAction: TextInputAction.search,
@@ -413,7 +415,18 @@ class _SearchBarState extends State<_SearchBar> {
               hasText: hasText,
             ),
           ),
-          if (hasText) ...[const SizedBox(width: 8), TvIconButton(icon: Icons.close_rounded, label: 'Clear', onTap: widget.onClear, size: 36)],
+          const SizedBox(width: 8),
+          IgnorePointer(
+            ignoring: !hasText,
+            child: ExcludeFocus(
+              excluding: !hasText,
+              child: AnimatedOpacity(
+                opacity: hasText ? 1 : 0,
+                duration: const Duration(milliseconds: 120),
+                child: TvIconButton(icon: Icons.close_rounded, label: 'Clear', onTap: widget.onClear, size: 36),
+              ),
+            ),
+          ),
           // say what to look for
           if (VoiceSearch.offered) ...[
             const SizedBox(width: 8),

@@ -5650,6 +5650,8 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
                               onEpisodes: _store == null ? null : _toggleEpisodes,
                               onNext: _store == null && widget.anime == null ? null : _playNext,
                               onPrevious: _store == null ? null : _playPrevious,
+                              landscape: size.width > size.height,
+                              onRotate: _turnable && !widget.embedded && !widget.mini ? _turn : null,
                               onPip: _pipOk && !widget.embedded ? _enterPip : null,
                               onFullscreen: isDesktopNative ? _toggleFullscreen : null,
                             ),

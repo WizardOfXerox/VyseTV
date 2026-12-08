@@ -37,6 +37,7 @@ class _LiveTvPageState extends State<LiveTvPage> {
   // have any (the quick way back to the channels you starred), else Matches.
   static int? _lastTab;
   final _scroll = ScrollController();
+  final _searchFieldKey = GlobalKey();
   int _tab = _lastTab ?? (LiveFavorites.saved.value.isNotEmpty ? 4 : 3);
   final _search = TextEditingController();
 
@@ -191,7 +192,7 @@ class _LiveTvPageState extends State<LiveTvPage> {
             alignment: Alignment.centerLeft,
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 620),
-              child: VyseSearchField(controller: _search, hint: 'Search channels'),
+              child: VyseSearchField(key: _searchFieldKey, controller: _search, hint: 'Search channels'),
             ),
           ),
         ),
@@ -422,7 +423,16 @@ class _LiveTvPageState extends State<LiveTvPage> {
     );
     if (v == null || v[1].isEmpty) return;
     final name = v[0].isEmpty ? 'Playlist' : v[0];
-    url ? await iptv.addM3uFromUrl(name, v[1]) : await iptv.addM3uFromContent(name, v[1]);
+    try {
+      url ? await iptv.addM3uFromUrl(name, v[1]) : await iptv.addM3uFromContent(name, v[1]);
+      if (context.mounted) {
+        showToast(context, Text('Added "$name"', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.playlist_add_check_rounded);
+      }
+    } catch (e) {
+      if (context.mounted) {
+        showToast(context, Text("Couldn't add playlist: $e", maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.error_outline_rounded);
+      }
+    }
   }
 
   Future<void> _confirmDeleteAll(BuildContext context) async {

@@ -447,6 +447,8 @@ class PlayerDock extends StatelessWidget {
     this.onPip,
     this.onFullscreen,
     this.fullscreen = false,
+    this.landscape = false,
+    this.onRotate,
     this.showVolume = true,
     this.maxVolume = 100,
   });
@@ -461,6 +463,8 @@ class PlayerDock extends StatelessWidget {
   final double maxVolume;
   final bool subtitlesOn;
   final bool fullscreen;
+  final bool landscape;
+  final VoidCallback? onRotate;
   final VoidCallback onPause;
   final VoidCallback onBack;
   final VoidCallback onForward;
@@ -518,6 +522,8 @@ class PlayerDock extends StatelessWidget {
                         _Tool(icon: Icons.stream_rounded, tooltip: 'Sources', onTap: onSources),
                       ],
                       _Tool(icon: Icons.tune_rounded, tooltip: 'Settings (S)', onTap: onSettings),
+                      if (onRotate != null)
+                        _Tool(icon: landscape ? Icons.stay_current_portrait_rounded : Icons.screen_rotation_rounded, tooltip: landscape ? 'Turn upright' : 'Turn sideways', onTap: onRotate!),
                       if (onPip != null && mid) _Tool(icon: Icons.picture_in_picture_alt_rounded, tooltip: 'Picture-in-picture (I)', onTap: onPip!),
                       if (onFullscreen != null)
                         _Tool(icon: fullscreen ? Icons.fullscreen_exit_rounded : Icons.fullscreen_rounded, tooltip: 'Full screen (F)', onTap: onFullscreen!),
