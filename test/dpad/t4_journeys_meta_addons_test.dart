@@ -278,7 +278,7 @@ void main() {
     await Bed.ok(t);
     await Bed.settle(t, rounds: 4);
     expect(find.byType(DiscoverPage), findsOneWidget);
-    expect(find.text(last), findsOneWidget, reason: "Discover's list of catalogs has the last one too");
+    expect(find.text(atlas.catalogs.last.name), findsOneWidget, reason: "Discover's feed bar has the last catalog too");
     await Bed.picture(t, 'meta_addons/many_catalogs_discover');
     await Bed.back(t);
     expect(find.byType(DiscoverPage), findsNothing);
@@ -301,26 +301,33 @@ void main() {
     await done(t);
   }, variant: screen);
 
-  testWidgets('Discover with TMDB off: the first catalog, its genre pills; a remote picks a genre and the grid pages on', (t) async {
+  testWidgets('Discover with TMDB off: the first catalog, its feeds bar and Filters sheet; a remote picks a genre and the grid pages on', (t) async {
     await start(t, addons: [lantern], tmdb: false);
     await Bed.pumpShell(t);
     await Bed.dpadMode(t);
     await Bed.push(t, const DiscoverPage());
     expect(find.text('From Lantern'), findsOneWidget);
-    expect(find.text('All'), findsOneWidget, reason: "the genre pills, in place of TMDB's sort");
-    expect(find.text('Filters'), findsNothing);
+    expect(find.text('Filters'), findsOneWidget, reason: 'extension genres live in the Filters sheet like TMDB');
     await Bed.picture(t, 'meta_addons/discover_catalog');
 
-    await seek(t, "'All'", key: Bed.down);
-    expect(Bed.focused(), contains('_GenreBar'));
-    await seek(t, "'Western'", key: Bed.right);
+    await seek(t, '_FeedBar', key: Bed.down);
+    await seek(t, 'Filters', key: Bed.right);
+    await Bed.ok(t);
+    expect(find.text('Genres'), findsOneWidget);
+    expect(find.text('All'), findsOneWidget);
+
+    await Bed.focus(t, control('All'));
+    await Bed.right(t);
+    await Bed.focus(t, control('Western'));
+    expect(Bed.focused(), contains("'Western'"));
     final at = mark();
     await Bed.ok(t);
     expect(since(at), contains('GET https://lantern.test/catalog/movie/top/genre=Western.json'));
+    await Bed.back(t);
     expect(showing('Western Story 1'), findsWidgets, reason: "the grid is that genre's");
 
-    // back to all of it, then down the grid until the next page is asked for
-    await seek(t, "'All'", key: Bed.left);
+    // back to all of it via the active filter pill, then down the grid until the next page is asked for
+    await Bed.focus(t, control('Western'));
     await Bed.ok(t);
     final paged = mark();
     for (var i = 0; i < 14 && !since(paged).any((r) => r.contains('skip=30')); i++) {

@@ -11,6 +11,7 @@ import '../../data/catalog/discover.dart';
 import '../../data/catalog/meta_addons.dart';
 import '../../data/catalog/tmdb.dart';
 import '../../data/sources/addons.dart';
+import '../../data/sources/plugins/plugin_catalogs.dart' show PluginCatalogs;
 import '../../dpad/dpad_traversal.dart' show DpadRail;
 import '../../widgets/common.dart';
 import '../../widgets/media_rows.dart';
@@ -18,6 +19,127 @@ import '../../widgets/page_scrollbar.dart';
 import '../../widgets/section_chrome.dart' show NetImage, GenreChip, GenreLegend;
 import '../home/addon_home.dart' show NoMetadata, afterBuild;
 import '../profile/plugin_index_page.dart' show PluginIndexPage;
+
+/// One logical source/extension in Discover's top bar, grouping its feeds (e.g., Popular, Latest,
+/// Recently Uploaded) under a single pill instead of repeating the extension name per catalog.
+@immutable
+class DiscoverCatalogGroup {
+  const DiscoverCatalogGroup({
+    required this.key,
+    required this.label,
+    required this.addon,
+    required this.feeds,
+    required this.note,
+  });
+
+  final String key;
+  final String label;
+  final Addon addon;
+  final List<({CatalogRef ref, String label})> feeds;
+  final String? note;
+
+  CatalogRef get defaultCatalog => feeds.first.ref;
+
+  bool contains(CatalogRef? c) => c != null && feeds.any((f) => f.ref == c);
+
+  static int _feedRank(String rawLabel) {
+    final low = rawLabel.trim().toLowerCase();
+    if (low == 'popular' || low.startsWith('popular ') || low == 'trending' || low.startsWith('trending ') || low == 'hot' || low == 'featured') {
+      return 0;
+    }
+    if (low == 'top rated' || low == 'top' || low.startsWith('top ') || low == 'best' || low == 'highest rated') {
+      return 1;
+    }
+    if (low == 'latest' ||
+        low.startsWith('latest ') ||
+        low == 'recent' ||
+        low.startsWith('recent') ||
+        low == 'newest' ||
+        low == 'new' ||
+        low.startsWith('new ')) {
+      return 2;
+    }
+    if (low == 'a-z' || low == 'a–z' || low == 'alphabetical') {
+      return 3;
+    }
+    if (low == 'oldest') {
+      return 4;
+    }
+    return 5;
+  }
+
+  static List<DiscoverCatalogGroup> group(List<CatalogRef> catalogs) {
+    if (catalogs.isEmpty) return const [];
+    final buckets = <String, ({String label, Addon addon, List<({CatalogRef ref, String feed})> items})>{};
+    final order = <String>[];
+    for (final r in catalogs) {
+      final isPlugin = r.addon.plugins && r.catalog.id.contains('/');
+      final String key;
+      final String groupLabel;
+      final String feedLabel;
+      if (isPlugin) {
+        final pluginId = r.catalog.id.substring(0, r.catalog.id.indexOf('/'));
+        key = '${r.addon.manifestUrl}|plugin:$pluginId';
+        final sep = r.catalog.name.indexOf(' · ');
+        if (sep > 0) {
+          groupLabel = r.catalog.name.substring(0, sep).trim();
+          feedLabel = r.catalog.name.substring(sep + 3).trim();
+        } else {
+          final plain = PluginCatalogs.plainName(r.catalog.name);
+          groupLabel = plain.isNotEmpty ? plain : r.addon.name;
+          feedLabel = r.catalog.name.isNotEmpty ? r.catalog.name : MetaAddons.typeLabel(r.catalog.type);
+        }
+      } else {
+        key = '${r.addon.manifestUrl}|addon';
+        groupLabel = r.addon.name;
+        feedLabel = r.catalog.name.isNotEmpty ? r.catalog.name : MetaAddons.typeLabel(r.catalog.type);
+      }
+      final existing = buckets[key];
+      if (existing == null) {
+        order.add(key);
+        buckets[key] = (label: groupLabel, addon: r.addon, items: [(ref: r, feed: feedLabel)]);
+      } else {
+        existing.items.add((ref: r, feed: feedLabel));
+      }
+    }
+
+    final distinctRepos = {for (final k in order) buckets[k]!.addon.manifestUrl}.length;
+    final out = <DiscoverCatalogGroup>[];
+    for (final key in order) {
+      final b = buckets[key]!;
+      final counts = <String, int>{};
+      for (final item in b.items) {
+        final low = item.feed.toLowerCase();
+        counts[low] = (counts[low] ?? 0) + 1;
+      }
+      final indexed = [
+        for (var i = 0; i < b.items.length; i++)
+          (
+            index: i,
+            rank: _feedRank(b.items[i].feed),
+            ref: b.items[i].ref,
+            label: (counts[b.items[i].feed.toLowerCase()] ?? 0) > 1
+                ? '${b.items[i].feed} · ${MetaAddons.typeLabel(b.items[i].ref.catalog.type)}'
+                : b.items[i].feed,
+          ),
+      ]..sort((a, c) => a.rank != c.rank ? a.rank.compareTo(c.rank) : a.index.compareTo(c.index));
+
+      final showNote = distinctRepos > 1 &&
+          b.addon.plugins &&
+          !b.addon.name.toLowerCase().contains(b.label.toLowerCase());
+      out.add(
+        DiscoverCatalogGroup(
+          key: key,
+          label: b.label,
+          addon: b.addon,
+          feeds: [for (final e in indexed) (ref: e.ref, label: e.label)],
+          note: showNote ? b.addon.name : null,
+        ),
+      );
+    }
+    return out;
+  }
+}
 
 /// Browse everything on TMDB: a filter column on the left, sort pills and an endless poster grid
 /// on the right. On tablets and phones the filters live in a sheet. With metadata addons on, a
@@ -54,6 +176,7 @@ class _DiscoverPageState extends State<DiscoverPage> {
   /// None on a page that is TMDB's own (a studio, a service, a genre of TMDB's). Read again when
   /// your addons change in Settings (a section's page stays while you're away from it).
   late List<CatalogRef> _catalogs = _fitting();
+  late List<DiscoverCatalogGroup> _groups = DiscoverCatalogGroup.group(_catalogs);
 
   static bool _isShortsCatalog(AddonCatalog c) =>
       c.type == 'shorts' || c.type == 'short' || c.name.toLowerCase().contains('short');
@@ -74,11 +197,19 @@ class _DiscoverPageState extends State<DiscoverPage> {
     return [if (widget.catalog != null && !all.contains(widget.catalog)) widget.catalog!, ...all];
   }
 
-  /// Where it starts: the catalog asked for, or with TMDB off the first one that fits.
-  late final CatalogRef? _first = widget.catalog ?? (_hasTmdbFeed ? null : _catalogs.firstOrNull);
+  /// Where it starts: the catalog asked for, or with TMDB off the first group's default feed.
+  late final CatalogRef? _first = widget.catalog ?? (_hasTmdbFeed ? null : _groups.firstOrNull?.defaultCatalog);
 
   /// TMDB is off and none of your catalogs fits this page: nothing to ask anyone.
   bool get _empty => !_hasTmdbFeed && (_made?.catalog ?? _first) == null && _catalogs.isEmpty;
+
+  DiscoverCatalogGroup? _groupFor(CatalogRef? cat) {
+    if (cat == null) return null;
+    for (final g in _groups) {
+      if (g.contains(cat)) return g;
+    }
+    return null;
+  }
 
   /// Your addons changed: the catalogs on offer follow, and what's on show moves to one that is
   /// still there (TMDB turned off: the first catalog; back on, or the catalog gone: TMDB).
@@ -87,13 +218,14 @@ class _DiscoverPageState extends State<DiscoverPage> {
     if (afterBuild(_onAddons)) return;
     setState(() {
       _catalogs = _fitting();
+      _groups = DiscoverCatalogGroup.group(_catalogs);
       final made = _made;
       if (made == null) return;
       final cat = made.catalog;
       if (cat != null && !_catalogs.contains(cat)) {
-        _browse(_hasTmdbFeed ? null : _catalogs.firstOrNull);
-      } else if (cat == null && !_hasTmdbFeed && _catalogs.isNotEmpty) {
-        _browse(_catalogs.first);
+        _browse(_hasTmdbFeed ? null : _groups.firstOrNull?.defaultCatalog);
+      } else if (cat == null && !_hasTmdbFeed && _groups.isNotEmpty) {
+        _browse(_groups.first.defaultCatalog);
       }
     });
   }
@@ -109,6 +241,25 @@ class _DiscoverPageState extends State<DiscoverPage> {
 
   void _browse(CatalogRef? r) {
     _c.browse(r, genre: r != null && r.catalog.genreRequired ? r.catalog.genres.firstOrNull : null);
+    if (_scroll.hasClients && _scroll.offset > 0) {
+      _scroll.animateTo(0, duration: const Duration(milliseconds: 450), curve: Curves.easeOutCubic);
+    }
+  }
+
+  void _pickGroup(DiscoverCatalogGroup? g) {
+    if (g == null) {
+      _browse(null);
+      return;
+    }
+    if (g.contains(_c.catalog)) return;
+    _browse(g.defaultCatalog);
+  }
+
+  void _pickFeed(CatalogRef next) {
+    final currentGenre = _c.genre;
+    final preserved = currentGenre != null && next.catalog.genres.contains(currentGenre) ? currentGenre : null;
+    final genre = preserved ?? (next.catalog.genreRequired ? next.catalog.genres.firstOrNull : null);
+    _c.browse(next, genre: genre);
     if (_scroll.hasClients && _scroll.offset > 0) {
       _scroll.animateTo(0, duration: const Duration(milliseconds: 450), curve: Curves.easeOutCubic);
     }
@@ -185,6 +336,14 @@ class _DiscoverPageState extends State<DiscoverPage> {
     }
   }
 
+  String get _applyButtonLabel {
+    if (_c.catalog != null && _c.total == 0) {
+      if (_c.items.isEmpty) return 'Show titles';
+      return 'Show ${_c.items.length}${_c.hasMore ? '+' : ''} titles';
+    }
+    return 'Show ${fmtThousands(_c.total)} titles';
+  }
+
   /// Desktop: a panel that slides in from the right edge, results stay visible beside it.
   void _openFilterDrawer() {
     showGeneralDialog<void>(
@@ -206,51 +365,67 @@ class _DiscoverPageState extends State<DiscoverPage> {
             decoration: BoxDecoration(border: Border(left: BorderSide(color: VyseColors.stroke))),
             child: ListenableBuilder(
               listenable: _c,
-              builder: (context, _) => Column(children: [
-                Padding(
-                  padding: EdgeInsets.fromLTRB(24, Layout.topChrome(context) + 8, 12, 4),
-                  child: Row(children: [
-                    Icon(Icons.tune_rounded, size: 20, color: VyseColors.accent),
-                    const SizedBox(width: 10),
-                    const Expanded(child: Text('Filters', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800))),
-                    if (_c.query.activeFilters > 0)
-                      TextButton(onPressed: () => _apply(_c.query.cleared()), child: const Text('Clear all')),
-                    IconButton(
-                      onPressed: () => Navigator.pop(panel),
-                      icon: Icon(Icons.close_rounded, color: VyseColors.textDim),
-                    ),
-                  ]),
-                ),
-                Expanded(
-                  child: SingleChildScrollView(
-                    controller: _filterScroll,
-                    padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
-                    child: _FilterPanel(query: _c.query, onChanged: _apply),
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(24, 8, 24, 20),
-                  child: Pressable(
-                    onTap: () => Navigator.pop(panel),
-                    builder: (context, hovered, pressed) => AnimatedScale(
-                      scale: pressed ? .97 : 1,
-                      duration: const Duration(milliseconds: 120),
-                      child: Container(
-                        height: 46,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: hovered ? Colors.white : const Color(0xFFF1F1F5),
-                          borderRadius: BorderRadius.circular(23),
+              builder: (context, _) {
+                final cat = _c.catalog;
+                final feeds = _groupFor(cat)?.feeds ?? (cat == null ? const [] : [(ref: cat, label: cat.catalog.name)]);
+                final canReset = cat == null ? _c.query.activeFilters > 0 : (_c.genre != null && !cat.catalog.genreRequired);
+                return Column(children: [
+                  Padding(
+                    padding: EdgeInsets.fromLTRB(24, Layout.topChrome(context) + 8, 12, 4),
+                    child: Row(children: [
+                      Icon(Icons.tune_rounded, size: 20, color: VyseColors.accent),
+                      const SizedBox(width: 10),
+                      const Expanded(child: Text('Filters', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800))),
+                      if (canReset)
+                        TextButton(
+                          onPressed: () => cat == null ? _apply(_c.query.cleared()) : _pickGenre(null),
+                          child: const Text('Clear all'),
                         ),
-                        child: _c.initialLoading || _c.reloading
-                            ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.black))
-                            : Text('Show ${fmtThousands(_c.total)} titles',
-                                style: const TextStyle(color: Colors.black, fontWeight: FontWeight.w700, fontSize: 14)),
+                      IconButton(
+                        onPressed: () => Navigator.pop(panel),
+                        icon: Icon(Icons.close_rounded, color: VyseColors.textDim),
+                      ),
+                    ]),
+                  ),
+                  Expanded(
+                    child: SingleChildScrollView(
+                      controller: _filterScroll,
+                      padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
+                      child: cat == null
+                          ? _FilterPanel(query: _c.query, onChanged: _apply)
+                          : _ExtensionFilterPanel(
+                              feeds: feeds,
+                              selected: cat,
+                              genre: _c.genre,
+                              onPickFeed: _pickFeed,
+                              onPickGenre: _pickGenre,
+                            ),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(24, 8, 24, 20),
+                    child: Pressable(
+                      onTap: () => Navigator.pop(panel),
+                      builder: (context, hovered, pressed) => AnimatedScale(
+                        scale: pressed ? .97 : 1,
+                        duration: const Duration(milliseconds: 120),
+                        child: Container(
+                          height: 46,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: hovered ? Colors.white : const Color(0xFFF1F1F5),
+                            borderRadius: BorderRadius.circular(23),
+                          ),
+                          child: _c.initialLoading || _c.reloading
+                              ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.black))
+                              : Text(_applyButtonLabel,
+                                  style: const TextStyle(color: Colors.black, fontWeight: FontWeight.w700, fontSize: 14)),
+                        ),
                       ),
                     ),
                   ),
-                ),
-              ]),
+                ]);
+              },
             ),
           ),
         ),
@@ -276,44 +451,56 @@ class _DiscoverPageState extends State<DiscoverPage> {
           ),
           child: ListenableBuilder(
             listenable: _c,
-            builder: (context, _) => Column(children: [
-              Expanded(
-                child: ListView(controller: sc, padding: const EdgeInsets.fromLTRB(18, 10, 18, 18), children: [
-                  Center(
-                    child: Container(
-                      width: 38,
-                      height: 4,
-                      decoration: BoxDecoration(color: VyseColors.strokeHi, borderRadius: BorderRadius.circular(2)),
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-                  _FilterPanel(query: _c.query, onChanged: _apply),
-                ]),
-              ),
-              SafeArea(
-                top: false,
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(18, 8, 18, 14),
-                  child: Pressable(
-                    onTap: () => Navigator.pop(sheet),
-                    builder: (context, hovered, pressed) => AnimatedScale(
-                      scale: pressed ? .97 : 1,
-                      duration: const Duration(milliseconds: 120),
+            builder: (context, _) {
+              final cat = _c.catalog;
+              final feeds = _groupFor(cat)?.feeds ?? (cat == null ? const [] : [(ref: cat, label: cat.catalog.name)]);
+              return Column(children: [
+                Expanded(
+                  child: ListView(controller: sc, padding: const EdgeInsets.fromLTRB(18, 10, 18, 18), children: [
+                    Center(
                       child: Container(
-                        height: 46,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12)),
-                        child: _c.initialLoading || _c.reloading
-                            ? const SizedBox.square(
-                                dimension: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.black))
-                            : Text('Show ${fmtThousands(_c.total)} titles',
-                                style: const TextStyle(color: Colors.black, fontWeight: FontWeight.w700, fontSize: 14)),
+                        width: 38,
+                        height: 4,
+                        decoration: BoxDecoration(color: VyseColors.strokeHi, borderRadius: BorderRadius.circular(2)),
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    cat == null
+                        ? _FilterPanel(query: _c.query, onChanged: _apply)
+                        : _ExtensionFilterPanel(
+                            feeds: feeds,
+                            selected: cat,
+                            genre: _c.genre,
+                            onPickFeed: _pickFeed,
+                            onPickGenre: _pickGenre,
+                          ),
+                  ]),
+                ),
+                SafeArea(
+                  top: false,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(18, 8, 18, 14),
+                    child: Pressable(
+                      onTap: () => Navigator.pop(sheet),
+                      builder: (context, hovered, pressed) => AnimatedScale(
+                        scale: pressed ? .97 : 1,
+                        duration: const Duration(milliseconds: 120),
+                        child: Container(
+                          height: 46,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12)),
+                          child: _c.initialLoading || _c.reloading
+                              ? const SizedBox.square(
+                                  dimension: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.black))
+                              : Text(_applyButtonLabel,
+                                  style: const TextStyle(color: Colors.black, fontWeight: FontWeight.w700, fontSize: 14)),
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ),
-            ]),
+              ]);
+            },
           ),
         ),
       ),
@@ -366,29 +553,35 @@ class _DiscoverPageState extends State<DiscoverPage> {
           builder: (context, _) {
             _fill();
             final cat = _c.catalog;
-            // TMDB (while it's on and applicable) and your addons' catalogs, when there's a choice
-            final choices = (_hasTmdbFeed && widget.catalog == null ? 1 : 0) + _catalogs.length;
+            final group = _groupFor(cat);
+            final feeds = group?.feeds ?? (cat == null ? const <({CatalogRef ref, String label})>[] : [(ref: cat, label: cat.catalog.name)]);
+            // TMDB (while it's on and applicable) and grouped extension sources, when there's a choice
+            final choices = (_hasTmdbFeed && widget.catalog == null ? 1 : 0) + _groups.length;
+            final hasFilters = cat == null || cat.catalog.genres.isNotEmpty || feeds.length > 1;
             return _Results(
               controller: _c,
               scroll: _scroll,
               top: top,
               header: _Header(
                 title: widget.title,
-                subtitle: cat == null ? widget.subtitle : 'From ${cat.addon.name}',
+                subtitle: cat == null ? widget.subtitle : 'From ${group?.label ?? cat.addon.name}',
                 total: _c.total,
                 logo: widget.logo,
               ),
               onApply: _apply,
-              onOpenFilters: cat != null ? null : (desktop ? _openFilterDrawer : _openFilterSheet),
+              onOpenFilters: hasFilters ? (desktop ? _openFilterDrawer : _openFilterSheet) : null,
               sources: choices < 2
                   ? null
                   : _CatalogBar(
-                      catalogs: _catalogs,
+                      groups: _groups,
                       tmdb: _hasTmdbFeed && widget.catalog == null,
-                      selected: cat,
-                      onPick: _browse,
+                      selectedGroup: group,
+                      onPickGroup: _pickGroup,
                     ),
-              genres: cat == null ? null : _GenreBar(catalog: cat.catalog, selected: _c.genre, onPick: _pickGenre),
+              extensionFeeds: cat == null ? null : feeds,
+              selectedGenre: _c.genre,
+              onPickFeed: _pickFeed,
+              onPickGenre: _pickGenre,
             );
           },
         ),
@@ -500,7 +693,10 @@ class _Results extends StatelessWidget {
     required this.onApply,
     required this.onOpenFilters,
     this.sources,
-    this.genres,
+    this.extensionFeeds,
+    this.selectedGenre,
+    this.onPickFeed,
+    this.onPickGenre,
   });
 
   final DiscoverController controller;
@@ -510,16 +706,20 @@ class _Results extends StatelessWidget {
   final void Function(DiscoverQuery q, {bool debounce}) onApply;
   final VoidCallback? onOpenFilters;
 
-  /// The catalogs to browse (TMDB, your addons'), when there's a choice.
+  /// The grouped sources to browse (TMDB + extensions), when there's a choice.
   final Widget? sources;
 
-  /// An addon's catalog: its genres, in place of the sort and the filters.
-  final Widget? genres;
+  /// The selected extension's feeds (e.g., Popular, Latest, Recently Uploaded).
+  final List<({CatalogRef ref, String label})>? extensionFeeds;
+  final String? selectedGenre;
+  final ValueChanged<CatalogRef>? onPickFeed;
+  final ValueChanged<String?>? onPickGenre;
 
   @override
   Widget build(BuildContext context) {
     final c = controller;
     final q = c.query;
+    final cat = c.catalog;
     final phone = Layout.isPhone(context);
     final ff = Layout.of(context);
     final side = phone ? 16.0 : Layout.inset(context);
@@ -540,18 +740,29 @@ class _Results extends StatelessWidget {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               if (header != null) ...[header!, const SizedBox(height: 20)],
               if (sources != null) ...[sources!, const SizedBox(height: 12)],
-              if (genres != null)
-                genres!
-              else ...[
-                Row(children: [
-                  Expanded(child: _SortBar(sort: q.sort, onChanged: (s) => onApply(q.copyWith(sort: s)))),
-                  if (onOpenFilters != null) ...[
-                    const SizedBox(width: 10),
-                    _FiltersButton(count: q.activeFilters, onTap: onOpenFilters!),
-                  ],
-                ]),
-                _ActiveFilters(query: q, onChanged: onApply),
-              ],
+              Row(children: [
+                Expanded(
+                  child: cat == null
+                      ? _SortBar(sort: q.sort, onChanged: (s) => onApply(q.copyWith(sort: s)))
+                      : _FeedBar(feeds: extensionFeeds ?? const [], selected: cat, onPick: onPickFeed!),
+                ),
+                if (onOpenFilters != null) ...[
+                  const SizedBox(width: 10),
+                  _FiltersButton(
+                    count: cat == null ? q.activeFilters : (selectedGenre != null ? 1 : 0),
+                    onTap: onOpenFilters!,
+                  ),
+                ],
+              ]),
+              if (cat == null)
+                _ActiveFilters(query: q, onChanged: onApply)
+              else if (selectedGenre != null)
+                _ExtensionActiveFilters(
+                  genre: selectedGenre!,
+                  required: cat.catalog.genreRequired,
+                  onClear: () => onPickGenre?.call(null),
+                  onOpenFilters: onOpenFilters,
+                ),
               const SizedBox(height: 16),
               // Thin progress line while a new result set is on its way.
               AnimatedOpacity(
@@ -808,47 +1019,43 @@ class _DiscoverCard extends StatelessWidget {
 
 // ───────────────────────── Addon catalogs ─────────────────────────
 
-/// What the page browses: TMDB, or one of your metadata addons' catalogs. One row to a D-pad,
+/// What the page browses: TMDB, or one pill per grouped extension/addon. One row to a D-pad,
 /// entered on the one on show.
 class _CatalogBar extends StatelessWidget {
-  const _CatalogBar({required this.catalogs, required this.tmdb, required this.selected, required this.onPick});
-  final List<CatalogRef> catalogs;
+  const _CatalogBar({required this.groups, required this.tmdb, required this.selectedGroup, required this.onPickGroup});
+  final List<DiscoverCatalogGroup> groups;
   final bool tmdb;
-  final CatalogRef? selected;
-  final ValueChanged<CatalogRef?> onPick;
+  final DiscoverCatalogGroup? selectedGroup;
+  final ValueChanged<DiscoverCatalogGroup?> onPickGroup;
 
   @override
-  Widget build(BuildContext context) {
-    // the addon's name only when more than one addon has catalogs here
-    final named = {for (final r in catalogs) r.addon.manifestUrl}.length > 1;
-    return _PillRow(
-      options: [
-        if (tmdb) (key: 'tmdb', label: 'TMDB', note: null),
-        for (final r in catalogs) (key: r.key, label: r.title, note: named ? r.addon.name : null),
-      ],
-      selected: selected?.key ?? 'tmdb',
-      onPick: (k) => onPick(k == 'tmdb' ? null : catalogs.firstWhere((r) => r.key == k)),
-    );
-  }
+  Widget build(BuildContext context) => _PillRow(
+        options: [
+          if (tmdb) (key: 'tmdb', label: 'TMDB', note: null),
+          for (final g in groups) (key: g.key, label: g.label, note: g.note),
+        ],
+        selected: selectedGroup?.key ?? 'tmdb',
+        onPick: (k) => onPickGroup(k == 'tmdb' ? null : groups.firstWhere((g) => g.key == k)),
+      );
 }
 
-/// An addon catalog's genres: all of it (unless it lists one at a time), or one genre.
-class _GenreBar extends StatelessWidget {
-  const _GenreBar({required this.catalog, required this.selected, required this.onPick});
-  final AddonCatalog catalog;
-  final String? selected;
-  final ValueChanged<String?> onPick;
+/// An extension's feeds (e.g., Popular, Latest, Recently Uploaded) shown in the same spot as
+/// TMDB's sort bar.
+class _FeedBar extends StatelessWidget {
+  const _FeedBar({required this.feeds, required this.selected, required this.onPick});
+  final List<({CatalogRef ref, String label})> feeds;
+  final CatalogRef selected;
+  final ValueChanged<CatalogRef> onPick;
 
   @override
   Widget build(BuildContext context) {
-    if (catalog.genres.isEmpty) return const SizedBox.shrink();
+    if (feeds.isEmpty) return const SizedBox.shrink();
     return _PillRow(
       options: [
-        if (!catalog.genreRequired) (key: '', label: 'All', note: null),
-        for (final g in catalog.genres) (key: g, label: g, note: null),
+        for (final f in feeds) (key: f.ref.key, label: f.label, note: null),
       ],
-      selected: selected ?? '',
-      onPick: (k) => onPick(k.isEmpty ? null : k),
+      selected: selected.key,
+      onPick: (k) => onPick(feeds.firstWhere((f) => f.ref.key == k).ref),
     );
   }
 }
@@ -1115,6 +1322,131 @@ class _RemovablePill extends StatelessWidget {
 }
 
 // ───────────────────────── Filter panel ─────────────────────────
+
+class _ExtensionActiveFilters extends StatelessWidget {
+  const _ExtensionActiveFilters({
+    required this.genre,
+    required this.required,
+    required this.onClear,
+    this.onOpenFilters,
+  });
+  final String genre;
+  final bool required;
+  final VoidCallback onClear;
+  final VoidCallback? onOpenFilters;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(top: 12),
+        child: Wrap(spacing: 6, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
+          FadeSlideIn(
+            key: ValueKey('ext_genre:$genre'),
+            offset: 0,
+            dx: -8,
+            child: required
+                ? Pressable(
+                    onTap: onOpenFilters ?? () {},
+                    builder: (context, hovered, _) => AnimatedContainer(
+                      duration: const Duration(milliseconds: 150),
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(14),
+                        color: VyseColors.accent.withValues(alpha: hovered ? .24 : .14),
+                        border: Border.all(color: VyseColors.accent.withValues(alpha: .35)),
+                      ),
+                      child: Row(mainAxisSize: MainAxisSize.min, children: [
+                        Text(genre, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                        if (onOpenFilters != null) ...[
+                          const SizedBox(width: 4),
+                          Icon(Icons.tune_rounded, size: 13, color: hovered ? VyseColors.text : VyseColors.textDim),
+                        ],
+                      ]),
+                    ),
+                  )
+                : _RemovablePill(label: genre, onRemove: onClear),
+          ),
+        ]),
+      );
+}
+
+class _ExtensionFilterPanel extends StatelessWidget {
+  const _ExtensionFilterPanel({
+    required this.feeds,
+    required this.selected,
+    required this.genre,
+    required this.onPickFeed,
+    required this.onPickGenre,
+  });
+
+  final List<({CatalogRef ref, String label})> feeds;
+  final CatalogRef selected;
+  final String? genre;
+  final ValueChanged<CatalogRef> onPickFeed;
+  final ValueChanged<String?> onPickGenre;
+
+  @override
+  Widget build(BuildContext context) {
+    final genres = selected.catalog.genres;
+    final required = selected.catalog.genreRequired;
+    final canReset = !required && genre != null;
+
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Row(children: [
+        Icon(Icons.tune_rounded, size: 16, color: VyseColors.text),
+        const SizedBox(width: 8),
+        const Text('Filters', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
+        const Spacer(),
+        AnimatedOpacity(
+          opacity: canReset ? 1 : 0,
+          duration: const Duration(milliseconds: 200),
+          child: IgnorePointer(
+            ignoring: !canReset,
+            child: Pressable(
+              focusable: canReset,
+              onTap: () => onPickGenre(null),
+              builder: (context, hovered, _) => Text(
+                'Reset',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: hovered ? VyseColors.text : VyseColors.accent,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ]),
+      if (feeds.length > 1) ...[
+        const _Label('Feed'),
+        Wrap(spacing: 6, runSpacing: 6, children: [
+          for (final f in feeds)
+            _Chip(
+              label: f.label,
+              selected: f.ref == selected,
+              onTap: () => onPickFeed(f.ref),
+            ),
+        ]),
+      ],
+      if (genres.isNotEmpty) ...[
+        const _Label('Genres'),
+        Wrap(spacing: 6, runSpacing: 6, children: [
+          if (!required)
+            _Chip(
+              label: 'All',
+              selected: genre == null,
+              onTap: () => onPickGenre(null),
+            ),
+          for (final g in genres)
+            _Chip(
+              label: g,
+              selected: genre == g,
+              onTap: () => onPickGenre(!required && genre == g ? null : g),
+            ),
+        ]),
+      ],
+    ]);
+  }
+}
 
 class _FilterPanel extends StatelessWidget {
   const _FilterPanel({required this.query, required this.onChanged});
