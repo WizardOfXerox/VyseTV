@@ -102,6 +102,32 @@ class _HomePageState extends State<HomePage> {
   bool _immersive = false;
   Timer? _idle;
   DateTime _lastExit = DateTime(0);
+  double _immersiveDragDy = 0;
+  double _panZoomDy = 0;
+  final Map<int, double> _activePointers = <int, double>{};
+
+  /// True while Home is the visible tab and not covered by a pushed route (e.g. Profile/Details).
+  bool get _pageActive =>
+      mounted && TickerMode.valuesOf(context).enabled && (ModalRoute.of(context)?.isCurrent ?? true);
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_pageActive) {
+      _idle?.cancel();
+      _activePointers.clear();
+      _immersiveDragDy = 0;
+      _panZoomDy = 0;
+      // Leave spotlight when leaving Home or covering it with a pushed route so returning never
+      // lands on a locked NeverScrollableScrollPhysics list.
+      if (_immersive) {
+        _immersive = false;
+        _lastExit = DateTime.now();
+      }
+    } else {
+      _armIdle();
+    }
+  }
 
   /// Settings > Appearance > Home changed (on this screen or from a phone): laid out again, and
   /// out of the spotlight if the hero is gone.
@@ -130,7 +156,6 @@ class _HomePageState extends State<HomePage> {
     AppSettings.showAdultHomeCatalogs.addListener(_onAddons);
     HomeLook.changes.addListener(_onLook);
     AppSettings.unreleased.addListener(_onUnreleased);
-    _armIdle();
   }
 
   @override
@@ -164,23 +189,26 @@ class _HomePageState extends State<HomePage> {
   }
 
   void _exitFromGesture() {
+    _immersiveDragDy = 0;
+    _panZoomDy = 0;
+    _activePointers.clear();
     if (_immersive) _setImmersive(false);
   }
 
   /// Sitting still at the top of Home for a while drifts into spotlight mode.
   void _armIdle() {
     _idle?.cancel();
-    if (_immersive || !HomeLook.hero) return;
+    if (_immersive || !HomeLook.hero || !_pageActive) return;
     _idle = Timer(_idleToSpotlight, () {
-      if (mounted && _atTop && TickerMode.valuesOf(context).enabled) _setImmersive(true);
+      if (_pageActive && _atTop) _setImmersive(true);
     });
   }
 
   void _setImmersive(bool value) {
     // phones never enter the spotlight, but must always be able to leave it (e.g. after rotating
     // from landscape, where they count as wide, back to portrait); with the hero turned off in
-    // Settings there is none
-    if (value == _immersive || (value && (Layout.isPhone(context) || PlatformDetector.isPhone(context) || !HomeLook.hero))) return;
+    // Settings there is none, and background/covered routes never enter it
+    if (value == _immersive || (value && (Layout.isPhone(context) || PlatformDetector.isPhone(context) || !HomeLook.hero || !_pageActive))) return;
     if (value && !_atTop) {
       _scroll.animateTo(
         0,
@@ -224,7 +252,7 @@ class _HomePageState extends State<HomePage> {
         hero?.next();
       } else if (key == LogicalKeyboardKey.arrowLeft) {
         hero?.prev();
-      } else if (key == LogicalKeyboardKey.arrowDown || key.isBackKey) {
+      } else if (key == LogicalKeyboardKey.arrowDown || key == LogicalKeyboardKey.pageDown || key.isBackKey) {
         if (e is KeyDownEvent) _setImmersive(false);
       } else if (key != LogicalKeyboardKey.arrowUp) {
         return KeyEventResult.ignored;
@@ -250,12 +278,32 @@ class _HomePageState extends State<HomePage> {
     }
   }
 
+  void _onPointerDown(PointerDownEvent e) {
+    _armIdle();
+    _activePointers[e.pointer] = e.position.dy;
+  }
+
+  void _onPointerMove(PointerMoveEvent e) {
+    if (!_immersive) return;
+    final startY = _activePointers[e.pointer];
+    if (startY == null) return;
+    // Exit spotlight on any cumulative upward drag/swipe, even slow ones or ones inside HeroCarousel.
+    if (e.position.dy - startY <= -12) _exitFromGesture();
+  }
+
+  void _onPointerUpOrCancel(PointerEvent e) {
+    _activePointers.remove(e.pointer);
+  }
+
   /// Trackpads on desktop send pan gestures rather than wheel ticks.
   void _onPanZoom(PointerPanZoomUpdateEvent e) {
+    _armIdle();
     final dy = e.panDelta.dy;
-    if (_immersive && dy < -4) {
+    _panZoomDy += dy;
+    if (_immersive && (_panZoomDy <= -6 || dy < -4)) {
       _exitFromGesture();
-    } else if (!_immersive && dy > 4 && _atTop && _cooledDown) {
+    } else if (!_immersive && (_panZoomDy >= 10 || dy > 4) && _atTop && _cooledDown) {
+      _panZoomDy = 0;
       _setImmersive(true);
     }
   }
@@ -392,19 +440,28 @@ class _HomePageState extends State<HomePage> {
       onKeyEvent: _onKey,
       child: Listener(
         onPointerHover: (_) => _armIdle(),
-        onPointerDown: (_) => _armIdle(),
+        onPointerDown: _onPointerDown,
+        onPointerMove: _onPointerMove,
+        onPointerUp: _onPointerUpOrCancel,
+        onPointerCancel: _onPointerUpOrCancel,
         onPointerSignal: _onPointerSignal,
+        onPointerPanZoomStart: (_) => _panZoomDy = 0,
         onPointerPanZoomUpdate: _onPanZoom,
+        onPointerPanZoomEnd: (_) => _panZoomDy = 0,
         child: PageScrollbar(
           controller: _scroll,
           hidden: _immersive,
           // Touch: in spotlight the list is locked, so a swipe up is what brings the rows back.
           child: GestureDetector(
+            onVerticalDragStart: _immersive ? (_) => _immersiveDragDy = 0 : null,
             onVerticalDragUpdate: _immersive
                 ? (d) {
-                    if (d.delta.dy < -6) _exitFromGesture();
+                    _immersiveDragDy += d.delta.dy;
+                    if (_immersiveDragDy <= -8) _exitFromGesture();
                   }
                 : null,
+            onVerticalDragEnd: _immersive ? (_) => _immersiveDragDy = 0 : null,
+            onVerticalDragCancel: _immersive ? () => _immersiveDragDy = 0 : null,
             child: ListView(
               controller: _scroll,
               // a screen's worth of rows built past each edge: the row a D-pad moves to next is

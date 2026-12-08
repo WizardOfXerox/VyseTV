@@ -10,6 +10,7 @@ import 'package:vyse_tv/screens/party/dm_page.dart' show MiniChat, MiniChatBubbl
 import 'package:vyse_tv/screens/details/details_page.dart';
 import 'package:vyse_tv/screens/discover/discover_page.dart';
 import 'package:vyse_tv/screens/home/home_page.dart';
+import 'package:vyse_tv/screens/profile/profile_page.dart';
 import 'package:vyse_tv/screens/shell/shell.dart';
 import 'package:vyse_tv/widgets/hero_carousel.dart';
 
@@ -309,4 +310,65 @@ void main() {
     expect(ctrl.offset, lessThan(1), reason: 'D-pad Up returns Home all the way to the top');
     expect(Bed.focused(), contains('_PlayButton'));
   }, variant: OnScreens([Screens.tv, Screens.laptop]));
+
+  testWidgets('opening Profile on Home, switching tabs, then returning to Home shows Home on first click and unlocks scroll', (t) async {
+    await Bed.pumpShell(t);
+    await t.tap(find.byWidgetPredicate((w) => w.runtimeType.toString() == '_RailProfile').first);
+    await Bed.settle(t, rounds: 4);
+    expect(find.byType(ProfilePage), findsOneWidget, reason: 'Profile opened on Home');
+
+    await Bed.openSection(t, 'discover');
+    expect(find.byType(DiscoverPage), findsOneWidget);
+
+    await Bed.openSection(t, 'home');
+    expect(find.byType(ProfilePage), findsNothing, reason: 'switching tabs closed Profile so returning to Home shows Home on first click');
+    expect(find.byType(HomePage), findsOneWidget);
+
+    // Home must be scrollable immediately (not trapped in spotlight or locked physics).
+    final list = find.descendant(of: find.byType(HomePage), matching: find.byType(ListView)).first;
+    expect(t.widget<ListView>(list).physics, isNull);
+    final ctrl = t.widget<ListView>(list).controller!;
+    ctrl.jumpTo(200);
+    await t.pump();
+    expect(ctrl.offset, greaterThan(150));
+  }, variant: screen);
+
+  testWidgets('Home spotlight exits on gradual touch swipe and never locks scroll behind Profile or offstage idle', (t) async {
+    await Bed.pumpShell(t);
+    double hero() => t.getSize(find.byType(HeroCarousel)).height;
+    final resting = hero();
+
+    // Enter spotlight via D-pad Up from the hero.
+    await Bed.down(t);
+    await Bed.up(t);
+    await Bed.settle(t, rounds: 4);
+    expect(hero(), 720, reason: 'the spotlight fills the window');
+
+    // A slow upward finger drag (-3px per frame, never crossing -6 in one step) must exit spotlight.
+    final g = await t.startGesture(const Offset(640, 500));
+    for (var i = 0; i < 6; i++) {
+      await g.moveBy(const Offset(0, -3));
+      await t.pump(const Duration(milliseconds: 16));
+    }
+    await g.up();
+    await Bed.settle(t, rounds: 4);
+    expect(hero(), resting, reason: 'cumulative gentle upward swipe leaves spotlight');
+
+    // Re-enter spotlight, open Profile over Home, wait past the 10s idle threshold, then go Back:
+    // Home must not wake up locked in spotlight.
+    await Bed.down(t);
+    await Bed.up(t);
+    await Bed.settle(t, rounds: 4);
+    expect(hero(), 720);
+
+    await t.tap(find.byWidgetPredicate((w) => w.runtimeType.toString() == '_RailProfile').first);
+    await Bed.settle(t, rounds: 4);
+    expect(find.byType(ProfilePage), findsOneWidget);
+    await t.pump(const Duration(seconds: 12));
+
+    await Bed.back(t);
+    await Bed.settle(t, rounds: 4);
+    expect(find.byType(ProfilePage), findsNothing);
+    expect(hero(), resting, reason: 'returning from Profile leaves Home unlocked and scrollable');
+  }, variant: screen);
 }

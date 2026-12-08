@@ -5725,10 +5725,20 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     }
     if (_sync || _episodes) {
       setState(() => _sync = _episodes = false);
-    } else if (!_touch && _isDoubleTap()) {
-      _toggleFullscreen();
     } else if (_panel) {
       setState(() => _panel = false);
+    } else if (!_touch && !PlatformDetector.isTV()) {
+      if (_isDoubleTap()) {
+        // Click 1 toggled playback without waiting 300ms; undo it so double-click toggles fullscreen cleanly.
+        _togglePause();
+        _toggleFullscreen();
+        _poke();
+      } else {
+        _togglePause();
+        _poke();
+      }
+    } else if (!_touch && _isDoubleTap()) {
+      _toggleFullscreen();
     } else if (_chrome) {
       setState(() => _chrome = false);
     } else {
@@ -5802,8 +5812,8 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
   Widget build(BuildContext context) {
     if (widget.mini) return _miniView();
     final size = MediaQuery.sizeOf(context);
-    // a phone turned sideways is wider than the phone breakpoint, but it's still a phone
-    final phone = Layout.isPhone(context) || (_touch && size.shortestSide < 600);
+    // Phone controls apply only to mobile/touch viewports, never narrow desktop windows.
+    final phone = PlatformDetector.isMobile(context) && (Layout.isPhone(context) || (_touch && size.shortestSide < 600));
     // embedded in the room there's no window chrome over it (full screen on desktop when expanded)
     final top = _fullscreen || (widget.embedded && (!widget.expanded || isDesktopNative)) ? 0.0 : Layout.windowChrome(context);
     final bottomInset = MediaQuery.paddingOf(context).bottom;

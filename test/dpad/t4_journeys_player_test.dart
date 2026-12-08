@@ -504,4 +504,36 @@ void main() {
       expect(Bed.nodeOf(t, find.byType(PlayerRail)).hasFocus, isFalse, reason: 'a click leaves no focus behind');
     }, variant: screen);
   });
+
+  group('desktop mouse and narrow window controls', () {
+    testWidgets('clicking the video or PlayKey with a mouse on desktop toggles playback', (t) async {
+      await _open(t);
+      expect(find.byType(PlayerDock), findsOneWidget);
+      expect(find.byType(PhoneTools), findsNothing);
+
+      final beforeClick = Bed.videoCalls.length;
+      await t.tapAt(const Offset(640, 320));
+      await t.pump(const Duration(milliseconds: 350));
+      expect(Bed.videoCalls.length, greaterThan(beforeClick), reason: 'single click on the video toggles play/pause on desktop');
+
+      final beforePlayKey = Bed.videoCalls.length;
+      await t.tap(find.byType(PlayKey));
+      await t.pump(const Duration(milliseconds: 100));
+      expect(Bed.videoCalls.length, greaterThan(beforePlayKey), reason: 'clicking PlayKey toggles play/pause');
+      await _close(t);
+    }, variant: screen);
+
+    testWidgets('a narrow desktop window keeps PlayerDock instead of phone controls and clicks PlayKey cleanly', (t) async {
+      await _open(t);
+      expect(find.byType(PlayerDock), findsOneWidget);
+      expect(find.byType(PhoneTools), findsNothing, reason: 'Windows must not switch to phone controls when narrowed');
+      expect(find.byType(PlayKey), findsOneWidget);
+
+      final before = Bed.videoCalls.length;
+      await t.tap(find.byType(PlayKey));
+      await t.pump(const Duration(milliseconds: 100));
+      expect(Bed.videoCalls.length, greaterThan(before));
+      await _close(t);
+    }, variant: OnScreens([const Screen('narrow_desktop', Size(500, 720))]));
+  });
 }
