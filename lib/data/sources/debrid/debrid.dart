@@ -38,6 +38,8 @@ class Debrid {
 
   /// Providers with a key saved on this device.
   static final keyed = ValueNotifier<Set<DebridProvider>>(const {});
+  static final syncRevision = ValueNotifier<int>(0);
+  static final Map<String, int> _updatedAt = {};
 
   static Future<void> initialize() async {
     // (the five keychain reads asked at once, not each after the last came back: the app's
@@ -48,8 +50,9 @@ class Debrid {
 
   static DebridProvider? get provider => DebridProvider.byId(AppSettings.debridProvider.value);
 
-  /// On, a provider picked, and its key saved: torrents go through it.
+  /// On, a provider picked, its key saved, and torrent/debrid sources not disabled.
   static bool get active {
+    if (AppSettings.disableTorrentDebrid.value) return false;
     final p = provider;
     return AppSettings.debridOn.value && p != null && keyed.value.contains(p);
   }
@@ -82,7 +85,7 @@ class Debrid {
   };
 
   /// Saves [key] for [p] (empty: forgets it).
-  static Future<void> saveKey(DebridProvider p, String key) async {
+  static Future<void> saveKey(DebridProvider p, String key, {bool syncNotify = true}) async {
     switch (p) {
       case DebridProvider.realDebrid:
         await _rd.saveToken(key);
@@ -98,6 +101,34 @@ class Debrid {
     final have = {...keyed.value};
     key.trim().isEmpty ? have.remove(p) : have.add(p);
     keyed.value = have;
+    _updatedAt[p.id] = DateTime.now().millisecondsSinceEpoch;
+    if (syncNotify && AppSettings.syncDebridKeys.value) syncRevision.value++;
+  }
+
+  /// Sync snapshot of debrid keys when [AppSettings.syncDebridKeys] is enabled.
+  static Future<Map<String, Map<String, dynamic>>> syncSnapshot() async {
+    if (!AppSettings.syncDebridKeys.value) return const {};
+    final out = <String, Map<String, dynamic>>{};
+    final now = DateTime.now().millisecondsSinceEpoch;
+    for (final p in DebridProvider.values) {
+      final k = (await keyOf(p))?.trim() ?? '';
+      if (k.isNotEmpty) {
+        out[p.id] = {'k': k, 'u': _updatedAt[p.id] ?? now};
+      }
+    }
+    return out;
+  }
+
+  /// Applies synced debrid key updates from another device when opt-in sync is enabled.
+  static Future<void> syncApply(String key, Map<String, dynamic>? data) async {
+    if (!AppSettings.syncDebridKeys.value) return;
+    final p = DebridProvider.byId(key);
+    if (p == null) return;
+    final k = data == null ? '' : '${data['k'] ?? ''}'.trim();
+    final existing = (await keyOf(p))?.trim() ?? '';
+    if (existing != k) {
+      await saveKey(p, k, syncNotify: false);
+    }
   }
 
   /// A short line about the account the service returned (name, plan), for Settings.

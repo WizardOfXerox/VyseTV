@@ -39,6 +39,7 @@ class _LiveTvPageState extends State<LiveTvPage> {
   final _scroll = ScrollController();
   final _searchFieldKey = GlobalKey();
   int _tab = _lastTab ?? (LiveFavorites.saved.value.isNotEmpty ? 4 : 3);
+  String? _favGroup;
   final _search = TextEditingController();
 
   @override
@@ -143,8 +144,8 @@ class _LiveTvPageState extends State<LiveTvPage> {
   /// Every channel you starred, from any portal or playlist, in one list. OK plays one, and
   /// Up and Down in the player then go through the rest of them.
   List<Widget> _favorites(BuildContext context, double inset, double right) {
-    final list = LiveFavorites.saved.value;
-    if (list.isEmpty) {
+    final all = LiveFavorites.saved.value;
+    if (all.isEmpty) {
       return [
         const SliverToBoxAdapter(
           child: EmptyState(
@@ -155,16 +156,90 @@ class _LiveTvPageState extends State<LiveTvPage> {
         ),
       ];
     }
+    final groups = LiveFavorites.groups;
+    final activeGroup = _favGroup != null && groups.contains(_favGroup) ? _favGroup : null;
+    final list = activeGroup == null ? all : [for (final c in all) if (c.group == activeGroup) c];
     final items = [for (final c in list) LiveItem.favorite(c)];
     return [
+      if (groups.length > 1 || (groups.isNotEmpty && groups.first != 'General'))
+        SliverPadding(
+          padding: EdgeInsets.fromLTRB(inset, 0, right, 16),
+          sliver: SliverToBoxAdapter(
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  _GroupChip(label: 'All (${all.length})', selected: activeGroup == null, onTap: () => setState(() => _favGroup = null)),
+                  for (final g in groups) ...[
+                    const SizedBox(width: 8),
+                    _GroupChip(
+                      label: '$g (${all.where((c) => c.group == g).length})',
+                      selected: activeGroup == g,
+                      onTap: () => setState(() => _favGroup = g),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ),
       SliverPadding(
         padding: EdgeInsets.fromLTRB(inset, 0, right, 0),
         sliver: SliverList.builder(
           itemCount: list.length,
-          itemBuilder: (context, i) => _FavoriteRow(channel: list[i], onTap: () => openLivePlayer(context, items, i)),
+          itemBuilder: (context, i) => _FavoriteRow(
+            channel: list[i],
+            onTap: () => openLivePlayer(context, items, i),
+            onEditGroup: () => _pickFavoriteGroup(list[i]),
+          ),
         ),
       ),
     ];
+  }
+
+  Future<void> _pickFavoriteGroup(FavoriteChannel channel) async {
+    final ctl = TextEditingController(text: channel.group == 'General' ? '' : channel.group);
+    final options = {...LiveFavorites.defaultGroups, ...LiveFavorites.groups}.toList();
+    final picked = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: VyseColors.surfaceHi,
+        title: Text('Group for ${channel.title}', style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w700)),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final g in options)
+                    ActionChip(
+                      label: Text(g),
+                      onPressed: () => Navigator.pop(ctx, g),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: ctl,
+                style: const TextStyle(color: Colors.white, fontSize: 14),
+                decoration: const InputDecoration(labelText: 'Or type a custom category', labelStyle: TextStyle(color: Colors.white70)),
+                onSubmitted: (v) => Navigator.pop(ctx, v),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, ctl.text), child: const Text('Save')),
+        ],
+      ),
+    );
+    Future.delayed(const Duration(milliseconds: 350), ctl.dispose);
+    if (picked == null || !mounted) return;
+    LiveFavorites.setGroup(channel.key, picked);
   }
 
   // ───────── Channels ─────────
@@ -552,11 +627,12 @@ class _PortalCard extends StatelessWidget {
   }
 }
 
-/// One favorite channel: OK plays it, and its star (Right, then OK) takes it off the list.
+/// One favorite channel: OK plays it, folder changes its category, star removes it.
 class _FavoriteRow extends StatelessWidget {
-  const _FavoriteRow({required this.channel, required this.onTap});
+  const _FavoriteRow({required this.channel, required this.onTap, this.onEditGroup});
   final FavoriteChannel channel;
   final VoidCallback onTap;
+  final VoidCallback? onEditGroup;
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -579,12 +655,23 @@ class _FavoriteRow extends StatelessWidget {
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(channel.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700)),
-              if (channel.from != null && channel.from!.isNotEmpty) ...[
+              if ((channel.from != null && channel.from!.isNotEmpty) || channel.group != 'General') ...[
                 const SizedBox(height: 2),
-                Text(channel.from!, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, color: VyseColors.textDim)),
+                Text(
+                  [if (channel.group != 'General') channel.group, if (channel.from != null && channel.from!.isNotEmpty) channel.from!].join(' · '),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 11.5, color: VyseColors.textDim),
+                ),
               ],
             ]),
           ),
+          if (onEditGroup != null)
+            IconButton(
+              tooltip: 'Category (${channel.group})',
+              onPressed: onEditGroup,
+              icon: Icon(Icons.folder_outlined, color: VyseColors.textDim, size: 20),
+            ),
           IconButton(
             tooltip: 'Remove from favorites',
             onPressed: () => LiveFavorites.toggleChannel(channel),
@@ -593,6 +680,30 @@ class _FavoriteRow extends StatelessWidget {
           Icon(Icons.play_circle_outline_rounded, color: hovered ? VyseColors.accent : VyseColors.textFaint),
           const SizedBox(width: 8),
         ]),
+      ),
+    ),
+  );
+}
+
+class _GroupChip extends StatelessWidget {
+  const _GroupChip({required this.label, required this.selected, required this.onTap});
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Pressable(
+    onTap: onTap,
+    builder: (context, hovered, _) => AnimatedContainer(
+      duration: const Duration(milliseconds: 140),
+      padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 7),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(18),
+        color: selected ? VyseColors.accent : VyseColors.ink.withValues(alpha: hovered ? .12 : .06),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: selected ? Colors.black : VyseColors.text),
       ),
     ),
   );

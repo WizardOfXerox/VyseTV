@@ -416,6 +416,7 @@ class _SourcesPageState extends State<SourcesPage> {
 
   bool _passes(AddonStream s) =>
       (!AppSettings.hideCamStreams.value || !s.isCam) &&
+      (!AppSettings.disableTorrentDebrid.value || !s.torrent) &&
       (_quality == null || _bucket(s) == _quality) &&
       (_language == null || s.languages.contains(_language)) &&
       (_source == null || s.source == _source) &&
@@ -1497,7 +1498,7 @@ class _SourceRow extends StatelessWidget {
                                 ],
                               ),
                             ),
-                            if (s.torrent) ...[const SizedBox(width: 6), _CopyMagnet(stream: s)],
+                            if (s.torrent && !AppSettings.hideCopyAndDownload.value) ...[const SizedBox(width: 6), _CopyMagnet(stream: s)],
                             if (onReportBad != null) ...[const SizedBox(width: 4), _FlagBad(bad: bad, onTap: onReportBad!)],
                           ],
                         ),
@@ -1529,7 +1530,7 @@ class _SourceRow extends StatelessWidget {
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               if (onReportBad != null) ...[_FlagBad(bad: bad, onTap: onReportBad!), const SizedBox(width: 6)],
-                              if (s.torrent) ...[_CopyMagnet(stream: s), const SizedBox(width: 6)],
+                              if (s.torrent && !AppSettings.hideCopyAndDownload.value) ...[_CopyMagnet(stream: s), const SizedBox(width: 6)],
                               const Padding(
                                 padding: EdgeInsets.only(top: 2),
                                 child: Icon(Icons.play_arrow_rounded, size: 22, color: VyseDark.text),

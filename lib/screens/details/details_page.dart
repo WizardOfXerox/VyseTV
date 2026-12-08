@@ -674,20 +674,25 @@ class _MetaLine extends StatelessWidget {
         const SizedBox(width: 2),
         // (an addon title with no rating, a collection say: no "0.0")
         if (!media.isAddon || media.rating > 0)
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Icons.star_rounded, color: VyseColors.star, size: 15),
-            const SizedBox(width: 3),
-            Text(
-              media.rating.toStringAsFixed(1),
-              style: const TextStyle(color: VyseColors.star, fontWeight: FontWeight.w700, fontSize: 13),
-            ),
-            if (d != null && d.voteCount > 0) ...[
-              const SizedBox(width: 4),
-              Text('(${fmtCompact(d.voteCount)})', style: TextStyle(color: VyseColors.textFaint, fontSize: 12)),
-            ],
-          ],
+        ValueListenableBuilder<bool>(
+          valueListenable: AppSettings.hideSpoilers,
+          builder: (context, hide, _) => hide
+              ? const SizedBox.shrink()
+              : Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.star_rounded, color: VyseColors.star, size: 15),
+                    const SizedBox(width: 3),
+                    Text(
+                      media.rating.toStringAsFixed(1),
+                      style: const TextStyle(color: VyseColors.star, fontWeight: FontWeight.w700, fontSize: 13),
+                    ),
+                    if (d != null && d.voteCount > 0) ...[
+                      const SizedBox(width: 4),
+                      Text('(${fmtCompact(d.voteCount)})', style: TextStyle(color: VyseColors.textFaint, fontSize: 12)),
+                    ],
+                  ],
+                ),
         ),
         if (d?.certification != null)
           Container(
@@ -828,15 +833,18 @@ class _Body extends StatelessWidget {
           offset: 10,
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 680),
-            child: Text(
-              media.overview.isEmpty ? 'No overview yet.' : media.overview,
-              textAlign: align,
-              // (a TV: four lines, so the buttons and the tabs stay on the first screen)
-              maxLines: tvLook ? 4 : null,
-              overflow: tvLook ? TextOverflow.ellipsis : null,
-              style: tvLook
-                  ? TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 15, height: 1.5)
-                  : TextStyle(color: VyseColors.textDim, fontSize: compact ? 13.5 : 14, height: 1.65),
+            child: ValueListenableBuilder<bool>(
+              valueListenable: AppSettings.hideSpoilers,
+              builder: (context, hide, _) => Text(
+                hide ? 'Overview hidden by Spoiler Guard.' : (media.overview.isEmpty ? 'No overview yet.' : media.overview),
+                textAlign: align,
+                // (a TV: four lines, so the buttons and the tabs stay on the first screen)
+                maxLines: tvLook ? 4 : null,
+                overflow: tvLook ? TextOverflow.ellipsis : null,
+                style: tvLook
+                    ? TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 15, height: 1.5)
+                    : TextStyle(color: VyseColors.textDim, fontSize: compact ? 13.5 : 14, height: 1.65),
+              ),
             ),
           ),
         ),

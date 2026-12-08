@@ -1184,11 +1184,20 @@ class ReportedBadStreams {
   static void clearAll() => _save(const []);
 }
 
+/// Connection health for an installed addon, updated on refresh or stream fetches.
+enum AddonHealth { unknown, ok, unreachable }
+
 /// Your Stremio addons: installing, turning on and off, ordering, and asking them for streams and
 /// subtitles. The list lives in the synced settings.
 class Addons {
   static final list = ValueNotifier<List<Addon>>(const []);
+  static final health = ValueNotifier<Map<String, AddonHealth>>(const {});
   static bool _started = false;
+
+  static void _setHealth(String manifestUrl, AddonHealth status) {
+    if (health.value[manifestUrl] == status) return;
+    health.value = {...health.value, manifestUrl: status};
+  }
 
   static void start() {
     if (_started) return;
@@ -1196,7 +1205,7 @@ class Addons {
     AppSettings.addons.addListener(_load);
     _load();
     unawaited(_rehydrateLocalPlugins());
-    unawaited(refresh());
+    if (AppSettings.addonsAutoUpdate.value) unawaited(refresh());
   }
 
   /// Recomputes cached plugin-repository categories/streamTypes from local disk on startup so
@@ -1227,6 +1236,7 @@ class Addons {
   /// that changed what it offers (a configured one's catalogs, a new version) is kept current, in
   /// its place and on or off as you left it. One that doesn't answer stays as it was.
   static Future<void> refresh({bool force = false}) async {
+    if (!force && !AppSettings.addonsAutoUpdate.value) return;
     final now = DateTime.now().millisecondsSinceEpoch;
     if (!force && now - AppSettings.addonsRefreshed.value < const Duration(days: 1).inMilliseconds) return;
     AppSettings.addonsRefreshed.set(now);
@@ -1240,7 +1250,10 @@ class Addons {
               fresh[a.manifestUrl] = a.plugins
                   ? Addon.ofPlugins(await PluginRepos.install(a.manifestUrl), browse: a.browse, comicsOff: a.comicsOff, novelsOff: a.novelsOff)
                   : Addon.fromManifest(a.manifestUrl, await _manifest(a.manifestUrl));
-            } catch (_) {}
+              _setHealth(a.manifestUrl, AddonHealth.ok);
+            } catch (_) {
+              _setHealth(a.manifestUrl, AddonHealth.unreachable);
+            }
           }(),
     ]);
     if (fresh.isEmpty) return;
@@ -1516,16 +1529,22 @@ class Addons {
     if (a.builtIn) return _builtInStreams(a, t);
     final id = t.idFor(a.streamPrefixes);
     if (id == null || !t.typeOk(a.streamTypes)) return null;
-    final r = await netClient
-        .get(Uri.parse('${a.base}/stream/${t.type}/$id.json'), headers: {'User-Agent': _ua, 'Accept': 'application/json'})
-        .timeout(const Duration(seconds: 30));
-    if (r.statusCode != 200) throw StateError('HTTP ${r.statusCode}');
-    final j = await decodeJsonBytes(r.bodyBytes);
-    final list = (j is Map ? (j['streams'] as List?) ?? const [] : const []).whereType<Map<String, dynamic>>().toList();
-    return (
-      streams: [for (final s in list) ?AddonStream.parse(a, s)],
-      torrents: Torrents.supported ? 0 : list.where((s) => s['infoHash'] != null && s['url'] == null).length,
-    );
+    try {
+      final r = await netClient
+          .get(Uri.parse('${a.base}/stream/${t.type}/$id.json'), headers: {'User-Agent': _ua, 'Accept': 'application/json'})
+          .timeout(const Duration(seconds: 30));
+      if (r.statusCode != 200) throw StateError('HTTP ${r.statusCode}');
+      _setHealth(a.manifestUrl, AddonHealth.ok);
+      final j = await decodeJsonBytes(r.bodyBytes);
+      final list = (j is Map ? (j['streams'] as List?) ?? const [] : const []).whereType<Map<String, dynamic>>().toList();
+      return (
+        streams: [for (final s in list) ?AddonStream.parse(a, s)],
+        torrents: Torrents.supported ? 0 : list.where((s) => s['infoHash'] != null && s['url'] == null).length,
+      );
+    } catch (_) {
+      _setHealth(a.manifestUrl, AddonHealth.unreachable);
+      rethrow;
+    }
   }
 
   /// The built-in source's torrents for [t]. It searches by title, so it needs one (anime has
@@ -1756,11 +1775,12 @@ class Addons {
     });
     await done.future;
     timer.cancel();
-    // (never a Usenet release known to be gone from your providers, nor reported/CAM copies)
+    // (never a Usenet release known to be gone from your providers, nor reported/CAM/disabled torrent copies)
     final hideCam = AppSettings.hideCamStreams.value;
+    final noTorrents = AppSettings.disableTorrentDebrid.value;
     final all = [
       for (final l in got)
-        ...l.where((s) => (!s.usenet || !UsenetReleases.isUnplayable(s)) && (!hideCam || !s.isCam) && !ReportedBadStreams.isBad(s)),
+        ...l.where((s) => (!noTorrents || !s.torrent) && (!s.usenet || !UsenetReleases.isUnplayable(s)) && (!hideCam || !s.isCam) && !ReportedBadStreams.isBad(s)),
     ];
     return AutoplayOrder.arrange(where == null ? all : all.where(where));
   }

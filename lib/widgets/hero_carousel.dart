@@ -12,6 +12,7 @@ import '../core/theme.dart';
 import '../core/lean.dart';
 import '../core/platform/tizen_tv.dart' show LinuxTv;
 import '../core/tv_theme.dart';
+import '../data/app_settings.dart';
 import '../data/catalog/tmdb.dart';
 import '../screens/player/player_page.dart';
 
@@ -557,16 +558,19 @@ class _Details extends StatelessWidget {
         const SizedBox(height: 14),
         _Meta(media: media),
         const SizedBox(height: 12),
-        Text(
-          media.overview,
-          maxLines: centered || tvLook ? 2 : 3,
-          overflow: TextOverflow.ellipsis,
-          textAlign: textAlign,
-          style: TextStyle(
-            color: tvLook ? Theme.of(context).colorScheme.onSurfaceVariant : VyseColors.textDim,
-            fontSize: compact ? 13 : 14,
-            height: tvLook ? 1.45 : 1.6,
-            shadows: const [Shadow(color: Colors.black54, blurRadius: 12)],
+        ValueListenableBuilder<bool>(
+          valueListenable: AppSettings.hideSpoilers,
+          builder: (context, hide, _) => Text(
+            hide ? 'Synopsis hidden (Spoiler guard)' : media.overview,
+            maxLines: centered || tvLook ? 2 : 3,
+            overflow: TextOverflow.ellipsis,
+            textAlign: textAlign,
+            style: TextStyle(
+              color: tvLook ? Theme.of(context).colorScheme.onSurfaceVariant : VyseColors.textDim,
+              fontSize: compact ? 13 : 14,
+              height: tvLook ? 1.45 : 1.6,
+              shadows: const [Shadow(color: Colors.black54, blurRadius: 12)],
+            ),
           ),
         ),
       ],
@@ -634,24 +638,28 @@ class _Meta extends StatelessWidget {
   final Media media;
 
   @override
-  Widget build(BuildContext context) => Row(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      const Icon(Icons.star_rounded, color: VyseColors.star, size: 15),
-      const SizedBox(width: 3),
-      Text(
-        media.rating.toStringAsFixed(1),
-        style: const TextStyle(
-          color: VyseColors.star,
-          fontWeight: FontWeight.w600,
-          fontSize: 13,
-        ),
-      ),
-      if (media.year != null) ...[
-        const SizedBox(width: 12),
-        Text(
-          media.year!,
-          style: TextStyle(color: VyseColors.textDim, fontSize: 13),
+  Widget build(BuildContext context) => ValueListenableBuilder<bool>(
+    valueListenable: AppSettings.hideSpoilers,
+    builder: (context, hide, _) => Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (!hide) ...[
+          const Icon(Icons.star_rounded, color: VyseColors.star, size: 15),
+          const SizedBox(width: 3),
+          Text(
+            media.rating.toStringAsFixed(1),
+            style: const TextStyle(
+              color: VyseColors.star,
+              fontWeight: FontWeight.w600,
+              fontSize: 13,
+            ),
+          ),
+        ],
+        if (media.year != null) ...[
+          if (!hide) const SizedBox(width: 12),
+          Text(
+            media.year!,
+            style: TextStyle(color: VyseColors.textDim, fontSize: 13),
         ),
       ],
       const SizedBox(width: 12),
@@ -670,7 +678,8 @@ class _Meta extends StatelessWidget {
           ),
         ),
       ),
-    ],
+      ],
+    ),
   );
 }
 

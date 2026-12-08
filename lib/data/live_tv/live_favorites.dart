@@ -9,7 +9,7 @@ import 'portal_names.dart';
 /// A favorite channel, with what it takes to play it again from Live TV > Favorites without
 /// opening its portal or its playlist first: its name, its picture and its address.
 class FavoriteChannel {
-  const FavoriteChannel({required this.key, required this.title, required this.url, this.logo, this.from});
+  const FavoriteChannel({required this.key, required this.title, required this.url, this.logo, this.from, this.group = 'General'});
 
   /// What makes it this channel: [LiveFavorites.keyOf] for a portal's, [LiveFavorites.keyOfM3u]
   /// for a playlist's.
@@ -21,19 +21,40 @@ class FavoriteChannel {
   /// Where it is from, as the list says under its name: the portal's or the playlist's name.
   final String? from;
 
+  /// User category/group for organizing favorites (General, Sports, News, Movies, Kids, or custom).
+  final String group;
+
+  FavoriteChannel copyWith({String? group}) => FavoriteChannel(
+    key: key,
+    title: title,
+    url: url,
+    logo: logo,
+    from: from,
+    group: group ?? this.group,
+  );
+
   Map<String, Object?> toJson() => {
     'k': key,
     't': title,
     'u': url,
     if (logo != null && logo!.isNotEmpty) 'l': logo,
     if (from != null && from!.isNotEmpty) 'f': from,
+    if (group != 'General' && group.isNotEmpty) 'g': group,
   };
 
   static FavoriteChannel? fromJson(Object? j) {
     if (j is! Map) return null;
     final key = j['k'], title = j['t'], url = j['u'];
     if (key is! String || title is! String || url is! String || url.isEmpty) return null;
-    return FavoriteChannel(key: key, title: title, url: url, logo: j['l'] as String?, from: j['f'] as String?);
+    final rawGroup = (j['g'] as String?)?.trim() ?? '';
+    return FavoriteChannel(
+      key: key,
+      title: title,
+      url: url,
+      logo: j['l'] as String?,
+      from: j['f'] as String?,
+      group: rawGroup.isEmpty ? 'General' : rawGroup,
+    );
   }
 }
 
@@ -123,6 +144,38 @@ class LiveFavorites {
     }
     ids.value = keys;
     saved.value = list;
+    _save();
+  }
+
+  static const defaultGroups = ['General', 'Sports', 'News', 'Movies', 'Kids'];
+
+  /// Distinct category names present in [saved], with [defaultGroups] available as presets.
+  static List<String> get groups {
+    final seen = <String>{};
+    final out = <String>[];
+    for (final c in saved.value) {
+      if (seen.add(c.group)) out.add(c.group);
+    }
+    return out;
+  }
+
+  /// Moves favorite [key] to [group].
+  static void setGroup(String key, String group) {
+    final trimmed = group.trim();
+    final target = trimmed.isEmpty ? 'General' : trimmed;
+    var changed = false;
+    final next = [
+      for (final c in saved.value)
+        if (c.key == key && c.group != target) ...[
+          () {
+            changed = true;
+            return c.copyWith(group: target);
+          }(),
+        ] else
+          c,
+    ];
+    if (!changed) return;
+    saved.value = next;
     _save();
   }
 
