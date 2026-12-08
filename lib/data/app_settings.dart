@@ -136,6 +136,9 @@ class AppSettings {
   // whether something outside your steps may play when none of them has a source
   static final autoplayOrder = Setting<String>('play.autoplayOrder', '');
   static final autoplayRest = Setting<bool>('play.autoplayRest', true);
+  static final hideCamStreams = Setting<bool>('play.hideCam', false);
+  static final autoSourceSwap = Setting<bool>('play.autoSourceSwap', true);
+  static final reportedBadStreams = Setting<String>('play.badStreams', '[]');
   static final autoSubtitles = Setting<bool>('play.autoSubs', true);
   static final seekSeconds = Setting<int>('play.seek', 10);
 
@@ -328,7 +331,7 @@ class AppSettings {
   static List<Setting<Object?>> get _all => [
         displayName, avatarUrl, avatarLabel, themeId, themeMode, themeStyle, phoneNav, uiScale, navOrder, navOff,
         homeCards, homeCardSize, homeHero, homeCategories, homeLogos, homeNames, franchise, unreleased,
-        addons, streamingMode, autoNext, autoplayBest, autoplayOrder, autoplayRest, autoSubtitles, seekSeconds, skipButtonsOff, p2pStreaming, sourceOrder, sourcesOff, trackAniList, trackRewatches, simklScrobble, simklList, simklHistory,
+        addons, streamingMode, autoNext, autoplayBest, autoplayOrder, autoplayRest, hideCamStreams, autoSourceSwap, reportedBadStreams, autoSubtitles, seekSeconds, skipButtonsOff, p2pStreaming, sourceOrder, sourcesOff, trackAniList, trackRewatches, simklScrobble, simklList, simklHistory,
         traktScrobble, traktList, traktHistory,
         subtitleLanguage, autoSyncSubtitles, subtitleSize, subtitleColor,
         subtitleBackground, subtitleFont, subtitleBold, subtitleItalic, subtitleBackColor, subtitleOutline, subtitleOutlineColor,

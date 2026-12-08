@@ -810,10 +810,11 @@ class MenuSource {
 }
 
 class SourcesPane extends StatelessWidget {
-  const SourcesPane({super.key, required this.sources, this.now, this.onMore});
+  const SourcesPane({super.key, required this.sources, this.now, this.onMore, this.onReportBad});
   final List<MenuSource> sources;
   final Widget? now; // what's playing, when it came from an addon
   final VoidCallback? onMore;
+  final VoidCallback? onReportBad;
 
   @override
   Widget build(BuildContext context) {
@@ -843,6 +844,15 @@ class SourcesPane extends StatelessWidget {
                 SourceState.ready => null,
               },
               onTap: s.onTap,
+            ),
+          ),
+        if (onReportBad != null)
+          Rise(
+            index: i++,
+            child: MenuRow(
+              title: 'Wrong title / bad file',
+              detail: 'Flag this source and switch to the next one',
+              onTap: onReportBad!,
             ),
           ),
         if (onMore != null)
@@ -1314,15 +1324,21 @@ class SpeedPane extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tight = tightMenus(context);
-    final shown = value == value.roundToDouble() ? value.toStringAsFixed(0) : '$value';
+    final rounded = (value * 100).roundToDouble() / 100;
+    final shown = rounded == rounded.roundToDouble() ? rounded.toStringAsFixed(0) : rounded.toStringAsFixed(2).replaceFirst(RegExp(r'0$'), '');
     // On a TV it is one of Settings' columns: every speed a row, slowest first.
     if (TvMenuScope.isIn(context)) {
-      final all = [...speeds, ...more]..sort((a, b) => a.$1.compareTo(b.$1));
+      final seen = <double>{};
+      final all = <(double, String)>[];
+      for (final item in [...speeds, ...more, (1.05, '1.05×'), (1.1, '1.1×'), (1.15, '1.15×'), (1.2, '1.2×')]) {
+        if (seen.add(item.$1)) all.add(item);
+      }
+      all.sort((a, b) => a.$1.compareTo(b.$1));
       return TvRail(
         title: 'Speed',
         width: 190,
         children: [
-          for (final (speed, label) in all) MenuRow(title: label, selected: speed == value, entry: speed == value, onTap: () => onChanged(speed)),
+          for (final (speed, label) in all) MenuRow(title: label, selected: (speed - rounded).abs() < 0.005, entry: (speed - rounded).abs() < 0.005, onTap: () => onChanged(speed)),
         ],
       );
     }
@@ -1370,18 +1386,60 @@ class SpeedPane extends StatelessWidget {
         SizedBox(height: tight ? 12 : 16),
         Rise(
           index: 1,
-          child: MenuSegments<double>(value: value, height: tight ? 38 : 42, fontSize: tight ? 12 : 13, options: speeds, onChanged: onChanged),
+          child: MenuSegments<double>(value: rounded, height: tight ? 38 : 42, fontSize: tight ? 12 : 13, options: speeds, onChanged: onChanged),
         ),
         if (more.isNotEmpty) ...[
           const SizedBox(height: 8),
           Rise(
             index: 2,
-            child: MenuSegments<double>(value: value, height: tight ? 34 : 38, fontSize: tight ? 12 : 12.5, options: more, onChanged: onChanged),
+            child: MenuSegments<double>(value: rounded, height: tight ? 34 : 38, fontSize: tight ? 12 : 12.5, options: more, onChanged: onChanged),
           ),
         ],
+        const SizedBox(height: 8),
+        Rise(
+          index: 3,
+          child: Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              _SpeedStepButton(label: '−0.05×', onTap: () => onChanged((rounded - 0.05).clamp(0.25, 8.0))),
+              for (final p in const [1.05, 1.1, 1.15, 1.2])
+                _SpeedStepButton(
+                  label: '${p.toStringAsFixed(p == 1.1 || p == 1.2 ? 1 : 2)}×',
+                  selected: (rounded - p).abs() < 0.005,
+                  onTap: () => onChanged(p),
+                ),
+              _SpeedStepButton(label: '+0.05×', onTap: () => onChanged((rounded + 0.05).clamp(0.25, 8.0))),
+            ],
+          ),
+        ),
       ],
     );
   }
+}
+
+class _SpeedStepButton extends StatelessWidget {
+  const _SpeedStepButton({required this.label, required this.onTap, this.selected = false});
+  final String label;
+  final VoidCallback onTap;
+  final bool selected;
+
+  @override
+  Widget build(BuildContext context) => Pressable(
+    onTap: onTap,
+    builder: (context, hovered, _) => AnimatedContainer(
+      duration: const Duration(milliseconds: 120),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(8),
+        color: selected ? Colors.white : (hovered ? const Color(0x28FFFFFF) : const Color(0x14FFFFFF)),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: selected ? Colors.black : Colors.white),
+      ),
+    ),
+  );
 }
 
 // ───────────────────────── Subtitles ─────────────────────────
