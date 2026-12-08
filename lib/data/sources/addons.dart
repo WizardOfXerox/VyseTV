@@ -874,9 +874,12 @@ class AddonStream {
                       ? 'HDTV'
                       : _has(r'dvd-?rip|\bdvd\b')
                           ? 'DVD'
-                          : _has(r'\bcam\b|\bhdcam\b|\btelesync\b|\bts\b')
+                          : _has(r'\bcam(?:rip)?\b|\bhd-?cam\b|\btelesync\b|\bhd-?ts\b|\bts\b|\btelecine\b|\bhd-?tc\b')
                               ? 'Cam'
                               : null;
+
+  /// True when the release looks like a camera / telesync copy.
+  bool get isCam => source == 'Cam';
 
   late final String? codec = _has(r'\bav1\b')
       ? 'AV1'
@@ -1117,9 +1120,68 @@ class SourceSearchFailed implements Exception {
 /// A stream picked on the sources screen, and what it was picked for (to find the next
 /// episode's on the same addon).
 class AddonPick {
-  const AddonPick(this.stream, this.target);
+  const AddonPick(this.stream, this.target, {this.rest = const []});
   final AddonStream stream;
   final AddonTarget target;
+  final List<AddonStream> rest;
+}
+
+/// Persisted list of streams reported as wrong title or broken file, so they sort last
+/// and are skipped by autoplay and auto-swap.
+class ReportedBadStreams {
+  static String? _rawLoaded;
+  static List<String> _keys = const [];
+
+  static List<String> _load() {
+    final raw = AppSettings.reportedBadStreams.value;
+    if (_rawLoaded == raw) return _keys;
+    _rawLoaded = raw;
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is List) {
+        return _keys = [for (final x in decoded) if (x is String && x.isNotEmpty) x];
+      }
+    } catch (_) {}
+    return _keys = const [];
+  }
+
+  static void _save(List<String> next) {
+    final capped = next.length > 100 ? next.sublist(next.length - 100) : next;
+    _keys = capped;
+    final raw = jsonEncode(capped);
+    _rawLoaded = raw;
+    AppSettings.reportedBadStreams.set(raw);
+  }
+
+  static String keyOf(AddonStream s) =>
+      '${s.addon.manifestUrl}|${s.infoHash ?? ''}|${s.nzbUrl ?? ''}|${s.fileIdx ?? ''}|${s.url}|${s.name}|${s.description}';
+
+  static bool isBad(AddonStream s) => _load().contains(keyOf(s));
+
+  static void report(AddonStream s) {
+    final k = keyOf(s);
+    final cur = _load();
+    if (cur.contains(k)) return;
+    _save([...cur, k]);
+  }
+
+  static void clear(AddonStream s) {
+    final k = keyOf(s);
+    final cur = _load();
+    if (!cur.contains(k)) return;
+    _save([for (final x in cur) if (x != k) x]);
+  }
+
+  static bool toggle(AddonStream s) {
+    if (isBad(s)) {
+      clear(s);
+      return false;
+    }
+    report(s);
+    return true;
+  }
+
+  static void clearAll() => _save(const []);
 }
 
 /// Your Stremio addons: installing, turning on and off, ordering, and asking them for streams and
@@ -1644,8 +1706,10 @@ class Addons {
   }
 
   /// Best first, for "Play best" and the quality sort: [AddonStream.rank], then HDR, the
-  /// release's source (Remux down) and seeders.
+  /// release's source (Remux down) and seeders. Reported bad streams sort last.
   static int byBest(AddonStream a, AddonStream b) {
+    final badDiff = (ReportedBadStreams.isBad(a) ? 1 : 0) - (ReportedBadStreams.isBad(b) ? 1 : 0);
+    if (badDiff != 0) return badDiff;
     for (final d in [
       b.rank - a.rank,
       (b.hdr != null ? 1 : 0) - (a.hdr != null ? 1 : 0),
@@ -1692,8 +1756,12 @@ class Addons {
     });
     await done.future;
     timer.cancel();
-    // (never a Usenet release known to be gone from your providers)
-    final all = [for (final l in got) ...l.where((s) => !s.usenet || !UsenetReleases.isUnplayable(s))];
+    // (never a Usenet release known to be gone from your providers, nor reported/CAM copies)
+    final hideCam = AppSettings.hideCamStreams.value;
+    final all = [
+      for (final l in got)
+        ...l.where((s) => (!s.usenet || !UsenetReleases.isUnplayable(s)) && (!hideCam || !s.isCam) && !ReportedBadStreams.isBad(s)),
+    ];
     return AutoplayOrder.arrange(where == null ? all : all.where(where));
   }
 

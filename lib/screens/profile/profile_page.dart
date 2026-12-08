@@ -2305,6 +2305,16 @@ class _PlaybackTab extends StatelessWidget {
             trailing: _Toggle(AppSettings.autoplayBest),
           ),
           _Row(
+            title: 'Auto-swap stalled sources',
+            subtitle: 'Move on to the next source automatically when a stream fails to start or stalls while loading',
+            trailing: _Toggle(AppSettings.autoSourceSwap),
+          ),
+          _Row(
+            title: 'Hide CAM / TS copies',
+            subtitle: 'Hide camera and telesync releases from addon source lists and autoplay',
+            trailing: _Toggle(AppSettings.hideCamStreams),
+          ),
+          _Row(
             title: 'P2P streaming',
             subtitle: 'Play torrent sources. You connect directly to other people, who can see your IP address',
             trailing: _Toggle(AppSettings.p2pStreaming),

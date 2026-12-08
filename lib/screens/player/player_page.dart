@@ -856,6 +856,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
   DateTime? _partyJumpAt; // when a follower last jumped to catch up
   DateTime _partySteadyAt = DateTime.now(); // when playback last came back from buffering
   Timer? _stallTimer;
+  Timer? _swapTimer;
   Timer? _startTimer;
   (StreamSource, int)? _watched; // what the start-up watch is on: the source and its load
   bool _stalled = false; // buffering for over a second: the room waits for us
@@ -908,6 +909,14 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
         if (v && _earAtWork && _started && !_reopening && DateTime.now().difference(_seekAt) > const Duration(seconds: 3)) _earGivesWay();
         // the report card counts a stop to load again (a seek's own loading is not one)
         if (v && _reportFrame && !_reopening && DateTime.now().difference(_seekAt) > const Duration(seconds: 3)) _editReport((r) => r.withRebuffer());
+        _swapTimer?.cancel();
+        if (v && !widget.party && !_reopening && AppSettings.autoSourceSwap.value && _started && _playing) {
+          final id = _loadId;
+          _swapTimer = Timer(const Duration(seconds: 20), () {
+            if (!mounted || id != _loadId || !_buffering || _reopening || !_playing) return;
+            _autoSwapFromStall(id);
+          });
+        }
         if (!widget.party) return;
         _stallTimer?.cancel();
         if (v) {
@@ -1168,6 +1177,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     // (for every player, not only one in a room: it was left running for 25 seconds after
     // the page had gone)
     _startTimer?.cancel();
+    _swapTimer?.cancel();
     FocusManager.instance.removeListener(_onFocusChange);
     _picture.dispose();
     _thumbs?.dispose();
@@ -2891,17 +2901,60 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
       unawaited(_loadPicked(id));
       return true;
     }
-    if (!_autoBest || _bestRest.isEmpty || _bestTries >= 4) return false;
+    if ((!_autoBest && !AppSettings.autoSourceSwap.value) || _bestRest.isEmpty || _bestTries >= 4) return false;
+    final candidates = [for (final p in _bestRest) if (!ReportedBadStreams.isBad(p.stream)) p];
+    if (candidates.isEmpty) {
+      _bestRest = const [];
+      return false;
+    }
     _bestTries++;
-    _pick = _bestRest.first;
-    _bestRest = _bestRest.sublist(1);
+    _pick = candidates.first;
+    _bestRest = candidates.sublist(1);
     setState(() {
       _error = null;
       _loadingSources = true;
-      _loadNote = "That one didn't play. Trying the next best…";
+      _loadNote = "That one didn't play. Trying the next source…";
     });
     unawaited(_loadPicked(id));
     return true;
+  }
+
+  void _autoSwapFromStall(int id) {
+    if (!mounted || id != _loadId || _reopening) return;
+    if (_pick != null && _torrent == null && _nextBest(id)) {
+      _resumeOverride = _position.value > const Duration(seconds: 5) ? _position.value : null;
+      showToast(context, const Text('Source stalled · switching to next source…', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.swap_horiz_rounded);
+      return;
+    }
+    if (_films && _sources.isNotEmpty && _source < _sources.length) {
+      final src = _sources[_source];
+      unawaited(_moveOn(src, _openSeq, id, busy: true));
+    }
+  }
+
+  void _reportBadCurrentSource() {
+    if (_follower) return _hostOnly();
+    final id = _loadId;
+    final currentPick = _pick;
+    if (currentPick != null) {
+      ReportedBadStreams.report(currentPick.stream);
+      _resumeOverride = _position.value > const Duration(seconds: 5) ? _position.value : null;
+      if (_nextBest(id)) {
+        showToast(context, const Text('Flagged bad source · switching to next…', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.flag_rounded);
+        return;
+      }
+      if (!widget.embedded) {
+        setState(() {
+          _panel = false;
+          _sourcesOverlay = true;
+        });
+        showToast(context, const Text('Flagged bad source · choose another source', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.flag_rounded);
+      }
+      return;
+    }
+    if (_films && _sources.isNotEmpty && _source < _sources.length) {
+      unawaited(_moveOn(_sources[_source], _openSeq, id, busy: true));
+    }
   }
 
   /// Nothing to play [ep] from by itself: its sources screen, to pick from.
@@ -2959,6 +3012,9 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
       }
       if (next == null) return _toSources(ep);
       pick = _pick = next;
+    } else if (!_bestPicked && pick.rest.isNotEmpty) {
+      _bestRest = [for (final s in pick.rest) AddonPick(s, t)];
+      _bestTries = 0;
     }
     // a watch party's guest: the host's plugin runs here and finds this device's own link,
     // the one most like the host's (theirs is often only good for them)
@@ -4663,14 +4719,15 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
   void _watchStart(StreamSource src, int seq, {Duration extra = Duration.zero}) {
     _startTimer?.cancel();
     _watched = null;
-    if (_userPicked) return;
+    final canSwap = AppSettings.autoSourceSwap.value && _pick != null && _bestRest.isNotEmpty;
+    if (_userPicked && !canSwap) return;
     _watched = (src, seq);
     // (a disc's clip from the Usenet engine, .ts or .m2ts, reads a lot before it starts: longer)
     final clip = UsenetEngine.instance.isEngineUrl(src.url) && RegExp(r'\.(m2ts|mts|ts)$', caseSensitive: false).hasMatch(Uri.tryParse(src.url)?.path ?? '');
     _startTimer = Timer(Duration(seconds: clip ? 90 : 25) + extra, () async {
       final session = _session, l = _playingLink, id = _loadId;
       // the best source was a dead link (a torrent is still finding peers, so it's left be)
-      if (mounted && _pick != null && _torrent == null && seq == _openSeq && _player.state.duration == Duration.zero && _nextBest(id)) return;
+      if (mounted && AppSettings.autoSourceSwap.value && _pick != null && _torrent == null && seq == _openSeq && _player.state.duration == Duration.zero && _nextBest(id)) return;
       if (!mounted || session == null || l == null || l.stream != src || seq != _openSeq || _userPicked || _player.state.duration > Duration.zero) {
         return;
       }
@@ -4955,6 +5012,18 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     _noteTimer = Timer(hold, () {
       if (mounted) setState(() => _note = null);
     });
+  }
+
+  void _setSpeed(double raw, {bool announce = false}) {
+    if (_follower) return _hostOnly();
+    final clamped = raw.clamp(0.25, 8.0);
+    final next = (clamped * 20).roundToDouble() / 20;
+    setState(() => _speed = next);
+    _player.setRate(next);
+    _partyReport();
+    if (announce && mounted) {
+      showToast(context, Text('Speed ${_speedLabel(next)}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.speed_rounded);
+    }
   }
 
   void _openPanel([_Tab? tab]) {
@@ -6050,6 +6119,8 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
         const SingleActivator(LogicalKeyboardKey.bracketLeft): () => _stepBrightness(-10),
         const SingleActivator(LogicalKeyboardKey.bracketRight): () => _stepBrightness(10),
         const SingleActivator(LogicalKeyboardKey.backslash): () => _stepBrightness(0),
+        const SingleActivator(LogicalKeyboardKey.comma): () => _setSpeed(_speed - 0.05, announce: true),
+        const SingleActivator(LogicalKeyboardKey.period): () => _setSpeed(_speed + 0.05, announce: true),
         // With focus on the picture (the controls hidden, or a mouse in charge) the arrows
         // are the player's: Left and Right seek, as always; Up, Down and OK bring the controls
         // up. With focus on a control they move between controls instead.
@@ -6684,6 +6755,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
               leading: AddonLogo(addon: _pick!.stream.addon, size: 30),
               badges: _nowBadges.isEmpty ? null : BadgeRow(badges: _nowBadges, height: 14),
             ),
+      onReportBad: (_pick != null || (_films && _session != null)) && !_follower ? _reportBadCurrentSource : null,
       onMore: _pick == null || widget.embedded
           ? null
           : () => setState(() {
@@ -6831,12 +6903,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
       value: _speed,
       position: _position,
       duration: _duration,
-      onChanged: (s) {
-        if (_follower) return _hostOnly();
-        setState(() => _speed = s);
-        _player.setRate(s);
-        _partyReport();
-      },
+      onChanged: _setSpeed,
     ),
     _Tab.more => MorePane(
       sections: [

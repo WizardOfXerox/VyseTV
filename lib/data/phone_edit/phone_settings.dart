@@ -1031,6 +1031,8 @@ List<PhoneSection> phoneSections({required List<SubtitleFontChoice> fonts}) {
         'Autoplay the best source',
         'With streaming mode off: the Next episode button plays the best match from your addons. Nothing starts by itself',
       ),
+      _Toggle(AppSettings.autoSourceSwap, 'Auto-swap stalled sources', 'Try the next source automatically if one fails to start or stalls'),
+      _Toggle(AppSettings.hideCamStreams, 'Hide CAM / TS copies', 'Hide camera and telesync copies from source lists and autoplay'),
       _Toggle(AppSettings.p2pStreaming, 'P2P streaming', 'Play torrent sources. You connect directly to other people, who can see your IP address'),
       _Choice<String>(AppSettings.preferredQuality, 'Preferred quality',
           const [('auto', 'Automatic'), ('best', 'Best there is'), ('2160', '4K'), ('1080', '1080p'), ('720', '720p'), ('480', '480p')],
