@@ -370,5 +370,8 @@ void main() {
     await Bed.settle(t, rounds: 4);
     expect(find.byType(ProfilePage), findsNothing);
     expect(hero(), resting, reason: 'returning from Profile leaves Home unlocked and scrollable');
+    final backdrop = find.descendant(of: find.byType(HeroCarousel), matching: find.byType(OverflowBox));
+    expect(find.descendant(of: backdrop, matching: find.byType(ScaleTransition)), findsNothing);
+    expect(find.descendant(of: backdrop, matching: find.byType(TweenAnimationBuilder<double>)), findsNothing);
   }, variant: screen);
 }

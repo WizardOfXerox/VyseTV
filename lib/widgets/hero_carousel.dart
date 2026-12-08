@@ -289,17 +289,8 @@ class _Backdrop extends StatelessWidget {
     duration: Duration(milliseconds: _still ? 500 : 1000),
     switchInCurve: Curves.easeOut,
     switchOutCurve: Curves.easeIn,
-    // New slide fades in while settling from a slight zoom. (A full-screen blur here looked
-    // nice but cost a whole extra render pass per frame, which stutters on high-refresh screens.)
-    transitionBuilder: (child, a) => FadeTransition(
-      opacity: a,
-      child: _still
-          ? child
-          : ScaleTransition(
-              scale: Tween(begin: 1.04, end: 1.0).animate(a),
-              child: child,
-            ),
-    ),
+    // Clean cross-fade without competing zoom/scale transforms that cause subpixel shimmer.
+    transitionBuilder: (child, a) => FadeTransition(opacity: a, child: child),
     layoutBuilder: (current, previous) =>
         Stack(fit: StackFit.expand, children: [...previous, ?current]),
     child: _picture(context),
@@ -351,7 +342,7 @@ String get backdropSize => Lean.weak || LinuxTv.isTv ? 'w1280' : 'original';
 /// slow on TVs where their other apps ran smoothly.
 bool get _still => PlatformDetector.isTV();
 
-/// Barely-there slow push-in so the frame never feels frozen (not on a TV: see [_still]).
+/// Holds the hero backdrop steady and crisp without slow zoom/scale drift.
 class _Drift extends StatelessWidget {
   const _Drift({super.key, required this.url, this.alignment = const Alignment(.5, -.4)});
   final String? url;
@@ -360,30 +351,18 @@ class _Drift extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (url == null) return ColoredBox(color: VyseColors.surface);
-    final image = RepaintBoundary(
+    return RepaintBoundary(
       child: CachedNetworkImage(
         imageUrl: url!,
         httpHeaders: NetImage.effectiveHeaders(url!),
         fit: BoxFit.cover,
         alignment: alignment,
         memCacheWidth: screenDecodeWidth(context),
-        filterQuality: FilterQuality.low,
+        filterQuality: FilterQuality.medium,
         fadeInDuration: const Duration(milliseconds: 400),
         placeholder: (_, _) => ColoredBox(color: VyseColors.bg),
         errorWidget: (_, _, _) => ColoredBox(color: VyseColors.surface),
       ),
-    );
-    if (_still) return image;
-    return TweenAnimationBuilder<double>(
-      tween: Tween(begin: 1.0, end: 1.05),
-      duration: const Duration(seconds: 20),
-      builder: (_, s, child) => Transform.scale(
-        scale: s,
-        alignment: const Alignment(.4, -.3),
-        child: child,
-      ),
-      // The image is painted once into its own layer; the push-in just transforms that layer.
-      child: image,
     );
   }
 }
