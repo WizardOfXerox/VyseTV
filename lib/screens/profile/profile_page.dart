@@ -1436,6 +1436,26 @@ class _PartyTab extends StatelessWidget {
                 subtitle: 'When your queue runs out, keep playing songs like the last one.',
                 trailing: _Toggle(AppSettings.musicAutoplay),
               ),
+              _Row(
+                title: 'Hide spoilers (Spoiler Guard)',
+                subtitle: 'Hides episode descriptions, overviews and ratings until you turn it off.',
+                trailing: _Toggle(AppSettings.hideSpoilers),
+              ),
+              _Row(
+                title: 'Hide Copy Link & Download buttons',
+                subtitle: 'Removes Copy link, Copy magnet and Download actions from the player and sources list.',
+                trailing: _Toggle(AppSettings.hideCopyAndDownload),
+              ),
+              _Row(
+                title: 'Disable Torrent & Debrid sources',
+                subtitle: 'Shows only direct streaming sources and disables P2P/Debrid torrent playback.',
+                trailing: _Toggle(AppSettings.disableTorrentDebrid),
+              ),
+              _Row(
+                title: 'Hide Live TV tab & sources',
+                subtitle: 'Removes Live TV from the navigation bar on this profile.',
+                trailing: _Toggle(AppSettings.disableLiveTvSources),
+              ),
               ValueListenableBuilder<FriendLists>(
                 valueListenable: Friends.lists,
                 builder: (context, l, _) => _Row(
@@ -3704,14 +3724,30 @@ class _AddonsTabState extends State<_AddonsTab> {
           subtitle: list.isEmpty
               ? null
               : 'Home rows and sources follow this order. Torrent results play with P2P streaming (Playback) or your debrid service (Debrid).',
-          children: list.isEmpty
-              ? [
-                  Padding(
-                    padding: EdgeInsets.symmetric(vertical: 22),
-                    child: Text('No addons yet. Paste one above.', style: TextStyle(fontSize: 13.5, color: VyseColors.textDim)),
-                  ),
-                ]
-              : [for (final (i, a) in list.indexed) _AddonRow(addon: a, first: i == 0, last: i == list.length - 1)],
+          children: [
+            _Row(
+              title: 'Auto-update addons & repos on launch',
+              subtitle: 'Checks installed addon manifests and plugin repositories once a day automatically',
+              trailing: _Toggle(AppSettings.addonsAutoUpdate),
+            ),
+            if (list.any((a) => !a.builtIn))
+              _Row(
+                title: 'Addon health & updates',
+                subtitle: 'Refresh manifests and check whether each remote addon responds',
+                trailing: _SmallButton(
+                  label: 'Check updates now',
+                  icon: Icons.refresh_rounded,
+                  onTap: () => unawaited(Addons.refresh(force: true)),
+                ),
+              ),
+            if (list.isEmpty)
+              Padding(
+                padding: EdgeInsets.symmetric(vertical: 22),
+                child: Text('No addons yet. Paste one above.', style: TextStyle(fontSize: 13.5, color: VyseColors.textDim)),
+              )
+            else
+              for (final (i, a) in list.indexed) _AddonRow(addon: a, first: i == 0, last: i == list.length - 1),
+          ],
         ),
       ),
       const _AddonLists(),
@@ -4435,6 +4471,27 @@ class _AddonRow extends StatelessWidget {
           children: [
             Text(a.name, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: a.enabled ? VyseColors.text : VyseColors.textDim)),
             if (a.version.isNotEmpty) Text('v${a.version}', style: TextStyle(fontSize: 12, color: VyseColors.textFaint)),
+            if (!a.builtIn)
+              ValueListenableBuilder<Map<String, AddonHealth>>(
+                valueListenable: Addons.health,
+                builder: (context, map, _) {
+                  final status = map[a.manifestUrl] ?? AddonHealth.unknown;
+                  if (status == AddonHealth.unknown) return const SizedBox.shrink();
+                  final ok = status == AddonHealth.ok;
+                  return Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 7,
+                        height: 7,
+                        decoration: BoxDecoration(shape: BoxShape.circle, color: ok ? const Color(0xFF3DDC97) : const Color(0xFFFF6B6B)),
+                      ),
+                      const SizedBox(width: 4),
+                      Text(ok ? 'Reachable' : 'Unreachable', style: TextStyle(fontSize: 11.5, color: ok ? const Color(0xFF3DDC97) : const Color(0xFFFF6B6B), fontWeight: FontWeight.w600)),
+                    ],
+                  );
+                },
+              ),
             if (a.builtIn) const _Kind('Built in', Icons.verified_outlined),
             if (a.plugins) const _Kind('Plugins', Icons.code_rounded),
             if (a.catalogs.isNotEmpty || a.manifestUrl == Addon.tmdb.manifestUrl) const _Kind('Catalogs', Icons.view_carousel_outlined),
@@ -5116,6 +5173,20 @@ class _DebridTabState extends State<_DebridTab> {
                     ? 'Save your ${p.label} key first.'
                     : 'Off: torrents play peer to peer (when P2P streaming is allowed in Playback).',
                 trailing: _Toggle(AppSettings.debridOn),
+              ),
+              _Row(
+                title: 'Sync debrid keys across my devices',
+                subtitle: 'Opt-in: saves your debrid API keys to your VyseTV account so other signed-in devices receive them automatically',
+                trailing: ValueListenableBuilder<bool>(
+                  valueListenable: AppSettings.syncDebridKeys,
+                  builder: (context, v, _) => _Switch(
+                    value: v,
+                    onChanged: (next) {
+                      AppSettings.syncDebridKeys.set(next);
+                      if (next) Debrid.syncRevision.value++;
+                    },
+                  ),
+                ),
               ),
             ],
           ),

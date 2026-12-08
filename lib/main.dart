@@ -180,6 +180,13 @@ Future<void> main() async {
       apply: AudiobookPlayer.syncApply,
       changes: AudiobookPlayer.syncRevision,
     ),
+    SyncSource(
+      kind: 'debrid_keys',
+      snapshot: Debrid.syncSnapshot,
+      apply: Debrid.syncApply,
+      changes: Debrid.syncRevision,
+      timeOf: (d) => (d['u'] as num?)?.toInt(),
+    ),
     ...MusicLibrary.syncSources,
   ]);
   // Trakt, Simkl, AniList: sign-ins on this device, and updates still waiting to go out

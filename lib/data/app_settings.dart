@@ -276,6 +276,12 @@ class AppSettings {
 
   // Addons: when their manifests were last read again (ms since 1970), to keep them current.
   static final addonsRefreshed = Setting<int>('device.addons.refreshed', 0);
+  static final addonsAutoUpdate = Setting<bool>('addons.autoUpdate', true);
+  static final syncDebridKeys = Setting<bool>('sync.debridKeys', false);
+  static final hideSpoilers = Setting<bool>('look.hideSpoilers', false);
+  static final hideCopyAndDownload = Setting<bool>('play.hideCopyDownload', false);
+  static final disableTorrentDebrid = Setting<bool>('play.disableTorrents', false);
+  static final disableLiveTvSources = Setting<bool>('live.disabled', false);
 
   // Torrents (Settings > Playback > Torrents). Memory (MB), what loads before playing (MB) and
   // connections describe this device, 0 being its default (Torrents has them); your trackers,
@@ -334,7 +340,8 @@ class AppSettings {
         subtitleBackground, subtitleFont, subtitleBold, subtitleItalic, subtitleBackColor, subtitleOutline, subtitleOutlineColor,
         subtitleShadow, subtitleShadowColor, subtitleBlur, subtitleSpacing, subtitleTop, subtitleLift, subtitleOnPicture, subtitleAss,
         audioDelayMs, audioPassthrough, audioChannels, hdrOutput, matchRefreshRate, playerEngine, mpvHandOver, tvConverter, videoDecoding, leanMotion, frameTiming, renderer, pictureShape, playSideways, autoPip, volumeLevelling,
-        upscaler, ambientLight, partyLibrary, musicAutoplay, debridProvider, debridOn, updateAuto, updateSkipped, addonsRefreshed,
+        upscaler, ambientLight, partyLibrary, musicAutoplay, debridProvider, debridOn, syncDebridKeys, addonsAutoUpdate, updateAuto, updateSkipped, addonsRefreshed,
+        hideSpoilers, hideCopyAndDownload, disableTorrentDebrid, disableLiveTvSources,
         torrentMemory, torrentPreload, torrentConnections, torrentUpload, torrentTrackers, publicTrackers, myListGrid, myListSort, partyMembers, partySounds, partyMuted, animeAdult, animeAudio,
         usenetAllowPrivate, usenetSearchUserAgent, usenetDownloadUserAgent, usenetFallback, usenetFallbackMax, usenetHoleFilling, usenetMaxMissing,
         usenetMaxConsecutiveMissing, usenetPrefetch, usenetCacheNzb, usenetFastMkv, usenetFastNzb, usenetPrewarm, usenetProfile, usenetReadAhead, usenetMaxConnections,

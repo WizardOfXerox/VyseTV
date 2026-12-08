@@ -153,6 +153,13 @@ class _MangaReaderPageState extends State<MangaReaderPage> {
   int _page = 0;
   bool _chrome = true;
   double _scrollFraction = 0;
+  double _zoom = 1.0;
+
+  void _setZoom(double z) {
+    final next = z.clamp(0.7, 2.0);
+    if ((next - _zoom).abs() < 0.01) return;
+    setState(() => _zoom = (next * 20).roundToDouble() / 20);
+  }
 
   /// The colour under the progress line at the foot of the screen.
   static const _track = Color(0x8C000000);
@@ -625,7 +632,7 @@ class _MangaReaderPageState extends State<MangaReaderPage> {
     final size = MediaQuery.sizeOf(context);
     final widthFit = phone ? size.width : size.width.clamp(0.0, 900.0);
     final top = Layout.windowChrome(context);
-    _stripW = widthFit;
+    _stripW = (widthFit * _zoom).clamp(240.0, size.width);
     _viewH = size.height;
     _padTop = top + 64;
     final paged = _mode == ReaderMode.paged;
@@ -639,6 +646,9 @@ class _MangaReaderPageState extends State<MangaReaderPage> {
         const SingleActivator(LogicalKeyboardKey.browserBack, includeRepeats: false): _backKey,
         const SingleActivator(LogicalKeyboardKey.gameButtonB, includeRepeats: false): _backKey,
         const SingleActivator(LogicalKeyboardKey.keyM): () => _switchMode(paged ? ReaderMode.scroll : ReaderMode.paged),
+        const SingleActivator(LogicalKeyboardKey.equal): () => _setZoom(_zoom + 0.15),
+        const SingleActivator(LogicalKeyboardKey.minus): () => _setZoom(_zoom - 0.15),
+        const SingleActivator(LogicalKeyboardKey.digit0): () => _setZoom(1.0),
         const SingleActivator(LogicalKeyboardKey.space): () => paged ? _flip(1) : _scrollBy(.85),
         const SingleActivator(LogicalKeyboardKey.pageDown): () => paged ? _flip(1) : _scrollBy(.85),
         const SingleActivator(LogicalKeyboardKey.pageUp): () => paged ? _flip(-1) : _scrollBy(-.85),
@@ -814,9 +824,12 @@ class _MangaReaderPageState extends State<MangaReaderPage> {
     return InteractiveViewer(
       minScale: 1,
       maxScale: 4,
-      child: Padding(
-        padding: EdgeInsets.only(top: top + 8, bottom: 8),
-        child: picture(_fitPaged == ReaderFit.stretch ? BoxFit.fill : BoxFit.contain, width: box.width, height: box.height),
+      child: Transform.scale(
+        scale: _zoom,
+        child: Padding(
+          padding: EdgeInsets.only(top: top + 8, bottom: 8),
+          child: picture(_fitPaged == ReaderFit.stretch ? BoxFit.fill : BoxFit.contain, width: box.width, height: box.height),
+        ),
       ),
     );
   }
@@ -881,6 +894,10 @@ class _MangaReaderPageState extends State<MangaReaderPage> {
               ),
             ]),
           ),
+          GlassIconButton(icon: Icons.zoom_out_rounded, label: 'Zoom out (-)', size: 38, onTap: () => _setZoom(_zoom - 0.15)),
+          const SizedBox(width: 4),
+          GlassIconButton(icon: Icons.zoom_in_rounded, label: 'Zoom in (+)', size: 38, onTap: () => _setZoom(_zoom + 0.15)),
+          const SizedBox(width: 6),
           GlassIconButton(icon: _fit.icon, label: '${_fit.label} (Enter changes it)', size: 38, onTap: _cycleFit),
           const SizedBox(width: 6),
           GlassIconButton(

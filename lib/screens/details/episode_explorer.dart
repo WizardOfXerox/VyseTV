@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import '../../core/format.dart';
 import '../../core/layout.dart';
 import '../../core/theme.dart';
+import '../../data/app_settings.dart';
 import '../../data/catalog/meta_addons.dart';
 import '../../data/catalog/tmdb.dart';
 import '../../data/playback/watch_progress.dart';
@@ -601,7 +602,7 @@ class _Preview extends StatelessWidget {
               ),
             if (e.runtime != null && e.runtime! > 0)
               Text(fmtRuntime(e.runtime!), style: TextStyle(fontSize: 13, color: VyseColors.textSoft)),
-            if (e.rating > 0)
+            if (e.rating > 0 && !AppSettings.hideSpoilers.value)
               Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -616,11 +617,14 @@ class _Preview extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 12),
-        Text(
-          e.overview.isEmpty ? 'No synopsis yet.' : e.overview,
-          maxLines: compact ? 4 : 5,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(fontSize: 13.5, height: 1.6, color: VyseColors.textSoft),
+        ValueListenableBuilder<bool>(
+          valueListenable: AppSettings.hideSpoilers,
+          builder: (context, hide, _) => Text(
+            hide ? 'Episode synopsis hidden by Spoiler Guard.' : (e.overview.isEmpty ? 'No synopsis yet.' : e.overview),
+            maxLines: compact ? 4 : 5,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(fontSize: 13.5, height: 1.6, color: VyseColors.textSoft),
+          ),
         ),
         if (show != null && s != null) ...[
           const SizedBox(height: 18),

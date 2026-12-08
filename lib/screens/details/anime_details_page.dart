@@ -625,10 +625,13 @@ class _AnimeBody extends StatelessWidget {
           offset: 10,
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 680),
-            child: Text(
-              a.description.isNotEmpty ? a.description : (loaded ? 'No overview yet.' : ''),
-              textAlign: align,
-              style: TextStyle(color: VyseColors.textSoft, fontSize: compact ? 13.5 : 14, height: 1.65),
+            child: ValueListenableBuilder<bool>(
+              valueListenable: AppSettings.hideSpoilers,
+              builder: (context, hide, _) => Text(
+                hide ? 'Overview hidden by Spoiler Guard.' : (a.description.isNotEmpty ? a.description : (loaded ? 'No overview yet.' : '')),
+                textAlign: align,
+                style: TextStyle(color: VyseColors.textSoft, fontSize: compact ? 13.5 : 14, height: 1.65),
+              ),
             ),
           ),
         ),

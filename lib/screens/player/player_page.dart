@@ -1938,7 +1938,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
 
   /// The address being played, as it is: for a torrent that is VyseTV's own engine on this
   /// device (127.0.0.1). Never offered in a watch party, where the link may be the host's.
-  bool get _canCopyLink => !widget.party && _playUrl.isNotEmpty;
+  bool get _canCopyLink => !widget.party && _playUrl.isNotEmpty && !AppSettings.hideCopyAndDownload.value;
 
   bool get _linkIsLocal {
     final host = Uri.tryParse(_playUrl)?.host ?? '';
@@ -1949,7 +1949,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
   /// title from your server (it keeps its own copies), not for something already downloaded.
   bool get _canDownload {
     // (nothing is downloaded on a TV: see NavLayout.downloadsHere)
-    if (!NavLayout.downloadsHere || widget.party || _sources.isEmpty || _playUrl.isEmpty || _loadingSources) return false;
+    if (!NavLayout.downloadsHere || AppSettings.hideCopyAndDownload.value || widget.party || _sources.isEmpty || _playUrl.isEmpty || _loadingSources) return false;
     final s = widget.server;
     return s == null || (s is DirectPlayback && s.downloadable && !s.isLocal);
   }
@@ -2636,9 +2636,9 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     try {
       final t = like?.target.withEpisode(ep?.season, ep?.number) ??
           await Addons.target(widget.media, season: ep?.season, episode: ep?.number, anime: widget.anime?.anime);
-      final p2p = AppSettings.p2pStreaming.value && !widget.party;
+      final p2p = !AppSettings.disableTorrentDebrid.value && AppSettings.p2pStreaming.value && !widget.party;
       // (a room plays no Usenet release: each one is your own providers')
-      final list = await Addons.best(t, where: (s) => (!s.torrent || Debrid.active || p2p) && !(s.usenet && widget.party));
+      final list = await Addons.best(t, where: (s) => (!s.torrent || (!AppSettings.disableTorrentDebrid.value && (Debrid.active || p2p))) && !(s.usenet && widget.party));
       final group = like?.stream.bingeGroup;
       if (group != null && list.isNotEmpty) {
         final same = list.takeWhile((s) => s.rank == list.first.rank).where((s) => s.bingeGroup == group).firstOrNull;
@@ -2792,6 +2792,13 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
       setState(() {
         _loadingSources = false;
         _error = "Usenet sources play from your own providers, so they can't be played in a room. Pick another source.";
+      });
+      return;
+    }
+    if (pick.stream.torrent && AppSettings.disableTorrentDebrid.value) {
+      setState(() {
+        _loadingSources = false;
+        _error = 'Torrent and Debrid sources are disabled in Privacy settings.';
       });
       return;
     }

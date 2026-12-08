@@ -14,10 +14,11 @@ import '../../core/platform/apple_tv.dart' show AppleTv;
 import '../../core/platform/platform_detector.dart' show PlatformDetector;
 import '../../core/platform/tizen_tv.dart' show LinuxTv;
 import '../../core/lean.dart';
-import '../../data/sources/addons.dart';
-import '../../data/sources/debrid/debrid.dart' show Debrid;
 import '../../data/anime/anilist.dart';
 import '../../data/anime/anime_sources.dart' show AnimeTarget;
+import '../../data/app_settings.dart';
+import '../../data/sources/addons.dart';
+import '../../data/sources/debrid/debrid.dart' show Debrid;
 import '../../data/sources/badges.dart';
 import '../../data/sources/last_source.dart';
 import '../../data/catalog/meta_addons.dart';
@@ -392,6 +393,7 @@ class _SourcesPageState extends State<SourcesPage> {
   }
 
   bool _passes(AddonStream s) =>
+      (!AppSettings.disableTorrentDebrid.value || !s.torrent) &&
       (_quality == null || _bucket(s) == _quality) &&
       (_language == null || s.languages.contains(_language)) &&
       (_source == null || s.source == _source) &&
@@ -1436,7 +1438,7 @@ class _SourceRow extends StatelessWidget {
                                 ],
                               ),
                             ),
-                            if (s.torrent) ...[const SizedBox(width: 6), _CopyMagnet(stream: s)],
+                            if (s.torrent && !AppSettings.hideCopyAndDownload.value) ...[const SizedBox(width: 6), _CopyMagnet(stream: s)],
                           ],
                         ),
                         if (badges.isNotEmpty) ...[const SizedBox(height: 12), BadgeRow(badges: badges)],
@@ -1466,7 +1468,7 @@ class _SourceRow extends StatelessWidget {
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              if (s.torrent) ...[_CopyMagnet(stream: s), const SizedBox(width: 6)],
+                              if (s.torrent && !AppSettings.hideCopyAndDownload.value) ...[_CopyMagnet(stream: s), const SizedBox(width: 6)],
                               const Padding(
                                 padding: EdgeInsets.only(top: 2),
                                 child: Icon(Icons.play_arrow_rounded, size: 22, color: VyseDark.text),

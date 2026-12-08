@@ -47,7 +47,7 @@ NavItem navItem(String id) => navItems.firstWhere((s) => s.id == id, orElse: () 
 /// or renames others.
 abstract final class NavLayout {
   /// Fires when the order or a switch changes, here or from another device through the account.
-  static final Listenable changes = Listenable.merge([AppSettings.navOrder, AppSettings.navOff]);
+  static final Listenable changes = Listenable.merge([AppSettings.navOrder, AppSettings.navOff, AppSettings.disableLiveTvSources]);
 
   static List<String> _ids(String raw) => [for (final s in raw.split(',')) if (s.trim().isNotEmpty) s.trim()];
 
@@ -79,7 +79,8 @@ abstract final class NavLayout {
   /// Whether this device has the section at all. Downloads are on no TV (the user's call,
   /// 2026-11-26): Android TV, LG, Samsung and Apple TV alike. A TV has little room, an Apple
   /// TV's system clears an app's files when it runs short, and a TV streams anyway.
-  static bool _here(NavItem s) => !(s.id == 'downloads' && !downloadsHere);
+  static bool _here(NavItem s) =>
+      !(s.id == 'downloads' && !downloadsHere) && !(s.id == 'live' && AppSettings.disableLiveTvSources.value);
 
   /// Whether anything is downloaded on this device: the section, and the player's Download.
   /// Not on a TV, whatever the layout setting says (the device, not the look).
