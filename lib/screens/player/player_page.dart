@@ -6176,6 +6176,8 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
                                 onSkipIntro: widget.party ? null : _skip85,
                                 onSwitchDevice: !widget.embedded && !widget.mini ? _openSwitchDevice : null,
                                 casting: castDev != null,
+                                landscape: size.width > size.height,
+                                onRotate: _turnable && !widget.embedded && !widget.mini ? _turn : null,
                                 onPip: _pipOk && !widget.embedded ? _enterPip : null,
                                 onFullscreen: isDesktopNative ? _toggleFullscreen : null,
                               ),

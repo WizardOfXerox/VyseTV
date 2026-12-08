@@ -229,8 +229,12 @@ class MainActivity : FlutterActivity() {
   }
 
   private fun isImeVisible(): Boolean {
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return false
-    return window.decorView.rootWindowInsets?.isVisible(WindowInsets.Type.ime()) == true
+    val insets = window.decorView.rootWindowInsets ?: return false
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+      return insets.isVisible(WindowInsets.Type.ime())
+    }
+    @Suppress("DEPRECATION")
+    return insets.systemWindowInsetBottom > 0
   }
 
   // A keyboard that is up owns the arrows: a healthy one takes them before the app does. One

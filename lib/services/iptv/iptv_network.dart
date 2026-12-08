@@ -298,6 +298,7 @@ class IptvVerifier {
   static Future<List<VerifiedPortal>> verifyUntil({
     required List<IptvPortal> portals,
     int target = 5,
+    Duration maxDuration = const Duration(seconds: 90),
     void Function(int checked, int total, int alive)? onProgress,
     void Function(VerifiedPortal v)? onAlive,
     void Function(IptvPortal p)? onAttempted,
@@ -318,48 +319,53 @@ class IptvVerifier {
       }
     }
 
-    Future<void> worker() async {
-      while (!stopped) {
-        if (isCancelled?.call() == true) {
-          stop();
-          break;
-        }
-        if (alive.length >= target) {
-          stop();
-          break;
-        }
-        final idx = nextIdx++;
-        if (idx >= portals.length) break;
-        onAttempted?.call(portals[idx]);
-        VerifiedPortal? v;
-        try {
-          v = await IptvClient.verifyOrNull(portals[idx]);
-        } catch (_) {
-          v = null;
-        }
-        if (stopped) break;
-        checked++;
-        if (v != null && alive.length < target) {
-          alive.add(v);
-          onAlive?.call(v);
-        }
-        onProgress?.call(checked, portals.length, alive.length);
-        if (alive.length >= target) {
-          stop();
-          break;
+    final deadline = Timer(maxDuration, stop);
+    try {
+      Future<void> worker() async {
+        while (!stopped) {
+          if (isCancelled?.call() == true) {
+            stop();
+            break;
+          }
+          if (alive.length >= target) {
+            stop();
+            break;
+          }
+          final idx = nextIdx++;
+          if (idx >= portals.length) break;
+          onAttempted?.call(portals[idx]);
+          VerifiedPortal? v;
+          try {
+            v = await IptvClient.verifyOrNull(portals[idx]).timeout(const Duration(seconds: 8), onTimeout: () => null);
+          } catch (_) {
+            v = null;
+          }
+          if (stopped) break;
+          checked++;
+          if (v != null && alive.length < target) {
+            alive.add(v);
+            onAlive?.call(v);
+          }
+          onProgress?.call(checked, portals.length, alive.length);
+          if (alive.length >= target) {
+            stop();
+            break;
+          }
         }
       }
-    }
 
-    final workers = List.generate(
-      _parallel.clamp(1, portals.length),
-      (_) => worker(),
-    );
-    await Future.any([
-      Future.wait(workers),
-      completer.future,
-    ]);
-    return List.unmodifiable(alive);
+      final workers = List.generate(
+        _parallel.clamp(1, portals.length),
+        (_) => worker(),
+      );
+      await Future.any([
+        Future.wait(workers),
+        completer.future,
+      ]);
+      return List.unmodifiable(alive);
+    } finally {
+      deadline.cancel();
+    }
   }
 }
 

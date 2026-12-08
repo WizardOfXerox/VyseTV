@@ -67,6 +67,8 @@ class _PortalBrowserPageState extends State<PortalBrowserPage> {
   final _catText = TextEditingController(); // the category list
   final _alive = AliveChecker();
   final _playerKey = GlobalKey();
+  final _catSearchKey = GlobalKey();
+  final _listSearchKey = GlobalKey();
   Timer? _debounce;
 
   IptvSection _section = IptvSection.live;
@@ -495,7 +497,9 @@ class _PortalBrowserPageState extends State<PortalBrowserPage> {
   /// Tablets and up: two or three cards side by side under one slim bar.
   Widget _panes(BuildContext context, Size size, bool ready, List<IptvStream> list) {
     final touch = _touchDevice;
-    final short = size.height < 520; // a phone on its side
+    // Measure un-inset height so opening the soft keyboard doesn't flip compact layout & drop focus.
+    final fullHeight = size.height + MediaQuery.viewInsetsOf(context).bottom;
+    final short = fullHeight < 520; // a phone on its side
     final left = Layout.inset(context), right = pageRight(context);
     final top = Layout.topChrome(context) + (short ? 8 : 22);
     final cw = size.width - left - right;
@@ -562,7 +566,8 @@ class _PortalBrowserPageState extends State<PortalBrowserPage> {
     // Everything below is laid out for a phone's 16px margins; a narrow window adds the rail's.
     final extra = EdgeInsets.only(left: Layout.inset(context) - 16, right: pageRight(context) - 16);
     // A phone on its side: one slim row instead of the page header, so the list starts on screen.
-    final short = size.height < 520;
+    final fullHeight = size.height + MediaQuery.viewInsetsOf(context).bottom;
+    final short = fullHeight < 520;
     final slim = short && size.width - extra.horizontal >= 480;
     _watching = null; // no pane to play in here: channels open in the full player
     final top = Layout.topChrome(context) + 12;
@@ -614,7 +619,7 @@ class _PortalBrowserPageState extends State<PortalBrowserPage> {
       final c = _live ? _listScroll : _gridScroll;
       body = Padding(
         padding: EdgeInsets.only(top: top - 6),
-        child: size.height >= 520
+        child: fullHeight >= 520
             ? _pane(c, header, slivers)
             : CustomScrollView(controller: c, slivers: [SliverToBoxAdapter(child: header), ...slivers]),
       );
@@ -682,6 +687,7 @@ class _PortalBrowserPageState extends State<PortalBrowserPage> {
   Widget _catHeader({required bool ready, required bool touch, required bool compact, required int shown}) {
     final searching = _catSearch || _catText.text.isNotEmpty;
     final field = _PaneSearch(
+      key: _catSearchKey,
       controller: _catText,
       hint: 'Search categories',
       touch: touch,
@@ -777,6 +783,7 @@ class _PortalBrowserPageState extends State<PortalBrowserPage> {
     final title = _categoryTitle();
     final searching = _listSearch || _text.text.isNotEmpty;
     final field = _PaneSearch(
+      key: _listSearchKey,
       controller: _text,
       hint: _favorites || !_isAll(_data.browserSelectedCategoryId) ? 'Search in $title' : 'Search all $_noun',
       touch: touch,
@@ -1243,7 +1250,7 @@ class _AccentButton extends StatelessWidget {
 
 /// Small search box for a pane header; its focus ring wears the theme.
 class _PaneSearch extends StatefulWidget {
-  const _PaneSearch({required this.controller, required this.hint, required this.touch, this.autofocus = false, this.onClose});
+  const _PaneSearch({super.key, required this.controller, required this.hint, required this.touch, this.autofocus = false, this.onClose});
   final TextEditingController controller;
   final String hint;
   final bool touch;

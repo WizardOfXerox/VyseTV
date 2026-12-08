@@ -335,7 +335,8 @@ Future<List<String>?> showFieldsDialog(
           radius: 20,
           opacity: .92,
           padding: const EdgeInsets.all(22),
-          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          child: SingleChildScrollView(
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(title, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800, letterSpacing: -.4)),
             if (message != null) ...[
               const SizedBox(height: 6),
@@ -380,13 +381,16 @@ Future<List<String>?> showFieldsDialog(
                 onTap: () => Navigator.pop(ctx, [for (final c in controllers) c.text.trim()]),
               ),
             ]),
-          ]),
+            ]),
+          ),
         ),
       ),
     ),
   ).whenComplete(() {
-    for (final c in controllers) {
-      c.dispose();
-    }
+    Future<void>.delayed(const Duration(milliseconds: 350), () {
+      for (final c in controllers) {
+        c.dispose();
+      }
+    });
   });
 }
