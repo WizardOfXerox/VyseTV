@@ -18,6 +18,7 @@ import '../dpad/dpad_traversal.dart';
 import 'common.dart';
 import 'section_chrome.dart' show NetImage;
 import 'tv.dart';
+import 'watched_marks.dart' show WatchedCardBadge;
 
 const _cardRadius = 7.0;
 
@@ -417,7 +418,7 @@ class PosterCard extends StatelessWidget {
           image: Stack(fit: StackFit.expand, children: [
             Hero(tag: heroTag, child: _image(media.poster())),
             if (rank != null) Positioned(top: 7, left: 7, child: RankTag(rank: rank!)),
-            if (badge != null) Positioned(top: 7, right: 7, child: badge!),
+            Positioned(top: 7, right: 7, child: badge ?? WatchedCardBadge(media: media)),
           ]),
         )
       : OutlineCard(
@@ -430,7 +431,7 @@ class PosterCard extends StatelessWidget {
         Hero(tag: heroTag, child: _cardImage(media.poster(), hovered)),
         _dimmer(hovered),
         if (rank != null) Positioned(top: 7, left: 7, child: RankTag(rank: rank!)),
-        if (badge != null) Positioned(top: 7, right: 7, child: badge!),
+        Positioned(top: 7, right: 7, child: badge ?? WatchedCardBadge(media: media)),
       ],
     ),
   );
