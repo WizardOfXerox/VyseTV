@@ -547,6 +547,49 @@ class PlayerDock extends StatelessWidget {
       builder: (context, c) {
         final wide = c.maxWidth >= 860; // everything
         final mid = c.maxWidth >= 620; // the slider and the shortcuts go first
+        final capsule = _Capsule(
+          children: [
+            if (onPrevious != null && mid) _Tool(icon: Icons.skip_previous_rounded, tooltip: 'Previous episode (P)', onTap: onPrevious!),
+            if (onNext != null) _Tool(icon: Icons.skip_next_rounded, tooltip: 'Next episode (N)', onTap: onNext!),
+            if (onEpisodes != null) _Tool(icon: Icons.video_library_outlined, tooltip: 'Episodes (E)', onTap: onEpisodes!),
+            _Tool(
+              icon: subtitlesOn ? Icons.closed_caption_rounded : Icons.closed_caption_off_outlined,
+              tooltip: 'Subtitles (C)',
+              on: subtitlesOn,
+              onTap: onSubtitles,
+            ),
+            if (wide) ...[
+              _Tool(icon: Icons.graphic_eq_rounded, tooltip: 'Audio', onTap: onAudio),
+              _Tool(icon: Icons.speed_rounded, tooltip: 'Speed', onTap: onSpeed),
+              _Tool(icon: Icons.stream_rounded, tooltip: 'Sources', onTap: onSources),
+            ],
+            _Tool(icon: Icons.tune_rounded, tooltip: 'Settings (S)', onTap: onSettings),
+            if (onPip != null && mid) _Tool(icon: Icons.picture_in_picture_alt_rounded, tooltip: 'Picture-in-picture (I)', onTap: onPip!),
+            if (onFullscreen != null)
+              _Tool(icon: fullscreen ? Icons.fullscreen_exit_rounded : Icons.fullscreen_rounded, tooltip: 'Full screen (F)', onTap: onFullscreen!),
+          ],
+        );
+        if (!mid) {
+          return SizedBox(
+            height: 60,
+            child: Row(
+              children: [
+                if (showVolume) ...[
+                  _Volume(volume: volume, max: maxVolume, onVolume: onVolume, slider: false),
+                  const SizedBox(width: 8),
+                ],
+                PlayKey(paused: paused, onTap: onPause),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Align(
+                    alignment: Alignment.centerRight,
+                    child: SingleChildScrollView(scrollDirection: Axis.horizontal, child: capsule),
+                  ),
+                ),
+              ],
+            ),
+          );
+        }
         return SizedBox(
           height: 60,
           child: Stack(
@@ -556,38 +599,17 @@ class PlayerDock extends StatelessWidget {
                 children: [
                   if (showVolume) _Volume(volume: volume, max: maxVolume, onVolume: onVolume, slider: mid),
                   const Spacer(),
-                  _Capsule(
-                    children: [
-                      if (onPrevious != null && mid) _Tool(icon: Icons.skip_previous_rounded, tooltip: 'Previous episode (P)', onTap: onPrevious!),
-                      if (onNext != null) _Tool(icon: Icons.skip_next_rounded, tooltip: 'Next episode (N)', onTap: onNext!),
-                      if (onEpisodes != null) _Tool(icon: Icons.video_library_outlined, tooltip: 'Episodes (E)', onTap: onEpisodes!),
-                      _Tool(
-                        icon: subtitlesOn ? Icons.closed_caption_rounded : Icons.closed_caption_off_outlined,
-                        tooltip: 'Subtitles (C)',
-                        on: subtitlesOn,
-                        onTap: onSubtitles,
-                      ),
-                      if (wide) ...[
-                        _Tool(icon: Icons.graphic_eq_rounded, tooltip: 'Audio', onTap: onAudio),
-                        _Tool(icon: Icons.speed_rounded, tooltip: 'Speed', onTap: onSpeed),
-                        _Tool(icon: Icons.stream_rounded, tooltip: 'Sources', onTap: onSources),
-                      ],
-                      _Tool(icon: Icons.tune_rounded, tooltip: 'Settings (S)', onTap: onSettings),
-                      if (onPip != null && mid) _Tool(icon: Icons.picture_in_picture_alt_rounded, tooltip: 'Picture-in-picture (I)', onTap: onPip!),
-                      if (onFullscreen != null)
-                        _Tool(icon: fullscreen ? Icons.fullscreen_exit_rounded : Icons.fullscreen_rounded, tooltip: 'Full screen (F)', onTap: onFullscreen!),
-                    ],
-                  ),
+                  capsule,
                 ],
               ),
               Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  if (mid) _Skip(icon: back, tooltip: 'Back ${seekSeconds}s', onTap: onBack),
+                  _Skip(icon: back, tooltip: 'Back ${seekSeconds}s', onTap: onBack),
                   const SizedBox(width: 10),
                   PlayKey(paused: paused, onTap: onPause),
                   const SizedBox(width: 10),
-                  if (mid) _Skip(icon: fwd, tooltip: 'Forward ${seekSeconds}s', onTap: onForward),
+                  _Skip(icon: fwd, tooltip: 'Forward ${seekSeconds}s', onTap: onForward),
                 ],
               ),
             ],

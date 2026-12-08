@@ -359,7 +359,7 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
 
   @override
   Widget build(BuildContext context) {
-    final phone = Layout.isPhone(context);
+    final phone = PlatformDetector.isMobile(context) && Layout.isPhone(context);
     final top = _fullscreen ? 0.0 : Layout.windowChrome(context);
     final seek = AppSettings.seekSeconds.value;
     // the channel list opened or closed since the last build: focus follows it
@@ -417,7 +417,15 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
               onTap: () {
-                if (_isDoubleTap()) {
+                if (!PlatformDetector.isMobile(context) && !PlatformDetector.isTV()) {
+                  if (_isDoubleTap()) {
+                    _toggle();
+                    _toggleFullscreen();
+                    _poke();
+                  } else {
+                    _toggle();
+                  }
+                } else if (_isDoubleTap()) {
                   _toggleFullscreen();
                 } else if (_chrome) {
                   setState(() => _chrome = false);

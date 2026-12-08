@@ -108,6 +108,7 @@ Future<void> main() async {
   // from here on (package:http, images, WebSockets, the relays) looks names up with it
   // (data/net.dart). Before anything else goes online, so the long-lived clients get it too.
   EncryptedDns.start();
+  NetImage.installCache();
   // On a TV the interface is drawn the lean way (fewer frames, less paint), unless Settings says not
   Lean.decide();
   await Torrents.initialize(); // iPhone and iPad: is the engine in this build (instant elsewhere)

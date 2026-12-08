@@ -55,9 +55,25 @@ abstract final class AppleTv {
 
   /// The configuration of a cache manager of the app's own: on an Apple TV its index goes in a
   /// JSON file (see [install]); elsewhere it is flutter_cache_manager's own.
-  static Config cacheConfig(String key, {Duration stalePeriod = const Duration(days: 30), int maxNrOfCacheObjects = 200}) => isTv
-      ? Config(key, stalePeriod: stalePeriod, maxNrOfCacheObjects: maxNrOfCacheObjects, repo: JsonCacheInfoRepository(databaseName: key))
-      : Config(key, stalePeriod: stalePeriod, maxNrOfCacheObjects: maxNrOfCacheObjects);
+  static Config cacheConfig(
+    String key, {
+    Duration stalePeriod = const Duration(days: 30),
+    int maxNrOfCacheObjects = 200,
+    FileService? fileService,
+  }) => isTv
+      ? Config(
+          key,
+          stalePeriod: stalePeriod,
+          maxNrOfCacheObjects: maxNrOfCacheObjects,
+          repo: JsonCacheInfoRepository(databaseName: key),
+          fileService: fileService ?? HttpFileService(),
+        )
+      : Config(
+          key,
+          stalePeriod: stalePeriod,
+          maxNrOfCacheObjects: maxNrOfCacheObjects,
+          fileService: fileService ?? HttpFileService(),
+        );
 
   /// Whether the remote's Menu leaves the app for the Apple TV's home screen, as it does in any
   /// Apple TV app at its top level, or is the app's Back. The shell says which, as focus moves

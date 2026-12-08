@@ -12,12 +12,19 @@ import '../core/platform/tizen_tv.dart';
 import '../core/theme.dart';
 import '../core/lean.dart';
 import '../core/tv_theme.dart' show tvLook;
+import '../data/net.dart' show learnedHotlinkHeaders;
 import '../dpad/dpad_traversal.dart' show DpadLoading;
 import '../dpad/focus_theme.dart';
 import '../dpad/focusable_wrapper.dart';
 import '../dpad/input_mode_tracker.dart';
 import 'm3.dart';
 import 'tv.dart' show TvButton;
+
+/// Extra HTTP headers required by hotlink-protected media/image hosts.
+Map<String, String>? Function(String url)? netImageHeadersFor;
+
+Map<String, String>? netImageHeaders(String u) =>
+    netImageHeadersFor?.call(u) ?? learnedHotlinkHeaders(u);
 
 /// Hover + press state for any tappable surface, with a pointer cursor.
 ///
@@ -466,7 +473,7 @@ class ArtWash extends StatelessWidget {
     return DecoratedBox(
       decoration: BoxDecoration(
         image: DecorationImage(
-          image: ResizeImage(CachedNetworkImageProvider(u), width: (1600 / sigma).round().clamp(16, 48)),
+          image: ResizeImage(CachedNetworkImageProvider(u, headers: netImageHeaders(u)), width: (1600 / sigma).round().clamp(16, 48)),
           fit: BoxFit.cover,
           alignment: alignment,
           colorFilter: filter,

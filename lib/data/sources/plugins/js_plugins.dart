@@ -1517,6 +1517,14 @@ Future<Map<String, Object?>> _request(String url, Map<String, dynamic> opts) asy
       for (final e in (opts['headers'] as Map).entries) '${e.key}': '${e.value}',
   };
   headers.putIfAbsent('User-Agent', () => sdkUA);
+  String? reqReferer;
+  for (final e in headers.entries) {
+    if (e.key.toLowerCase() == 'referer' && e.value.isNotEmpty) {
+      reqReferer = e.value;
+      learnHotlinkReferer(u.host, reqReferer);
+      break;
+    }
+  }
   String? body;
   if (opts['formEntries'] is List) {
     final pairs = <String>[];
