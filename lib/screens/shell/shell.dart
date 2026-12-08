@@ -414,7 +414,24 @@ class _AppShellState extends State<AppShell> {
     AppleTv.setMenuToSystem(top);
   }
 
+  void _closeProfileIn(String tabId) {
+    if ((_settingsCounts[tabId] ?? 0) <= 0) return;
+    final nav = _nav(tabId).currentState;
+    if (nav == null) return;
+    var closedProfile = false;
+    nav.popUntil((r) {
+      if (closedProfile || r.isFirst) return true;
+      closedProfile = r.settings.name == ProfilePage.route;
+      return false;
+    });
+  }
+
   void _go(String id) {
+    final prev = _current;
+    if (prev != id) {
+      _closeProfileIn(prev);
+      _closeProfileIn(id);
+    }
     setState(() {
       _current = id;
       if (!_visited.contains(id)) _visited.add(id);
