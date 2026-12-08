@@ -254,11 +254,17 @@ abstract final class Dpad {
       final rect = MatrixUtils.transformRect(box.getTransformTo(null), Offset.zero & box.size);
       if (rect.isEmpty || !where(rect)) continue;
       var under = false;
+      var hidden = false;
       p.context.visitAncestorElements((e) {
+        final w = e.widget;
+        if ((w is Offstage && w.offstage) || (w is TickerMode && !w.enabled)) {
+          hidden = true;
+          return false;
+        }
         under = identical(e, top);
         return !under;
       });
-      if (under) return true;
+      if (under && !hidden) return true;
     }
     return false;
   }
@@ -549,6 +555,12 @@ abstract final class Dpad {
     if (identical(_foundNothingFrom, from) && _foundNothingWay == direction && _foundNothingIn == presses) return false;
     final context = from.context, scope = from.nearestScope;
     if (context == null || scope == null) return false;
+    final here = from.rect;
+    // Allow upward recovery back to the hero past loading placeholders, while still blocking
+    // Down/sideways from skipping past a loading row before its cards arrive.
+    if (direction != TraversalDirection.up && _loadingWhere(scope, (r) => _isCandidate(here, r, direction))) {
+      return false;
+    }
     final step = DpadReveal.scrollOn(context, direction);
     if (step == null) return false;
     final seek = _seeking = _Seek(from, direction, step.$1, step.$2);
@@ -591,9 +603,7 @@ abstract final class Dpad {
       _foundNothingFrom = from;
       _foundNothingWay = seek.direction;
       _foundNothingIn = presses;
-      if (!_loadingWhere(scope, (r) => _isCandidate(from.rect, r, seek.direction))) {
-        DpadReveal.reveal(context);
-      }
+      DpadReveal.reveal(context);
       _exit(from, seek.direction, scope);
     });
     WidgetsBinding.instance.scheduleFrame();

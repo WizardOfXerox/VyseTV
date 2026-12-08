@@ -296,7 +296,9 @@ void main() {
     final ctrl = t.widget<ListView>(list).controller!;
 
     for (var i = 0; i < 30; i++) {
+      if (Bed.focused().contains('Discord')) break;
       await Bed.down(t);
+      await Bed.settle(t, rounds: 1);
     }
     expect(Bed.focused(), contains('Discord'), reason: 'D-pad Down reaches the bottom of Home');
 
