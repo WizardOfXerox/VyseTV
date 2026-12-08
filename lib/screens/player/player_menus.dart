@@ -1561,6 +1561,10 @@ class _SubtitlesPaneState extends State<SubtitlesPane> {
             index: i++,
             child: MenuRow(title: 'Sync automatically', detail: widget.autoSyncNote, value: widget.autoSync ? 'On' : 'Off', onTap: () => onAutoSync(!widget.autoSync)),
           ),
+        Rise(
+          index: i++,
+          child: MenuRow(title: 'Off', selected: widget.active == null, onTap: () => widget.onTrack(null)),
+        ),
         if (widget.onLoadLocal case final onLoadLocal?)
           Rise(
             index: i++,
@@ -1575,10 +1579,6 @@ class _SubtitlesPaneState extends State<SubtitlesPane> {
               onTap: () => setState(() => _open = _dualKey),
             ),
           ),
-        Rise(
-          index: i++,
-          child: MenuRow(title: 'Off', selected: widget.active == null, onTap: () => widget.onTrack(null)),
-        ),
         if (widget.loading)
           const Padding(
             padding: EdgeInsets.all(16),

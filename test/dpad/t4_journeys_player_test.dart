@@ -354,12 +354,8 @@ void main() {
     expect(report.where('_Tool').length, greaterThanOrEqualTo(4));
 
     // into the settings menu, and the same there
-    for (var i = 0; i < 12 && !Bed.focused().contains('_Tool'); i++) {
-      await Bed.down(t);
-      await Bed.right(t, times: 2);
-    }
-    await Bed.right(t, times: 6);
-    await Bed.left(t);
+    await Bed.down(t);
+    await _goToTool(t, 'Settings (S)');
     await Bed.ok(t);
     expect(_panelOpen(t), isTrue);
     final inMenu = await Walker(t, settle: () async {}, isNavbar: (_) => true, ignore: (label) => !label.contains('player_menus.dart')).run(maxPresses: 1500);
