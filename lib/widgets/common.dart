@@ -12,6 +12,7 @@ import '../core/platform/tizen_tv.dart';
 import '../core/theme.dart';
 import '../core/lean.dart';
 import '../core/tv_theme.dart' show tvLook;
+import '../data/net.dart' show learnedHotlinkHeaders;
 import '../dpad/dpad_traversal.dart' show DpadLoading;
 import '../dpad/focus_theme.dart';
 import '../dpad/focusable_wrapper.dart';
@@ -22,7 +23,8 @@ import 'tv.dart' show TvButton;
 /// Extra HTTP headers required by hotlink-protected media/image hosts.
 Map<String, String>? Function(String url)? netImageHeadersFor;
 
-Map<String, String>? netImageHeaders(String u) => netImageHeadersFor?.call(u);
+Map<String, String>? netImageHeaders(String u) =>
+    netImageHeadersFor?.call(u) ?? learnedHotlinkHeaders(u);
 
 /// Hover + press state for any tappable surface, with a pointer cursor.
 ///

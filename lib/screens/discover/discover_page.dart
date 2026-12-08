@@ -16,7 +16,7 @@ import '../../dpad/dpad_traversal.dart' show DpadRail;
 import '../../widgets/common.dart';
 import '../../widgets/media_rows.dart';
 import '../../widgets/page_scrollbar.dart';
-import '../../widgets/section_chrome.dart' show NetImage, GenreChip, GenreLegend;
+import '../../widgets/section_chrome.dart' show NetImage, GenreChip, GenreLegend, VyseSearchField;
 import '../home/addon_home.dart' show NoMetadata, afterBuild;
 import '../profile/plugin_index_page.dart' show PluginIndexPage;
 
@@ -238,6 +238,7 @@ class _DiscoverPageState extends State<DiscoverPage> {
   );
   final _scroll = ScrollController();
   final _filterScroll = ScrollController();
+  final _search = TextEditingController();
 
   void _browse(CatalogRef? r) {
     _c.browse(r, genre: r != null && r.catalog.genreRequired ? r.catalog.genres.firstOrNull : null);
@@ -278,6 +279,7 @@ class _DiscoverPageState extends State<DiscoverPage> {
   void initState() {
     super.initState();
     Addons.list.addListener(_onAddons);
+    _search.addListener(() => _c.setSearch(_search.text, debounce: true));
     _scroll.addListener(() {
       if (_scroll.position.extentAfter < 1000) _c.loadMore();
     });
@@ -287,6 +289,7 @@ class _DiscoverPageState extends State<DiscoverPage> {
   void dispose() {
     Addons.list.removeListener(_onAddons);
     _made?.dispose();
+    _search.dispose();
     _scroll.dispose();
     _filterScroll.dispose();
     super.dispose();
@@ -568,6 +571,13 @@ class _DiscoverPageState extends State<DiscoverPage> {
                 total: _c.total,
                 logo: widget.logo,
               ),
+              searchController: _search,
+              searchHint: cat != null ? 'Search ${group?.label ?? cat.addon.name}' : 'Search ${widget.title}',
+              onSearchSubmit: (v) => _c.setSearch(v, debounce: false),
+              onClearSearch: () {
+                _search.clear();
+                _c.setSearch('', debounce: false);
+              },
               onApply: _apply,
               onOpenFilters: hasFilters ? (desktop ? _openFilterDrawer : _openFilterSheet) : null,
               sources: choices < 2
@@ -690,6 +700,10 @@ class _Results extends StatelessWidget {
     required this.scroll,
     required this.top,
     required this.header,
+    required this.searchController,
+    required this.searchHint,
+    required this.onSearchSubmit,
+    required this.onClearSearch,
     required this.onApply,
     required this.onOpenFilters,
     this.sources,
@@ -703,6 +717,10 @@ class _Results extends StatelessWidget {
   final ScrollController scroll;
   final double top;
   final Widget? header;
+  final TextEditingController searchController;
+  final String searchHint;
+  final ValueChanged<String> onSearchSubmit;
+  final VoidCallback onClearSearch;
   final void Function(DiscoverQuery q, {bool debounce}) onApply;
   final VoidCallback? onOpenFilters;
 
@@ -746,6 +764,19 @@ class _Results extends StatelessWidget {
                       ? _SortBar(sort: q.sort, onChanged: (s) => onApply(q.copyWith(sort: s)))
                       : _FeedBar(feeds: extensionFeeds ?? const [], selected: cat, onPick: onPickFeed!),
                 ),
+                if (!phone) ...[
+                  const SizedBox(width: 10),
+                  SizedBox(
+                    width: 240,
+                    child: VyseSearchField(
+                      controller: searchController,
+                      hint: searchHint,
+                      height: 40,
+                      busy: c.reloading && c.search.isNotEmpty,
+                      onSubmit: onSearchSubmit,
+                    ),
+                  ),
+                ],
                 if (onOpenFilters != null) ...[
                   const SizedBox(width: 10),
                   _FiltersButton(
@@ -754,6 +785,16 @@ class _Results extends StatelessWidget {
                   ),
                 ],
               ]),
+              if (phone) ...[
+                const SizedBox(height: 10),
+                VyseSearchField(
+                  controller: searchController,
+                  hint: searchHint,
+                  height: 44,
+                  busy: c.reloading && c.search.isNotEmpty,
+                  onSubmit: onSearchSubmit,
+                ),
+              ],
               if (cat == null)
                 _ActiveFilters(query: q, onChanged: onApply)
               else if (selectedGenre != null)
@@ -821,6 +862,18 @@ class _Results extends StatelessWidget {
     }
 
     final cat = c.catalog;
+    if (c.items.isEmpty && c.error == null && c.search.isNotEmpty) {
+      return SliverToBoxAdapter(
+        child: _Message(
+          icon: Icons.search_off_rounded,
+          title: 'Nothing matches "${c.search}"',
+          body: cat != null ? '${cat.addon.name} found no matching titles.' : 'Try another search term or adjust filters.',
+          action: 'Clear search',
+          onAction: onClearSearch,
+        ),
+      );
+    }
+
     if (c.items.isEmpty && cat != null) {
       return SliverToBoxAdapter(
         child: _Message(

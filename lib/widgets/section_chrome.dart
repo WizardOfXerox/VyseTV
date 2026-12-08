@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:cached_network_image/cached_network_image.dart';
@@ -9,7 +10,7 @@ import 'package:http/http.dart' as http;
 import '../core/baked_gradient.dart';
 import '../core/platform/apple_tv.dart';
 import '../data/catalog/genre_mode.dart';
-import '../data/net.dart' show netClient;
+import '../data/net.dart' show defaultImageUserAgent, learnHotlinkReferer, netClient;
 import '../core/layout.dart';
 import '../core/theme.dart';
 import '../core/tv_theme.dart' show tvLook;
@@ -132,6 +133,7 @@ class VyseSearchField extends StatefulWidget {
     this.busy = false,
     this.onSubmit,
     this.autofocus = false,
+    this.height,
   });
 
   final TextEditingController controller;
@@ -139,6 +141,7 @@ class VyseSearchField extends StatefulWidget {
   final bool busy;
   final ValueChanged<String>? onSubmit;
   final bool autofocus;
+  final double? height;
 
   @override
   State<VyseSearchField> createState() => _VyseSearchFieldState();
@@ -189,8 +192,8 @@ class _VyseSearchFieldState extends State<VyseSearchField> {
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 260),
           curve: Curves.easeOutCubic,
-          height: phone ? 48 : 52,
-          padding: const EdgeInsets.symmetric(horizontal: 16),
+          height: widget.height ?? (phone ? 48 : 52),
+          padding: EdgeInsets.symmetric(horizontal: (widget.height ?? 52) < 46 ? 12 : 16),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(16),
             color: VyseColors.ink.withValues(alpha: _focused ? .09 : (_hovered ? .07 : .05)),
@@ -649,10 +652,30 @@ class VyseImageFileService extends HttpFileService {
   VyseImageFileService({http.Client? httpClient}) : super(httpClient: httpClient ?? netClient);
 
   @override
-  Future<FileServiceResponse> get(String url, {Map<String, String>? headers}) {
+  Future<FileServiceResponse> get(String url, {Map<String, String>? headers}) async {
     final extra = netImageHeaders(url);
     final merged = extra == null ? headers : <String, String>{...extra, ...?headers};
-    return super.get(url, headers: merged);
+    final res = await super.get(url, headers: merged);
+    if (res.statusCode == 403 || res.statusCode == 401) {
+      final uri = Uri.tryParse(url);
+      final hasReferer = merged?.keys.any((k) => k.toLowerCase() == 'referer') ?? false;
+      if (uri != null && (uri.scheme == 'http' || uri.scheme == 'https') && !hasReferer) {
+        unawaited(res.content.drain<void>().catchError((Object _) {}));
+        final ref = '${uri.origin}/';
+        final hasUa = merged?.keys.any((k) => k.toLowerCase() == 'user-agent') ?? false;
+        final retryHeaders = <String, String>{
+          ...?merged,
+          'Referer': ref,
+          if (!hasUa) 'User-Agent': defaultImageUserAgent,
+        };
+        final retry = await super.get(url, headers: retryHeaders);
+        if (retry.statusCode >= 200 && retry.statusCode < 300) {
+          learnHotlinkReferer(uri.host, ref);
+        }
+        return retry;
+      }
+    }
+    return res;
   }
 }
 

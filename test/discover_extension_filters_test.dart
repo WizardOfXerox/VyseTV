@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:vyse_tv/data/catalog/discover.dart';
 import 'package:vyse_tv/data/catalog/meta_addons.dart';
 import 'package:vyse_tv/data/sources/addons.dart';
 import 'package:vyse_tv/screens/discover/discover_page.dart';
+import 'package:vyse_tv/widgets/section_chrome.dart' show VyseSearchField;
 
 void main() {
   test('DiscoverCatalogGroup collapses multi-feed extensions and ranks sort feeds', () {
@@ -137,5 +139,56 @@ void main() {
 
     expect(find.text('1'), findsOneWidget);
     expect(find.text('Comedy'), findsWidgets);
+  });
+
+  testWidgets('Discover, Movies, TV Shows, Shorts, and Top Rated each render an independent tab search field', (tester) async {
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    const shortsAddon = Addon(
+      manifestUrl: 'https://example.com/shorts/repo.json',
+      id: 'plugins.shorts',
+      name: 'Shorts Extension',
+      streams: true,
+      plugins: true,
+      meta: true,
+      catalogs: [
+        AddonCatalog(type: 'shorts', id: 'shorts/trending', name: 'Trending Shorts', search: true),
+      ],
+    );
+    Addons.list.value = [
+      Addon.tmdb.copyWith(enabled: true),
+      shortsAddon,
+    ];
+
+    for (final tab in [
+      (title: 'Discover', query: const DiscoverQuery(), catalog: null as CatalogRef?),
+      (title: 'Movies', query: const DiscoverQuery(type: MediaType.movie), catalog: null as CatalogRef?),
+      (title: 'TV Shows', query: const DiscoverQuery(type: MediaType.tv), catalog: null as CatalogRef?),
+      (title: 'Shorts', query: const DiscoverQuery(type: MediaType.shorts), catalog: CatalogRef(shortsAddon, shortsAddon.catalogs.first)),
+      (title: 'Top Rated', query: const DiscoverQuery(sort: SortBy.topRated), catalog: null as CatalogRef?),
+    ]) {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: DiscoverPage(
+              key: ValueKey(tab.title),
+              title: tab.title,
+              initial: tab.query,
+              catalog: tab.catalog,
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(find.byType(VyseSearchField), findsOneWidget, reason: '${tab.title} must expose its own search box');
+
+      await tester.enterText(find.byType(TextField), 'heavens');
+      await tester.testTextInput.receiveAction(TextInputAction.search);
+      await tester.pump();
+      expect(find.text('heavens'), findsOneWidget);
+      await tester.pump(const Duration(milliseconds: 400));
+    }
   });
 }

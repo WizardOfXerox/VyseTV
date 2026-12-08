@@ -4,12 +4,17 @@ import 'dart:ui' show Rect;
 
 import 'package:flutter_test/flutter_test.dart';
 // ignore: depend_on_referenced_packages
+import 'package:http/http.dart' as http;
+// ignore: depend_on_referenced_packages
+import 'package:http/testing.dart';
+// ignore: depend_on_referenced_packages
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:vyse_tv/data/app_settings.dart';
 import 'package:vyse_tv/data/catalog/meta_addons.dart';
 import 'package:vyse_tv/data/catalog/tmdb.dart';
+import 'package:vyse_tv/data/net.dart' show defaultImageUserAgent, learnHotlinkReferer;
 import 'package:vyse_tv/data/playback/decode_check.dart';
 import 'package:vyse_tv/data/playback/seek_thumbs.dart';
 import 'package:vyse_tv/data/playback/stream_proxy.dart';
@@ -17,6 +22,8 @@ import 'package:vyse_tv/data/playback/watch_progress.dart';
 import 'package:vyse_tv/data/sources/addons.dart';
 import 'package:vyse_tv/data/sources/plugins/js_plugins.dart';
 import 'package:vyse_tv/screens/home/addon_home.dart';
+import 'package:vyse_tv/widgets/common.dart' show netImageHeaders;
+import 'package:vyse_tv/widgets/section_chrome.dart' show VyseImageFileService;
 
 class _FakePathProvider extends PathProviderPlatform {
   _FakePathProvider(this.root);
@@ -365,6 +372,35 @@ sprite.jpg#xywh=320,0,320,180
       expect(healed.media.backdropPath, realBg);
       expect(healed.position, const Duration(minutes: 4));
       expect(healed.episode, 1);
+    });
+
+    test('VyseImageFileService retries 403 with same-origin Referer + User-Agent and learns host headers', () async {
+      final seenHeaders = <Map<String, String>>[];
+      final service = VyseImageFileService(
+        httpClient: MockClient((req) async {
+          seenHeaders.add(req.headers);
+          if (req.headers['Referer'] == 'https://hotlink-test.invalid/') {
+            return http.Response('ok-image', 200);
+          }
+          return http.Response('forbidden', 403);
+        }),
+      );
+
+      final first = await service.get('https://hotlink-test.invalid/wp-content/uploads/thumb.jpg');
+      expect(first.statusCode, 200);
+      expect(seenHeaders.length, 2);
+      expect(seenHeaders[1]['Referer'], 'https://hotlink-test.invalid/');
+      expect(seenHeaders[1]['User-Agent'], defaultImageUserAgent);
+
+      // Learned host headers apply upfront on subsequent image requests.
+      final learned = netImageHeaders('https://hotlink-test.invalid/wp-content/uploads/other.jpg');
+      expect(learned?['Referer'], 'https://hotlink-test.invalid/');
+      final second = await service.get('https://hotlink-test.invalid/wp-content/uploads/other.jpg');
+      expect(second.statusCode, 200);
+      expect(seenHeaders.length, 3);
+
+      learnHotlinkReferer('direct-plugin.invalid', 'https://direct-plugin.invalid/');
+      expect(netImageHeaders('https://direct-plugin.invalid/poster.jpg')?['Referer'], 'https://direct-plugin.invalid/');
     });
   });
 }
