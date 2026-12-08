@@ -23,7 +23,7 @@ bool get _desktop => !kIsWeb && !LinuxTv.isTv && (Platform.isWindows || Platform
 Future<void> connectTracker(BuildContext context, TrackerId id) async {
   if (id == TrackerId.simkl || id == TrackerId.trakt) return _connectByCode(context, id);
   final browser = _desktop && TrackerKeys.anilistClientId.isNotEmpty;
-  final paste = id == TrackerId.anilist && TrackerKeys.anilistPinClientId.isNotEmpty;
+  final paste = id == TrackerId.anilist && TrackerKeys.anilistClientId.isNotEmpty;
   if (!browser && !paste) {
     showToast(
       context,
@@ -138,10 +138,10 @@ class _SignInState extends State<_SignIn> {
               ],
               if (widget.paste) ...[
                 const SizedBox(height: 10),
-                TextButton(onPressed: _switchToPaste, child: const Text('Paste a token instead')),
+                TextButton(onPressed: _switchToPaste, child: const Text('Paste token or redirect URL instead')),
               ],
             ] else ...[
-              Text('Open AniList, approve VyseTV, then copy the token it shows and paste it here.', style: dim),
+              Text('Open AniList, approve VyseTV, then copy the token or redirect URL from your browser and paste it here.', style: dim),
               const SizedBox(height: 10),
               Align(
                 alignment: Alignment.centerLeft,
@@ -156,7 +156,7 @@ class _SignInState extends State<_SignIn> {
                 controller: _token,
                 minLines: 1,
                 maxLines: 3,
-                decoration: const InputDecoration(hintText: 'Paste the token', isDense: true),
+                decoration: const InputDecoration(hintText: 'Paste token or redirect URL', isDense: true),
                 onSubmitted: (_) => _usePasted(),
               ),
             ],
