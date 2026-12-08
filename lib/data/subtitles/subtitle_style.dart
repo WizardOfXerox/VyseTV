@@ -42,6 +42,19 @@ const subtitleLanguages = [
   'Indonesian',
   'Polish',
   'Swedish',
+  'Vietnamese',
+  'Telugu',
+  'Tamil',
+  'Thai',
+  'Greek',
+  'Hebrew',
+  'Romanian',
+  'Czech',
+  'Hungarian',
+  'Ukrainian',
+  'Malay',
+  'Filipino',
+  'Persian',
 ];
 
 /// A font the subtitles can be drawn in.
