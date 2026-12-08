@@ -491,6 +491,14 @@ class MainActivity : FlutterActivity() {
         }.start()
         return@setMethodCallHandler
       }
+      if (call.method == "hasHardwareDecoder") {
+        val mime = call.argument<String>("mime") ?: "video/av01"
+        Thread {
+          val ok = runCatching { VideoDecodeCheck.hasHardwareDecoder(mime) }.getOrDefault(false)
+          runOnUiThread { result.success(ok) }
+        }.start()
+        return@setMethodCallHandler
+      }
       // VyseTV: start again (another profile was picked: its data is put in place as the app
       // starts, lib/data/profiles/profiles.dart)
       if (call.method == "restartApp") {
