@@ -47,6 +47,13 @@ class _DownloadsPageState extends State<DownloadsPage> {
   }
 
   Future<void> _play(DownloadItem d) async {
+    final exists = d.isFolder ? await File('${d.path}${Platform.pathSeparator}index.m3u8').exists() : await File(d.path).exists();
+    if (!exists) {
+      if (mounted) {
+        showToast(context, const Text('Downloaded file is missing from this device', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.error_outline_rounded);
+      }
+      return;
+    }
     final String url;
     if (d.isFolder) {
       // a saved stream opens as a stream does, from this device

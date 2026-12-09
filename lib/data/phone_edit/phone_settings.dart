@@ -1026,11 +1026,18 @@ List<PhoneSection> phoneSections({required List<SubtitleFontChoice> fonts}) {
   return [
     PhoneSection('playback', 'Playback', 'How videos play by default.', [
       _Toggle(AppSettings.streamingMode, 'Streaming mode', "On: videos play right away from VyseTV's servers. Off: pick a source from your addons first"),
-      _Toggle(
-        AppSettings.autoplayBest,
-        'Autoplay the best source',
-        'With streaming mode off: the Next episode button plays the best match from your addons. Nothing starts by itself',
-      ),
+      _Toggle(AppSettings.autoplayBest, 'Autoplay the best source',
+          'With streaming mode off: the Next episode button plays the best match from your addons. Nothing starts by itself'),
+      _Toggle(AppSettings.preferExternalPlayer, 'Prefer external player', 'Open videos directly in VLC, Infuse or your device player and pause VyseTV'),
+      _Choice<String>(AppSettings.externalPlayerName, 'External player app', const [
+        ('', 'Automatic'),
+        ('VLC', 'VLC'),
+        ('MPC-HC', 'MPC-HC'),
+        ('MPC-BE', 'MPC-BE'),
+        ('PotPlayer', 'PotPlayer'),
+        ('Infuse', 'Infuse'),
+        ('Another app', 'Another app'),
+      ], sub: 'Which external player opens first when available'),
       _Toggle(AppSettings.p2pStreaming, 'P2P streaming', 'Play torrent sources. You connect directly to other people, who can see your IP address'),
       _Choice<String>(AppSettings.preferredQuality, 'Preferred quality',
           const [('auto', 'Automatic'), ('best', 'Best there is'), ('2160', '4K'), ('1080', '1080p'), ('720', '720p'), ('480', '480p')],

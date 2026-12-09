@@ -2107,6 +2107,25 @@ class _PlaybackTab extends StatelessWidget {
         children: [
           if (PlayerEngine.offered) const _EngineRow(),
           if (_AutoPipRow.offered) const _AutoPipRow(),
+          if (!kIsWeb && !LinuxTv.isTv) ...[
+            _Row(
+              title: 'Prefer external player',
+              subtitle: 'Open streams directly in VLC, MPC-HC, PotPlayer or your device player and keep VyseTV paused',
+              trailing: _Toggle(AppSettings.preferExternalPlayer),
+            ),
+            ValueListenableBuilder<String>(
+              valueListenable: AppSettings.externalPlayerName,
+              builder: (context, picked, _) => _Row(
+                title: 'External player app',
+                subtitle: picked.isEmpty ? 'Automatic (first available app on this device)' : 'Prefers $picked when available',
+                trailing: _Dropdown<String>(
+                  setting: AppSettings.externalPlayerName,
+                  options: const ['', 'VLC', 'MPC-HC', 'MPC-BE', 'PotPlayer', 'Infuse', 'Another app'],
+                  label: (v) => v.isEmpty ? 'Automatic' : v,
+                ),
+              ),
+            ),
+          ],
           // (a Samsung TV: what it can't play as it is goes through the converter in the app)
           if (TizenTv.isTv)
             _Row(
