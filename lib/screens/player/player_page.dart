@@ -1614,10 +1614,37 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     }
   }
 
+  bool _externalLaunched = false;
+
+  Future<bool> _tryPreferredExternal(pz.Media m) async {
+    final list = _externals.isNotEmpty ? _externals : await pz.ExternalPlayer.available();
+    if (list.isEmpty) return false;
+    final want = AppSettings.externalPlayerName.value.trim().toLowerCase();
+    final chosen = want.isEmpty
+        ? list.first
+        : (list.where((p) => p.name.toLowerCase() == want).firstOrNull ?? list.first);
+    final ep = _ep;
+    final title = ep == null ? widget.media.title : '${widget.media.title} · ${ep.code}';
+    final err = await chosen.open(m.uri, start: m.start ?? Duration.zero, title: title, headers: m.headers ?? const {});
+    if (!mounted) return err == null;
+    if (err == null) {
+      _externalLaunched = true;
+      showToast(context, Text('Playing in ${chosen.name} · VyseTV paused', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.open_in_new_rounded);
+      return true;
+    }
+    showToast(context, Text(err, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.error_outline_rounded);
+    return false;
+  }
+
   /// Opens [m]. Media3 and an LG TV's player take the subtitle file in use along with the video
   /// (mpv was told in [_prepOpen]), and put it on.
   Future<void> _open(pz.Media m, {bool play = true}) async {
     _lastOpened = m;
+    if (play && AppSettings.preferExternalPlayer.value && !widget.party && !widget.embedded && !widget.mini && !_externalLaunched) {
+      if (await _tryPreferredExternal(m)) {
+        play = false;
+      }
+    }
     // (Media3: whether there is a smaller quality to go to, should this picture be too big for
     // the device's decoder: see _stepDown)
     if (_media3) await _player.setProperty('vyse-lower-quality', _stepDownTarget() != null ? 'yes' : 'no');
@@ -2293,6 +2320,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
 
   Future<void> _loadAndPlay() async {
     final id = ++_loadId;
+    _externalLaunched = false;
     final ep = _ep;
     final viaNext = _nextPressed; // only this load: an episode picked in the list isn't "next"
     _nextPressed = false;
