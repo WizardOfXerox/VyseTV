@@ -8,6 +8,7 @@ import '../../core/theme.dart';
 import '../../data/live_tv/channel_catalog.dart';
 import '../../data/live_tv/live_tv.dart';
 import '../../data/live_tv/live_favorites.dart';
+import '../../data/live_tv/live_smart_channels.dart';
 import '../../data/live_tv/portal_names.dart';
 import '../../models/iptv/iptv_models.dart';
 import '../../models/iptv/m3u_models.dart';
@@ -41,6 +42,7 @@ class _LiveTvPageState extends State<LiveTvPage> {
   int _tab = _lastTab ?? (LiveFavorites.saved.value.isNotEmpty ? 4 : 3);
   String? _favGroup;
   final _search = TextEditingController();
+  String? _smartRuleId;
 
   @override
   void initState() {
@@ -48,6 +50,7 @@ class _LiveTvPageState extends State<LiveTvPage> {
     ensureIptvStarted();
     _search.addListener(() => setState(() {}));
     PortalNames.load();
+    LiveSmartChannels.load();
     LiveFavorites.load().then((_) {
       if (mounted && _lastTab == null && _tab != 4 && LiveFavorites.saved.value.isNotEmpty) setState(() => _tab = 4);
     });
@@ -79,7 +82,7 @@ class _LiveTvPageState extends State<LiveTvPage> {
         PageScrollbar(
           controller: _scroll,
           child: ListenableBuilder(
-            listenable: Listenable.merge([iptv, LiveFavorites.saved, PortalNames.changes]),
+            listenable: Listenable.merge([iptv, LiveFavorites.saved, PortalNames.changes, LiveSmartChannels.rules]),
             builder: (context, _) => CustomScrollView(controller: _scroll, slivers: [
               SliverPadding(
                 padding: EdgeInsets.fromLTRB(inset, top, right, 18),
@@ -244,15 +247,60 @@ class _LiveTvPageState extends State<LiveTvPage> {
 
   // ───────── Channels ─────────
 
+  Future<void> _addSmartKeyword(BuildContext context) async {
+    final labelCtrl = TextEditingController();
+    final kwCtrl = TextEditingController();
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: VyseColors.surface,
+        title: const Text('Smart channel group', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: labelCtrl,
+              decoration: const InputDecoration(labelText: 'Name (e.g. Motorsports)'),
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: kwCtrl,
+              decoration: const InputDecoration(labelText: 'Keywords, comma-separated (e.g. F1, MotoGP)'),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Save')),
+        ],
+      ),
+    );
+    if (saved == true) {
+      final kws = kwCtrl.text.split(',').map((s) => s.trim()).where((s) => s.isNotEmpty).toList();
+      final label = labelCtrl.text.trim().isEmpty ? (kws.isNotEmpty ? kws.first : '') : labelCtrl.text.trim();
+      LiveSmartChannels.addRule(label, kws);
+    }
+    labelCtrl.dispose();
+    kwCtrl.dispose();
+  }
+
   List<Widget> _channels(BuildContext context, double inset, double right) {
+    final rules = LiveSmartChannels.rules.value;
+    final activeRule = _smartRuleId == null ? null : rules.where((r) => r.id == _smartRuleId).firstOrNull;
     // Search matches the name, short name, category and every keyword ("bein", "f1", "sky news").
     final q = _search.text.trim().toLowerCase();
-    bool hit(HardcodedChannel c) =>
-        q.isEmpty ||
-        c.name.toLowerCase().contains(q) ||
-        c.short.toLowerCase().contains(q) ||
-        c.category.toLowerCase().contains(q) ||
-        c.keywords.any((k) => k.toLowerCase().contains(q));
+    bool hit(HardcodedChannel c) {
+      if (activeRule != null && !LiveSmartChannels.matchesFeatured(activeRule, c)) return false;
+      return q.isEmpty ||
+          c.name.toLowerCase().contains(q) ||
+          c.short.toLowerCase().contains(q) ||
+          c.category.toLowerCase().contains(q) ||
+          c.keywords.any((k) => k.toLowerCase().contains(q));
+    }
+
+    final smartItems = activeRule == null
+        ? const <LiveItem>[]
+        : LiveSmartChannels.matchingItems(activeRule, playlists: iptv.m3uPlaylists, favorites: LiveFavorites.saved.value);
     final byCategory = <String, List<HardcodedChannel>>{};
     for (final c in liveChannels) {
       if (hit(c)) byCategory.putIfAbsent(c.category, () => []).add(c);
@@ -261,7 +309,7 @@ class _LiveTvPageState extends State<LiveTvPage> {
     final tileW = phone ? 230.0 : (MediaQuery.sizeOf(context).width * .2).clamp(250.0, 380.0);
     return [
       SliverPadding(
-        padding: EdgeInsets.fromLTRB(inset, 0, right, 22),
+        padding: EdgeInsets.fromLTRB(inset, 0, right, 12),
         sliver: SliverToBoxAdapter(
           child: Align(
             alignment: Alignment.centerLeft,
@@ -272,7 +320,50 @@ class _LiveTvPageState extends State<LiveTvPage> {
           ),
         ),
       ),
-      if (byCategory.isEmpty)
+      SliverPadding(
+        padding: EdgeInsets.fromLTRB(inset, 0, right, 18),
+        sliver: SliverToBoxAdapter(
+          child: Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              ToolButton(icon: Icons.auto_awesome_rounded, label: 'New smart group', onTap: () => _addSmartKeyword(context)),
+              for (final r in rules)
+                FilterChipPill(
+                  label: r.label,
+                  selected: activeRule?.id == r.id,
+                  onTap: () => setState(() => _smartRuleId = _smartRuleId == r.id ? null : r.id),
+                ),
+              if (activeRule != null)
+                TextButton(
+                  onPressed: () {
+                    LiveSmartChannels.removeRule(activeRule.id);
+                    setState(() => _smartRuleId = null);
+                  },
+                  child: const Text('Remove group'),
+                ),
+            ],
+          ),
+        ),
+      ),
+      if (smartItems.isNotEmpty) ...[
+        SliverToBoxAdapter(child: ShelfHeader(title: '${activeRule!.label} · Playlists & Favorites')),
+        SliverPadding(
+          padding: EdgeInsets.fromLTRB(inset, 4, right, 18),
+          sliver: SliverList.builder(
+            itemCount: smartItems.length,
+            itemBuilder: (context, i) => ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.live_tv_rounded, size: 20),
+              title: Text(smartItems[i].title, maxLines: 1, overflow: TextOverflow.ellipsis),
+              subtitle: smartItems[i].subtitle == null ? null : Text(smartItems[i].subtitle!, maxLines: 1, overflow: TextOverflow.ellipsis),
+              onTap: () => openLivePlayer(context, smartItems, i),
+            ),
+          ),
+        ),
+      ],
+      if (byCategory.isEmpty && smartItems.isEmpty)
         SliverToBoxAdapter(
           child: EmptyState(icon: Icons.search_off_rounded, title: 'No channels match "$q"', body: 'Try a shorter name, like "sky" or "espn".'),
         ),
