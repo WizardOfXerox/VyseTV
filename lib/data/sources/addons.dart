@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import '../anime/anilist.dart';
 import '../app_settings.dart';
 import 'badges.dart';
+import 'debrid/utils/parse_torrent_title.dart';
 import 'film_sources/common.dart' show getTmdbMetadata, fetchText, HttpError;
 import 'knaben.dart';
 import '../usenet/usenet_engine.dart' show UsenetEngine;
@@ -670,6 +671,67 @@ class AddonTarget {
   }
 
   bool typeOk(List<String> types) => typeMatches(type, anime: anime, streamTypes: types);
+
+  static final _ptt = ParseTorrentTitle();
+  static String _plainTitle(String s) => s.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '');
+  static final _explicitSeRe = RegExp(r'\bS(\d{1,2})[\s._-]*E(\d{1,3})\b|\b(\d{1,2})x(\d{1,3})\b', caseSensitive: false);
+  static final _packWordRe = RegExp(r'\b(complete|season[\s._-]?\d+|s\d{1,2}\b(?!e\d)|e\d{1,3}[\s._-]*[-–][\s._-]*e?\d{1,3})\b', caseSensitive: false);
+
+  /// Conservative release verification for [s] against this target:
+  /// rejects explicit wrong-episode (`SxxExx` / `NxNN`) releases, and for torrent/usenet
+  /// or named files verifies normalized release title and movie release year (+/- 1).
+  bool matchesStream(AddonStream s) {
+    final firstDesc = s.description.split('\n').firstWhere((l) => l.trim().isNotEmpty, orElse: () => s.text);
+    final probe = (s.filename?.trim().isNotEmpty == true ? s.filename! : firstDesc).trim();
+    if (probe.isEmpty) return true;
+
+    final wantSeason = imdbSeason ?? season;
+    final wantEpisode = imdbEpisode ?? episode;
+    if (isSeriesType && wantSeason != null && wantEpisode != null && !anime) {
+      final matches = _explicitSeRe.allMatches(probe).toList();
+      if (matches.isNotEmpty) {
+        final ok = matches.any((m) {
+          final ms = int.tryParse(m.group(1) ?? m.group(3) ?? '');
+          final me = int.tryParse(m.group(2) ?? m.group(4) ?? '');
+          return ms == wantSeason && me == wantEpisode;
+        });
+        if (!ok) return false;
+      }
+    }
+
+    if (!s.torrent && !s.usenet && (s.filename == null || s.filename!.trim().isEmpty)) {
+      return true;
+    }
+
+    try {
+      final p = _ptt.parse(probe);
+      final wantTitle = title == null ? '' : _plainTitle(title!);
+      final gotTitle = _plainTitle('${p['title'] ?? ''}');
+      if (wantTitle.isNotEmpty && gotTitle.isNotEmpty) {
+        final minLen = wantTitle.length < gotTitle.length ? wantTitle.length : gotTitle.length;
+        final close = minLen >= 4 ? (gotTitle.contains(wantTitle) || wantTitle.contains(gotTitle)) : gotTitle == wantTitle;
+        if (!close) return false;
+      }
+
+      if (type == 'movie' && year != null) {
+        final pYear = p['year'] as int?;
+        if (pYear != null && (pYear - year!).abs() > 1) return false;
+      }
+
+      if (isSeriesType && !anime && (wantSeason != null || wantEpisode != null)) {
+        final pSeason = p['season'] as int?;
+        final pEpisode = p['episode'] as int?;
+        final range = p['episodeRange'] as List<int>?;
+        if (wantSeason != null && pSeason != null && pSeason != wantSeason) return false;
+        final inRange = wantEpisode != null && range != null && wantEpisode >= range[0] && wantEpisode <= range[1];
+        final isPack = pEpisode == null && _packWordRe.hasMatch(probe);
+        if (wantEpisode != null && pEpisode != null && pEpisode != wantEpisode && !inRange && !isPack) {
+          return false;
+        }
+      }
+    } catch (_) {}
+    return true;
+  }
 }
 
 /// One stream an addon offered, with what its text says about it read out: quality, source,
@@ -1775,12 +1837,17 @@ class Addons {
     });
     await done.future;
     timer.cancel();
-    // (never a Usenet release known to be gone from your providers, nor reported/CAM/disabled torrent copies)
+    // (never a Usenet release known to be gone from your providers, nor reported/CAM/disabled torrent/wrong-episode copies)
     final hideCam = AppSettings.hideCamStreams.value;
     final noTorrents = AppSettings.disableTorrentDebrid.value;
     final all = [
       for (final l in got)
-        ...l.where((s) => (!noTorrents || !s.torrent) && (!s.usenet || !UsenetReleases.isUnplayable(s)) && (!hideCam || !s.isCam) && !ReportedBadStreams.isBad(s)),
+        ...l.where((s) =>
+            (!noTorrents || !s.torrent) &&
+            (!s.usenet || !UsenetReleases.isUnplayable(s)) &&
+            (!hideCam || !s.isCam) &&
+            !ReportedBadStreams.isBad(s) &&
+            t.matchesStream(s)),
     ];
     return AutoplayOrder.arrange(where == null ? all : all.where(where));
   }

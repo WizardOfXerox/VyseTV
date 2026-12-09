@@ -6534,6 +6534,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
                                 store: _store,
                                 current: _ep!,
                                 onPick: _goTo,
+                                onPrevious: _playPrevious,
                                 onClose: () => setState(() => _episodes = false),
                               ),
                             ),

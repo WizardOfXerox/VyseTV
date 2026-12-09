@@ -108,8 +108,12 @@ class LastSource {
   /// The same source among [streams] (its addon's answer): for the same episode, the very same
   /// stream; for another one (the next episode), the same release (bingeGroup), else the same
   /// quality. Null when it's not there.
-  AddonStream? find(List<AddonStream> streams, {int? season, int? episode}) {
-    final l = [for (final s in streams) if (s.playable && s.addon.id == addonId) s];
+  AddonStream? find(List<AddonStream> streams, {int? season, int? episode, AddonTarget? target}) {
+    final epTarget = target ?? (season != null && episode != null ? AddonTarget(type: 'series', season: season, episode: episode) : null);
+    final l = [
+      for (final s in streams)
+        if (s.playable && s.addon.id == addonId && (epTarget == null || epTarget.matchesStream(s))) s,
+    ];
     if (l.isEmpty) return null;
     final same = season == this.season && episode == this.episode;
     bool exact(AddonStream s) {
