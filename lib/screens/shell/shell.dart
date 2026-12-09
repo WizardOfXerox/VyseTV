@@ -621,27 +621,33 @@ class _AppShellState extends State<AppShell> {
         // its own layer: the page scrolling underneath doesn't repaint it
         const Positioned.fill(child: RepaintBoundary(child: _AmbientGlow())),
         if (!phone) ...[
-          // Darkens the page behind the labels while the rail is open.
+          // Darkens the page behind the labels while the rail is open; tapping outside on touch
+          // foldables/tablets dismisses focus so the rail closes again.
           Positioned.fill(
             child: IgnorePointer(
-              child: AnimatedOpacity(
-                opacity: _railOpen ? 1 : 0,
-                duration: const Duration(milliseconds: 300),
-                curve: Curves.easeOut,
-                // (the page's colour all the way across the open rail, then fading: it faded from the start,
-                // and a bright poster behind the labels drowned the ring on them, a Samsung
-                // tester, 2026-11-27)
-                child: LayoutBuilder(builder: (context, c) {
-                  final w = c.maxWidth <= 0 ? 1.0 : c.maxWidth;
-                  final rail = (Layout.railExpanded / w).clamp(.1, .6).toDouble();
-                  // (on a TV from a strip of itself, core/baked_gradient.dart)
-                  return GradientBox(
-                    gradient: LinearGradient(
-                      colors: [VyseColors.bg.withValues(alpha: .95), VyseColors.bg.withValues(alpha: .9), VyseColors.bg.withValues(alpha: 0)],
-                      stops: [0, rail, (rail + .25).clamp(rail, 1.0).toDouble()],
-                    ),
-                  );
-                }),
+              ignoring: !_railOpen,
+              child: GestureDetector(
+                behavior: HitTestBehavior.translucent,
+                onTap: _railOpen ? () => FocusManager.instance.primaryFocus?.unfocus() : null,
+                child: AnimatedOpacity(
+                  opacity: _railOpen ? 1 : 0,
+                  duration: const Duration(milliseconds: 300),
+                  curve: Curves.easeOut,
+                  // (the page's colour all the way across the open rail, then fading: it faded from the start,
+                  // and a bright poster behind the labels drowned the ring on them, a Samsung
+                  // tester, 2026-11-27)
+                  child: LayoutBuilder(builder: (context, c) {
+                    final w = c.maxWidth <= 0 ? 1.0 : c.maxWidth;
+                    final rail = (Layout.railExpanded / w).clamp(.1, .6).toDouble();
+                    // (on a TV from a strip of itself, core/baked_gradient.dart)
+                    return GradientBox(
+                      gradient: LinearGradient(
+                        colors: [VyseColors.bg.withValues(alpha: .95), VyseColors.bg.withValues(alpha: .9), VyseColors.bg.withValues(alpha: 0)],
+                        stops: [0, rail, (rail + .25).clamp(rail, 1.0).toDouble()],
+                      ),
+                    );
+                  }),
+                ),
               ),
             ),
           ),
@@ -676,7 +682,12 @@ class _AppShellState extends State<AppShell> {
               left: Layout.railCollapsed + 24,
               right: 24,
               bottom: 20,
-              child: Center(child: SizedBox(width: 560, child: DpadRegion(node: _nowRegion, child: const ActiveMiniPlayer()))),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 560),
+                  child: DpadRegion(node: _nowRegion, child: const ActiveMiniPlayer()),
+                ),
+              ),
             ),
         ],
         if (phone)
@@ -946,12 +957,12 @@ class _SideRailState extends State<SideRail> {
         curve: Curves.easeOutQuart,
         width: _open ? Layout.railExpanded : Layout.railCollapsed,
         child: LayoutBuilder(builder: (context, c) {
-          final itemH = (c.maxHeight < 620) ? 46.0 : 60.0;
+          final itemH = c.maxHeight < 480 ? 38.0 : (c.maxHeight < 620 ? 46.0 : 60.0);
           return Column(children: [
-            SizedBox(height: top + (isDesktopNative ? 0 : 18)),
+            SizedBox(height: top + (isDesktopNative ? 0 : (c.maxHeight < 480 ? 8 : 18))),
             _RailBrand(open: _open),
             // (on a TV the y's tail hangs into this gap: it needs it all)
-            SizedBox(height: tvLook ? 26 : (c.maxHeight < 620 ? 20 : 44)),
+            SizedBox(height: tvLook ? 26 : (c.maxHeight < 480 ? 8 : (c.maxHeight < 620 ? 20 : 44))),
             Expanded(
               child: SingleChildScrollView(
                 physics: const ClampingScrollPhysics(),
@@ -998,11 +1009,11 @@ class _SideRailState extends State<SideRail> {
         curve: Curves.easeOutQuart,
         width: _open ? Layout.railExpanded : Layout.railCollapsed,
         child: LayoutBuilder(builder: (context, c) {
-          final itemH = (c.maxHeight < 620) ? 46.0 : 60.0;
+          final itemH = c.maxHeight < 480 ? 38.0 : (c.maxHeight < 620 ? 46.0 : 60.0);
           return Column(children: [
-            SizedBox(height: top + (isDesktopNative ? 0 : 18)),
+            SizedBox(height: top + (isDesktopNative ? 0 : (c.maxHeight < 480 ? 8 : 18))),
             _RailBrand(open: _open),
-            SizedBox(height: c.maxHeight < 620 ? 20 : 44),
+            SizedBox(height: c.maxHeight < 480 ? 8 : (c.maxHeight < 620 ? 20 : 44)),
             Expanded(
               child: SingleChildScrollView(
                 physics: const ClampingScrollPhysics(),

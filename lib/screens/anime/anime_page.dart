@@ -50,7 +50,10 @@ class _AnimePageState extends State<AnimePage> {
   void initState() {
     super.initState();
     _scroll.addListener(() {
-      if (_scroll.position.extentAfter < 1000) _more();
+      if (_scroll.hasClients && _scroll.position.extentAfter < 1000) {
+        _fills = 0;
+        _more();
+      }
     });
     // AniList names streaming services; its filter takes their ids
     AniList.streamingSites().then((sites) {
@@ -96,7 +99,8 @@ class _AnimePageState extends State<AnimePage> {
   // the next page comes by itself, a few at most.
   var _fills = 0;
   void _fill() {
-    if (!_sent.genrePlan.check || _loading || !_hasMore || _error != null || _fills >= 4) return;
+    if (_loading || !_hasMore || _error != null || _fills >= 4) return;
+    if (!_sent.genrePlan.check && _items.isNotEmpty) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || _loading || !_scroll.hasClients || _scroll.position.extentAfter >= 1000) return;
       _fills++;
@@ -140,11 +144,15 @@ class _AnimePageState extends State<AnimePage> {
     try {
       final r = await AniList.browse(_sent, page: _page + 1);
       if (!mounted || gen != _generation) return;
+      var added = 0;
       for (final a in r.items) {
-        if (_ids.add(a.id)) _items.add(a);
+        if (_ids.add(a.id)) {
+          _items.add(a);
+          added++;
+        }
       }
       _page++;
-      _hasMore = r.hasMore;
+      _hasMore = r.hasMore && (added > 0 || (_sent.genrePlan.check && r.items.isNotEmpty));
     } catch (e) {
       if (!mounted || gen != _generation) return;
       _error = e;

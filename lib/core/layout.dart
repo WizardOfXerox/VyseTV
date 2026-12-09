@@ -66,8 +66,15 @@ class Layout {
   static const railExpanded = 280.0;
 
   static FormFactor of(BuildContext context) {
-    final w = MediaQuery.sizeOf(context).width;
+    final size = MediaQuery.sizeOf(context);
+    final w = size.width;
     if (w < 640) return FormFactor.phone;
+    // Phones in landscape keep phone navigation instead of collapsing vertically into a tablet rail,
+    // while unfolded foldables (e.g. Z Fold ~674dp+) and tablets use tablet layout.
+    if (size.shortestSide < 520 &&
+        (defaultTargetPlatform == TargetPlatform.android || defaultTargetPlatform == TargetPlatform.iOS)) {
+      return FormFactor.phone;
+    }
     if (w < 1100) return FormFactor.tablet;
     return FormFactor.desktop;
   }

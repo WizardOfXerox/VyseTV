@@ -138,16 +138,19 @@ abstract final class NowPlaying {
 
   static int _itemsKey(List<Object?> parts) => Object.hashAll(parts);
 
+  static int _clampMs(int posMs, int durMs) => durMs > 0 ? posMs.clamp(0, durMs) : (posMs < 0 ? 0 : posMs);
+
   static Map<String, Object?> _musicState(MusicPlayer m, {required bool withItems}) {
     final t = m.current!;
+    final durMs = m.duration.value.inMilliseconds;
     return {
       'kind': 'music',
       if (withItems) 'items': [for (final q in m.queue) _song(q)],
       'index': m.index,
       'playing': m.playing || m.resolving,
       'buffering': m.buffering || m.resolving,
-      'positionMs': m.position.value.inMilliseconds,
-      'durationMs': m.duration.value.inMilliseconds,
+      'positionMs': _clampMs(m.position.value.inMilliseconds, durMs),
+      'durationMs': durMs,
       'speed': 1.0,
       'canNext': m.hasNext,
       'canPrevious': true,
@@ -175,6 +178,7 @@ abstract final class NowPlaying {
 
   static Map<String, Object?> _bookState(AudiobookPlayer p, {required bool withItems}) {
     final b = p.book!;
+    final durMs = p.duration.value.inMilliseconds;
     return {
       'kind': 'book',
       if (withItems)
@@ -193,8 +197,8 @@ abstract final class NowPlaying {
       'index': p.chapter,
       'playing': p.playing || p.loading,
       'buffering': p.buffering || p.loading,
-      'positionMs': p.position.value.inMilliseconds,
-      'durationMs': p.duration.value.inMilliseconds,
+      'positionMs': _clampMs(p.position.value.inMilliseconds, durMs),
+      'durationMs': durMs,
       'speed': p.speed,
       'canNext': p.hasNext,
       'canPrevious': true,

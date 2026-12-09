@@ -23,7 +23,7 @@ class AudiobookScraperService {
   Future<List<Audiobook>> search(String query) async {
     final futures = _searchScrapers.map(
       (scraper) => scraper(query)
-          .timeout(const Duration(seconds: 5), onTimeout: () => <Audiobook>[])
+          .timeout(const Duration(seconds: 8), onTimeout: () => <Audiobook>[])
           .catchError((e) {
             debugPrint('Audiobook scraper failed: $e');
             return <Audiobook>[];
@@ -31,7 +31,7 @@ class AudiobookScraperService {
     );
 
     final results = await Future.wait(futures);
-    final allBooks = results.expand((x) => x).toList();
+    final allBooks = deduplicateBooks(results.expand((x) => x));
 
     allBooks.sort((a, b) {
       final scoreA = RelevanceScorer.score(title: a.title, query: query);
@@ -40,6 +40,21 @@ class AudiobookScraperService {
     });
 
     return allBooks;
+  }
+
+  /// Removes exact/mirror duplicate search results while keeping the entry with richer metadata.
+  @visibleForTesting
+  static List<Audiobook> deduplicateBooks(Iterable<Audiobook> raw) {
+    final byKey = <String, Audiobook>{};
+    for (final b in raw) {
+      final normTitle = b.title.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '');
+      final key = normTitle.isEmpty ? b.uuid : '${b.source}:$normTitle';
+      final existing = byKey[key];
+      if (existing == null || (existing.coverImage.isEmpty && b.coverImage.isNotEmpty)) {
+        byKey[key] = b;
+      }
+    }
+    return byKey.values.toList();
   }
 
   Future<List<AudiobookChapter>> getChapters(Audiobook book) async {
@@ -71,20 +86,47 @@ class AudiobookScraperService {
   }
 
   static Future<http.Response> _fetch(String url) {
-    return http.get(
-      Uri.parse(url),
-      headers: {
-        'User-Agent':
-            'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-      },
-    );
+    return http
+        .get(
+          Uri.parse(url),
+          headers: {
+            'User-Agent':
+                'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+          },
+        )
+        .timeout(const Duration(seconds: 12));
   }
 
-  static List<String> _extractWpAudio(String html) {
-    final RegExp sourceRegExp = RegExp(r'<source[^>]*src="([^"]+)"');
-    final matches = sourceRegExp.allMatches(html);
-    return matches.map((m) => m.group(1)!).toList();
+  @visibleForTesting
+  static List<String> extractWpAudio(String html, {String? baseUrl}) => _extractWpAudio(html, baseUrl: baseUrl);
+
+  static List<String> _extractWpAudio(String html, {String? baseUrl}) {
+    final base = baseUrl == null ? null : Uri.tryParse(baseUrl);
+    final seen = <String>{};
+    final out = <String>[];
+    void addRaw(String? raw) {
+      if (raw == null) return;
+      final trimmed = raw.trim().replaceAll('&amp;', '&');
+      if (trimmed.isEmpty || trimmed.startsWith('data:')) return;
+      final resolved = base != null ? base.resolve(trimmed).toString() : trimmed;
+      if (seen.add(resolved)) out.add(resolved);
+    }
+
+    for (final re in [
+      RegExp(r"""<source[^>]*\bsrc=["']([^"']+)["']""", caseSensitive: false),
+      RegExp(r"""<audio[^>]*\bsrc=["']([^"']+)["']""", caseSensitive: false),
+      RegExp(r"""\bdata-src=["']([^"']+\.(?:mp3|m4b|m4a|ogg|aac)(?:\?[^"']*)?)["']""", caseSensitive: false),
+      RegExp(r"""<a[^>]*\bhref=["']([^"']+\.(?:mp3|m4b|m4a|ogg)(?:\?[^"']*)?)["']""", caseSensitive: false),
+    ]) {
+      for (final m in re.allMatches(html)) {
+        addRaw(m.group(1));
+      }
+    }
+    return out;
   }
+
+  @visibleForTesting
+  static String cleanTitle(String rawTitle) => _cleanAudiobookTitle(rawTitle);
 
   static String _cleanAudiobookTitle(String rawTitle) {
     var title = rawTitle;
@@ -94,6 +136,18 @@ class AudiobookScraperService {
         .replaceAll('&#8221;', '"')
         .replaceAll('&#8217;', "'")
         .replaceAll('&#8216;', "'")
+        .replaceAll('&#8211;', '-')
+        .replaceAll('&#8212;', '-')
+        .replaceAll('&#038;', '&')
+        .replaceAll('&#38;', '&')
+        .replaceAll('&#39;', "'")
+        .replaceAll('&apos;', "'")
+        .replaceAll('&rsquo;', "'")
+        .replaceAll('&lsquo;', "'")
+        .replaceAll('&ldquo;', '"')
+        .replaceAll('&rdquo;', '"')
+        .replaceAll('&ndash;', '-')
+        .replaceAll('&mdash;', '-')
         .replaceAll('&amp;', '&')
         .replaceAll('&quot;', '"')
         .replaceAll('&lt;', '<')
@@ -319,7 +373,7 @@ class AudiobookScraperService {
 
   Future<List<AudiobookChapter>> _getStandardWpChapters(String url) async {
     final res = await _fetch(url);
-    final streams = _extractWpAudio(res.body);
+    final streams = _extractWpAudio(res.body, baseUrl: url);
     return List.generate(streams.length, (i) {
       final uri = Uri.parse(url);
       final host = uri.host;
@@ -389,35 +443,43 @@ class AudiobookScraperService {
     if (playlistMatch == null) return [];
 
     final RegExp dataSrcExp = RegExp(r"""data-src=(?:'|")([^'"]+)(?:'|")""");
-    final blobs = dataSrcExp.allMatches(playlistMatch.group(0)!);
-
+    final blobList = dataSrcExp.allMatches(playlistMatch.group(0)!).map((m) => m.group(1)!).toList();
+    final decrypted = List<String?>.filled(blobList.length, null);
+    for (var start = 0; start < blobList.length; start += 6) {
+      final end = start + 6 > blobList.length ? blobList.length : start + 6;
+      await Future.wait([
+        for (var i = start; i < end; i++)
+          () async {
+            try {
+              final r = await http
+                  .get(
+                    Uri.parse(
+                      'https://audiobooks4soul.com/wp-content/plugins/custom-story-audio/inc/security/decrypt.php?encrypted=${Uri.encodeComponent(blobList[i])}',
+                    ),
+                  )
+                  .timeout(const Duration(seconds: 10));
+              if (r.statusCode == 200 && r.body.trim().startsWith('http')) {
+                final u = r.body.trim();
+                if (!u.contains('Soulful_Exploration')) decrypted[i] = u;
+              }
+            } catch (_) {}
+          }(),
+      ]);
+    }
     final chapters = <AudiobookChapter>[];
-    int chapterNum = 1;
-    for (final blob in blobs) {
-      final encrypted = blob.group(1)!;
-      final decryptRes = await http.get(
-        Uri.parse(
-          'https://audiobooks4soul.com/wp-content/plugins/custom-story-audio/inc/security/decrypt.php?encrypted=${Uri.encodeComponent(encrypted)}',
+    for (final streamUrl in decrypted) {
+      if (streamUrl == null) continue;
+      chapters.add(
+        AudiobookChapter(
+          title: 'Chapter ${chapters.length + 1}',
+          url: streamUrl,
+          httpHeaders: {
+            'Referer': 'https://audiobooks4soul.com/',
+            'User-Agent':
+                'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
+          },
         ),
       );
-
-      if (decryptRes.statusCode == 200 && decryptRes.body.startsWith('http')) {
-        final streamUrl = decryptRes.body.trim();
-        if (!streamUrl.contains('Soulful_Exploration')) {
-          chapters.add(
-            AudiobookChapter(
-              title: 'Chapter $chapterNum',
-              url: streamUrl,
-              httpHeaders: {
-                'Referer': 'https://audiobooks4soul.com/',
-                'User-Agent':
-                    'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
-              },
-            ),
-          );
-          chapterNum++;
-        }
-      }
     }
     return chapters;
   }
