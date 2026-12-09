@@ -803,10 +803,6 @@ class StreamProxy {
     final clean = url.split('#').first;
     final hit = _vod[clean];
     if (hit != null) return hit;
-  Future<String> _text(String url) async {
-    final clean = url.split('#').first;
-    final hit = _vod[clean];
-    if (hit != null) return hit;
     for (var i = 0;; i++) {
       try {
         final up = await _get(clean);
