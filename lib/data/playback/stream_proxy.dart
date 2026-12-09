@@ -23,11 +23,22 @@ class StreamProxy {
 
   HttpServer? _server;
   Future<HttpServer>? _starting;
-  final _client = HttpClient()
+  HttpClient _client = _newClient();
+  DateTime _lastGet = DateTime.now();
+
+  static HttpClient _newClient() => HttpClient()
     ..autoUncompress = false
     ..idleTimeout = const Duration(seconds: 30)
     ..maxConnectionsPerHost = 16
     ..connectionTimeout = const Duration(seconds: 10);
+
+  /// Drops idle keep-alive sockets so half-open connections left behind after a
+  /// long pause or seek timeout are replaced cleanly while active reads finish.
+  void resetIdleConnections() {
+    final old = _client;
+    _client = _newClient();
+    old.close(force: false);
+  }
   final _vod = <String, String>{}; // finished (VOD) playlists never change; keep their text
   final _hosts = <String, Map<String, String>>{}; // hosts that want their own headers (anime sources)
   final _exact = <String>{}; // of those, the ones that get nothing else (a link you pasted)
@@ -428,7 +439,12 @@ class StreamProxy {
   /// skips on a stalling host used them all up, so the piece the player wanted next waited behind
   /// pieces nobody wanted. A piece the player still reads and that comes up short is asked for
   /// again by the player itself (Media3 carries on from the byte it reached).
-  void seeked() => _seeks++;
+  void seeked() {
+    _seeks++;
+    if (DateTime.now().difference(_lastGet) > const Duration(seconds: 90)) {
+      resetIdleConnections();
+    }
+  }
 
   Future<void> _segment(HttpRequest req, String target, {String ending = ''}) async {
     final seeks = _seeks;
@@ -440,15 +456,24 @@ class StreamProxy {
     // does); a second ask usually gets it, so the player never sees that first failure
     HttpClientResponse? up;
     for (var i = 0; up == null; i++) {
+      if (seeks != _seeks) {
+        RelayLog.instance.dropped++;
+        return req.response.close();
+      }
       try {
         final r = await _get(target, range: range);
+        if (seeks != _seeks) {
+          unawaited(r.drain<void>().catchError((Object _) {}));
+          RelayLog.instance.dropped++;
+          return await req.response.close();
+        }
         if (r.statusCode >= 500 && i == 0) {
-          await r.drain<void>();
+          await r.drain<void>().timeout(const Duration(seconds: 3), onTimeout: () {});
           continue;
         }
         up = r;
       } catch (_) {
-        if (i > 0) rethrow;
+        if (i > 0 || seeks != _seeks) rethrow;
       }
     }
     if (up.statusCode >= 400) RelayLog.instance.trouble('piece', 'HTTP ${up.statusCode}', host: Uri.tryParse(target)?.host ?? '');
@@ -457,7 +482,14 @@ class StreamProxy {
     // the first bytes say whether the piece is video dressed up as a PNG picture
     final head = BytesBuilder(copy: false);
     ({int start, int? length})? inside;
-    while (up.statusCode < 300 && await body.moveNext()) {
+    while (up.statusCode < 300) {
+      bool moved;
+      try {
+        moved = await body.moveNext().timeout(stallAfter);
+      } on TimeoutException {
+        break;
+      }
+      if (!moved) break;
       head.add(body.current);
       final bytes = head.toBytes();
       if (!_png(bytes)) break;
@@ -667,7 +699,23 @@ class StreamProxy {
         ..headers.set(HttpHeaders.contentRangeHeader, 'bytes */${inside.length}');
       return res.close();
     }
-    final up = await _get(target, range: 'bytes=${inside.start + from}-${inside.start + to}');
+    HttpClientResponse? up;
+    for (var i = 0; up == null; i++) {
+      if (seeks != _seeks) {
+        RelayLog.instance.dropped++;
+        return res.close();
+      }
+      try {
+        final r = await _get(target, range: 'bytes=${inside.start + from}-${inside.start + to}');
+        if (r.statusCode >= 500 && i == 0) {
+          await r.drain<void>().timeout(const Duration(seconds: 3), onTimeout: () {});
+          continue;
+        }
+        up = r;
+      } catch (_) {
+        if (i > 0 || seeks != _seeks) rethrow;
+      }
+    }
     if (up.statusCode != HttpStatus.partialContent) {
       await up.drain<void>();
       res.statusCode = HttpStatus.badGateway;
@@ -754,11 +802,18 @@ class StreamProxy {
   Future<String> _text(String url) async {
     final hit = _vod[url];
     if (hit != null) return hit;
-    final up = await _get(url);
-    final text = await utf8.decodeStream(_gzipped(up) ? up.cast<List<int>>().transform(gzip.decoder) : up);
-    if (up.statusCode >= 300) throw HttpException('playlist ${up.statusCode}');
-    if (text.contains('#EXT-X-ENDLIST') || text.contains('#EXT-X-STREAM-INF')) _vod[url] = text;
-    return text;
+    for (var i = 0;; i++) {
+      try {
+        final up = await _get(url);
+        final text = await utf8.decodeStream(_gzipped(up) ? up.cast<List<int>>().transform(gzip.decoder) : up).timeout(stallAfter * 2);
+        if (up.statusCode >= 500 && i == 0) continue;
+        if (up.statusCode >= 300) throw HttpException('playlist ${up.statusCode}');
+        if (text.contains('#EXT-X-ENDLIST') || text.contains('#EXT-X-STREAM-INF')) _vod[url] = text;
+        return text;
+      } catch (e) {
+        if (i > 0 || e is HttpException) rethrow;
+      }
+    }
   }
 
   /// Drops the segments that end before [from]. Header tags stay; per-segment tags go with
@@ -798,21 +853,29 @@ class StreamProxy {
   // ── upstream ──
 
   Future<HttpClientResponse> _get(String url, {String? range}) async {
+    _lastGet = DateTime.now();
     final uri = Uri.parse(url);
     final (referer, origin) = _spoof(uri.host);
-    final rq = await _client.getUrl(uri);
-    rq.headers
-      ..removeAll(HttpHeaders.acceptEncodingHeader)
-      ..set(HttpHeaders.userAgentHeader, _ua)
-      ..set(HttpHeaders.acceptHeader, '*/*');
-    if (referer.isNotEmpty && !_exact.contains(uri.host)) {
+    try {
+      final rq = await _client.getUrl(uri);
       rq.headers
-        ..set(HttpHeaders.refererHeader, referer)
-        ..set('Origin', origin);
+        ..removeAll(HttpHeaders.acceptEncodingHeader)
+        ..set(HttpHeaders.userAgentHeader, _ua)
+        ..set(HttpHeaders.acceptHeader, '*/*');
+      if (referer.isNotEmpty && !_exact.contains(uri.host)) {
+        rq.headers
+          ..set(HttpHeaders.refererHeader, referer)
+          ..set('Origin', origin);
+      }
+      _hosts[uri.host]?.forEach(rq.headers.set);
+      if (range != null) rq.headers.set(HttpHeaders.rangeHeader, range);
+      return await rq.close().timeout(const Duration(seconds: 20));
+    } catch (e) {
+      if (e is TimeoutException || e is SocketException) {
+        resetIdleConnections();
+      }
+      rethrow;
     }
-    _hosts[uri.host]?.forEach(rq.headers.set);
-    if (range != null) rq.headers.set(HttpHeaders.rangeHeader, range);
-    return rq.close().timeout(const Duration(seconds: 20));
   }
 
   /// `.top` video hosts and the Movy API take movy.sx, as in the relay's `$pipe_referer` map;
