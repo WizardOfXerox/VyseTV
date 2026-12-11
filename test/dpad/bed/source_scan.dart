@@ -63,6 +63,7 @@ const _phases = <(String, int)>[
   ('lib/widgets/dialogs/torrent_file_dialog.dart', 4),
   ('lib/widgets/dialogs/update_dialog.dart', 4),
   ('lib/widgets/dialogs/link_qr.dart', 4),
+  ('lib/widgets/dialogs/tmdb_help.dart', 4), // "Couldn't reach TMDB": Encrypted DNS turned on, a key of your own (2026-12-10)
   ('lib/screens/profile/account_sheet.dart', 4),
   ('lib/screens/player/', 5),
   ('lib/screens/player/subtitle_sync_panel.dart', 5),
@@ -80,6 +81,15 @@ const _phases = <(String, int)>[
   ('lib/screens/profile/recent_playbacks.dart', 8),
   ('lib/screens/profile/usenet_', 8), // Settings > Usenet, its tuner and its statistics
   ('lib/screens/profiles/', 8), // Who's watching? (profiles, 2026-12-04)
+  // from WizardOfXerox's fork (2026-12-09): novels and radio as Manga and Music are, LAN sync,
+  // backup and AI translation as Settings is
+  ('lib/screens/novel/', 7),
+  ('lib/screens/radio/', 7),
+  // Stream from Telegram (2026-12-10): a section of its own, as Manga and Music are
+  ('lib/screens/telegram/', 7),
+  ('lib/screens/profile/lan_sync_settings.dart', 8),
+  ('lib/screens/profile/backup_settings.dart', 8),
+  ('lib/screens/profile/ai_translation_settings.dart', 8),
   ('lib/widgets/trackers/', 8),
   ('lib/screens/party/', 9),
 ];

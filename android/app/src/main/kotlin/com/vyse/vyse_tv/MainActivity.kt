@@ -85,10 +85,34 @@ class MainActivity : FlutterActivity() {
   private var imeLeakRestartBudget = 0
   private var lastImeLeakRestartUptime = 0L
 
+  // Incoming deep links (`vysetv://bubble?...` from QR codes or share links)
+  private var deepLinkChannel: MethodChannel? = null
+  private var pendingDeepLink: String? = null
+
+  private fun extractDeepLink(intent: Intent?): String? {
+    if (intent?.action != Intent.ACTION_VIEW) return null
+    val uri = intent.data ?: return null
+    val scheme = uri.scheme?.lowercase() ?: return null
+    return if (scheme == "vysetv") uri.toString() else null
+  }
+
   override fun onCreate(savedInstanceState: Bundle?) {
     alive++
     super.onCreate(savedInstanceState)
+    extractDeepLink(intent)?.let { pendingDeepLink = it }
     if (TvDetection.isTv(this)) installTextEditorProxy()
+  }
+
+  override fun onNewIntent(intent: Intent) {
+    super.onNewIntent(intent)
+    setIntent(intent)
+    val link = extractDeepLink(intent) ?: return
+    val ch = deepLinkChannel
+    if (ch != null) {
+      ch.invokeMethod("onLink", link)
+    } else {
+      pendingDeepLink = link
+    }
   }
 
   // ── Music and audiobooks after the app's screen is closed (phones and tablets) ──
@@ -205,8 +229,12 @@ class MainActivity : FlutterActivity() {
   }
 
   private fun isImeVisible(): Boolean {
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return false
-    return window.decorView.rootWindowInsets?.isVisible(WindowInsets.Type.ime()) == true
+    val insets = window.decorView.rootWindowInsets ?: return false
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+      return insets.isVisible(WindowInsets.Type.ime())
+    }
+    @Suppress("DEPRECATION")
+    return insets.systemWindowInsetBottom > 0
   }
 
   // A keyboard that is up owns the arrows: a healthy one takes them before the app does. One
@@ -253,6 +281,34 @@ class MainActivity : FlutterActivity() {
   // motion goes to the app instead, which reads it as on every other platform. Not while a
   // keyboard is up: its keys are moved between with the D-pad, so the motion stays Android's.
   private var gamepadChannel: MethodChannel? = null
+
+  // ── VyseTV: the screen's highest refresh rate, on a phone or tablet ──
+  // Most phones hold an app to 60 Hz unless it asks for more. With Settings > Appearance >
+  // Smooth motion on (the default), the window asks for the fastest rate the screen has at its
+  // current resolution (90 or 120 Hz), through preferredRefreshRate: preferredDisplayModeId
+  // stays the player's (FrameRateManager, matching a video's frame rate), and wins while set.
+  // Never on a TV: a mode change there renegotiates HDMI (a black screen for a second or two).
+  private var highRefresh = true
+
+  private fun applyRefreshRate() {
+    if (TvDetection.isTv(this) || Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return
+    val w = window ?: return
+    val shown = runCatching {
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) display else @Suppress("DEPRECATION") windowManager.defaultDisplay
+    }.getOrNull() ?: return
+    val now = shown.mode
+    val best = if (!highRefresh) 0f else shown.supportedModes
+      .filter { it.physicalWidth == now.physicalWidth && it.physicalHeight == now.physicalHeight }
+      .maxOfOrNull { it.refreshRate } ?: 0f
+    if (w.attributes.preferredRefreshRate == best) return
+    w.attributes = w.attributes.apply { preferredRefreshRate = best }
+    Log.i("VyseDisplay", "preferredRefreshRate=$best (modes: ${shown.supportedModes.joinToString { "${it.physicalWidth}x${it.physicalHeight}@${it.refreshRate}" }})")
+  }
+
+  override fun onResume() {
+    super.onResume()
+    applyRefreshRate()
+  }
   private var gamepadHatX = 0
   private var gamepadHatY = 0
   private var gamepadLt = false
@@ -439,6 +495,8 @@ class MainActivity : FlutterActivity() {
     flutterEngine.plugins.add(MpvAudioPlayerPlugin())
     // VyseTV: second audio-only core so audiobooks keep their own track next to music
     flutterEngine.plugins.add(MpvAudio2PlayerPlugin())
+    // VyseTV: third audio-only core dedicated to live radio playback
+    flutterEngine.plugins.add(MpvAudio3PlayerPlugin())
     // VyseTV: a third that plays nothing out loud: it decodes a video's sound for subtitle sync
     flutterEngine.plugins.add(MpvAudioListenerPlugin())
     externalPlayerChannel.attach(flutterEngine.dartExecutor.binaryMessenger)
@@ -459,6 +517,17 @@ class MainActivity : FlutterActivity() {
         reportGamepads()
         result.success(null)
       }
+    }
+
+    // VyseTV: Settings > Appearance > Smooth motion (lib/core/platform/smooth_motion.dart)
+    MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "vyse/display").setMethodCallHandler { call, result ->
+      if (call.method != "highRefresh") {
+        result.notImplemented()
+        return@setMethodCallHandler
+      }
+      highRefresh = call.arguments as? Boolean ?: true
+      applyRefreshRate()
+      result.success(null)
     }
 
     // Upstream's device signals: lib/core/platform/device_performance.dart picks the lighter
@@ -488,6 +557,14 @@ class MainActivity : FlutterActivity() {
             }.getOrDefault("unknown")
           }
           runOnUiThread { result.success(answers) }
+        }.start()
+        return@setMethodCallHandler
+      }
+      if (call.method == "hasHardwareDecoder") {
+        val mime = call.argument<String>("mime") ?: "video/av01"
+        Thread {
+          val ok = runCatching { VideoDecodeCheck.hasHardwareDecoder(mime) }.getOrDefault(false)
+          runOnUiThread { result.success(ok) }
         }.start()
         return@setMethodCallHandler
       }
@@ -553,6 +630,19 @@ class MainActivity : FlutterActivity() {
       } catch (e: ActivityNotFoundException) {
         pendingVoice = null
         result.error("UNAVAILABLE", "Nothing on this device listens for speech.", null)
+      }
+    }
+
+    // VyseTV: deep links (`vysetv://bubble?...` scanned with phone camera or tapped in browser)
+    deepLinkChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "vyse/deep_link").also { ch ->
+      ch.setMethodCallHandler { call, result ->
+        if (call.method == "getInitialLink") {
+          val link = pendingDeepLink
+          pendingDeepLink = null
+          result.success(link)
+        } else {
+          result.notImplemented()
+        }
       }
     }
 
@@ -727,6 +817,9 @@ class MainActivity : FlutterActivity() {
 
   /** Audiobooks' own mpv audio core (upstream ships one; VyseTV needs two). */
   class MpvAudio2PlayerPlugin : MpvPlayerPlugin(channelBase = "vyse/mpv_audio_player_2", audioOnly = true)
+
+  /** Radios' own mpv audio core (`vyse/mpv_audio_player_3`), independent of music and audiobooks. */
+  class MpvAudio3PlayerPlugin : MpvPlayerPlugin(channelBase = "vyse/mpv_audio_player_3", audioOnly = true)
 
   /** Decodes stretches of a video's sound to a file (ao=pcm) for subtitle sync by ear. */
   class MpvAudioListenerPlugin : MpvPlayerPlugin(channelBase = "vyse/mpv_audio_listener", audioOnly = true)

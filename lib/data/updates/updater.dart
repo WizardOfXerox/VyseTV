@@ -547,40 +547,29 @@ class Updater extends ChangeNotifier {
     }
     if (fresh == null) throw const _Failed("The update doesn't look like VyseTV, so it wasn't used.");
     final script = File('${zip.parent.path}\\vyse-update.cmd');
-    await script.writeAsString(
-      [
-        '@echo off',
-        'setlocal',
-        'set "PID=$pid"',
-        'set "SRC=${fresh.path}"',
-        'set "DST=${appDir.path}"',
-        'set "EXE=${exe.uri.pathSegments.last}"',
-        // Windows' own tools by their full path, whatever PATH says (a `find` from elsewhere
-        // would make the wait below end at once, with VyseTV's files still in use)
-        r'set "SYS=%SystemRoot%\System32"',
-        'set /a TRIES=0',
-        ':wait',
-        r'"%SYS%\tasklist.exe" /FI "PID eq %PID%" 2>nul | "%SYS%\find.exe" "%PID%" >nul',
-        'if not errorlevel 1 (',
-        '  set /a TRIES+=1',
-        r'  if %TRIES% GEQ 60 "%SYS%\taskkill.exe" /PID %PID% /F >nul 2>&1',
-        r'  "%SYS%\ping.exe" -n 2 127.0.0.1 >nul',
-        '  goto wait',
-        ')',
-        r'"%SYS%\robocopy.exe" "%SRC%" "%DST%" /E /R:8 /W:1 /NFL /NDL /NJH /NJS /NP >nul',
-        r'start "" "%DST%\%EXE%"',
-        'rmdir /s /q "${unpack.path}" >nul 2>&1',
-        'del "${zip.path}" >nul 2>&1',
-        '(goto) 2>nul & del "%~f0"',
-        '',
-      ].join('\r\n'),
-    );
-    await Process.start('cmd.exe', ['/c', script.path], mode: ProcessStartMode.detached, runInShell: false);
+    await script.writeAsString(windowsUpdateScript(pid: pid, src: fresh.path, dst: appDir.path, exe: exe.uri.pathSegments.last, unpack: unpack.path, zip: zip.path));
+    // started with no window at all (the runner's own way): started the usual way, each tool the
+    // script runs (find, ping) opened a console window of its own while it waited, which a tester
+    // took for something wrong, 2026-12-11
+    final cmd = '${Platform.environment['SystemRoot'] ?? r'C:\Windows'}\\System32\\cmd.exe';
+    var started = false;
+    try {
+      started = await const MethodChannel('vyse/process').invokeMethod<bool>('startHidden', '"$cmd" /d /c "${script.path}"') ?? false;
+    } catch (_) {}
+    if (!started) await Process.start('cmd.exe', ['/c', script.path], mode: ProcessStartMode.detached, runInShell: false);
     await _quit();
   }
 
-  /// Closes VyseTV the way its window's close button does, so everything it runs shuts down.
+  /// Closes VyseTV the way its window's close button does, so everything it runs shuts down. On
+  /// Windows, where the update waits for this process to be gone, it ends at once instead: once
+  /// its window had closed, the process could take a minute letting go of its libraries, and the
+  /// update waited all that time (a tester's PC, 2026-12-11). What VyseTV keeps is saved as it
+  /// changes; the half second lets a write under way finish. The torrent engine goes with it.
   Future<void> _quit() async {
+    if (Platform.isWindows) {
+      await Future<void>.delayed(const Duration(milliseconds: 500));
+      Process.killPid(pid, ProcessSignal.sigkill);
+    }
     try {
       await ServicesBinding.instance.exitApplication(AppExitType.required).timeout(const Duration(seconds: 4));
     } catch (_) {}
@@ -605,3 +594,36 @@ class _Failed implements Exception {
   const _Failed(this.message);
   final String message;
 }
+
+/// The script that puts a Windows update in place (see _installWindows): it waits for VyseTV
+/// ([pid]) to be gone, ending it after about ten seconds, copies the new files from [src] over
+/// [dst], starts [exe] again and cleans up ([unpack], [zip] and itself).
+@visibleForTesting
+String windowsUpdateScript({required int pid, required String src, required String dst, required String exe, required String unpack, required String zip}) => [
+        '@echo off',
+        'setlocal',
+        'set "PID=$pid"',
+        'set "SRC=$src"',
+        'set "DST=$dst"',
+        'set "EXE=$exe"',
+        // Windows' own tools by their full path, whatever PATH says (a `find` from elsewhere
+        // would make the wait below end at once, with VyseTV's files still in use)
+        r'set "SYS=%SystemRoot%\System32"',
+        'set /a TRIES=0',
+        ':wait',
+        r'"%SYS%\tasklist.exe" /FI "PID eq %PID%" 2>nul | "%SYS%\find.exe" "%PID%" >nul',
+        'if not errorlevel 1 (',
+        '  set /a TRIES+=1',
+        // (by then VyseTV has closed its window and saved: one still there is slow to unload its
+        // libraries, so it's ended; a tester's waited a minute, 2026-12-11)
+        r'  if %TRIES% GEQ 10 "%SYS%\taskkill.exe" /PID %PID% /F >nul 2>&1',
+        r'  "%SYS%\ping.exe" -n 2 127.0.0.1 >nul',
+        '  goto wait',
+        ')',
+        r'"%SYS%\robocopy.exe" "%SRC%" "%DST%" /E /R:8 /W:1 /NFL /NDL /NJH /NJS /NP >nul',
+        r'start "" "%DST%\%EXE%"',
+        'rmdir /s /q "$unpack" >nul 2>&1',
+        'del "$zip" >nul 2>&1',
+        '(goto) 2>nul & del "%~f0"',
+        '',
+].join('\r\n');

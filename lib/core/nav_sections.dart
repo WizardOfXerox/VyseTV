@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../data/app_settings.dart';
@@ -28,6 +29,7 @@ const navItems = [
   NavItem('movies', 'Movies', Icons.movie_creation_outlined, Icons.movie_creation_rounded),
   NavItem('tv', 'TV Shows', Icons.tv_outlined, Icons.tv_rounded),
   NavItem('anime', 'Anime', Icons.circle, Icons.circle, glyph: 'ヴ'),
+  NavItem('shorts', 'Shorts', Icons.smart_display_outlined, Icons.smart_display_rounded),
   NavItem('top', 'Top Rated', Icons.star_border_rounded, Icons.star_rounded),
   NavItem('party', 'Party', Icons.celebration_outlined, Icons.celebration_rounded),
   NavItem('list', 'My List', Icons.bookmark_border_rounded, Icons.bookmark_rounded),
@@ -35,8 +37,10 @@ const navItems = [
   NavItem('history', 'History', Icons.history_rounded, Icons.history_rounded),
   NavItem('servers', 'Servers', Icons.dns_outlined, Icons.dns_rounded),
   NavItem('manga', 'Manga', Icons.menu_book_outlined, Icons.menu_book_rounded),
+  NavItem('novels', 'Novels', Icons.history_edu_outlined, Icons.history_edu_rounded),
   NavItem('music', 'Music', Icons.music_note_outlined, Icons.music_note_rounded),
   NavItem('audiobooks', 'Audiobooks', Icons.headphones_outlined, Icons.headphones_rounded),
+  NavItem('radio', 'Radio', Icons.radio_outlined, Icons.radio_rounded),
   NavItem('live', 'Live TV', Icons.live_tv_outlined, Icons.live_tv_rounded),
 ];
 
@@ -47,7 +51,7 @@ NavItem navItem(String id) => navItems.firstWhere((s) => s.id == id, orElse: () 
 /// or renames others.
 abstract final class NavLayout {
   /// Fires when the order or a switch changes, here or from another device through the account.
-  static final Listenable changes = Listenable.merge([AppSettings.navOrder, AppSettings.navOff]);
+  static final Listenable changes = Listenable.merge([AppSettings.navOrder, AppSettings.navOff, AppSettings.disableLiveTvSources]);
 
   static List<String> _ids(String raw) => [for (final s in raw.split(',')) if (s.trim().isNotEmpty) s.trim()];
 
@@ -76,14 +80,18 @@ abstract final class NavLayout {
     return out;
   }
 
-  /// Whether this device has the section at all. Downloads are on no TV (the user's call,
-  /// 2026-11-26): Android TV, LG, Samsung and Apple TV alike. A TV has little room, an Apple
-  /// TV's system clears an app's files when it runs short, and a TV streams anyway.
-  static bool _here(NavItem s) => !(s.id == 'downloads' && !downloadsHere);
+  /// Whether this device has the section at all. Downloads are on no TV but an Android TV (the
+  /// user's call, 2026-11-26, and since 2026-12-10 an Android TV has them, on a USB drive if you
+  /// like: Settings > Playback > Downloads). LG, Samsung and Apple TV have little room, and an
+  /// Apple TV's system clears an app's files when it runs short.
+  static bool _here(NavItem s) =>
+      !(s.id == 'downloads' && !downloadsHere) && !(s.id == 'live' && AppSettings.disableLiveTvSources.value);
 
   /// Whether anything is downloaded on this device: the section, and the player's Download.
-  /// Not on a TV, whatever the layout setting says (the device, not the look).
-  static bool get downloadsHere => !(PlatformDetector.isTVDevice() || AppleTv.isTv || LinuxTv.isTv);
+  /// Not on an LG, Samsung or Apple TV, whatever the layout setting says (the device, not the
+  /// look); an Android TV, yes.
+  static bool get downloadsHere =>
+      !(AppleTv.isTv || LinuxTv.isTv) && (!PlatformDetector.isTVDevice() || (!kIsWeb && defaultTargetPlatform == TargetPlatform.android));
 
   /// What the navbar shows, in order. Never empty: if the saved value hides everything this
   /// version has, the first section shows anyway.

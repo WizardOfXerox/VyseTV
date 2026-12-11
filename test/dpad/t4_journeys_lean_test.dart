@@ -61,7 +61,7 @@ void main() {
 
   testWidgets('Settings > Appearance on a TV: OK on the switch turns it off, and on again', (t) async {
     Lean.decide();
-    await openSettings(t, 'Appearance');
+    await openSettings(t, 'Appearance', part: 'Interface');
     await Bed.settle(t);
     final title = find.text('Lighter interface');
     expect(title, findsOneWidget);
@@ -77,7 +77,7 @@ void main() {
 
   testWidgets('Settings > Appearance on a TV: Show frame timing lays the graphs and a line over every page', (t) async {
     Lean.decide();
-    await openSettings(t, 'Appearance');
+    await openSettings(t, 'Appearance', part: 'Interface');
     await Bed.settle(t);
     final title = find.text('Show frame timing');
     expect(title, findsOneWidget);
@@ -101,7 +101,7 @@ void main() {
 
   testWidgets('Settings > Appearance on an Android TV: the renderer, Automatic until one is picked', (t) async {
     Lean.decide();
-    await openSettings(t, 'Appearance');
+    await openSettings(t, 'Appearance', part: 'Interface');
     await Bed.settle(t);
     final row = find.ancestor(of: find.text('Renderer'), matching: find.byWidgetPredicate((w) => w.runtimeType.toString() == '_Row'));
     expect(row, findsOneWidget);

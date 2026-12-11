@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../../data/app_settings.dart';
+import '../../data/sources/addons.dart' show Addon;
 
 /// The cards of Home's rows, as chosen in Settings > Appearance > Home.
 enum HomeCards {
@@ -43,11 +44,23 @@ abstract final class HomeLook {
   /// Backdrop cards show the title's logo art; false: its name.
   static bool get logos => AppSettings.homeLogos.value;
 
-  /// The title's name and year under each poster.
+  /// The title's name and year under each poster (Home's rows; the grids of the other pages
+  /// follow the same switch through PosterNames, widgets/media_rows.dart).
   static bool get names => AppSettings.homeNames.value;
+
+  /// Your Stremio addons' catalog rows on Home; off: only in Discover.
+  static bool get addonRows => AppSettings.homeAddonRows.value;
+
+  /// Your plugin repositories' catalog rows on Home; off: only in Discover.
+  static bool get pluginRows => AppSettings.homePluginRows.value;
+
+  /// Whether [a]'s rows are on Home, as the two switches above say (TMDB's always are).
+  static bool rowsOf(Addon a) => a.manifestUrl == Addon.tmdb.manifestUrl || (a.plugins ? pluginRows : addonRows);
 
   /// Any of them changed: Home lays itself out again, with no restart.
   static final Listenable changes = Listenable.merge([
+    AppSettings.homeAddonRows,
+    AppSettings.homePluginRows,
     AppSettings.homeCards,
     AppSettings.homeCardSize,
     AppSettings.homeHero,

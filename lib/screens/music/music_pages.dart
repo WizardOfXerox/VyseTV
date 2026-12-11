@@ -4,6 +4,7 @@ import '../../core/accent.dart';
 import '../../core/layout.dart';
 import '../../core/nav.dart';
 import '../../core/theme.dart';
+import '../../data/music/music_downloads.dart';
 import '../../data/music/music_library.dart';
 import '../../data/music/yt_music.dart';
 import '../../data/music/music_player.dart';
@@ -16,6 +17,17 @@ import 'music_detail_pages.dart' show playSongs, playTracks;
 import 'music_ui.dart';
 
 // ───────────────────────── opening pages ─────────────────────────
+
+Future<void> _queueMusicDownload(BuildContext context, List<MusicTrack> tracks) async {
+  if (tracks.isEmpty) return;
+  final added = await MusicDownloads.downloadTracks(tracks);
+  if (!context.mounted) return;
+  showToast(
+    context,
+    Text(added == 0 ? 'All songs already in Downloads' : 'Queued $added song${added == 1 ? '' : 's'} for offline'),
+    icon: Icons.download_rounded,
+  );
+}
 
 Future<void> openYtArtist(BuildContext context, String id, {String? name, String? art}) =>
     Navigator.of(context).push(ShellRoute(child: YtArtistPage(id: id, name: name, art: art)));
@@ -308,6 +320,7 @@ class _YtAlbumPageState extends State<YtAlbumPage> {
                         },
                       ),
                       RoundAction(icon: Icons.playlist_add_rounded, tooltip: 'Add all to a playlist', onTap: () => showAddToPlaylist(context, tracks)),
+                      RoundAction(icon: Icons.download_for_offline_outlined, tooltip: 'Download album for offline', onTap: () => _queueMusicDownload(context, tracks)),
                     ],
             ),
           ),
@@ -423,6 +436,7 @@ class _YtPlaylistPageState extends State<YtPlaylistPage> {
                           await openMyPlaylist(context, id);
                         },
                       ),
+                      RoundAction(icon: Icons.download_for_offline_outlined, tooltip: 'Download playlist for offline', onTap: () => _queueMusicDownload(context, tracks)),
                     ],
             ),
           ),
@@ -569,6 +583,8 @@ class _MyPlaylistPageState extends State<MyPlaylistPage> {
               actions: [
                 PillButton(primary: true, icon: Icons.play_arrow_rounded, label: 'Play', onTap: p.tracks.isEmpty ? null : () => playTracks(p.tracks)),
                 PillButton(icon: Icons.shuffle_rounded, label: 'Shuffle', onTap: p.tracks.isEmpty ? null : () => playTracks(p.tracks, shuffled: true)),
+                if (p.tracks.isNotEmpty)
+                  RoundAction(icon: Icons.download_for_offline_outlined, tooltip: 'Download playlist for offline', onTap: () => _queueMusicDownload(context, p.tracks)),
                 if (mine) ...[
                   RoundAction(icon: Icons.edit_rounded, tooltip: 'Edit', onTap: () => showPlaylistEditor(context, existing: p)),
                   RoundAction(icon: Icons.delete_outline_rounded, tooltip: 'Delete', onTap: () => _delete(p)),
@@ -691,6 +707,8 @@ class _LikedSongsPageState extends State<LikedSongsPage> {
               actions: [
                 PillButton(primary: true, icon: Icons.play_arrow_rounded, label: 'Play', onTap: tracks.isEmpty ? null : () => playTracks(tracks)),
                 PillButton(icon: Icons.shuffle_rounded, label: 'Shuffle', onTap: tracks.isEmpty ? null : () => playTracks(tracks, shuffled: true)),
+                if (tracks.isNotEmpty)
+                  RoundAction(icon: Icons.download_for_offline_outlined, tooltip: 'Download liked songs for offline', onTap: () => _queueMusicDownload(context, tracks)),
                 if (widget.others != null)
                   RoundAction(
                     icon: Icons.copy_all_rounded,

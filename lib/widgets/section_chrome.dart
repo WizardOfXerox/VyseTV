@@ -1,11 +1,16 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show SliverConstraints, SliverGridLayout, SliverGridRegularTileLayout;
+import 'package:flutter_cache_manager/flutter_cache_manager.dart';
+import 'package:http/http.dart' as http;
 
 import '../core/baked_gradient.dart';
+import '../core/platform/apple_tv.dart';
 import '../data/catalog/genre_mode.dart';
+import '../data/net.dart' show defaultImageUserAgent, learnHotlinkReferer, netClient;
 import '../core/layout.dart';
 import '../core/theme.dart';
 import '../core/tv_theme.dart' show tvLook;
@@ -128,6 +133,7 @@ class VyseSearchField extends StatefulWidget {
     this.busy = false,
     this.onSubmit,
     this.autofocus = false,
+    this.height,
   });
 
   final TextEditingController controller;
@@ -135,6 +141,7 @@ class VyseSearchField extends StatefulWidget {
   final bool busy;
   final ValueChanged<String>? onSubmit;
   final bool autofocus;
+  final double? height;
 
   @override
   State<VyseSearchField> createState() => _VyseSearchFieldState();
@@ -185,8 +192,8 @@ class _VyseSearchFieldState extends State<VyseSearchField> {
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 260),
           curve: Curves.easeOutCubic,
-          height: phone ? 48 : 52,
-          padding: const EdgeInsets.symmetric(horizontal: 16),
+          height: widget.height ?? (phone ? 48 : 52),
+          padding: EdgeInsets.symmetric(horizontal: (widget.height ?? 52) < 46 ? 12 : 16),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(16),
             color: VyseColors.ink.withValues(alpha: _focused ? .09 : (_hovered ? .07 : .05)),
@@ -306,7 +313,8 @@ class FilterChipPill extends StatelessWidget {
           ),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             if (icon != null) ...[Icon(icon, size: 15, color: fg), const SizedBox(width: 6)],
-            Text(label, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: fg)),
+            // (a long label ends in "…" rather than running out of the chip)
+            Flexible(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, softWrap: false, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: fg))),
           ]),
         );
       },
@@ -331,10 +339,12 @@ class FilterChipPill extends StatelessWidget {
               ),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
                 if (icon != null) ...[Icon(icon, size: 15, color: fg), const SizedBox(width: 6)],
-                AnimatedDefaultTextStyle(
-                  duration: const Duration(milliseconds: 220),
-                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: fg),
-                  child: Text(label),
+                Flexible(
+                  child: AnimatedDefaultTextStyle(
+                    duration: const Duration(milliseconds: 220),
+                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: fg),
+                    child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, softWrap: false),
+                  ),
                 ),
               ]),
             ),
@@ -461,7 +471,8 @@ class EmptyState extends StatelessWidget {
               Text(body, textAlign: TextAlign.center, style: TextStyle(color: VyseColors.textDim, fontSize: 13)),
               if (action != null) ...[
                 const SizedBox(height: 16),
-                TextButton(onPressed: action!.$2, child: Text(action!.$1)),
+                // (the app's own button, which a remote reaches and rings like the rest)
+                PillButton(label: action!.$1, icon: Icons.refresh_rounded, onTap: action!.$2),
               ],
             ]),
           ),
@@ -523,7 +534,7 @@ class NetImage extends StatelessWidget {
       if (w == except) continue;
       final size = w ?? 1 << 30;
       if (size <= widest) continue;
-      final provider = ResizeImage.resizeIfNeeded(w, null, CachedNetworkImageProvider(url));
+      final provider = ResizeImage.resizeIfNeeded(w, null, CachedNetworkImageProvider(url, headers: effectiveHeaders(url)));
       var held = false;
       // (the key comes back at once: a network picture's key is the picture itself)
       provider.obtainKey(ImageConfiguration.empty).then((key) {
@@ -541,12 +552,24 @@ class NetImage extends StatelessWidget {
   /// [url] for a placeholder [shown] wide: a copy already in memory ([decodedCopy]: the card's
   /// that opened the page), or one decoded at that size.
   static ImageProvider copyFor(BuildContext context, String url, double shown) =>
-      decodedCopy(url) ?? ResizeImage.resizeIfNeeded(decodeWidthFor(context, shown), null, CachedNetworkImageProvider(url));
+      decodedCopy(url) ??
+      ResizeImage.resizeIfNeeded(decodeWidthFor(context, shown), null, CachedNetworkImageProvider(url, headers: effectiveHeaders(url)));
+
+  /// Installs [VyseImageCacheManager] as [CachedNetworkImageProvider.defaultCacheManager] so
+  /// every remote image request inherits [netImageHeaders] and [netClient]'s DNS resilience.
+  static void installCache() {
+    CachedNetworkImageProvider.defaultCacheManager = VyseImageCacheManager.instance;
+  }
 
   static bool _wide(String url) => url.contains('ytimg.com/');
 
   /// What a picture is asked for with, when its site wants something (a manga site's Referer).
-  static Map<String, String>? Function(String url)? headersFor;
+  static Map<String, String>? Function(String url)? get headersFor => netImageHeadersFor;
+  static set headersFor(Map<String, String>? Function(String url)? f) => netImageHeadersFor = f;
+
+  static Map<String, String>? effectiveHeaders(String u) => netImageHeaders(u);
+
+  static Map<String, String>? _effectiveHeaders(String u) => netImageHeaders(u);
 
   @override
   Widget build(BuildContext context) {
@@ -560,7 +583,7 @@ class NetImage extends StatelessWidget {
       note(u, width);
       return CachedNetworkImage(
         imageUrl: u,
-        httpHeaders: headersFor?.call(u),
+        httpHeaders: _effectiveHeaders(u),
         fit: fit,
         memCacheWidth: width,
         fadeInDuration: const Duration(milliseconds: 300),
@@ -625,4 +648,46 @@ class _CaptionedGridDelegate extends SliverGridDelegate {
   @override
   bool shouldRelayout(_CaptionedGridDelegate old) =>
       old.maxWidth != maxWidth || old.aspect != aspect || old.caption != caption || old.spacing != spacing || old.runSpacing != runSpacing;
+}
+
+/// Image downloader that injects [netImageHeaders] (hotlink `Referer`, etc.) for hosts that
+/// require them, and routes image requests through [netClient] (Encrypted DNS + DoH fallback).
+class VyseImageFileService extends HttpFileService {
+  VyseImageFileService({http.Client? httpClient}) : super(httpClient: httpClient ?? netClient);
+
+  @override
+  Future<FileServiceResponse> get(String url, {Map<String, String>? headers}) async {
+    final extra = netImageHeaders(url);
+    final merged = extra == null ? headers : <String, String>{...extra, ...?headers};
+    final res = await super.get(url, headers: merged);
+    if (res.statusCode == 403 || res.statusCode == 401) {
+      final uri = Uri.tryParse(url);
+      final hasReferer = merged?.keys.any((k) => k.toLowerCase() == 'referer') ?? false;
+      if (uri != null && (uri.scheme == 'http' || uri.scheme == 'https') && !hasReferer) {
+        unawaited(res.content.drain<void>().catchError((Object _) {}));
+        final ref = '${uri.origin}/';
+        final hasUa = merged?.keys.any((k) => k.toLowerCase() == 'user-agent') ?? false;
+        final retryHeaders = <String, String>{
+          ...?merged,
+          'Referer': ref,
+          if (!hasUa) 'User-Agent': defaultImageUserAgent,
+        };
+        final retry = await super.get(url, headers: retryHeaders);
+        if (retry.statusCode >= 200 && retry.statusCode < 300) {
+          learnHotlinkReferer(uri.host, ref);
+        }
+        return retry;
+      }
+    }
+    return res;
+  }
+}
+
+/// App-wide cache manager backing [CachedNetworkImageProvider.defaultCacheManager] so every
+/// remote poster, backdrop, and thumbnail inherits hotlink headers and resilient DNS.
+class VyseImageCacheManager extends CacheManager with ImageCacheManager {
+  VyseImageCacheManager._()
+      : super(AppleTv.cacheConfig(DefaultCacheManager.key, fileService: VyseImageFileService()));
+
+  static final VyseImageCacheManager instance = VyseImageCacheManager._();
 }

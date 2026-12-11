@@ -17,6 +17,7 @@ import '../../widgets/section_chrome.dart' show NetImage;
 enum _Kind {
   all('All'),
   scrapers('Scraper lists'),
+  shorts('Shorts'),
   vega('Vega');
 
   const _Kind(this.label);
@@ -56,7 +57,8 @@ String _ago(DateTime? d) {
 }
 
 class PluginIndexPage extends StatefulWidget {
-  const PluginIndexPage({super.key});
+  const PluginIndexPage({super.key, this.shortsOnly = false});
+  final bool shortsOnly;
 
   @override
   State<PluginIndexPage> createState() => _PluginIndexPageState();
@@ -67,7 +69,7 @@ class _PluginIndexPageState extends State<PluginIndexPage> {
   PluginIndexData? _data;
   String? _error;
   bool _loading = true;
-  _Kind _kind = _Kind.all;
+  late _Kind _kind = widget.shortsOnly ? _Kind.shorts : _Kind.all;
   String? _language;
   _Sort _sort = _Sort.best;
   final _busy = <String>{};
@@ -123,7 +125,10 @@ class _PluginIndexPageState extends State<PluginIndexPage> {
     final l = [
       for (final p in d.repos)
         if ((adult || !p.adult) &&
-            (_kind == _Kind.all || p.kind == _kind.name) &&
+            (_kind == _Kind.all ||
+                (_kind == _Kind.shorts
+                    ? p.types.any((t) => t.toLowerCase() == 'shorts')
+                    : p.kind == _kind.name)) &&
             (_language == null || p.languages.contains(_language)) &&
             p.matches(_query.text))
           p,
@@ -173,7 +178,7 @@ class _PluginIndexPageState extends State<PluginIndexPage> {
               ),
               SliverPadding(
                 padding: EdgeInsets.fromLTRB(left, 18, right, 8),
-                sliver: SliverToBoxAdapter(child: d == null ? const SizedBox.shrink() : _filters(d)),
+                sliver: SliverToBoxAdapter(child: d == null ? _SearchBox(controller: _query) : _filters(d)),
               ),
               if (d == null)
                 SliverFillRemaining(
@@ -338,7 +343,11 @@ class _RepoCard extends StatelessWidget {
     final langs = p.languages.take(3).map((l) => l.toUpperCase()).join(' · ');
     final more = p.languages.length > 3 ? ' +${p.languages.length - 3}' : '';
     return Pressable(
-      onTap: installed || busy ? null : onInstall,
+      // (it stays a card the ring can rest on while it installs and once it is in: with no tap it
+      // let go of the ring, which jumped to the search box, so Back only left the box)
+      onTap: () {
+        if (!installed && !busy) onInstall();
+      },
       // a remote lands on the first card when the page opens
       autofocusFallback: first,
       focusRadius: 18,

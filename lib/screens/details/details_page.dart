@@ -110,70 +110,75 @@ class _DetailsPageState extends State<DetailsPage> {
         },
         child: ColoredBox(
           color: VyseColors.bg,
-          child: Stack(
-            children: [
-              Positioned.fill(
-                child: _Backdrop(media: widget.media, scroll: _scroll),
-              ),
-              PageScrollbar(
-                controller: _scroll,
-                child: FutureBuilder<MediaDetails>(
-                  future: _details,
-                  builder: (context, snap) {
-                    final d = snap.data;
-                    final top = Layout.topChrome(context) + (phone ? 10 : 22);
-                    final bottom = phone ? 100 + MediaQuery.paddingOf(context).bottom : 32.0;
-                    final block = Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Padding(
-                          padding: EdgeInsets.only(left: inset, right: right),
-                          child: _Header(media: d?.media ?? widget.media, details: d, heroTag: widget.heroTag),
-                        ),
-                        SizedBox(height: phone ? 28 : 34),
-                        if (snap.hasError)
-                          _LoadError(onRetry: () => setState(() => _details = _load()))
-                        else if (d == null)
-                          const _CastSkeleton()
-                        else
-                          ..._sections(context, d),
-                      ],
-                    );
-                    // Room left on the first screen once the back link and the block are placed.
-                    final free = MediaQuery.sizeOf(context).height - top - bottom - 48 - (_blockH ?? 0);
-                    return ListView(
-                      controller: _scroll,
-                      padding: EdgeInsets.only(top: top, bottom: bottom),
-                      children: [
-                        Padding(
-                          padding: EdgeInsets.only(left: inset - 8),
-                          child: Align(
-                            alignment: Alignment.centerLeft,
-                            child: _BackButton(onTap: _back),
-                          ),
-                        ),
-                        if (phone) ...[
-                          const SizedBox(height: 8),
-                          block,
-                        ] else ...[
-                          AnimatedContainer(
-                            duration: const Duration(milliseconds: 380),
-                            curve: Curves.easeOutCubic,
-                            height: _blockH == null ? MediaQuery.sizeOf(context).height * .2 : free.clamp(24.0, double.infinity),
-                          ),
-                          _MeasureSize(
-                            onChange: (size) {
-                              if (mounted && size.height != _blockH) setState(() => _blockH = size.height);
-                            },
-                            child: block,
-                          ),
-                        ],
-                      ],
-                    );
-                  },
-                ),
-              ),
-            ],
+          child: FutureBuilder<MediaDetails>(
+            future: _details,
+            builder: (context, snap) {
+              final d = snap.data;
+              final current = d?.media ?? widget.media;
+              return Stack(
+                children: [
+                  Positioned.fill(
+                    child: _Backdrop(media: current, scroll: _scroll),
+                  ),
+                  PageScrollbar(
+                    controller: _scroll,
+                    child: LayoutBuilder(
+                      builder: (context, _) {
+                        final top = Layout.topChrome(context) + (phone ? 10 : 22);
+                        final bottom = phone ? 100 + MediaQuery.paddingOf(context).bottom : 32.0;
+                        final block = Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Padding(
+                              padding: EdgeInsets.only(left: inset, right: right),
+                              child: _Header(media: current, details: d, heroTag: widget.heroTag),
+                            ),
+                            SizedBox(height: phone ? 28 : 34),
+                            if (snap.hasError)
+                              _LoadError(onRetry: () => setState(() => _details = _load()))
+                            else if (d == null)
+                              const _CastSkeleton()
+                            else
+                              ..._sections(context, d),
+                          ],
+                        );
+                        // Room left on the first screen once the back link and the block are placed.
+                        final free = MediaQuery.sizeOf(context).height - top - bottom - 48 - (_blockH ?? 0);
+                        return ListView(
+                          controller: _scroll,
+                          padding: EdgeInsets.only(top: top, bottom: bottom),
+                          children: [
+                            Padding(
+                              padding: EdgeInsets.only(left: inset - 8),
+                              child: Align(
+                                alignment: Alignment.centerLeft,
+                                child: _BackButton(onTap: _back),
+                              ),
+                            ),
+                            if (phone) ...[
+                              const SizedBox(height: 8),
+                              block,
+                            ] else ...[
+                              AnimatedContainer(
+                                duration: const Duration(milliseconds: 380),
+                                curve: Curves.easeOutCubic,
+                                height: _blockH == null ? MediaQuery.sizeOf(context).height * .2 : free.clamp(24.0, double.infinity),
+                              ),
+                              _MeasureSize(
+                                onChange: (size) {
+                                  if (mounted && size.height != _blockH) setState(() => _blockH = size.height);
+                                },
+                                child: block,
+                              ),
+                            ],
+                          ],
+                        );
+                      },
+                    ),
+                  ),
+                ],
+              );
+            },
           ),
         ),
       ),
@@ -208,9 +213,9 @@ class _DetailsPageState extends State<DetailsPage> {
             load: () async => d.parts,
             maxItems: 60,
             itemWidth: posterW,
-            itemHeight: posterW * 1.5 + (tvLook ? TvCard.textHeight(context) : 0),
+            itemHeight: posterW * 1.5 + (tvLook ? TvCard.textHeight(context) : (PosterNames.on ? CardName.height : 0)),
             spacing: 14,
-            itemBuilder: (_, m, _) => PosterCard(media: m, heroTag: 'part/${d.media.key}/${m.key}'),
+            itemBuilder: (_, m, _) => PosterCard(media: m, heroTag: 'part/${d.media.key}/${m.key}', named: PosterNames.on),
           ),
         ),
       if (d.seasons.any((s) => s.episodes > 0))
@@ -274,9 +279,9 @@ class _DetailsPageState extends State<DetailsPage> {
             title: 'Picked from what fans of this also watch',
             load: () async => d.recommendations,
             itemWidth: posterW,
-            itemHeight: posterW * 1.5 + (tv ? TvCard.textHeight(context) : 0),
+            itemHeight: posterW * 1.5 + (tv ? TvCard.textHeight(context) : (PosterNames.on ? CardName.height : 0)),
             spacing: gap,
-            itemBuilder: (_, m, _) => PosterCard(media: m, heroTag: 'more/${d.media.key}/${m.key}'),
+            itemBuilder: (_, m, _) => PosterCard(media: m, heroTag: 'more/${d.media.key}/${m.key}', named: PosterNames.on),
           ),
         ),
       (
@@ -409,7 +414,10 @@ class _Backdrop extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bg = VyseColors.bg;
-    final url = media.backdrop(Layout.isPhone(context) ? 'w780' : backdropSize);
+    final size = Layout.isPhone(context) ? 'w780' : backdropSize;
+    final url = media.backdrop(size) ?? (media.isAddon ? media.poster(size) : null);
+    final posterFallback = media.isAddon && url != media.poster(size) ? media.poster(size) : null;
+    final placeholderUrl = media.backdrop() ?? (media.isAddon ? media.poster() : null);
     return Stack(
       fit: StackFit.expand,
       children: [
@@ -428,6 +436,7 @@ class _Backdrop extends StatelessWidget {
             builder: (_, s, child) => Transform.scale(scale: s, child: child),
             child: CachedNetworkImage(
               imageUrl: url,
+              httpHeaders: NetImage.effectiveHeaders(url),
               fit: BoxFit.cover,
               alignment: const Alignment(.4, -.3),
               memCacheWidth: screenDecodeWidth(context),
@@ -437,16 +446,28 @@ class _Backdrop extends StatelessWidget {
               colorBlendMode: BlendMode.srcOver,
               // The home hero already cached the w1280 copy: show it while the big one loads
               // (decoded as wide as the screen, as the hero has it).
-              placeholder: (_, _) => media.backdrop() == null
+              placeholder: (_, _) => placeholderUrl == null
                   ? ColoredBox(color: bg)
                   : Image(
-                      image: NetImage.decodedCopy(media.backdrop()!) ??
-                          ResizeImage(CachedNetworkImageProvider(media.backdrop()!), width: screenDecodeWidth(context)),
+                      image: NetImage.decodedCopy(placeholderUrl) ??
+                          ResizeImage(CachedNetworkImageProvider(placeholderUrl, headers: NetImage.effectiveHeaders(placeholderUrl)), width: screenDecodeWidth(context)),
                       fit: BoxFit.cover,
                       color: dim,
                       colorBlendMode: BlendMode.srcOver,
                     ),
-              errorWidget: (_, _, _) => ColoredBox(color: bg),
+              errorWidget: (_, _, _) => posterFallback == null
+                  ? ColoredBox(color: bg)
+                  : CachedNetworkImage(
+                      imageUrl: posterFallback,
+                      httpHeaders: NetImage.effectiveHeaders(posterFallback),
+                      fit: BoxFit.cover,
+                      alignment: const Alignment(.4, -.3),
+                      memCacheWidth: screenDecodeWidth(context),
+                      filterQuality: FilterQuality.low,
+                      color: dim,
+                      colorBlendMode: BlendMode.srcOver,
+                      errorWidget: (_, _, _) => ColoredBox(color: bg),
+                    ),
             ),
           ),
           ),
@@ -532,11 +553,13 @@ class _Poster extends StatelessWidget {
           ? Icon(Icons.movie_outlined, color: VyseColors.textFaint)
           : CachedNetworkImage(
               imageUrl: media.poster('w500')!,
+              httpHeaders: NetImage.effectiveHeaders(media.poster('w500')!),
               fit: BoxFit.cover,
               memCacheWidth: decodeWidth(context, width),
               fadeInDuration: Duration.zero,
               // The card's w342 copy is already cached: no blank frame during the flight.
               placeholder: (_, _) => small == null ? const SizedBox() : Image(image: NetImage.copyFor(context, small, width), fit: BoxFit.cover),
+              errorWidget: (_, _, _) => Icon(Icons.movie_outlined, color: VyseColors.textFaint),
             ),
     );
     if (heroTag == null) return FadeSlideIn(offset: 14, child: poster);
@@ -651,20 +674,25 @@ class _MetaLine extends StatelessWidget {
         const SizedBox(width: 2),
         // (an addon title with no rating, a collection say: no "0.0")
         if (!media.isAddon || media.rating > 0)
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Icons.star_rounded, color: VyseColors.star, size: 15),
-            const SizedBox(width: 3),
-            Text(
-              media.rating.toStringAsFixed(1),
-              style: const TextStyle(color: VyseColors.star, fontWeight: FontWeight.w700, fontSize: 13),
-            ),
-            if (d != null && d.voteCount > 0) ...[
-              const SizedBox(width: 4),
-              Text('(${fmtCompact(d.voteCount)})', style: TextStyle(color: VyseColors.textFaint, fontSize: 12)),
-            ],
-          ],
+        ValueListenableBuilder<bool>(
+          valueListenable: AppSettings.hideSpoilers,
+          builder: (context, hide, _) => hide
+              ? const SizedBox.shrink()
+              : Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.star_rounded, color: VyseColors.star, size: 15),
+                    const SizedBox(width: 3),
+                    Text(
+                      media.rating.toStringAsFixed(1),
+                      style: const TextStyle(color: VyseColors.star, fontWeight: FontWeight.w700, fontSize: 13),
+                    ),
+                    if (d != null && d.voteCount > 0) ...[
+                      const SizedBox(width: 4),
+                      Text('(${fmtCompact(d.voteCount)})', style: TextStyle(color: VyseColors.textFaint, fontSize: 12)),
+                    ],
+                  ],
+                ),
         ),
         if (d?.certification != null)
           Container(
@@ -805,15 +833,18 @@ class _Body extends StatelessWidget {
           offset: 10,
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 680),
-            child: Text(
-              media.overview.isEmpty ? 'No overview yet.' : media.overview,
-              textAlign: align,
-              // (a TV: four lines, so the buttons and the tabs stay on the first screen)
-              maxLines: tvLook ? 4 : null,
-              overflow: tvLook ? TextOverflow.ellipsis : null,
-              style: tvLook
-                  ? TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 15, height: 1.5)
-                  : TextStyle(color: VyseColors.textDim, fontSize: compact ? 13.5 : 14, height: 1.65),
+            child: ValueListenableBuilder<bool>(
+              valueListenable: AppSettings.hideSpoilers,
+              builder: (context, hide, _) => Text(
+                hide ? 'Overview hidden by Spoiler Guard.' : (media.overview.isEmpty ? 'No overview yet.' : media.overview),
+                textAlign: align,
+                // (a TV: four lines, so the buttons and the tabs stay on the first screen)
+                maxLines: tvLook ? 4 : null,
+                overflow: tvLook ? TextOverflow.ellipsis : null,
+                style: tvLook
+                    ? TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 15, height: 1.5)
+                    : TextStyle(color: VyseColors.textDim, fontSize: compact ? 13.5 : 14, height: 1.65),
+              ),
             ),
           ),
         ),

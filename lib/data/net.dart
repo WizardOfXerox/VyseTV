@@ -20,6 +20,27 @@ import 'app_settings.dart';
 /// has no answer for, or when it can't be reached (see [EncryptedDns]). TLS always verifies the
 /// real hostname. Names that spell out their address (sslip.io and nip.io names) go straight to
 /// it when nothing else answers.
+const defaultImageUserAgent =
+    'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+
+final _learnedImageReferers = <String, String>{};
+
+/// Remembers the `Referer` header needed for hotlink-protected images on [host].
+void learnHotlinkReferer(String host, String referer) {
+  final key = host.trim().toLowerCase();
+  if (key.isEmpty || referer.trim().isEmpty) return;
+  _learnedImageReferers[key] = referer;
+}
+
+/// Returns learned hotlink headers (`Referer` + browser `User-Agent`) for [url], if any.
+Map<String, String>? learnedHotlinkHeaders(String url) {
+  final host = Uri.tryParse(url)?.host.toLowerCase();
+  if (host == null || host.isEmpty) return null;
+  final referer = _learnedImageReferers[host];
+  if (referer == null) return null;
+  return {'Referer': referer, 'User-Agent': defaultImageUserAgent};
+}
+
 final http.Client netClient = IOClient(
   HttpClient()
     ..connectionTimeout = const Duration(seconds: 12)

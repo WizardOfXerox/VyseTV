@@ -145,6 +145,7 @@ class PlayerAndroid extends PlayerBase {
   // pattern from PlayerNative for consistency and to avoid a partial-init
   // hole if any observeProperty call throws.
   Future<void>? _initFuture;
+  double _requestedRate = 1.0;
 
   Future<void> _ensureInitialized() async {
     if (initialized) return;
@@ -198,6 +199,9 @@ class PlayerAndroid extends PlayerBase {
         'centerBoostDb': _downmixCenterBoostDb,
         'normalize': _downmixNormalize,
       });
+      if (_requestedRate != 1.0) {
+        await invoke('setRate', {'rate': _requestedRate});
+      }
       if (disposed) throw StateError('Player was disposed during initialization');
 
       initialized = true;
@@ -303,6 +307,7 @@ class PlayerAndroid extends PlayerBase {
 
   @override
   Future<void> stop() async {
+    if (disposed || !initialized) return;
     await invoke('stop');
     setSeekable(false);
     await setVisible(false);
@@ -345,7 +350,10 @@ class PlayerAndroid extends PlayerBase {
 
   @override
   Future<void> setRate(double rate) async {
-    await invoke('setRate', {'rate': rate});
+    _requestedRate = rate;
+    if (initialized) {
+      await invoke('setRate', {'rate': rate});
+    }
     // The ExoPlayer core emits no `speed` property, so the mirror below is the
     // only thing that lands the rate in PlayerState — same shape as setVolume.
     if (!disposed) setRateState(rate);

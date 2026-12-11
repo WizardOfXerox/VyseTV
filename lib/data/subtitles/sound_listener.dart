@@ -1,16 +1,45 @@
 // Hears stretches of a video's sound for subtitle sync by ear (sound_sync.dart). mpv's listener
 // core, an audio-only player of its own that plays nothing out loud, decodes each stretch to a
 // file (16 kHz mono, far faster than real time: it doesn't wait for the clock), starting and
-// stopping exactly where asked; the voice detector then marks where people speak.
+// stopping exactly where asked; the voice detector then marks where people speak: Silero
+// (silero_vad.dart), or WebRTC's (voice_activity.dart) if Silero's model can't be read.
 
 import 'dart:async';
 import 'dart:io';
 import 'dart:isolate';
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
+import 'package:flutter/services.dart' show rootBundle;
+
 import '../../mpv/mpv.dart' as pz;
+import 'silero_vad.dart';
 import 'sound_sync.dart';
 import 'voice_activity.dart';
+import 'whisper_sync.dart' show WhisperEngine;
+import 'word_sync.dart' show HeardWords;
+
+/// Silero's model, read from the app once (null: not to be had, WebRTC's detector instead).
+Future<Uint8List?>? _silero;
+Future<Uint8List?> sileroModel() => debugSileroModel?.call() ?? (_silero ??= rootBundle
+    .load('assets/models/silero/ggml-silero-v6.2.0.bin')
+    .then<Uint8List?>((b) => b.buffer.asUint8List(b.offsetInBytes, b.lengthInBytes))
+    .catchError((Object _) => null));
+
+/// Tests whose made-up voices only WebRTC's detector takes for speech: `() async => null`.
+@visibleForTesting
+Future<Uint8List?> Function()? debugSileroModel;
+
+/// Where people speak in [pcm] (16 kHz mono, 16-bit), 10 ms at a time: by Silero when its
+/// model [silero] is given and reads, otherwise by WebRTC's detector.
+Uint8List speechIn(Int16List pcm, Uint8List? silero) {
+  if (silero != null) {
+    try {
+      return SileroVad.parse(silero).detectSpeech(pcm);
+    } catch (_) {}
+  }
+  return detectSpeech(pcm);
+}
 
 /// One for each player, which [stop]s it when its video or subtitles change and when it closes.
 class SoundListener {
@@ -35,14 +64,14 @@ class SoundListener {
 
   /// The speech in [length] seconds of [url] (opened with [headers]) from [at] seconds; null
   /// when the sound could not be had (the host refused, no sound track, too slow) or [stop]
-  /// came first. One stretch at a time.
-  Future<Heard?> hear(String url, Map<String, String> headers, double at, {double length = 45}) {
+  /// came first. With [whisper], the words spoken in it as well. One stretch at a time.
+  Future<Heard?> hear(String url, Map<String, String> headers, double at, {double length = 45, WhisperEngine? whisper}) {
     final run = _run;
     final done = Completer<Heard?>();
     _queue = _queue.then((_) async {
       if (run != _run) return done.complete(null);
       try {
-        done.complete(await _hear(url, headers, at, length, run));
+        done.complete(await _hear(url, headers, at, length, run, whisper));
       } catch (_) {
         done.complete(null);
       }
@@ -50,7 +79,7 @@ class SoundListener {
     return done.future;
   }
 
-  Future<Heard?> _hear(String url, Map<String, String> headers, double at, double length, int run) async {
+  Future<Heard?> _hear(String url, Map<String, String> headers, double at, double length, int run, WhisperEngine? whisper) async {
     final stopped = (_stopped ??= Completer<void>()).future;
     final core = _core ??= pz.Player.audio(listener: true);
     final dir = Directory('${Directory.systemTemp.path}${Platform.pathSeparator}vyse_sound')..createSync(recursive: true);
@@ -83,15 +112,24 @@ class SoundListener {
       if (!file.existsSync()) return null;
       final bytes = await file.readAsBytes();
       if (bytes.length < 16000 * 2 * 10) return null; // under ten seconds of sound
+      final silero = await sileroModel();
       final speech = await Isolate.run(() {
         final pcm = Int16List(bytes.length ~/ 2);
         final data = ByteData.sublistView(bytes);
         for (var i = 0; i < pcm.length; i++) {
           pcm[i] = data.getInt16(i * 2, Endian.little);
         }
-        return detectSpeech(pcm);
+        return speechIn(pcm, silero);
       });
-      return Heard(at, speech);
+      if (whisper == null || run != _run) return Heard(at, speech);
+      final pcm = Float32List(bytes.length ~/ 2);
+      final data = ByteData.sublistView(bytes);
+      for (var i = 0; i < pcm.length; i++) {
+        pcm[i] = data.getInt16(i * 2, Endian.little) / 32768;
+      }
+      final words = await whisper.hear(pcm, at);
+      if (run != _run) return null;
+      return Heard(at, speech, words: words == null ? null : HeardWords(at, at + pcm.length / 16000, words.words, language: words.language));
     } on TimeoutException {
       if (run == _run) await core.stop();
       return null;

@@ -79,6 +79,9 @@ abstract final class Profiles {
         k == 'mylist.items' ||
         k.startsWith('music.') ||
         k.startsWith('manga.') ||
+        k.startsWith('novel.') ||
+        k.startsWith('radio.') ||
+        k.startsWith('ai_trans.') ||
         k == 'audiobooks.recents' ||
         k.startsWith('live_tv_favorite_') ||
         k == 'iptv.vod.places' ||

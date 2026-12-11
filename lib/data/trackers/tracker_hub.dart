@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io' show Platform, Process, ProcessStartMode;
 import 'dart:math';
 
 import 'package:flutter/widgets.dart';
@@ -598,6 +599,19 @@ class TrackerHub {
   // ── connecting ──
 
   static Future<void> _open(Uri url) async {
+    if (Platform.isLinux && Platform.environment.containsKey('APPIMAGE')) {
+      final env = Map<String, String>.from(Platform.environment)
+        ..remove('LD_LIBRARY_PATH')
+        ..remove('LD_PRELOAD')
+        ..remove('APPDIR')
+        ..remove('APPIMAGE');
+      try {
+        await Process.start('xdg-open', [url.toString()], environment: env, mode: ProcessStartMode.detached);
+        return;
+      } catch (_) {
+        // Fall through to url_launcher if xdg-open isn't directly available.
+      }
+    }
     if (!await launchUrl(url, mode: LaunchMode.externalApplication)) {
       throw const LoopbackException("Couldn't open your browser");
     }
@@ -605,6 +619,30 @@ class TrackerHub {
 
   /// Opens a page in the browser (the Simkl / Trakt code page).
   static Future<void> openPage(Uri url) => _open(url);
+
+  static String get _anilistPasteClientId =>
+      TrackerKeys.anilistPinClientId.isNotEmpty ? TrackerKeys.anilistPinClientId : TrackerKeys.anilistClientId;
+
+  /// Pulls the `access_token` out of either a raw token or a redirected `#access_token=...` URL.
+  static String extractAniListToken(String raw) {
+    final trimmed = raw.trim();
+    if (trimmed.isEmpty) return '';
+    final hashIdx = trimmed.indexOf('#');
+    if (hashIdx >= 0) {
+      final frag = Uri.splitQueryString(trimmed.substring(hashIdx + 1));
+      final t = frag['access_token']?.trim();
+      if (t != null && t.isNotEmpty) return t;
+    }
+    final qIdx = trimmed.indexOf('?');
+    if (qIdx >= 0) {
+      final query = Uri.splitQueryString(trimmed.substring(qIdx + 1));
+      final t = query['access_token']?.trim();
+      if (t != null && t.isNotEmpty) return t;
+    }
+    final match = RegExp(r'access_token=([^&\s]+)').firstMatch(trimmed);
+    if (match != null) return Uri.decodeComponent(match.group(1)!).trim();
+    return trimmed;
+  }
 
   /// Signs in to AniList in the browser; it comes back to the app by itself. Returns the name.
   static Future<String> connectAniList() async {
@@ -615,12 +653,16 @@ class TrackerHub {
     return _connected(TrackerId.anilist, await AniListTracker.finishSignIn(token, cid));
   }
 
-  /// The page where AniList shows a token to copy (for [connectAniListToken]).
-  static Future<void> openAniListTokenPage() => _open(AniListTracker.authorizeUrl(TrackerKeys.anilistPinClientId));
+  /// The page where AniList shows a token (or `#access_token=` redirect URL) to copy (for [connectAniListToken]).
+  static Future<void> openAniListTokenPage() => _open(AniListTracker.authorizeUrl(_anilistPasteClientId));
 
-  /// Signs in to AniList with a token copied from its page.
-  static Future<String> connectAniListToken(String token) async =>
-      _connected(TrackerId.anilist, await AniListTracker.finishSignIn(token, TrackerKeys.anilistPinClientId));
+  /// Signs in to AniList with a token or redirect URL copied from the browser.
+  static Future<String> connectAniListToken(String raw) async {
+    final cid = _anilistPasteClientId;
+    final token = extractAniListToken(raw);
+    if (token.isEmpty) throw const LoopbackException('Paste a valid AniList token first');
+    return _connected(TrackerId.anilist, await AniListTracker.finishSignIn(token, cid));
+  }
 
 
   /// Simkl: a code to enter at simkl.com/pin ([onCode]), then waits for it to be approved.

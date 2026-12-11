@@ -1,15 +1,19 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import '../core/nav.dart';
 import '../core/theme.dart';
 import '../data/app_settings.dart';
 import '../data/playback/audio_focus.dart';
 import '../data/audiobooks/audiobook_player.dart';
 import '../data/music/music_player.dart';
+import '../data/radio/radio_library.dart';
+import '../data/radio/radio_player.dart';
 import '../models/audiobook/audiobook_model.dart';
 import '../dpad/dpad_seek.dart';
 import '../core/platform/platform_detector.dart' show PlatformDetector;
 import '../screens/audiobooks/audiobook_player_page.dart';
+import '../screens/radio/radio_page.dart';
 import 'common.dart';
 import 'media_rows.dart';
 import 'music_widgets.dart';
@@ -180,24 +184,131 @@ class SourceBadge extends StatelessWidget {
 
 /// Shows the mini player for whichever of music / audiobooks played last.
 class ActiveMiniPlayer extends StatelessWidget {
-  const ActiveMiniPlayer({super.key});
+  const ActiveMiniPlayer({super.key, this.radioOnScreen = false});
+
+  /// The Radio page is showing, with the station's own card: the radio's bar stays away (it
+  /// was the same thing twice, the bar over the page's card).
+  final bool radioOnScreen;
 
   @override
   Widget build(BuildContext context) => ValueListenableBuilder<Object?>(
         valueListenable: AudioFocus.owner,
         builder: (context, owner, _) => ListenableBuilder(
-          listenable: AudiobookPlayer.instance,
+          listenable: Listenable.merge([AudiobookPlayer.instance, RadioPlayer.instance]),
           builder: (context, _) {
             final book = AudiobookPlayer.instance.book != null;
+            final radio = RadioPlayer.instance.current != null;
             final music = MusicPlayer.instance.current != null;
-            final showBook = book && (identical(owner, AudiobookPlayer.instance) || !music);
+            final showRadio = radio && (identical(owner, RadioPlayer.instance) || (!book && !music));
+            final showBook = !showRadio && book && (identical(owner, AudiobookPlayer.instance) || !music);
             return AnimatedSwitcher(
               duration: const Duration(milliseconds: 300),
-              child: showBook ? const BookMiniBar(key: ValueKey('book')) : const MiniPlayer(key: ValueKey('music')),
+              child: showRadio
+                  ? (radioOnScreen ? const SizedBox.shrink(key: ValueKey('none')) : const RadioMiniBar(key: ValueKey('radio')))
+                  : (showBook ? const BookMiniBar(key: ValueKey('book')) : const MiniPlayer(key: ValueKey('music'))),
             );
           },
         ),
       );
+}
+
+class RadioMiniBar extends StatelessWidget {
+  const RadioMiniBar({super.key});
+
+  /// How many Radio pages the bar has opened that are still open (the shell keeps the bar away
+  /// while one is: [ActiveMiniPlayer.radioOnScreen]).
+  static final pagesOpen = ValueNotifier(0);
+
+  @override
+  Widget build(BuildContext context) {
+    final p = RadioPlayer.instance;
+    final st = p.current;
+    if (st == null) return const SizedBox.shrink();
+    final sub = p.error ?? (p.liveTrack?.trim().isNotEmpty == true ? p.liveTrack!.trim() : st.subtitle);
+
+    return Pressable(
+      onTap: () {
+        pagesOpen.value++;
+        Navigator.of(context).push(ShellRoute(child: const RadioPage())).whenComplete(() => pagesOpen.value--);
+      },
+      builder: (context, hovered, _) => Glass(
+        radius: 16,
+        opacity: .8,
+        borderColor: hovered ? VyseColors.strokeHi : VyseColors.stroke,
+        child: SizedBox(
+          height: 64,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(10, 10, 6, 10),
+            child: Row(
+              children: [
+                Artwork(url: st.displayArt, size: 44, radius: 7),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(st.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+                      Text(
+                        sub,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 11.5, color: p.error != null ? VyseColors.alert : VyseColors.textDim),
+                      ),
+                    ],
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'Previous Station',
+                  onPressed: p.hasPrev ? p.previous : null,
+                  icon: const Icon(Icons.skip_previous_rounded),
+                  iconSize: 22,
+                ),
+                p.loading || p.buffering
+                    ? SizedBox.square(
+                        dimension: 40,
+                        child: Padding(
+                          padding: const EdgeInsets.all(10),
+                          child: CircularProgressIndicator(strokeWidth: 2, color: VyseColors.accent),
+                        ),
+                      )
+                    : IconButton(
+                        tooltip: p.playing ? 'Pause' : 'Play',
+                        onPressed: p.toggle,
+                        icon: Icon(p.playing ? Icons.pause_rounded : Icons.play_arrow_rounded),
+                        iconSize: 28,
+                      ),
+                IconButton(
+                  tooltip: 'Next Station',
+                  onPressed: p.hasNext ? p.next : null,
+                  icon: const Icon(Icons.skip_next_rounded),
+                  iconSize: 22,
+                ),
+                IconButton(
+                  tooltip: 'Favorite',
+                  onPressed: () => RadioLibrary.toggleFavorite(st),
+                  icon: ValueListenableBuilder(
+                    valueListenable: RadioLibrary.favorites,
+                    builder: (context, _, _) {
+                      final fav = RadioLibrary.isFavorite(st.id);
+                      return Icon(fav ? Icons.star_rounded : Icons.star_outline_rounded, size: 19, color: fav ? Colors.amberAccent : VyseColors.textDim);
+                    },
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'Close',
+                  onPressed: p.stop,
+                  icon: const Icon(Icons.close_rounded),
+                  iconSize: 18,
+                  color: VyseColors.textFaint,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 /// On a TV no bar floats over the pages (there it could not be put away). Music and

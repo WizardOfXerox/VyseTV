@@ -987,7 +987,7 @@ List<PhoneItem> _usenetItems() {
       'usenet.profile',
       'Your own sorting profile',
       sub: custom == null
-          ? 'Paste a profile copied from VyseTV (Settings > Usenet > Your own sorting profile > Copy) to use it on the TV.'
+          ? 'Paste a profile copied from VyseTV (Settings > Sources > Usenet > Your own sorting profile > Copy) to use it on the TV.'
           : 'The one saved now is in the box, to copy. Paste another over it to use that one instead.',
       placeholder: 'Paste a sorting profile here',
       max: 11000,
@@ -1031,12 +1031,26 @@ List<PhoneSection> phoneSections({required List<SubtitleFontChoice> fonts}) {
         'Autoplay the best source',
         'With streaming mode off: the Next episode button plays the best match from your addons. Nothing starts by itself',
       ),
+      _Toggle(AppSettings.autoSourceSwap, 'Auto-swap stalled sources', 'Try the next source automatically if one fails to start or stalls'),
+      _Toggle(AppSettings.hideCamStreams, 'Hide CAM / TS copies', 'Hide camera and telesync copies from source lists and autoplay'),
+      _Toggle(AppSettings.preferExternalPlayer, 'Prefer external player', 'Open videos directly in VLC, Infuse or your device player and pause VyseTV'),
+      _Choice<String>(AppSettings.externalPlayerName, 'External player app', const [
+        ('', 'Automatic'),
+        ('VLC', 'VLC'),
+        ('MPC-HC', 'MPC-HC'),
+        ('MPC-BE', 'MPC-BE'),
+        ('PotPlayer', 'PotPlayer'),
+        ('Infuse', 'Infuse'),
+        ('Another app', 'Another app'),
+      ], sub: 'Which external player opens first when available'),
       _Toggle(AppSettings.p2pStreaming, 'P2P streaming', 'Play torrent sources. You connect directly to other people, who can see your IP address'),
       _Choice<String>(AppSettings.preferredQuality, 'Preferred quality',
           const [('auto', 'Automatic'), ('best', 'Best there is'), ('2160', '4K'), ('1080', '1080p'), ('720', '720p'), ('480', '480p')],
           kind: 'select', sub: 'The quality a video starts in when its source has several. Automatic: where each source plays best'),
       _Choice<String>(AppSettings.audioLanguage, 'Audio language', [('', "The video's own"), for (final l in subtitleLanguages) (l, l)],
           kind: 'select', sub: 'The sound a video starts in when it has several'),
+      _Toggle(AppSettings.audioServers, 'Servers in that language first',
+          "With an audio language picked and a title that isn't in it already, the servers that say they're in it are tried before the rest"),
       _Toggle(AppSettings.autoNext, 'Auto next episode', 'Play the next episode when one ends'),
       _Choice<int>(AppSettings.autoNextSeconds, 'Next episode countdown', [for (final s in const [5, 10, 15, 30, 60]) (s, '${s}s')],
           sub: 'How long the Next episode card counts down before it plays'),
@@ -1082,7 +1096,7 @@ List<PhoneSection> phoneSections({required List<SubtitleFontChoice> fonts}) {
       if (Platform.isWindows || Platform.isAndroid) _Toggle(AppSettings.matchRefreshRate, 'Match refresh rate', "Switches the screen to the video's frame rate"),
     ]),
     PhoneSection('subtitles', 'Subtitles', 'Default captions for the player.', [
-      _Choice<String>(AppSettings.subtitleLanguage, 'Default language', [for (final l in subtitleLanguages) (l, l)], kind: 'select', sub: "If a video doesn't have it, no subtitles are loaded."),
+      _Choice<String>(AppSettings.subtitleLanguage, 'Default language', [('Off', 'None (Off)'), for (final l in subtitleLanguages) (l, l)], kind: 'select', sub: "If a video doesn't have it, or None is picked, no subtitles are loaded."),
       _Toggle(AppSettings.autoSyncSubtitles, 'Sync automatically', "Lines downloaded subtitles up with the video's own, or with the voices in it"),
       _Group('Caption style'),
       if (!m3)
@@ -1127,8 +1141,10 @@ List<PhoneSection> phoneSections({required List<SubtitleFontChoice> fonts}) {
       _Choice<String>(AppSettings.homeCardSize, 'Card size', [for (final s in HomeCardSize.values) (s.name, s.label)]),
       _Toggle(AppSettings.homeHero, 'Hero carousel', 'The big slideshow at the top. Off: Home is only rows'),
       _Toggle(AppSettings.homeCategories, 'Genre and collection cards', "Explore genres, and each addon's More from cards"),
+      _Toggle(AppSettings.homeAddonRows, 'Addon rows', "Your Stremio addons' catalogs as rows on Home. Off: only in Discover"),
+      _Toggle(AppSettings.homePluginRows, 'Plugin rows', "Your plugin repositories' catalogs as rows on Home. Off: only in Discover"),
       _Choice<bool>(AppSettings.homeLogos, 'On backdrop cards', const [(true, 'Logo'), (false, 'Name')], sub: "The title's logo art, or its name in plain letters"),
-      _Toggle(AppSettings.homeNames, 'Names under posters', 'The title and its year under each poster'),
+      _Toggle(AppSettings.homeNames, 'Names under posters', "The title and its year under every poster: Home, Discover, Anime, My List and a title's rows"),
       _Choice<String>(AppSettings.unreleased, 'Unreleased titles', [for (final m in UnreleasedMode.values) (m.name, m.label)],
           sub: 'Where films and shows not out yet show. Coming soon always lists them'),
       _Group('Title pages and the player'),
@@ -1183,7 +1199,11 @@ List<PhoneSection> phoneSections({required List<SubtitleFontChoice> fonts}) {
         watched: [AppSettings.sourceOrder, AppSettings.sourcesOff, FebBox.signedIn],
       ),
     ]),
-    PhoneSection('addons', 'Addons', 'Stremio addons for sources and subtitles.', [_TmdbKey(), _Addons()]),
+    PhoneSection('addons', 'Addons', 'Stremio addons for sources and subtitles.', [
+      _Toggle(AppSettings.addonsAutoUpdate, 'Auto-update addons on launch', 'Checks installed addon manifests and repos automatically'),
+      _TmdbKey(),
+      _Addons(),
+    ]),
     PhoneSection('debrid', 'Debrid', 'Stream torrents from a debrid service instead of peer to peer.', [
       _Choice<String>(
         AppSettings.debridProvider,
@@ -1193,6 +1213,7 @@ List<PhoneSection> phoneSections({required List<SubtitleFontChoice> fonts}) {
       ),
       _DebridKey(),
       _Toggle(AppSettings.debridOn, 'Play torrents through debrid', 'With a service and its key: torrents play from it instead of peer to peer'),
+      _Toggle(AppSettings.syncDebridKeys, 'Sync debrid keys across devices', 'Opt-in: share saved debrid API keys with your other signed-in devices'),
     ]),
     PhoneSection(
       'usenet',
@@ -1212,8 +1233,12 @@ List<PhoneSection> phoneSections({required List<SubtitleFontChoice> fonts}) {
       _Toggle(AppSettings.traktList, 'Sync My List', 'Adding here puts it on your Trakt watchlist'),
       _Toggle(AppSettings.traktHistory, 'History removals reach Trakt', 'Removing a title from History here also removes the plays VyseTV sent to Trakt'),
     ]),
-    PhoneSection('profile', 'Profile and more', 'Your name here, Party and music, and updates.', [
+    PhoneSection('profile', 'Profile and more', 'Your name here, Party and music, privacy and updates.', [
       _Text(AppSettings.displayName, 'Display name', max: 24, placeholder: 'Your name'),
+      _Toggle(AppSettings.hideSpoilers, 'Hide spoilers (Spoiler Guard)', 'Hides episode descriptions, overviews and ratings'),
+      _Toggle(AppSettings.hideCopyAndDownload, 'Hide Copy Link & Download buttons', 'Hides link copying and download actions in player & sources'),
+      _Toggle(AppSettings.disableTorrentDebrid, 'Disable Torrent & Debrid sources', 'Direct HTTPS/server streams only'),
+      _Toggle(AppSettings.disableLiveTvSources, 'Hide Live TV tab & sources', 'Removes Live TV from navigation'),
       _Toggle(AppSettings.partyLibrary, 'Show my library', 'Your Party profile shows your My List, liked songs, public playlists and the artists you follow'),
       _Toggle(AppSettings.musicAutoplay, 'Music autoplay', 'When your queue runs out, keep playing songs like the last one.'),
       _Toggle(AppSettings.partySounds, 'Party sounds', 'For people coming and going, and for messages'),

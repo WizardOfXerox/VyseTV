@@ -125,11 +125,12 @@ class AnimeEpisodeStore extends EpisodeStore {
 
 /// Right-hand season and episode picker, in the same rail style as subtitle sync.
 class EpisodesPanel extends StatefulWidget {
-  const EpisodesPanel({super.key, required this.store, required this.current, required this.onPick, required this.onClose});
+  const EpisodesPanel({super.key, required this.store, required this.current, required this.onPick, required this.onClose, this.onPrevious});
   final EpisodeStore store;
   final PlayerEpisode current;
   final ValueChanged<EpisodeInfo> onPick;
   final VoidCallback onClose;
+  final VoidCallback? onPrevious;
 
   @override
   State<EpisodesPanel> createState() => _EpisodesPanelState();
@@ -152,6 +153,18 @@ class _EpisodesPanelState extends State<EpisodesPanel> {
 
   /// Marks [e] watched, or unwatched when it is.
   void _mark(EpisodeInfo e) => setEpisodesWatched(context, widget.store.show, [e.toMark()], watched: !_seen(e));
+
+  Widget _prev(double size) => Pressable(
+    tooltip: 'Previous episode',
+    onTap: widget.onPrevious!,
+    builder: (context, hovered, _) => AnimatedContainer(
+      duration: const Duration(milliseconds: 160),
+      width: size,
+      height: size,
+      decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white.withValues(alpha: hovered ? .16 : .07)),
+      child: Icon(Icons.skip_previous_rounded, size: size * .54),
+    ),
+  );
 
   Widget _close(double size) => Pressable(
     tooltip: 'Close',
@@ -347,6 +360,7 @@ class _EpisodesPanelState extends State<EpisodesPanel> {
                         const SizedBox(width: 14),
                         Expanded(child: _seasons(34, title: true)),
                         const SizedBox(width: 8),
+                        if (widget.onPrevious != null) ...[_prev(36), const SizedBox(width: 6)],
                         _close(36),
                       ],
                     ),
@@ -369,6 +383,7 @@ class _EpisodesPanelState extends State<EpisodesPanel> {
                           ],
                         ),
                       ),
+                      if (widget.onPrevious != null) ...[_prev(38), const SizedBox(width: 8)],
                       _close(38),
                     ],
                   ),

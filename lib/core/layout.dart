@@ -20,6 +20,10 @@ bool get hasCustomWindowButtons => isDesktopNative && !isMacNative;
 /// got there: the green button, or a player's full screen button.
 final macFullScreen = ValueNotifier<bool>(false);
 
+/// Whether the app's window fills the screen, on any computer (main.dart): the window bar that
+/// pages without their own get steps aside.
+final windowFullScreen = ValueNotifier<bool>(false);
+
 /// Sits above every page so they follow [macFullScreen]: in full screen a Mac takes its traffic
 /// lights away, and the strip kept free for them at the top goes with them.
 class MacFullScreenScope extends InheritedNotifier<ValueNotifier<bool>> {
@@ -66,8 +70,15 @@ class Layout {
   static const railExpanded = 280.0;
 
   static FormFactor of(BuildContext context) {
-    final w = MediaQuery.sizeOf(context).width;
+    final size = MediaQuery.sizeOf(context);
+    final w = size.width;
     if (w < 640) return FormFactor.phone;
+    // Phones in landscape keep phone navigation instead of collapsing vertically into a tablet rail,
+    // while unfolded foldables (e.g. Z Fold ~674dp+) and tablets use tablet layout.
+    if (size.shortestSide < 520 &&
+        (defaultTargetPlatform == TargetPlatform.android || defaultTargetPlatform == TargetPlatform.iOS)) {
+      return FormFactor.phone;
+    }
     if (w < 1100) return FormFactor.tablet;
     return FormFactor.desktop;
   }

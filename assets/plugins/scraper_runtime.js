@@ -82,18 +82,41 @@ var __scrapers = (function () {
       var id = q.ownId != null ? String(q.ownId) : (q.tmdbId == null ? null : String(q.tmdbId));
       if (id == null) return [];
       var tv = !!q.isTv;
-      var r = await found(id, tv ? 'tv' : 'movie', tv ? q.season : undefined, tv ? q.episode : undefined);
+      var r = await found(id, tv ? 'tv' : 'movie', tv ? q.season : undefined, tv ? q.episode : undefined, q);
       return (Array.isArray(r) ? r : []).filter(function (s) { return s && typeof s.url === 'string'; }).map(function (s) {
         var hints = s.behaviorHints || {};
         var proxy = hints.proxyHeaders && hints.proxyHeaders.request;
         var label = [text(s.title), text(s.size)].filter(Boolean).join(' · ');
+        var subs = Array.isArray(s.subtitles)
+          ? s.subtitles.filter(function (x) { return x && typeof x.url === 'string'; }).map(function (x) {
+              return {
+                url: x.url,
+                lang: text(x.lang || x.srclang || x.language) || undefined,
+                format: text(x.format || x.type) || undefined,
+                label: text(x.label || x.name) || undefined,
+                headers: x.headers || undefined
+              };
+            })
+          : undefined;
+        var quals = Array.isArray(s.qualities)
+          ? s.qualities.filter(function (x) { return x && typeof x.url === 'string'; }).map(function (x) {
+              return {
+                url: x.url,
+                label: text(x.label || x.quality) || undefined
+              };
+            })
+          : undefined;
         return {
           url: s.url,
           type: typeof s.type === 'string' ? s.type : undefined,
           quality: text(s.quality) || undefined,
           server: text(s.name) || text(s.provider) || undefined,
           label: label || undefined,
-          headers: s.headers || proxy || undefined
+          audio: text(s.audio) || undefined,
+          headers: s.headers || proxy || undefined,
+          qualities: quals && quals.length > 1 ? quals : undefined,
+          subtitles: subs && subs.length ? subs : undefined,
+          thumbsVtt: text(s.thumbsVtt) || undefined
         };
       });
     },

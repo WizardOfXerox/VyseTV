@@ -44,7 +44,39 @@ class SubtitleTrack {
 }
 
 /// The subtitle language picked in Settings, as a code ("en", "es"…).
-String preferredLang() => exactLanguage(AppSettings.subtitleLanguage.value) ?? 'en';
+/// Falls back to 'en' when set to 'Off' / 'None' so lists still have a default sort order.
+String preferredLang() {
+  final raw = AppSettings.subtitleLanguage.value.trim();
+  if (raw.isEmpty || raw.toLowerCase() == 'off' || raw.toLowerCase() == 'none') return 'en';
+  return exactLanguage(raw) ?? 'en';
+}
+
+/// Builds a [SubtitleTrack] from a local `.srt`, `.vtt`, `.ass`, `.ssa`, or `.sub` path.
+SubtitleTrack localSubtitleTrack(String filePath) {
+  final fileName = filePath.split(RegExp(r'[\\/]')).last;
+  final dot = fileName.lastIndexOf('.');
+  final ext = dot > 0 ? fileName.substring(dot + 1).toLowerCase() : 'srt';
+  final stem = dot > 0 ? fileName.substring(0, dot) : fileName;
+  String code = 'und';
+  String language = 'Local file';
+  for (final token in stem.split(RegExp(r'[\s._\-()\[\]]+')).reversed) {
+    final hit = exactLanguage(token);
+    if (hit != null) {
+      code = hit;
+      language = languageName(hit);
+      break;
+    }
+  }
+  return SubtitleTrack(
+    id: 'local:${filePath.hashCode.toUnsigned(32)}',
+    provider: 'Local file',
+    lang: code,
+    language: language,
+    release: fileName,
+    url: Uri.file(filePath).toString(),
+    format: ext,
+  );
+}
 
 /// [tracks] in [lang], exact matches first ("pt" also takes "pt-br").
 List<SubtitleTrack> inLanguage(Iterable<SubtitleTrack> tracks, String lang) {
@@ -337,13 +369,21 @@ const _streamId = 'stream-';
 /// A film source's own subtitle file for one of its links (a Cinejoy server's captions), asked
 /// with [headers]. [rawLang] as the source gives it; when it says nothing ("und"), the language
 /// is read from the file's name ("albanian.vtt").
-SubtitleTrack streamSubtitle(int n, String provider, String rawLang, String url, {String format = 'vtt', Map<String, String> headers = const {}}) {
+SubtitleTrack streamSubtitle(
+  int n,
+  String provider,
+  String rawLang,
+  String url, {
+  String format = 'vtt',
+  String release = '',
+  Map<String, String> headers = const {},
+}) {
   var lang = rawLang.trim();
   if (lang.isEmpty || lang.toLowerCase() == 'und') {
     final name = Uri.tryParse(url)?.pathSegments.where((p) => p.isNotEmpty).lastOrNull ?? '';
     lang = name.contains('.') ? name.substring(0, name.lastIndexOf('.')) : name;
   }
-  return _track('$_streamId$n', provider, lang, url, format: format, headers: headers);
+  return _track('$_streamId$n', provider, lang, url, release: release, format: format, headers: headers);
 }
 
 /// It came with the link playing ([streamSubtitle]).

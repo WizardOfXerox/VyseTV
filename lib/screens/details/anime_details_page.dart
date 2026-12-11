@@ -275,10 +275,10 @@ class _AnimeDetailsPageState extends State<AnimeDetailsPage> {
             title: 'Seasons, films and side stories',
             load: () async => related,
             itemWidth: posterW,
-            itemHeight: posterW * 1.5 + 22,
+            itemHeight: posterW * 1.5 + (PosterNames.on ? CardName.heightOf(context) : 0) + 22,
             spacing: 14,
             itemBuilder: (_, r, _) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              SizedBox(width: posterW, height: posterW * 1.5, child: AnimeCard(anime: r.anime)),
+              SizedBox(width: posterW, height: posterW * 1.5 + (PosterNames.on ? CardName.heightOf(context) : 0), child: AnimeCard(anime: r.anime, named: PosterNames.on)),
               const SizedBox(height: 6),
               Text(r.label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11, color: VyseColors.textFaint)),
             ]),
@@ -291,9 +291,9 @@ class _AnimeDetailsPageState extends State<AnimeDetailsPage> {
             title: 'Picked by fans of this on AniList',
             load: () async => a.recommendations,
             itemWidth: posterW,
-            itemHeight: posterW * 1.5,
+            itemHeight: posterW * 1.5 + (PosterNames.on ? CardName.heightOf(context) : 0),
             spacing: 14,
-            itemBuilder: (_, m, _) => AnimeCard(anime: m),
+            itemBuilder: (_, m, _) => AnimeCard(anime: m, named: PosterNames.on),
           ),
         ),
       (
@@ -625,10 +625,13 @@ class _AnimeBody extends StatelessWidget {
           offset: 10,
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 680),
-            child: Text(
-              a.description.isNotEmpty ? a.description : (loaded ? 'No overview yet.' : ''),
-              textAlign: align,
-              style: TextStyle(color: VyseColors.textSoft, fontSize: compact ? 13.5 : 14, height: 1.65),
+            child: ValueListenableBuilder<bool>(
+              valueListenable: AppSettings.hideSpoilers,
+              builder: (context, hide, _) => Text(
+                hide ? 'Overview hidden by Spoiler Guard.' : (a.description.isNotEmpty ? a.description : (loaded ? 'No overview yet.' : '')),
+                textAlign: align,
+                style: TextStyle(color: VyseColors.textSoft, fontSize: compact ? 13.5 : 14, height: 1.65),
+              ),
             ),
           ),
         ),

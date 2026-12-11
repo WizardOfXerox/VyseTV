@@ -17,7 +17,10 @@ import 'package:vyse_tv/data/sources/film_sources/common.dart';
 import 'package:vyse_tv/data/sources/film_sources/film_sources.dart';
 import 'package:vyse_tv/data/sources/film_sources/source_settings.dart';
 import 'package:vyse_tv/screens/live_tv/live_tv_player_page.dart';
+import 'package:vyse_tv/screens/profile/profile_page.dart';
+import 'package:vyse_tv/widgets/common.dart' show Pressable;
 
+import 'bed/phase6_pages.dart' show pressOn;
 import 'bed/phase8_pages.dart' show openSettings;
 import 'harness.dart';
 
@@ -63,7 +66,7 @@ void main() {
   );
 
   testWidgets('a phone: Settings > Appearance has Play videos sideways, on to start with; OK on its switch turns it off and on', (t) async {
-    await openSettings(t, 'Appearance');
+    await openSettings(t, 'Appearance', part: 'Player');
     expect(sidewaysRow(), findsOneWidget, reason: 'under Player, on a phone');
     expect(AppSettings.playSideways.value, isTrue, reason: 'on to start with');
     await Bed.dpadMode(t);
@@ -134,17 +137,24 @@ void main() {
     expect(turns, isEmpty, reason: 'off: nothing turned');
   }, variant: phone);
 
+  /// Settings > Appearance, and its Player part where this device has one.
+  Future<void> appearancePlayer(WidgetTester t) async {
+    await openSettings(t, 'Appearance');
+    final part = find.descendant(of: find.byType(ProfilePage), matching: find.widgetWithText(Pressable, 'Player'));
+    if (part.evaluate().isNotEmpty) await pressOn(t, part.first);
+  }
+
   testWidgets('a TV and a computer have no such switch', (t) async {
     TvDetectionService.debugReset();
     await t.runAsync(() => TvDetectionService.getInstance(forceTv: true));
     addTearDown(TvDetectionService.debugReset);
-    await openSettings(t, 'Appearance');
+    await appearancePlayer(t);
     expect(sidewaysRow(), findsNothing, reason: 'a TV');
     TvDetectionService.debugReset();
     await t.runAsync(() => TvDetectionService.getInstance(forceTv: false));
     debugDefaultTargetPlatformOverride = TargetPlatform.windows;
     try {
-      await openSettings(t, 'Appearance');
+      await appearancePlayer(t);
       expect(sidewaysRow(), findsNothing, reason: 'a computer');
     } finally {
       debugDefaultTargetPlatformOverride = TargetPlatform.android;

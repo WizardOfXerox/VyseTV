@@ -20,16 +20,20 @@ class ExternalPlayer {
 
   static const _android = MethodChannel('vyse/external_player');
 
+  static List<String> _vlcArgs(String url, Duration start, String? title, Map<String, String> h) => [
+    url,
+    if (start > Duration.zero) '--start-time=${start.inSeconds}',
+    if (title != null) '--meta-title=$title',
+    if (h['User-Agent'] != null) '--http-user-agent=${h['User-Agent']}',
+    if (h['Referer'] != null) '--http-referrer=${h['Referer']}',
+  ];
+
   /// The players this device has.
   static Future<List<ExternalPlayer>> available() async {
     if (kIsWeb) return const [];
     if (Platform.isAndroid) return [ExternalPlayer('Another app', null, (_, _, _, _) => const [])];
     // (an Apple TV: the player apps on it that take a link, VLC and Infuse)
     if (AppleTv.isTv) return [for (final name in await AppleTv.externalPlayers()) ExternalPlayer(name, null, (_, _, _, _) => const [])];
-    if (!Platform.isWindows) return const [];
-    final env = Platform.environment;
-    final pf = env['ProgramFiles'] ?? r'C:\Program Files';
-    final pf86 = env['ProgramFiles(x86)'] ?? r'C:\Program Files (x86)';
     String? first(List<String> paths) {
       for (final p in paths) {
         if (p.isNotEmpty && File(p).existsSync()) return p;
@@ -37,17 +41,33 @@ class ExternalPlayer {
       return null;
     }
 
+    final env = Platform.environment;
+    if (Platform.isMacOS) {
+      final home = env['HOME'] ?? '';
+      final vlc = first([
+        '/Applications/VLC.app/Contents/MacOS/VLC',
+        if (home.isNotEmpty) '$home/Applications/VLC.app/Contents/MacOS/VLC',
+      ]);
+      return [if (vlc != null) ExternalPlayer('VLC', vlc, _vlcArgs)];
+    }
+    if (Platform.isLinux) {
+      final home = env['HOME'] ?? '';
+      final vlc = first([
+        '/usr/bin/vlc',
+        '/usr/local/bin/vlc',
+        '/snap/bin/vlc',
+        '/var/lib/flatpak/exports/bin/org.videolan.VLC',
+        if (home.isNotEmpty) '$home/.local/share/flatpak/exports/bin/org.videolan.VLC',
+      ]);
+      return [if (vlc != null) ExternalPlayer('VLC', vlc, _vlcArgs)];
+    }
+    if (!Platform.isWindows) return const [];
+    final pf = env['ProgramFiles'] ?? r'C:\Program Files';
+    final pf86 = env['ProgramFiles(x86)'] ?? r'C:\Program Files (x86)';
+
     final found = <ExternalPlayer>[];
     final vlc = first(['$pf\\VideoLAN\\VLC\\vlc.exe', '$pf86\\VideoLAN\\VLC\\vlc.exe']);
-    if (vlc != null) {
-      found.add(ExternalPlayer('VLC', vlc, (url, start, title, h) => [
-        url,
-        if (start > Duration.zero) '--start-time=${start.inSeconds}',
-        if (title != null) '--meta-title=$title',
-        if (h['User-Agent'] != null) '--http-user-agent=${h['User-Agent']}',
-        if (h['Referer'] != null) '--http-referrer=${h['Referer']}',
-      ]));
-    }
+    if (vlc != null) found.add(ExternalPlayer('VLC', vlc, _vlcArgs));
     // No entry for a separate mpv: VyseTV's own player is mpv. The player's menu has
     // "Copy link" instead (player_page.dart), which works with any app.
     final mpc = first(['$pf\\MPC-HC\\mpc-hc64.exe', '$pf86\\MPC-HC\\mpc-hc.exe', '$pf\\MPC-BE x64\\mpc-be64.exe', '$pf\\MPC-BE\\mpc-be64.exe']);

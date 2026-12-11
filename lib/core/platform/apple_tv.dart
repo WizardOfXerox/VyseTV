@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:shared_preferences_foundation/shared_preferences_foundation.dart';
 
+import 'apple_tv_prefs.dart';
 import 'apple_tv_remote.dart';
 import 'tv_secrets.dart';
 
@@ -43,6 +44,10 @@ abstract final class AppleTv {
     // half of a plugin that registers itself from Dart is registered here (the native halves:
     // tvos/Runner/AppDelegate.swift).
     SharedPreferencesFoundation.registerWith();
+    // ...and in front of it, a store that keeps UserDefaults under tvOS's one megabyte (at a
+    // megabyte the system ends the app: what signing in did, and at every start after). Before
+    // anything reads a preference.
+    AppleTvPrefs.install();
     // The image caches keep their index in a JSON file, not in SQLite: sqflite has no Apple TV
     // build. (The files themselves are in Caches, which the system may clear: images are
     // fetched again.)
@@ -55,9 +60,20 @@ abstract final class AppleTv {
 
   /// The configuration of a cache manager of the app's own: on an Apple TV its index goes in a
   /// JSON file (see [install]); elsewhere it is flutter_cache_manager's own.
-  static Config cacheConfig(String key, {Duration stalePeriod = const Duration(days: 30), int maxNrOfCacheObjects = 200}) => isTv
-      ? Config(key, stalePeriod: stalePeriod, maxNrOfCacheObjects: maxNrOfCacheObjects, repo: JsonCacheInfoRepository(databaseName: key))
-      : Config(key, stalePeriod: stalePeriod, maxNrOfCacheObjects: maxNrOfCacheObjects);
+  static Config cacheConfig(
+    String key, {
+    Duration stalePeriod = const Duration(days: 30),
+    int maxNrOfCacheObjects = 200,
+    FileService? fileService,
+  }) => isTv
+      ? Config(
+          key,
+          stalePeriod: stalePeriod,
+          maxNrOfCacheObjects: maxNrOfCacheObjects,
+          repo: JsonCacheInfoRepository(databaseName: key),
+          fileService: fileService ?? HttpFileService(),
+        )
+      : Config(key, stalePeriod: stalePeriod, maxNrOfCacheObjects: maxNrOfCacheObjects, fileService: fileService ?? HttpFileService());
 
   /// Whether the remote's Menu leaves the app for the Apple TV's home screen, as it does in any
   /// Apple TV app at its top level, or is the app's Back. The shell says which, as focus moves

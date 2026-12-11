@@ -7,6 +7,7 @@ import '../../core/layout.dart';
 import '../../core/nav.dart';
 import '../../core/theme.dart';
 import '../../core/tv_theme.dart' show tvLook;
+import '../../data/app_settings.dart';
 import '../../data/catalog/meta_addons.dart';
 import '../../data/catalog/tmdb.dart';
 import '../../data/catalog/unreleased.dart';
@@ -34,18 +35,29 @@ abstract final class AddonHome {
   /// How many of an addon's catalogs are rows; the rest are collection cards.
   static const rows = 5;
 
+  /// Whether [addon] (and optional [catalog]) may appear on Home under Content visibility.
+  static bool isAllowedOnHome(Addon addon, [AddonCatalog? catalog]) {
+    if (AppSettings.showAdultHomeCatalogs.value) return true;
+    if (addon.isAdult) return false;
+    if (catalog != null && catalog.isAdult) return false;
+    return true;
+  }
+
   /// [a]'s catalogs that are rows on Home, and the rest, of which the first two rows are cards (a
   /// catalog that needs a genre picked is a card: it opens on its first genre).
   static (List<CatalogRef>, List<CatalogRef>) split(Addon a) {
-    // (those you turned off are left out, and the next ones take their place)
-    final board = [for (final c in a.catalogs) if (c.board && a.catalogOn(c)) CatalogRef(a, c)];
-    final more = [for (final c in a.catalogs) if (!c.board && c.browsable && a.catalogOn(c)) CatalogRef(a, c)];
+    if (!isAllowedOnHome(a)) {
+      return const ([], []);
+    }
+    // (those you turned off, or hidden 18+ catalogs, are left out, and the next ones take their place)
+    final board = [for (final c in a.catalogs) if (c.board && a.catalogOn(c) && isAllowedOnHome(a, c)) CatalogRef(a, c)];
+    final more = [for (final c in a.catalogs) if (!c.board && c.browsable && a.catalogOn(c) && isAllowedOnHome(a, c)) CatalogRef(a, c)];
     return (board.take(rows).toList(), [...board.skip(rows), ...more]);
   }
 
   /// The hero's titles with TMDB off: those of your first catalogs that have a backdrop.
   static Future<List<Media>> hero() async {
-    final refs = [for (final r in MetaAddons.catalogs) if (r.catalog.board) r].take(3);
+    final refs = [for (final r in MetaAddons.catalogs) if (r.catalog.board && isAllowedOnHome(r.addon, r.catalog)) r].take(3);
     var art = <Media>[];
     Object? error;
     for (final r in refs) {
@@ -61,7 +73,10 @@ abstract final class AddonHome {
   }
 
   /// The catalog the genre cards come from with TMDB off: the first one that lists by genre.
-  static CatalogRef? get genreSource => [for (final r in MetaAddons.catalogs) if (r.catalog.board && r.catalog.genres.isNotEmpty) r].firstOrNull;
+  static CatalogRef? get genreSource => [
+    for (final r in MetaAddons.catalogs)
+      if (r.catalog.board && r.catalog.genres.isNotEmpty && isAllowedOnHome(r.addon, r.catalog)) r,
+  ].firstOrNull;
 }
 
 /// A catalog's heading: its name and what it lists, then the addon's name, quieter.
@@ -277,7 +292,7 @@ class AddonGenreGrid extends StatelessWidget {
 
 /// TMDB is off and no metadata addon is on: nothing to browse, and where to fix that.
 class NoMetadata extends StatelessWidget {
-  const NoMetadata({super.key, this.compact = false, this.message = 'TMDB is off and no metadata addon is on. Turn one on in Settings > Addons.'});
+  const NoMetadata({super.key, this.compact = false, this.message = 'TMDB is off and no metadata addon is on. Turn one on in Settings > Sources > Addons.'});
   final bool compact;
   final String message;
 

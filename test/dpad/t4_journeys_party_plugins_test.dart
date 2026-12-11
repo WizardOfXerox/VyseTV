@@ -206,9 +206,13 @@ void main() {
       await Bed.settle(t, rounds: 2);
       expect(find.text('Streaming mode is on'), findsOneWidget);
       expect(find.textContaining('To use them, turn Streaming mode off'), findsOneWidget);
-      // from the Addons tab, Right lands on the button: it's the first thing on the page
+      // from the Addons tab, Right goes into the page at the tab's height (lower down since the
+      // fork's tabs came in), and Up reaches the button: it's the first thing on the page
       await Bed.right(t);
       final button = find.widgetWithText(Pressable, 'Turn off Streaming mode');
+      for (var i = 0; i < 12 && !Bed.nodeOf(t, button).hasPrimaryFocus; i++) {
+        await Bed.up(t);
+      }
       expect(Bed.nodeOf(t, button).hasPrimaryFocus, isTrue, reason: 'focus is on ${Bed.focused()}');
       expect(Bed.focusInView(), isTrue);
       await Bed.picture(t, 'party_plugins_addons_note_on');

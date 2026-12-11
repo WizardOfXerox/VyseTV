@@ -1,8 +1,10 @@
 import 'dart:math' as math;
 
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show SliverConstraints, SliverGridLayout, SliverGridRegularTileLayout;
 
 import '../core/baked_gradient.dart';
 import '../core/layout.dart';
@@ -11,13 +13,16 @@ import '../core/nav.dart';
 import '../core/platform/platform_detector.dart' show PlatformDetector;
 import '../core/theme.dart';
 import '../core/tv_theme.dart';
+import '../data/app_settings.dart';
 import '../data/catalog/discover.dart';
 import '../data/catalog/tmdb.dart';
+import '../data/catalog/tmdb_reach.dart';
 import '../dpad/dpad_reveal.dart';
 import '../dpad/dpad_traversal.dart';
 import 'common.dart';
 import 'section_chrome.dart' show NetImage;
 import 'tv.dart';
+import 'watched_marks.dart' show WatchedCardBadge;
 
 const _cardRadius = 7.0;
 
@@ -63,10 +68,37 @@ class Shelf<T> extends StatefulWidget {
 
 class _ShelfState<T> extends State<Shelf<T>> {
   final _scroll = ScrollController();
-  late Future<List<T>> _future = widget.load();
+  late Future<List<T>> _future = _ask();
+
+  /// The load failed (the row shows Retry).
+  bool _failed = false;
+
+  /// The row's titles (asked once more if TMDB became worth asking again on the way).
+  Future<List<T>> _ask() {
+    _failed = false;
+    final f = TmdbReach.again(widget.load);
+    f.then((_) {}, onError: (Object _) {
+      _failed = true;
+    }).ignore();
+    return f;
+  }
+
+  /// TMDB can be reached again (VyseTV just turned Encrypted DNS on, or a key of your own was
+  /// added: data/catalog/tmdb_reach.dart): a row that failed asks again by itself.
+  void _onReach() {
+    if (!mounted || !_failed) return;
+    setState(() => _future = _ask());
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    TmdbReach.retry.addListener(_onReach);
+  }
 
   @override
   void dispose() {
+    TmdbReach.retry.removeListener(_onReach);
     _scroll.dispose();
     super.dispose();
   }
@@ -111,7 +143,7 @@ class _ShelfState<T> extends State<Shelf<T>> {
                 if (snap.hasError) {
                   return _RowError(
                     onRetry: () => setState(() {
-                      _future = widget.load();
+                      _future = _ask();
                     }),
                   );
                 }
@@ -267,7 +299,7 @@ class OutlineCard extends StatelessWidget {
             // lit (a pointer on it, or focus on a button inside it): a white outline, as in the
             // desktop look; with focus on the card itself TV M3's border covers it
             // (the ring goes round the card, not the name under it)
-            focusInset: below == null ? EdgeInsets.zero : const EdgeInsets.only(bottom: CardName.height),
+            focusInset: below == null ? EdgeInsets.zero : EdgeInsets.only(bottom: CardName.heightOf(context)),
             builder: (context, lit, _) {
               final card = AnimatedContainer(
                 duration: TvTheme.colourChange,
@@ -289,7 +321,7 @@ class OutlineCard extends StatelessWidget {
     onLongPress: onLongPress,
     focusScale: 1.03,
     // the ring goes round the card, not the name under it
-    focusInset: below == null ? EdgeInsets.zero : const EdgeInsets.only(bottom: CardName.height),
+    focusInset: below == null ? EdgeInsets.zero : EdgeInsets.only(bottom: CardName.heightOf(context)),
     builder: (context, hovered, pressed) {
       final card = AnimatedScale(
         scale: pressed ? .98 : 1,
@@ -332,6 +364,7 @@ Widget _image(String? url, {Alignment alignment = Alignment.center, double dim =
           final width = NetImage.note(url, decodeWidth(context, coverWidth(c)));
           return CachedNetworkImage(
             imageUrl: url,
+            httpHeaders: NetImage.effectiveHeaders(url),
             fit: BoxFit.cover,
             alignment: alignment,
             memCacheWidth: width,
@@ -417,7 +450,7 @@ class PosterCard extends StatelessWidget {
           image: Stack(fit: StackFit.expand, children: [
             Hero(tag: heroTag, child: _image(media.poster())),
             if (rank != null) Positioned(top: 7, left: 7, child: RankTag(rank: rank!)),
-            if (badge != null) Positioned(top: 7, right: 7, child: badge!),
+            Positioned(top: 7, right: 7, child: badge ?? WatchedCardBadge(media: media)),
           ]),
         )
       : OutlineCard(
@@ -430,35 +463,141 @@ class PosterCard extends StatelessWidget {
         Hero(tag: heroTag, child: _cardImage(media.poster(), hovered)),
         _dimmer(hovered),
         if (rank != null) Positioned(top: 7, left: 7, child: RankTag(rank: rank!)),
-        if (badge != null) Positioned(top: 7, right: 7, child: badge!),
+        Positioned(top: 7, right: 7, child: badge ?? WatchedCardBadge(media: media)),
       ],
     ),
   );
 }
 
-/// A title's name and a quieter line under it, beneath a card ([PosterCard.named]).
+/// A title's name and a quieter line under it, beneath a card ([PosterCard.named], and the
+/// grids' cards when [PosterNames.on]). One height whatever it says, so a grid's rows stay level.
 class CardName extends StatelessWidget {
   const CardName({super.key, required this.title, this.detail});
   final String title;
   final String? detail;
 
-  /// What it adds under the card.
+  /// What it adds under the card (a phone's, a tablet's or a computer's; [heightOf] for any).
   static const height = 38.0;
 
+  /// What it adds under a card here: [height], or in the TV look the height of a TV card's title
+  /// and the line under it (TvCard's own text, at the TV's text size).
+  static double heightOf(BuildContext context) => tvLook ? TvCard.textHeight(context, subtitle: true) : height;
+
   @override
-  Widget build(BuildContext context) => SizedBox(
-    height: height,
-    child: Padding(
-      padding: const EdgeInsets.fromLTRB(2, 7, 2, 0),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, height: 1.2, fontWeight: FontWeight.w600)),
-          if (detail != null && detail!.isNotEmpty)
-            Text(detail!, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11, height: 1.2, color: VyseColors.textFaint)),
-        ],
+  Widget build(BuildContext context) {
+    final more = detail != null && detail!.isNotEmpty;
+    if (tvLook) {
+      // the TV look: as TvCard writes a title under its frame
+      final text = Theme.of(context).textTheme;
+      return SizedBox(
+        height: heightOf(context),
+        child: Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: text.titleSmall?.copyWith(fontWeight: FontWeight.w600)),
+              if (more)
+                Text(detail!, maxLines: 1, overflow: TextOverflow.ellipsis, style: text.bodySmall?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant)),
+            ],
+          ),
+        ),
+      );
+    }
+    return SizedBox(
+      height: height,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(2, 7, 2, 0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, height: 1.2, fontWeight: FontWeight.w600)),
+            if (more) Text(detail!, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11, height: 1.2, color: VyseColors.textFaint)),
+          ],
+        ),
       ),
-    ),
+    );
+  }
+}
+
+/// Names under posters (Settings > Appearance > Home > Names under posters): the title and its
+/// year under every poster in the app's grids, as under Home's (Discover and the pages made from
+/// it: Movies, TV Shows, Top Rated, Shorts, an addon's catalog; Anime; My List). Where nothing
+/// hovers (a phone, a tablet) there is no other way to tell an unknown poster's name; a computer
+/// writes it on the poster under the mouse. The TV look always writes it, as its cards do.
+abstract final class PosterNames {
+  static bool get on => tvLook || AppSettings.homeNames.value;
+
+  /// Changes with the switch: a grid on screen lays itself out again.
+  static ValueListenable<bool> get changes => AppSettings.homeNames;
+}
+
+/// A grid of cards at most [maxCrossAxisExtent] wide (as [SliverGridDelegateWithMaxCrossAxisExtent]
+/// lays them out), each [aspectRatio] (width over height) with [extra] under it: a name
+/// ([CardName.heightOf]), the same under every card, so its rows stay level.
+class PosterGridDelegate extends SliverGridDelegate {
+  const PosterGridDelegate({
+    required this.maxCrossAxisExtent,
+    this.aspectRatio = 2 / 3,
+    this.extra = 0,
+    this.mainAxisSpacing = 0,
+    this.crossAxisSpacing = 0,
+  });
+
+  final double maxCrossAxisExtent;
+  final double aspectRatio;
+  final double extra;
+  final double mainAxisSpacing;
+  final double crossAxisSpacing;
+
+  @override
+  SliverGridLayout getLayout(SliverConstraints constraints) {
+    final across = math.max(1, (constraints.crossAxisExtent / (maxCrossAxisExtent + crossAxisSpacing)).ceil());
+    final width = math.max(0.0, constraints.crossAxisExtent - crossAxisSpacing * (across - 1)) / across;
+    final height = width / aspectRatio + extra;
+    return SliverGridRegularTileLayout(
+      crossAxisCount: across,
+      mainAxisStride: height + mainAxisSpacing,
+      crossAxisStride: width + crossAxisSpacing,
+      childMainAxisExtent: height,
+      childCrossAxisExtent: width,
+      reverseCrossAxis: axisDirectionIsReversed(constraints.crossAxisDirection),
+    );
+  }
+
+  @override
+  bool shouldRelayout(PosterGridDelegate oldDelegate) =>
+      oldDelegate.maxCrossAxisExtent != maxCrossAxisExtent ||
+      oldDelegate.aspectRatio != aspectRatio ||
+      oldDelegate.extra != extra ||
+      oldDelegate.mainAxisSpacing != mainAxisSpacing ||
+      oldDelegate.crossAxisSpacing != crossAxisSpacing;
+}
+
+/// A grid cell while its card loads: the picture's shape, and the name's two lines under it
+/// when names are on ([extra] > 0).
+class PosterSkeleton extends StatelessWidget {
+  const PosterSkeleton({super.key, this.extra = 0});
+  final double extra;
+
+  @override
+  Widget build(BuildContext context) => Shimmer(
+    child: extra <= 0
+        ? const SkeletonBox(width: double.infinity, height: double.infinity, radius: _cardRadius)
+        : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Expanded(child: SkeletonBox(width: double.infinity, height: double.infinity, radius: _cardRadius)),
+            SizedBox(
+              height: extra,
+              child: const Padding(
+                padding: EdgeInsets.fromLTRB(2, 9, 2, 0),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  FractionallySizedBox(widthFactor: .8, child: SkeletonBox(width: double.infinity, height: 10, radius: 3)),
+                  SizedBox(height: 6),
+                  FractionallySizedBox(widthFactor: .4, child: SkeletonBox(width: double.infinity, height: 8, radius: 3)),
+                ]),
+              ),
+            ),
+          ]),
   );
 }
 

@@ -10,7 +10,7 @@ import 'unreleased.dart';
 
 export 'genre_mode.dart' show GenreMode;
 
-enum MediaType { all, movie, tv }
+enum MediaType { all, movie, tv, shorts }
 
 enum SortBy {
   popular('Popular'),
@@ -222,18 +222,21 @@ class DiscoverQuery {
         MediaType.all => true,
         MediaType.movie => g.movie != null,
         MediaType.tv => g.tv != null,
+        MediaType.shorts => g.tv != null,
       };
 
   /// Which catalogues to query. A side drops out if a must-have genre doesn't exist there, or
   /// none of the any-ofs does (Horror has no TV id, so "Horror" under All shows films only).
-  List<bool> get sides => [
-        for (final tv in [false, true])
-          if ((tv ? type != MediaType.movie : type != MediaType.tv) &&
-              (tv || networks.isEmpty) && // networks only air series
-              genresAnd.every((g) => _on(g, tv)) &&
-              (genres.isEmpty || genres.any((g) => _on(g, tv))))
-            tv,
-      ];
+  List<bool> get sides => type == MediaType.shorts
+      ? const []
+      : [
+          for (final tv in [false, true])
+            if ((tv ? type != MediaType.movie : type != MediaType.tv) &&
+                (tv || networks.isEmpty) && // networks only air series
+                genresAnd.every((g) => _on(g, tv)) &&
+                (genres.isEmpty || genres.any((g) => _on(g, tv))))
+              tv,
+        ];
 
   static bool _on(String genre, bool tv) => DiscoverGenre.byName(genre)?.idFor(tv: tv) != null;
 
@@ -349,9 +352,14 @@ String _two(int n) => n.toString().padLeft(2, '0');
 
 typedef DiscoverResult = ({List<Media> items, int total, int pages});
 
-Future<DiscoverResult> fetchDiscover(DiscoverQuery q, int page) async {
+Future<DiscoverResult> fetchDiscover(DiscoverQuery q, int page, {String search = ''}) async {
   final sides = q.sides;
   if (sides.isEmpty) return (items: <Media>[], total: 0, pages: 0);
+
+  final needle = search.trim();
+  if (needle.isNotEmpty) {
+    return _fetchDiscoverSearch(q, needle, page);
+  }
 
   // a request for each side, and on a side for each way its genres are asked (genreAsks)
   final check = {for (final tv in sides) tv: q.genreAsks(tv: tv).check};
@@ -396,6 +404,50 @@ Future<DiscoverResult> fetchDiscover(DiscoverQuery q, int page) async {
   return (items: q.upcoming ? items : Unreleased.browsing(items), total: total, pages: pages);
 }
 
+Future<DiscoverResult> _fetchDiscoverSearch(DiscoverQuery q, String needle, int page) async {
+  final sides = q.sides;
+  final now = DateTime.now();
+  final today = '${now.year}-${_two(now.month)}-${_two(now.day)}';
+  final responses = await Future.wait(sides.map((tv) async {
+    try {
+      return (tv: tv, json: await Tmdb.get('/search/${tv ? 'tv' : 'movie'}', {'query': needle, 'page': '$page', 'include_adult': 'false'}));
+    } catch (_) {
+      if (page == 1) rethrow;
+      return (tv: tv, json: const <String, dynamic>{});
+    }
+  }));
+
+  final items = <Media>[];
+  final seen = <String>{};
+  final totals = <bool, int>{};
+  var pages = 0;
+  for (final r in responses) {
+    final results = ((r.json['results'] as List?) ?? const []).cast<Map<String, dynamic>>();
+    var kept = 0;
+    for (final raw in results) {
+      final genreIds = ((raw['genre_ids'] as List?) ?? const []).whereType<num>().map((n) => n.toInt());
+      if (!q.genresMatchOn(genreIds, tv: r.tv)) continue;
+      if (q.language != null && raw['original_language'] != q.language) continue;
+      final media = Media.fromJson(raw, tv: r.tv);
+      if (media.rating < q.minRating || media.rating > q.maxRating) continue;
+      if (q.minVotes != null && media.voteCount < q.minVotes!) continue;
+      if (!q.upcoming && media.date.isNotEmpty && media.date.compareTo(today) > 0) continue;
+      final year = int.tryParse(media.year ?? '');
+      if (q.yearFrom != null && (year == null || year < q.yearFrom!)) continue;
+      if (q.yearTo != null && (year == null || year > q.yearTo!)) continue;
+      kept++;
+      if (seen.add(media.key)) items.add(media);
+    }
+    var count = (r.json['total_results'] as num?)?.toInt() ?? 0;
+    if (results.isNotEmpty && kept < results.length) count = count * kept ~/ results.length;
+    totals[r.tv] = math.max(totals[r.tv] ?? 0, count);
+    pages = math.max(pages, (r.json['total_pages'] as num?)?.toInt() ?? 0);
+  }
+  final total = totals.values.fold(0, (a, b) => a + b);
+  if (responses.length > 1 || q.sort != SortBy.popular) items.sort(q.compare);
+  return (items: q.upcoming ? items : Unreleased.browsing(items), total: total, pages: pages);
+}
+
 /// Holds the live query and the accumulated, de-duplicated results with infinite paging: from
 /// TMDB, or from one of your metadata addons' catalogs ([catalog]).
 class DiscoverController extends ChangeNotifier {
@@ -409,8 +461,10 @@ class DiscoverController extends ChangeNotifier {
   /// The addon catalog on show (null: TMDB, by [query]) and its genre picked (null: all of it).
   CatalogRef? _catalog;
   String? _genre;
+  String _search = '';
   CatalogRef? get catalog => _catalog;
   String? get genre => _genre;
+  String get search => _search;
   int _skip = 0; // titles the catalog has given so far: where its next page starts
   bool _more = false;
 
@@ -421,6 +475,20 @@ class DiscoverController extends ChangeNotifier {
     _genre = genre;
     _debounce?.cancel();
     _load(reset: true);
+  }
+
+  /// Sets the tab-local search query, resetting paging and refetching.
+  void setSearch(String value, {bool debounce = false}) {
+    final trimmed = value.trim();
+    if (trimmed == _search) return;
+    _search = trimmed;
+    _debounce?.cancel();
+    if (debounce) {
+      notifyListeners();
+      _debounce = Timer(const Duration(milliseconds: 320), () => _load(reset: true));
+    } else {
+      _load(reset: true);
+    }
   }
 
   final List<Media> items = [];
@@ -472,7 +540,9 @@ class DiscoverController extends ChangeNotifier {
       // an addon's catalog: a page at a time, for as long as each brings something new
       try {
         final skip = reset ? 0 : _skip;
-        final got = await MetaAddons.page(c.addon, c.catalog, genre: _genre, skip: skip);
+        final needle = _search.toLowerCase();
+        final remoteSearch = needle.isNotEmpty && c.catalog.search ? _search : null;
+        final got = await MetaAddons.page(c.addon, c.catalog, genre: _genre, search: remoteSearch, skip: skip);
         if (token != _token) return;
         if (reset) {
           items.clear();
@@ -483,7 +553,9 @@ class DiscoverController extends ChangeNotifier {
         final shown = Unreleased.browsing(got).toSet();
         for (final m in got) {
           if (_seen.add(m.key)) {
-            if (shown.contains(m)) items.add(m);
+            if (shown.contains(m) && (needle.isEmpty || c.catalog.search || m.title.toLowerCase().contains(needle))) {
+              items.add(m);
+            }
             added++;
           }
         }
@@ -501,7 +573,7 @@ class DiscoverController extends ChangeNotifier {
       return;
     }
     try {
-      final r = await fetchDiscover(_query, page);
+      final r = await fetchDiscover(_query, page, search: _search);
       if (token != _token) return;
       if (reset) {
         items.clear();

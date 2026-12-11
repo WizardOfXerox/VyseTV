@@ -25,6 +25,7 @@ import '../../data/party/party_music.dart';
 import '../../data/party/watch_party.dart';
 import '../../data/catalog/discover.dart';
 import '../../data/discord/discord_status.dart';
+import '../../data/lan_sync/lan_bubble_sync.dart';
 import '../../data/updates/updater.dart';
 import '../../dpad/covered_route_focus_boundary.dart';
 import '../../dpad/dpad_reveal.dart';
@@ -47,6 +48,7 @@ import '../home/home_page.dart';
 import '../live_tv/live_tv_page.dart';
 import '../library/history_page.dart';
 import '../library/my_list_page.dart';
+import '../profile/lan_sync_settings.dart' show showBubbleOfferDialogIfPending;
 import 'floating.dart';
 import '../party/dm_page.dart' show openDm, MiniChat;
 import '../party/party_page.dart';
@@ -56,8 +58,10 @@ import '../../data/party/voice.dart';
 import '../party/rooms_view.dart' show openRoom;
 import '../party/lounges_view.dart' show openLounge;
 import '../manga/manga_page.dart';
+import '../novel/novels_page.dart';
 import '../audiobooks/audiobooks_page.dart';
 import '../music/music_shell.dart';
+import '../radio/radio_page.dart';
 import '../profile/profile_page.dart';
 import '../search/search_page.dart';
 import '../servers/servers_page.dart';
@@ -83,6 +87,11 @@ Widget _tabRoot(NavItem item) => switch (item.id) {
           initial: DiscoverQuery(type: MediaType.tv),
         ),
       'anime' => const AnimePage(),
+      'shorts' => const DiscoverPage(
+          title: 'Shorts',
+          subtitle: 'Vertical short dramas and micro-series',
+          initial: DiscoverQuery(type: MediaType.shorts),
+        ),
       'top' => const DiscoverPage(
           title: 'Top Rated',
           subtitle: 'The highest-rated titles of all time',
@@ -94,8 +103,10 @@ Widget _tabRoot(NavItem item) => switch (item.id) {
       'history' => const HistoryPage(),
       'servers' => const ServersPage(),
       'manga' => const MangaPage(),
+      'novels' => const NovelsPage(),
       'music' => const MusicShell(),
       'audiobooks' => const AudiobooksPage(),
+      'radio' => const RadioPage(),
       'live' => const LiveTvPage(),
       _ => _PlaceholderPage(item: item),
     };
@@ -133,13 +144,17 @@ class _AppShellState extends State<AppShell> {
   /// The section on screen, by id. The app opens on the first one the navbar shows.
   String _current = NavLayout.visible.first.id;
 
+  /// Tabs that have been opened at least once in this session, kept alive across tab switches.
+  late final List<String> _visited = [_current];
+
   /// Whether that section has been in the navbar since it opened. One that never was (Party,
   /// hidden, opened by a notification) stays until you leave it; one that was and got switched
   /// off in Settings is left for the first section (see [_settle]).
   bool _inBar = true;
 
-  /// Settings pages open inside the section on screen (they live in its navigator).
-  int _settingsOpen = 0;
+  /// Settings pages open inside each tab's navigator, keyed by section id.
+  final _settingsCounts = <String, int>{};
+  int get _settingsOpen => _settingsCounts[_current] ?? 0;
   bool _railOpen = false;
   StreamSubscription<(String, DmMessage)>? _dms;
   StreamSubscription<ReplyNotice>? _replies;
@@ -169,6 +184,30 @@ class _AppShellState extends State<AppShell> {
     // (a frame is asked for: on a still screen none may come until a key is pressed, and the box
     // would then come up under that key press instead of now)
     WidgetsBinding.instance.scheduleFrame();
+  }
+
+  void _pairOfferChanged() {
+    if (!mounted || LanBubbleSync.instance.pendingPairOffer.value == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(showBubbleOfferDialogIfPending(context, LanBubbleSync.instance));
+    });
+    WidgetsBinding.instance.scheduleFrame();
+  }
+
+  static const _deepLinkChannel = MethodChannel('vyse/deep_link');
+
+  Future<void> _handleIncomingDeepLink(String? raw) async {
+    if (!mounted || raw == null || raw.trim().isEmpty) return;
+    final bubbleId = await LanBubbleSync.instance.handleDeepLinkUri(raw);
+    if (!mounted || bubbleId == null) return;
+    showToast(
+      context,
+      Text(
+        'Joined LAN Bubble $bubbleId',
+        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+      ),
+      icon: Icons.hub_rounded,
+    );
   }
 
   void _friendsChanged() {
@@ -296,6 +335,18 @@ class _AppShellState extends State<AppShell> {
     // (to the navbar entry it was entered from, which the navbar remembers)
     FloatingLayer.onLeave = () => Dpad.enter(_navRegion);
     Updater.instance.addListener(_updateChanged);
+    LanBubbleSync.instance.pendingPairOffer.addListener(_pairOfferChanged);
+    _deepLinkChannel.setMethodCallHandler((call) async {
+      if (call.method == 'onLink') {
+        unawaited(_handleIncomingDeepLink(call.arguments as String?));
+      }
+    });
+    unawaited(
+      _deepLinkChannel
+          .invokeMethod<String>('getInitialLink')
+          .then(_handleIncomingDeepLink)
+          .catchError((Object _) {}),
+    );
     unawaited(Updater.instance.initialize());
     if (AppleTv.isTv) FocusManager.instance.addListener(_menuToSystem);
     // a tapped notification: the conversation, or the room, in the Party tab (also when the
@@ -375,6 +426,8 @@ class _AppShellState extends State<AppShell> {
     NavLayout.changes.removeListener(_layoutChanged);
     hideBottomBar.removeListener(_barAsked);
     Updater.instance.removeListener(_updateChanged);
+    LanBubbleSync.instance.pendingPairOffer.removeListener(_pairOfferChanged);
+    _deepLinkChannel.setMethodCallHandler(null);
     if (AppleTv.isTv) {
       FocusManager.instance.removeListener(_menuToSystem);
       AppleTv.setMenuToSystem(false);
@@ -412,15 +465,32 @@ class _AppShellState extends State<AppShell> {
     AppleTv.setMenuToSystem(top);
   }
 
+  void _closeProfileIn(String tabId) {
+    if ((_settingsCounts[tabId] ?? 0) <= 0) return;
+    final nav = _nav(tabId).currentState;
+    if (nav == null) return;
+    var closedProfile = false;
+    nav.popUntil((r) {
+      if (closedProfile || r.isFirst) return true;
+      closedProfile = r.settings.name == ProfilePage.route;
+      return false;
+    });
+  }
+
   void _go(String id) {
+    final prev = _current;
+    if (prev != id) {
+      _closeProfileIn(prev);
+      _closeProfileIn(id);
+    }
     setState(() {
       _current = id;
+      if (!_visited.contains(id)) _visited.add(id);
       _inBar = NavLayout.shows(id);
-      _settingsOpen = 0; // a tab's navigator starts over each time it's shown
     });
     _section.value = id;
     DiscordStatus.section.value = id;
-    DiscordStatus.inSettings.value = false;
+    DiscordStatus.inSettings.value = _settingsOpen > 0;
   }
 
   void _select(String id) {
@@ -457,15 +527,15 @@ class _AppShellState extends State<AppShell> {
 
   /// A Settings page opened or closed in the navigator of section [id].
   void _settingsRoute(String id, bool opened) {
-    if (id != _current) return; // the tab fading out
-    if (opened) {
-      _settingsOpen++;
-    } else {
-      if (_settingsOpen > 0) _settingsOpen--;
+    final prev = _settingsCounts[id] ?? 0;
+    final next = opened ? prev + 1 : (prev > 0 ? prev - 1 : 0);
+    _settingsCounts[id] = next;
+    if (id != _current) return; // the tab is offstage
+    if (!opened) {
       // after the pop that reported it has finished
       scheduleMicrotask(_settle);
     }
-    DiscordStatus.inSettings.value = _settingsOpen > 0;
+    DiscordStatus.inSettings.value = next > 0;
   }
 
   /// Profile & settings open inside the current tab, so Back returns to where you were.
@@ -558,25 +628,39 @@ class _AppShellState extends State<AppShell> {
     }
   }
 
+  /// The now-playing bar, out of the way of the Radio page's own card while it shows.
+  Widget _nowPlaying() => ValueListenableBuilder<int>(
+    valueListenable: RadioMiniBar.pagesOpen,
+    builder: (context, open, _) => ActiveMiniPlayer(radioOnScreen: _current == 'radio' || open > 0),
+  );
+
   @override
   Widget build(BuildContext context) {
     final phone = Layout.isPhone(context);
     final id = _current;
 
-    // keyed by the section, not by its place in the navbar: reordering leaves the page alone
-    final page = AnimatedSwitcher(
-      duration: const Duration(milliseconds: 380),
-      switchInCurve: Curves.easeOutCubic,
-      switchOutCurve: Curves.easeInCubic,
-      transitionBuilder: (child, a) => FadeTransition(opacity: a, child: child),
-      child: _TabNavigator(
-        key: ValueKey(id),
-        id: id,
-        current: _section,
-        navigatorKey: _nav(id),
-        root: _tabRoot(navItem(id)),
-        onSettings: (opened) => _settingsRoute(id, opened),
-      ),
+    // Keep visited tabs mounted in an IndexedStack so switching tabs preserves
+    // scroll position, pushed pages, filters, and open forms; keyed by section id
+    // so navbar reordering never resets a tab.
+    final activeIndex = _visited.indexOf(id);
+    final page = IndexedStack(
+      index: activeIndex < 0 ? 0 : activeIndex,
+      sizing: StackFit.expand,
+      children: [
+        for (final tabId in _visited)
+          TickerMode(
+            key: ValueKey('tab:$tabId'),
+            enabled: tabId == id,
+            child: _TabNavigator(
+              key: ValueKey(tabId),
+              id: tabId,
+              current: _section,
+              navigatorKey: _nav(tabId),
+              root: _tabRoot(navItem(tabId)),
+              onSettings: (opened) => _settingsRoute(tabId, opened),
+            ),
+          ),
+      ],
     );
 
     return PopScope(
@@ -621,27 +705,33 @@ class _AppShellState extends State<AppShell> {
         // its own layer: the page scrolling underneath doesn't repaint it
         const Positioned.fill(child: RepaintBoundary(child: _AmbientGlow())),
         if (!phone) ...[
-          // Darkens the page behind the labels while the rail is open.
+          // Darkens the page behind the labels while the rail is open; tapping outside on touch
+          // foldables/tablets dismisses focus so the rail closes again.
           Positioned.fill(
             child: IgnorePointer(
-              child: AnimatedOpacity(
-                opacity: _railOpen ? 1 : 0,
-                duration: const Duration(milliseconds: 300),
-                curve: Curves.easeOut,
-                // (the page's colour all the way across the open rail, then fading: it faded from the start,
-                // and a bright poster behind the labels drowned the ring on them, a Samsung
-                // tester, 2026-11-27)
-                child: LayoutBuilder(builder: (context, c) {
-                  final w = c.maxWidth <= 0 ? 1.0 : c.maxWidth;
-                  final rail = (Layout.railExpanded / w).clamp(.1, .6).toDouble();
-                  // (on a TV from a strip of itself, core/baked_gradient.dart)
-                  return GradientBox(
-                    gradient: LinearGradient(
-                      colors: [VyseColors.bg.withValues(alpha: .95), VyseColors.bg.withValues(alpha: .9), VyseColors.bg.withValues(alpha: 0)],
-                      stops: [0, rail, (rail + .25).clamp(rail, 1.0).toDouble()],
-                    ),
-                  );
-                }),
+              ignoring: !_railOpen,
+              child: GestureDetector(
+                behavior: HitTestBehavior.translucent,
+                onTap: _railOpen ? () => FocusManager.instance.primaryFocus?.unfocus() : null,
+                child: AnimatedOpacity(
+                  opacity: _railOpen ? 1 : 0,
+                  duration: const Duration(milliseconds: 300),
+                  curve: Curves.easeOut,
+                  // (the page's colour all the way across the open rail, then fading: it faded from the start,
+                  // and a bright poster behind the labels drowned the ring on them, a Samsung
+                  // tester, 2026-11-27)
+                  child: LayoutBuilder(builder: (context, c) {
+                    final w = c.maxWidth <= 0 ? 1.0 : c.maxWidth;
+                    final rail = (Layout.railExpanded / w).clamp(.1, .6).toDouble();
+                    // (on a TV from a strip of itself, core/baked_gradient.dart)
+                    return GradientBox(
+                      gradient: LinearGradient(
+                        colors: [VyseColors.bg.withValues(alpha: .95), VyseColors.bg.withValues(alpha: .9), VyseColors.bg.withValues(alpha: 0)],
+                        stops: [0, rail, (rail + .25).clamp(rail, 1.0).toDouble()],
+                      ),
+                    );
+                  }),
+                ),
               ),
             ),
           ),
@@ -669,14 +759,19 @@ class _AppShellState extends State<AppShell> {
         // not would size the whole Stack to itself.)
         if (!PlatformDetector.isTV()) ...[
           if (phone)
-            Positioned(left: 8, right: 8, bottom: 68 + MediaQuery.paddingOf(context).bottom, child: DpadRegion(node: _nowRegion, child: const ActiveMiniPlayer()))
+            Positioned(left: 8, right: 8, bottom: 68 + MediaQuery.paddingOf(context).bottom, child: DpadRegion(node: _nowRegion, child: _nowPlaying()))
           // Music on a desktop has its own player bar along the bottom
           else if (!(_current == 'music' && Layout.of(context) == FormFactor.desktop))
             Positioned(
               left: Layout.railCollapsed + 24,
               right: 24,
               bottom: 20,
-              child: Center(child: SizedBox(width: 560, child: DpadRegion(node: _nowRegion, child: const ActiveMiniPlayer()))),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 560),
+                  child: DpadRegion(node: _nowRegion, child: _nowPlaying()),
+                ),
+              ),
             ),
         ],
         if (phone)
@@ -946,12 +1041,12 @@ class _SideRailState extends State<SideRail> {
         curve: Curves.easeOutQuart,
         width: _open ? Layout.railExpanded : Layout.railCollapsed,
         child: LayoutBuilder(builder: (context, c) {
-          final itemH = (c.maxHeight < 620) ? 46.0 : 60.0;
+          final itemH = c.maxHeight < 480 ? 38.0 : (c.maxHeight < 620 ? 46.0 : 60.0);
           return Column(children: [
-            SizedBox(height: top + (isDesktopNative ? 0 : 18)),
+            SizedBox(height: top + (isDesktopNative ? 0 : (c.maxHeight < 480 ? 8 : 18))),
             _RailBrand(open: _open),
             // (on a TV the y's tail hangs into this gap: it needs it all)
-            SizedBox(height: tvLook ? 26 : (c.maxHeight < 620 ? 20 : 44)),
+            SizedBox(height: tvLook ? 26 : (c.maxHeight < 480 ? 8 : (c.maxHeight < 620 ? 20 : 44))),
             Expanded(
               child: SingleChildScrollView(
                 physics: const ClampingScrollPhysics(),
@@ -998,11 +1093,11 @@ class _SideRailState extends State<SideRail> {
         curve: Curves.easeOutQuart,
         width: _open ? Layout.railExpanded : Layout.railCollapsed,
         child: LayoutBuilder(builder: (context, c) {
-          final itemH = (c.maxHeight < 620) ? 46.0 : 60.0;
+          final itemH = c.maxHeight < 480 ? 38.0 : (c.maxHeight < 620 ? 46.0 : 60.0);
           return Column(children: [
-            SizedBox(height: top + (isDesktopNative ? 0 : 18)),
+            SizedBox(height: top + (isDesktopNative ? 0 : (c.maxHeight < 480 ? 8 : 18))),
             _RailBrand(open: _open),
-            SizedBox(height: c.maxHeight < 620 ? 20 : 44),
+            SizedBox(height: c.maxHeight < 480 ? 8 : (c.maxHeight < 620 ? 20 : 44)),
             Expanded(
               child: SingleChildScrollView(
                 physics: const ClampingScrollPhysics(),
@@ -1687,8 +1782,37 @@ class _BottomItem extends StatelessWidget {
 
 // ───────────────────────── Desktop window chrome ─────────────────────────
 
-class WindowBar extends StatelessWidget {
-  const WindowBar({super.key});
+/// The window's bar: a strip to drag the window by and, on Windows and Linux, its buttons. A page
+/// that places one itself (the shell, the players, the readers) owns its route's bar from then
+/// on, shown or not (a player in full screen); every other page over the whole window gets
+/// [WindowBarLayer]'s.
+class WindowBar extends StatefulWidget {
+  const WindowBar({super.key}) : _layer = false;
+  const WindowBar._layer() : _layer = true;
+  final bool _layer;
+
+  @override
+  State<WindowBar> createState() => _WindowBarState();
+}
+
+class _WindowBarState extends State<WindowBar> {
+  Route<dynamic>? _route;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (widget._layer) return;
+    _route = ModalRoute.of(context);
+    WindowBarLayer._own(_route);
+  }
+
+  @override
+  void dispose() {
+    // (its page gone: let go of it; a page that only put its bar away, in full screen, keeps it)
+    final route = _route;
+    if (route != null && !route.isActive) WindowBarLayer._owners.remove(route);
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) => SizedBox(
@@ -1707,6 +1831,111 @@ class WindowBar extends StatelessWidget {
           ],
         ]),
       );
+}
+
+/// Over the app's pages on Windows and Linux (never a Mac): the window's bar for the page on top when that page has
+/// none of its own (2026-12-11, the user: "why do some pages not have a title bar": Sources,
+/// Profiles and others pushed over the whole window had no way to move, shrink or close it).
+/// Not in full screen, and not over a dialog's page that has its own.
+class WindowBarLayer extends StatefulWidget {
+  const WindowBarLayer({super.key, required this.child});
+  final Widget child;
+
+  /// On the app's navigator: the pages in it, the top one last (dialogs, sheets and menus left out).
+  static final pages = _WindowPages();
+
+  /// The pages that place their own [WindowBar].
+  static final _owners = <Route<dynamic>>{};
+
+  static void _own(Route<dynamic>? route) {
+    if (route != null && _owners.add(route)) pages._changed();
+  }
+
+  @override
+  State<WindowBarLayer> createState() => _WindowBarLayerState();
+}
+
+class _WindowPages extends NavigatorObserver with ChangeNotifier {
+  final _list = <Route<dynamic>>[];
+
+  Route<dynamic>? get top => _list.isEmpty ? null : _list.last;
+
+  void _changed() => notifyListeners();
+
+  void _add(Route<dynamic>? route) {
+    if (route == null || route is PopupRoute) return;
+    _list.add(route);
+    notifyListeners();
+  }
+
+  void _drop(Route<dynamic>? route) {
+    if (route == null) return;
+    WindowBarLayer._owners.remove(route);
+    if (_list.remove(route)) notifyListeners();
+  }
+
+  @override
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) => _add(route);
+
+  @override
+  void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) => _drop(route);
+
+  @override
+  void didRemove(Route<dynamic> route, Route<dynamic>? previousRoute) => _drop(route);
+
+  @override
+  void didReplace({Route<dynamic>? newRoute, Route<dynamic>? oldRoute}) {
+    final at = oldRoute == null ? -1 : _list.indexOf(oldRoute);
+    if (at >= 0 && newRoute != null && newRoute is! PopupRoute) {
+      WindowBarLayer._owners.remove(oldRoute);
+      _list[at] = newRoute;
+      notifyListeners();
+    } else {
+      _drop(oldRoute);
+      _add(newRoute);
+    }
+  }
+}
+
+class _WindowBarLayerState extends State<WindowBarLayer> {
+  @override
+  void initState() {
+    super.initState();
+    if (!hasCustomWindowButtons) return;
+    WindowBarLayer.pages.addListener(_update);
+    windowFullScreen.addListener(_update);
+  }
+
+  @override
+  void dispose() {
+    WindowBarLayer.pages.removeListener(_update);
+    windowFullScreen.removeListener(_update);
+    super.dispose();
+  }
+
+  // (the navigator tells of its pages while it builds: the bar follows once that frame is done)
+  void _update() {
+    if (!mounted) return;
+    if (SchedulerBinding.instance.schedulerPhase == SchedulerPhase.persistentCallbacks) {
+      SchedulerBinding.instance.addPostFrameCallback((_) {
+        if (mounted) setState(() {});
+      });
+    } else {
+      setState(() {});
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // (a Mac: its own title bar and traffic lights, as they were)
+    if (!hasCustomWindowButtons) return widget.child;
+    final top = WindowBarLayer.pages.top;
+    final show = top != null && !WindowBarLayer._owners.contains(top) && !windowFullScreen.value;
+    return Stack(fit: StackFit.expand, children: [
+      widget.child,
+      if (show) const Positioned(top: 0, left: 0, right: 0, child: WindowBar._layer()),
+    ]);
+  }
 }
 
 class _WinButton extends StatelessWidget {

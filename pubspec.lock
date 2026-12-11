@@ -693,6 +693,22 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "1.0.1"
+  mobile_scanner:
+    dependency: "direct main"
+    description:
+      name: mobile_scanner
+      sha256: "175c62fc813c2bd762757359a2088f8cbdb72020cf85d4cd27fc4d3fe59be058"
+      url: "https://pub.dev"
+    source: hosted
+    version: "7.5.0"
+  mtflute:
+    dependency: "direct main"
+    description:
+      name: mtflute
+      sha256: d8debe66bf184b92f0c67d85aff3040f7ddafd020c10585ebb787e185807d60c
+      url: "https://pub.dev"
+    source: hosted
+    version: "0.5.0"
   nm:
     dependency: transitive
     description:
@@ -1340,6 +1356,13 @@ packages:
     dependency: "direct main"
     description:
       path: "packages/vyse_usenet"
+      relative: true
+    source: path
+    version: "1.0.0"
+  vyse_whisper:
+    dependency: "direct main"
+    description:
+      path: "packages/vyse_whisper"
       relative: true
     source: path
     version: "1.0.0"

@@ -58,6 +58,7 @@
 		C94EA84881F8210A1D969695 /* MpvPlayerCoreBase.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B7ACC08A357D594FF8DD039 /* MpvPlayerCoreBase.swift */; };
 		CB64B7B2214000AAA31483CB /* MpvAudioPlayerCore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5AFAB45798DD99FCFB1B41E /* MpvAudioPlayerCore.swift */; };
 		D377AF4BFB29FA12B7303C0E /* MpvPlayerPluginShared.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C6A073E5E4179221F40B27F /* MpvPlayerPluginShared.swift */; };
+		D628EFD33CDF3A7FD131FC65 /* VyseWhisper.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = ADE998674FEB3D3CA670749E /* VyseWhisper.xcframework */; };
 		D9C0BC9AF0AD2A8FC07570A6 /* AudioTrack.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7AB506702F70263160425F1B /* AudioTrack.swift */; };
 		DA0128F7115B4C2457B5B942 /* audio_sink_bridge.cpp in Sources */ = {isa = PBXBuildFile; fileRef = C7DF93B39D794FBCA53077B7 /* audio_sink_bridge.cpp */; };
 		DCBCC6A8AFC20944D03BD85E /* FlutterRTCVideoPlatformView.m in Sources */ = {isa = PBXBuildFile; fileRef = F2C3FC5A654E0018DCD91D82 /* FlutterRTCVideoPlatformView.m */; };
@@ -69,6 +70,7 @@
 		F5AD7A6F671B9E4DFEB22841 /* FlutterDataPacketCryptor.m in Sources */ = {isa = PBXBuildFile; fileRef = 2E32FF7F72E2AE3412B02F1B /* FlutterDataPacketCryptor.m */; };
 		F64E0CB285C71A72B5C45EBA /* SharedPreferencesPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 21CA9C2FCA12ECC6D1F0541D /* SharedPreferencesPlugin.swift */; };
 		FD661AD4C6CD8364748D65FF /* AudioUtils.m in Sources */ = {isa = PBXBuildFile; fileRef = 934F1DF8E2AD444809890464 /* AudioUtils.m */; };
+		FD832549EF5986514F948D43 /* vyse_whisper_keep.c in Sources */ = {isa = PBXBuildFile; fileRef = B243986F4B5A055BF3135898 /* vyse_whisper_keep.c */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -129,9 +131,11 @@
 		A5AFAB45798DD99FCFB1B41E /* MpvAudioPlayerCore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MpvAudioPlayerCore.swift; path = ../ios/Runner/MpvPlayer/MpvAudioPlayerCore.swift; sourceTree = SOURCE_ROOT; };
 		A6883A6DBA03371E66D71332 /* FlutterRTCVideoRenderer.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; name = FlutterRTCVideoRenderer.m; path = Runner/Plugins/flutter_webrtc/FlutterRTCVideoRenderer.m; sourceTree = SOURCE_ROOT; };
 		ACEA41BC252E699F308E0A6A /* TorrserverFlutterPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TorrserverFlutterPlugin.swift; path = ../packages/torrserver_flutter/ios/Classes/TorrserverFlutterPlugin.swift; sourceTree = SOURCE_ROOT; };
+		ADE998674FEB3D3CA670749E /* VyseWhisper.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; name = VyseWhisper.xcframework; path = Frameworks/VyseWhisper.xcframework; sourceTree = SOURCE_ROOT; };
 		AF1409FB429A047CA63F58D8 /* WebRTC.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; name = WebRTC.xcframework; path = Frameworks/WebRTC.xcframework; sourceTree = SOURCE_ROOT; };
 		AF2D3A748E447E708BCE15C2 /* MpvPlayerPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MpvPlayerPlugin.swift; path = ../ios/Runner/MpvPlayer/MpvPlayerPlugin.swift; sourceTree = SOURCE_ROOT; };
 		AF6543C58AFDF095146036D7 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AppDelegate.swift; path = Runner/AppDelegate.swift; sourceTree = SOURCE_ROOT; };
+		B243986F4B5A055BF3135898 /* vyse_whisper_keep.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; name = vyse_whisper_keep.c; path = ../packages/vyse_whisper/darwin/Classes/vyse_whisper_keep.c; sourceTree = SOURCE_ROOT; };
 		B48D4738738339628C2CF152 /* AudioProcessing.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AudioProcessing.swift; path = Runner/Plugins/livekit_client/AudioProcessing.swift; sourceTree = SOURCE_ROOT; };
 		BDC1EDA2DAC83C45EEE2421E /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; name = Assets.xcassets; path = Runner/Assets.xcassets; sourceTree = SOURCE_ROOT; };
 		C171E0A94E489518B61528B7 /* Main.storyboard */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Main.storyboard; path = Runner/Base.lproj/Main.storyboard; sourceTree = SOURCE_ROOT; };
@@ -160,6 +164,7 @@
 			files = (
 				374F1F142F1509A247B51167 /* MPVKit in Frameworks */,
 				B157B251D8E86FC55668835B /* VyseUsenet-tvos.xcframework in Frameworks */,
+				D628EFD33CDF3A7FD131FC65 /* VyseWhisper.xcframework in Frameworks */,
 				912DB12A880C1375F1A38A34 /* WebRTC.xcframework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -245,6 +250,7 @@
 			isa = PBXGroup;
 			children = (
 				612EEE9F07C6EAF598852943 /* VyseUsenet-tvos.xcframework */,
+				ADE998674FEB3D3CA670749E /* VyseWhisper.xcframework */,
 				AF1409FB429A047CA63F58D8 /* WebRTC.xcframework */,
 			);
 			name = Frameworks;
@@ -295,6 +301,7 @@
 				6C6A073E5E4179221F40B27F /* MpvPlayerPluginShared.swift */,
 				ACEA41BC252E699F308E0A6A /* TorrserverFlutterPlugin.swift */,
 				A0450B25A2F7D7DDEFF4D691 /* VyseUsenetPlugin.swift */,
+				B243986F4B5A055BF3135898 /* vyse_whisper_keep.c */,
 			);
 			name = "Shared with iPhone";
 			sourceTree = "<group>";
@@ -519,6 +526,7 @@
 				D377AF4BFB29FA12B7303C0E /* MpvPlayerPluginShared.swift in Sources */,
 				09E645BC14B4DD18548BBD21 /* TorrserverFlutterPlugin.swift in Sources */,
 				8F8D10DCCA5C6F08D322E50C /* VyseUsenetPlugin.swift in Sources */,
+				FD832549EF5986514F948D43 /* vyse_whisper_keep.c in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -559,6 +567,7 @@
 				MARKETING_VERSION = "$(FLUTTER_BUILD_NAME)";
 				PRODUCT_BUNDLE_IDENTIFIER = com.vyse.vyseTv;
 				PRODUCT_NAME = "$(TARGET_NAME)";
+				STRIP_STYLE = "non-global";
 				SWIFT_OBJC_BRIDGING_HEADER = "Runner/Runner-Bridging-Header.h";
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = 3;
@@ -621,6 +630,7 @@
 				MARKETING_VERSION = "$(FLUTTER_BUILD_NAME)";
 				PRODUCT_BUNDLE_IDENTIFIER = com.vyse.vyseTv;
 				PRODUCT_NAME = "$(TARGET_NAME)";
+				STRIP_STYLE = "non-global";
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
 				SWIFT_OBJC_BRIDGING_HEADER = "Runner/Runner-Bridging-Header.h";
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
@@ -665,6 +675,7 @@
 				MARKETING_VERSION = "$(FLUTTER_BUILD_NAME)";
 				PRODUCT_BUNDLE_IDENTIFIER = com.vyse.vyseTv;
 				PRODUCT_NAME = "$(TARGET_NAME)";
+				STRIP_STYLE = "non-global";
 				SWIFT_OBJC_BRIDGING_HEADER = "Runner/Runner-Bridging-Header.h";
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = 3;

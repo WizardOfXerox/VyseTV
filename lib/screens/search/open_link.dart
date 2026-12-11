@@ -7,10 +7,12 @@ import '../../data/sources/debrid/debrid.dart';
 import '../../data/playback/outside_play.dart';
 import '../../data/sources/torrent_file_ask.dart';
 import '../../data/sources/torrents.dart';
+import '../../data/telegram/telegram_models.dart' show TgLink;
 import '../../widgets/common.dart';
 import '../../widgets/dialogs/p2p_consent.dart';
 import '../../widgets/dialogs/torrent_file_dialog.dart';
 import '../player/player_page.dart';
+import '../telegram/telegram_play.dart' show openTelegramLink;
 
 /// Something pasted into Search that isn't a search: a link to a video, or a magnet link.
 class PastedLink {
@@ -35,11 +37,19 @@ class PastedLink {
     return null;
   }
 
+  /// A link to a Telegram post (`t.me/<channel>/<post>`): it plays through your Telegram sign-in.
+  TgLink? get telegram => isMagnet ? null : TgLink.parse(url!);
+
   /// What plays, in a few words.
-  String get what => isMagnet ? (magnet!.name ?? 'Torrent ${magnet!.hash.substring(0, 8)}…') : titleOfLink(url!);
+  String get what {
+    final tg = telegram;
+    if (tg != null) return tg.isPrivate ? 'Telegram post ${tg.messageId}' : '@${tg.username} · post ${tg.messageId}';
+    return isMagnet ? (magnet!.name ?? 'Torrent ${magnet!.hash.substring(0, 8)}…') : titleOfLink(url!);
+  }
 
   /// How it will play.
   String get how {
+    if (telegram != null) return 'From Telegram';
     if (!isMagnet) return Uri.tryParse(url!)?.host ?? 'A link';
     if (Debrid.active) return 'Through ${Debrid.name}';
     return 'Peer to peer';
@@ -60,6 +70,8 @@ Future<void> playDirect(BuildContext context, DirectPlayback playback) {
 /// otherwise peer to peer (asking first, if P2P streaming hasn't been allowed); either way its
 /// files are listed and the one you pick plays.
 Future<void> playPastedLink(BuildContext context, PastedLink link) async {
+  final tg = link.telegram;
+  if (tg != null) return openTelegramLink(context, tg);
   if (!link.isMagnet) {
     return playDirect(context, DirectPlayback(title: titleOfLink(link.url!), url: link.url!));
   }

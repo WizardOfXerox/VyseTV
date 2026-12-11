@@ -307,7 +307,9 @@ android {
                 arguments += listOf(
                     "-DDOVI_ENABLE_LIBDOVI=ON",
                     "-DDOVI_LIBDOVI_PREBUILT_ROOT=${doviDir.absolutePath}",
-                    "-DMPV_FFMPEG_ROOT=${mpvFfmpegDevelopmentDir.absolutePath}"
+                    "-DMPV_FFMPEG_ROOT=${mpvFfmpegDevelopmentDir.absolutePath}",
+                    "-DLLAMA_CPP_ROOT=${rootProject.file("../third_party/llama.cpp").absolutePath}",
+                    "-DWHISPER_CPP_ROOT=${rootProject.file("../third_party/whisper.cpp").absolutePath}"
                 )
             }
         }

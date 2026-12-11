@@ -9,6 +9,7 @@ import '../../models/music/music_track.dart';
 import '../../services/music/music_service.dart';
 import '../app_settings.dart';
 import '../playback/audio_focus.dart';
+import 'music_downloads.dart';
 import 'music_library.dart';
 import 'yt_audio.dart';
 import 'yt_music.dart';
@@ -160,7 +161,7 @@ class MusicPlayer extends ChangeNotifier {
   Future<LyricsData> lyricsFor(MusicTrack t) => _lyrics.putIfAbsent(t.id, () => MusicService.instance.fetchLyrics(t));
 
   /// Replaces the queue with [tracks] and starts at [start].
-  Future<void> playQueue(List<MusicTrack> tracks, {int start = 0, bool shuffled = false}) async {
+  Future<void> playQueue(List<MusicTrack> tracks, {int start = 0, bool shuffled = false, Duration? at}) async {
     if (tracks.isEmpty) return;
     _gated('own');
     _failStreak = 0;
@@ -171,7 +172,7 @@ class MusicPlayer extends ChangeNotifier {
     index = start.clamp(0, tracks.length - 1);
     shuffle = shuffled;
     if (shuffled) _shuffleRest(fromStart: true);
-    await _playCurrent();
+    await _playCurrent(resume: at != null && at > Duration.zero ? at : null);
   }
 
   /// Plays [t] now, keeping the rest of the queue after it.
@@ -400,8 +401,8 @@ class MusicPlayer extends ChangeNotifier {
   }
 
   /// The stream lookup with anything it prints on the way copied into the trouble log.
-  Future<MusicStreamResult?> _loggedLookup(MusicTrack t) => runZoned(
-        () => MusicService.instance.getAudioStream(t),
+  Future<MusicStreamResult?> _loggedLookup(MusicTrack t, {bool fresh = false}) => runZoned(
+        () => MusicService.instance.getAudioStream(t, fresh: fresh),
         zoneSpecification: ZoneSpecification(
           print: (self, parent, zone, text) {
             MusicLog.line('  said    ${MusicLog.clip(text, 400)}');
@@ -450,7 +451,7 @@ class MusicPlayer extends ChangeNotifier {
       MusicLog.line('  own     failed: ${MusicLog.clip('$e', 200)}');
     }
     if (own != null) return null; // (a test's own lookup stands for both)
-    final r = await (MusicLog.enabled ? _loggedLookup(t) : MusicService.instance.getAudioStream(t));
+    final r = await (MusicLog.enabled ? _loggedLookup(t, fresh: fresh) : MusicService.instance.getAudioStream(t, fresh: fresh));
     return r == null ? null : (url: r.url, userAgent: r.userAgent);
   }
 
@@ -621,6 +622,21 @@ class MusicPlayer extends ChangeNotifier {
       if (sinceLast < const Duration(milliseconds: 700)) {
         await Future<void>.delayed(const Duration(milliseconds: 450));
         if (gen != _generation) return;
+      }
+      final localPath = (!again && debugLookup == null && debugOwnLookup == null)
+          ? await MusicDownloads.localPathFor(t.id)
+          : null;
+      if (gen != _generation) return;
+      if (localPath != null) {
+        _expires = null;
+        _openCalled = true;
+        MusicLog.line('  offline $localPath');
+        await _player.open(Media(localPath, start: resume));
+        if (gen == _generation && !again) {
+          MusicLibrary.recordPlay(t);
+          unawaited(_extend());
+        }
+        return;
       }
       final stream = await _lookup(t, gen, fresh: again);
       if (gen != _generation) {

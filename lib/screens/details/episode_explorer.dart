@@ -6,9 +6,12 @@ import 'package:flutter/services.dart';
 
 import '../../core/format.dart';
 import '../../core/layout.dart';
+import '../../core/nav_sections.dart' show NavLayout;
 import '../../core/theme.dart';
+import '../../data/app_settings.dart';
 import '../../data/catalog/meta_addons.dart';
 import '../../data/catalog/tmdb.dart';
+import '../../data/downloads/episode_batch.dart';
 import '../../data/playback/watch_progress.dart';
 import '../../dpad/dpad_traversal.dart' show Dpad, DpadRail;
 import '../player/player_page.dart';
@@ -401,6 +404,9 @@ class _EpisodeExplorerState extends State<EpisodeExplorer> with SingleTickerProv
                     watched: !whole,
                     what: _season == null ? 'All episodes' : (sn == 0 ? 'Specials' : 'Season $sn'),
                   ),
+                  onDownloadBatch: NavLayout.downloadsHere && widget.show != null && _season != null
+                      ? () => _downloadSeasonBatch(context, widget.show!, sn, out, seen)
+                      : null,
                 ),
               ],
             );
@@ -550,6 +556,7 @@ class _Preview extends StatelessWidget {
               LayoutBuilder(
                 builder: (context, c) => CachedNetworkImage(
                   imageUrl: art,
+                  httpHeaders: NetImage.effectiveHeaders(art),
                   fit: BoxFit.cover,
                   memCacheWidth: NetImage.decodeWidthFor(context, c.maxWidth, most: 3840),
                   fadeInDuration: const Duration(milliseconds: 250),
@@ -601,7 +608,7 @@ class _Preview extends StatelessWidget {
               ),
             if (e.runtime != null && e.runtime! > 0)
               Text(fmtRuntime(e.runtime!), style: TextStyle(fontSize: 13, color: VyseColors.textSoft)),
-            if (e.rating > 0)
+            if (e.rating > 0 && !AppSettings.hideSpoilers.value)
               Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -616,11 +623,14 @@ class _Preview extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 12),
-        Text(
-          e.overview.isEmpty ? 'No synopsis yet.' : e.overview,
-          maxLines: compact ? 4 : 5,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(fontSize: 13.5, height: 1.6, color: VyseColors.textSoft),
+        ValueListenableBuilder<bool>(
+          valueListenable: AppSettings.hideSpoilers,
+          builder: (context, hide, _) => Text(
+            hide ? 'Episode synopsis hidden by Spoiler Guard.' : (e.overview.isEmpty ? 'No synopsis yet.' : e.overview),
+            maxLines: compact ? 4 : 5,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(fontSize: 13.5, height: 1.6, color: VyseColors.textSoft),
+          ),
         ),
         if (show != null && s != null) ...[
           const SizedBox(height: 18),
@@ -700,25 +710,26 @@ class _MarkEpisode extends StatelessWidget {
 
 /// Under the timeline: how much of the season is watched, and the whole of it marked at once.
 class _SeasonMarks extends StatelessWidget {
-  const _SeasonMarks({required this.seen, required this.out, required this.whole, required this.done, required this.onTap});
+  const _SeasonMarks({required this.seen, required this.out, required this.whole, required this.done, required this.onTap, this.onDownloadBatch});
   final int seen;
   final int out; // episodes out so far
   final bool whole; // a season (false: an anime's run, numbered straight through)
   final bool done; // every one out is watched
   final VoidCallback onTap;
+  final VoidCallback? onDownloadBatch;
 
   @override
-  Widget build(BuildContext context) => Row(
+  Widget build(BuildContext context) => Wrap(
+    spacing: 12,
+    runSpacing: 8,
+    crossAxisAlignment: WrapCrossAlignment.center,
     children: [
-      Flexible(
-        child: Text(
-          '$seen of $out watched',
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: seen > 0 ? watchedGreen : VyseColors.textFaint),
-        ),
+      Text(
+        '$seen of $out watched',
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: seen > 0 ? watchedGreen : VyseColors.textFaint),
       ),
-      const SizedBox(width: 14),
       Pressable(
         onTap: onTap,
         builder: (context, hovered, pressed) => AnimatedContainer(
@@ -743,7 +754,110 @@ class _SeasonMarks extends StatelessWidget {
           ),
         ),
       ),
+      if (onDownloadBatch != null)
+        Pressable(
+          onTap: onDownloadBatch!,
+          builder: (context, hovered, pressed) => AnimatedContainer(
+            duration: const Duration(milliseconds: 160),
+            height: 30,
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: hovered ? .13 : .05),
+              borderRadius: BorderRadius.circular(15),
+              border: Border.all(color: Colors.white.withValues(alpha: hovered ? .2 : .08)),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.download_rounded, size: 15, color: VyseColors.textDim),
+                const SizedBox(width: 6),
+                const Text('Download episodes…', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
+              ],
+            ),
+          ),
+        ),
     ],
+  );
+}
+
+Future<void> _downloadSeasonBatch(
+  BuildContext context,
+  Media show,
+  int season,
+  List<ExplorerEpisode> episodes,
+  bool Function(ExplorerEpisode) seen,
+) async {
+  final unwatched = {for (final e in episodes) if (!seen(e)) e.number};
+  final selected = unwatched.isNotEmpty ? {...unwatched} : {for (final e in episodes) e.number};
+  final confirmed = await showDialog<List<ExplorerEpisode>>(
+    context: context,
+    useRootNavigator: true,
+    builder: (ctx) => StatefulBuilder(
+      builder: (ctx, setState) => AlertDialog(
+        backgroundColor: VyseColors.surfaceHi,
+        title: Text('Download ${season == 0 ? 'Specials' : 'Season $season'}', style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w800)),
+        content: SizedBox(
+          width: 420,
+          height: 360,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                children: [
+                  ActionChip(label: const Text('All'), onPressed: () => setState(() => selected.addAll(episodes.map((e) => e.number)))),
+                  if (unwatched.isNotEmpty)
+                    ActionChip(label: const Text('Unwatched'), onPressed: () => setState(() => selected..clear()..addAll(unwatched))),
+                  ActionChip(label: const Text('Clear'), onPressed: () => setState(selected.clear)),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Expanded(
+                child: ListView.builder(
+                  itemCount: episodes.length,
+                  itemBuilder: (_, idx) {
+                    final e = episodes[idx];
+                    final on = selected.contains(e.number);
+                    return CheckboxListTile(
+                      dense: true,
+                      value: on,
+                      onChanged: (v) => setState(() => v == true ? selected.add(e.number) : selected.remove(e.number)),
+                      title: Text('E${e.number.toString().padLeft(2, '0')} · ${e.name}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13.5)),
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          FilledButton(
+            onPressed: selected.isEmpty ? null : () => Navigator.pop(ctx, [for (final e in episodes) if (selected.contains(e.number)) e]),
+            child: Text('Download ${selected.length}'),
+          ),
+        ],
+      ),
+    ),
+  );
+  if (confirmed == null || confirmed.isEmpty || !context.mounted) return;
+  showToast(context, Text('Finding streams for ${confirmed.length} episode(s)…', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.download_rounded);
+  final res = await queueEpisodeDownloads(
+    show,
+    season,
+    [for (final e in confirmed) (number: e.number, name: e.name, runtime: e.runtime)],
+  );
+  if (!context.mounted) return;
+  final parts = [
+    if (res.queued > 0) '${res.queued} queued',
+    if (res.skipped > 0) '${res.skipped} already in Downloads',
+    if (res.failed > 0) '${res.failed} had no direct source',
+  ];
+  showToast(
+    context,
+    Text(parts.isEmpty ? 'Nothing queued' : parts.join(' · '), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+    icon: res.queued > 0 ? Icons.download_done_rounded : Icons.info_outline_rounded,
   );
 }
 
@@ -1184,7 +1298,13 @@ class _HoverCard extends StatelessWidget {
             height: 32,
             child: episode.thumb == null
                 ? ColoredBox(color: VyseColors.surfaceHi)
-                : CachedNetworkImage(imageUrl: episode.thumb!, fit: BoxFit.cover, memCacheWidth: NetImage.decodeWidthFor(context, 56), fadeInDuration: Duration.zero),
+                : CachedNetworkImage(
+                    imageUrl: episode.thumb!,
+                    httpHeaders: NetImage.effectiveHeaders(episode.thumb!),
+                    fit: BoxFit.cover,
+                    memCacheWidth: NetImage.decodeWidthFor(context, 56),
+                    fadeInDuration: Duration.zero,
+                  ),
           ),
         ),
         const SizedBox(width: 9),

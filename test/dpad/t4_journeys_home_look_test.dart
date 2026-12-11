@@ -14,6 +14,7 @@ import 'package:vyse_tv/data/sources/addons.dart';
 import 'package:vyse_tv/data/subtitles/subtitle_style.dart';
 import 'package:vyse_tv/screens/home/home_look.dart';
 import 'package:vyse_tv/screens/home/home_page.dart';
+import 'package:vyse_tv/screens/profile/profile_page.dart';
 import 'package:vyse_tv/widgets/tv.dart' show TvCard;
 import 'package:vyse_tv/widgets/common.dart';
 import 'package:vyse_tv/widgets/hero_carousel.dart';
@@ -70,7 +71,9 @@ void main() {
     expect(HomeLook.cards, HomeCards.classic);
     expect(HomeLook.size, HomeCardSize.standard);
     expect(HomeLook.size.scale, 1);
-    expect([HomeLook.hero, HomeLook.categories, HomeLook.logos, HomeLook.names], [true, true, true, false]);
+    // (names under posters: on out of the box on a phone or tablet since 2026-12-10, and these
+    // tests run as Android; off on a computer)
+    expect([HomeLook.hero, HomeLook.categories, HomeLook.logos, HomeLook.names], [true, true, true, true]);
     // a value an older or newer build saved that this one does not know: the classic look
     AppSettings.homeCards.value = 'tiles';
     AppSettings.homeCardSize.value = 'huge';
@@ -137,6 +140,64 @@ void main() {
       }
     });
     expect(problems, isEmpty);
+  }, variant: screens);
+
+  testWidgets("Settings > Appearance > Home: Addon rows and Plugin rows leave their rows out of Home, and bring them back", (t) async {
+    await asDevice(t);
+    MetaAddons.debugReset();
+    // Lantern a Stremio addon, Kite a plugin repository (made one from its saved form)
+    final kite = Addon.fromJson({...Addon.fromManifest(kiteUrl, kiteManifest).toJson(), 'pl': true})!;
+    Addons.list.value = Addons.withBuiltIns([Addon.fromManifest(lanternUrl, lanternManifest), kite]);
+    addTearDown(() {
+      Addons.list.value = const [];
+      AppSettings.homeAddonRows.set(true);
+      AppSettings.homePluginRows.set(true);
+    });
+    Finder rowsOf(String url) => onHome(find.byWidgetPredicate((w) => w.key is ValueKey<String> && (w.key! as ValueKey<String>).value.startsWith('catalog/$url|')));
+    Future<bool> shows(String url) => Bed.anywhereOnHome(t, rowsOf(url));
+
+    await Bed.pumpShell(t);
+    expect(await shows(lanternUrl), isTrue, reason: "an addon's rows, out of the box");
+    expect(await shows(kiteUrl), isTrue, reason: "a plugin repository's rows, out of the box");
+
+    AppSettings.homeAddonRows.set(false);
+    await Bed.settle(t, rounds: 3);
+    expect(await shows(lanternUrl), isFalse, reason: 'Addon rows off: the addon leaves Home');
+    expect(await shows(kiteUrl), isTrue, reason: "the plugins' rows stay");
+    expect(await Bed.anywhereOnHome(t, onHome(find.text('Continue watching'))), isTrue, reason: "TMDB's rows stay too");
+
+    AppSettings.homePluginRows.set(false);
+    await Bed.settle(t, rounds: 3);
+    expect(await shows(kiteUrl), isFalse, reason: 'Plugin rows off: the plugins leave Home');
+
+    AppSettings.homeAddonRows.set(true);
+    AppSettings.homePluginRows.set(true);
+    await Bed.settle(t, rounds: 3);
+    expect(await shows(lanternUrl), isTrue, reason: 'back on: back on Home');
+    expect(await shows(kiteUrl), isTrue);
+
+    // the two switches in Settings, reached and worked with a remote
+    await openSettings(t, 'Appearance', part: 'Home');
+    await Bed.settle(t);
+    expect(find.text('Addon rows'), findsOneWidget);
+    expect(find.text('Plugin rows'), findsOneWidget);
+    await Bed.dpadMode(t);
+    for (var i = 0; i < 6; i++) {
+      await Bed.down(t);
+      expect(Bed.focusInView(), isTrue, reason: 'the ring stays on screen: ${Bed.focused()}');
+    }
+    final pluginSwitch = find.descendant(
+      of: find.ancestor(of: find.text('Plugin rows'), matching: find.byWidgetPredicate((w) => w.runtimeType.toString() == '_Row')).first,
+      matching: find.byType(Pressable),
+    );
+    await Bed.focus(t, pluginSwitch.first);
+    await t.ensureVisible(find.text('Addon rows'));
+    await Bed.settle(t, rounds: 2);
+    await Bed.picture(t, 'home_look/addon_plugin_rows');
+    await Bed.ok(t);
+    expect(AppSettings.homePluginRows.value, isFalse, reason: 'OK on its switch turns it off');
+    await Bed.ok(t);
+    expect(AppSettings.homePluginRows.value, isTrue);
   }, variant: screens);
 
   testWidgets('Home follows a change at once, with no restart', (t) async {
@@ -266,8 +327,11 @@ void main() {
 
   testWidgets('Settings > Appearance: the Home choices, and Home after them', (t) async {
     await asDevice(t);
+    // (names under posters start off here, as on a computer; a phone has them on since 2026-12-10)
+    AppSettings.homeNames.set(false);
     await Bed.pumpShell(t);
-    await openSettings(t, 'Appearance');
+    // (Appearance is a list of parts since 2026-12-04: the Home choices are in Home)
+    await openSettings(t, 'Appearance', part: 'Home');
     await Bed.settle(t);
     for (final row in ['Cards', 'Card size', 'Hero carousel', 'Genre and collection cards', 'On backdrop cards', 'Names under posters']) {
       expect(find.text(row), findsOneWidget, reason: row);
@@ -295,9 +359,11 @@ void main() {
       await Bed.picture(t, 'home_look/settings_changed');
     });
     expect(problems, isEmpty);
-    await Bed.back(t);
-    await Bed.back(t);
-    await Bed.settle(t);
+    // out of the part, out of Settings, Home
+    for (var i = 0; i < 4 && find.byType(ProfilePage).evaluate().isNotEmpty; i++) {
+      await Bed.back(t);
+      await Bed.settle(t);
+    }
     expect(onHome(find.byType(HeroCarousel)), findsNothing);
     // (the TV look writes the name under every card itself)
     expect(onHome(find.byType(OnScreens.current == Screens.tv ? TvCard : CardName)), findsWidgets);

@@ -1,6 +1,7 @@
 import 'dart:io' show Platform;
 
 import '../../core/platform/device_channel.dart';
+import '../app_settings.dart';
 import 'stream_proxy.dart';
 
 /// Whether this device's video decoders can play a stream's qualities, asked of Android (its
@@ -17,11 +18,46 @@ import 'stream_proxy.dart';
 /// it anyway). Never all of them: when every one would go, the list stays as it was. Anywhere but
 /// Android, or when the device can't be asked, nothing changes.
 abstract final class DecodeCheck {
+  static bool? _hardwareAv1;
+  static Future<bool?>? _hardwareAv1Flight;
+  static bool? debugHardwareAv1;
+
+  /// Cached hardware AV1 decode capability on Android (`null` when not yet checked or non-Android).
+  static bool? get cachedHardwareAv1 => debugHardwareAv1 ?? _hardwareAv1;
+
+  /// Probes whether this Android device has a hardware-accelerated `video/av01` decoder.
+  static Future<bool?> hardwareAv1() async {
+    if (debugHardwareAv1 != null) return debugHardwareAv1;
+    if (_hardwareAv1 != null) return _hardwareAv1;
+    if (!Platform.isAndroid) return null;
+    return _hardwareAv1Flight ??= () async {
+      try {
+        final v = await deviceChannel.invokeMethod<bool>('hasHardwareDecoder', {'mime': 'video/av01'});
+        _hardwareAv1 = v;
+        return v;
+      } catch (_) {
+        return null;
+      }
+    }();
+  }
+
+  static bool _isAv1(StreamVariant v) => (v.codecs ?? '').toLowerCase().contains('av01');
+
   /// [all] with the qualities this device can't decode left out, and the doubtful ones marked.
   static Future<List<StreamVariant>> playable(List<StreamVariant> all) async {
     if (!Platform.isAndroid && debugAnswers == null) return all;
-    final asked = [for (final v in all) if (_worthAsking(v)) v];
-    if (asked.isEmpty) return all;
+    final hwAv1 = await hardwareAv1();
+    final filterSoftAv1 = AppSettings.avoidSoftwareAv1.value && hwAv1 == false;
+    var list = all;
+    if (filterSoftAv1) {
+      final nonSoftAv1 = [
+        for (final v in all)
+          if (!(_isAv1(v) && (v.width >= 1920 || v.height >= 1080 || v.frameRate > 30))) v,
+      ];
+      if (nonSoftAv1.isNotEmpty) list = nonSoftAv1;
+    }
+    final asked = [for (final v in list) if (_worthAsking(v)) v];
+    if (asked.isEmpty) return list;
     List<String> answers;
     try {
       answers = debugAnswers != null
@@ -36,15 +72,15 @@ abstract final class DecodeCheck {
                 '$a',
             ];
     } catch (_) {
-      return all;
+      return list;
     }
-    if (answers.length != asked.length) return all;
+    if (answers.length != asked.length) return list;
     final verdict = {for (var i = 0; i < asked.length; i++) asked[i].url: answers[i]};
     final kept = [
-      for (final v in all)
+      for (final v in list)
         if (verdict[v.url] != 'no') verdict[v.url] == 'level' ? v.doubted() : v,
     ];
-    return kept.isEmpty ? all : kept;
+    return kept.isEmpty ? list : kept;
   }
 
   /// Stands in for the device in tests: an answer ("yes", "level", "no", "unknown") per quality.

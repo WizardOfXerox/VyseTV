@@ -224,3 +224,30 @@ class WatchedTick extends StatelessWidget {
     color: seen ? watchedGreen : Colors.white.withValues(alpha: hovered ? .85 : .4),
   );
 }
+
+/// Top-right corner watched indicator for poster cards (films finished, or shows with watched episodes).
+class WatchedCardBadge extends StatelessWidget {
+  const WatchedCardBadge({super.key, required this.media});
+  final Media media;
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<List<WatchEntry>>(
+    valueListenable: WatchProgress.entries,
+    builder: (context, _, _) {
+      final entry = WatchProgress.find(media);
+      final watched = entry != null && (entry.finished || entry.episodesFinished > 0);
+      if (!watched) return const SizedBox.shrink();
+      return DecoratedBox(
+        decoration: BoxDecoration(
+          color: const Color(0xCC0D1117),
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: watchedGreen.withValues(alpha: .55)),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(3),
+          child: Icon(Icons.check_rounded, size: 13, color: watchedGreen),
+        ),
+      );
+    },
+  );
+}

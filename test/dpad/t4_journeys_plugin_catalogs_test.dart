@@ -269,7 +269,10 @@ void main() {
       tmdb(false);
       addTearDown(() => tmdb(true));
       await Bed.pumpShell(t);
-      final row = find.byKey(ValueKey('catalog/$_list|movie|turk/new'));
+      // (the row itself: Home's wrapper round it carries the same key)
+      final row = find.byWidgetPredicate((w) => w is CatalogShelf && w.key == ValueKey('catalog/$_list|movie|turk/new'));
+      // (Home builds only the rows near the screen, and this one sits lower since the fork's rows)
+      await Bed.scrollHomeTo(t, row);
       for (var i = 0; i < 30 && find.descendant(of: row, matching: find.byType(PosterCard)).evaluate().isEmpty; i++) {
         await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 30)));
         await Bed.settle(t, rounds: 1);
@@ -277,7 +280,10 @@ void main() {
       expect(row, findsOneWidget);
       expect(find.descendant(of: row, matching: find.text('Turk · Yeni Filmler · Movies')), findsOneWidget);
       expect(t.widgetList<PosterCard>(find.descendant(of: row, matching: find.byType(PosterCard))).map((c) => c.media.title), ['Film Bir']);
-      expect(find.byType(CatalogShelf), findsNWidgets(2), reason: 'both of its catalogs');
+      // (both of its catalogs: the second further down, where Home builds it when it's reached)
+      bool isShows(Key? k) => k is ValueKey<String> && k.value.startsWith('catalog/$_list|') && k.value.endsWith('|turk/shows');
+      final shows = find.byWidgetPredicate((w) => w is CatalogShelf && isShows(w.key));
+      expect(await Bed.anywhereOnHome(t, shows), isTrue, reason: 'both of its catalogs');
       await Bed.picture(t, 'plugin_catalogs_home');
     }, variant: desktop);
   });

@@ -119,6 +119,8 @@ class ExoPlayerPlugin :
 
   private var sessionGeneration = 0
   private var mediaGeneration = 0
+  private val pendingInitResults = mutableListOf<MethodChannel.Result>()
+  private var isInitializing = false
   private var fallbackMediaGeneration: Int? = null
   private var terminalEventGeneration: Int? = null
   private var pendingOpen: MediaOpenRequest? = null
@@ -166,9 +168,30 @@ class ExoPlayerPlugin :
     channels.detach()
   }
 
+  private fun completePendingInits(success: Boolean) {
+    val waiting = synchronized(pendingInitResults) {
+      isInitializing = false
+      val copy = pendingInitResults.toList()
+      pendingInitResults.clear()
+      copy
+    }
+    waiting.forEach { it.success(success) }
+  }
+
+  private fun failPendingInits(code: String, message: String?) {
+    val waiting = synchronized(pendingInitResults) {
+      isInitializing = false
+      val copy = pendingInitResults.toList()
+      pendingInitResults.clear()
+      copy
+    }
+    waiting.forEach { it.error(code, message, null) }
+  }
+
   private fun teardownSession(clearActivity: Boolean) {
     ++sessionGeneration
     ++mediaGeneration
+    completePendingInits(false)
     val exoCore = playerCore
     val fallbackCore = mpvCore
     playerCore = null
@@ -314,13 +337,28 @@ class ExoPlayerPlugin :
       return
     }
 
-    val requestGeneration = sessionGeneration
     if (playerCore?.isInitialized == true || mpvCore?.isInitialized == true || fallbackInProgress) {
+      call.argument<Number>("instanceId")?.toLong()?.let { coreInstanceId = it }
       Log.d(TAG, "Already initialized or switching backend")
       result.success(true)
       return
     }
 
+    val startedThisCall = synchronized(pendingInitResults) {
+      pendingInitResults += result
+      if (isInitializing) {
+        false
+      } else {
+        isInitializing = true
+        true
+      }
+    }
+    if (!startedThisCall) {
+      Log.d(TAG, "Init already in flight, queuing caller")
+      return
+    }
+
+    val requestGeneration = sessionGeneration
     val tunnelingEnabled = call.argument<Boolean>("tunnelingEnabled") ?: false
     dvConversionMode = call.argument<String>("dvConversionMode") ?: "auto"
     val audioPassthroughEnabled = call.argument<Boolean>("audioPassthroughEnabled") ?: false
@@ -338,7 +376,7 @@ class ExoPlayerPlugin :
 
     currentActivity.runOnUiThread {
       if (requestGeneration != sessionGeneration || activity !== currentActivity) {
-        result.success(false)
+        completePendingInits(false)
         return@runOnUiThread
       }
       ++sessionGeneration
@@ -375,7 +413,7 @@ class ExoPlayerPlugin :
         )
         if (!success) {
           if (playerCore === core) playerCore = null
-          result.success(false)
+          completePendingInits(false)
           return@runOnUiThread
         }
         if (core.setDebugDvConversionMode(dvConversionMode) != true) {
@@ -389,12 +427,12 @@ class ExoPlayerPlugin :
         core.setVisible(false)
 
         Log.d(TAG, "Initialized: true")
-        result.success(true)
+        completePendingInits(true)
       } catch (e: Exception) {
         Log.e(TAG, "Failed to initialize: ${e.message}", e)
         playerCore?.dispose()
         playerCore = null
-        result.error("INIT_FAILED", e.message, null)
+        failPendingInits("INIT_FAILED", e.message)
       }
     }
   }

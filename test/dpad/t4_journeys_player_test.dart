@@ -2,6 +2,7 @@
 // video engine (the native side answers "started" and then does nothing; see harness.dart).
 // The page is as it is while a title's sources are still being looked for: every control and
 // menu is there, nothing plays. Real playback is on the by-hand list.
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -354,12 +355,8 @@ void main() {
     expect(report.where('_Tool').length, greaterThanOrEqualTo(4));
 
     // into the settings menu, and the same there
-    for (var i = 0; i < 12 && !Bed.focused().contains('_Tool'); i++) {
-      await Bed.down(t);
-      await Bed.right(t, times: 2);
-    }
-    await Bed.right(t, times: 6);
-    await Bed.left(t);
+    await Bed.down(t);
+    await _goToTool(t, 'Settings (S)');
     await Bed.ok(t);
     expect(_panelOpen(t), isTrue);
     final inMenu = await Walker(t, settle: () async {}, isNavbar: (_) => true, ignore: (label) => !label.contains('player_menus.dart')).run(maxPresses: 1500);
@@ -503,5 +500,51 @@ void main() {
       expect(seeks.single, const Duration(minutes: 25));
       expect(Bed.nodeOf(t, find.byType(PlayerRail)).hasFocus, isFalse, reason: 'a click leaves no focus behind');
     }, variant: screen);
+  });
+
+  group('desktop mouse and narrow window controls', () {
+    /// A mouse moved over the picture: the controls come up (a computer's way).
+    Future<void> controlsUp(WidgetTester t) async {
+      final mouse = await t.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer(location: const Offset(200, 200));
+      addTearDown(mouse.removePointer);
+      await mouse.moveTo(const Offset(220, 210));
+      await t.pump(const Duration(milliseconds: 300));
+    }
+
+    testWidgets('a mouse click on the video shows or hides the controls and never pauses; PlayKey plays and pauses', (t) async {
+      await _open(t);
+      expect(find.byType(PlayerDock), findsOneWidget);
+      expect(find.byType(PhoneTools), findsNothing);
+
+      // (the fork made a click pause; the user wanted the controls back, 2026-12-11)
+      final beforeClick = Bed.videoCalls.length;
+      await t.tapAt(const Offset(640, 320));
+      await t.pump(const Duration(milliseconds: 350));
+      await t.tapAt(const Offset(640, 320));
+      await t.pump(const Duration(milliseconds: 350));
+      expect(Bed.videoCalls.length, beforeClick, reason: 'a click on the picture never plays or pauses');
+
+      await controlsUp(t);
+      final beforePlayKey = Bed.videoCalls.length;
+      await t.tap(find.byType(PlayKey));
+      await t.pump(const Duration(milliseconds: 100));
+      expect(Bed.videoCalls.length, greaterThan(beforePlayKey), reason: 'clicking PlayKey toggles play/pause');
+      await _close(t);
+    }, variant: screen);
+
+    testWidgets('a narrow desktop window keeps PlayerDock instead of phone controls and clicks PlayKey cleanly', (t) async {
+      await _open(t);
+      expect(find.byType(PlayerDock), findsOneWidget);
+      expect(find.byType(PhoneTools), findsNothing, reason: 'Windows must not switch to phone controls when narrowed');
+      expect(find.byType(PlayKey), findsOneWidget);
+
+      await controlsUp(t);
+      final before = Bed.videoCalls.length;
+      await t.tap(find.byType(PlayKey));
+      await t.pump(const Duration(milliseconds: 100));
+      expect(Bed.videoCalls.length, greaterThan(before));
+      await _close(t);
+    }, variant: OnScreens([const Screen('narrow_desktop', Size(500, 720))]));
   });
 }

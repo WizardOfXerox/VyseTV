@@ -61,6 +61,17 @@ class SyncMap {
     return t - (t - shift) / speed;
   }
 
+  /// The speed and shift of the part the film is in at [t].
+  (double, double) partAt(double t) => _at(t);
+
+  /// This map with a new part from [from] on (film seconds): the parts after it go, as they
+  /// were only guessed from what came before.
+  SyncMap from(double from, double speed, double shift) => SyncMap([
+    for (final q in parts)
+      if (q.$1 < from) q,
+    (from, speed, shift),
+  ]);
+
   /// One shift for the whole film, at the file's own speed.
   bool get simple => parts.length == 1 && parts.first.$2 == 1;
 

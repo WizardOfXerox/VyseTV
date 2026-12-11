@@ -2,7 +2,7 @@
 // a downloaded file is lined up with when people speak in the film. A few stretches of the
 // film's sound are decoded ahead of playback ([listenAt] picks them: where the file has
 // dialogue, spread over the film), each is turned into speech or not 100 times a second
-// (voice_activity.dart), and [fitToSpeech] slides the file's lines along until they fall where
+// (silero_vad.dart), and [fitToSpeech] slides the file's lines along until they fall where
 // the speech is.
 //
 // Speech detection hears more than voices (music, a crowd), so no single moment is trusted:
@@ -15,6 +15,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'auto_sync.dart';
+import 'word_sync.dart' show HeardWords;
 
 /// Whether listening would take from the film itself: a picture [lines] tall on a TV.
 ///
@@ -30,9 +31,12 @@ bool tooHeavyToHear({required int lines, required bool tv}) => tv && lines > 110
 /// A stretch of the film's sound, heard: where it starts (film seconds) and, 100 times a second,
 /// whether someone speaks there (1) or not.
 class Heard {
-  const Heard(this.start, this.speech);
+  const Heard(this.start, this.speech, {this.words});
   final double start;
   final Uint8List speech;
+
+  /// The words spoken in it, when Whisper listened too (word_sync.dart).
+  final HeardWords? words;
   double get end => start + speech.length / 100;
 }
 
@@ -252,4 +256,50 @@ Float64List _covered(List<Span> file, double scale, double from, int count, int 
     }
   }
   return out;
+}
+
+/// One stretch heard as the film plays, checked against the map followed: the shift (at the
+/// map's speed there), within 8 s of the map's own, where the speech and the file's lines line
+/// up best, or null when that isn't clear (few lines there, or other shifts nearly as good).
+double? checkSpeech(Heard h, List<Span> lines, SyncMap m) {
+  final (speed, expected) = m.partAt(h.start);
+  final n = h.speech.length;
+  final spoken = h.speech.where((x) => x == 1).length;
+  if (spoken < 300) return null; // (under three seconds of speech)
+  var linesIn = 0;
+  for (final (a, _) in lines) {
+    final f = a * speed + expected;
+    if (f >= h.start && f <= h.end) linesIn++;
+  }
+  if (linesIn < 6) return null;
+  // cosine of the two on/off patterns, a twentieth of a second at a time
+  final shifts = <double>[], scores = <double>[];
+  final covered = Uint8List(n);
+  for (var d = expected - 8; d <= expected + 8 + 1e-9; d += .05) {
+    covered.fillRange(0, n, 0);
+    for (final (a, b) in lines) {
+      final i0 = ((a * speed + d - h.start) * 100).floor(), i1 = ((b * speed + d - h.start) * 100).ceil();
+      if (i1 <= 0 || i0 >= n) continue;
+      covered.fillRange(math.max(0, i0), math.min(n, i1), 1);
+    }
+    var both = 0, cover = 0;
+    for (var i = 0; i < n; i++) {
+      if (covered[i] == 1) {
+        cover++;
+        if (h.speech[i] == 1) both++;
+      }
+    }
+    shifts.add(d);
+    scores.add(cover == 0 ? 0 : both / math.sqrt(spoken * cover));
+  }
+  var best = 0;
+  for (var i = 1; i < scores.length; i++) {
+    if (scores[i] > scores[best]) best = i;
+  }
+  var elsewhere = 0.0;
+  for (var i = 0; i < scores.length; i++) {
+    if ((shifts[i] - shifts[best]).abs() > 1) elsewhere = math.max(elsewhere, scores[i]);
+  }
+  if (scores[best] < .4 || scores[best] < elsewhere * 1.15) return null;
+  return shifts[best];
 }

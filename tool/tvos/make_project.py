@@ -13,7 +13,9 @@ What the target does, in order:
   Frameworks     MPVKit (libmpv and FFmpeg, the same package and revision as the iPhone app), the
                  engines (the Usenet engine and the torrent engine in one Go library:
                  tvos/Frameworks/VyseUsenet-tvos.xcframework, unpacked from
-                 packages/vyse_usenet/binaries/vyse-usenet-tvos-arm64.xcframework.zip), WebRTC
+                 packages/vyse_usenet/binaries/vyse-usenet-tvos-arm64.xcframework.zip), WebRTC,
+                 whisper.cpp (tvos/Frameworks/VyseWhisper.xcframework, built by
+                 packages/vyse_whisper/tool/build_apple.sh)
   Resources      icons, storyboards
   Thin Binary    tvos/scripts/xcode_appletv.sh sync_version: version from pubspec.yaml, and
                  App.framework and Flutter.framework put into the app
@@ -57,6 +59,8 @@ SHARED_SOURCES = [
     'ios/Runner/MpvPlayer/MpvPlayerPluginShared.swift',
     'packages/torrserver_flutter/ios/Classes/TorrserverFlutterPlugin.swift',
     'packages/vyse_usenet/ios/Classes/VyseUsenetPlugin.swift',
+    # (whisper.cpp's bridge functions, kept in the app's program: see the file)
+    'packages/vyse_whisper/darwin/Classes/vyse_whisper_keep.c',
 ]
 RESOURCES = ['Assets.xcassets', 'Base.lproj/LaunchScreen.storyboard', 'Base.lproj/Main.storyboard']
 
@@ -92,6 +96,7 @@ def file_type(path):
     ext = path.rsplit('.', 1)[-1]
     return {
         'swift': 'sourcecode.swift',
+        'c': 'sourcecode.c.c',
         'm': 'sourcecode.c.objc',
         'mm': 'sourcecode.cpp.objcpp',
         'cpp': 'sourcecode.cpp.cpp',
@@ -227,6 +232,16 @@ def main():
     frameworks_children.append((usenet_ref, 'VyseUsenet-tvos.xcframework'))
     usenet_build = oid('build', 'Frameworks', usenet_ref)
     add('PBXBuildFile', usenet_build, f'{usenet_build} /* VyseUsenet-tvos.xcframework in Frameworks */ = {{isa = PBXBuildFile; fileRef = {usenet_ref} /* VyseUsenet-tvos.xcframework */; }};')
+    # whisper.cpp (speech to words, for automatic subtitle sync): a static library linked into the
+    # app's own program (packages/vyse_whisper; the tvos job builds it into tvos/Frameworks). Dart
+    # finds its functions there by name; vyse_whisper_keep.c (Sources) keeps them in.
+    whisper_ref = oid('file', 'Frameworks/VyseWhisper.xcframework')
+    add('PBXFileReference', whisper_ref,
+        f'{whisper_ref} /* VyseWhisper.xcframework */ = {{isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; '
+        f'name = VyseWhisper.xcframework; path = Frameworks/VyseWhisper.xcframework; sourceTree = SOURCE_ROOT; }};')
+    frameworks_children.append((whisper_ref, 'VyseWhisper.xcframework'))
+    whisper_build = oid('build', 'Frameworks', whisper_ref)
+    add('PBXBuildFile', whisper_build, f'{whisper_build} /* VyseWhisper.xcframework in Frameworks */ = {{isa = PBXBuildFile; fileRef = {whisper_ref} /* VyseWhisper.xcframework */; }};')
     # WebRTC (the voice call): a dynamic framework, linked and put inside the app
     # (tvos/scripts/fetch_webrtc.sh places its Apple TV slices in tvos/Frameworks)
     webrtc_ref = oid('file', 'Frameworks/WebRTC.xcframework')
@@ -242,7 +257,7 @@ def main():
         f'settings = {{ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }}; }};')
     frameworks_phase = phase('PBXFrameworksBuildPhase', 'Frameworks',
                              [(mpvkit_build, 'MPVKit in Frameworks'), (usenet_build, 'VyseUsenet-tvos.xcframework in Frameworks'),
-                              (webrtc_build, 'WebRTC.xcframework in Frameworks')])
+                              (whisper_build, 'VyseWhisper.xcframework in Frameworks'), (webrtc_build, 'WebRTC.xcframework in Frameworks')])
     embed_phase = oid('phase', 'Embed Frameworks')
     add('PBXCopyFilesBuildPhase', embed_phase,
         f'{embed_phase} /* Embed Frameworks */ = {{\n\t\t\tisa = PBXCopyFilesBuildPhase;\n\t\t\tbuildActionMask = 2147483647;\n'
@@ -306,6 +321,9 @@ def main():
         'MARKETING_VERSION': '$(FLUTTER_BUILD_NAME)',
         'PRODUCT_BUNDLE_IDENTIFIER': BUNDLE_ID,
         'PRODUCT_NAME': '$(TARGET_NAME)',
+        # (an archive strips the program: its global names stay, so Dart still finds whisper.cpp's
+        # functions in it by name)
+        'STRIP_STYLE': 'non-global',
         'SWIFT_VERSION': '5.0',
         'TARGETED_DEVICE_FAMILY': '3',
         'TVOS_DEPLOYMENT_TARGET': DEPLOYMENT,

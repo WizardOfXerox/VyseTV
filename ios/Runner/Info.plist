@@ -79,5 +79,16 @@
 	</dict>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>VyseTV connects to your Plex, Jellyfin and Emby servers on your local network.</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>com.vyse.vyse_tv</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>vysetv</string>
+			</array>
+		</dict>
+	</array>
 </dict>
 </plist>

@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import '../../net.dart';
+import '../regions.dart';
 import '../sources.dart';
 import '../../playback/stream_proxy.dart';
 import 'common.dart';
@@ -227,6 +228,80 @@ class FilmSession {
         if (got != null) return l;
       }
       started = true;
+    }
+    return null;
+  }
+
+  /// Ask every source at once (Settings > Sources): every source that isn't known to have
+  /// nothing looks its links up at the same time, and each tries its own (at most three; Movy
+  /// all its servers but the dubbed ones), one after another. The first link that plays, from
+  /// whichever source, is the one. No more links are tried after it, but the lookups still
+  /// running carry on, so their links come into the Sources menu while it plays. Also carries
+  /// on after a link that didn't work out: that one is given up first ([giveUp]), and links that
+  /// already answered are used at once.
+  Future<FilmLink?> firstHitAll({required bool Function() stop}) {
+    final won = Completer<FilmLink?>();
+    void finish(FilmLink? l) {
+      if (!won.isCompleted) won.complete(stop() ? null : l);
+    }
+
+    Future<void> lane(FilmSourceState s) async {
+      await scrape(s);
+      if (won.isCompleted || stop()) return finish(null);
+      var tried = 0;
+      for (final l in s.links) {
+        if ((s.isMovy && l.audio != null) || l.state == FilmState.dead) continue;
+        if (!s.isMovy && tried++ >= 3) break;
+        final got = await open(l);
+        if (won.isCompleted || stop()) return finish(null);
+        if (got != null) return finish(l);
+      }
+    }
+
+    final lanes = [for (final s in sources) if (s.state != FilmState.dead) lane(s)];
+    unawaited(Future.wait(lanes).then((_) => finish(null), onError: (Object _) => finish(null)));
+    return won.future;
+  }
+
+  /// After [after] didn't start or stopped to load for good: the first link of the same
+  /// [quality] that plays ('1080p' for '1080p'), looked for in the other sources (the ones after
+  /// it first, then the ones before), whose lookups run together; then, with none, any that
+  /// plays, in order ([firstHit]). A link whose size isn't known only counts in the second round.
+  Future<FilmLink?> firstHitLike({required FilmLink after, required String quality, required bool Function() stop}) async {
+    if (quality.isEmpty || quality == 'Auto') return firstHit(after: after, stop: stop);
+    final at = sources.indexWhere((s) => s.source == after.source);
+    final order = [...sources.skip(at + 1), ...sources.take(at < 0 ? 0 : at)].where((s) => s.state != FilmState.dead).toList();
+    await Future.wait([for (final s in order) scrape(s)]).timeout(const Duration(seconds: 12), onTimeout: () => const []);
+    if (stop()) return null;
+    for (final s in order) {
+      var tried = 0;
+      for (final l in s.links) {
+        if (l == after || l.state == FilmState.dead || (s.isMovy && l.audio != null) || l.quality != quality) continue;
+        if (tried++ >= 3) break;
+        final got = await open(l);
+        if (stop()) return null;
+        if (got != null) return l;
+      }
+    }
+    return firstHit(after: after, stop: stop);
+  }
+
+  /// The first link that says it's in [language] ('Hindi') and plays: Movy's dubbed servers and
+  /// the other sources' links in it, every source looked up at once. Null when none says so, or
+  /// none of those plays (the search then goes on the usual way: [firstHit]).
+  Future<FilmLink?> firstHitIn(String language, {required bool Function() stop}) async {
+    final order = sources.where((s) => s.state != FilmState.dead).toList();
+    await Future.wait([for (final s in order) scrape(s)]).timeout(const Duration(seconds: 10), onTimeout: () => const []);
+    if (stop()) return null;
+    for (final s in order) {
+      var tried = 0;
+      for (final l in s.links) {
+        if (l.state == FilmState.dead || !sameLanguage(l.audio, language)) continue;
+        if (tried++ >= 3) break;
+        final got = await open(l);
+        if (stop()) return null;
+        if (got != null) return l;
+      }
     }
     return null;
   }

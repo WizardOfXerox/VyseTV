@@ -80,8 +80,9 @@ class _MangaSourcesPageState extends State<MangaSourcesPage> {
           builder: (context, adult, _) => ValueListenableBuilder<List<String>>(
             valueListenable: MangaSites.pinned,
             builder: (context, pinned, _) {
+              final activeSites = MangaSites.active;
               final shown = [
-                for (final s in MangaSites.all)
+                for (final s in activeSites)
                   if ((adult || !s.nsfw) && (_lang == null || s.lang.split('-').first == _lang) && (_find.isEmpty || s.name.toLowerCase().contains(_find) || s.id.contains(_find))) s,
               ];
               // (pinned first, in pin order; the rest as listed: List.sort keeps no order of its own)
@@ -89,9 +90,9 @@ class _MangaSourcesPageState extends State<MangaSourcesPage> {
               int rank(MangaSite s) => pinned.contains(s.id) ? pinned.indexOf(s.id) : (1 << 20) + at[s.id]!;
               shown.sort((a, b) => rank(a) - rank(b));
               final langs = <String>[];
-              for (final l in MangaSites.languages) {
+              for (final l in activeSites.map((s) => s.lang)) {
                 final short = l.split('-').first;
-                if (!langs.contains(short) && MangaSites.all.any((s) => s.lang.split('-').first == short && (adult || !s.nsfw))) langs.add(short);
+                if (!langs.contains(short) && activeSites.any((s) => s.lang.split('-').first == short && (adult || !s.nsfw))) langs.add(short);
               }
               return PageScrollbar(
                 controller: _scroll,
@@ -99,7 +100,7 @@ class _MangaSourcesPageState extends State<MangaSourcesPage> {
                   SliverPadding(
                     padding: EdgeInsets.fromLTRB(inset, top, right, 18),
                     sliver: SliverToBoxAdapter(
-                      child: SectionHeader(title: 'Sources', subtitle: '${MangaSites.all.where((s) => adult || !s.nsfw).length} manga sites, each a slider on the Manga page. Pin one to put it first.'),
+                      child: SectionHeader(title: 'Sources', subtitle: '${activeSites.where((s) => adult || !s.nsfw).length} manga sites, each a slider on the Manga page. Pin one to put it first.'),
                     ),
                   ),
                   SliverPadding(

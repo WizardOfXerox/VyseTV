@@ -1,5 +1,7 @@
 import 'package:flutter/foundation.dart' show visibleForTesting;
 
+import '../../../core/platform/apple_tv.dart' show AppleTv;
+import '../../../core/platform/platform_detector.dart' show PlatformDetector;
 import '../../app_settings.dart';
 import 'film_sources.dart';
 
@@ -36,8 +38,16 @@ void setFilmSourceOn(FilmSource s, bool on) {
   AppSettings.sourcesOff.set(off.join(','));
 }
 
+/// Ask every source at once is not offered on a TV (Android TV, LG, Samsung, Apple TV).
+bool get allAtOnceOffered => !PlatformDetector.isTV() && !AppleTv.isTv;
+
+/// A play asks every source on together, and the first link that plays starts
+/// ([FilmSession.firstHitAll]); the others keep looking. Never on a TV.
+bool get askAllSourcesAtOnce => AppSettings.sourcesAllAtOnce.value && allAtOnceOffered;
+
 /// The sources a play asks, in your order, without the ones you turned off.
-List<FilmSource> activeFilmSources() => debugFilmSources ?? [for (final s in orderedFilmSources()) if (filmSourceOn(s)) s];
+List<FilmSource> activeFilmSources() =>
+    debugFilmSources ?? (AppSettings.userSourcesOnly.value ? const [] : [for (final s in orderedFilmSources()) if (filmSourceOn(s)) s]);
 
 /// Tests: made-up sources in place of yours (no site is asked).
 @visibleForTesting

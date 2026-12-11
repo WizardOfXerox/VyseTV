@@ -321,7 +321,8 @@ void main() {
       expect((rail(), ring()), ('Speed', 'Normal'));
       await Bed.down(t);
       await Bed.ok(t);
-      expect(speed, 1.25);
+      // (the fine steps came with the fork, 2026-12-09: 1.05× is next after Normal)
+      expect(speed, 1.05);
 
       await show(t, MenuTab.quality);
       expect((rail(), ring()), ('Quality', '1080p'), reason: 'Settings by itself opens on Quality');

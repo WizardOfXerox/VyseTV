@@ -444,7 +444,7 @@ class PlayerTizen extends PlayerBase with VideoRectSupport {
     if (disposed || source != _sources) return null;
     final decision = FilmPlans.decide(
       film,
-      subtitleLanguage: AppSettings.autoSubtitles.value ? AppSettings.subtitleLanguage.value : '',
+      subtitleLanguage: AppSettings.subtitlesEnabled ? AppSettings.subtitleLanguage.value : '',
       stereo: AppSettings.audioChannels.value == 'stereo',
       fullHdPanel: FilmPlans.fullHdModel(TizenTv.modelName) == true,
     );
@@ -532,7 +532,7 @@ class PlayerTizen extends PlayerBase with VideoRectSupport {
       c.probe,
       audioStream: audioStream ?? c.plan.audio?.index,
       pictureSubtitle: pictureSubtitle ?? c.pictureSubtitle,
-      subtitleLanguage: AppSettings.autoSubtitles.value ? AppSettings.subtitleLanguage.value : '',
+      subtitleLanguage: AppSettings.subtitlesEnabled ? AppSettings.subtitleLanguage.value : '',
       stereo: AppSettings.audioChannels.value == 'stereo',
       fullHdPanel: FilmPlans.fullHdModel(TizenTv.modelName) == true,
     ).plan;

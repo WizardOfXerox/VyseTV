@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../models/manga/manga.dart';
+import '../../app_settings.dart';
 
 import 'blogger.dart';
 import 'custom_sites.dart';
@@ -499,6 +500,8 @@ List<MangaSite> _themeSites() => [
 abstract final class MangaSites {
   static final List<MangaSite> all = [..._ownSites(), ..._themeSites(), ..._blogSites(), ..._oneSeriesSites()];
 
+  static List<MangaSite> get active => AppSettings.userSourcesOnly.value ? const [] : all;
+
   static final Map<String, MangaSite> _byId = {for (final s in all) s.id: s};
 
   static MangaSite? byId(String id) => _byId[id];
@@ -558,6 +561,32 @@ abstract final class MangaSites {
 
   /// 18+ sites are listed.
   static final adult = ValueNotifier<bool>(false);
+
+  static final Listenable changes = Listenable.merge([pinned, adult]);
+
+  static Future<Map<String, Map<String, dynamic>>> syncSnapshot() async {
+    await load();
+    return {
+      'prefs': {'pinned': List<String>.from(pinned.value), 'adult': adult.value},
+    };
+  }
+
+  static Future<void> syncApply(String k, Map<String, dynamic>? data) async {
+    if (k != 'prefs' || data == null) return;
+    _loaded = true;
+    final prefs = await SharedPreferences.getInstance();
+    final rawPinned = data['pinned'];
+    if (rawPinned is List) {
+      final list = [for (final id in rawPinned) if (_byId.containsKey('$id')) '$id'];
+      pinned.value = list;
+      await prefs.setStringList(_pinKey, list);
+    }
+    if (data['adult'] is bool) {
+      final on = data['adult'] as bool;
+      adult.value = on;
+      await prefs.setBool(_adultKey, on);
+    }
+  }
 
   static bool _loaded = false;
 

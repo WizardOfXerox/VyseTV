@@ -70,7 +70,7 @@ TIZEN_PLUGINS = {
 #                                video_player_avplay, which is in the repository's own pubspec
 
 # The app's own path packages (the pubspec names them by path).
-OWN_PACKAGES = ["torrserver_flutter", "screen_brightness_windows", "vyse_usenet"]
+OWN_PACKAGES = ["torrserver_flutter", "screen_brightness_windows", "vyse_usenet", "vyse_whisper", "mobile_scanner_stub"]
 
 # Samsung's player plugin as published, and VyseTV's native files over it (tool/tizen/avplay).
 AVPLAY_VERSION = "0.8.23"
@@ -88,6 +88,15 @@ def tizen_pubspec(text: str) -> str:
     if marker not in text:
         raise SystemExit("pubspec.yaml: the start of the dependencies block was not found")
     text = text.replace(marker, marker + "\n".join(extra) + "\n", 1)
+    # Non-camera TV target: swap mobile_scanner for a no-op Dart stub.
+    text, n = re.subn(
+        r"(?m)^dependency_overrides:\n",
+        "dependency_overrides:\n  mobile_scanner:\n    path: packages/mobile_scanner_stub\n",
+        text,
+        count=1,
+    )
+    if n != 1:
+        raise SystemExit("pubspec.yaml: the dependency_overrides block was not found")
     # nothing to make launcher icons for (the TV's is tizen/shared/res/ic_launcher.png)
     text = re.sub(r"(?ms)^flutter_launcher_icons:\n.*?(?=^\S)", "", text, count=1)
     text = re.sub(r"(?m)^  flutter_launcher_icons: .*\n", "", text, count=1)
@@ -251,6 +260,9 @@ def main() -> None:
                 or p.as_posix() in {"pubspec.yaml", "NOTICE.md", "README.md", "engine/LICENSE"}
                 or (len(p.parts) > 1 and p.parts[0] == "engine" and p.parts[1] == "licenses")
             )
+        if name == "vyse_whisper":
+            # its pubspec only: whisper.cpp goes into the Apple apps, a Samsung TV has none (no Dart in it)
+            keep = lambda p: p.as_posix() in {"pubspec.yaml", "README.md"}
         n += mirror(REPO / "packages" / name, out / "packages" / name, keep=keep)
     n += avplay_package(out / "packages" / "video_player_avplay")
     for name in ("analysis_options.yaml", "LICENSE"):

@@ -6,17 +6,20 @@ import 'package:flutter/rendering.dart' show ScrollDirection;
 import 'package:flutter/services.dart';
 
 import '../../core/layout.dart';
+import '../../core/platform/platform_detector.dart' show PlatformDetector;
 import '../../core/logs/perf.dart';
 import '../../core/theme.dart';
 import '../../core/tv_theme.dart';
 import '../../data/app_settings.dart';
 import '../../data/catalog/meta_addons.dart';
 import '../../data/catalog/tmdb.dart';
+import '../../data/catalog/tmdb_reach.dart';
 import '../../data/sources/addons.dart';
 import '../../dpad/dpad_navigator.dart';
 import '../../dpad/dpad_reveal.dart';
 import '../../dpad/dpad_traversal.dart' show DpadStart;
 import '../../widgets/common.dart';
+import '../../widgets/dialogs/tmdb_help.dart' show installTmdbHelp;
 import '../../widgets/hero_carousel.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 
@@ -47,8 +50,14 @@ class _HomePageState extends State<HomePage> {
   // The hero is TMDB's while TMDB is on, else made from your first catalogs: asked again when
   // that changes in Settings > Addons.
   late String _heroFrom = _heroSource;
-  String get _heroSource => Addons.tmdbOn ? 'tmdb' : [for (final r in MetaAddons.catalogs) r.key].take(3).join(',');
-  Future<List<Media>> _loadHero() => Addons.tmdbOn ? _feed.hero() : AddonHome.hero();
+  String get _heroSource => Addons.tmdbOn
+      ? 'tmdb'
+      : [
+          for (final r in MetaAddons.catalogs)
+            if (r.catalog.board && AddonHome.isAllowedOnHome(r.addon, r.catalog)) r.key,
+        ].take(3).join(',');
+  // (asked once more if TMDB became worth asking again while it was on its way: tmdb_reach.dart)
+  Future<List<Media>> _loadHero() => TmdbReach.again(() => Addons.tmdbOn ? _feed.hero() : AddonHome.hero());
 
   /// What Home shows of your addons: TMDB on or off, which addons give rows and in what order, the
   /// rows and cards each gives (its catalogs turned off left out) and their names, and where the
@@ -64,6 +73,7 @@ class _HomePageState extends State<HomePage> {
     return [
       Addons.tmdbOn,
       Addons.catalogAddons.isNotEmpty,
+      AppSettings.showAdultHomeCatalogs.value,
       _heroSource,
       AddonHome.genreSource?.key,
       for (final a in _order) addon(a),
@@ -93,6 +103,32 @@ class _HomePageState extends State<HomePage> {
   bool _immersive = false;
   Timer? _idle;
   DateTime _lastExit = DateTime(0);
+  double _immersiveDragDy = 0;
+  double _panZoomDy = 0;
+  final Map<int, double> _activePointers = <int, double>{};
+
+  /// True while Home is the visible tab and not covered by a pushed route (e.g. Profile/Details).
+  bool get _pageActive =>
+      mounted && TickerMode.valuesOf(context).enabled && (ModalRoute.of(context)?.isCurrent ?? true);
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_pageActive) {
+      _idle?.cancel();
+      _activePointers.clear();
+      _immersiveDragDy = 0;
+      _panZoomDy = 0;
+      // Leave spotlight when leaving Home or covering it with a pushed route so returning never
+      // lands on a locked NeverScrollableScrollPhysics list.
+      if (_immersive) {
+        _immersive = false;
+        _lastExit = DateTime.now();
+      }
+    } else {
+      _armIdle();
+    }
+  }
 
   /// Settings > Appearance > Home changed (on this screen or from a phone): laid out again, and
   /// out of the spotlight if the hero is gone.
@@ -112,21 +148,35 @@ class _HomePageState extends State<HomePage> {
     setState(() => _hero = _loadHero());
   }
 
+  /// The hero failed, and TMDB can be reached again (VyseTV turned Encrypted DNS on, or a key of
+  /// your own was added: data/catalog/tmdb_reach.dart): it asks again by itself, as the rows do.
+  bool _heroFailed = false;
+  void _onReach() {
+    if (!mounted || !_heroFailed) return;
+    // (its failure is the builder's to show, even when it fails before the builder is told of it)
+    setState(() => _hero = _loadHero()..ignore());
+  }
+
   @override
   void initState() {
     super.initState();
+    // "Couldn't reach TMDB": Encrypted DNS turned on by itself, then a key of your own offered
+    installTmdbHelp();
+    TmdbReach.retry.addListener(_onReach);
     _scroll.addListener(_onScroll);
     _shownAddons = _addonsShown;
     Addons.list.addListener(_onAddons);
+    AppSettings.showAdultHomeCatalogs.addListener(_onAddons);
     HomeLook.changes.addListener(_onLook);
     AppSettings.unreleased.addListener(_onUnreleased);
-    _armIdle();
   }
 
   @override
   void dispose() {
+    TmdbReach.retry.removeListener(_onReach);
     AppSettings.unreleased.removeListener(_onUnreleased);
     HomeLook.changes.removeListener(_onLook);
+    AppSettings.showAdultHomeCatalogs.removeListener(_onAddons);
     Addons.list.removeListener(_onAddons);
     _idle?.cancel();
     _scroll.dispose();
@@ -142,30 +192,37 @@ class _HomePageState extends State<HomePage> {
 
   /// Scrolling back up to the top (wheel, trackpad, scrollbar drag or touch) opens the spotlight.
   void _onScroll() {
-    if (_immersive || !_atTop || !_cooledDown) return;
+    if (_immersive) {
+      if (!_atTop) _setImmersive(false);
+      return;
+    }
+    if (!_atTop || !_cooledDown) return;
     if (_scroll.position.userScrollDirection == ScrollDirection.forward) {
       _setImmersive(true);
     }
   }
 
   void _exitFromGesture() {
+    _immersiveDragDy = 0;
+    _panZoomDy = 0;
+    _activePointers.clear();
     if (_immersive) _setImmersive(false);
   }
 
   /// Sitting still at the top of Home for a while drifts into spotlight mode.
   void _armIdle() {
     _idle?.cancel();
-    if (_immersive || !HomeLook.hero) return;
+    if (_immersive || !HomeLook.hero || !_pageActive) return;
     _idle = Timer(_idleToSpotlight, () {
-      if (mounted && _atTop) _setImmersive(true);
+      if (_pageActive && _atTop) _setImmersive(true);
     });
   }
 
   void _setImmersive(bool value) {
     // phones never enter the spotlight, but must always be able to leave it (e.g. after rotating
     // from landscape, where they count as wide, back to portrait); with the hero turned off in
-    // Settings there is none
-    if (value == _immersive || (value && (Layout.isPhone(context) || !HomeLook.hero))) return;
+    // Settings there is none, and background/covered routes never enter it
+    if (value == _immersive || (value && (Layout.isPhone(context) || PlatformDetector.isPhone(context) || !HomeLook.hero || !_pageActive))) return;
     if (value && !_atTop) {
       _scroll.animateTo(
         0,
@@ -209,7 +266,7 @@ class _HomePageState extends State<HomePage> {
         hero?.next();
       } else if (key == LogicalKeyboardKey.arrowLeft) {
         hero?.prev();
-      } else if (key == LogicalKeyboardKey.arrowDown || key.isBackKey) {
+      } else if (key == LogicalKeyboardKey.arrowDown || key == LogicalKeyboardKey.pageDown || key.isBackKey) {
         if (e is KeyDownEvent) _setImmersive(false);
       } else if (key != LogicalKeyboardKey.arrowUp) {
         return KeyEventResult.ignored;
@@ -235,24 +292,45 @@ class _HomePageState extends State<HomePage> {
     }
   }
 
+  void _onPointerDown(PointerDownEvent e) {
+    _armIdle();
+    _activePointers[e.pointer] = e.position.dy;
+  }
+
+  void _onPointerMove(PointerMoveEvent e) {
+    if (!_immersive) return;
+    final startY = _activePointers[e.pointer];
+    if (startY == null) return;
+    // Exit spotlight on any cumulative upward drag/swipe, even slow ones or ones inside HeroCarousel.
+    if (e.position.dy - startY <= -12) _exitFromGesture();
+  }
+
+  void _onPointerUpOrCancel(PointerEvent e) {
+    _activePointers.remove(e.pointer);
+  }
+
   /// Trackpads on desktop send pan gestures rather than wheel ticks.
   void _onPanZoom(PointerPanZoomUpdateEvent e) {
+    _armIdle();
     final dy = e.panDelta.dy;
-    if (_immersive && dy < -4) {
+    _panZoomDy += dy;
+    if (_immersive && (_panZoomDy <= -6 || dy < -4)) {
       _exitFromGesture();
-    } else if (!_immersive && dy > 4 && _atTop && _cooledDown) {
+    } else if (!_immersive && (_panZoomDy >= 10 || dy > 4) && _atTop && _cooledDown) {
+      _panZoomDy = 0;
       _setImmersive(true);
     }
   }
 
   /// TMDB and your metadata addons with catalogs, as Home lays out their rows: in your order,
-  /// those that are on (TMDB first when the list isn't read yet).
+  /// those that are on (TMDB first when the list isn't read yet), without the addons' or the
+  /// plugins' rows when Settings > Appearance > Home leaves them out.
   List<Addon> get _order {
     final l = Addons.list.value;
     return [
       if (!l.any((a) => a.manifestUrl == Addon.tmdb.manifestUrl)) Addon.tmdb,
       for (final a in l)
-        if (a.enabled && (a.manifestUrl == Addon.tmdb.manifestUrl || (!a.builtIn && a.catalogs.isNotEmpty))) a,
+        if (a.enabled && (a.manifestUrl == Addon.tmdb.manifestUrl || (!a.builtIn && a.catalogs.isNotEmpty)) && HomeLook.rowsOf(a)) a,
     ];
   }
 
@@ -377,19 +455,28 @@ class _HomePageState extends State<HomePage> {
       onKeyEvent: _onKey,
       child: Listener(
         onPointerHover: (_) => _armIdle(),
-        onPointerDown: (_) => _armIdle(),
+        onPointerDown: _onPointerDown,
+        onPointerMove: _onPointerMove,
+        onPointerUp: _onPointerUpOrCancel,
+        onPointerCancel: _onPointerUpOrCancel,
         onPointerSignal: _onPointerSignal,
+        onPointerPanZoomStart: (_) => _panZoomDy = 0,
         onPointerPanZoomUpdate: _onPanZoom,
+        onPointerPanZoomEnd: (_) => _panZoomDy = 0,
         child: PageScrollbar(
           controller: _scroll,
           hidden: _immersive,
           // Touch: in spotlight the list is locked, so a swipe up is what brings the rows back.
           child: GestureDetector(
+            onVerticalDragStart: _immersive ? (_) => _immersiveDragDy = 0 : null,
             onVerticalDragUpdate: _immersive
                 ? (d) {
-                    if (d.delta.dy < -6) _exitFromGesture();
+                    _immersiveDragDy += d.delta.dy;
+                    if (_immersiveDragDy <= -8) _exitFromGesture();
                   }
                 : null,
+            onVerticalDragEnd: _immersive ? (_) => _immersiveDragDy = 0 : null,
+            onVerticalDragCancel: _immersive ? () => _immersiveDragDy = 0 : null,
             child: ListView(
               controller: _scroll,
               // a screen's worth of rows built past each edge: the row a D-pad moves to next is
@@ -410,6 +497,7 @@ class _HomePageState extends State<HomePage> {
                 FutureBuilder<List<Media>>(
                   future: _hero,
                   builder: (context, snap) {
+                    _heroFailed = snap.hasError;
                     if (snap.hasError) {
                       return _HeroError(
                         from: Addons.tmdbOn ? 'TMDB' : 'your addons',
@@ -503,7 +591,7 @@ class _HomePageState extends State<HomePage> {
                       row(piece.key!, piece),
                 // TMDB off: genre cards from your addons, or where to turn one on
                 if (!Addons.tmdbOn)
-                  if (Addons.catalogAddons.isEmpty)
+                  if (!Addons.catalogAddons.any((a) => AddonHome.isAllowedOnHome(a)))
                     row(const ValueKey('no-metadata'), const NoMetadata())
                   else if (categories)
                     row(const ValueKey('addon-genres'), const AddonGenreGrid()),
@@ -564,9 +652,14 @@ class _HeroError extends StatelessWidget {
             color: VyseColors.textFaint,
           ),
           const SizedBox(height: 12),
-          Text(
-            "Couldn't reach $from. Check your connection.",
-            style: TextStyle(color: VyseColors.textDim),
+          // (with no network at all it says so: nothing VyseTV changes would help)
+          ValueListenableBuilder<bool>(
+            valueListenable: TmdbReach.offline,
+            builder: (context, offline, _) => Text(
+              offline ? "You're offline. Connect to the internet and try again." : "Couldn't reach $from. Check your connection.",
+              textAlign: TextAlign.center,
+              style: TextStyle(color: VyseColors.textDim),
+            ),
           ),
           const SizedBox(height: 14),
           TextButton(onPressed: onRetry, child: const Text('Try again')),
@@ -789,6 +882,7 @@ class _SeedItem extends StatelessWidget {
                 ? ColoredBox(color: VyseColors.surface)
                 : CachedNetworkImage(
                     imageUrl: media.poster()!,
+                    httpHeaders: netImageHeaders(media.poster()!),
                     fit: BoxFit.cover,
                     memCacheWidth: decodeWidth(context, 30),
                     errorWidget: (_, _, _) => ColoredBox(color: VyseColors.surface),

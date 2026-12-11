@@ -8,6 +8,7 @@ import '../../core/theme.dart';
 import '../../core/lean.dart';
 import '../../data/anime/anime_sources.dart' show animeServers;
 import '../../data/app_settings.dart';
+import '../../data/sources/regions.dart' show regionsLabel;
 import '../../data/subtitles/subtitle_style.dart';
 import '../../data/subtitles/subtitles.dart' as sub;
 import '../../dpad/dpad_traversal.dart';
@@ -810,10 +811,11 @@ class MenuSource {
 }
 
 class SourcesPane extends StatelessWidget {
-  const SourcesPane({super.key, required this.sources, this.now, this.onMore});
+  const SourcesPane({super.key, required this.sources, this.now, this.onMore, this.onReportBad});
   final List<MenuSource> sources;
   final Widget? now; // what's playing, when it came from an addon
   final VoidCallback? onMore;
+  final VoidCallback? onReportBad;
 
   @override
   Widget build(BuildContext context) {
@@ -843,6 +845,15 @@ class SourcesPane extends StatelessWidget {
                 SourceState.ready => null,
               },
               onTap: s.onTap,
+            ),
+          ),
+        if (onReportBad != null)
+          Rise(
+            index: i++,
+            child: MenuRow(
+              title: 'Wrong title / bad file',
+              detail: 'Flag this source and switch to the next one',
+              onTap: onReportBad!,
             ),
           ),
         if (onMore != null)
@@ -898,11 +909,15 @@ class MenuFilmSource {
     this.servers = false,
     this.state,
     this.links = const [],
+    this.regions = const [],
     this.onOpen,
   });
   final String id;
   final String name;
   final String note;
+
+  /// What its links are in, as country tags ('US', 'IN'): known once it has looked.
+  final List<String> regions;
   final bool servers; // its links are servers, each asked when it's tried (Movy)
   final SourceState? state; // its own lookup; null: not looked up yet
   final List<MenuLink> links;
@@ -913,9 +928,12 @@ class MenuFilmSource {
 /// and format, the way a subtitle language opens to its files. Nothing is looked up until it's
 /// reached in the search, or opened here.
 class FilmSourcesPane extends StatefulWidget {
-  const FilmSourcesPane({super.key, required this.sources, this.hostOrder = false});
+  const FilmSourcesPane({super.key, required this.sources, this.hostOrder = false, this.allAtOnce = false});
   final List<MenuFilmSource> sources;
   final bool hostOrder; // a party guest: the host's list and order
+
+  /// Every source was asked at once (Settings > Sources): one still looking is still extracting.
+  final bool allAtOnce;
   @override
   State<FilmSourcesPane> createState() => _FilmSourcesPaneState();
 }
@@ -952,7 +970,7 @@ class _FilmSourcesPaneState extends State<FilmSourcesPane> {
             // the menu opens on the source that is playing (its link does nothing when pressed, so
             // the ring does not stop on it); with nothing playing, on the first source
             _source(n + 1, sources[n], start: playing == null ? n == 0 : identical(sources[n], playing), entry: open == null ? n == 0 : identical(sources[n], open)),
-          TvNote(widget.hostOrder ? 'The host’s Settings → Sources sets this list' : 'Change the order in Settings → Sources'),
+          TvNote(widget.hostOrder ? 'The host’s Settings > Sources > Built-in sources sets this list' : 'Change the order in Settings > Sources > Built-in sources'),
         ],
       ),
       if (open != null)
@@ -961,7 +979,7 @@ class _FilmSourcesPaneState extends State<FilmSourcesPane> {
   }
 
   List<Widget> _tvLinks(MenuFilmSource s) {
-    if (s.state == SourceState.loading && s.links.isEmpty) return [TvNote('Looking for links on ${s.name}…', busy: true)];
+    if (s.state == SourceState.loading && s.links.isEmpty) return [TvNote(_lookingFor(s), busy: true)];
     if (s.state == SourceState.dead) {
       return [
         TvNote('${s.name} has nothing for this one'),
@@ -978,12 +996,16 @@ class _FilmSourcesPaneState extends State<FilmSourcesPane> {
     var i = 0;
     return MenuScroll(
       children: [
-        MenuCaption(widget.hostOrder ? "IN THE HOST'S ORDER" : 'IN YOUR ORDER'),
+        MenuCaption(widget.hostOrder ? "IN THE HOST'S ORDER" : (widget.allAtOnce ? 'ALL ASKED AT ONCE' : 'IN YOUR ORDER')),
         for (var n = 0; n < widget.sources.length; n++) Rise(index: i++, child: _source(n + 1, widget.sources[n])),
         Padding(
           padding: const EdgeInsets.fromLTRB(14, 10, 14, 2),
           child: Text(
-            widget.hostOrder ? 'The host’s Settings → Sources sets this list' : 'Change the order in Settings → Sources',
+            widget.hostOrder
+                ? 'The host’s Settings > Sources > Built-in sources sets this list'
+                : widget.allAtOnce
+                ? 'Turn sources off in Settings > Sources > Built-in sources'
+                : 'Change the order in Settings > Sources > Built-in sources',
             style: const TextStyle(fontSize: 11.5, color: MenuInk.faint),
           ),
         ),
@@ -1002,17 +1024,20 @@ class _FilmSourcesPaneState extends State<FilmSourcesPane> {
     final detail = now != null
         ? 'Playing ${now.name}'
         : s.state == SourceState.loading
-        ? 'Looking for links…'
+        ? (widget.allAtOnce ? 'Still extracting…' : 'Looking for links…')
         : trying != null
         ? 'Trying ${trying.name}…'
         : dead
         ? 'Nothing for this one · look again'
+        : s.servers && failed == 0 && s.regions.isNotEmpty
+        ? '${s.links.length} ${unit}s · ${regionsLabel(s.regions, most: 5)}'
         : s.state == null || (s.servers && failed == 0)
         ? s.note
         : [
             '${s.links.length} ${s.links.length == 1 ? unit : '${unit}s'}',
             if (best != null && !s.servers) 'up to $best',
             if (failed > 0) '$failed didn’t play',
+            if (s.regions.isNotEmpty) regionsLabel(s.regions, most: s.servers ? 5 : 3),
           ].join(' · ');
     return MenuRow(
       title: s.name,
@@ -1086,7 +1111,7 @@ class _FilmSourcesPaneState extends State<FilmSourcesPane> {
               children: [
                 const SizedBox.square(dimension: 15, child: CircularProgressIndicator(strokeWidth: 1.8, color: Colors.white)),
                 const SizedBox(width: 12),
-                Expanded(child: Text('Looking for links on ${s.name}…', style: const TextStyle(fontSize: 13, color: MenuInk.body))),
+                Expanded(child: Text(_lookingFor(s), style: const TextStyle(fontSize: 13, color: MenuInk.body))),
               ],
             ),
           )
@@ -1101,6 +1126,8 @@ class _FilmSourcesPaneState extends State<FilmSourcesPane> {
       ],
     );
   }
+
+  String _lookingFor(MenuFilmSource s) => widget.allAtOnce ? 'Still extracting links on ${s.name}…' : 'Looking for links on ${s.name}…';
 
   Widget _link(MenuLink l, {bool entry = false}) {
     final dead = !l.current && l.state == SourceState.dead;
@@ -1314,15 +1341,21 @@ class SpeedPane extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tight = tightMenus(context);
-    final shown = value == value.roundToDouble() ? value.toStringAsFixed(0) : '$value';
+    final rounded = (value * 100).roundToDouble() / 100;
+    final shown = rounded == rounded.roundToDouble() ? rounded.toStringAsFixed(0) : rounded.toStringAsFixed(2).replaceFirst(RegExp(r'0$'), '');
     // On a TV it is one of Settings' columns: every speed a row, slowest first.
     if (TvMenuScope.isIn(context)) {
-      final all = [...speeds, ...more]..sort((a, b) => a.$1.compareTo(b.$1));
+      final seen = <double>{};
+      final all = <(double, String)>[];
+      for (final item in [...speeds, ...more, (1.05, '1.05×'), (1.1, '1.1×'), (1.15, '1.15×'), (1.2, '1.2×')]) {
+        if (seen.add(item.$1)) all.add(item);
+      }
+      all.sort((a, b) => a.$1.compareTo(b.$1));
       return TvRail(
         title: 'Speed',
         width: 190,
         children: [
-          for (final (speed, label) in all) MenuRow(title: label, selected: speed == value, entry: speed == value, onTap: () => onChanged(speed)),
+          for (final (speed, label) in all) MenuRow(title: label, selected: (speed - rounded).abs() < 0.005, entry: (speed - rounded).abs() < 0.005, onTap: () => onChanged(speed)),
         ],
       );
     }
@@ -1370,18 +1403,60 @@ class SpeedPane extends StatelessWidget {
         SizedBox(height: tight ? 12 : 16),
         Rise(
           index: 1,
-          child: MenuSegments<double>(value: value, height: tight ? 38 : 42, fontSize: tight ? 12 : 13, options: speeds, onChanged: onChanged),
+          child: MenuSegments<double>(value: rounded, height: tight ? 38 : 42, fontSize: tight ? 12 : 13, options: speeds, onChanged: onChanged),
         ),
         if (more.isNotEmpty) ...[
           const SizedBox(height: 8),
           Rise(
             index: 2,
-            child: MenuSegments<double>(value: value, height: tight ? 34 : 38, fontSize: tight ? 12 : 12.5, options: more, onChanged: onChanged),
+            child: MenuSegments<double>(value: rounded, height: tight ? 34 : 38, fontSize: tight ? 12 : 12.5, options: more, onChanged: onChanged),
           ),
         ],
+        const SizedBox(height: 8),
+        Rise(
+          index: 3,
+          child: Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              _SpeedStepButton(label: '−0.05×', onTap: () => onChanged((rounded - 0.05).clamp(0.25, 8.0))),
+              for (final p in const [1.05, 1.1, 1.15, 1.2])
+                _SpeedStepButton(
+                  label: '${p.toStringAsFixed(p == 1.1 || p == 1.2 ? 1 : 2)}×',
+                  selected: (rounded - p).abs() < 0.005,
+                  onTap: () => onChanged(p),
+                ),
+              _SpeedStepButton(label: '+0.05×', onTap: () => onChanged((rounded + 0.05).clamp(0.25, 8.0))),
+            ],
+          ),
+        ),
       ],
     );
   }
+}
+
+class _SpeedStepButton extends StatelessWidget {
+  const _SpeedStepButton({required this.label, required this.onTap, this.selected = false});
+  final String label;
+  final VoidCallback onTap;
+  final bool selected;
+
+  @override
+  Widget build(BuildContext context) => Pressable(
+    onTap: onTap,
+    builder: (context, hovered, _) => AnimatedContainer(
+      duration: const Duration(milliseconds: 120),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(8),
+        color: selected ? Colors.white : (hovered ? const Color(0x28FFFFFF) : const Color(0x14FFFFFF)),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: selected ? Colors.black : Colors.white),
+      ),
+    ),
+  );
 }
 
 // ───────────────────────── Subtitles ─────────────────────────
@@ -1401,6 +1476,11 @@ class SubtitlesPane extends StatefulWidget {
     this.autoSync = false,
     this.autoSyncNote,
     this.onAutoSync,
+    this.onSyncNow,
+    this.onUndoSync,
+    this.onLoadLocal,
+    this.secondaryActive,
+    this.onSecondaryTrack,
   });
   final PanelFit fit;
   final double offset;
@@ -1417,19 +1497,31 @@ class SubtitlesPane extends StatefulWidget {
   final String? autoSyncNote;
   final ValueChanged<bool>? onAutoSync;
 
+  /// Under it: Sync now (the file timed again from the start) when it isn't working on one,
+  /// and Undo when it set a timing.
+  final VoidCallback? onSyncNow;
+  final VoidCallback? onUndoSync;
+  final VoidCallback? onLoadLocal;
+  final sub.SubtitleTrack? secondaryActive;
+  final ValueChanged<sub.SubtitleTrack?>? onSecondaryTrack;
+
   @override
   State<SubtitlesPane> createState() => _SubtitlesPaneState();
 }
 
 class _SubtitlesPaneState extends State<SubtitlesPane> {
+  static const _dualKey = '__dual__';
   bool _style = false;
-  String? _open; // the language being browsed
+  String? _open; // the language being browsed (or [_dualKey] for dual subtitles)
   bool _onOff = false; // a TV: the ring is on Off, so no language's subtitles show beside it
 
   @override
   Widget build(BuildContext context) {
     if (widget.fit.tv) return _tvRails();
-    final list = MenuSlide(index: _open == null ? 0 : 1, child: _open == null ? _languages() : _files(_open!));
+    final list = MenuSlide(
+      index: _open == null ? 0 : (_open == _dualKey ? 2 : 1),
+      child: _open == null ? _languages() : (_open == _dualKey ? _dualFiles() : _files(_open!)),
+    );
     if (!widget.fit.narrow) {
       return SizedBox(
         height: widget.fit.maxBody,
@@ -1493,10 +1585,34 @@ class _SubtitlesPaneState extends State<SubtitlesPane> {
             index: i++,
             child: MenuRow(title: 'Sync automatically', detail: widget.autoSyncNote, value: widget.autoSync ? 'On' : 'Off', onTap: () => onAutoSync(!widget.autoSync)),
           ),
+        if (widget.onSyncNow case final now?)
+          Rise(
+            index: i++,
+            child: MenuRow(title: 'Sync now', detail: 'Times this file again, from the start', onTap: now),
+          ),
+        if (widget.onUndoSync case final undo?)
+          Rise(
+            index: i++,
+            child: MenuRow(title: 'Undo automatic timing', detail: 'Back to the timing it had before', onTap: undo),
+          ),
         Rise(
           index: i++,
           child: MenuRow(title: 'Off', selected: widget.active == null, onTap: () => widget.onTrack(null)),
         ),
+        if (widget.onLoadLocal case final onLoadLocal?)
+          Rise(
+            index: i++,
+            child: _Onward(title: 'Load local file…', detail: 'Load .srt, .vtt or .ass from this device', onTap: onLoadLocal),
+          ),
+        if (widget.onSecondaryTrack != null && widget.tracks.isNotEmpty)
+          Rise(
+            index: i++,
+            child: _Onward(
+              title: 'Dual subtitles',
+              detail: widget.secondaryActive == null ? 'Off · show a second language alongside' : '${widget.secondaryActive!.language} · ${_name(widget.secondaryActive!, widget.tracks)}',
+              onTap: () => setState(() => _open = _dualKey),
+            ),
+          ),
         if (widget.loading)
           const Padding(
             padding: EdgeInsets.all(16),
@@ -1595,8 +1711,8 @@ class _SubtitlesPaneState extends State<SubtitlesPane> {
     final made = groups.entries.where((e) => e.value.every((t) => t.translated)).toList();
     final active = widget.active;
     final using = active != null && groups.containsKey(active.language) ? active.language : null;
-    final open = _onOff ? null : (_open != null && groups.containsKey(_open) ? _open : using);
-    final files = open == null ? const <sub.SubtitleTrack>[] : _ordered(open);
+    final open = _onOff ? null : (_open == _dualKey ? _dualKey : (_open != null && groups.containsKey(_open) ? _open : using));
+    final files = open == null || open == _dualKey ? const <sub.SubtitleTrack>[] : _ordered(open);
     final first = files.any((t) => t.id == active?.id) ? null : files.firstOrNull;
 
     Widget language(String lang, List<sub.SubtitleTrack> list) {
@@ -1627,6 +1743,22 @@ class _SubtitlesPaneState extends State<SubtitlesPane> {
             () => _browse(null),
             MenuRow(title: 'Off', selected: active == null, entry: open == null, onTap: () => widget.onTrack(null)),
           ),
+          if (widget.onLoadLocal case final onLoadLocal?)
+            MenuRow(title: 'Load local file…', detail: '.srt / .vtt / .ass', onTap: onLoadLocal),
+          if (widget.onSecondaryTrack != null && widget.tracks.isNotEmpty)
+            _onRing(
+              () => _browse(_dualKey),
+              MenuRow(
+                title: 'Dual subtitles',
+                detail: widget.secondaryActive?.language ?? 'Off',
+                selected: widget.secondaryActive != null,
+                entry: open == _dualKey,
+                onTap: () {
+                  _browse(_dualKey);
+                  stepRightSoon(this);
+                },
+              ),
+            ),
           if (widget.loading) const TvNote('Looking…', busy: true),
           for (final e in real) language(e.key, e.value),
           if (made.isNotEmpty) ...[
@@ -1636,11 +1768,22 @@ class _SubtitlesPaneState extends State<SubtitlesPane> {
         ],
       ),
       TvRail(
-        title: open ?? 'Subtitles',
+        title: open == _dualKey ? 'Dual subtitles' : (open ?? 'Subtitles'),
         width: 330,
-        count: files.isEmpty ? null : files.length,
+        count: open == _dualKey ? widget.tracks.length : (files.isEmpty ? null : files.length),
         children: [
-          if (open != null)
+          if (open == _dualKey && widget.onSecondaryTrack != null) ...[
+            MenuRow(title: 'Off', selected: widget.secondaryActive == null, entry: widget.secondaryActive == null, onTap: () => widget.onSecondaryTrack!(null)),
+            for (final t in widget.tracks)
+              MenuRow(
+                title: '${t.language} · ${_name(t, widget.tracks)}',
+                titleLines: 2,
+                selected: t.id == widget.secondaryActive?.id,
+                entry: t.id == widget.secondaryActive?.id,
+                tags: [MenuTag(t.format.toUpperCase())],
+                onTap: () => widget.onSecondaryTrack!(t),
+              ),
+          ] else if (open != null && open != _dualKey)
             for (final t in files) _fileRow(t, files, entry: t.id == active?.id || identical(t, first))
           else if (widget.loading && groups.isEmpty)
             const TvNote('Looking for subtitles…', busy: true)
@@ -1658,6 +1801,8 @@ class _SubtitlesPaneState extends State<SubtitlesPane> {
         autoSync: widget.autoSync,
         autoSyncNote: widget.autoSyncNote,
         onAutoSync: widget.onAutoSync,
+        onSyncNow: widget.onSyncNow,
+        onUndoSync: widget.onUndoSync,
       ),
     ]);
   }
@@ -1688,6 +1833,43 @@ class _SubtitlesPaneState extends State<SubtitlesPane> {
     );
   }
 
+  Widget _dualFiles() {
+    final list = widget.tracks;
+    return MenuScroll(
+      children: [
+        Pressable(
+          onTap: () => setState(() => _open = null),
+          builder: (context, hovered, _) => Padding(
+            padding: const EdgeInsets.fromLTRB(6, 4, 12, 6),
+            child: Row(
+              children: [
+                Icon(Icons.chevron_left_rounded, size: 23, color: hovered ? Colors.white : MenuInk.dim),
+                const SizedBox(width: 3),
+                const Expanded(
+                  child: Text('Dual subtitles', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, letterSpacing: -.15, color: MenuInk.title)),
+                ),
+                const SizedBox(width: 8),
+                Text('${list.length}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: MenuInk.faint)),
+              ],
+            ),
+          ),
+        ),
+        MenuRow(title: 'Off', selected: widget.secondaryActive == null, onTap: () => widget.onSecondaryTrack?.call(null)),
+        for (var i = 0; i < list.length; i++)
+          Rise(
+            index: i,
+            child: MenuRow(
+              title: '${list[i].language} · ${_name(list[i], list)}',
+              titleLines: 2,
+              selected: list[i].id == widget.secondaryActive?.id,
+              tags: [MenuTag(list[i].format.toUpperCase())],
+              onTap: () => widget.onSecondaryTrack?.call(list[i]),
+            ),
+          ),
+      ],
+    );
+  }
+
   /// The release name when there is one, otherwise "English 3".
   static String _name(sub.SubtitleTrack t, List<sub.SubtitleTrack> list) {
     final r = t.release.replaceAll(RegExp(r'\.(srt|vtt|ass|ssa|sub)$', caseSensitive: false), '').trim();
@@ -1701,7 +1883,17 @@ class _SubtitlesPaneState extends State<SubtitlesPane> {
 /// The player used to offer S / M / L / XL and three colours of its own, which fought with a
 /// size or colour picked in Settings.
 class _SubtitleStyle extends StatelessWidget {
-  const _SubtitleStyle({this.art, this.tv = false, this.offset = 0, this.onSync, this.autoSync = false, this.autoSyncNote, this.onAutoSync});
+  const _SubtitleStyle({
+    this.art,
+    this.tv = false,
+    this.offset = 0,
+    this.onSync,
+    this.autoSync = false,
+    this.autoSyncNote,
+    this.onAutoSync,
+    this.onSyncNow,
+    this.onUndoSync,
+  });
   final String? art;
 
   /// A TV's Style column: no preview (the subtitles themselves show through the menu, and
@@ -1712,8 +1904,10 @@ class _SubtitleStyle extends StatelessWidget {
   final bool autoSync;
   final String? autoSyncNote;
   final ValueChanged<bool>? onAutoSync;
+  final VoidCallback? onSyncNow;
+  final VoidCallback? onUndoSync;
 
-  static const _label = TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: MenuInk.dim);
+  static const _label =TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: MenuInk.dim);
 
   static String _tenths(int v) => (v / 10).toStringAsFixed(v % 10 == 0 ? 0 : 1);
 
@@ -1851,6 +2045,8 @@ class _SubtitleStyle extends StatelessWidget {
                 onTap: onSync!,
               ),
             if (onAutoSync case final onAutoSync?) MenuToggle(title: 'Sync automatically', detail: autoSyncNote, value: autoSync, onChanged: onAutoSync),
+            if (onSyncNow case final now?) _Onward(title: 'Sync now', detail: 'Times this file again, from the start', onTap: now),
+            if (onUndoSync case final undo?) _Onward(title: 'Undo automatic timing', detail: 'Back to the timing it had before', onTap: undo),
             ...controls,
           ],
         );

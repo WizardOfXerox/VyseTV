@@ -43,6 +43,7 @@ abstract final class PluginCatalogs {
     search: c.search,
     searchOnly: c.searchOnly,
     skip: true,
+    adult: p.isAdult || isAdultMetadataText('${c.type} ${c.id} ${c.name} ${c.genres.join(' ')}'),
   );
 
   // ── pages ──
@@ -51,12 +52,14 @@ abstract final class PluginCatalogs {
   static final _size = <String, int>{};
   static final _next = <String, String>{};
   static final _paged = <String>{};
+  static final _cursor = <String, ({int minSkip, String token, int nextPage})>{};
 
   @visibleForTesting
   static void debugReset() {
     _size.clear();
     _next.clear();
     _paged.clear();
+    _cursor.clear();
   }
 
   static Future<PluginEntry?> _plugin(String repoUrl, String id) async {
@@ -73,20 +76,28 @@ abstract final class PluginCatalogs {
     final pc = p?.catalogs.where((x) => x.id == c.id.substring(at + 1)).firstOrNull;
     if (p == null || pc == null) return const {'metas': []};
     final key = '${a.manifestUrl}|${c.id}|${genre ?? ''}|${search ?? ''}';
+    if (skip <= 0) {
+      _paged.remove(key);
+      _cursor.remove(key);
+    }
     final Object? r;
+    var reqPage = 1;
     if (p.vega) {
       final size = _size[key];
-      final page = skip <= 0 ? 1 : 1 + (size == null || size == 0 ? 1 : (skip / size).round());
-      r = await PluginRepos.ask(a.manifestUrl, p.id, '__vegaCatalog', {'filter': pc.filter ?? '', 'page': page, 'search': ?search, 'genre': ?genre, 'type': pc.kind});
+      reqPage = skip <= 0 ? 1 : 1 + (size == null || size == 0 ? 1 : (skip / size).round());
+      r = await PluginRepos.ask(a.manifestUrl, p.id, '__vegaCatalog', {'filter': pc.filter ?? '', 'page': reqPage, 'search': ?search, 'genre': ?genre, 'type': pc.kind});
     } else {
       String? token;
       if (skip > 0 && _paged.contains(key)) {
-        token = _next['$key|$skip'];
+        final fb = _cursor[key];
+        token = _next['$key|$skip'] ?? (fb != null && skip >= fb.minSkip ? fb.token : null);
+        reqPage = fb?.nextPage ?? 2;
         if (token == null) return const {'metas': []}; // (the last page was the last)
       }
       r = await PluginRepos.ask(a.manifestUrl, p.id, '__scraperCatalog', {
         'catalogId': pc.id,
         'type': pc.type,
+        'page': reqPage,
         'skip': skip,
         'pageToken': ?token,
         'search': ?search,
@@ -97,8 +108,17 @@ abstract final class PluginCatalogs {
     final out = [for (final m in metas.take(200)) if (m is Map && m['id'] != null) _own(a.manifestUrl, p.id, m, pc.kind)];
     if (p.vega && skip <= 0) _size[key] = out.length;
     if (r is Map && r['next'] is String && out.isNotEmpty) {
+      final nextToken = r['next'] as String;
+      final parsedNext = int.tryParse(nextToken);
       _paged.add(key);
-      _next['$key|${skip + out.length}'] = r['next'] as String;
+      _next['$key|${skip + out.length}'] = nextToken;
+      _cursor[key] = (
+        minSkip: skip + 1,
+        token: nextToken,
+        nextPage: parsedNext != null && parsedNext > 1 ? parsedNext : reqPage + 1,
+      );
+    } else if (skip > 0) {
+      _cursor.remove(key);
     }
     return {'metas': out};
   }

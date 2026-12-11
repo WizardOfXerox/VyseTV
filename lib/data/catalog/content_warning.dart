@@ -1,11 +1,20 @@
 // The content warning the player shows for a few seconds when a film or an episode starts (the
 // user's ask, 2026-12-04: "like the netflix style thing that shows on the top left"): the age
-// rating, and what is in it (violence, language, nudity, alcohol and drugs) with how much.
+// rating, and what is in it (violence, language, nudity, drugs, fear) with how much.
 //
-// TMDB gives the rating (US first) and the title's keywords; there is no per-title severity to
-// read, so how much is worked out from the two: a keyword says a thing is in it, the rating
-// says how strong it can be. IMDb's parents guide has real votes but turns apps away.
+// Only what the ratings boards themselves say (2026-12-10: testers found most warnings wrong when
+// they were guessed from TMDB's keywords, which are about the story, not what's on screen):
+// - the rating (the United States' first), and
+// - the content descriptors boards publish with it, which TMDB carries per country: Germany's
+//   "Violence, Threat, Language", the Netherlands' "Fear, Violence", Brazil's "Extreme
+//   Violence, Drugs", South Africa's letters (V, L, N, S, D, H), Turkey's "Violence / Horror"...
+// - and the Horror genre, which is frightening by definition.
+// How much comes from the rating (a PG-13 is at most moderate unless a board says "strong") and
+// the board's own words ("Extreme", "Strong"). A title no board described shows its rating alone.
+// IMDb's parents guide would be better (votes per category) but IMDb doesn't serve it to apps and
+// licenses the data.
 
+import 'title_facts.dart';
 import 'tmdb.dart';
 
 enum WarningLevel {
@@ -43,7 +52,7 @@ class ContentWarning {
     final key = '${m.isTv ? 'tv' : 'movie'}/${m.id}';
     return _cache.putIfAbsent(key, () async {
       try {
-        final j = await Tmdb.get('/$key', {'append_to_response': m.isTv ? 'content_ratings,keywords' : 'release_dates,keywords'});
+        final j = await TitleFacts.of(m);
         final w = fromTmdb(j, tv: m.isTv);
         return w.isEmpty ? null : w;
       } catch (_) {
@@ -53,7 +62,7 @@ class ContentWarning {
     });
   }
 
-  /// Read from a TMDB details answer with its ratings and keywords appended.
+  /// Read from a TMDB details answer with its ratings appended.
   static ContentWarning fromTmdb(Map<String, dynamic> j, {required bool tv}) {
     String? rating;
     final descriptors = <String>[];
@@ -78,47 +87,58 @@ class ContentWarning {
         }
       }
     }
-    final kw = (j['keywords'] as Map?) ?? const {};
-    final words = [
-      for (final k in ((kw['keywords'] ?? kw['results']) as List? ?? const []).cast<Map>()) ((k['name'] as String?) ?? '').toLowerCase(),
-      for (final d in descriptors) d.toLowerCase(),
-      for (final g in ((j['genres'] as List?) ?? const []).cast<Map>()) ((g['name'] as String?) ?? '').toLowerCase(),
-    ];
     if (rating != null && (rating.isEmpty || rating == 'NR')) rating = null;
-    return ContentWarning(rating: rating, items: judge(words, rating));
+    final horror = ((j['genres'] as List?) ?? const []).cast<Map>().any((g) => '${g['name']}'.toLowerCase() == 'horror' || g['id'] == 27);
+    return ContentWarning(rating: rating, items: judge(descriptors, rating, horror: horror));
   }
 
-  /// What [words] (keywords, rating descriptors, genres) say is in a title rated [rating].
-  static List<(WarningKind, WarningLevel)> judge(List<String> words, String? rating) {
+  /// What the boards' [descriptors] say is in a title rated [rating] (and [horror] for a horror
+  /// title), strongest first. Nothing a board didn't say.
+  static List<(WarningKind, WarningLevel)> judge(List<String> descriptors, String? rating, {bool horror = false}) {
     final tier = ratingTier(rating);
-    final out = <(WarningKind, WarningLevel)>[];
-    for (final kind in WarningKind.values) {
-      final strong = _has(words, _strong[kind]!);
-      final some = strong || _has(words, _some[kind]!);
-      if (!some) continue;
-      final level = switch (tier) {
-        0 || 1 => WarningLevel.mild,
-        2 => strong ? WarningLevel.moderate : WarningLevel.mild,
-        3 => strong ? WarningLevel.severe : WarningLevel.moderate,
-        4 => WarningLevel.severe,
-        _ => strong ? WarningLevel.moderate : WarningLevel.mild, // (no rating: not more than that)
-      };
-      out.add((kind, level));
+    final strongest = <WarningKind, bool>{}; // kind -> said strongly
+    void said(WarningKind k, bool strong) => strongest[k] = (strongest[k] ?? false) || strong;
+    for (final raw in descriptors) {
+      final d = raw.trim().toLowerCase();
+      if (d.isEmpty) continue;
+      // South Africa's Film and Publication Board writes letters
+      if (d.length == 1) {
+        switch (d) {
+          case 'v':
+            said(WarningKind.violence, false);
+          case 'l':
+            said(WarningKind.profanity, false);
+          case 'n' || 's':
+            said(WarningKind.nudity, false);
+          case 'd':
+            said(WarningKind.drugs, false);
+          case 'h':
+            said(WarningKind.fear, false);
+        }
+        continue;
+      }
+      final strong = RegExp(r'extreme|strong|graphic|explicit|intense|brutal|pervasive|severe').hasMatch(d);
+      if (RegExp(r'violen|injur|gore|blood|gewalt|geweld|şiddet').hasMatch(d)) said(WarningKind.violence, strong);
+      if (RegExp(r'horror|fear|threat|terror|frighten|scar|angst|medo|korku|disturbing').hasMatch(d)) said(WarningKind.fear, strong);
+      if (RegExp(r'language|profan|swear|coarse|obscen|linguagem|taal|sprache|küfür').hasMatch(d)) said(WarningKind.profanity, strong);
+      if (RegExp(r'sex|nud|naakt|erotic|cinsel').hasMatch(d)) said(WarningKind.nudity, strong);
+      if (RegExp(r'drug|alcohol|drog|smok|substance|uyuşturucu|alkol').hasMatch(d)) said(WarningKind.drugs, strong);
     }
-    // a rating for adults with nothing said: its language, at least, is strong
-    if (tier != null && tier >= 3 && !out.any((e) => e.$1 == WarningKind.profanity)) out.add((WarningKind.profanity, WarningLevel.moderate));
-    out.sort((a, b) => b.$2.index.compareTo(a.$2.index));
+    if (horror) said(WarningKind.fear, false);
+    final out = <(WarningKind, WarningLevel)>[
+      for (final e in strongest.entries) (e.key, _level(tier, e.value)),
+    ];
+    out.sort((a, b) => b.$2.index != a.$2.index ? b.$2.index.compareTo(a.$2.index) : a.$1.index.compareTo(b.$1.index));
     return out;
   }
 
-  static bool _has(List<String> words, List<String> terms) {
-    for (final w in words) {
-      for (final t in terms) {
-        if (w == t || RegExp('\\b${RegExp.escape(t)}\\b').hasMatch(w)) return true;
-      }
-    }
-    return false;
-  }
+  /// How much, from the rating and whether a board said it strongly.
+  static WarningLevel _level(int? tier, bool strong) => switch (tier) {
+    0 || 1 => WarningLevel.mild,
+    2 || 3 => strong ? WarningLevel.severe : WarningLevel.moderate,
+    4 => WarningLevel.severe,
+    _ => strong ? WarningLevel.moderate : WarningLevel.mild, // (no rating: not more than that)
+  };
 
   /// How strong [rating] lets a title be: 0 all ages, 1 parental guidance, 2 teens, 3 adults,
   /// 4 adults only; null when it isn't known.
@@ -134,20 +154,4 @@ class ContentWarning {
     };
     return tiers[c];
   }
-
-  static const _strong = {
-    WarningKind.violence: ['gore', 'torture', 'graphic violence', 'brutal violence', 'extreme violence', 'massacre', 'slasher', 'decapitation', 'dismemberment', 'cannibalism', 'splatter', 'sadism', 'body horror', 'violent'],
-    WarningKind.profanity: ['strong language', 'profanity', 'vulgarity', 'foul language', 'explicit language', 'swearing'],
-    WarningKind.nudity: ['nudity', 'full frontal nudity', 'explicit sex', 'sex scene', 'sexual content', 'graphic sex', 'erotic', 'erotica', 'pornography', 'orgy'],
-    WarningKind.drugs: ['drug addiction', 'drug abuse', 'heroin', 'cocaine', 'methamphetamine', 'crystal meth', 'meth lab', 'overdose', 'drug lord', 'drug cartel', 'drug trafficking'],
-    WarningKind.fear: ['gore', 'body horror', 'possession', 'demonic possession', 'exorcism', 'jump scare'],
-  };
-
-  static const _some = {
-    WarningKind.violence: ['violence', 'murder', 'blood', 'shootout', 'gunfight', 'assassin', 'assassination', 'hitman', 'serial killer', 'war', 'battle', 'combat', 'fight', 'martial arts', 'revenge', 'zombie', 'vampire', 'gang', 'gangster', 'mafia', 'cartel', 'terrorism', 'kidnapping', 'killer', 'crime', 'action', 'war'],
-    WarningKind.profanity: ['language', 'crude humor', 'dark comedy', 'raunchy', 'stand-up comedy', 'gangster', 'mafia', 'cartel', 'prison'],
-    WarningKind.nudity: ['sex', 'sexuality', 'seduction', 'affair', 'infidelity', 'prostitution', 'prostitute', 'stripper', 'strip club', 'brothel', 'one-night stand', 'sexual humor'],
-    WarningKind.drugs: ['drugs', 'drug', 'drug dealer', 'drug use', 'marijuana', 'cannabis', 'alcohol', 'alcoholism', 'alcoholic', 'drinking', 'drunk', 'smoking', 'addiction', 'rehab', 'party'],
-    WarningKind.fear: ['horror', 'supernatural horror', 'haunted house', 'ghost', 'demon', 'monster', 'creature', 'psychological horror'],
-  };
 }

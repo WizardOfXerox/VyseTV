@@ -86,7 +86,7 @@ class UsenetPlay {
   static Future<UsenetSession> open(AddonStream s, {int? season, int? episode, Duration allowance = const Duration(seconds: 120), UsenetStartupTrace? trace}) async {
     if (!UsenetEngine.supported) throw UsenetEngineError('Usenet engine is missing for this device', scope: UsenetFailureScope.engine);
     if (serversFor(s).isEmpty) {
-      throw UsenetEngineError('No Usenet provider is set up. Add one in Settings > Usenet.', scope: UsenetFailureScope.engine, kind: 'provider');
+      throw UsenetEngineError('No Usenet provider is set up. Add one in Settings > Sources > Usenet.', scope: UsenetFailureScope.engine, kind: 'provider');
     }
     trace?.mark('resolve_lock_acquired');
     // opened ahead on the sources list (Prefetch results): taken as it is, if still fresh
@@ -228,7 +228,7 @@ class UsenetPlay {
   static String? explanation(String? kind) => switch (kind) {
     'missing-article' || 'hole-limit' => 'This release is missing parts on your Usenet provider (removed, or an incomplete upload). Try another release.',
     'invalid-article' => "Parts of this release are damaged on your Usenet provider, or packed in a way that can't be streamed. Try another release.",
-    'provider-authentication' => "Your Usenet provider refused the sign-in. Check its username and password in Settings > Usenet.",
+    'provider-authentication' => "Your Usenet provider refused the sign-in. Check its username and password in Settings > Sources > Usenet.",
     'provider-quota' => "Your Usenet provider's download quota is used up. Check your account with the provider.",
     'blank-content' => 'This release has no real video in it. Try another release.',
     _ => null,

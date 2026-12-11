@@ -75,6 +75,26 @@ class YoutubeAudioExtractor {
       priority: 1,
     ),
     _YtClient(
+      key: 'android_vr',
+      id: '28',
+      version: '1.60.19',
+      userAgent:
+          'com.google.android.apps.youtube.vr.oculus/1.60.19 '
+          '(Linux; U; Android 12L; eureka-user Build/SQ3A.220605.009.A1) gzip',
+      context: {
+        'clientName': 'ANDROID_VR',
+        'clientVersion': '1.60.19',
+        'deviceMake': 'Oculus',
+        'deviceModel': 'Quest 3',
+        'osName': 'Android',
+        'osVersion': '12L',
+        'androidSdkVersion': 32,
+        'hl': 'en',
+        'gl': 'US',
+      },
+      priority: 2,
+    ),
+    _YtClient(
       key: 'ios',
       id: '5',
       version: '20.10.1',
@@ -90,7 +110,7 @@ class YoutubeAudioExtractor {
         'hl': 'en',
         'gl': 'US',
       },
-      priority: 2,
+      priority: 3,
     ),
   ];
 
@@ -187,17 +207,22 @@ class YoutubeAudioExtractor {
     }
   }
 
+  /// Drops cached stream addresses for [videoId] so retries fetch a fresh link.
+  void invalidate(String videoId) => _streamCache.remove(videoId);
+
   Future<({String url, String userAgent})?> getAudioUrl(
     String videoId, {
     bool verifyStream = true,
+    bool fresh = false,
   }) async {
+    if (fresh) _streamCache.remove(videoId);
     final cached = _streamCache[videoId];
     if (cached != null && !cached.isExpired) {
       return (url: cached.url, userAgent: cached.userAgent);
     }
 
-    var result = await _extractAudioInternal(videoId, forceRefreshConfig: false);
-    if (result == null) {
+    var result = await _extractAudioInternal(videoId, forceRefreshConfig: fresh);
+    if (result == null && !fresh) {
       _log('First extraction attempt failed for $videoId, retrying with fresh config...');
       result = await _extractAudioInternal(videoId, forceRefreshConfig: true);
     }
@@ -219,6 +244,7 @@ class YoutubeAudioExtractor {
     Duration? targetDuration,
     String? titleVersion,
     bool verifyStream = true,
+    bool fresh = false,
   }) async {
     final ids = await searchVideoIds(
       title,
@@ -226,10 +252,10 @@ class YoutubeAudioExtractor {
       targetDuration: targetDuration,
       titleVersion: titleVersion,
     );
-    for (final id in ids.take(1)) {
+    for (final id in ids.take(_maxVideoCandidates)) {
       try {
-        final res = await getAudioUrl(id, verifyStream: verifyStream).timeout(
-          const Duration(seconds: 4),
+        final res = await getAudioUrl(id, verifyStream: verifyStream, fresh: fresh).timeout(
+          const Duration(seconds: 7),
           onTimeout: () {
             _log('candidate $id timed out');
             return null;

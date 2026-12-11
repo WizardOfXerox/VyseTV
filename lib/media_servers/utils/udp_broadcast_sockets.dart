@@ -29,6 +29,30 @@ class UdpBroadcastSocketSet {
     }
   }
 
+  /// Broadcasts [data] on every bound NIC socket to both 255.255.255.255 and its /24 subnet
+  /// directed broadcast (`a.b.c.255`), falling back to `0.0.0.0` only when no NIC socket exists.
+  void broadcastAll(List<int> data, int port) {
+    final nicSockets = [
+      for (final s in _sockets)
+        if (!s.address.isLoopback && s.address != InternetAddress.anyIPv4) s,
+    ];
+    final targets = nicSockets.isNotEmpty ? nicSockets : _sockets;
+    for (final socket in targets) {
+      try {
+        socket.send(data, UdpBroadcastSockets.limitedBroadcastAddress, port);
+      } catch (e, st) {
+        appLogger.w('UDP broadcast send failed from ${socket.address.address}', error: e, stackTrace: st);
+      }
+      final raw = socket.address.rawAddress;
+      if (!socket.address.isLoopback && socket.address != InternetAddress.anyIPv4 && raw.length == 4) {
+        try {
+          final subnet = InternetAddress('${raw[0]}.${raw[1]}.${raw[2]}.255');
+          socket.send(data, subnet, port);
+        } catch (_) {}
+      }
+    }
+  }
+
   Future<void> close() async {
     final subscriptions = List<StreamSubscription<RawSocketEvent>>.of(_subscriptions);
     _subscriptions.clear();
@@ -70,10 +94,18 @@ class UdpBroadcastSockets {
 
   static final InternetAddress limitedBroadcastAddress = InternetAddress('255.255.255.255');
 
-  static Future<UdpBroadcastSocketSet> bind({int port = 0}) async {
+  static Future<UdpBroadcastSocketSet> bind({int port = 0, bool includeAnyIpv4 = false}) async {
     final sockets = <RawDatagramSocket>[];
+    if (includeAnyIpv4) {
+      // On Windows and Android, sockets bound to a unicast NIC address drop 255.255.255.255
+      // broadcasts; binding 0.0.0.0:<port> captures incoming broadcasts while per-NIC port-0
+      // sockets ensure outbound sends reach every active LAN interface.
+      final anySock = await _tryBind(InternetAddress.anyIPv4, port);
+      if (anySock != null) sockets.add(anySock);
+    }
+    final nicPort = includeAnyIpv4 && sockets.isNotEmpty ? 0 : port;
     for (final address in await _localIPv4Addresses()) {
-      final socket = await _tryBind(address, port);
+      final socket = await _tryBind(address, nicPort);
       if (socket != null) sockets.add(socket);
     }
 
@@ -109,7 +141,7 @@ class UdpBroadcastSockets {
 
   static Future<RawDatagramSocket?> _tryBind(InternetAddress address, int port) async {
     try {
-      final socket = await RawDatagramSocket.bind(address, port);
+      final socket = await RawDatagramSocket.bind(address, port, reuseAddress: true);
       socket.broadcastEnabled = true;
       return socket;
     } catch (e, st) {

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -49,10 +50,19 @@ Future<void> openLivePlayer(BuildContext context, List<LiveItem> items, int inde
 /// controls up. The controls shown: arrows move between them, Back hides them, Back again
 /// leaves. The channel list opens in place and keeps the arrows while it is open.
 class LiveTvPlayerPage extends StatefulWidget {
-  const LiveTvPlayerPage({super.key, required this.items, required this.index, this.tab});
+  const LiveTvPlayerPage({
+    super.key,
+    required this.items,
+    required this.index,
+    this.tab,
+    this.initialPosition,
+    this.startPaused = false,
+  });
   final List<LiveItem> items;
   final int index;
   final NavigatorState? tab;
+  final Duration? initialPosition;
+  final bool startPaused;
 
   @override
   State<LiveTvPlayerPage> createState() => _LiveTvPlayerPageState();
@@ -87,6 +97,17 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
   String? _error;
   Future<List<EpgEntry>>? _epg;
   Timer? _hide;
+
+  // ── reconnecting by itself (a tester's ask, 2026-12-10: a live channel that stopped, froze or
+  // dropped stayed so until it was picked again) ──
+  bool _userPaused = false; // paused on purpose: a stop is not a drop
+  int _reconnects = 0; // tries in a row since it last played a while
+  bool _reconnecting = false;
+  Timer? _watchdog;
+  Timer? _settled; // it has played long enough since a try: the count starts again
+  DateTime _movedAt = DateTime.now(); // when the picture last moved on
+  bool _movedSinceOpen = false;
+  static const _tries = 6;
 
   LiveItem get _item => widget.items[_index];
 
@@ -138,7 +159,10 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
     if (_list && DpadPicture.dpad) return setState(() => _list = false);
     if (_chrome && _picture.backToPicture()) {
       _hide?.cancel();
-      setState(() => _chrome = false);
+      setState(() {
+        _chrome = false;
+        _list = false;
+      });
       return;
     }
     _back();
@@ -159,18 +183,31 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
         _discord();
       }))
       ..add(_player.streams.buffering.listen((v) => setState(() => _buffering = v)))
+      ..add(_player.streams.completed.listen((done) {
+        // a live channel doesn't end: one that says it has, dropped
+        if (done && _item.live && !_userPaused) unawaited(_reconnect());
+      }))
       ..add(_player.streams.position.listen((p) {
+        if (p != _position.value) _moved();
         // per-frame updates would rebuild the seek bar 60 times a second
         if ((p - _position.value).abs() >= const Duration(milliseconds: 200)) _position.value = p;
         // (a film from a portal has a bar on Discord too: where it is, now and then, for seeks)
         if (!_item.live && DateTime.now().difference(_toldDiscord) > const Duration(seconds: 10)) _discord();
       }))
       ..add(_player.streams.duration.listen((d) => _duration.value = d))
-      ..add(_player.streams.error.listen((e) => setState(() => _error = e.message)));
+      ..add(_player.streams.error.listen((e) {
+        // a live channel tries again by itself, a few times, before it says it isn't playing
+        if (_item.live && !_userPaused && _reconnects < _tries) {
+          unawaited(_reconnect());
+          return;
+        }
+        setState(() => _error = e.message);
+      }));
+    _watchdog = Timer.periodic(const Duration(seconds: 2), (_) => _checkLive());
     LiveFavorites.load();
     // After the first frame: claiming focus updates the shell's mini player.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _open();
+      if (mounted) _open(initialSeek: widget.initialPosition, play: !widget.startPaused);
     });
     _picture.attach();
     _poke();
@@ -197,6 +234,8 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _hide?.cancel();
+    _watchdog?.cancel();
+    _settled?.cancel();
     for (final s in _subs) {
       s.cancel();
     }
@@ -271,8 +310,11 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
     await openRoom(widget.tab ?? nav, theater: true);
   }
 
-  Future<void> _open() async {
-    AudioFocus.claim(this, _player.pause);
+  Future<void> _open({Duration? initialSeek, bool play = true}) async {
+    AudioFocus.claim(this, _pausedElsewhere);
+    _userPaused = !play;
+    _movedAt = DateTime.now();
+    _movedSinceOpen = false;
     setState(() {
       _error = null;
       _buffering = true;
@@ -285,7 +327,11 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
       // plays on the other. An LG TV's player too: it cannot be told what to call itself, so
       // the channel is asked for through the relay on this device, which says it for it.)
       final asMpv = _player.playerType == 'exoplayer' || _player.playerType == 'webos' || _player.playerType == 'tizen';
-      await _player.open(Media(_item.url, headers: asMpv ? const {'User-Agent': 'libmpv'} : null));
+      final start = !_item.live && initialSeek != null && initialSeek > Duration.zero ? initialSeek : null;
+      await _player.open(
+        Media(_item.url, headers: asMpv ? const {'User-Agent': 'libmpv'} : null, start: start),
+        play: play,
+      );
       // (said again for each channel: a new file is a new picture to the engines)
       if (mounted) unawaited(applyPictureShape(_player, _shape, _box));
     } catch (e) {
@@ -296,14 +342,71 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
   void _zap(int dir) {
     if (widget.items.length < 2) return;
     _index = (_index + dir) % widget.items.length;
+    _reconnects = 0;
+    _reconnecting = false;
     _open();
     _poke();
   }
 
   void _toggle() {
-    if (!_playing) AudioFocus.claim(this, _player.pause);
+    if (!_playing) AudioFocus.claim(this, _pausedElsewhere);
+    _userPaused = _playing;
+    if (!_userPaused) _movedAt = DateTime.now(); // (a resumed channel has its time to get going)
     _player.playOrPause();
     _poke();
+  }
+
+  /// Something else started playing: this stops, on purpose.
+  void _pausedElsewhere() {
+    _userPaused = true;
+    _player.pause();
+  }
+
+  /// The picture moved on: it is playing.
+  void _moved() {
+    _movedAt = DateTime.now();
+    _movedSinceOpen = true;
+    if (_reconnects > 0 && !(_settled?.isActive ?? false)) {
+      _settled = Timer(const Duration(seconds: 20), () {
+        _reconnects = 0;
+        if (mounted) setState(() {});
+      });
+    }
+    if (_reconnecting || _error != null) {
+      setState(() {
+        _reconnecting = false;
+        _error = null;
+      });
+    }
+  }
+
+  /// Every two seconds, for a live channel that should be playing: one whose picture hasn't
+  /// moved on for a while (loading that never ends, a frozen picture, a stop it didn't ask
+  /// for) is opened again.
+  void _checkLive() {
+    if (!mounted || !_item.live || _userPaused || _reconnecting || _error != null) return;
+    // (a channel just tuned in has longer to get going than one that was playing)
+    final allowed = _movedSinceOpen ? const Duration(seconds: 12) : const Duration(seconds: 25);
+    if (DateTime.now().difference(_movedAt) > allowed) unawaited(_reconnect());
+  }
+
+  /// Opens the channel again, after a wait that grows with each try (2, 4, 8, 16 seconds...);
+  /// after [_tries] in a row, it says it isn't playing (Retry, Next channel).
+  Future<void> _reconnect() async {
+    if (!mounted || _reconnecting) return;
+    _settled?.cancel();
+    if (_reconnects >= _tries) {
+      setState(() => _error ??= "The channel stopped and didn't come back");
+      return;
+    }
+    _reconnects++;
+    setState(() => _reconnecting = true);
+    final index = _index;
+    await Future<void>.delayed(Duration(seconds: math.min(2 << (_reconnects - 1), 20)));
+    if (!mounted || index != _index || !_reconnecting) return;
+    await _open();
+    if (mounted) setState(() => _reconnecting = false);
+    _movedAt = DateTime.now();
   }
 
   void _setVolume(double v) {
@@ -345,21 +448,31 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
     return hit;
   }
 
-  /// Shows the controls and restarts the idle timer.
+  /// Shows the controls and restarts the idle timer. The channel list goes with the rest of
+  /// the controls (it used to stay up until it was closed by hand), a little later while it is
+  /// open, since it is being read; moving in it or scrolling it keeps it up.
   void _poke() {
     _hide?.cancel();
     if (!_chrome) setState(() => _chrome = true);
-    _hide = Timer(const Duration(seconds: 4), () {
-      if (mounted && _playing && !_list) {
-        setState(() => _chrome = false);
+    _hide = Timer(Duration(seconds: _list ? 8 : 4), () {
+      if (mounted && _playing) {
+        setState(() {
+          _chrome = false;
+          _list = false;
+        });
         _picture.toPicture(); // a control that is no longer shown must not keep focus
       }
     });
   }
 
+  void _toggleList() {
+    setState(() => _list = !_list);
+    _poke();
+  }
+
   @override
   Widget build(BuildContext context) {
-    final phone = Layout.isPhone(context);
+    final phone = PlatformDetector.isMobile(context) && Layout.isPhone(context);
     final top = _fullscreen ? 0.0 : Layout.windowChrome(context);
     final seek = AppSettings.seekSeconds.value;
     // the channel list opened or closed since the last build: focus follows it
@@ -374,7 +487,7 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
         const SingleActivator(LogicalKeyboardKey.space): _toggle,
         const SingleActivator(LogicalKeyboardKey.keyF): _toggleFullscreen,
         const SingleActivator(LogicalKeyboardKey.keyM): _mute,
-        const SingleActivator(LogicalKeyboardKey.keyC): () => setState(() => _list = !_list),
+        const SingleActivator(LogicalKeyboardKey.keyC): _toggleList,
         // a remote's own keys, wherever focus is
         const SingleActivator(LogicalKeyboardKey.channelUp, includeRepeats: false): () => _zap(1),
         const SingleActivator(LogicalKeyboardKey.channelDown, includeRepeats: false): () => _zap(-1),
@@ -416,19 +529,35 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
             onHover: (_) => _poke(),
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
+              // (a click brings the controls up or puts them away, as in the film player; a double
+              // click is full screen)
               onTap: () {
                 if (_isDoubleTap()) {
                   _toggleFullscreen();
                 } else if (_chrome) {
-                  setState(() => _chrome = false);
+                  setState(() {
+                    _chrome = false;
+                    _list = false;
+                  });
                 } else {
                   _poke();
                 }
               },
               child: Stack(children: [
                 Positioned.fill(child: KeyedSubtree(key: _videoBox, child: VyseVideo(player: _player))),
-                if (_buffering && _error == null)
-                  Center(child: SizedBox.square(dimension: 36, child: CircularProgressIndicator(strokeWidth: 2.6, color: VyseColors.accent))),
+                if ((_buffering || _reconnecting) && _error == null)
+                  Center(
+                    child: Column(mainAxisSize: MainAxisSize.min, children: [
+                      SizedBox.square(dimension: 36, child: CircularProgressIndicator(strokeWidth: 2.6, color: VyseColors.accent)),
+                      if (_reconnecting) ...[
+                        const SizedBox(height: 14),
+                        Text(
+                          _reconnects > 1 ? 'Reconnecting… (try $_reconnects of $_tries)' : 'Reconnecting…',
+                          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Colors.white, shadows: [Shadow(blurRadius: 8)]),
+                        ),
+                      ],
+                    ]),
+                  ),
                 if (_error != null) Center(child: _errorCard()),
                 // Top: back, title, LIVE.
                 _fade(
@@ -501,7 +630,7 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
                             icon: Icons.list_rounded,
                             label: 'Channels (C)',
                             size: 40,
-                            onTap: () => setState(() => _list = !_list),
+                            onTap: _toggleList,
                           ),
                         ],
                       ])),
@@ -591,7 +720,20 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
                   right: _list ? 16 : -360,
                   width: phone ? 280 : 340,
                   // shut to focus while it is off screen; a region while it is open
-                  child: ExcludeFocus(excluding: !_list, child: DpadRegion(node: _listRegion, child: _channelList())),
+                  // (moving or scrolling in it keeps it, and the controls, up)
+                  child: Listener(
+                    onPointerSignal: (_) => _poke(),
+                    onPointerDown: (_) => _poke(),
+                    child: Focus(
+                      canRequestFocus: false,
+                      skipTraversal: true,
+                      onKeyEvent: (_, _) {
+                        if (_list) _poke();
+                        return KeyEventResult.ignored;
+                      },
+                      child: ExcludeFocus(excluding: !_list, child: DpadRegion(node: _listRegion, child: _channelList())),
+                    ),
+                  ),
                 ),
                 if (isDesktopNative && !_fullscreen)
                   Positioned(top: 0, left: 0, right: 0, child: DpadRegion(node: _picture.windowBar, child: const WindowBar())),

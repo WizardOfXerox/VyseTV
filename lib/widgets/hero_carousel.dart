@@ -12,11 +12,13 @@ import '../core/theme.dart';
 import '../core/lean.dart';
 import '../core/platform/tizen_tv.dart' show LinuxTv;
 import '../core/tv_theme.dart';
+import '../data/app_settings.dart';
 import '../data/catalog/tmdb.dart';
 import '../screens/player/player_page.dart';
 
 import '../data/trackers/tracker_hub.dart';
 import '../core/platform/platform_detector.dart' show PlatformDetector;
+import '../dpad/input_mode_tracker.dart' show InputMode, InputModeTracker;
 import 'common.dart';
 import 'section_chrome.dart' show NetImage;
 import 'm3.dart';
@@ -120,7 +122,7 @@ class HeroCarouselState extends State<HeroCarousel> {
     final nextMedia = widget.items[(_index + 1) % n];
     void warm(String? url) {
       if (url == null || !mounted) return;
-      precacheImage(ResizeImage(CachedNetworkImageProvider(url), width: screenDecodeWidth(context)), context);
+      precacheImage(ResizeImage(CachedNetworkImageProvider(url, headers: NetImage.effectiveHeaders(url)), width: screenDecodeWidth(context)), context);
     }
 
     if (phone) {
@@ -253,7 +255,7 @@ class HeroCarouselState extends State<HeroCarousel> {
                 bottom: math.max(28, widget.height * .07),
                 child: TvIndicatorRow(count: widget.items.length, index: _index, onTap: go),
               ),
-            if (!phone)
+            if (!phone && (PlatformDetector.isTV() || InputModeTracker.currentMode == InputMode.keyboard))
               Positioned(
                 right: 28,
                 bottom: 22,
@@ -288,17 +290,8 @@ class _Backdrop extends StatelessWidget {
     duration: Duration(milliseconds: _still ? 500 : 1000),
     switchInCurve: Curves.easeOut,
     switchOutCurve: Curves.easeIn,
-    // New slide fades in while settling from a slight zoom. (A full-screen blur here looked
-    // nice but cost a whole extra render pass per frame, which stutters on high-refresh screens.)
-    transitionBuilder: (child, a) => FadeTransition(
-      opacity: a,
-      child: _still
-          ? child
-          : ScaleTransition(
-              scale: Tween(begin: 1.04, end: 1.0).animate(a),
-              child: child,
-            ),
-    ),
+    // Clean cross-fade without competing zoom/scale transforms that cause subpixel shimmer.
+    transitionBuilder: (child, a) => FadeTransition(opacity: a, child: child),
     layoutBuilder: (current, previous) =>
         Stack(fit: StackFit.expand, children: [...previous, ?current]),
     child: _picture(context),
@@ -350,7 +343,7 @@ String get backdropSize => Lean.weak || LinuxTv.isTv ? 'w1280' : 'original';
 /// slow on TVs where their other apps ran smoothly.
 bool get _still => PlatformDetector.isTV();
 
-/// Barely-there slow push-in so the frame never feels frozen (not on a TV: see [_still]).
+/// Holds the hero backdrop steady and crisp without slow zoom/scale drift.
 class _Drift extends StatelessWidget {
   const _Drift({super.key, required this.url, this.alignment = const Alignment(.5, -.4)});
   final String? url;
@@ -359,29 +352,18 @@ class _Drift extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (url == null) return ColoredBox(color: VyseColors.surface);
-    final image = RepaintBoundary(
+    return RepaintBoundary(
       child: CachedNetworkImage(
         imageUrl: url!,
+        httpHeaders: NetImage.effectiveHeaders(url!),
         fit: BoxFit.cover,
         alignment: alignment,
         memCacheWidth: screenDecodeWidth(context),
-        filterQuality: FilterQuality.low,
+        filterQuality: FilterQuality.medium,
         fadeInDuration: const Duration(milliseconds: 400),
         placeholder: (_, _) => ColoredBox(color: VyseColors.bg),
         errorWidget: (_, _, _) => ColoredBox(color: VyseColors.surface),
       ),
-    );
-    if (_still) return image;
-    return TweenAnimationBuilder<double>(
-      tween: Tween(begin: 1.0, end: 1.05),
-      duration: const Duration(seconds: 20),
-      builder: (_, s, child) => Transform.scale(
-        scale: s,
-        alignment: const Alignment(.4, -.3),
-        child: child,
-      ),
-      // The image is painted once into its own layer; the push-in just transforms that layer.
-      child: image,
     );
   }
 }
@@ -474,6 +456,7 @@ class _FoldingPoster extends StatelessWidget {
                     ? ColoredBox(color: VyseColors.surface)
                     : CachedNetworkImage(
                         imageUrl: media.poster('w500')!,
+                        httpHeaders: NetImage.effectiveHeaders(media.poster('w500')!),
                         fit: BoxFit.cover,
                         // (decoded as wide as it is drawn, not as the file: an addon's poster
                         // can be 2000 pixels wide)
@@ -575,16 +558,19 @@ class _Details extends StatelessWidget {
         const SizedBox(height: 14),
         _Meta(media: media),
         const SizedBox(height: 12),
-        Text(
-          media.overview,
-          maxLines: centered || tvLook ? 2 : 3,
-          overflow: TextOverflow.ellipsis,
-          textAlign: textAlign,
-          style: TextStyle(
-            color: tvLook ? Theme.of(context).colorScheme.onSurfaceVariant : VyseColors.textDim,
-            fontSize: compact ? 13 : 14,
-            height: tvLook ? 1.45 : 1.6,
-            shadows: const [Shadow(color: Colors.black54, blurRadius: 12)],
+        ValueListenableBuilder<bool>(
+          valueListenable: AppSettings.hideSpoilers,
+          builder: (context, hide, _) => Text(
+            hide ? 'Synopsis hidden (Spoiler guard)' : media.overview,
+            maxLines: centered || tvLook ? 2 : 3,
+            overflow: TextOverflow.ellipsis,
+            textAlign: textAlign,
+            style: TextStyle(
+              color: tvLook ? Theme.of(context).colorScheme.onSurfaceVariant : VyseColors.textDim,
+              fontSize: compact ? 13 : 14,
+              height: tvLook ? 1.45 : 1.6,
+              shadows: const [Shadow(color: Colors.black54, blurRadius: 12)],
+            ),
           ),
         ),
       ],
@@ -652,24 +638,28 @@ class _Meta extends StatelessWidget {
   final Media media;
 
   @override
-  Widget build(BuildContext context) => Row(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      const Icon(Icons.star_rounded, color: VyseColors.star, size: 15),
-      const SizedBox(width: 3),
-      Text(
-        media.rating.toStringAsFixed(1),
-        style: const TextStyle(
-          color: VyseColors.star,
-          fontWeight: FontWeight.w600,
-          fontSize: 13,
-        ),
-      ),
-      if (media.year != null) ...[
-        const SizedBox(width: 12),
-        Text(
-          media.year!,
-          style: TextStyle(color: VyseColors.textDim, fontSize: 13),
+  Widget build(BuildContext context) => ValueListenableBuilder<bool>(
+    valueListenable: AppSettings.hideSpoilers,
+    builder: (context, hide, _) => Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (!hide) ...[
+          const Icon(Icons.star_rounded, color: VyseColors.star, size: 15),
+          const SizedBox(width: 3),
+          Text(
+            media.rating.toStringAsFixed(1),
+            style: const TextStyle(
+              color: VyseColors.star,
+              fontWeight: FontWeight.w600,
+              fontSize: 13,
+            ),
+          ),
+        ],
+        if (media.year != null) ...[
+          if (!hide) const SizedBox(width: 12),
+          Text(
+            media.year!,
+            style: TextStyle(color: VyseColors.textDim, fontSize: 13),
         ),
       ],
       const SizedBox(width: 12),
@@ -688,7 +678,8 @@ class _Meta extends StatelessWidget {
           ),
         ),
       ),
-    ],
+      ],
+    ),
   );
 }
 
