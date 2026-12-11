@@ -47,9 +47,9 @@ class _NovelSourcesPageState extends State<NovelSourcesPage> {
     super.dispose();
   }
 
-  Future<void> _refresh() async {
+  Future<void> _refresh({bool forceSync = false}) async {
     setState(() => _loading = true);
-    final list = await NovelPlugins.sources();
+    final list = await NovelPlugins.sources(refreshRepos: forceSync);
     if (!mounted) return;
     setState(() {
       _sources = list;
@@ -114,8 +114,6 @@ class _NovelSourcesPageState extends State<NovelSourcesPage> {
                 padding: EdgeInsets.fromLTRB(inset, top, right, 16),
                 sliver: SliverToBoxAdapter(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    BackLink(onTap: () => Navigator.of(context).pop()),
-                    const SizedBox(height: 12),
                     SectionHeader(
                       title: 'Light Novel Sources',
                       subtitle: '${_sources.length} JS plugins ready · Star sources to feature them on Novels home',
@@ -124,7 +122,7 @@ class _NovelSourcesPageState extends State<NovelSourcesPage> {
                           : PillButton(
                               label: 'Refresh',
                               icon: Icons.refresh_rounded,
-                              onTap: _loading ? null : _refresh,
+                              onTap: _loading ? null : () => _refresh(forceSync: true),
                             ),
                     ),
                     const SizedBox(height: 16),

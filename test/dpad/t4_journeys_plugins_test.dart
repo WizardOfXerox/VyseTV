@@ -377,5 +377,35 @@ void main() {
       }
       expect(kept.existsSync(), isFalse);
     }, variant: desktop);
+
+    testWidgets('Settings > Addons > Enabled plugins toggles individual plugins inside a bundle repo', (t) async {
+      await t.runAsync(() => Addons.install(_repo));
+      await openSettings(t, 'Addons');
+      await Bed.settle(t, rounds: 2);
+
+      await pressOn(t, find.byTooltip('Enabled plugins'));
+      for (var i = 0; i < 20 && find.text('Alpha').evaluate().isEmpty; i++) {
+        await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 25)));
+        await Bed.settle(t, rounds: 1);
+      }
+      expect(find.text('2 of 2 plugins enabled'), findsOneWidget);
+      expect(find.text('Alpha'), findsOneWidget);
+      expect(find.text('Beta'), findsOneWidget);
+
+      await t.tap(find.widgetWithText(Pressable, 'Alpha'));
+      await Bed.settle(t, rounds: 2);
+      for (var i = 0; i < 10 && Addons.list.value.firstWhere((a) => a.plugins).pluginsOff.isEmpty; i++) {
+        await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 25)));
+        await Bed.settle(t, rounds: 1);
+      }
+      final updated = Addons.list.value.firstWhere((a) => a.plugins);
+      expect(updated.pluginsOff, ['alpha']);
+      expect(find.text('1 of 2 plugins enabled'), findsOneWidget);
+
+      final hits = await t.runAsync(
+        () => PluginRepos.find(_repo, const {'title': 'Heat', 'type': 'movie', 'isTv': false}, disabled: updated.pluginsOff.toSet()),
+      );
+      expect(hits, isEmpty, reason: 'Alpha is disabled and Beta returns empty streams');
+    }, variant: desktop);
   });
 }

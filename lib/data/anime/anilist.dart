@@ -1,6 +1,9 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 import 'dart:math' as math;
+
+import 'package:http/http.dart' as http;
 
 import '../net.dart';
 import '../trackers/rate_gate.dart';
@@ -24,17 +27,32 @@ class AniList {
         await aniListGate.run(() async {});
       }
       // one pace for the whole app: browsing and list updates share AniList's per-minute limit
-      final r = await aniListGate.run(
-        () => netClient
-            .post(
-              Uri.parse(_url),
-              headers: const {'Content-Type': 'application/json', 'Accept': 'application/json'},
-              body: json.encode({'query': query, 'variables': variables}),
-            )
-            .timeout(const Duration(seconds: 20)),
-      );
+      final http.Response r;
+      try {
+        r = await aniListGate.run(
+          () => netClient
+              .post(
+                Uri.parse(_url),
+                headers: const {'Content-Type': 'application/json', 'Accept': 'application/json'},
+                body: json.encode({'query': query, 'variables': variables}),
+              )
+              .timeout(const Duration(seconds: 20)),
+        );
+      } on SocketException {
+        if (attempt >= 1) rethrow;
+        await Future<void>.delayed(const Duration(milliseconds: 600));
+        continue;
+      } on TimeoutException {
+        if (attempt >= 1) rethrow;
+        await Future<void>.delayed(const Duration(milliseconds: 600));
+        continue;
+      } on http.ClientException {
+        if (attempt >= 1) rethrow;
+        await Future<void>.delayed(const Duration(milliseconds: 600));
+        continue;
+      }
       observeAniListHeaders(r.headers);
-      if (r.statusCode == 429 && attempt < 2) {
+      if ((r.statusCode == 429 || r.statusCode >= 500) && attempt < 2) {
         final wait = int.tryParse(r.headers['retry-after'] ?? '') ?? 5;
         aniListGate.blockFor(Duration(seconds: wait.clamp(1, 60)));
         continue;

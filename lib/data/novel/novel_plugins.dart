@@ -70,7 +70,7 @@ class NovelFilterField {
 /// Bridge between LNReader / Tadami JS novel plugins and VyseTV's UI.
 abstract final class NovelPlugins {
   /// Lists every enabled Light Novel JS source across installed plugin repository addons.
-  static Future<List<NovelSource>> sources() async {
+  static Future<List<NovelSource>> sources({bool refreshRepos = false}) async {
     final addons = [
       for (final a in Addons.list.value)
         if (a.enabled && a.plugins) a,
@@ -80,8 +80,15 @@ abstract final class NovelPlugins {
       for (final a in addons)
         () async {
           try {
+            if (refreshRepos) {
+              return await PluginRepos.install(a.manifestUrl);
+            }
             return await PluginRepos.local(a.manifestUrl) ?? await PluginRepos.install(a.manifestUrl);
           } catch (_) {
+            try {
+              final cached = await PluginRepos.local(a.manifestUrl);
+              if (cached != null) return cached;
+            } catch (_) {}
             return PluginRepoInfo(url: a.manifestUrl, name: a.name, plugins: const []);
           }
         }(),
@@ -89,7 +96,7 @@ abstract final class NovelPlugins {
     final out = <NovelSource>[];
     for (var i = 0; i < addons.length; i++) {
       final a = addons[i];
-      final off = a.novelsOff.toSet();
+      final off = {...a.novelsOff, ...a.pluginsOff};
       for (final p in infos[i].plugins) {
         if (!p.novel || off.contains(p.id)) continue;
         out.add(NovelSource(

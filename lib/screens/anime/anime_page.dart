@@ -8,14 +8,20 @@ import '../../core/layout.dart';
 import '../../core/theme.dart';
 import '../../data/anime/anilist.dart';
 import '../../data/app_settings.dart';
+import '../../data/catalog/discover.dart';
+import '../../data/catalog/meta_addons.dart';
+import '../../data/sources/addons.dart';
 import '../../dpad/dpad_root.dart' show backBindings;
 import '../../dpad/dpad_traversal.dart';
 import '../../widgets/common.dart';
+import '../../widgets/dialogs/section_extensions_dialog.dart';
 import '../../widgets/voice_search.dart';
 import '../../widgets/media_rows.dart';
 import '../../widgets/page_scrollbar.dart';
-import '../../widgets/section_chrome.dart' show NetImage, GenreChip, GenreLegend;
+import '../../widgets/section_chrome.dart' show FilterChipPill, NetImage, GenreChip, GenreLegend;
 import '../details/details_page.dart' show openAnime, animeColor, airsIn;
+import '../discover/discover_page.dart' show CatalogBar, CatalogFeedBar, DiscoverCatalogGroup;
+import '../home/addon_home.dart' show CatalogShelf, afterBuild;
 
 /// The Anime tab: AniList's catalogue with search and every filter AniList's own browse page has.
 class AnimePage extends StatefulWidget {
@@ -45,14 +51,19 @@ class _AnimePageState extends State<AnimePage> {
   final _filterScroll = ScrollController();
   final _search = TextEditingController();
   final _searchFocus = FocusNode();
+  DiscoverController? _ext;
 
   @override
   void initState() {
     super.initState();
     _scroll.addListener(() {
       if (_scroll.hasClients && _scroll.position.extentAfter < 1000) {
-        _fills = 0;
-        _more();
+        if (_ext?.catalog != null) {
+          _ext!.loadMore();
+        } else {
+          _fills = 0;
+          _more();
+        }
       }
     });
     // AniList names streaming services; its filter takes their ids
@@ -63,6 +74,8 @@ class _AnimePageState extends State<AnimePage> {
     }, onError: (Object _) {});
     AniList.tags().then((tags) => _adultTags.addAll([for (final t in tags) if (t.adult) t.name]), onError: (Object _) {});
     AppSettings.animeAdult.addListener(_adultChanged);
+    Addons.list.addListener(_addonsChanged);
+    AppSettings.showAdultHomeCatalogs.addListener(_addonsChanged);
     _load();
   }
 
@@ -75,10 +88,72 @@ class _AnimePageState extends State<AnimePage> {
   // switched off (here or on another device): take adult titles and their genre and tags out
   void _adultChanged() {
     if (!AppSettings.animeAdult.value) _apply(_q.withoutAdult(_adultTags));
+    if (mounted) setState(() {});
+  }
+
+  void _addonsChanged() {
+    if (!mounted || afterBuild(_addonsChanged)) return;
+    if (_ext?.catalog != null && !_animeCatalogs.contains(_ext!.catalog)) {
+      _browseExtension(null);
+      return;
+    }
+    setState(() {});
+  }
+
+  List<CatalogRef> get _animeCatalogs => [
+    for (final r in MetaAddons.catalogs)
+      if (r.catalog.browsable && Addons.isAnimeCatalog(r.addon, r.catalog)) r,
+  ];
+
+  List<CatalogRef> get _shelfCatalogs {
+    final allowAdult = AppSettings.animeAdult.value;
+    return [
+      for (final r in _animeCatalogs)
+        if (allowAdult || (!r.catalog.isAdult && (r.addon.plugins || !r.addon.isAdult))) r,
+    ];
+  }
+
+  DiscoverCatalogGroup? _extGroupFor(CatalogRef? cat, List<DiscoverCatalogGroup> groups) {
+    if (cat == null) return null;
+    for (final g in groups) {
+      if (g.contains(cat)) return g;
+    }
+    return null;
+  }
+
+  void _onExtChanged() {
+    if (mounted) setState(() {});
+  }
+
+  void _browseExtension(CatalogRef? ref) {
+    if (ref == null) {
+      _ext?.removeListener(_onExtChanged);
+      _ext?.dispose();
+      _ext = null;
+      if (_searching) _search.clear();
+      if (mounted) setState(() {});
+      return;
+    }
+    _search.clear();
+    final genre = ref.catalog.genreRequired ? ref.catalog.genres.firstOrNull : null;
+    if (_ext == null) {
+      _ext = DiscoverController(const DiscoverQuery(), ref, genre)..addListener(_onExtChanged);
+    } else {
+      _ext!.setSearch('');
+      _ext!.browse(ref, genre: genre);
+    }
+    if (mounted) setState(() {});
+    if (_scroll.hasClients && _scroll.offset > 0) {
+      _scroll.animateTo(0, duration: const Duration(milliseconds: 450), curve: Curves.easeOutCubic);
+    }
   }
 
   @override
   void dispose() {
+    _ext?.removeListener(_onExtChanged);
+    _ext?.dispose();
+    AppSettings.showAdultHomeCatalogs.removeListener(_addonsChanged);
+    Addons.list.removeListener(_addonsChanged);
     AppSettings.animeAdult.removeListener(_adultChanged);
     _debounce?.cancel();
     _changed.dispose();
@@ -198,7 +273,13 @@ class _AnimePageState extends State<AnimePage> {
     final had = _search.text.isNotEmpty;
     _search.clear();
     setState(() => _searching = false);
-    if (had) _apply(_q.copyWith(search: ''));
+    if (had) {
+      if (_ext?.catalog != null) {
+        _ext!.setSearch('');
+      } else {
+        _apply(_q.copyWith(search: ''));
+      }
+    }
   }
 
   Widget _showButton(BuildContext context, VoidCallback close, {double radius = 23}) => ValueListenableBuilder<int>(
@@ -323,6 +404,16 @@ class _AnimePageState extends State<AnimePage> {
       FormFactor.desktop => (MediaQuery.sizeOf(context).width * .11).clamp(160.0, 210.0),
     };
 
+    final catalogs = _animeCatalogs;
+    final groups = DiscoverCatalogGroup.group(catalogs);
+    final ext = _ext;
+    final extCat = ext?.catalog;
+    final extGroup = _extGroupFor(extCat, groups);
+    final extFeeds = extGroup?.feeds ?? (extCat == null ? const <({CatalogRef ref, String label})>[] : [(ref: extCat, label: extCat.catalog.name)]);
+    final subtitle = extCat != null
+        ? 'From ${extGroup?.label ?? extCat.addon.name}${(ext?.total ?? 0) > 0 ? '  ·  ${_countLabel(ext!.total)}' : ''}'
+        : (_total > 0 ? 'From AniList  ·  ${_countLabel(_total)}' : 'From AniList');
+
     return ColoredBox(
       color: VyseColors.bg,
       child: PageScrollbar(
@@ -342,11 +433,21 @@ class _AnimePageState extends State<AnimePage> {
                       Text(widget.title, style: TextStyle(fontSize: phone ? 28 : 32, fontWeight: FontWeight.w800, letterSpacing: -1, height: 1.05)),
                       const SizedBox(height: 6),
                       Text(
-                        _total > 0 ? 'From AniList  ·  ${_countLabel(_total)}' : 'From AniList',
+                        subtitle,
                         style: TextStyle(color: VyseColors.textDim, fontSize: 13),
                       ),
                     ]),
                   ),
+                  _RoundButton(
+                    icon: Icons.extension_outlined,
+                    tooltip: 'Extensions',
+                    onTap: () => showSectionExtensionsDialog(
+                      context,
+                      kind: SectionExtensionKind.anime,
+                      onOpenCatalog: _browseExtension,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
                   _RoundButton(
                     icon: _searching ? Icons.close_rounded : Icons.search_rounded,
                     tooltip: _searching ? 'Close search' : 'Search anime',
@@ -365,27 +466,73 @@ class _AnimePageState extends State<AnimePage> {
                           child: _SearchField(
                             controller: _search,
                             focus: _searchFocus,
-                            onChanged: (v) => _apply(_q.copyWith(search: v), debounce: true),
+                            onChanged: (v) {
+                              if (extCat != null) {
+                                _ext?.setSearch(v, debounce: true);
+                              } else {
+                                _apply(_q.copyWith(search: v), debounce: true);
+                              }
+                            },
                             onClose: _closeSearch,
                           ),
                         ),
                 ),
-                const SizedBox(height: 18),
-                Row(children: [
-                  Expanded(
-                    child: _SortBar(
-                      sort: _q.sort,
-                      searching: _q.search.trim().isNotEmpty,
-                      onChanged: (s) => _apply(_q.copyWith(sort: s)),
-                    ),
+                if (groups.isNotEmpty) ...[
+                  const SizedBox(height: 16),
+                  CatalogBar(
+                    defaultLabel: 'AniList',
+                    groups: groups,
+                    includeDefault: true,
+                    selectedGroup: extGroup,
+                    onPickGroup: (g) => _browseExtension(g?.defaultCatalog),
                   ),
-                  const SizedBox(width: 10),
-                  _FiltersButton(count: _q.activeFilters, onTap: ff == FormFactor.desktop ? _openFilterDrawer : _openFilterSheet),
-                ]),
-                _ActiveFilters(query: _q, onChanged: _apply),
+                ],
+                SizedBox(height: groups.isNotEmpty ? 12 : 18),
+                if (extCat == null) ...[
+                  Row(children: [
+                    Expanded(
+                      child: _SortBar(
+                        sort: _q.sort,
+                        searching: _q.search.trim().isNotEmpty,
+                        onChanged: (s) => _apply(_q.copyWith(sort: s)),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    _FiltersButton(count: _q.activeFilters, onTap: ff == FormFactor.desktop ? _openFilterDrawer : _openFilterSheet),
+                  ]),
+                  _ActiveFilters(query: _q, onChanged: _apply),
+                ] else ...[
+                  CatalogFeedBar(feeds: extFeeds, selected: extCat, onPick: _browseExtension),
+                  if (extCat.catalog.genres.isNotEmpty) ...[
+                    const SizedBox(height: 10),
+                    SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        children: [
+                          if (!extCat.catalog.genreRequired) ...[
+                            FilterChipPill(
+                              label: 'All genres',
+                              selected: ext!.genre == null,
+                              onTap: () => ext.browse(extCat, genre: null),
+                            ),
+                            const SizedBox(width: 8),
+                          ],
+                          for (final g in extCat.catalog.genres) ...[
+                            FilterChipPill(
+                              label: g,
+                              selected: ext!.genre == g,
+                              onTap: () => ext.browse(extCat, genre: ext.genre == g && !extCat.catalog.genreRequired ? null : g),
+                            ),
+                            const SizedBox(width: 8),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ],
+                ],
                 const SizedBox(height: 16),
                 AnimatedOpacity(
-                  opacity: _reloading ? 1 : 0,
+                  opacity: (extCat != null ? (ext?.reloading ?? false) : _reloading) ? 1 : 0,
                   duration: const Duration(milliseconds: 200),
                   child: ClipRRect(
                     borderRadius: BorderRadius.all(Radius.circular(2)),
@@ -396,16 +543,102 @@ class _AnimePageState extends State<AnimePage> {
               ]),
             ),
           ),
-          SliverPadding(padding: EdgeInsets.fromLTRB(side, 0, right, 0), sliver: _grid(maxExtent)),
+          if (extCat == null && _q.search.trim().isEmpty && _q.activeFilters == 0)
+            for (final r in _shelfCatalogs)
+              SliverToBoxAdapter(
+                child: CatalogShelf(
+                  key: ValueKey('anime-ext/${r.key}'),
+                  ref: r,
+                  posterWidth: (maxExtent * .85).clamp(112.0, 165.0),
+                ),
+              ),
+          SliverPadding(
+            padding: EdgeInsets.fromLTRB(side, 0, right, 0),
+            sliver: extCat != null ? _extGrid(ext!, extCat, maxExtent) : _grid(maxExtent),
+          ),
           SliverToBoxAdapter(
             child: Padding(
               padding: EdgeInsets.fromLTRB(side, 24, right, phone ? 110 + MediaQuery.paddingOf(context).bottom : 48),
-              child: _footer(),
+              child: extCat != null ? _extFooter(ext!) : _footer(),
             ),
           ),
         ]),
       ),
     );
+  }
+
+  Widget _extGrid(DiscoverController ext, CatalogRef cat, double maxExtent) {
+    final shape = MetaAddons.shapeOf(cat);
+    final delegate = SliverGridDelegateWithMaxCrossAxisExtent(
+      maxCrossAxisExtent: maxExtent * switch (shape) { 'landscape' => 1.8, 'square' => 1.15, _ => 1.0 },
+      childAspectRatio: switch (shape) { 'landscape' => 16 / 9, 'square' => 1.0, _ => 2 / 3 },
+      mainAxisSpacing: 14,
+      crossAxisSpacing: 12,
+    );
+    if (ext.initialLoading || (ext.items.isEmpty && ext.loading)) {
+      return SliverGrid(
+        gridDelegate: delegate,
+        delegate: SliverChildBuilderDelegate(
+          (_, i) => FadeSlideIn(
+            delay: Duration(milliseconds: 20 * (i % 12)),
+            offset: 6,
+            child: const Shimmer(child: SkeletonBox(width: double.infinity, height: double.infinity, radius: 7)),
+          ),
+          childCount: 18,
+        ),
+      );
+    }
+    if (ext.items.isEmpty) {
+      if (ext.error == null && ext.search.isNotEmpty) {
+        return SliverToBoxAdapter(
+          child: _Message(
+            icon: Icons.search_off_rounded,
+            title: 'Nothing matches "${ext.search}"',
+            body: '${cat.addon.name} found no matching titles.',
+            action: 'Clear search',
+            onAction: _closeSearch,
+          ),
+        );
+      }
+      return SliverToBoxAdapter(
+        child: _Message(
+          icon: ext.error != null ? Icons.wifi_off_rounded : Icons.travel_explore_rounded,
+          title: ext.error != null ? "Couldn't reach ${cat.addon.name}" : 'Nothing here',
+          body: ext.error != null ? 'Check your connection and try again.' : '${cat.addon.name} lists nothing here${ext.genre == null ? '' : ' for ${ext.genre}'}.',
+          action: 'Retry',
+          onAction: ext.retry,
+        ),
+      );
+    }
+    return SliverAnimatedOpacity(
+      opacity: ext.reloading ? .35 : 1,
+      duration: const Duration(milliseconds: 220),
+      sliver: SliverGrid(
+        gridDelegate: delegate,
+        delegate: SliverChildBuilderDelegate(
+          (_, i) {
+            final m = ext.items[i];
+            return FadeSlideIn(
+              key: ValueKey('anime-ext/${ext.generation}/${m.key}'),
+              delay: Duration(milliseconds: 22 * (i % 20)),
+              offset: 12,
+              child: PosterCard(media: m, heroTag: 'anime-ext/${cat.key}/${m.key}', named: true),
+            );
+          },
+          childCount: ext.items.length,
+        ),
+      ),
+    );
+  }
+
+  Widget _extFooter(DiscoverController ext) {
+    if (ext.items.isEmpty) return const SizedBox.shrink();
+    if (ext.error != null) return Center(child: TextButton(onPressed: ext.retry, child: const Text("Couldn't load more · Retry")));
+    if (ext.loading && !ext.reloading) {
+      return Center(child: SizedBox.square(dimension: 22, child: CircularProgressIndicator(strokeWidth: 2, color: VyseColors.accent)));
+    }
+    if (!ext.hasMore) return Center(child: Text("That's everything", style: TextStyle(color: VyseColors.textFaint, fontSize: 12)));
+    return const SizedBox(height: 22);
   }
 
   Widget _grid(double maxExtent) {

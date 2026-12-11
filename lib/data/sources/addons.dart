@@ -163,6 +163,7 @@ class Addon {
     this.browse,
     this.comicsOff = const [],
     this.novelsOff = const [],
+    this.pluginsOff = const [],
     this.catalogsOff = const [],
     this.adult = false,
   });
@@ -218,6 +219,10 @@ class Addon {
 
   /// A plugin repository's Light Novel plugins you turned off in the Novels section.
   final List<String> novelsOff;
+
+  /// Any plugins in this repository turned off individually (Settings > Addons > Enabled plugins).
+  /// Applies to stream resolution, Home/Discover catalogs, comics, and light novels.
+  final List<String> pluginsOff;
 
   /// Its catalogs you turned off (Settings > Addons, "Rows on Home"), by [catalogKey]: they leave
   /// Home and Discover, and the next ones take their place. A plugin repository's are picked by
@@ -359,6 +364,7 @@ class Addon {
     catalogsOff: catalogsOff ?? this.catalogsOff,
     comicsOff: comicsOff,
     novelsOff: novelsOff,
+    pluginsOff: pluginsOff,
     adult: adult,
   );
 
@@ -370,9 +376,10 @@ class Addon {
     List<String>? browse,
     List<String> comicsOff = const [],
     List<String> novelsOff = const [],
+    List<String> pluginsOff = const [],
   }) {
     final on = browse ?? [for (final p in r.plugins) if (!p.vega && !p.comic && !p.novel && p.catalogs.isNotEmpty) p.id];
-    final videoPlugins = [for (final p in r.plugins) if (!p.comic && !p.novel) p];
+    final videoPlugins = [for (final p in r.plugins) if (!p.comic && !p.novel && !pluginsOff.contains(p.id)) p];
     final hasVideo = videoPlugins.isNotEmpty;
     final derivedTypes = <String>{};
     final allAnimePlugins =
@@ -416,15 +423,16 @@ class Addon {
       // (comic and novel plugins belong in Manga / Novels instead)
       catalogs: [
         for (final p in r.plugins)
-          if (on.contains(p.id) && !p.comic && !p.novel)
+          if (on.contains(p.id) && !pluginsOff.contains(p.id) && !p.comic && !p.novel)
             for (final c in p.catalogs) PluginCatalogs.addonCatalog(p, c),
       ],
       // (its titles' details stay, with their catalogs off: they are in your history)
-      meta: r.plugins.any((p) => p.catalogs.isNotEmpty && !p.comic && !p.novel),
+      meta: r.plugins.any((p) => p.catalogs.isNotEmpty && !pluginsOff.contains(p.id) && !p.comic && !p.novel),
       metaPrefixes: hasVideo ? [PluginCatalogs.prefix(r.url)] : const [],
       browse: on,
       comicsOff: comicsOff,
       novelsOff: novelsOff,
+      pluginsOff: pluginsOff,
       adult: Addons.isAdultRepo('${r.name} ${r.url}') ||
           (videoPlugins.isNotEmpty && videoPlugins.every((p) => p.isAdult)),
     );
@@ -497,6 +505,7 @@ class Addon {
     'pb': ?browse,
     if (comicsOff.isNotEmpty) 'co': comicsOff,
     if (novelsOff.isNotEmpty) 'no': novelsOff,
+    if (pluginsOff.isNotEmpty) 'po': pluginsOff,
     if (catalogsOff.isNotEmpty) 'cf': catalogsOff,
     if (adult) 'ad': true,
   };
@@ -529,6 +538,7 @@ class Addon {
         browse: j['pb'] is List ? [for (final x in j['pb'] as List) '$x'] : null,
         comicsOff: l('co'),
         novelsOff: l('no'),
+        pluginsOff: l('po'),
         catalogsOff: l('cf'),
         adult: j['ad'] == true,
       );
@@ -1280,12 +1290,16 @@ class Addons {
       if (!a.plugins) continue;
       final info = await PluginRepos.local(a.manifestUrl);
       if (info == null) continue;
-      final rebuilt = Addon.ofPlugins(info, browse: a.browse, comicsOff: a.comicsOff, novelsOff: a.novelsOff)
+      final rebuilt = Addon.ofPlugins(info, browse: a.browse, comicsOff: a.comicsOff, novelsOff: a.novelsOff, pluginsOff: a.pluginsOff)
           .copyWith(enabled: a.enabled, catalogsOff: a.catalogsOff);
       final sameTypes =
           rebuilt.streamTypes.length == a.streamTypes.length &&
           rebuilt.streamTypes.every((t) => a.streamTypes.contains(t));
-      if (!sameTypes || rebuilt.streams != a.streams || rebuilt.meta != a.meta) {
+      if (!sameTypes ||
+          rebuilt.streams != a.streams ||
+          rebuilt.meta != a.meta ||
+          rebuilt.adult != a.adult ||
+          rebuilt.catalogs.length != a.catalogs.length) {
         cur[i] = rebuilt;
         changed = true;
       }
@@ -1310,7 +1324,7 @@ class Addons {
             try {
               // a plugin repository: its plugins whose version changed are downloaded again
               fresh[a.manifestUrl] = a.plugins
-                  ? Addon.ofPlugins(await PluginRepos.install(a.manifestUrl), browse: a.browse, comicsOff: a.comicsOff, novelsOff: a.novelsOff)
+                  ? Addon.ofPlugins(await PluginRepos.install(a.manifestUrl), browse: a.browse, comicsOff: a.comicsOff, novelsOff: a.novelsOff, pluginsOff: a.pluginsOff)
                   : Addon.fromManifest(a.manifestUrl, await _manifest(a.manifestUrl));
               _setHealth(a.manifestUrl, AddonHealth.ok);
             } catch (_) {
@@ -1428,7 +1442,23 @@ class Addons {
   /// Returns true when [text] (name, type, or description) declares anime/donghua content.
   static bool isAnimeIdentifier(String text) {
     final low = text.toLowerCase();
-    return low.contains('anime') || low.contains('donghua') || RegExp(r'\bhentai\b').hasMatch(low);
+    return low.contains('anime') || low.contains('donghua') || low.contains('hentai');
+  }
+
+  /// Whether [catalog] (from [addon]) belongs in the Anime section rather than Movies or TV Shows.
+  static bool isAnimeCatalog(Addon addon, AddonCatalog catalog) {
+    final low = '${catalog.type} ${catalog.id} ${catalog.name}'.toLowerCase();
+    if (catalog.type.toLowerCase() == 'anime' ||
+        isAnimeIdentifier(low) ||
+        (!addon.plugins && isAnimeIdentifier('${addon.name} ${addon.manifestUrl}'))) {
+      return true;
+    }
+    const animeGenres = {
+      'anime', 'donghua', 'hentai', 'ecchi', 'isekai', 'shounen', 'shonen',
+      'shoujo', 'shojo', 'seinen', 'josei', 'mecha', 'ahegao', 'futanari',
+      'nekomimi', 'yuri', 'yaoi', 'oppai', 'ova',
+    };
+    return catalog.genres.any((g) => animeGenres.contains(g.trim().toLowerCase()));
   }
 
   static Future<Addon> install(String input) async {
@@ -1493,6 +1523,7 @@ class Addons {
       browse: i >= 0 ? l[i].browse : null,
       comicsOff: i >= 0 ? l[i].comicsOff : const [],
       novelsOff: i >= 0 ? l[i].novelsOff : const [],
+      pluginsOff: i >= 0 ? l[i].pluginsOff : const [],
     );
     if (i >= 0) {
       l[i] = a.copyWith(enabled: l[i].enabled);
@@ -1518,7 +1549,7 @@ class Addons {
 
   /// Plugin repository [a]'s catalogs: those of the plugins in [on] (Settings > Addons), of its
   /// comic plugins all but [comicsOff], and of its novel plugins all but [novelsOff].
-  static Future<void> setBrowse(Addon a, List<String> on, {List<String>? comicsOff, List<String>? novelsOff}) async {
+  static Future<void> setBrowse(Addon a, List<String> on, {List<String>? comicsOff, List<String>? novelsOff, List<String>? pluginsOff}) async {
     final info = await PluginRepos.local(a.manifestUrl) ?? await PluginRepos.install(a.manifestUrl);
     final l = [...list.value];
     final i = l.indexWhere((x) => x.manifestUrl == a.manifestUrl);
@@ -1528,7 +1559,24 @@ class Addons {
       browse: on,
       comicsOff: comicsOff ?? l[i].comicsOff,
       novelsOff: novelsOff ?? l[i].novelsOff,
+      pluginsOff: pluginsOff ?? l[i].pluginsOff,
     ).copyWith(enabled: l[i].enabled);
+    _save(l);
+  }
+
+  /// Sets the individually disabled plugin IDs ([off]) for plugin repository [a].
+  static Future<void> setPluginsOff(Addon a, List<String> off) async {
+    final info = await PluginRepos.local(a.manifestUrl) ?? await PluginRepos.install(a.manifestUrl);
+    final l = [...list.value];
+    final i = l.indexWhere((x) => x.manifestUrl == a.manifestUrl);
+    if (i < 0) return;
+    l[i] = Addon.ofPlugins(
+      info,
+      browse: l[i].browse,
+      comicsOff: l[i].comicsOff,
+      novelsOff: l[i].novelsOff,
+      pluginsOff: off,
+    ).copyWith(enabled: l[i].enabled, catalogsOff: l[i].catalogsOff);
     _save(l);
   }
 
@@ -1647,9 +1695,15 @@ class Addons {
       for (final h in hits) pluginStream(a, h),
     ];
     // one of its plugins' own titles: that plugin alone, asked for it by its own id
+    if (ask.plugin != null && a.pluginsOff.contains(ask.plugin)) return (streams: const <AddonStream>[], torrents: 0);
     final hits = ask.plugin != null
         ? await PluginRepos.findFor(a.manifestUrl, ask.query, only: ask.plugin)
-        : await PluginRepos.find(a.manifestUrl, ask.query, onSome: onSome == null ? null : (l) => onSome(streams(l)));
+        : await PluginRepos.find(
+            a.manifestUrl,
+            ask.query,
+            disabled: a.pluginsOff.toSet(),
+            onSome: onSome == null ? null : (l) => onSome(streams(l)),
+          );
     return (streams: streams(hits), torrents: 0);
   }
 

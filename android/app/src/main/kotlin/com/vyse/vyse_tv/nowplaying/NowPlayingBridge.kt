@@ -2,12 +2,10 @@ package com.vyse.vyse_tv.nowplaying
 
 import android.content.Context
 import android.content.Intent
-import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
-import androidx.core.content.ContextCompat
 import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.MethodChannel
 
@@ -152,11 +150,7 @@ object NowPlayingBridge {
     val context = appContext ?: return
     val intent = Intent(context, NowPlayingService::class.java)
     try {
-      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && state?.playing == true) {
-        ContextCompat.startForegroundService(context, intent)
-      } else {
-        context.startService(intent)
-      }
+      context.startService(intent)
     } catch (e: Exception) {
       // Fallback for background transitions: system-started MediaSession callbacks still bind cleanly
       Log.w(TAG, "the media service could not start now: ${e.message}")

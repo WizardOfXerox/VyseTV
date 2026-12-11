@@ -3,9 +3,12 @@ import 'package:flutter/material.dart';
 import '../../core/layout.dart';
 import '../../core/nav.dart';
 import '../../core/theme.dart';
+import '../../data/manga/plugin_comics.dart';
 import '../../data/manga/sites/manga_site.dart';
 import '../../data/manga/sites/site_list.dart';
+import '../../data/sources/addons.dart';
 import '../../widgets/common.dart';
+import '../../widgets/dialogs/section_extensions_dialog.dart';
 import '../../widgets/page_scrollbar.dart';
 import '../../widgets/section_chrome.dart';
 import 'manga_page.dart';
@@ -100,7 +103,15 @@ class _MangaSourcesPageState extends State<MangaSourcesPage> {
                   SliverPadding(
                     padding: EdgeInsets.fromLTRB(inset, top, right, 18),
                     sliver: SliverToBoxAdapter(
-                      child: SectionHeader(title: 'Sources', subtitle: '${activeSites.where((s) => adult || !s.nsfw).length} manga sites, each a slider on the Manga page. Pin one to put it first.'),
+                      child: SectionHeader(
+                        title: 'Sources',
+                        subtitle: '${activeSites.where((s) => adult || !s.nsfw).length} manga sites plus installed comic extensions.',
+                        trailing: PillButton(
+                          label: 'Extensions',
+                          icon: Icons.extension_outlined,
+                          onTap: () => showSectionExtensionsDialog(context, kind: SectionExtensionKind.manga),
+                        ),
+                      ),
                     ),
                   ),
                   SliverPadding(
@@ -133,6 +144,35 @@ class _MangaSourcesPageState extends State<MangaSourcesPage> {
                     ),
                   ),
                   const SliverToBoxAdapter(child: SizedBox(height: 18)),
+                  SliverToBoxAdapter(
+                    child: ListenableBuilder(
+                      listenable: Addons.list,
+                      builder: (context, _) => FutureBuilder<List<ComicSource>>(
+                        future: PluginComics.sources(),
+                        builder: (context, snap) {
+                          final plugins = [
+                            for (final s in snap.data ?? const <ComicSource>[])
+                              if ((adult || (!s.plugin.isAdult && !s.addon.isAdult)) &&
+                                  (_find.isEmpty || s.name.toLowerCase().contains(_find) || s.addon.name.toLowerCase().contains(_find)))
+                                s,
+                          ];
+                          if (plugins.isEmpty) return const SizedBox.shrink();
+                          return Padding(
+                            padding: EdgeInsets.fromLTRB(inset, 0, right, 14),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                for (final (i, s) in plugins.indexed) ...[
+                                  if (i > 0) const SizedBox(height: 6),
+                                  _PluginComicRow(source: s),
+                                ],
+                              ],
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                  ),
                   if (shown.isEmpty)
                     const SliverToBoxAdapter(child: EmptyState(icon: Icons.search_off_rounded, title: 'No site by that name', body: 'Try another name or language.'))
                   else
@@ -212,3 +252,51 @@ class _SiteRow extends StatelessWidget {
 
 /// Opens the Sources page.
 void openMangaSources(BuildContext context) => Navigator.of(context).push(ShellRoute(child: const MangaSourcesPage()));
+
+class _PluginComicRow extends StatelessWidget {
+  const _PluginComicRow({required this.source});
+  final ComicSource source;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = source;
+    final about = [
+      'Extension · ${s.addon.name}',
+      '${s.shelves.length} list${s.shelves.length == 1 ? '' : 's'}',
+      if (s.plugin.isAdult || s.addon.isAdult) '18+',
+    ].join(' · ');
+    return ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 820),
+      child: Pressable(
+        onTap: () => Navigator.of(context).push(ShellRoute(child: MangaPage(source: s))),
+        focusRadius: 12,
+        builder: (context, hovered, pressed) => AnimatedContainer(
+          duration: const Duration(milliseconds: 160),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          decoration: BoxDecoration(
+            color: hovered ? VyseColors.surfaceHi : VyseColors.surface,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: VyseColors.stroke),
+          ),
+          child: Row(
+            children: [
+              Icon(Icons.extension_outlined, size: 20, color: VyseColors.accent),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(s.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+                    const SizedBox(height: 2),
+                    Text(about, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, color: VyseColors.textDim)),
+                  ],
+                ),
+              ),
+              Icon(Icons.chevron_right_rounded, size: 20, color: VyseColors.textDim),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

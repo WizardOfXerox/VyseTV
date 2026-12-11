@@ -58,7 +58,9 @@ abstract final class PluginComics {
       try {
         final info = await PluginRepos.local(a.manifestUrl) ?? await PluginRepos.install(a.manifestUrl);
         for (final p in info.plugins) {
-          if (p.comic && p.catalogs.isNotEmpty && !a.comicsOff.contains(p.id)) out.add(ComicSource(a, p));
+          if (p.comic && p.catalogs.isNotEmpty && !a.comicsOff.contains(p.id) && !a.pluginsOff.contains(p.id)) {
+            out.add(ComicSource(a, p));
+          }
         }
       } catch (_) {} // (a repository that can't be read now is left out)
     }

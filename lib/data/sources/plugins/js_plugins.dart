@@ -35,8 +35,8 @@ import '../../subtitles/subtitles.dart' show SubtitleTrack, streamSubtitle;
 import '../film_sources/common.dart';
 import 'web_crypto.dart';
 
-const _maxPlugins = 100;
-const _maxNovelPlugins = 1000;
+const _maxPlugins = 2000;
+const _maxNovelPlugins = 2000;
 const _maxScript = 512 * 1024;
 const _maxBody = 8 * 1024 * 1024;
 const _runTimeout = Duration(seconds: 40);
@@ -318,7 +318,7 @@ class PluginEntry {
       details: j['details'] == true,
       format: j['format'] is int ? j['format'] as int : 1,
       comic: j['comic'] == true || (j['vega'] == true && (j['note'] == 'comic' || j['note'] == 'manga')),
-      novel: j['novel'] == true || _hasNovelType(j['types']),
+      novel: j['novel'] == true || j['isNovel'] == true || _hasNovelType(j['types']) || _hasNovelType(j['type']) || _hasNovelType(j['category']),
       adult: j['adult'] == true || j['nsfw'] == true,
       lang: '${j['lang'] ?? ''}',
       site: '${j['site'] ?? ''}',
@@ -327,29 +327,34 @@ class PluginEntry {
   }
 }
 
+bool _isNovelTypeToken(Object? v) {
+  final s = '$v'.trim().toLowerCase();
+  return s == 'novel' || s == 'lightnovel' || s == 'light_novel' || s == 'webnovel';
+}
+
 bool _hasNovelType(Object? v) {
+  if (v is String) return _isNovelTypeToken(v);
   if (v is! List) return false;
   for (final e in v) {
-    final s = '$e'.trim().toLowerCase();
-    if (s == 'novel' || s == 'lightnovel' || s == 'light_novel') return true;
+    if (_isNovelTypeToken(e)) return true;
   }
   return false;
 }
 
 List<String> _types(Object? v) {
+  final items = v is List ? v : (v is String ? <Object?>[v] : const <Object?>[]);
   final t = <String>{
-    if (v is List)
-      for (final x in v)
-        if (x == 'movie')
-          'movie'
-        else if (x == 'shorts' || x == 'short')
-          'shorts'
-        else if (x == 'anime')
-          'anime'
-        else if (x == 'tv' || x == 'series')
-          'tv',
-  }.toList();
-  return t.isEmpty ? const ['movie', 'tv'] : t;
+    for (final raw in items)
+      switch ('$raw'.trim().toLowerCase()) {
+        'movie' || 'movies' => 'movie',
+        'shorts' || 'short' => 'shorts',
+        'anime' => 'anime',
+        'tv' || 'series' => 'tv',
+        'novel' || 'lightnovel' || 'light_novel' || 'webnovel' => 'novel',
+        _ => '',
+      },
+  }..remove('');
+  return t.isEmpty ? const ['movie', 'tv'] : t.toList();
 }
 
 /// A repository as this device has it.
@@ -387,13 +392,34 @@ String normalizeRepoUrl(String input) {
 /// Whether [j] (a JSON file just read) is a plugin repository: a `repo.json` with a "plugins"
 /// list, a scraper list (a "scrapers" list), a Vega manifest, or an LNReader novel plugin index.
 bool isPluginRepo(Object? j) =>
-    (j is Map && (j['plugins'] is List || j['scrapers'] is List)) ||
+    (j is Map && (j['plugins'] is List || j['scrapers'] is List || j['sources'] is List || j['items'] is List)) ||
     (j is List && j.isNotEmpty && (_isVegaManifest(j) || _isNovelRepoList(j)));
 
 bool _isVegaManifest(List<Object?> l) => l.every((p) => p is Map && p['value'] is String);
 
-bool _isNovelRepoList(List<Object?> l) =>
-    l.any((p) => p is Map && p['id'] is String && p['url'] is String && p['site'] is String);
+String? _pluginUrlRaw(Map<Object?, Object?> p) {
+  for (final k in const ['url', 'pluginUrl', 'sourceUrl']) {
+    final v = p[k];
+    if (v is String && v.trim().isNotEmpty) return v.trim();
+  }
+  return null;
+}
+
+String _sanitizePluginId(String raw, Uri url) {
+  var id = raw.trim();
+  if (id.isEmpty && url.pathSegments.isNotEmpty) {
+    id = url.pathSegments.last.replaceAll(RegExp(r'\.js$', caseSensitive: false), '').trim();
+  }
+  return RegExp(r'^[A-Za-z0-9_.~-]{1,120}$').hasMatch(id) ? id : '';
+}
+
+bool _isNovelRepoList(List<Object?> l) => l.any(
+      (p) =>
+          p is Map &&
+          p['id'] is String &&
+          _pluginUrlRaw(p) != null &&
+          (p['site'] is String || p['lang'] is String || p['isNovel'] == true || p['novel'] == true),
+    );
 
 /// The text that starts a Light Novel JS plugin's script (LNReader v3 / Tadami).
 const novelMarker = '// @novel-plugin ';
@@ -406,13 +432,16 @@ String composeNovelPlugin(String id, String version, String code) =>
   final out = <PluginEntry>[];
   final seen = <String>{};
   for (final p in list) {
-    if (p is! Map || p['url'] is! String) continue;
+    if (p is! Map) continue;
+    final rawUrl = _pluginUrlRaw(p);
+    if (rawUrl == null) continue;
     // Skip Kotlin APK rows if a combined index includes legacy Android APK descriptors.
     if (p['isNovel'] == true && (p['pkg'] != null || p['apk'] != null)) continue;
-    final url = base.resolve((p['url'] as String).trim());
+    final url = base.resolve(rawUrl);
     if (url.scheme != 'https' && url.scheme != 'http') continue;
-    final id = '${p['id'] ?? ''}'.trim();
-    if (!RegExp(r'^[A-Za-z0-9_.-]{1,80}$').hasMatch(id) || !seen.add(id)) continue;
+    if (url.path.toLowerCase().endsWith('.apk')) continue;
+    final id = _sanitizePluginId('${p['id'] ?? ''}', url);
+    if (id.isEmpty || !seen.add(id)) continue;
     final lang = '${p['lang'] ?? ''}'.trim();
     final site = '${p['site'] ?? ''}'.trim();
     final iconRaw = '${p['iconUrl'] ?? p['icon'] ?? ''}'.trim();
@@ -425,6 +454,7 @@ String composeNovelPlugin(String id, String version, String code) =>
       note: lang.isEmpty ? site : (site.isEmpty ? lang : '$lang · $site'),
       types: const ['novel'],
       novel: true,
+      adult: p['adult'] == true || p['nsfw'] == true,
       lang: lang,
       site: site,
       iconUrl: iconUrl,
@@ -449,30 +479,49 @@ const scraperMarker = '// @scraper ';
   final seen = <String>{};
   for (final p in j['scrapers'] as List) {
     // (one its maker turned off is left out, as in the apps it was made for)
-    if (p is! Map || p['filename'] is! String || p['enabled'] == false) continue;
-    final url = base.resolve(p['filename'] as String);
+    if (p is! Map || p['enabled'] == false) continue;
+    final rawPath = p['filename'] is String && (p['filename'] as String).trim().isNotEmpty
+        ? (p['filename'] as String).trim()
+        : _pluginUrlRaw(p);
+    if (rawPath == null) continue;
+    final url = base.resolve(rawPath);
     if (url.scheme != 'https' && url.scheme != 'http') continue;
-    final id = '${p['id'] ?? ''}'.trim();
-    if (!RegExp(r'^[A-Za-z0-9_.-]{1,64}$').hasMatch(id) || !seen.add(id)) continue;
+    final id = _sanitizePluginId('${p['id'] ?? ''}', url);
+    if (id.isEmpty || !seen.add(id)) continue;
     final langs = [for (final l in p['contentLanguage'] is List ? p['contentLanguage'] as List : const []) '$l'.toUpperCase()];
     final resources = [for (final r in p['resources'] is List ? p['resources'] as List : const []) r is Map ? '${r['name']}' : '$r'];
+    final typeTokens = [
+      for (final k in const ['supportedTypes', 'types'])
+        if (p[k] is List)
+          for (final t in p[k] as List) '$t'.toLowerCase(),
+    ];
+    final isNovel =
+        p['novel'] == true ||
+        p['isNovel'] == true ||
+        _hasNovelType(p['supportedTypes'] ?? p['types'] ?? p['type'] ?? p['category']);
+    final lang = '${p['lang'] ?? ''}'.trim().isNotEmpty
+        ? '${p['lang']}'.trim()
+        : (langs.isNotEmpty ? langs.join(' · ') : '');
+    final site = '${p['site'] ?? ''}'.trim();
+    final iconRaw = '${p['iconUrl'] ?? p['icon'] ?? ''}'.trim();
+    final iconUrl = iconRaw.isEmpty ? '' : '${base.resolve(iconRaw)}';
     out.add(PluginEntry(
       id: id,
       name: '${p['name'] ?? id}',
       url: '$url',
       version: '${p['version'] ?? ''}',
-      note: langs.join(' · '),
-      types: _types(p['supportedTypes'] ?? p['types']),
-      scraper: true,
-      catalogs: _scraperCatalogs(p['catalogs']),
-      details: resources.contains('meta'),
+      note: isNovel ? (lang.isEmpty ? site : (site.isEmpty ? lang : '$lang · $site')) : langs.join(' · '),
+      types: isNovel ? const ['novel'] : _types(p['supportedTypes'] ?? p['types']),
+      scraper: !isNovel,
+      catalogs: isNovel ? const [] : _scraperCatalogs(p['catalogs']),
+      details: !isNovel && resources.contains('meta'),
       format: _catalogFormat,
-      comic: [
-        for (final k in const ['supportedTypes', 'types'])
-          if (p[k] is List)
-            for (final t in p[k] as List) '$t'.toLowerCase(),
-      ].any((t) => t == 'manga' || t == 'comic'),
+      comic: !isNovel && typeTokens.any((t) => t == 'manga' || t == 'comic'),
+      novel: isNovel,
       adult: p['adult'] == true || p['nsfw'] == true,
+      lang: lang,
+      site: site,
+      iconUrl: iconUrl,
     ));
     if (out.length >= _maxPlugins) break;
   }
@@ -594,28 +643,44 @@ Future<String> composeVegaPlugin(String distUrl, String version, Future<String> 
     throw const FormatException('Not a supported plugin list.');
   }
   if (j is Map && j['plugins'] is! List && j['scrapers'] is List) return _parseScraperList(j, repoUrl);
-  if (j is! Map || j['plugins'] is! List) throw const FormatException('Not a plugin repository: it has no "plugins" list.');
+  final rawList = j is Map
+      ? (j['plugins'] is List
+            ? j['plugins'] as List
+            : (j['sources'] is List
+                  ? j['sources'] as List
+                  : (j['items'] is List ? j['items'] as List : null)))
+      : null;
+  if (j is! Map || rawList == null) throw const FormatException('Not a plugin repository: it has no "plugins" list.');
   final base = Uri.parse(repoUrl);
   final out = <PluginEntry>[];
   final seen = <String>{};
-  for (final p in j['plugins'] as List) {
-    if (p is! Map || p['url'] is! String) continue;
-    final url = base.resolve(p['url'] as String);
+  for (final p in rawList) {
+    if (p is! Map) continue;
+    final rawUrl = _pluginUrlRaw(p);
+    if (rawUrl == null) continue;
+    final isNovel =
+        p['novel'] == true ||
+        p['isNovel'] == true ||
+        _hasNovelType(p['types']) ||
+        _hasNovelType(p['type']) ||
+        _hasNovelType(p['category']);
+    if (isNovel && (p['pkg'] != null || p['apk'] != null)) continue;
+    final url = base.resolve(rawUrl);
     if (url.scheme != 'https' && url.scheme != 'http') continue;
-    final id = '${p['id'] ?? ''}'.trim().isEmpty ? url.pathSegments.last.replaceAll(RegExp(r'\.js$'), '') : '${p['id']}'.trim();
-    if (!RegExp(r'^[A-Za-z0-9_.-]{1,64}$').hasMatch(id) || !seen.add(id)) continue;
-    final isNovel = p['novel'] == true || _hasNovelType(p['types']);
+    if (isNovel && url.path.toLowerCase().endsWith('.apk')) continue;
+    final id = _sanitizePluginId('${p['id'] ?? ''}', url);
+    if (id.isEmpty || !seen.add(id)) continue;
     final lang = '${p['lang'] ?? ''}'.trim();
     final site = '${p['site'] ?? ''}'.trim();
     final iconRaw = '${p['iconUrl'] ?? p['icon'] ?? ''}'.trim();
     final iconUrl = iconRaw.isEmpty ? '' : '${base.resolve(iconRaw)}';
     out.add(PluginEntry(
       id: id,
-      name: '${p['name'] ?? id}',
+      name: '${p['name'] ?? id}'.trim().isEmpty ? id : '${p['name']}'.trim(),
       url: '$url',
-      version: '${p['version'] ?? ''}',
+      version: '${p['version'] ?? ''}'.trim(),
       note: '${p['note'] ?? ''}',
-      types: _types(p['types']),
+      types: isNovel ? const ['novel'] : _types(p['types'] ?? p['type']),
       novel: isNovel,
       adult: p['adult'] == true || p['nsfw'] == true,
       lang: lang,
@@ -968,7 +1033,13 @@ abstract final class PluginRepos {
     try {
       final d = await _dir(url);
       final f = File('${d.path}${Platform.pathSeparator}${p.id}.js');
-      if (f.existsSync()) return _scripts[key] = await f.readAsString();
+      if (f.existsSync()) {
+        var code = await f.readAsString();
+        if (p.novel && !code.startsWith(novelMarker)) {
+          code = composeNovelPlugin(p.id, p.version, code);
+        }
+        return _scripts[key] = code;
+      }
       if ((!fetch && !p.novel) || _plainlyLocal(Uri.parse(p.url))) return null;
       final code = await _download(p);
       if (code.length > _maxScript) return null;
@@ -1106,8 +1177,19 @@ abstract final class PluginRepos {
   /// what has been found so far each time a plugin finds something, so a slow one holds nothing
   /// up. Downloads the repository first when this device doesn't have it (an addon synced from
   /// another device).
-  static Future<List<PluginHit>> find(String url, Map<String, Object?> query, {void Function(List<PluginHit> soFar)? onSome}) =>
-      _cached('$url|${jsonEncode(query)}', (soFar) => _find(url, query, soFar), onSome);
+  static Future<List<PluginHit>> find(
+    String url,
+    Map<String, Object?> query, {
+    void Function(List<PluginHit> soFar)? onSome,
+    Set<String> disabled = const {},
+  }) {
+    final skipKey = disabled.isEmpty ? '' : '|off:${([...disabled]..sort()).join(',')}';
+    return _cached(
+      '$url$skipKey|${jsonEncode(query)}',
+      (soFar) => _find(url, query, soFar, disabled: disabled),
+      onSome,
+    );
+  }
 
   /// A watch party's guest: the host's plugin [only] of the repository at [url] asked for [query]
   /// on this device; or, with [except], the repository's other plugins, a few at a time until one
@@ -1153,6 +1235,7 @@ abstract final class PluginRepos {
     ValueNotifier<List<PluginHit>> soFar, {
     String? only,
     String? except,
+    Set<String> disabled = const {},
     bool borrow = false,
     bool untilFound = false,
   }) async {
@@ -1171,6 +1254,7 @@ abstract final class PluginRepos {
             (only != null ||
                 (shorts ? p.isShorts : (!p.isShortsOnly && p.types.contains(tv ? 'tv' : 'movie')))) &&
             (only == null || p.id == only) &&
+            !disabled.contains(p.id) &&
             p.id != except)
           p,
     ];
@@ -1806,6 +1890,19 @@ bool _plainlyLocal(Uri u) {
   return literal != null && isPrivateAddress(literal);
 }
 
+@visibleForTesting
+void applyBrowserPluginHeaders(Map<String, String> headers, Uri u) {
+  bool hasHeader(String name) => headers.keys.any((k) => k.toLowerCase() == name);
+  if (!hasHeader('user-agent')) headers['User-Agent'] = defaultImageUserAgent;
+  if (!hasHeader('accept')) {
+    headers['Accept'] = 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8';
+  }
+  if (!hasHeader('accept-language')) headers['Accept-Language'] = 'en-US,en;q=0.9';
+  if (!hasHeader('referer') && (u.scheme == 'http' || u.scheme == 'https') && u.host.isNotEmpty) {
+    headers['Referer'] = '${u.scheme}://${u.host}/';
+  }
+}
+
 Future<Map<String, Object?>> _request(String url, Map<String, dynamic> opts) async {
   var u = Uri.parse(url);
   final method = '${opts['method'] ?? 'GET'}'.toUpperCase();
@@ -1813,7 +1910,6 @@ Future<Map<String, Object?>> _request(String url, Map<String, dynamic> opts) asy
     if (opts['headers'] is Map)
       for (final e in (opts['headers'] as Map).entries) '${e.key}': '${e.value}',
   };
-  headers.putIfAbsent('User-Agent', () => sdkUA);
   String? reqReferer;
   for (final e in headers.entries) {
     if (e.key.toLowerCase() == 'referer' && e.value.isNotEmpty) {
@@ -1822,6 +1918,7 @@ Future<Map<String, Object?>> _request(String url, Map<String, dynamic> opts) asy
       break;
     }
   }
+  applyBrowserPluginHeaders(headers, u);
   String? body;
   if (opts['formEntries'] is List) {
     final pairs = <String>[];

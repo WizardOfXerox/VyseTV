@@ -4534,7 +4534,7 @@ class _PluginCatalogListState extends State<_PluginCatalogList> {
       if (listing.isEmpty) {
         return Center(
           child: Text(
-            "None of its plugins lists titles to browse. They still find sources for what you play.",
+            "None of its plugins lists titles to browse. Use Enabled plugins to turn individual scrapers on or off.",
             textAlign: TextAlign.center,
             style: TextStyle(color: VyseColors.textDim, height: 1.35),
           ),
@@ -4609,6 +4609,208 @@ class _PluginBrowseRow extends StatelessWidget {
       ),
     );
   }
+}
+
+Future<void> _showEnabledPlugins(BuildContext context, Addon a) => showDialog<void>(
+  context: context,
+  builder: (ctx) => AlertDialog(
+    backgroundColor: VyseColors.surface,
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+    title: const Text('Enabled plugins', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+    content: SizedBox(width: double.maxFinite, height: 460, child: _PluginEnableList(addon: a)),
+    actions: [_SmallButton(label: 'Done', icon: Icons.check_rounded, primary: true, onTap: () => Navigator.pop(ctx))],
+  ),
+);
+
+class _PluginEnableList extends StatefulWidget {
+  const _PluginEnableList({required this.addon});
+  final Addon addon;
+
+  @override
+  State<_PluginEnableList> createState() => _PluginEnableListState();
+}
+
+class _PluginEnableListState extends State<_PluginEnableList> {
+  late final Future<PluginRepoInfo> _info = _read();
+  late final Set<String> _off = {...widget.addon.pluginsOff};
+  String _query = '';
+
+  Future<PluginRepoInfo> _read() async {
+    final url = widget.addon.manifestUrl;
+    var info = await PluginRepos.local(url) ?? await PluginRepos.install(url);
+    if (info.plugins.any((p) => p.stale)) info = await PluginRepos.install(url);
+    return info;
+  }
+
+  void _flip(PluginEntry p) {
+    setState(() {
+      if (!_off.remove(p.id)) _off.add(p.id);
+    });
+    unawaited(Addons.setPluginsOff(widget.addon, [..._off]));
+  }
+
+  void _setAll(List<PluginEntry> target, bool enable) {
+    setState(() {
+      if (enable) {
+        for (final p in target) {
+          _off.remove(p.id);
+        }
+      } else {
+        for (final p in target) {
+          _off.add(p.id);
+        }
+      }
+    });
+    unawaited(Addons.setPluginsOff(widget.addon, [..._off]));
+  }
+
+  static String _describe(PluginEntry p) {
+    final kind = p.comic
+        ? 'Manga'
+        : p.novel
+            ? 'Light Novel'
+            : p.isShorts
+                ? 'Short Drama'
+                : 'Video scraper';
+    final tags = <String>[
+      kind,
+      if (p.lang.isNotEmpty) p.lang.toUpperCase(),
+      if (p.catalogs.isNotEmpty) '${p.catalogs.length} catalog${p.catalogs.length == 1 ? '' : 's'}',
+      if (p.version.isNotEmpty) 'v${p.version}',
+    ];
+    return tags.join(' · ');
+  }
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<PluginRepoInfo>(
+    future: _info,
+    builder: (context, snap) {
+      if (snap.hasError) {
+        return Center(
+          child: Text("Couldn't read its plugins: ${snap.error}", textAlign: TextAlign.center, style: TextStyle(color: VyseColors.textDim)),
+        );
+      }
+      final info = snap.data;
+      if (info == null) {
+        return Center(
+          child: ValueListenableBuilder(
+            valueListenable: PluginRepos.installing,
+            builder: (context, i, _) => Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const SizedBox.square(dimension: 22, child: CircularProgressIndicator(strokeWidth: 2)),
+                const SizedBox(height: 14),
+                Text(
+                  i == null || i.total == 0 ? 'Reading its plugins…' : 'Reading its plugins: ${i.done} of ${i.total}',
+                  style: TextStyle(fontSize: 13, color: VyseColors.textDim),
+                ),
+              ],
+            ),
+          ),
+        );
+      }
+      final all = info.plugins;
+      if (all.isEmpty) {
+        return Center(child: Text('No plugins in this repository.', style: TextStyle(color: VyseColors.textDim)));
+      }
+      final q = _query.trim().toLowerCase();
+      final filtered = q.isEmpty
+          ? all
+          : [
+              for (final p in all)
+                if ('${p.name} ${p.id} ${p.lang} ${_describe(p)}'.toLowerCase().contains(q)) p,
+            ];
+      final enabledCount = all.where((p) => !_off.contains(p.id)).length;
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text(
+                '$enabledCount of ${all.length} plugin${all.length == 1 ? '' : 's'} enabled',
+                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: VyseColors.textDim),
+              ),
+              _SmallButton(label: 'All on', onTap: () => _setAll(filtered, true)),
+              _SmallButton(label: 'All off', onTap: () => _setAll(filtered, false)),
+            ],
+          ),
+          if (all.length > 6) ...[
+            const SizedBox(height: 10),
+            TextField(
+              onChanged: (v) => setState(() => _query = v),
+              style: const TextStyle(fontSize: 13.5),
+              decoration: InputDecoration(
+                isDense: true,
+                hintText: 'Search ${all.length} plugins…',
+                prefixIcon: const Icon(Icons.search_rounded, size: 18),
+                filled: true,
+                fillColor: Colors.white.withValues(alpha: .06),
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
+                contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              ),
+            ),
+          ],
+          const SizedBox(height: 10),
+          Expanded(
+            child: filtered.isEmpty
+                ? Center(child: Text('No plugins match "$_query".', style: TextStyle(color: VyseColors.textDim)))
+                : ListView(
+                    children: [
+                      for (final (i, p) in filtered.indexed)
+                        _PluginEnableRow(
+                          name: PluginCatalogs.plainName(p.name),
+                          subtitle: _describe(p),
+                          on: !_off.contains(p.id),
+                          first: i == 0,
+                          onTap: () => _flip(p),
+                        ),
+                    ],
+                  ),
+          ),
+        ],
+      );
+    },
+  );
+}
+
+class _PluginEnableRow extends StatelessWidget {
+  const _PluginEnableRow({required this.name, required this.subtitle, required this.on, required this.first, required this.onTap});
+  final String name;
+  final String subtitle;
+  final bool on;
+  final bool first;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Pressable(
+    onTap: onTap,
+    autofocus: first,
+    builder: (context, hovered, _) => AnimatedContainer(
+      duration: const Duration(milliseconds: 160),
+      margin: const EdgeInsets.only(bottom: 6),
+      padding: const EdgeInsets.fromLTRB(14, 11, 12, 11),
+      decoration: BoxDecoration(borderRadius: BorderRadius.circular(10), color: Colors.white.withValues(alpha: hovered ? .08 : .04)),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700)),
+                const SizedBox(height: 3),
+                Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, color: VyseColors.textDim)),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          ExcludeFocus(child: IgnorePointer(child: _Switch(value: on, onChanged: (_) {}))),
+        ],
+      ),
+    ),
+  );
 }
 
 /// A Stremio addon's catalogs, each on or off: those on are its rows on Home (the first five;
@@ -4762,8 +4964,8 @@ class _AddonRow extends StatelessWidget {
             tooltip: 'Configure (then paste the new link above)',
             onTap: () => launchUrl(Uri.parse(a.configureUrl!), mode: LaunchMode.externalApplication),
           ),
-        // which of its plugins' catalogs to browse, and what its plugins said (a TV has no log of
-        // its own to read)
+        // which of its plugins are enabled, which catalogs to browse, and what its plugins said
+        if (a.plugins) _IconAction(icon: Icons.checklist_rounded, tooltip: 'Enabled plugins', onTap: () => _showEnabledPlugins(context, a)),
         if (a.plugins) _IconAction(icon: Icons.view_carousel_outlined, tooltip: 'Catalogs to browse', onTap: () => _showPluginCatalogs(context, a)),
         // which of a Stremio addon's catalogs are rows on Home (as a plugin repository's, above)
         if (!a.plugins && !a.builtIn && _AddonCatalogList.listed(a).isNotEmpty)

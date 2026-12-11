@@ -14,6 +14,7 @@ import '../../data/sources/addons.dart';
 import '../../data/sources/plugins/plugin_catalogs.dart' show PluginCatalogs;
 import '../../dpad/dpad_traversal.dart' show DpadRail;
 import '../../widgets/common.dart';
+import '../../widgets/dialogs/section_extensions_dialog.dart';
 import '../../widgets/media_rows.dart';
 import '../../widgets/page_scrollbar.dart';
 import '../../widgets/section_chrome.dart' show NetImage, GenreChip, GenreLegend, VyseSearchField;
@@ -185,17 +186,37 @@ class _DiscoverPageState extends State<DiscoverPage> {
 
   List<CatalogRef> _fitting() {
     final q = widget.initial;
-    final tmdbOnly = widget.catalog == null && (widget.logo != null || q.providers.isNotEmpty || q.companies.isNotEmpty || q.networks.isNotEmpty || q.hasGenres);
+    final opened = widget.catalog;
+    final tmdbOnly = opened == null && (widget.logo != null || q.providers.isNotEmpty || q.companies.isNotEmpty || q.networks.isNotEmpty || q.hasGenres);
     if (tmdbOnly && Addons.tmdbOn) return const <CatalogRef>[];
-    bool fits(AddonCatalog c) => switch (q.type) {
-      MediaType.movie => c.type == 'movie',
-      MediaType.shorts => _isShortsCatalog(c),
-      MediaType.tv => c.type != 'movie' && !_isShortsCatalog(c),
-      MediaType.all => true,
-    };
-    final all = [for (final r in MetaAddons.catalogs) if (r.catalog.browsable && (widget.catalog != null || fits(r.catalog))) r];
-    return [if (widget.catalog != null && !all.contains(widget.catalog)) widget.catalog!, ...all];
+    bool fits(AddonCatalog c, Addon addon) {
+      if (opened != null) {
+        if (Addons.isAnimeCatalog(opened.addon, opened.catalog)) return Addons.isAnimeCatalog(addon, c);
+        if (_isShortsCatalog(opened.catalog)) return _isShortsCatalog(c);
+        if (opened.catalog.type == 'movie') return c.type == 'movie' && !Addons.isAnimeCatalog(addon, c);
+        return c.type != 'movie' && !_isShortsCatalog(c) && !Addons.isAnimeCatalog(addon, c);
+      }
+      return switch (q.type) {
+        MediaType.movie => c.type == 'movie' && !Addons.isAnimeCatalog(addon, c),
+        MediaType.shorts => _isShortsCatalog(c),
+        MediaType.tv => c.type != 'movie' && !_isShortsCatalog(c) && !Addons.isAnimeCatalog(addon, c),
+        MediaType.all => true,
+      };
+    }
+
+    final all = [
+      for (final r in MetaAddons.catalogs)
+        if (r.catalog.browsable && fits(r.catalog, r.addon)) r,
+    ];
+    return [if (opened != null && !all.contains(opened)) opened, ...all];
   }
+
+  SectionExtensionKind get _extensionKind => switch (widget.initial.type) {
+    MediaType.movie => SectionExtensionKind.movies,
+    MediaType.tv => SectionExtensionKind.tv,
+    MediaType.shorts => SectionExtensionKind.shorts,
+    MediaType.all => SectionExtensionKind.movies,
+  };
 
   /// Where it starts: the catalog asked for, or with TMDB off the first group's default feed.
   late final CatalogRef? _first = widget.catalog ?? (_hasTmdbFeed ? null : _groups.firstOrNull?.defaultCatalog);
@@ -327,7 +348,7 @@ class _DiscoverPageState extends State<DiscoverPage> {
       } else {
         showToast(
           context,
-          const Text('No Shorts sources installed. Open Browse plugins > Shorts to install DramaBox or ReelShort.', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+          const Text('No Shorts extensions installed. Add a Shorts extension link in Extensions.', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
           icon: Icons.bolt_rounded,
         );
       }
@@ -523,24 +544,41 @@ class _DiscoverPageState extends State<DiscoverPage> {
         child: ListView(
           padding: EdgeInsets.fromLTRB(phone ? 16.0 : Layout.inset(context), top, phone ? 16.0 : 40.0, 40),
           children: [
-            _Header(title: widget.title, subtitle: 'From your addons', total: 0, logo: null),
+            _Header(
+              title: widget.title,
+              subtitle: 'From your addons',
+              total: 0,
+              logo: null,
+              extensionsKind: widget.logo == null ? _extensionKind : null,
+            ),
             NoMetadata(
               compact: true,
               message: isShorts
-                  ? 'No Shorts sources installed yet. Install DramaBox, ReelShort, or ShortTV in Browse plugins.'
-                  : 'TMDB is off and none of your metadata addons has a catalog for this page. Turn one on in Settings > Addons.',
+                  ? 'No Shorts extensions installed yet. Add a compatible extension or repository link below.'
+                  : 'TMDB is off and none of your metadata addons has a catalog for this page. Add or turn one on below.',
             ),
-            if (isShorts) ...[
-              const SizedBox(height: 16),
-              Center(
-                child: PillButton(
-                  label: 'Browse Shorts plugins',
-                  icon: Icons.extension_rounded,
-                  primary: true,
-                  onTap: () => Navigator.of(context).push(ShellRoute<void>(child: const PluginIndexPage(shortsOnly: true))),
-                ),
+            const SizedBox(height: 16),
+            Center(
+              child: Wrap(
+                spacing: 10,
+                runSpacing: 10,
+                alignment: WrapAlignment.center,
+                children: [
+                  PillButton(
+                    label: 'Add ${_extensionKind.label} extension',
+                    icon: Icons.extension_outlined,
+                    primary: true,
+                    onTap: () => showSectionExtensionsDialog(context, kind: _extensionKind),
+                  ),
+                  if (isShorts)
+                    PillButton(
+                      label: 'Browse Shorts plugins',
+                      icon: Icons.travel_explore_rounded,
+                      onTap: () => Navigator.of(context).push(ShellRoute<void>(child: const PluginIndexPage(shortsOnly: true))),
+                    ),
+                ],
               ),
-            ],
+            ),
           ],
         ),
       );
@@ -570,6 +608,8 @@ class _DiscoverPageState extends State<DiscoverPage> {
                 subtitle: cat == null ? widget.subtitle : 'From ${group?.label ?? cat.addon.name}',
                 total: _c.total,
                 logo: widget.logo,
+                extensionsKind: widget.catalog == null && widget.logo == null ? _extensionKind : null,
+                onOpenCatalog: _browse,
               ),
               searchController: _search,
               searchHint: cat != null ? 'Search ${group?.label ?? cat.addon.name}' : 'Search ${widget.title}',
@@ -582,9 +622,9 @@ class _DiscoverPageState extends State<DiscoverPage> {
               onOpenFilters: hasFilters ? (desktop ? _openFilterDrawer : _openFilterSheet) : null,
               sources: choices < 2
                   ? null
-                  : _CatalogBar(
+                  : CatalogBar(
                       groups: _groups,
-                      tmdb: _hasTmdbFeed && widget.catalog == null,
+                      includeDefault: _hasTmdbFeed && widget.catalog == null,
                       selectedGroup: group,
                       onPickGroup: _pickGroup,
                     ),
@@ -619,11 +659,20 @@ class _Haze extends StatelessWidget {
 }
 
 class _Header extends StatelessWidget {
-  const _Header({required this.title, required this.subtitle, required this.total, this.logo});
+  const _Header({
+    required this.title,
+    required this.subtitle,
+    required this.total,
+    this.logo,
+    this.extensionsKind,
+    this.onOpenCatalog,
+  });
   final String title;
   final String subtitle;
   final int total;
   final String? logo;
+  final SectionExtensionKind? extensionsKind;
+  final ValueChanged<CatalogRef>? onOpenCatalog;
 
   @override
   Widget build(BuildContext context) {
@@ -640,8 +689,22 @@ class _Header extends StatelessWidget {
       ],
       FadeSlideIn(
         offset: 10,
-        child: Text(title,
-            style: TextStyle(fontSize: phone ? 28 : 32, fontWeight: FontWeight.w800, letterSpacing: -1, height: 1.05)),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Expanded(
+              child: Text(title, style: TextStyle(fontSize: phone ? 28 : 32, fontWeight: FontWeight.w800, letterSpacing: -1, height: 1.05)),
+            ),
+            if (extensionsKind != null) ...[
+              const SizedBox(width: 12),
+              PillButton(
+                label: 'Extensions',
+                icon: Icons.extension_outlined,
+                onTap: () => showSectionExtensionsDialog(context, kind: extensionsKind!, onOpenCatalog: onOpenCatalog),
+              ),
+            ],
+          ],
+        ),
       ),
       const SizedBox(height: 6),
       FadeSlideIn(
@@ -762,7 +825,7 @@ class _Results extends StatelessWidget {
                 Expanded(
                   child: cat == null
                       ? _SortBar(sort: q.sort, onChanged: (s) => onApply(q.copyWith(sort: s)))
-                      : _FeedBar(feeds: extensionFeeds ?? const [], selected: cat, onPick: onPickFeed!),
+                      : CatalogFeedBar(feeds: extensionFeeds ?? const [], selected: cat, onPick: onPickFeed!),
                 ),
                 if (!phone) ...[
                   const SizedBox(width: 10),
@@ -1074,28 +1137,38 @@ class _DiscoverCard extends StatelessWidget {
 
 /// What the page browses: TMDB, or one pill per grouped extension/addon. One row to a D-pad,
 /// entered on the one on show.
-class _CatalogBar extends StatelessWidget {
-  const _CatalogBar({required this.groups, required this.tmdb, required this.selectedGroup, required this.onPickGroup});
+/// Horizontally scrollable pill switcher between a primary source ([defaultLabel], when
+/// [includeDefault] is true) and grouped extension sources ([groups]).
+class CatalogBar extends StatelessWidget {
+  const CatalogBar({
+    super.key,
+    required this.groups,
+    required this.includeDefault,
+    required this.selectedGroup,
+    required this.onPickGroup,
+    this.defaultLabel = 'TMDB',
+  });
   final List<DiscoverCatalogGroup> groups;
-  final bool tmdb;
+  final bool includeDefault;
   final DiscoverCatalogGroup? selectedGroup;
   final ValueChanged<DiscoverCatalogGroup?> onPickGroup;
+  final String defaultLabel;
 
   @override
   Widget build(BuildContext context) => _PillRow(
         options: [
-          if (tmdb) (key: 'tmdb', label: 'TMDB', note: null),
+          if (includeDefault) (key: 'default', label: defaultLabel, note: null),
           for (final g in groups) (key: g.key, label: g.label, note: g.note),
         ],
-        selected: selectedGroup?.key ?? 'tmdb',
-        onPick: (k) => onPickGroup(k == 'tmdb' ? null : groups.firstWhere((g) => g.key == k)),
+        selected: selectedGroup?.key ?? 'default',
+        onPick: (k) => onPickGroup(k == 'default' ? null : groups.firstWhere((g) => g.key == k)),
       );
 }
 
 /// An extension's feeds (e.g., Popular, Latest, Recently Uploaded) shown in the same spot as
-/// TMDB's sort bar.
-class _FeedBar extends StatelessWidget {
-  const _FeedBar({required this.feeds, required this.selected, required this.onPick});
+/// TMDB/AniList's sort bar.
+class CatalogFeedBar extends StatelessWidget {
+  const CatalogFeedBar({super.key, required this.feeds, required this.selected, required this.onPick});
   final List<({CatalogRef ref, String label})> feeds;
   final CatalogRef selected;
   final ValueChanged<CatalogRef> onPick;

@@ -38,7 +38,8 @@ abstract final class AddonHome {
   /// Whether [addon] (and optional [catalog]) may appear on Home under Content visibility.
   static bool isAllowedOnHome(Addon addon, [AddonCatalog? catalog]) {
     if (AppSettings.showAdultHomeCatalogs.value) return true;
-    if (addon.isAdult) return false;
+    if (catalog == null && addon.isAdult) return false;
+    if (!addon.plugins && addon.isAdult) return false;
     if (catalog != null && catalog.isAdult) return false;
     return true;
   }

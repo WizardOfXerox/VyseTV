@@ -4,10 +4,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vyse_tv/core/layout.dart';
 import 'package:vyse_tv/data/live_tv/live_favorites.dart';
 import 'package:vyse_tv/data/live_tv/live_smart_channels.dart';
+import 'package:vyse_tv/data/music/music_player.dart';
 import 'package:vyse_tv/models/audiobook/audiobook_model.dart';
 import 'package:vyse_tv/models/iptv/m3u_models.dart';
+import 'package:vyse_tv/models/music/music_track.dart';
 import 'package:vyse_tv/services/audiobook/audiobook_scraper_service.dart';
 import 'package:vyse_tv/services/iptv/hardcoded_channels.dart';
+import 'package:vyse_tv/widgets/music_widgets.dart';
 
 void main() {
   testWidgets('Layout.of distinguishes rotated phones from unfolded foldables', (tester) async {
@@ -111,5 +114,68 @@ void main() {
 
     LiveSmartChannels.removeRule(rule.id);
     expect(LiveSmartChannels.rules.value, isEmpty);
+  });
+
+  testWidgets('MiniPlayer renders active track safely under tablet ConstrainedBox(maxWidth: 560) and phone width', (tester) async {
+    final p = MusicPlayer.instance;
+    p.queue = const [
+      MusicTrack(
+        id: 'trk-1',
+        title: 'Midnight Telemetry - Very Long Song Title For Overflow Check',
+        artist: 'Synthetic Ensemble',
+        album: 'Telemetry',
+        coverUrl: '',
+        durationSeconds: 180,
+      ),
+    ];
+    p.index = 0;
+    p.resolving = true;
+    p.playing = true;
+    p.buffering = false;
+    p.duration.value = const Duration(minutes: 3);
+    p.position.value = const Duration(seconds: 42);
+    addTearDown(() {
+      p.queue = [];
+      p.index = -1;
+      p.resolving = false;
+      p.playing = false;
+    });
+
+    final errors = <FlutterErrorDetails>[];
+    final prevOnError = FlutterError.onError;
+    FlutterError.onError = errors.add;
+    try {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ThemeData.dark(),
+          home: Scaffold(
+            body: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 560),
+                child: const MiniPlayer(),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(find.byType(MiniPlayer), findsOneWidget);
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+
+      p.resolving = false;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ThemeData.dark(),
+          home: const Scaffold(
+            body: SizedBox(width: 344, child: MiniPlayer()),
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(find.byIcon(Icons.pause_rounded), findsOneWidget);
+      expect(errors, isEmpty);
+    } finally {
+      FlutterError.onError = prevOnError;
+    }
   });
 }

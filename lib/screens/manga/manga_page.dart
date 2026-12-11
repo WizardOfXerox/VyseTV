@@ -651,7 +651,7 @@ class _PluginShelves extends StatelessWidget {
       final showAdult = MangaSites.adult.value;
       return FutureBuilder<List<ComicSource>>(
         // (asked again when your addons change: a repository added, a plugin turned off)
-        key: ValueKey(Object.hashAll([showAdult, for (final a in addons) if (a.plugins) '${a.manifestUrl}${a.enabled}${a.comicsOff.join(',')}'])),
+        key: ValueKey(Object.hashAll([showAdult, for (final a in addons) if (a.plugins) '${a.manifestUrl}${a.enabled}${a.comicsOff.join(',')}|${a.pluginsOff.join(',')}'])),
         future: PluginComics.sources(),
         builder: (context, snap) {
           final sources = [

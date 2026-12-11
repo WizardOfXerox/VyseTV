@@ -334,6 +334,71 @@
     }
   };
 
+  function __DomHandler(callback, options) {
+    if (typeof callback === 'object' && callback !== null && typeof options !== 'function') {
+      options = callback;
+      callback = null;
+    }
+    this._callback = typeof callback === 'function' ? callback : null;
+    this._options = options || {};
+    this.dom = [];
+    this._tagStack = [];
+    var self = this;
+    function pushNode(node) {
+      var parent = self._tagStack.length ? self._tagStack[self._tagStack.length - 1] : null;
+      node.parent = parent;
+      if (parent) {
+        if (!parent.children) parent.children = [];
+        node.prev = parent.children.length ? parent.children[parent.children.length - 1] : null;
+        if (node.prev) node.prev.next = node;
+        parent.children.push(node);
+      } else {
+        node.prev = self.dom.length ? self.dom[self.dom.length - 1] : null;
+        if (node.prev) node.prev.next = node;
+        self.dom.push(node);
+      }
+      return node;
+    }
+    this.onreset = function () {
+      self.dom = [];
+      self._tagStack = [];
+    };
+    this.onopentag = function (name, attribs) {
+      var node = pushNode({
+        type: name === 'script' || name === 'style' ? name : 'tag',
+        name: name,
+        attribs: attribs || {},
+        children: [],
+        next: null,
+        prev: null,
+        parent: null
+      });
+      self._tagStack.push(node);
+    };
+    this.ontext = function (data) {
+      pushNode({ type: 'text', data: String(data || ''), next: null, prev: null, parent: null });
+    };
+    this.oncomment = function (data) {
+      pushNode({ type: 'comment', data: String(data || ''), next: null, prev: null, parent: null });
+    };
+    this.onclosetag = function () {
+      self._tagStack.pop();
+    };
+    this.onerror = function (err) {
+      if (self._callback) self._callback(err, self.dom);
+    };
+    this.onend = function () {
+      if (self._callback) self._callback(null, self.dom);
+    };
+  }
+
+  function __parseDocument(data, options) {
+    var h = new __DomHandler(null, options);
+    var p = new __HtmlParser(h, options);
+    p.parseComplete(data);
+    return h.dom;
+  }
+
   function __dayjs(input) {
     var d = input instanceof Date ? new Date(input.getTime())
       : (typeof input === 'number' ? new Date(input)
@@ -368,10 +433,14 @@
       toISOString: function () { return d.toISOString(); },
       valueOf: function () { return d.getTime(); },
       unix: function () { return Math.floor(d.getTime() / 1000); },
+      fromNow: function () { return d.toISOString().slice(0, 10); },
       isValid: function () { return !isNaN(d.getTime()); }
     };
   }
   __dayjs.extend = function () { return __dayjs; };
+  __dayjs.unix = function (sec) { return __dayjs(Number(sec) * 1000); };
+  __dayjs.locale = function () { return 'en'; };
+  __dayjs.default = __dayjs;
 
   function __escapeHtml(s) {
     return String(s || '')
@@ -490,13 +559,26 @@
       }
       throw __httpError(res ? res.status : 0, opts && opts.message, res && res.url);
     },
-    isChallengeHtml: function (html) {
+    isChallengeHtml: function (html, reqUrl, finalUrl) {
       var s = String(html || '');
-      return /cf-browser-verification|Just a moment\.\.\.|challenge-platform/i.test(s);
+      if (/<div[^>]+id=["']?cf-browser-verification["']?/i.test(s)) return true;
+      var m = s.match(/<title[^>]*>([^<]*)<\/title>/i);
+      var title = m ? m[1].trim().toLowerCase() : '';
+      if (!title) return false;
+      return title === 'just a moment...' ||
+        title === 'one moment...' ||
+        title === 'un instant...' ||
+        title === 'bot verification' ||
+        title === 'you are being redirected...' ||
+        title === 'redirecting...' ||
+        title === 'attention required! | cloudflare' ||
+        /\bcloudflare\b/i.test(title);
     },
-    assertNoChallenge: function (html, status, url, msg) {
-      if (__pluginErrorMod.isChallengeHtml(html)) {
-        throw __createPluginError(__pluginError.Cloudflare, { status: status || 403, message: msg, url: url });
+    assertNoChallenge: function (html, reqUrl, finalUrl, msg) {
+      if (__pluginErrorMod.isChallengeHtml(html, reqUrl, finalUrl)) {
+        var st = typeof reqUrl === 'number' ? reqUrl : 403;
+        var u = typeof finalUrl === 'string' && finalUrl ? finalUrl : (typeof reqUrl === 'string' ? reqUrl : undefined);
+        throw __createPluginError(__pluginError.Cloudflare, { status: st, message: msg, url: u });
       }
     },
     isPluginError: function (e) { return !!(e instanceof Error && e.code); }
@@ -533,7 +615,8 @@
   var __moduleRegistry = {
     'cheerio': __cheerioCompat,
     'axios': __axiosLib,
-    'htmlparser2': { Parser: __HtmlParser, DomHandler: function () {} },
+    'htmlparser2': { Parser: __HtmlParser, DomHandler: __DomHandler, parseDocument: __parseDocument },
+    'domhandler': { DomHandler: __DomHandler, default: __DomHandler },
     'dayjs': __dayjs,
     'dayjs/plugin/relativeTime': function () {},
     'urlencode': __urlencode,
@@ -545,6 +628,7 @@
       default: __novelFetchApi
     },
     '@libs/storage': {
+      Storage: __storageApi,
       storage: __storageApi,
       localStorage: __localStorage,
       sessionStorage: __localStorage,
@@ -585,8 +669,13 @@
 
   function __getPlugin() {
     if (globalThis.__novelPlugin) return globalThis.__novelPlugin;
-    var ex = globalThis.module && globalThis.module.exports ? globalThis.module.exports : globalThis.exports;
-    if (ex && ex.default !== undefined) ex = ex.default;
+    var modEx = globalThis.module && globalThis.module.exports;
+    var ex = (modEx && (typeof modEx !== 'object' || Object.keys(modEx).length > 0 || modEx.default !== undefined))
+      ? modEx
+      : globalThis.exports;
+    for (var depth = 0; depth < 3 && ex && ex.default !== undefined; depth++) {
+      ex = ex.default;
+    }
     if (typeof ex === 'function') ex = new ex();
     if (!ex || typeof ex !== 'object') throw new Error('Novel plugin did not export a plugin instance');
     globalThis.__novelPlugin = ex;

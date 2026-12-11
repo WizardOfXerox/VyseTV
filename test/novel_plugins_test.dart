@@ -10,7 +10,9 @@ import 'package:vyse_tv/data/profiles/profiles.dart';
 import 'package:vyse_tv/data/sources/addons.dart';
 import 'package:vyse_tv/data/sources/plugins/js_plugins.dart';
 import 'package:vyse_tv/models/novel/novel.dart';
+import 'package:vyse_tv/screens/novel/novel_sources_page.dart';
 import 'package:vyse_tv/screens/novel/novels_page.dart';
+import 'package:vyse_tv/widgets/section_chrome.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -294,5 +296,491 @@ exports.default = new DemoPlugin();
     } finally {
       FlutterError.onError = prevOnError;
     }
+  });
+
+  test('parseRepoFile handles >100 plugins, isNovel/string types, pluginUrl, and siteless novel lists', () {
+    final hugePlugins = [
+      for (var i = 0; i < 125; i++)
+        {
+          'id': 'vid-$i',
+          'name': 'Video $i',
+          'url': 'https://cdn.example/vid_$i.js',
+          'types': ['movie'],
+        },
+      {
+        'id': 'late-novel-1',
+        'name': 'Late Novel One',
+        'pluginUrl': 'scripts/late_novel.js',
+        'type': 'novel',
+        'lang': 'Korean',
+      },
+      {
+        'id': 'late-novel-2',
+        'name': 'Late Novel Two',
+        'url': 'scripts/late_novel_2.js',
+        'isNovel': true,
+        'lang': 'Chinese',
+      },
+    ];
+    final hugeParsed = parseRepoFile(jsonEncode({'name': 'Combined', 'plugins': hugePlugins}), 'https://example.com/repo.json');
+    expect(hugeParsed.plugins, hasLength(127));
+    expect(hugeParsed.plugins[125].id, 'late-novel-1');
+    expect(hugeParsed.plugins[125].novel, isTrue);
+    expect(hugeParsed.plugins[125].types, ['novel']);
+    expect(hugeParsed.plugins[125].url, 'https://example.com/scripts/late_novel.js');
+    expect(hugeParsed.plugins[126].id, 'late-novel-2');
+    expect(hugeParsed.plugins[126].novel, isTrue);
+
+    final sitelessList = jsonEncode([
+      {
+        'id': 'siteless-jp',
+        'name': 'Siteless JP',
+        'lang': 'Japanese',
+        'pluginUrl': 'jp/siteless.js',
+        'version': '1.0.0',
+      },
+    ]);
+    expect(isPluginRepo(jsonDecode(sitelessList)), isTrue);
+    final sitelessParsed = parseRepoFile(sitelessList, 'https://example.com/index.json');
+    expect(sitelessParsed.plugins, hasLength(1));
+    expect(sitelessParsed.plugins.single.novel, isTrue);
+    expect(sitelessParsed.plugins.single.url, 'https://example.com/jp/siteless.js');
+  });
+
+  test('novel_runtime.js supports Storage alias, DomHandler, parseDocument, and dayjs.unix', () async {
+    final vega = await File('assets/plugins/vega_runtime.js').readAsString();
+    final novelRt = await File('assets/plugins/novel_runtime.js').readAsString();
+    const pluginCode = '''
+var cheerio = require('cheerio');
+var htmlparser2 = require('htmlparser2');
+var storageMod = require('@libs/storage');
+var Storage = storageMod.Storage;
+var dayjs = require('dayjs');
+
+exports.default = {
+  id: 'dom-storage-plugin',
+  name: 'Dom Storage Plugin',
+  site: 'https://example.com',
+  popularNovels: async function () {
+    var gotDom = null;
+    var handler = new htmlparser2.DomHandler(function (err, dom) {
+      if (!err) gotDom = dom;
+    });
+    var parser = new htmlparser2.Parser(handler);
+    parser.write('<div class="item"><span>Alpha</span></div>');
+    parser.end();
+    var doc = htmlparser2.parseDocument('<p>Beta</p>');
+    Storage.set('ts', dayjs.unix(1700000000).format('YYYY'));
+    return [{
+      name: (gotDom && gotDom[0] ? gotDom[0].children[0].children[0].data : '') + '-' + doc[0].children[0].data + '-' + Storage.get('ts'),
+      path: '/a'
+    }];
+  },
+  searchNovels: async function () { return []; },
+  parseNovel: async function (p) { return { path: p, name: 'A', chapters: [] }; },
+  parseChapter: async function () { return ''; }
+};
+''';
+    final res = await executeScriptForTest(
+      '$vega\n$novelRt\n$pluginCode',
+      const {'page': 1},
+      '',
+      entry: '__novelPopular',
+    );
+    expect(res['error'], isNull);
+    final items = (res['value'] as Map)['items'] as List;
+    expect(items, hasLength(1));
+    expect((items.first as Map)['name'], 'Alpha-Beta-2023');
+    expect((res['storage'] as Map)['ts'], '2023');
+  });
+
+  testWidgets('NovelsPage displays non-English and >6 installed novel sources in strip', (t) async {
+    SharedPreferences.setMockInitialValues({});
+    final prevAddons = Addons.list.value;
+    final prevPluginCall = debugPluginCall;
+    PluginRepos.debugReset();
+    debugPluginCall = (code, entry, args) async => const {'value': {'items': <Object?>[]}};
+    final tmp = Directory.systemTemp.createTempSync('novels_visible_');
+    addTearDown(() {
+      debugPluginCall = prevPluginCall;
+      PluginRepos.debugReset();
+      PluginRepos.debugDir = null;
+      Addons.list.value = prevAddons;
+      try {
+        tmp.deleteSync(recursive: true);
+      } catch (_) {}
+    });
+    PluginRepos.debugDir = tmp;
+
+    const repoUrl = 'https://example.com/novels-repo.json';
+    final repoDir = Directory('${tmp.path}${Platform.pathSeparator}${PluginRepos.repoKey(repoUrl)}')..createSync(recursive: true);
+    final entries = [
+      const PluginEntry(
+        id: 'jp-1',
+        name: 'Syosetu Mirror',
+        url: 'https://example.com/jp_1.js',
+        novel: true,
+        types: ['novel'],
+        lang: 'Japanese',
+        site: 'https://jp.example',
+      ),
+      for (var i = 1; i <= 7; i++)
+        PluginEntry(
+          id: 'en-$i',
+          name: 'English Novel $i',
+          url: 'https://example.com/en_$i.js',
+          novel: true,
+          types: const ['novel'],
+          lang: 'English',
+          site: 'https://en$i.example',
+        ),
+    ];
+    final info = PluginRepoInfo(url: repoUrl, name: 'Test Novel Repo', plugins: entries);
+    File('${repoDir.path}${Platform.pathSeparator}index.json').writeAsStringSync(
+      jsonEncode({
+        'url': repoUrl,
+        'name': info.name,
+        'plugins': [for (final p in entries) p.toJson()],
+      }),
+    );
+    for (final e in entries) {
+      File('${repoDir.path}${Platform.pathSeparator}${e.id}.js').writeAsStringSync(
+        composeNovelPlugin(
+          e.id,
+          '1.0.0',
+          'exports.default = { id: "${e.id}", name: "${e.name}", site: "${e.site}", popularNovels: async () => [], searchNovels: async () => [], parseNovel: async (p) => ({ path: p, name: "", chapters: [] }), parseChapter: async () => "" };',
+        ),
+      );
+    }
+
+    await t.runAsync(() async {
+      await NovelFavorites.reload();
+      await NovelSourcesPrefs.reload();
+      Addons.list.value = [Addon.ofPlugins(info)];
+      await PluginRepos.local(repoUrl);
+    });
+
+    t.view.physicalSize = const Size(1280, 800);
+    t.view.devicePixelRatio = 1.0;
+    addTearDown(t.view.reset);
+
+    await t.pumpWidget(MaterialApp(theme: ThemeData.dark(), home: const Scaffold(body: NovelsPage())));
+    await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+    await t.pump(const Duration(milliseconds: 50));
+
+    expect(find.text('Syosetu Mirror · Japanese'), findsOneWidget);
+    final strip = find.descendant(
+      of: find.byKey(const ValueKey('novel-sources-strip')),
+      matching: find.byType(Scrollable),
+    );
+    await t.scrollUntilVisible(
+      find.text('English Novel 7 · English'),
+      200,
+      scrollable: strip,
+    );
+    expect(find.text('English Novel 7 · English'), findsOneWidget);
+  });
+
+  test('applyBrowserPluginHeaders populates MangaSite-style browser defaults without overriding explicit headers', () {
+    final defaults = <String, String>{};
+    applyBrowserPluginHeaders(defaults, Uri.parse('https://novgo.net/most-popular?page=1'));
+    expect(defaults['User-Agent'], contains('Chrome/131.0.0.0'));
+    expect(defaults['Accept'], contains('text/html'));
+    expect(defaults['Accept-Language'], 'en-US,en;q=0.9');
+    expect(defaults['Referer'], 'https://novgo.net/');
+
+    final custom = <String, String>{
+      'user-agent': 'CustomAgent/1.0',
+      'accept': 'application/json',
+      'REFERER': 'https://custom.example/page',
+    };
+    applyBrowserPluginHeaders(custom, Uri.parse('https://novgo.net/api'));
+    expect(custom['user-agent'], 'CustomAgent/1.0');
+    expect(custom.containsKey('User-Agent'), isFalse);
+    expect(custom['accept'], 'application/json');
+    expect(custom['REFERER'], 'https://custom.example/page');
+    expect(custom['Accept-Language'], 'en-US,en;q=0.9');
+  });
+
+  test('novel_runtime.js assertNoChallenge ignores body challenge-platform beacon and flags real Cloudflare title', () async {
+    final vega = await File('assets/plugins/vega_runtime.js').readAsString();
+    final novelRt = await File('assets/plugins/novel_runtime.js').readAsString();
+    const pluginCode = '''
+var pe = require('@libs/pluginError');
+exports.default = {
+  id: 'challenge-test',
+  name: 'Challenge Test',
+  site: 'https://example.com',
+  popularNovels: async function () {
+    pe.assertNoChallenge('<html><head><title>All Novels</title></head><body><script src="/cdn-cgi/challenge-platform/scripts/jsd/main.js"></script><p>OK</p></body></html>', 'https://example.com/', 'https://example.com/');
+    var blocked = false;
+    try {
+      pe.assertNoChallenge('<html><head><title>Just a moment...</title></head><body></body></html>', 'https://example.com/', 'https://example.com/');
+    } catch (e) {
+      blocked = String(e && e.message).indexOf('Cloudflare') >= 0;
+    }
+    return [{ name: blocked ? 'OK-BOTH' : 'FAIL', path: '/ok' }];
+  },
+  searchNovels: async function () { return []; },
+  parseNovel: async function (p) { return { path: p, name: '', chapters: [] }; },
+  parseChapter: async function () { return ''; }
+};
+''';
+    final res = await executeScriptForTest('$vega\n$novelRt\n$pluginCode', const {'page': 1}, '', entry: '__novelPopular');
+    expect(res['error'], isNull);
+    final items = (res['value'] as Map)['items'] as List;
+    expect(items, hasLength(1));
+    expect((items.first as Map)['name'], 'OK-BOTH');
+  });
+
+  testWidgets('NovelsPage hub shelves show only extensions that loaded novels cleanly', (t) async {
+    SharedPreferences.setMockInitialValues({});
+    final prevAddons = Addons.list.value;
+    final prevPluginCall = debugPluginCall;
+    PluginRepos.debugReset();
+    debugPluginCall = (code, entry, args) async {
+      if (code.contains('broken-1')) throw StateError('Cloudflare is blocking requests');
+      if (code.contains('empty-1')) return const {'value': {'items': <Object?>[]}};
+      return const {
+        'value': {
+          'items': [
+            {'name': 'Shadow Slave', 'path': '/shadow-slave', 'cover': ''},
+          ],
+        },
+      };
+    };
+    final tmp = Directory.systemTemp.createTempSync('novels_loaded_only_');
+    addTearDown(() {
+      debugPluginCall = prevPluginCall;
+      PluginRepos.debugReset();
+      PluginRepos.debugDir = null;
+      Addons.list.value = prevAddons;
+      try {
+        tmp.deleteSync(recursive: true);
+      } catch (_) {}
+    });
+    PluginRepos.debugDir = tmp;
+
+    const repoUrl = 'https://example.com/loaded-only.json';
+    final repoDir = Directory('${tmp.path}${Platform.pathSeparator}${PluginRepos.repoKey(repoUrl)}')..createSync(recursive: true);
+    const entries = [
+      PluginEntry(id: 'broken-1', name: 'Broken Site', url: 'https://example.com/broken.js', novel: true, types: ['novel'], lang: 'English', site: 'https://b.example'),
+      PluginEntry(id: 'empty-1', name: 'Empty Site', url: 'https://example.com/empty.js', novel: true, types: ['novel'], lang: 'English', site: 'https://e.example'),
+      PluginEntry(id: 'working-1', name: 'Working Site', url: 'https://example.com/work.js', novel: true, types: ['novel'], lang: 'English', site: 'https://w.example'),
+    ];
+    final info = const PluginRepoInfo(url: repoUrl, name: 'Filter Loaded Repo', plugins: entries);
+    File('${repoDir.path}${Platform.pathSeparator}index.json').writeAsStringSync(
+      jsonEncode({
+        'url': repoUrl,
+        'name': info.name,
+        'plugins': [for (final p in entries) p.toJson()],
+      }),
+    );
+    for (final e in entries) {
+      File('${repoDir.path}${Platform.pathSeparator}${e.id}.js').writeAsStringSync(composeNovelPlugin(e.id, '1.0.0', '// ${e.id}'));
+    }
+
+    await t.runAsync(() async {
+      await NovelFavorites.reload();
+      await NovelSourcesPrefs.reload();
+      Addons.list.value = [Addon.ofPlugins(info)];
+      await PluginRepos.local(repoUrl);
+    });
+
+    t.view.physicalSize = const Size(1280, 900);
+    t.view.devicePixelRatio = 1.0;
+    addTearDown(t.view.reset);
+
+    await t.pumpWidget(MaterialApp(theme: ThemeData.dark(), home: const Scaffold(body: NovelsPage())));
+    await t.runAsync(() async {
+      for (var i = 0; i < 20 && find.text('See all').evaluate().isEmpty; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 25));
+      }
+    });
+    for (var i = 0; i < 6; i++) {
+      await t.pump(const Duration(milliseconds: 50));
+      await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 25)));
+    }
+    await t.pump(const Duration(milliseconds: 50));
+
+    expect(find.text('Broken Site · English'), findsOneWidget);
+    expect(find.text('Empty Site · English'), findsOneWidget);
+    expect(find.text('Working Site · English'), findsOneWidget);
+    expect(find.text("Couldn't load this row."), findsNothing);
+    expect(find.text('See all'), findsOneWidget);
+    expect(find.text('Shadow Slave'), findsOneWidget);
+  });
+
+  testWidgets('Pushed NovelSourcesPage and NovelsPage(source) show only one BackLink', (t) async {
+    SharedPreferences.setMockInitialValues({});
+    final prevAddons = Addons.list.value;
+    Addons.list.value = const [];
+    addTearDown(() => Addons.list.value = prevAddons);
+
+    await t.runAsync(() async {
+      await NovelFavorites.reload();
+      await NovelSourcesPrefs.reload();
+    });
+
+    await t.pumpWidget(
+      MaterialApp(
+        theme: ThemeData.dark(),
+        home: Builder(
+          builder: (ctx) => Scaffold(
+            body: Column(
+              children: [
+                TextButton(
+                  onPressed: () => Navigator.of(ctx).push(MaterialPageRoute(builder: (_) => const NovelSourcesPage())),
+                  child: const Text('Open Sources'),
+                ),
+                TextButton(
+                  onPressed: () => Navigator.of(ctx).push(
+                    MaterialPageRoute(
+                      builder: (_) => const Scaffold(
+                        body: NovelsPage(
+                          source: NovelSource(repoUrl: 'https://example.com/r.json', pluginId: 'demo', name: 'Demo'),
+                        ),
+                      ),
+                    ),
+                  ),
+                  child: const Text('Open Source'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await t.tap(find.text('Open Sources'));
+    await t.pump(const Duration(milliseconds: 50));
+    await t.pump(const Duration(milliseconds: 300));
+    expect(find.byType(NovelSourcesPage), findsOneWidget);
+    expect(find.byType(BackLink), findsOneWidget);
+
+    await t.tap(find.byType(BackLink));
+    await t.pump(const Duration(milliseconds: 50));
+    await t.pump(const Duration(milliseconds: 300));
+
+    await t.tap(find.text('Open Source'));
+    await t.pump(const Duration(milliseconds: 50));
+    await t.pump(const Duration(milliseconds: 300));
+    expect(find.byType(BackLink), findsOneWidget);
+  });
+
+  test('Addon.pluginsOff persists in JSON and filters NovelPlugins.sources & PluginRepos.find', () async {
+    SharedPreferences.setMockInitialValues({});
+    final prevAddons = Addons.list.value;
+    final prevEngine = debugPluginEngine;
+    final dir = Directory.systemTemp.createTempSync('vyse_plugins_off_');
+    PluginRepos.debugDir = dir;
+    PluginRepos.debugReset();
+    addTearDown(() {
+      Addons.list.value = prevAddons;
+      debugPluginEngine = prevEngine;
+      PluginRepos.debugDir = null;
+      try {
+        dir.deleteSync(recursive: true);
+      } catch (_) {}
+    });
+
+    const repoUrl = 'https://example.com/bundle.json';
+    const info = PluginRepoInfo(
+      url: repoUrl,
+      name: 'Short Dramas + Novels',
+      plugins: [
+        PluginEntry(id: 'dramabox', name: 'DramaBox', url: 'https://example.com/dramabox.js', types: ['tv', 'shorts']),
+        PluginEntry(id: 'reelshort', name: 'ReelShort', url: 'https://example.com/reelshort.js', types: ['tv', 'shorts']),
+        PluginEntry(id: 'novel-a', name: 'Novel A', url: 'https://example.com/na.js', types: ['novel']),
+        PluginEntry(id: 'novel-b', name: 'Novel B', url: 'https://example.com/nb.js', types: ['novel']),
+      ],
+    );
+    final addon = Addon.ofPlugins(info, pluginsOff: const ['dramabox', 'novel-a']);
+    expect(addon.pluginsOff, ['dramabox', 'novel-a']);
+    expect(Addon.fromJson(addon.toJson())?.pluginsOff, ['dramabox', 'novel-a']);
+
+    final key = PluginRepos.repoKey(repoUrl);
+    final repoDir = Directory('${dir.path}${Platform.pathSeparator}$key')..createSync(recursive: true);
+    File('${repoDir.path}${Platform.pathSeparator}index.json').writeAsStringSync(
+      jsonEncode({
+        'url': repoUrl,
+        'name': info.name,
+        'plugins': [for (final p in info.plugins) p.toJson()],
+      }),
+    );
+    File('${repoDir.path}${Platform.pathSeparator}dramabox.js').writeAsStringSync('// DRAMABOX');
+    File('${repoDir.path}${Platform.pathSeparator}reelshort.js').writeAsStringSync('// REELSHORT');
+    File('${repoDir.path}${Platform.pathSeparator}novel-a.js').writeAsStringSync(composeNovelPlugin('novel-a', '1.0.0', '// NOVEL_A'));
+    File('${repoDir.path}${Platform.pathSeparator}novel-b.js').writeAsStringSync(composeNovelPlugin('novel-b', '1.0.0', '// NOVEL_B'));
+
+    final seen = <String>[];
+    debugPluginEngine = (code, query) async {
+      seen.add(code.trim());
+      return {
+        'streams': [
+          {'url': 'https://cdn.example/video.m3u8', 'type': 'hls', 'quality': '1080p'},
+        ],
+      };
+    };
+
+    Addons.list.value = [addon];
+    final hits = await PluginRepos.find(
+      repoUrl,
+      const {'title': 'CEO', 'type': 'shorts', 'isShorts': true, 'isTv': true},
+      disabled: addon.pluginsOff.toSet(),
+    );
+    expect(seen, ['// REELSHORT']);
+    expect([for (final h in hits) h.plugin.id], ['reelshort']);
+
+    final novels = await NovelPlugins.sources();
+    expect([for (final s in novels) s.pluginId], ['novel-b']);
+  });
+
+  test('parseRepoFile supports novel plugins mixed inside scrapers bundle manifests', () {
+    final parsed = parseRepoFile(
+      jsonEncode({
+        'name': 'VyseTV Unified Bundle',
+        'scrapers': [
+          {
+            'id': 'dramabox',
+            'name': 'DramaBox',
+            'version': '1.0.0',
+            'filename': 'dramabox/dramabox.js',
+            'supportedTypes': ['shorts', 'series'],
+            'resources': ['catalog', 'meta', 'stream'],
+          },
+          {
+            'id': 'xoxocomic',
+            'name': 'XoxoComic',
+            'version': '1.0.0',
+            'filename': 'xoxocomic/xoxocomic.js',
+            'supportedTypes': ['manga'],
+            'resources': ['catalog', 'meta', 'stream'],
+          },
+          {
+            'id': 'novelbuddy',
+            'name': 'NovelBuddy',
+            'version': '1.0.1',
+            'filename': 'novelbuddy/novelbuddy.js',
+            'supportedTypes': ['novel'],
+            'novel': true,
+            'lang': 'English',
+            'site': 'https://novelbuddy.com',
+          },
+        ],
+      }),
+      'https://raw.githubusercontent.com/WizardOfXerox/VyseTV-Extensions/main/manifest.json',
+    );
+    expect(parsed.name, 'VyseTV Unified Bundle');
+    expect(parsed.plugins, hasLength(3));
+    expect((parsed.plugins[0].id, parsed.plugins[0].scraper, parsed.plugins[0].isShorts), ('dramabox', true, true));
+    expect((parsed.plugins[1].id, parsed.plugins[1].scraper, parsed.plugins[1].comic), ('xoxocomic', true, true));
+    expect((parsed.plugins[2].id, parsed.plugins[2].scraper, parsed.plugins[2].novel, parsed.plugins[2].lang, parsed.plugins[2].site), (
+      'novelbuddy',
+      false,
+      true,
+      'English',
+      'https://novelbuddy.com',
+    ));
   });
 }
