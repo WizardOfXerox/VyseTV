@@ -2,12 +2,10 @@ package com.vyse.vyse_tv.nowplaying
 
 import android.content.Context
 import android.content.Intent
-import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
-import androidx.core.content.ContextCompat
 import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.MethodChannel
 
@@ -150,15 +148,15 @@ object NowPlayingBridge {
 
   private fun start() {
     val context = appContext ?: return
-    val intent = Intent(context, NowPlayingService::class.java)
     try {
-      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && state?.playing == true) {
-        ContextCompat.startForegroundService(context, intent)
-      } else {
-        context.startService(intent)
-      }
+      // A plain start, never startForegroundService: that promises Android a notification within
+      // seconds, which Media3 only posts once it sees the session playing, so a song still loading
+      // (or paused at once) had Android close the whole app (1.1.0, ForegroundServiceDidNotStart-
+      // InTimeException). Media3 makes the service a foreground one itself when it plays.
+      context.startService(Intent(context, NowPlayingService::class.java))
     } catch (e: Exception) {
-      // Fallback for background transitions: system-started MediaSession callbacks still bind cleanly
+      // (Android lets an app start a service from the foreground only: from the background it
+      // is started by the system when one of its buttons is pressed)
       Log.w(TAG, "the media service could not start now: ${e.message}")
     }
   }

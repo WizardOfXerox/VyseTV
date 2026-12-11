@@ -4250,18 +4250,18 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     }
   }
 
+  /// The system's own picker for a subtitle file: Windows' Open dialog, owned by the app's window
+  /// so it opens in front of it, full screen too (the runner's vyse/folders), or Android's
+  /// document picker (vyse/files: the file comes back copied into the app's cache, so no storage
+  /// permission is needed). Null when nothing was picked; throws where the device has none.
+  Future<String?> _systemSubtitlePicker() => Platform.isWindows
+      ? const MethodChannel('vyse/folders').invokeMethod<String>('pickFile', {'title': 'Choose a subtitle file'})
+      : const MethodChannel('vyse/files').invokeMethod<String>('pickSubtitle');
+
   Future<String?> _pickLocalSubtitlePath() async {
     try {
-      if (Platform.isWindows) {
-        final r = await Process.run('powershell', [
-          '-NoProfile',
-          '-STA',
-          '-Command',
-          r"Add-Type -AssemblyName System.Windows.Forms; $d = New-Object System.Windows.Forms.OpenFileDialog; $d.Filter = 'Subtitles (*.srt;*.vtt;*.ass;*.ssa;*.sub)|*.srt;*.vtt;*.ass;*.ssa;*.sub|All files (*.*)|*.*'; if ($d.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) { Write-Output $d.FileName }",
-        ]).timeout(const Duration(minutes: 2));
-        final out = r.stdout.toString().trim();
-        return out.isEmpty ? null : out;
-      }
+      // (it was a hidden PowerShell window's dialog, which could open behind the player)
+      if (Platform.isWindows) return await _systemSubtitlePicker();
       if (Platform.isMacOS) {
         final r = await Process.run('osascript', ['-e', 'POSIX path of (choose file of type {"srt","vtt","ass","ssa","sub"})']).timeout(const Duration(minutes: 2));
         final out = r.stdout.toString().trim();
@@ -4276,7 +4276,42 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     return null;
   }
 
+  /// "Load local file…": a subtitle file of your own. Windows and Android open the system's
+  /// picker at once (1.1.0 only had a box to type a path into on a phone, which Android doesn't
+  /// let an app read anyway); elsewhere, or on a device without a picker (many TVs), the path
+  /// is asked for, with a Browse button on a Mac or Linux.
   Future<void> _loadLocalSubtitle() async {
+    String? picked;
+    var asked = false;
+    if (Platform.isWindows || Platform.isAndroid) {
+      try {
+        picked = await _systemSubtitlePicker();
+        asked = true;
+      } catch (e) {
+        SubLog.line('LOCAL: no file picker here ($e), asking for a path');
+      }
+    }
+    if (!asked) picked = await _askSubtitlePath();
+    if (!mounted || picked == null || picked.isEmpty) return;
+    final file = File(picked);
+    if (!file.existsSync()) {
+      showToast(context, const Text('Subtitle file not found at that path.', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.error_outline_rounded);
+      return;
+    }
+    SubLog.line('LOCAL: ${picked.split(RegExp(r'[\\/]')).last} (${file.lengthSync()} bytes)');
+    final track = sub.localSubtitleTrack(picked);
+    setState(() {
+      if (!_subtitleTracks.any((t) => t.url == track.url)) {
+        _subtitleTracks = [track, ..._subtitleTracks];
+      }
+      _subsChosen = true;
+    });
+    if (_follower) _ownSubs = true;
+    await _setSubtitleTrack(track);
+  }
+
+  /// The path of a subtitle file, typed (or found with Browse where there is one).
+  Future<String?> _askSubtitlePath() async {
     final ctl = TextEditingController();
     final canBrowse = Platform.isWindows || Platform.isMacOS || Platform.isLinux;
     _typing = true;
@@ -4328,21 +4363,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
       _typing = false;
       ctl.dispose();
     }
-    if (!mounted || picked == null || picked.isEmpty) return;
-    final file = File(picked);
-    if (!file.existsSync()) {
-      showToast(context, const Text('Subtitle file not found at that path.', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.error_outline_rounded);
-      return;
-    }
-    final track = sub.localSubtitleTrack(picked);
-    setState(() {
-      if (!_subtitleTracks.any((t) => t.url == track.url)) {
-        _subtitleTracks = [track, ..._subtitleTracks];
-      }
-      _subsChosen = true;
-    });
-    if (_follower) _ownSubs = true;
-    await _setSubtitleTrack(track);
+    return picked;
   }
 
   /// "Sync automatically" turned off or on while you watch (in the subtitle menu, or Settings):

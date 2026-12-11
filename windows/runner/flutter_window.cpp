@@ -195,7 +195,10 @@ bool FlutterWindow::OnCreate() {
   folders_channel_->SetMethodCallHandler(
       [this](const flutter::MethodCall<flutter::EncodableValue>& call,
              std::unique_ptr<flutter::MethodResult<flutter::EncodableValue>> result) {
-        if (call.method_name() != "pick") return result->NotImplemented();
+        // "pick": a folder (where downloads go). "pickFile": a subtitle file to load in the player,
+        // in the same dialog owned by this window, so it opens in front of the app (full screen too)
+        const bool pickFile = call.method_name() == "pickFile";
+        if (!pickFile && call.method_name() != "pick") return result->NotImplemented();
         std::wstring title, start;
         if (const auto* args = std::get_if<flutter::EncodableMap>(call.arguments())) {
           auto text = [args](const char* key) -> std::wstring {
@@ -217,7 +220,17 @@ bool FlutterWindow::OnCreate() {
         }
         DWORD options = 0;
         dialog->GetOptions(&options);
-        dialog->SetOptions(options | FOS_PICKFOLDERS | FOS_FORCEFILESYSTEM | FOS_PATHMUSTEXIST);
+        if (pickFile) {
+          dialog->SetOptions(options | FOS_FORCEFILESYSTEM | FOS_FILEMUSTEXIST | FOS_PATHMUSTEXIST);
+          const COMDLG_FILTERSPEC types[] = {
+              {L"Subtitles (*.srt, *.vtt, *.ass, *.ssa, *.sub)", L"*.srt;*.vtt;*.ass;*.ssa;*.sub"},
+              {L"All files", L"*.*"},
+          };
+          dialog->SetFileTypes(2, types);
+          dialog->SetFileTypeIndex(1);
+        } else {
+          dialog->SetOptions(options | FOS_PICKFOLDERS | FOS_FORCEFILESYSTEM | FOS_PATHMUSTEXIST);
+        }
         if (!title.empty()) dialog->SetTitle(title.c_str());
         if (!start.empty()) {
           IShellItem* folder = nullptr;

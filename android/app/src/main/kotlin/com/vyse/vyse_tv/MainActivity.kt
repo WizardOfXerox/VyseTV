@@ -13,6 +13,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Process
 import android.os.SystemClock
+import android.provider.OpenableColumns
 import android.util.Log
 import android.speech.RecognizerIntent
 import android.util.Rational
@@ -73,6 +74,7 @@ class MainActivity : FlutterActivity() {
 
   // Voice search (lib/widgets/voice_search.dart): the answer waiting for Android's "Speak now"
   private var pendingVoice: MethodChannel.Result? = null
+  private var pendingFile: MethodChannel.Result? = null
 
   private fun speechIntent(prompt: String?): Intent =
     Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
@@ -633,6 +635,33 @@ class MainActivity : FlutterActivity() {
       }
     }
 
+    // VyseTV: a subtitle file of your own, for the player. Android's document picker (phones and
+    // tablets; many TVs have none, and then the app asks for a path instead); what is picked is
+    // copied into the app's cache under its own name and that path is answered, so no storage
+    // permission is needed and the name's language ("Film.en.srt") still counts.
+    MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "vyse/files").setMethodCallHandler { call, result ->
+      if (call.method != "pickSubtitle") {
+        result.notImplemented()
+        return@setMethodCallHandler
+      }
+      val intent = Intent(Intent.ACTION_OPEN_DOCUMENT)
+        .addCategory(Intent.CATEGORY_OPENABLE)
+        .setType("*/*")
+      if (intent.resolveActivity(packageManager) == null) {
+        result.error("UNAVAILABLE", "This device has no file picker.", null)
+        return@setMethodCallHandler
+      }
+      pendingFile?.success(null)
+      pendingFile = result
+      try {
+        @Suppress("DEPRECATION")
+        startActivityForResult(intent, FILE_REQUEST)
+      } catch (e: ActivityNotFoundException) {
+        pendingFile = null
+        result.error("UNAVAILABLE", "This device has no file picker.", null)
+      }
+    }
+
     // VyseTV: deep links (`vysetv://bubble?...` scanned with phone camera or tapped in browser)
     deepLinkChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "vyse/deep_link").also { ch ->
       ch.setMethodCallHandler { call, result ->
@@ -743,9 +772,58 @@ class MainActivity : FlutterActivity() {
       pendingVoice = null
       return
     }
+    if (requestCode == FILE_REQUEST) {
+      val answer = pendingFile
+      pendingFile = null
+      val uri = if (resultCode == RESULT_OK) data?.data else null
+      if (answer == null) return
+      if (uri == null) {
+        answer.success(null)
+        return
+      }
+      // (copied off the main thread: a file on a cloud drive downloads as it is read)
+      Thread {
+        val copied = runCatching { copyPicked(uri) }
+        runOnUiThread {
+          copied.fold(
+            onSuccess = { answer.success(it) },
+            onFailure = { answer.error("UNREADABLE", it.message ?: "The file could not be read.", null) },
+          )
+        }
+      }.start()
+      return
+    }
     if (!externalPlayerChannel.onActivityResult(requestCode, resultCode, data)) {
       super.onActivityResult(requestCode, resultCode, data)
     }
+  }
+
+  /** A picked document, copied into cache/picked under its own name: its path. */
+  private fun copyPicked(uri: android.net.Uri): String {
+    var name = "subtitle.srt"
+    contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
+      if (c.moveToFirst()) c.getString(0)?.takeIf { it.isNotBlank() }?.let { name = it }
+    }
+    // (a name is all it keeps: no folders, nothing that leaves the folder)
+    name = name.replace(Regex("[\\\\/:*?\"<>|\\u0000-\\u001f]"), "_").trim('.', ' ').ifEmpty { "subtitle.srt" }
+    val dir = File(cacheDir, "picked").apply { mkdirs() }
+    dir.listFiles()?.forEach { it.delete() }
+    val out = File(dir, name)
+    val input = contentResolver.openInputStream(uri) ?: throw IllegalStateException("The file could not be opened.")
+    input.use { src ->
+      out.outputStream().use { dst ->
+        val buf = ByteArray(64 * 1024)
+        var total = 0L
+        while (true) {
+          val n = src.read(buf)
+          if (n < 0) break
+          total += n
+          if (total > MAX_PICKED_BYTES) throw IllegalStateException("That file is too big for a subtitle.")
+          dst.write(buf, 0, n)
+        }
+      }
+    }
+    return out.absolutePath
   }
 
   override fun onDestroy() {
@@ -847,6 +925,8 @@ class MainActivity : FlutterActivity() {
     private const val TAG = "VyseMainActivity"
 
     private const val VOICE_REQUEST = 7301
+    private const val FILE_REQUEST = 7302
+    private const val MAX_PICKED_BYTES = 20L shl 20
 
     // about 2.2 GB: above what 2 GB boxes report, below 3 GB ones (upstream's line)
     private const val LOW_MEM_THRESHOLD_BYTES = 2252L shl 20
