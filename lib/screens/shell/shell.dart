@@ -1933,7 +1933,9 @@ class _WindowBarLayerState extends State<WindowBarLayer> {
     final show = top != null && !WindowBarLayer._owners.contains(top) && !windowFullScreen.value;
     return Stack(fit: StackFit.expand, children: [
       widget.child,
-      if (show) const Positioned(top: 0, left: 0, right: 0, child: WindowBar._layer()),
+      // (for the mouse: a remote's focus stays in the page's own route, and those pages had no
+      // bar to reach before either)
+      if (show) const Positioned(top: 0, left: 0, right: 0, child: ExcludeFocus(child: WindowBar._layer())),
     ]);
   }
 }

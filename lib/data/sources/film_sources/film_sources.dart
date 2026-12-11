@@ -7,6 +7,7 @@ import '../../net.dart';
 import '../regions.dart';
 import '../sources.dart';
 import '../../playback/stream_proxy.dart';
+import '../../subtitles/mkv_subtitle_index.dart';
 import 'common.dart';
 import 'scrapers.dart';
 
@@ -66,6 +67,11 @@ class FilmLink {
 
   /// What plays, once it answered.
   StreamSource? stream;
+
+  /// Its sound tracks (language as the stream has it, and name), read from its playlist or file
+  /// by [FilmSession.readAudio]: null until then, empty when it says none or can't be read.
+  List<({String lang, String name})>? tracks;
+  bool _reading = false;
 
   /// What a party shares: Movy's server, or the source (its links differ from device to device).
   String get partyKey => _movy != null ? 'movy/${_movy.key}' : source.id;
@@ -323,9 +329,51 @@ class FilmSession {
   }
 
   void _changed() => onChange?.call();
+
+  /// Reads [l]'s sound tracks, once: an HLS master playlist's audio entries, or a Matroska
+  /// file's track list (a request or two, nothing of the film). Not 111477's files: it limits
+  /// how often a client may ask, and a film playing from it would pay.
+  Future<void> readAudio(FilmLink l) async {
+    final f = l._found;
+    if (f == null || l.tracks != null || l._reading || l.state == FilmState.dead || l.source.id == '111477') return;
+    l._reading = true;
+    try {
+      l.tracks = switch (l.format) {
+        'HLS' => await fetchRaw(f.url, headers: f.headers, timeout: _probeTimeout).then((r) => r.statusCode < 300 ? hlsAudioTracks(r.body) : const []),
+        'MKV' => await MkvSubtitleIndex.audioTracks(f.url, headers: f.headers) ?? const [],
+        _ => const [],
+      };
+    } catch (_) {
+      l.tracks = const [];
+    } finally {
+      l._reading = false;
+    }
+    _changed();
+  }
+
+  /// [readAudio] for the links found so far (all at once: every source's), four at a time,
+  /// up to [most]; [skip] leaves some out (the one playing).
+  Future<void> readAudios({int most = 30, bool Function(FilmLink l)? skip}) async {
+    final todo = [
+      for (final s in sources)
+        for (final l in s.links)
+          if (l._found != null && l.tracks == null && !l._reading && l.state != FilmState.dead && (skip == null || !skip(l))) l,
+    ].take(most).toList();
+    for (var i = 0; i < todo.length; i += 4) {
+      await Future.wait([for (final l in todo.skip(i).take(4)) readAudio(l)]);
+    }
+  }
 }
 
 const _probeTimeout = Duration(seconds: 8);
+
+/// The sound tracks an HLS master playlist offers (its EXT-X-MEDIA audio entries): language
+/// and name as it gives them. None for a playlist whose sound is inside its video.
+List<({String lang, String name})> hlsAudioTracks(String playlist) => [
+  for (final line in const LineSplitter().convert(playlist))
+    if (line.startsWith('#EXT-X-MEDIA:') && line.contains('TYPE=AUDIO'))
+      (lang: RegExp(r'LANGUAGE="([^"]*)"').firstMatch(line)?[1] ?? '', name: RegExp(r'NAME="([^"]*)"').firstMatch(line)?[1] ?? ''),
+];
 
 String? _firstUri(String playlist) =>
     const LineSplitter().convert(playlist).map((l) => l.trim()).where((l) => l.isNotEmpty && !l.startsWith('#')).firstOrNull;

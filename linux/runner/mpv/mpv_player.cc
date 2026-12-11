@@ -56,6 +56,12 @@ constexpr uint64_t kVideoParamsUserdata = UINT64_MAX;
 // side rather than inferred from an overlay readout.
 constexpr uint64_t kHwdecCurrentUserdata = UINT64_MAX - 1;
 
+// Runner-internal observation of the pause flag, which decides whether the
+// screensaver inhibit is held: a paused player lets the desktop idle again,
+// and mpv emits on change so each event is a real transition. Same userdata
+// scheme as the two above.
+constexpr uint64_t kPauseUserdata = UINT64_MAX - 2;
+
 // Parses the string reply of a `time-pos` read: the whole string must be one
 // finite number. Anything else — an empty reply, "inf"/"nan", trailing text —
 // is "no position" rather than a manufactured one. LC_NUMERIC is the C locale
@@ -406,6 +412,12 @@ bool MpvPlayer::Initialize() {
     // Which decode path is in use. mpv only emits on change, so each event is
     // a real transition worth a log line.
     mpv_observe_property(mpv_, kHwdecCurrentUserdata, "hwdec-current", MPV_FORMAT_STRING);
+
+    // Whether playback is paused; drives the screensaver inhibit (see
+    // UpdateScreensaverInhibit). Inside the same !audio_only_ predicate as
+    // the observations above: an audio-only core is background listening, and
+    // keeping the screen awake for it would be a bug, not a saving.
+    mpv_observe_property(mpv_, kPauseUserdata, "pause", MPV_FORMAT_FLAG);
   }
 
   g_message("MPV: Initialization successful (%s)", audio_only_ ? "audio-only" : "render context deferred");
@@ -684,6 +696,11 @@ void MpvPlayer::Dispose() {
   if (disposed_.exchange(true)) {
     return;
   }
+
+  // Drop the inhibit first: the session also releases it when the
+  // connection closes — a crash cannot leak it — but an orderly disposal
+  // should not leave the desktop awake past the player that asked.
+  screensaver_inhibitor_.Release();
 
   // Stop native producers before revoking access to the player. A callback
   // already entered on an mpv thread owns a lease and is allowed to finish.
@@ -1136,6 +1153,23 @@ void MpvPlayer::EnsureAudioRecoveryTimer() {
   ScheduleRecoverySource();
 }
 
+// The screensaver inhibit follows two facts and nothing else: a video file
+// is loaded, and playback is not paused. Both are written only from
+// HandleMpvEvent on the GLib main context, so this needs no lock of its own.
+//
+// The D-Bus round-trip is synchronous — the one blocking call this file
+// otherwise refuses to make. It is not against the core, though, but the
+// session's own screensaver service: local, sub-millisecond in practice,
+// and bounded by the inhibitor's timeout. Nothing waits on the reply, so
+// the cost is the round-trip alone.
+void MpvPlayer::UpdateScreensaverInhibit() {
+  if (audio_only_ || !screensaver_file_active_ || screensaver_paused_) {
+    screensaver_inhibitor_.Release();
+    return;
+  }
+  screensaver_inhibitor_.Acquire("playing video");
+}
+
 void MpvPlayer::HandleMpvEvent(mpv_event* event) {
   if (vyse::mpv_common::DispatchReplyEvent(
           pending_requests_, event, [](const char* value) { return SanitizeUtf8(value); })) {
@@ -1179,6 +1213,18 @@ void MpvPlayer::HandleMpvEvent(mpv_event* event) {
         break;
       }
 
+      if (event->reply_userdata == kPauseUserdata) {
+        // MPV_FORMAT_FLAG hands an int* in prop->data per libmpv's ABI. Read
+        // from the event rather than the extracted node so a change with no
+        // payload leaves the previous state standing instead of reading as
+        // a manufactured "not paused".
+        if (prop->format == MPV_FORMAT_FLAG && prop->data) {
+          screensaver_paused_ = *static_cast<int*>(prop->data) != 0;
+          UpdateScreensaverInhibit();
+        }
+        break;
+      }
+
       const auto notice = vyse::mpv_common::ObserveAudioRecoveryProperty(audio_recovery_, event, prop);
       if (notice.message) LogRecovery(notice.message);
       // Recovery runs off a GLib timer here, so newly queued work has to arm it.
@@ -1189,6 +1235,13 @@ void MpvPlayer::HandleMpvEvent(mpv_event* event) {
     }
     case MPV_EVENT_END_FILE: {
       audio_recovery_.SetFileLoaded(false);
+
+      // The inhibit tracks "a video is loaded and running", so it drops with
+      // the file rather than the player; the next playlist entry re-acquires
+      // it on FILE_LOADED.
+      screensaver_file_active_ = false;
+      UpdateScreensaverInhibit();
+
       // The stop that audio recovery issued on giving up ends the file with
       // reason stop, which Dart would take for the user's own. It is reported
       // as what it is - the AO_INIT_FAILED error the core would have raised
@@ -1235,6 +1288,8 @@ void MpvPlayer::HandleMpvEvent(mpv_event* event) {
     }
     case MPV_EVENT_FILE_LOADED: {
       audio_recovery_.SetFileLoaded(true);
+      screensaver_file_active_ = true;
+      UpdateScreensaverInhibit();
       EnsureAudioRecoveryTimer();
       SendActiveSourceEvent("file-loaded");
       break;

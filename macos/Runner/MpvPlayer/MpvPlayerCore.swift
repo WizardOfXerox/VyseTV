@@ -35,6 +35,8 @@ class MpvPlayerCore: MpvPlayerCoreBase {
   private var playbackActivity: NSObjectProtocol?
   private var layerHiddenForOcclusion = false
   private var layerHiddenForScreenSleep = false
+  /// VyseTV: between a full-screen switch's "will" and "did" notifications.
+  private var isSwitchingFullScreen = false
   /// VyseTV: where the video sits when it is smaller than the window (a
   /// watch-party tile, the mini player), in points from the content view's top
   /// left, as Flutter reports it. Nil while it fills the window. See
@@ -99,6 +101,18 @@ class MpvPlayerCore: MpvPlayerCoreBase {
     }
 
     let center = NotificationCenter.default
+    center.addObserver(
+      self,
+      selector: #selector(windowWillSwitchFullScreen),
+      name: NSWindow.willEnterFullScreenNotification,
+      object: window
+    )
+    center.addObserver(
+      self,
+      selector: #selector(windowWillSwitchFullScreen),
+      name: NSWindow.willExitFullScreenNotification,
+      object: window
+    )
     center.addObserver(
       self,
       selector: #selector(windowDidEnterFullScreen),
@@ -330,12 +344,27 @@ class MpvPlayerCore: MpvPlayerCoreBase {
     dispose()
   }
 
+  @objc private func windowWillSwitchFullScreen(_ notification: Notification) {
+    isSwitchingFullScreen = true
+  }
+
   @objc private func windowDidEnterFullScreen(_ notification: Notification) {
     updateFrame()
+    finishFullScreenSwitch()
   }
 
   @objc private func windowDidExitFullScreen(_ notification: Notification) {
     updateFrame()
+    finishFullScreenSwitch()
+  }
+
+  /// VyseTV: the window counts as visible again only a moment after the "did" notification, so
+  /// occlusion is looked at again a little later, in case it really did end up out of sight.
+  private func finishFullScreenSwitch() {
+    isSwitchingFullScreen = false
+    DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
+      self?.applyWindowOcclusion()
+    }
   }
 
   @objc private func windowDidChangeBackingProperties(_ notification: Notification) {
@@ -343,9 +372,16 @@ class MpvPlayerCore: MpvPlayerCoreBase {
   }
 
   @objc private func windowOcclusionDidChange(_ notification: Notification) {
+    applyWindowOcclusion()
+  }
+
+  private func applyWindowOcclusion() {
     guard containerLayer != nil, hasActiveMpv, !isPipActive else { return }
 
     let windowVisible = window?.occlusionState.contains(.visible) ?? true
+    // VyseTV: macOS reports the window as out of sight while it animates into or out of full
+    // screen. That is not leaving the player, and must not start picture-in-picture.
+    if !windowVisible && isSwitchingFullScreen { return }
     if !windowVisible && !layerHiddenForOcclusion {
       // VyseTV: automatic picture-in-picture goes first; the video then plays on in its window
       delegate?.playerWindowHidden()

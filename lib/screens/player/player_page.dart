@@ -750,6 +750,8 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
   bool _autoPaused = false; // the host paused because someone is loading
   List<String> _waitingFor = const [];
   bool _ownSubs = false; // a follower picked their own subtitles: the host's no longer apply
+  bool _ownAudio = false; // a follower picked their own sound: the host's no longer applies
+  String? _hostAudioFor; // the host's sound last put on here (each pick of theirs once)
   DateTime? _commandAt; // a follower with control just played, paused or seeked
   bool get _host => widget.party && WatchParty.canControl;
   bool get _follower => widget.party && !WatchParty.canControl;
@@ -1594,7 +1596,8 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
   /// Puts the sound on the language wanted ([_audioWanted], or Settings > Playback > Audio
   /// language) once a load's tracks are known, when the video has it and isn't on it already.
   void _audioByLanguage(List<pz.AudioTrack> audio) {
-    final want = _audioWanted ?? AppSettings.audioLanguage.value;
+    final host = _follower && !_ownAudio ? WatchParty.state.value?.audio : null;
+    final want = host ?? _audioWanted ?? AppSettings.audioLanguage.value;
     if (want.isEmpty || audio.length < 2 || _audioSetFor == _openSeq) return;
     final seq = _openSeq;
     final match = audio.where((t) => _audioName(t) == want).firstOrNull ??
@@ -2327,6 +2330,13 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
         });
       } else {
         await _playLink(hit);
+        // every source asked at once: once the film is going, what each link offers to hear is
+        // read too (its playlist or file's track list), for the Audio menu
+        if (_allAtOnce) {
+          Timer(const Duration(seconds: 20), () {
+            if (mounted && id == _loadId) unawaited(session.readAudios(skip: (l) => l == _playingLink));
+          });
+        }
       }
     }
     _loadSubtitles(id, await subs);
@@ -3371,6 +3381,59 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     ];
   }
 
+  /// The languages the other links found offer to hear, and not this one (nor the playing
+  /// source's other links, listed above them): read from their playlists or files, or as their
+  /// source labels them. One row a language, on the best link that has it (one that played
+  /// first, then in the Sources order); a pick switches to it with that sound chosen.
+  List<MenuAudio> get _otherSourceLanguages {
+    final now = _playingLink, session = _session;
+    if (!_films || now == null || session == null) return const [];
+    String? named(({String lang, String name}) t) {
+      final code = t.lang.trim().toLowerCase();
+      if (code.isNotEmpty && code != 'und' && code != 'mul') return sub.languageName(code);
+      final n = t.name.trim();
+      // (a name that isn't a language says nothing: "Audio 1", "Stereo", "Default")
+      if (n.isEmpty || RegExp(r'^(audio|track|stereo|mono|default|main|original|surround|aac|ac3|eac3|dd)\b|^\d', caseSensitive: false).hasMatch(n)) return null;
+      return n;
+    }
+
+    final have = {
+      for (final t in _audioTracks) _audioName(t).toLowerCase(),
+      for (final l in _linkLanguages) l.title.toLowerCase(),
+    };
+    final found = <String, List<FilmLink>>{};
+    for (final s in session.sources) {
+      for (final l in s.links) {
+        if (l == now || l.state == FilmState.dead || (l.source == now.source && l.audio != null)) continue;
+        final names = <String>{
+          for (final t in l.tracks ?? const <({String lang, String name})>[]) ?named(t),
+          // (a link its source says is in a language, with no list of its own)
+          if ((l.tracks?.isEmpty ?? true) && l.audio != null && audioLabel(l.audio!) == l.audio) l.audio!,
+        };
+        for (final n in names) {
+          if (!have.contains(n.toLowerCase())) (found[n] ??= []).add(l);
+        }
+      }
+    }
+    int rank(FilmLink l) => l.state == FilmState.ready ? 0 : 1;
+    return [
+      for (final MapEntry(key: name, value: links) in (found.entries.toList()..sort((a, b) => a.key.compareTo(b.key))))
+        () {
+          final best = ([...links]..sort((a, b) => rank(a).compareTo(rank(b)))).first;
+          final more = {for (final l in links) l.source}.length - 1;
+          return MenuAudio(
+            title: name,
+            detail: [best.source.name, if (best.source.scraper == null || best.name.isNotEmpty) best.name, if (more > 0) 'and $more more ${more == 1 ? 'source' : 'sources'}'].join(' · '),
+            onTap: () {
+              _audioWanted = name; // (put on when its tracks are known: _audioByLanguage)
+              _audioSetFor = -1;
+              _tapLink(best);
+            },
+          );
+        }(),
+    ];
+  }
+
   /// While the first link is being found: which source it's on.
   String? get _searchNote {
     final session = _session;
@@ -4017,7 +4080,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
   void _autoSyncStart() {
     if (_cameWithVideo(_activeSubTrack)) return _autoSyncLeaves();
     _autoSyncStop();
-    if (!AppSettings.autoSyncSubtitles.value || (_follower && !_ownSubs) || _subPath == null || _cues.isEmpty) return;
+    if (!AppSettings.autoSyncSubtitles.value || _hostTimed || _subPath == null || _cues.isEmpty) return;
     if (_subOffset != 0 && _subOffset != _autoOffset) return;
     final file = _syncFile = [for (final c in _cues) (c.start, c.end)];
     _syncSaid = false;
@@ -4288,7 +4351,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
   void _autoSyncSetting() {
     if (!mounted) return;
     if (AppSettings.autoSyncSubtitles.value) {
-      if (_syncFile == null && _subPath != null && !_cameWithVideo(_activeSubTrack) && !(_follower && !_ownSubs)) {
+      if (_syncFile == null && _subPath != null && !_cameWithVideo(_activeSubTrack) && !_hostTimed) {
         _autoOffset = _subOffset;
         _autoOffsetFor = _activeSubTrack?.url;
         _autoSyncStart();
@@ -4314,7 +4377,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     final on = AppSettings.autoSyncSubtitles.value;
     if (!on) return 'Lines them up with the video';
     if (_cameWithVideo(_activeSubTrack)) return 'Not for built-in subtitles: they came timed for this video';
-    if (_follower && !_ownSubs) return "The host's timing is used";
+    if (_hostTimed) return "The host's timing is used";
     if (_subPath == null) return 'Pick a subtitle and it is lined up with the video';
     if (_subOffset != 0 && _subOffset != _autoOffset && _syncMap == null) return 'Your own timing comes first. Sync now to replace it';
     return _syncStatus ?? 'Lines them up with the video';
@@ -4328,6 +4391,32 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     if (mounted) setState(() {});
   }
 
+  /// A party guest on the host's own subtitle file: the host's timing is used, nothing is timed
+  /// here. (On another file in its place, or their own, it is timed here like anyone's.)
+  bool get _hostTimed => _follower && !_ownSubs && _partySubExact;
+
+  /// Follow the host (the subtitle menu, once a guest picked their own): the host's file and
+  /// timing again, from now on.
+  void _followHostSubs() {
+    _ownSubs = false;
+    _partySubFor = null;
+    _partySubSaid = null;
+    _autoSyncStop();
+    _autoOffset = null;
+    setState(() {});
+    _partyFollow();
+  }
+
+  /// Follow the host (the Audio menu, once a guest picked their own sound): the host's pick
+  /// again, or this device's own preference when they picked none.
+  void _followHostAudio() {
+    _ownAudio = false;
+    _audioWanted = null;
+    _hostAudioFor = null;
+    setState(() {});
+    _partyFollow();
+  }
+
   /// Sync now (the subtitle menu): the file in use timed again from the start, every way there
   /// is, even over a timing of your own or a listening that had to stop for the film once.
   bool get _canSyncNow =>
@@ -4335,7 +4424,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
       _subPath != null &&
       _cues.isNotEmpty &&
       !_cameWithVideo(_activeSubTrack) &&
-      !(_follower && !_ownSubs) &&
+      !_hostTimed &&
       (_syncFile == null || _syncDone);
 
   void _syncNow() {
@@ -4418,8 +4507,9 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     final (:url, :headers, :offset) = (url: ear.url, headers: ear.headers, offset: ear.offset);
     final spots = listenAt(lines, _duration.value.inMilliseconds / 1000, _position.value.inMilliseconds / 1000);
     SubLog.line('AUTO-SYNC by ear: listening at ${spots.map((s) => '${s.round()}s').join(', ')}${ear.lighter == null ? '' : ' (to the ${ear.lighter} version)'}');
-    final whisper = await _whisperEngine();
+    var whisper = await _whisperEngine();
     if (run != _syncRun || !mounted) return;
+    var foreign = 0; // stretches heard in a language no file here is in (a dub)
     final cues = [for (final c in _cues) (c.start, c.end, c.text)];
     final bridges = <String, List<(double, double, String)>?>{}; // fetched once, by link
     final heard = <Heard>[];
@@ -4434,6 +4524,17 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
         SubLog.line('  heard ${spots[k].round()}s: ${h == null ? 'nothing' : '${(h.speech.where((x) => x == 1).length / h.speech.length * 100).round()}% speech'}'
             '${h?.words == null ? '' : ', ${h!.words!.words.length} words (${h.words!.language})'}');
         if (h != null) heard.add(Heard(spots[k], h.speech, words: h.words == null ? null : _filmWords(h.words!, offset)));
+        // a dub with no file in its language, here or to time through: Whisper has nothing to
+        // add (and works hard on it), so the rest is heard for speech only
+        final spoken = h?.words?.language ?? '';
+        if (whisper != null && spoken.length >= 2) {
+          final l = spoken.substring(0, 2);
+          final here = _subtitleTracks.any((t) => !t.translated && t.lang.toLowerCase().startsWith(l)) || (_activeSubTrack?.lang.toLowerCase().startsWith(l) ?? false);
+          if (!here && ++foreign >= 2) {
+            SubLog.line('  the sound is in $spoken, and no subtitle file is: listening for speech only');
+            whisper = null;
+          }
+        }
         if (heard.length < 2 || (k != 1 && k != spots.length - 1)) continue;
         // the words first (to the tenth of a second, and music does them no harm), then speech
         final said = [for (final x in heard) ?x.words];
@@ -5338,6 +5439,8 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
         if (tab != null) _tab = tab;
       }
     });
+    // (the Audio menu lists what the other links found offer to hear: read when it opens)
+    if (_panel && _tab == _Tab.audio && _films) unawaited(_session?.readAudios(skip: (l) => l == _playingLink));
     _poke();
   }
 
@@ -5725,6 +5828,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
           ? null
           : {'id': t.id, 'provider': t.provider, 'lang': t.lang, 'language': t.language, 'release': t.release, 'url': t.url, 'format': t.format, 'translated': t.translated},
       subDelay: _subOffset,
+      audio: _audioWanted,
       by: Account.user.value?.id ?? '',
       source: _pick == null ? null : WatchParty.sourceJson(_pick!),
       // guests look in these, in this order, starting with the one playing here
@@ -5849,6 +5953,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
       }
       final host = hostSubtitle(h);
       final copy = subtitleCopy(host, [..._builtIn, ..._subtitleTracks], failed: _subFailed);
+      _partySubExact = true; // (so its sync isn't started here: the host's timing is used)
       final tries = [
         ?copy,
         // the host's link (a track inside the video only when this is the host's very file)
@@ -5899,9 +6004,19 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
         if (copy != null && copy.url != _activeSubTrack?.url) unawaited(_followSubtitle(h, want));
       }
     }
-    if (!_ownSubs && (_subOffset - s.subDelay).abs() > .01) {
+    // (the host's timing is for the host's file: another one on here is timed here)
+    if (!_ownSubs && _partySubExact && (_subOffset - s.subDelay).abs() > .01) {
       setState(() => _subOffset = s.subDelay);
       _applySubDelay();
+    }
+    // the sound the host picked, once each time they pick, until a guest picks their own
+    final hostAudio = s.audio;
+    if (!_ownAudio && hostAudio != null && hostAudio != _hostAudioFor && _audioTracks.length > 1) {
+      final match = _audioTracks.where((t) => _audioName(t) == hostAudio).firstOrNull;
+      if (match != null) {
+        _hostAudioFor = hostAudio;
+        if (match.id != _audioNow?.id) unawaited(_player.selectAudioTrack(match).catchError((Object _) {}));
+      }
     }
 
     // just played, paused or seeked for the room: give the host a moment to catch up
@@ -6881,6 +6996,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
             current: t.id == _audioNow?.id,
             onTap: () {
               if (t.id == _audioNow?.id) return;
+              if (_follower) _ownAudio = true; // theirs from now on (Follow the host takes it back)
               _switch('Switching to ${_audioName(t)}', () {});
               _audioWanted = _audioName(t); // (and kept through reopens and the next episodes)
               _audioSetFor = _openSeq;
@@ -6888,8 +7004,14 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
             },
           ),
       ],
-      // the source that's playing, when its languages are links of their own
-      links: _linkLanguages,
+      // the source that's playing, when its languages are links of their own (a party's guest
+      // plays the host's link: the host switches the room's source, so theirs are only named)
+      links: _follower ? const [] : _linkLanguages,
+      others: _follower ? const [] : _otherSourceLanguages,
+      hostPicks: _follower ? [for (final l in [..._linkLanguages, ..._otherSourceLanguages]) l.title] : const [],
+      follow: _follower && _ownAudio
+          ? MenuAudio(title: "Follow the host's audio", detail: WatchParty.state.value?.audio ?? 'Your own preference, as the host picked none', onTap: _followHostAudio)
+          : null,
       linksCaption: 'ALSO ON ${(_playingLink?.source.name ?? '').toUpperCase()}',
       elsewhere: [
         // other languages live on their own servers
@@ -6956,6 +7078,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
       onAutoSync: AppSettings.autoSyncSubtitles.set,
       onSyncNow: _canSyncNow ? _syncNow : null,
       onUndoSync: _syncMap != null ? _undoSync : null,
+      onFollowHost: _follower && _ownSubs ? _followHostSubs : null,
       onLoadLocal: _loadLocalSubtitle,
       secondaryActive: _secondarySubTrack,
       onSecondaryTrack: _notMpv ? _setSecondarySubtitleTrack : null,

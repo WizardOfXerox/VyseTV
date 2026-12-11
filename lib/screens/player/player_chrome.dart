@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import '../../core/theme.dart';
 import '../../dpad/dpad_seek.dart';
 import '../../dpad/dpad_traversal.dart' show DpadRail;
+import '../../dpad/focus_theme.dart' show FocusTheme;
 import '../../dpad/focusable_wrapper.dart';
 import '../../dpad/input_mode_tracker.dart';
 import '../../data/sources/addons.dart' show Addon;
@@ -259,11 +260,13 @@ class _PlayerRailState extends State<PlayerRail> with SingleTickerProviderStateM
       final shown = _drag ?? _hover ?? here;
       final time = shown == null ? null : total * shown;
       final chapter = time == null ? null : _chapterAt(widget.chapters, time);
+      // (with a D-pad the ring isn't drawn round the whole bar: the dot that moves shows it,
+      // ringed, see _RailPainter's focused)
       return FocusableWrapper(
         onKeyEvent: _keys.handle,
         onFocusChange: _onFocus,
         disableScale: true,
-        useFocusGlow: true,
+        focusColor: const Color(0x00000000),
         borderRadius: 8,
         focusInset: const EdgeInsets.symmetric(horizontal: -8, vertical: 1),
         child: MouseRegion(
@@ -298,6 +301,10 @@ class _PlayerRailState extends State<PlayerRail> with SingleTickerProviderStateM
                         chapters: widget.chapters,
                         marks: widget.marks,
                         drag: _drag,
+                        // the dot where the keys send playback, ringed while a D-pad is on it
+                        focused: _focusShown,
+                        ring: FocusTheme.getFocusBorderColor(context),
+                        target: _focusShown && _keys.target != null && total > Duration.zero ? _keys.target!.inMilliseconds / total.inMilliseconds : null,
                       ),
                     ),
                   ),
@@ -416,6 +423,9 @@ class _RailPainter extends CustomPainter {
     required this.chapters,
     required this.marks,
     required this.drag,
+    this.focused = false,
+    this.ring = Colors.white,
+    this.target,
   }) : super(repaint: Listenable.merge([position, duration, buffered, grow]));
   final ValueListenable<Duration> position;
   final ValueListenable<Duration> duration;
@@ -424,6 +434,15 @@ class _RailPainter extends CustomPainter {
   final List<PlayerChapter> chapters;
   final List<Segment> marks;
   final double? drag;
+
+  /// A D-pad is on the bar: the dot is drawn larger, with a ring round it.
+  final bool focused;
+
+  /// The ring's colour: every focused control's (FocusTheme).
+  final Color ring;
+
+  /// Where the keys are sending playback (0..1), ahead of the player's own position.
+  final double? target;
 
   static const _gap = 3.0;
 
@@ -454,7 +473,7 @@ class _RailPainter extends CustomPainter {
       if (to > from) path.addRRect(RRect.fromLTRBR(from, y - h / 2, to, y + h / 2, Radius.circular(h / 2)));
       from = cut + _gap / 2;
     }
-    final played = drag != null ? drag! * w : x(position.value);
+    final played = drag != null ? drag! * w : (target != null ? target!.clamp(0.0, 1.0) * w : x(position.value));
     canvas.save();
     canvas.clipPath(path);
     final top = y - h / 2, bottom = y + h / 2;
@@ -469,7 +488,20 @@ class _RailPainter extends CustomPainter {
         ..shader = LinearGradient(colors: [VyseColors.accentHot, VyseColors.accent]).createShader(Rect.fromLTRB(0, top, math.max(1, played), bottom)),
     );
     canvas.restore();
-    if (t > 0) {
+    if (focused) {
+      // the dot a D-pad moves: larger, and ringed as any focused control is
+      final c = Offset(played, y);
+      canvas.drawCircle(c, 14 * t, Paint()..color = VyseColors.accent.withValues(alpha: .30));
+      canvas.drawCircle(c, 8 * t, Paint()..color = Colors.white);
+      canvas.drawCircle(
+        c,
+        13 * t,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2.5
+          ..color = ring,
+      );
+    } else if (t > 0) {
       canvas.drawCircle(Offset(played, y), 8.5 * t, Paint()..color = VyseColors.accent.withValues(alpha: .28));
       canvas.drawCircle(Offset(played, y), 5.5 * t, Paint()..color = Colors.white);
     }

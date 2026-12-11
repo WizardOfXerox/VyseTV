@@ -15,6 +15,7 @@ add_executable(${BINARY_NAME}
   "mpv/mpv_player.cc"
   "mpv/mpv_plugin.cc"
   "mpv/plane_render_executor.cc"
+  "mpv/screensaver_inhibit.cc"
   "mpv/wayland_video_surface.cc"
   # VyseTV: X11 sessions, where upstream's Wayland plane is refused
   "mpv/vyse_texture_fallback.cc"
@@ -37,6 +38,7 @@ pkg_check_modules(WAYLAND_EGL REQUIRED IMPORTED_TARGET wayland-egl)
 pkg_check_modules(EGL REQUIRED IMPORTED_TARGET egl)
 pkg_check_modules(MPV REQUIRED IMPORTED_TARGET mpv)
 pkg_check_modules(EPOXY REQUIRED IMPORTED_TARGET epoxy)
+pkg_check_modules(DBUS REQUIRED IMPORTED_TARGET dbus-1)
 
 enable_language(C)
 add_library(wayland_protocols STATIC "wayland/color-management-v1-protocol.c")
@@ -57,6 +59,7 @@ target_link_libraries(${BINARY_NAME} PRIVATE PkgConfig::EPOXY)
 target_link_libraries(${BINARY_NAME} PRIVATE PkgConfig::WAYLAND_CLIENT)
 target_link_libraries(${BINARY_NAME} PRIVATE PkgConfig::WAYLAND_EGL)
 target_link_libraries(${BINARY_NAME} PRIVATE PkgConfig::EGL)
+target_link_libraries(${BINARY_NAME} PRIVATE PkgConfig::DBUS)
 target_link_libraries(${BINARY_NAME} PRIVATE wayland_protocols)
 target_link_libraries(${BINARY_NAME} PRIVATE simdutf)
 

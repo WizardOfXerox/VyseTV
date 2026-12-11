@@ -9,7 +9,7 @@ import 'package:vyse_tv/screens/shell/shell.dart';
 // have a title bar"). Never on a Mac.
 
 /// The layer's own bar (pages here place theirs in an Align).
-final _layerBar = find.byWidgetPredicate((w) => w is Positioned && w.child is WindowBar);
+final _layerBar = find.byWidgetPredicate((w) => w is Positioned && w.child is ExcludeFocus && (w.child as ExcludeFocus).child is WindowBar);
 
 Widget _app(GlobalKey<NavigatorState> nav) => MaterialApp(
       navigatorKey: nav,

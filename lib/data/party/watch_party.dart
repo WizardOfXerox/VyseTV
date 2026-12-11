@@ -70,6 +70,7 @@ class WatchState {
     this.rate = 1,
     this.subtitle,
     this.subDelay = 0,
+    this.audio,
     this.by = '',
     this.seq = 0,
     this.song,
@@ -92,6 +93,10 @@ class WatchState {
   final double rate;
   final Map<String, dynamic>? subtitle; // the exact file: provider, id, url, lang, language, format…
   final double subDelay; // seconds
+
+  /// The sound the host picked (a language's name, as the Audio menu shows it): guests hear it
+  /// too, until they pick their own. Null: each hears their own preference.
+  final String? audio;
   final String by; // who sent it
   final int seq;
   final DateTime at; // when [position] was true, on this device's clock
@@ -141,6 +146,7 @@ class WatchState {
     'rate': rate,
     'subtitle': subtitle,
     'subDelay': subDelay,
+    'audio': ?audio,
     'song': ?song?.toJson(),
     'track': ?track,
     'live': ?live,
@@ -164,6 +170,7 @@ class WatchState {
       rate: (j['rate'] as num?)?.toDouble() ?? 1,
       subtitle: j['subtitle'] is Map<String, dynamic> ? j['subtitle'] as Map<String, dynamic> : null,
       subDelay: (j['subDelay'] as num?)?.toDouble() ?? 0,
+      audio: j['audio'] is String ? j['audio'] as String : null,
       by: j['by'] as String? ?? '',
       seq: (j['seq'] as num?)?.toInt() ?? 0,
       song: PartySong.fromJson(j['song']),

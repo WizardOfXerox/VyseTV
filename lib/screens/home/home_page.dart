@@ -109,7 +109,11 @@ class _HomePageState extends State<HomePage> {
 
   /// True while Home is the visible tab and not covered by a pushed route (e.g. Profile/Details).
   bool get _pageActive =>
-      mounted && TickerMode.valuesOf(context).enabled && (ModalRoute.of(context)?.isCurrent ?? true);
+      mounted &&
+      // (TickerMode.of, not the newer valuesOf: LG webOS builds on Flutter 3.38, which has only this)
+      // ignore: deprecated_member_use
+      TickerMode.of(context) &&
+      (ModalRoute.of(context)?.isCurrent ?? true);
 
   @override
   void didChangeDependencies() {
