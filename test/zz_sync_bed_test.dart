@@ -177,8 +177,14 @@ void main() {
       }
       if (words['Base'] case final b?) print('  base heard e.g.: ${b.first.words.take(14).map((w) => w.text).join(' ')}');
 
+      final english = [
+        for (final s in meta['subs'] as List)
+          if ((s as Map)['lang'] == 'en') (s['file'] as String, [for (final c in parseCues(File(s['file'] as String).readAsStringSync())) (c.start, c.end, c.text)]),
+      ];
       for (final s in meta['subs'] as List) {
         final info = s as Map<String, dynamic>;
+        // the bridge: an English file other than this one
+        final bridge = english.where((e) => e.$1 != info['file']).firstOrNull?.$2;
         final cues = [for (final c in parseCues(File(info['file'] as String).readAsStringSync())) (c.start, c.end, c.text)];
         print('  -- ${info['lang']} (${info['provider']}: ${(info['release'] as String).length > 50 ? (info['release'] as String).substring(0, 50) : info['release']}), ${cues.length} lines');
         final cutAt = spots.length > 2 ? (spots[spots.length ~/ 2 - 1] + spots[spots.length ~/ 2]) / 2 : 1e9;
@@ -196,7 +202,7 @@ void main() {
             'silero': fitToSpeech(heard['silero']!, spokenLines(moved)),
             for (final MapEntry(key: model, value: w) in words.entries) ...{
               '$model words': fitToWords(w, moved),
-              '$model phrases': fitByPhrases(w, moved),
+              if (bridge != null) '$model bridge': fitThroughBridge(w, bridge, moved),
             },
           };
           final line = <String>[];

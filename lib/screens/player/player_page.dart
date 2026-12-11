@@ -4421,6 +4421,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     final whisper = await _whisperEngine();
     if (run != _syncRun || !mounted) return;
     final cues = [for (final c in _cues) (c.start, c.end, c.text)];
+    final bridges = <String, List<(double, double, String)>?>{}; // fetched once, by link
     final heard = <Heard>[];
     try {
       for (var k = 0; k < spots.length; k++) {
@@ -4441,6 +4442,10 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
           if (run != _syncRun || !mounted) return;
           SubLog.line('AUTO-SYNC by the words: ${w.kind.name}: ${w.why}');
           if (w.kind == AutoSyncKind.fits) return _follow(w.map!, by: 'the words spoken', places: said.length, listened: true);
+          // a file in another language than the film's: through one in the film's language
+          final bridged = await _syncThroughBridge(run, said, cues, bridges);
+          if (run != _syncRun || !mounted) return;
+          if (bridged != null) return _follow(bridged.map, by: bridged.by, places: said.length, listened: true);
         }
         final v = await fitToSpeechInBackground(heard, lines);
         if (run != _syncRun || !mounted) return;
@@ -4538,6 +4543,48 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
       return true;
     }
     return false;
+  }
+
+  /// The file in use, in another language than the film's (or one its words don't fit), timed
+  /// through a file in the film's language (word_sync.dart's fitThroughBridge): up to three of
+  /// the language Whisper heard most are tried, each fetched once ([fetched]).
+  Future<({SyncMap map, String by})?> _syncThroughBridge(
+    int run,
+    List<HeardWords> said,
+    List<(double, double, String)> cues,
+    Map<String, List<(double, double, String)>?> fetched,
+  ) async {
+    final count = <String, int>{};
+    for (final w in said) {
+      if (w.language.length >= 2) count[w.language] = (count[w.language] ?? 0) + 1;
+    }
+    if (count.isEmpty) return null;
+    final spoken = (count.entries.toList()..sort((a, b) => b.value.compareTo(a.value))).first.key;
+    final active = _activeSubTrack;
+    final bridges = _subtitleTracks
+        .where((t) => t.url != active?.url && !t.translated && !_cameWithVideo(t) && t.lang.toLowerCase().startsWith(spoken.substring(0, 2)))
+        .take(3)
+        .toList();
+    for (var i = 0; i < bridges.length; i++) {
+      final t = bridges[i];
+      final file = '${RegExp('^[AEIOU]').hasMatch(t.language) ? 'an' : 'a'} ${t.language} file';
+      _syncSay('Timing it through $file (${i + 1} of ${bridges.length})…');
+      if (!fetched.containsKey(t.url)) {
+        try {
+          fetched[t.url] = [for (final c in parseCues(_subCache[t.url] ??= await sub.fetchSubtitleContent(t))) (c.start, c.end, c.text)];
+        } catch (_) {
+          fetched[t.url] = null;
+        }
+      }
+      if (run != _syncRun || !mounted) return null;
+      final bridge = fetched[t.url];
+      if (bridge == null || bridge.length < 50) continue;
+      final v = await fitThroughBridgeInBackground(said, bridge, cues);
+      if (run != _syncRun || !mounted) return null;
+      SubLog.line('AUTO-SYNC through ${t.language} (${t.provider} ${t.release}): ${v.kind.name}: ${v.why}');
+      if (v.kind == AutoSyncKind.fits) return (map: v.map!, by: 'the words spoken, through $file');
+    }
+    return null;
   }
 
   /// What is listened to: the smallest version of the stream there is. The sound is the same in

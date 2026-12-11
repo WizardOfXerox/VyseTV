@@ -67,6 +67,24 @@ AutoSyncVerdict fitToWords(List<HeardWords> heard, List<(double, double, String)
   return AutoSyncVerdict(AutoSyncKind.unclear, why: 'words: ${same.why}; phrases: ${phrases.why}');
 }
 
+/// A file in another language than the film's, timed through a [bridge] file in the film's
+/// language: the bridge is fitted to the words heard (pairs of words: the only clear way), its
+/// lines are put where they belong, all through the film, and [cues] are timed against those
+/// lines as against the video's own subtitles (fitSubtitles, the whole film at once). Only the
+/// timing of the two files is compared, so any language works.
+AutoSyncVerdict fitThroughBridge(List<HeardWords> heard, List<(double, double, String)> bridge, List<(double, double, String)> cues) {
+  final b = _fitByPairs(heard, bridge);
+  if (b.kind != AutoSyncKind.fits) return AutoSyncVerdict(AutoSyncKind.unclear, why: 'bridge: ${b.why}');
+  final placed = [for (final (s, e) in _spans(bridge)) (b.map!.filmAt(s), b.map!.filmAt(e))]..sort((x, y) => x.$1.compareTo(y.$1));
+  if (placed.isEmpty) return const AutoSyncVerdict(AutoSyncKind.unclear, why: 'bridge: no lines');
+  final v = fitSubtitles(placed, _spans(cues), [(0, placed.last.$2 + 1)], whole: true);
+  return AutoSyncVerdict(v.kind, map: v.map, why: 'bridge ${b.map} (${b.why}); then ${v.why}');
+}
+
+/// [fitThroughBridge], away from the screen's thread.
+Future<AutoSyncVerdict> fitThroughBridgeInBackground(List<HeardWords> heard, List<(double, double, String)> bridge, List<(double, double, String)> cues) =>
+    Isolate.run(() => fitThroughBridge(heard, bridge, cues));
+
 /// The spoken lines of [cues], as fitSubtitles takes them.
 List<Span> _spans(List<(double, double, String)> cues) => [
   for (final (s, e, t) in cues)

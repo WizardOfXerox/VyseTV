@@ -95,6 +95,30 @@ void main() {
     expect(v.kind, isNot(AutoSyncKind.fits), reason: '${v.map} ${v.why}');
   });
 
+  test('a file in another language is timed through one in the film\'s language', () {
+    // the "Spanish" file: the same lines, other words, timed 3 s later than the English one, a
+    // few lines split differently; the film is the English file + 6.4 s
+    final r = math.Random(5);
+    final spanish = <(double, double, String)>[];
+    for (final (s, e, _) in cues) {
+      final j = (r.nextDouble() - .5) * .2;
+      if (r.nextDouble() < .1 && e - s > 1.2) {
+        final m = (s + e) / 2;
+        spanish.add((s + 3 + j, m + 3, 'hola que tal'));
+        spanish.add((m + 3.1, e + 3, 'muy bien gracias'));
+      } else {
+        spanish.add((s + 3 + j, e + 3 + j, 'hola que tal amigo'));
+      }
+    }
+    final heard = [for (final (i, s) in spots.indexed) hear(cues, s, s + 45, (c) => c + 6.4, seed: i + 50)];
+    expect(fitToWords(heard, spanish).kind, isNot(AutoSyncKind.fits), reason: 'its words are not the film\'s');
+    final v = fitThroughBridge(heard, cues, spanish);
+    expect(v.kind, AutoSyncKind.fits, reason: v.why);
+    for (final (s, _, _) in spanish.where((c) => c.$1 > 100 && c.$1 < 5500)) {
+      expect(v.map!.filmAt(s), closeTo(s + 3.4, .3));
+    }
+  });
+
   test('one stretch checked ahead finds a new shift near the old one, or says nothing', () {
     final map = const SyncMap([(-1e9, 1.0, 2.0)]);
     final moved = hear(cues, 3000, 3030, (c) => c + 5.0, seed: 41, missed: .1);

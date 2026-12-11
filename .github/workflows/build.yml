@@ -143,10 +143,21 @@ jobs:
           grep -q updateListAddresses lib/data/server_config.dart
       - run: flutter pub get
 
+      # (Flutter shows only "linker command failed" when a native part fails: the whole of its
+      # output goes to a file, and on a failure the lines that say why are shown)
       - name: Build
         env:
           PKG_CONFIG_PATH: ${{ github.workspace }}/libmpv-prefix/lib/pkgconfig:${{ github.workspace }}/libmpv-prefix/lib/${{ matrix.triplet }}/pkgconfig
-        run: flutter build linux --release
+        run: |
+          set +e
+          flutter build linux --release -v > build-linux.log 2>&1
+          status=$?
+          set -e
+          if [ "$status" != 0 ]; then
+            grep -n -E 'error:|undefined reference|relocation |multiple definition|cannot find|FAILED:' build-linux.log | head -n 80 || true
+            tail -n 80 build-linux.log
+            exit "$status"
+          fi
 
       # libmpv and everything it links travel with the app (upstream's packaging).
       - name: Bundle libmpv

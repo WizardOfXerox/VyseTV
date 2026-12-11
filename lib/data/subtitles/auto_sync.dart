@@ -61,6 +61,15 @@ class SyncMap {
     return t - (t - shift) / speed;
   }
 
+  /// Where the line of the file at [c] (the file's seconds) belongs in the film.
+  double filmAt(double c) {
+    var at = c * parts.first.$2 + parts.first.$3;
+    for (final (from, speed, shift) in parts) {
+      if (c * speed + shift >= from) at = c * speed + shift;
+    }
+    return at;
+  }
+
   /// The speed and shift of the part the film is in at [t].
   (double, double) partAt(double t) => _at(t);
 
