@@ -101,10 +101,80 @@ class PluginIndexData {
   final DateTime? built;
   final List<PluginListing> repos;
 
+  static String _canonicalUrl(String url) => url.trim().toLowerCase().replaceAll('refs/heads/', '');
+
+  static ({String repo, String path})? _repoCoords(String url) {
+    final u = Uri.tryParse(url.trim());
+    if (u == null) return null;
+    final host = u.host.toLowerCase();
+    final segs = u.pathSegments.where((s) => s.isNotEmpty).toList();
+    if (host == 'raw.githubusercontent.com' && segs.length >= 4) {
+      var branchEnd = 3;
+      if (segs.length >= 5 && segs[2] == 'refs' && (segs[3] == 'heads' || segs[3] == 'tags')) branchEnd = 5;
+      if (segs.length > branchEnd) {
+        return (repo: 'gh:${segs[0].toLowerCase()}/${segs[1].toLowerCase()}', path: segs.skip(branchEnd).join('/').toLowerCase());
+      }
+    }
+    if (host == 'gitlab.com') {
+      final rawAt = segs.indexOf('raw');
+      if (rawAt >= 2 && segs[rawAt - 1] == '-' && segs.length > rawAt + 2) {
+        final ownerRepo = segs.take(rawAt - 1).join('/').toLowerCase();
+        return (repo: 'gl:$ownerRepo', path: segs.skip(rawAt + 2).join('/').toLowerCase());
+      }
+    }
+    return null;
+  }
+
+  static String _slug(String s) => s.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), '');
+
+  static bool _coveredByBundle(PluginListing child, List<PluginListing> bundles, Map<String, ({String repo, String path})> coords) {
+    if (child.plugins > 1) return false;
+    final c = coords[child.url];
+    if (c == null || !c.path.contains('/')) return false;
+    final dirSlug = _slug(c.path.split('/').first);
+    final childSlugs = <String>{
+      if (dirSlug.isNotEmpty) dirSlug,
+      for (final n in child.names)
+        if (_slug(n).isNotEmpty) _slug(n),
+    };
+    if (childSlugs.isEmpty) return false;
+    for (final b in bundles) {
+      if (identical(b, child) || b.plugins < 2) continue;
+      final bc = coords[b.url];
+      if (bc == null || bc.repo != c.repo) continue;
+      final bundleNames = {for (final n in b.names) _slug(n)};
+      if (childSlugs.any(bundleNames.contains)) return true;
+      final descSlug = _slug(b.description);
+      if (descSlug.isNotEmpty && childSlugs.any((s) => s.length >= 4 && descSlug.contains(s))) return true;
+    }
+    return false;
+  }
+
   static PluginIndexData parse(String text) {
     final j = json.decode(text);
     if (j is! Map || j['repos'] is! List) throw const FormatException('not a plugin index');
-    return PluginIndexData(DateTime.tryParse('${j['updated'] ?? ''}'), [for (final r in j['repos'] as List) ?PluginListing.fromJson(r)]);
+    final raw = [for (final r in j['repos'] as List) ?PluginListing.fromJson(r)];
+    // Deduplicate identical repository URLs (keeping the richer / featured entry).
+    final byUrl = <String, PluginListing>{};
+    for (final r in raw) {
+      final key = _canonicalUrl(r.url);
+      final prev = byUrl[key];
+      if (prev == null ||
+          (r.featured && !prev.featured) ||
+          (r.featured == prev.featured && r.plugins > prev.plugins)) {
+        byUrl[key] = r;
+      }
+    }
+    final unique = byUrl.values.toList();
+    final coords = <String, ({String repo, String path})>{
+      for (final r in unique) r.url: ?_repoCoords(r.url),
+    };
+    final bundles = [for (final r in unique) if (r.plugins >= 2) r];
+    final filtered = [
+      for (final r in unique)
+        if (!_coveredByBundle(r, bundles, coords)) r,
+    ];
+    return PluginIndexData(DateTime.tryParse('${j['updated'] ?? ''}'), filtered);
   }
 }
 

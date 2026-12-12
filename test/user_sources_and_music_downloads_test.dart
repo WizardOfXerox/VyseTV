@@ -201,6 +201,71 @@ void main() {
         } catch (_) {}
       }
     });
+
+    test('PluginIndexData.parse deduplicates identical URLs and bundled sub-manifests', () {
+      final raw = json.encode({
+        'updated': '2026-12-12T00:00:00Z',
+        'repos': [
+          {
+            'url': 'https://raw.githubusercontent.com/WizardOfXerox/VyseTV-Extensions/main/sfw.json',
+            'name': 'VyseTV Extensions (SFW)',
+            'kind': 'scrapers',
+            'plugins': 6,
+            'names': ['AnimeXin', 'KissAsian', 'DramaBox', 'ReelShort', 'ShortTV', 'XoxoComic'],
+            'languages': ['en'],
+            'featured': true,
+          },
+          {
+            'url': 'https://raw.githubusercontent.com/WizardOfXerox/VyseTV-Extensions/refs/heads/main/sfw.json',
+            'name': 'VyseTV Extensions (SFW) dup',
+            'kind': 'scrapers',
+            'plugins': 6,
+            'names': ['AnimeXin'],
+          },
+          {
+            'url': 'https://raw.githubusercontent.com/WizardOfXerox/VyseTV-Extensions/main/animexin/manifest.json',
+            'name': 'AnimeXin Extension',
+            'kind': 'scrapers',
+            'plugins': 1,
+            'names': ['AnimeXin'],
+          },
+          {
+            'url': 'https://raw.githubusercontent.com/WizardOfXerox/VyseTV-Extensions/main/dramabox/manifest.json',
+            'name': 'DramaBox Short Dramas',
+            'kind': 'scrapers',
+            'plugins': 1,
+            'names': ['DramaBox'],
+          },
+          {
+            'url': 'https://raw.githubusercontent.com/WizardOfXerox/VyseTV-Extensions/main/reelshort/manifest.json',
+            'name': 'ReelShort Short Dramas',
+            'kind': 'scrapers',
+            'plugins': 1,
+            'names': ['ReelShort'],
+          },
+          {
+            'url': 'https://raw.githubusercontent.com/WizardOfXerox/VyseTV-Extensions/main/shorttv/manifest.json',
+            'name': 'ShortTV Short Dramas',
+            'kind': 'scrapers',
+            'plugins': 1,
+            'names': ['ShortTV'],
+          },
+          {
+            'url': 'https://raw.githubusercontent.com/WizardOfXerox/VyseTV-Extensions/main/novels.json',
+            'name': 'VyseTV Novels (NovelBuddy)',
+            'kind': 'scrapers',
+            'plugins': 1,
+            'names': ['NovelBuddy'],
+          },
+        ],
+      });
+
+      final parsed = PluginIndexData.parse(raw);
+      expect(parsed.repos.map((r) => r.name).toList(), [
+        'VyseTV Extensions (SFW)',
+        'VyseTV Novels (NovelBuddy)',
+      ]);
+    });
   });
 
   group('Offline Music Downloads (Issue #1)', () {
