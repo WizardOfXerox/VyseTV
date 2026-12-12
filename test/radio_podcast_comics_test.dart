@@ -468,4 +468,108 @@ void main() {
       expect(rescued.bottom, lessThanOrEqualTo(primary.bottom));
     });
   });
+
+  group('YouTube Music All search itemSectionRenderer parsing', () {
+    tearDown(() {
+      YtMusic.debugHttp = null;
+      YtMusic.instance.debugForget();
+    });
+
+    test('search() unwraps itemSectionRenderer rows into Songs, Videos, Artists, and Playlists shelves', () async {
+      YtMusic.instance.debugForget();
+      YtMusic.debugHttp = (_, _) async => (
+        200,
+        json.encode({
+          'contents': {
+            'tabbedSearchResultsRenderer': {
+              'tabs': [
+                {
+                  'tabRenderer': {
+                    'content': {
+                      'sectionListRenderer': {
+                        'contents': [
+                          {
+                            'musicCardShelfRenderer': {
+                              'title': {
+                                'runs': [
+                                  {
+                                    'text': 'Blinding Lights',
+                                    'navigationEndpoint': {'watchEndpoint': {'videoId': 'topVid1'}},
+                                  },
+                                ],
+                              },
+                              'subtitle': {'runs': [{'text': 'Song'}, {'text': ' • '}, {'text': 'The Weeknd'}]},
+                            },
+                          },
+                          {
+                            'itemSectionRenderer': {
+                              'contents': [
+                                {
+                                  'musicResponsiveListItemRenderer': {
+                                    'navigationEndpoint': {
+                                      'browseEndpoint': {
+                                        'browseId': 'UCweeknd',
+                                        'browseEndpointContextSupportedConfigs': {
+                                          'browseEndpointContextMusicConfig': {'pageType': 'MUSIC_PAGE_TYPE_ARTIST'},
+                                        },
+                                      },
+                                    },
+                                    'flexColumns': [
+                                      {'musicResponsiveListItemFlexColumnRenderer': {'text': {'runs': [{'text': 'The Weeknd'}]}}},
+                                      {'musicResponsiveListItemFlexColumnRenderer': {'text': {'runs': [{'text': 'Artist'}]}}},
+                                    ],
+                                  },
+                                },
+                              ],
+                            },
+                          },
+                          {
+                            'itemSectionRenderer': {
+                              'contents': [
+                                {
+                                  'musicResponsiveListItemRenderer': {
+                                    'playlistItemData': {'videoId': 'songVid1'},
+                                    'flexColumns': [
+                                      {'musicResponsiveListItemFlexColumnRenderer': {'text': {'runs': [{'text': 'Starboy'}]}}},
+                                      {'musicResponsiveListItemFlexColumnRenderer': {'text': {'runs': [{'text': 'Song'}, {'text': ' • '}, {'text': 'The Weeknd'}]}}},
+                                    ],
+                                  },
+                                },
+                              ],
+                            },
+                          },
+                          {
+                            'itemSectionRenderer': {
+                              'contents': [
+                                {
+                                  'musicResponsiveListItemRenderer': {
+                                    'playlistItemData': {'videoId': 'vidClip1'},
+                                    'flexColumns': [
+                                      {'musicResponsiveListItemFlexColumnRenderer': {'text': {'runs': [{'text': 'Live Performance'}]}}},
+                                      {'musicResponsiveListItemFlexColumnRenderer': {'text': {'runs': [{'text': 'Video'}, {'text': ' • '}, {'text': 'The Weeknd'}]}}},
+                                    ],
+                                  },
+                                },
+                              ],
+                            },
+                          },
+                        ],
+                      },
+                    },
+                  },
+                },
+              ],
+            },
+          },
+        }),
+      );
+
+      final res = await YtMusic.instance.search('blinding lights');
+      expect(res.top?.title, 'Blinding Lights');
+      expect(res.shelves.map((s) => s.title).toList(), containsAll(['Songs', 'Videos', 'Artists']));
+      expect(res.shelves.firstWhere((s) => s.title == 'Songs').items.first.id, 'songVid1');
+      expect(res.shelves.firstWhere((s) => s.title == 'Artists').items.first.id, 'UCweeknd');
+      expect(res.shelves.firstWhere((s) => s.title == 'Videos').items.first.id, 'vidClip1');
+    });
+  });
 }

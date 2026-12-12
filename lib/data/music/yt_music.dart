@@ -120,10 +120,13 @@ class YtMusic {
     final sections = _dig(j, ['contents', 'tabbedSearchResultsRenderer', 'tabs', 0, 'tabRenderer', 'content', 'sectionListRenderer', 'contents']);
     YtItem? top;
     final shelves = <YtShelf>[];
-    for (final s in _list(sections)) {
-      final card = s['musicCardShelfRenderer'];
+    final byKind = <YtKind, List<YtItem>>{};
+
+    void handleNode(Object? node) {
+      if (node is! Map) return;
+      final card = node['musicCardShelfRenderer'];
       if (card is Map) {
-        top = _cardShelf(card);
+        top ??= _cardShelf(card);
         final t = top;
         final more = [
           for (final c in _list(card['contents']))
@@ -132,13 +135,47 @@ class YtMusic {
               t != null && t.kind == YtKind.artist && i.artistNames.isEmpty ? i.withArtists([YtRef(t.id, t.title)]) : i,
         ];
         if (more.isNotEmpty) shelves.add(YtShelf(title: 'Top result', items: more));
-        continue;
+        return;
       }
-      final shelf = s['musicShelfRenderer'];
+      final shelf = node['musicShelfRenderer'];
       if (shelf is Map) {
         final title = _text(shelf['title']) ?? '';
         final items = [for (final c in _list(shelf['contents'])) ?_responsive(_dig(c, ['musicResponsiveListItemRenderer']))];
         if (items.isNotEmpty) shelves.add(YtShelf(title: title, items: items));
+        return;
+      }
+      final row = node['musicResponsiveListItemRenderer'];
+      if (row is Map) {
+        final item = _responsive(row);
+        if (item != null) (byKind[item.kind] ??= []).add(item);
+        return;
+      }
+      final itemSec = node['itemSectionRenderer'];
+      if (itemSec is Map) {
+        for (final c in _list(itemSec['contents'])) {
+          handleNode(c);
+        }
+      }
+    }
+
+    for (final s in _list(sections)) {
+      handleNode(s);
+    }
+
+    const kindShelves = [
+      (YtKind.song, 'Songs'),
+      (YtKind.video, 'Videos'),
+      (YtKind.album, 'Albums'),
+      (YtKind.artist, 'Artists'),
+      (YtKind.playlist, 'Playlists'),
+      (YtKind.podcast, 'Podcasts'),
+      (YtKind.episode, 'Episodes'),
+      (YtKind.unknown, 'More results'),
+    ];
+    for (final (kind, title) in kindShelves) {
+      final items = byKind[kind];
+      if (items != null && items.isNotEmpty) {
+        shelves.add(YtShelf(title: title, items: items));
       }
     }
     return YtSearch(top: top, shelves: shelves);
@@ -159,11 +196,20 @@ class YtMusic {
     final j = await _post('search', {'query': query, 'params': Uri.decodeComponent(_filters[kind]!)});
     final sections = _dig(j, ['contents', 'tabbedSearchResultsRenderer', 'tabs', 0, 'tabRenderer', 'content', 'sectionListRenderer', 'contents']);
     final out = <YtItem>[];
-    for (final s in _list(sections)) {
-      for (final c in _list(_dig(s, ['musicShelfRenderer', 'contents']))) {
+    void collect(Object? node) {
+      if (node is! Map) return;
+      for (final c in _list(_dig(node, ['musicShelfRenderer', 'contents']))) {
         final i = _responsive(_dig(c, ['musicResponsiveListItemRenderer']));
         if (i != null) out.add(i.kind == YtKind.unknown ? i.copyAs(kind) : i);
       }
+      final row = _responsive(_dig(node, ['musicResponsiveListItemRenderer']));
+      if (row != null) out.add(row.kind == YtKind.unknown ? row.copyAs(kind) : row);
+      for (final c in _list(_dig(node, ['itemSectionRenderer', 'contents']))) {
+        collect(c);
+      }
+    }
+    for (final s in _list(sections)) {
+      collect(s);
     }
     return out;
   });
