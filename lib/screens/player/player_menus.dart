@@ -1516,6 +1516,8 @@ class SubtitlesPane extends StatefulWidget {
     this.onUndoSync,
     this.onFollowHost,
     this.onLoadLocal,
+    this.readAloud = false,
+    this.onReadAloud,
     this.secondaryActive,
     this.onSecondaryTrack,
   });
@@ -1534,6 +1536,8 @@ class SubtitlesPane extends StatefulWidget {
   final String? autoSyncNote;
   final ValueChanged<bool>? onAutoSync;
   final VoidCallback? onLoadLocal;
+  final bool readAloud;
+  final VoidCallback? onReadAloud;
   final sub.SubtitleTrack? secondaryActive;
   final ValueChanged<sub.SubtitleTrack?>? onSecondaryTrack;
 
@@ -1648,6 +1652,16 @@ class _SubtitlesPaneState extends State<SubtitlesPane> {
           Rise(
             index: i++,
             child: _Onward(title: 'Load local file…', detail: 'Load .srt, .vtt or .ass from this device', onTap: onLoadLocal),
+          ),
+        if (widget.onReadAloud case final onReadAloud?)
+          Rise(
+            index: i++,
+            child: MenuRow(
+              title: 'Read subtitles aloud (AI Voice)',
+              detail: 'Speaks active subtitle lines as you watch',
+              value: widget.readAloud ? 'On' : 'Off',
+              onTap: onReadAloud,
+            ),
           ),
         if (widget.onSecondaryTrack != null && widget.tracks.isNotEmpty)
           Rise(

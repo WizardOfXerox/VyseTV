@@ -1001,7 +1001,7 @@ class DpadTraversalPolicy extends ReadingOrderTraversalPolicy {
       if (scope == null) return false;
       final first = Dpad.firstShown(scope);
       if (first == null) return Dpad._exit(currentNode, direction, scope);
-      first.requestFocus();
+      Dpad.giveFocus(first);
       return true;
     }
     return Dpad.move(currentNode, direction);

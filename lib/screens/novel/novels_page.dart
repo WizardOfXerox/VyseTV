@@ -1,10 +1,13 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../core/layout.dart';
 import '../../core/nav.dart';
 import '../../core/theme.dart';
+import '../../data/books/local_ebook.dart';
 import '../../data/merge/cross_source_merge.dart';
 import '../../data/novel/novel_library.dart';
 import '../../data/novel/novel_plugins.dart';
@@ -16,6 +19,7 @@ import '../../widgets/media_rows.dart';
 import '../../widgets/page_scrollbar.dart';
 import '../../widgets/section_chrome.dart';
 import 'novel_details_page.dart';
+import 'novel_reader_page.dart';
 import 'novel_sources_page.dart';
 
 Future<void> openNovel(
@@ -323,6 +327,15 @@ class _NovelsPageState extends State<NovelsPage> {
                 ),
               ),
             ),
+            if (s == null)
+              SliverPadding(
+                padding: EdgeInsets.fromLTRB(inset, 0, right, 12),
+                sliver: SliverToBoxAdapter(
+                  child: Wrap(spacing: 8, runSpacing: 8, children: [
+                    PillButton(label: 'Open EPUB', icon: Icons.book_outlined, onTap: _openLocalEpub),
+                  ]),
+                ),
+              ),
             if (s != null) SliverToBoxAdapter(child: _chips(inset, right)),
             const SliverToBoxAdapter(child: SizedBox(height: 26)),
             if (s == null) ..._hubSlivers(coverW) else ..._gridSlivers(coverW, inset, right),
@@ -330,6 +343,50 @@ class _NovelsPageState extends State<NovelsPage> {
         ),
       ]),
     );
+  }
+
+  Future<void> _openLocalEpub() async {
+    String? path;
+    try {
+      if (Platform.isWindows) {
+        path = await const MethodChannel('vyse/folders').invokeMethod<String>('pickFile', {'title': 'Open EPUB book', 'kind': 'book'});
+      } else if (Platform.isAndroid) {
+        path = await const MethodChannel('vyse/files').invokeMethod<String>('pickBook');
+      } else if (Platform.isLinux) {
+        final r = await Process.run('zenity', ['--file-selection', '--title=Open EPUB book', '--file-filter=EPUB | *.epub']);
+        path = r.stdout.toString().trim();
+      } else if (Platform.isMacOS) {
+        final r = await Process.run('osascript', ['-e', 'POSIX path of (choose file of type {"epub"})']);
+        path = r.stdout.toString().trim();
+      }
+    } catch (_) {}
+    if (!mounted) return;
+    if (path == null || path.isEmpty) {
+      final ctl = TextEditingController();
+      path = await showDialog<String>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          backgroundColor: VyseColors.surfaceHi,
+          title: const Text('Open local EPUB'),
+          content: TextField(controller: ctl, decoration: const InputDecoration(hintText: r'C:\Books\book.epub or /path/to/book.epub')),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+            FilledButton(onPressed: () => Navigator.pop(ctx, ctl.text.trim().replaceAll('"', '')), child: const Text('Open')),
+          ],
+        ),
+      );
+      ctl.dispose();
+    }
+    if (!mounted || path == null || path.isEmpty) return;
+    try {
+      final opened = await LocalEbooks.openEpubFile(path);
+      if (!mounted) return;
+      await Navigator.of(context, rootNavigator: true).push(
+        ShellRoute(child: NovelReaderPage(novel: opened.novel, source: opened.source, chapters: opened.chapters)),
+      );
+    } catch (e) {
+      if (mounted) showToast(context, Text("Couldn't open EPUB: $e"), icon: Icons.error_outline_rounded);
+    }
   }
 
   Widget _header(NovelSource? s) {

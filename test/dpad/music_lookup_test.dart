@@ -116,4 +116,16 @@ void main() {
     expect((player.current?.id, player.error), ('d2', null), reason: 'asked again when it came on, and it plays');
     expect(asked['d2'], 3);
   });
+
+  testWidgets('shuffling a playlist from the start can pick any song first, not always song 1', (t) async {
+    MusicPlayer.debugLookup = (s) async => _address(s.id);
+    final tracks = [for (var i = 0; i < 20; i++) _song('s$i')];
+    final firsts = <String>{};
+    for (var trial = 0; trial < 8; trial++) {
+      player.playQueue(tracks, shuffled: true).ignore();
+      await wait(t);
+      if (player.current != null) firsts.add(player.current!.id);
+    }
+    expect(firsts.length, greaterThan(1), reason: 'fromStart shuffles index 0 too instead of always playing track 0 first');
+  });
 }

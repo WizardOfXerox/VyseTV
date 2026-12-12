@@ -5,7 +5,9 @@ import 'package:flutter/material.dart';
 import '../../core/layout.dart';
 import '../../core/theme.dart';
 import '../../core/lean.dart';
+import '../../data/audiobooks/audiobook_favorites.dart';
 import '../../data/audiobooks/audiobook_player.dart';
+import '../../data/downloads/downloads.dart';
 import '../../data/music/music_player.dart' show fmtClock;
 import '../../models/audiobook/audiobook_model.dart';
 import '../../widgets/audiobook_widgets.dart';
@@ -140,13 +142,43 @@ class _AudiobookDetailsPageState extends State<AudiobookDetailsPage> {
     );
   }
 
+  Future<void> _downloadAll(List<AudiobookChapter> chapters) async {
+    if (chapters.isEmpty) return;
+    final reqs = <DownloadRequest>[];
+    for (var i = 0; i < chapters.length; i++) {
+      final ch = chapters[i];
+      if (!ch.url.startsWith('http')) continue;
+      reqs.add(DownloadRequest(
+        title: b.title,
+        detail: '${(i + 1).toString().padLeft(2, '0')} · ${ch.title}',
+        poster: b.coverImage,
+        kind: DownloadKind.music,
+        url: ch.url,
+        headers: ch.httpHeaders ?? const {},
+      ));
+    }
+    if (reqs.isEmpty) {
+      if (mounted) showToast(context, const Text('No downloadable audio streams found for this book'), icon: Icons.error_outline_rounded);
+      return;
+    }
+    final added = await Downloads.instance.addAll(reqs);
+    if (mounted) {
+      showToast(
+        context,
+        Text(added == 0 ? 'All chapters already in Downloads' : 'Queued $added audiobook chapter${added == 1 ? '' : 's'} for offline'),
+        icon: Icons.download_rounded,
+      );
+    }
+  }
+
   Widget _actions() => FutureBuilder<List<AudiobookChapter>>(
         future: _chapters,
         builder: (context, snap) => ListenableBuilder(
-          listenable: _p,
+          listenable: Listenable.merge([_p, AudiobookFavorites.items]),
           builder: (context, _) {
             final chapters = snap.data ?? const <AudiobookChapter>[];
             final saved = _p.progressFor(b);
+            final inList = AudiobookFavorites.has(b);
             final label = chapters.isEmpty
                 ? (snap.hasError ? 'Unavailable' : 'Loading…')
                 : _isLoaded && _p.playing
@@ -161,6 +193,17 @@ class _AudiobookDetailsPageState extends State<AudiobookDetailsPage> {
                 label: label,
                 onTap: chapters.isEmpty ? () {} : () => _play(chapters),
               ),
+              PillButton(
+                icon: inList ? Icons.bookmark_added_rounded : Icons.bookmark_add_outlined,
+                label: inList ? 'In My List' : 'My List',
+                onTap: () => AudiobookFavorites.toggle(b),
+              ),
+              if (chapters.isNotEmpty)
+                PillButton(
+                  icon: Icons.download_rounded,
+                  label: 'Download',
+                  onTap: () => _downloadAll(chapters),
+                ),
               if (saved != null && chapters.isNotEmpty)
                 Text(
                   '${saved.chapterTitle ?? 'Chapter ${saved.chapter + 1}'} · ${fmtClock(saved.position)}',

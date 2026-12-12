@@ -141,7 +141,7 @@ Future<void> _prepare() async {
   // Apple TV needs first (core/platform/apple_tv.dart)
   AppleTv.install();
   // the profile picked last time is put in place before anything reads its data
-  await Profiles.prepare();
+  await Profiles.prepare().timeout(const Duration(seconds: 4), onTimeout: () {});
   // Android TV and Google TV: known before anything is drawn, so the app opens in D-pad mode
   // there, with the ring on its first control (an LG, a Samsung and an Apple TV likewise)
   if (!kIsWeb && (defaultTargetPlatform == TargetPlatform.android || LinuxTv.isTv || AppleTv.isTv)) {
@@ -204,7 +204,7 @@ Future<void> _prepare() async {
     Usenet.initialize(),
     Account.initialize(),
     ])
-      step.then<void>((_) {}, onError: _startFailed),
+      step.timeout(const Duration(seconds: 4), onTimeout: () => null).then<void>((_) {}, onError: _startFailed),
   ]);
   // Party and the rest that follow the account: most of it runs only once someone is signed in,
   // so a part that fails as it starts stays off, and the app opens all the same.
@@ -304,7 +304,9 @@ Future<void> _prepare() async {
     ),
     ...MusicLibrary.syncSources,
   ];
-  await AccountSync.initialize(syncSources).then<void>((_) {}, onError: _startFailed);
+  await AccountSync.initialize(syncSources)
+      .timeout(const Duration(seconds: 4), onTimeout: () {})
+      .then<void>((_) {}, onError: _startFailed);
   unawaited(LanBubbleSync.initialize(syncSources).then((_) {
     LanHandoffRouter.start();
   }));

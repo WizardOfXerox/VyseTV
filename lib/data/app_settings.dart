@@ -168,6 +168,9 @@ class AppSettings {
   /// highest there is), or a height: '2160', '1080', '720', '480' (that, or the nearest below).
   static final preferredQuality = Setting<String>('play.quality', 'auto');
 
+  /// Default player volume on platforms with a software volume slider (10..100).
+  static final defaultVolume = Setting<int>('play.volume', 100);
+
   /// Seconds the Next episode countdown runs before it plays by itself (5 to 60).
   static final autoNextSeconds = Setting<int>('play.autoNextSeconds', 10);
 
@@ -394,7 +397,7 @@ class AppSettings {
         usenetAllowPrivate, usenetSearchUserAgent, usenetDownloadUserAgent, usenetFallback, usenetFallbackMax, usenetHoleFilling, usenetMaxMissing,
         usenetMaxConsecutiveMissing, usenetPrefetch, usenetCacheNzb, usenetFastMkv, usenetFastNzb, usenetPrewarm, usenetProfile, usenetReadAhead, usenetMaxConnections,
         dns, dnsUrl, discord, discordTitles, gamepad,
-        preferredQuality, autoNextSeconds, audioLanguage, audioServers, downloadFolder, smoothMotion, videoBrightness, contentWarning, lastSources,
+        preferredQuality, defaultVolume, autoNextSeconds, audioLanguage, audioServers, downloadFolder, smoothMotion, videoBrightness, contentWarning, lastSources,
       ];
 
   static Future<void> initialize() async {

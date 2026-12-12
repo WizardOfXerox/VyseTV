@@ -101,6 +101,9 @@ void main() {
     await Bed.pumpShell(t);
     await Bed.push(t, const PersonPage(id: 500, name: 'Mara Ellison', profilePath: '/f500.jpg'));
     await Bed.dpadMode(t);
+    for (var i = 0; i < 12 && find.byWidgetPredicate((w) => w.runtimeType.toString() == '_PhotoTile').evaluate().isEmpty; i++) {
+      await Bed.down(t);
+    }
     final photos = find.byWidgetPredicate((w) => w.runtimeType.toString() == '_PhotoTile');
     expect(photos, findsWidgets);
     for (final key in [LogicalKeyboardKey.goBack, LogicalKeyboardKey.gameButtonB]) {

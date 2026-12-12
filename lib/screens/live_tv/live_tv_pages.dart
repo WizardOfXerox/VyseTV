@@ -61,7 +61,7 @@ double _tileW(BuildContext context) => Layout.isPhone(context) ? 120.0 : 160.0;
 
 /// Tiny search box for filtering a grid in place.
 class _Filter extends StatelessWidget {
-  const _Filter({required this.controller, required this.hint});
+  const _Filter({super.key, required this.controller, required this.hint});
   final TextEditingController controller;
   final String hint;
 
@@ -492,16 +492,27 @@ class M3uPlaylistPage extends StatefulWidget {
 class _M3uPlaylistPageState extends State<M3uPlaylistPage> {
   final _scroll = ScrollController();
   final _text = TextEditingController();
+  final _filterKey = GlobalKey();
+  Timer? _debounce;
   String? _group;
+
+  void _onTyped() {
+    _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 180), () {
+      if (mounted) setState(() {});
+    });
+  }
 
   @override
   void initState() {
     super.initState();
-    _text.addListener(() => setState(() {}));
+    _text.addListener(_onTyped);
   }
 
   @override
   void dispose() {
+    _debounce?.cancel();
+    _text.removeListener(_onTyped);
     _scroll.dispose();
     _text.dispose();
     super.dispose();
@@ -514,7 +525,7 @@ class _M3uPlaylistPageState extends State<M3uPlaylistPage> {
     final q = _text.text.trim().toLowerCase();
     final list = [
       for (final c in pl.channels)
-        if ((_group == null || c.group == _group) && (q.isEmpty || c.name.toLowerCase().contains(q))) c,
+        if ((_group == null || c.group == _group) && (q.isEmpty || c.name.toLowerCase().contains(q) || c.group.toLowerCase().contains(q))) c,
     ];
     final items = [for (final c in list) LiveItem.m3u(c, playlist: pl.name)];
     return _LivePage(
@@ -522,7 +533,7 @@ class _M3uPlaylistPageState extends State<M3uPlaylistPage> {
       title: pl.name,
       subtitle: '${pl.channels.length} channels${groups.isEmpty ? '' : '  ·  ${groups.length} groups'}',
       slivers: [
-        _pad(context, _Filter(controller: _text, hint: 'Filter channels')),
+        _pad(context, _Filter(key: _filterKey, controller: _text, hint: 'Filter channels or groups')),
         if (groups.isNotEmpty)
           SliverToBoxAdapter(
             child: Padding(

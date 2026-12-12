@@ -22,6 +22,7 @@ import 'server_item_page.dart';
 import 'server_library_page.dart';
 import 'server_sign_in.dart';
 import 'server_widgets.dart';
+import 'network_shares_view.dart';
 
 /// Kinds of library and item the section shows: films and series (music and photos stay out).
 bool isVideoKind(MediaKind k) => const {MediaKind.movie, MediaKind.show, MediaKind.season, MediaKind.episode, MediaKind.clip}.contains(k);
@@ -168,6 +169,10 @@ class _WelcomeState extends State<_Welcome> {
                 },
               ),
             ),
+          ),
+          SliverPadding(
+            padding: EdgeInsets.fromLTRB(inset, 22, right, 0),
+            sliver: const SliverToBoxAdapter(child: NetworkSharesCard()),
           ),
           SliverPadding(
             padding: EdgeInsets.fromLTRB(inset, 30, right, pageBottom(context)),

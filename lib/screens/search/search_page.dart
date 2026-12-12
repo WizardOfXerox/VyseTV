@@ -10,6 +10,7 @@ import '../../core/layout.dart';
 import '../../core/nav.dart';
 import '../../core/theme.dart';
 import '../../core/lean.dart';
+import '../../core/platform/platform_detector.dart' show PlatformDetector;
 import '../../core/tv_theme.dart';
 import '../../dpad/dpad_root.dart' show backBindings;
 import '../../dpad/dpad_traversal.dart';
@@ -81,9 +82,14 @@ class _SearchPageState extends State<SearchPage> {
       return;
     }
     _text.addListener(_onTyped);
-    // Land with the cursor ready, once the page transition has settled.
+    // Land with the cursor ready on touch/mouse, but keep the TV keyboard down until OK.
     Future.delayed(const Duration(milliseconds: 350), () {
-      if (mounted) _focus.requestFocus();
+      if (!mounted) return;
+      if (!PlatformDetector.isTV() && InputModeTracker.currentMode != InputMode.keyboard) {
+        _focus.requestFocus();
+      } else {
+        Dpad.giveFocus(_focus);
+      }
     });
   }
 

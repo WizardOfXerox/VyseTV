@@ -14,6 +14,7 @@ import '../../core/theme.dart';
 import '../../data/discord/discord_status.dart';
 import '../../data/manga/manga_library.dart';
 import '../../data/manga/plugin_comics.dart';
+import '../../data/trackers/tracker_hub.dart';
 import '../../data/translation/translation_service.dart';
 import '../../data/translation/translation_settings.dart';
 import '../../models/manga/manga.dart';
@@ -413,6 +414,12 @@ class _MangaReaderPageState extends State<MangaReaderPage> {
 
   void _save() {
     MangaHistory.save(widget.manga, _index, _page, widget.chapters).catchError((Object _) {});
+    if (_count > 0 && _page >= math.max(0, _count - 2)) {
+      final num? ch = chapterNumber(_chapter);
+      if (ch != null && ch >= 1) {
+        TrackerHub.mangaChapterFinished(widget.manga.id, widget.manga.title, ch.floor());
+      }
+    }
     _discord();
   }
 
@@ -846,7 +853,7 @@ class _MangaReaderPageState extends State<MangaReaderPage> {
                           url: pages[i],
                           // (the same width for every page, so none is decoded twice: in Fit page
                           // as wide as a page a little wider than usual would be)
-                          decodeWidth: math.max(1, ((_fitScroll == ReaderFit.page ? math.min(_stripW, _viewH / 1.2) : _stripW) * dpr).round()),
+                          decodeWidth: math.max(1, (MediaQuery.sizeOf(context).width * dpr).round()),
                           number: i + 1,
                           load: _placed,
                           onSize: (s) => _pageIn(i, s),

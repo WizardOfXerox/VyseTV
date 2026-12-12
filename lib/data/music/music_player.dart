@@ -171,6 +171,7 @@ class MusicPlayer extends ChangeNotifier {
     queue = [...tracks];
     index = start.clamp(0, tracks.length - 1);
     shuffle = shuffled;
+    _failStreak = 0;
     if (shuffled) _shuffleRest(fromStart: true);
     await _playCurrent(resume: at != null && at > Duration.zero ? at : null);
   }
@@ -380,6 +381,11 @@ class MusicPlayer extends ChangeNotifier {
   }
 
   void _shuffleRest({bool fromStart = false}) {
+    if (fromStart) {
+      queue = [...queue]..shuffle(math.Random());
+      index = queue.isEmpty ? -1 : 0;
+      return;
+    }
     final t = current;
     final rest = [...queue]..remove(t);
     rest.shuffle(math.Random());

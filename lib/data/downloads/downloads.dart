@@ -395,7 +395,11 @@ class Downloads extends ChangeNotifier {
     } catch (_) {}
     // a finished one whose file was deleted outside the app is no longer there to play
     for (final d in _items.where((d) => d.state == DownloadState.done).toList()) {
-      final there = d.isFolder ? await File('${d.path}${Platform.pathSeparator}index.m3u8').exists() : await File(d.path).exists();
+      final there = switch (d.kind) {
+        DownloadKind.hls => await File('${d.path}${Platform.pathSeparator}index.m3u8').exists(),
+        DownloadKind.manga => await File('${d.path}${Platform.pathSeparator}pages.json').exists() || await Directory(d.path).exists(),
+        _ => await File(d.path).exists(),
+      };
       if (!there) _items.remove(d);
     }
     notifyListeners();

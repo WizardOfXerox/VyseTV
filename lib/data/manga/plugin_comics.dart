@@ -13,6 +13,7 @@ import 'package:flutter/painting.dart';
 
 import '../../models/manga/manga.dart';
 import '../../models/manga/manga_chapter.dart';
+import '../books/local_ebook.dart' show LocalEbooks;
 import '../downloads/downloads.dart' show Downloads;
 import '../sources/addons.dart';
 import '../sources/plugins/js_plugins.dart';
@@ -244,6 +245,8 @@ Future<List<MangaChapter>> chaptersOf(Manga m) => PluginComics.isPlugin(m.id)
 /// Chapter [c]'s pages: the downloaded ones when it is in Downloads (file: links, read with or
 /// without the internet), else from its plugin, its site (Sources), or the built-in source.
 Future<List<String>> pagesOf(MangaChapter c) async {
+  final localCbz = LocalEbooks.cachedComicPages(c.id);
+  if (localCbz != null) return localCbz;
   final saved = await Downloads.instance.chapterPages(c.id);
   if (saved != null) return [for (final p in saved) Uri.file(p).toString()];
   return PluginComics.isPlugin(c.id)

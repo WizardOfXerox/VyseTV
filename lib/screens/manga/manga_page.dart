@@ -1,11 +1,14 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../core/layout.dart';
 import '../../core/nav.dart';
 import '../../core/theme.dart';
 import '../../data/app_settings.dart';
+import '../../data/books/local_ebook.dart';
 import '../../data/manga/manga_library.dart';
 import '../../data/manga/plugin_comics.dart';
 import '../../data/manga/sites/manga_site.dart';
@@ -239,6 +242,48 @@ class _MangaPageState extends State<MangaPage> {
     }
   }
 
+  Future<void> _openLocalCbz() async {
+    String? path;
+    try {
+      if (Platform.isWindows) {
+        path = await const MethodChannel('vyse/folders').invokeMethod<String>('pickFile', {'title': 'Open CBZ comic', 'kind': 'book'});
+      } else if (Platform.isAndroid) {
+        path = await const MethodChannel('vyse/files').invokeMethod<String>('pickBook');
+      } else if (Platform.isLinux) {
+        final r = await Process.run('zenity', ['--file-selection', '--title=Open CBZ comic', '--file-filter=Comic CBZ | *.cbz']);
+        path = r.stdout.toString().trim();
+      } else if (Platform.isMacOS) {
+        final r = await Process.run('osascript', ['-e', 'POSIX path of (choose file of type {"cbz"})']);
+        path = r.stdout.toString().trim();
+      }
+    } catch (_) {}
+    if (!mounted) return;
+    if (path == null || path.isEmpty) {
+      final ctl = TextEditingController();
+      path = await showDialog<String>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          backgroundColor: VyseColors.surfaceHi,
+          title: const Text('Open local CBZ'),
+          content: TextField(controller: ctl, decoration: const InputDecoration(hintText: r'C:\Comics\volume1.cbz or /path/to/comic.cbz')),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+            FilledButton(onPressed: () => Navigator.pop(ctx, ctl.text.trim().replaceAll('"', '')), child: const Text('Open')),
+          ],
+        ),
+      );
+      ctl.dispose();
+    }
+    if (!mounted || path == null || path.isEmpty) return;
+    try {
+      final opened = await LocalEbooks.openCbzFile(path);
+      if (!mounted) return;
+      await openReader(context, manga: opened.manga, chapters: opened.chapters, index: 0);
+    } catch (e) {
+      if (mounted) showToast(context, Text("Couldn't open CBZ: $e"), icon: Icons.error_outline_rounded);
+    }
+  }
+
   /// A comic plugin's list on show: the chip picked ([_tag] holds its name), else its first.
   PluginCatalog _list(ComicSource s) => s.shelves.where((c) => c.name == _tag).firstOrNull ?? s.shelves.first;
 
@@ -325,6 +370,15 @@ class _MangaPageState extends State<MangaPage> {
                 ),
               ),
             ),
+            if (_home)
+              SliverPadding(
+                padding: EdgeInsets.fromLTRB(inset, 0, right, 12),
+                sliver: SliverToBoxAdapter(
+                  child: Wrap(spacing: 8, runSpacing: 8, children: [
+                    PillButton(label: 'Open CBZ', icon: Icons.folder_zip_outlined, onTap: _openLocalCbz),
+                  ]),
+                ),
+              ),
             if (tags.isNotEmpty)
               SliverToBoxAdapter(
                 child: SizedBox(

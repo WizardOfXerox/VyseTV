@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../../models/novel/novel.dart';
+import '../books/local_ebook.dart' show LocalEbooks;
 import '../sources/addons.dart';
 import '../sources/plugins/js_plugins.dart';
 
@@ -233,6 +234,9 @@ abstract final class NovelPlugins {
   static const _maxMemChapters = 24;
 
   static Future<String> chapterHtml(NovelSource s, NovelChapter ch, {bool refresh = false}) async {
+    if (s.repoUrl == 'local-epub://library') {
+      return LocalEbooks.cachedChapterHtml(ch.path) ?? '';
+    }
     final cacheKey = '${s.key}|${ch.path}';
     if (!refresh) {
       if (_chapterCache[cacheKey] case final hit?) return hit;

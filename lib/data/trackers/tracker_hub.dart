@@ -89,6 +89,7 @@ class TrackerHub {
   static const _toldFor = Duration(days: 30);
   static const _writeAheadDelay = Duration(hours: 3);
   static final _finished = <String>{}; // "anilistId:episode" already queued this session
+  static final _mangaFinished = <String>{}; // "mangaId:chapter" already queued this session
   static final _sessions = <Object, _Session>{};
   static Timer? _timer;
   static bool _pumping = false;
@@ -189,6 +190,15 @@ class TrackerHub {
     if (episode <= 0 || !_finished.add('${anime.id}:$episode')) return;
     if (!_live(TrackerId.anilist) || !_enabled(TrackerId.anilist)) return;
     _queue(TrackerId.anilist, 'anime', '${anime.id}', {'a': anime.id, 'e': episode, 't': anime.title});
+    _counts();
+    unawaited(_pump());
+  }
+
+  /// The reader finished a manga chapter: queued for AniList when connected.
+  static void mangaChapterFinished(String mangaKey, String title, int chapter) {
+    if (chapter <= 0 || title.trim().isEmpty || !_mangaFinished.add('$mangaKey:$chapter')) return;
+    if (!_live(TrackerId.anilist) || !_enabled(TrackerId.anilist)) return;
+    _queue(TrackerId.anilist, 'manga', mangaKey, {'c': chapter, 't': title.trim()});
     _counts();
     unawaited(_pump());
   }
@@ -537,6 +547,12 @@ class TrackerHub {
           final t = await TokenStore.read(id);
           if (t == null || (t.refresh == null && t.expiresWithin(Duration.zero))) throw const TrackerAuthException();
           await AniListTracker.applyEpisode(t, mediaId: _int(item.data['a']), episode: _int(item.data['e']), countRewatches: AppSettings.trackRewatches.value);
+        case (TrackerId.anilist, 'manga'):
+          final t = await TokenStore.read(id);
+          if (t == null || (t.refresh == null && t.expiresWithin(Duration.zero))) throw const TrackerAuthException();
+          final mediaId = (item.data['m'] as num?)?.toInt() ?? await AniListTracker.findMangaId(t, '${item.data['t'] ?? ''}');
+          if (mediaId == null) throw const TrackerSkipException('Manga not found on AniList', unmatched: true);
+          await AniListTracker.applyMangaChapter(t, mediaId: mediaId, chapter: _int(item.data['c']), countRewatches: AppSettings.trackRewatches.value);
         case (TrackerId.simkl, 'watched') when refs.isNotEmpty:
           await SimklTracker.addHistory(refs, at);
         case (TrackerId.simkl, 'unwatched') when refs.isNotEmpty:

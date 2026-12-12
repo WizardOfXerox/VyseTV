@@ -58,6 +58,7 @@ import '../../data/subtitles/sound_sync.dart';
 import '../../data/subtitles/subtitle_style.dart';
 import '../../data/subtitles/subtitle_match.dart';
 import '../../data/subtitles/subtitles.dart' as sub;
+import '../../data/subtitles/subtitle_tts.dart';
 import '../../data/subtitles/sync_memory.dart';
 import '../../data/subtitles/whisper_sync.dart';
 import '../../data/subtitles/word_sync.dart';
@@ -577,6 +578,13 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
   /// party, where a pause would be everyone's.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && defaultTargetPlatform == TargetPlatform.iOS) {
+      final d = _duration.value;
+      if (d > Duration.zero && _position.value > d) {
+        _position.value = d - const Duration(seconds: 1);
+      }
+      return;
+    }
     if (state != AppLifecycleState.paused || defaultTargetPlatform != TargetPlatform.android) return;
     if (pz.Pip.active.value || widget.party || widget.embedded || !_playing) return;
     unawaited(_player.pause());
@@ -760,8 +768,9 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
   /// the controls, hide them and return to the picture; else what Back always did (leave
   /// full screen, then leave the player).
   void _backKey() {
-    if (!_locked && _chrome && _picture.backToPicture()) {
+    if (!_locked && _chrome && (_picture.backToPicture() || (DpadPicture.dpad && _openMenu == null && !_sourcesOverlay && !_episodes && !_sync && !_panel && (!widget.embedded || widget.expanded)))) {
       _hide?.cancel();
+      _picture.toPicture();
       setState(() => _chrome = false);
       return;
     }
@@ -858,7 +867,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
   double _beforeSync = 0; // the file's delay before the automatic sync changed it, for Undo
   String _subtitle = AppSettings.subtitlesEnabled ? AppSettings.subtitleLanguage.value : 'Off';
   double _speed = 1;
-  double _volume = playersHaveVolume ? 80 : 100; // (on a TV the remote sets the volume)
+  double _volume = playersHaveVolume ? AppSettings.defaultVolume.value.toDouble().clamp(0, 100) : 100; // (on a TV the remote sets the volume)
 
   // ── watch party ──
   Timer? _partyTimer;
@@ -921,7 +930,10 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
       ..add(_player.streams.playing.listen((v) {
         if (_pipOk) unawaited(pz.Pip.setAutoReady(v && !widget.mini, width: _videoW > 0 ? _videoW : 16, height: _videoH > 0 ? _videoH : 9));
         if (mounted) setState(() => _playing = v);
-        if (!v) _saveProgress();
+        if (!v) {
+          _saveProgress();
+          unawaited(SubtitleTts.stop());
+        }
         if (v) _track(playing: true);
         if (v) _discord();
         _publishLanPresence();
@@ -955,6 +967,9 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
       ..add(_player.streams.position.listen((p) {
         if (_reopening) return;
         p += _offsetDur;
+        final d = _duration.value;
+        if (p < Duration.zero) p = Duration.zero;
+        if (d > Duration.zero && p > d) p = d;
         final target = _seekTarget;
         if (target != null) {
           // mpv reports the old spot for a moment after a seek; keep the bar on the target
@@ -967,6 +982,21 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
         final secs = p.inMilliseconds / 1000;
         _autoSync?.position(secs);
         _applySyncMap(secs);
+        if (SubtitleTts.enabled.value && _started && _playing && !_buffering) {
+          if (_cues.isNotEmpty) {
+            final at = secs - _subOffset;
+            final spoken = _cues.where((c) => c.start <= at && at < c.end).map((c) => c.text).join(' ');
+            if (spoken.isNotEmpty) unawaited(SubtitleTts.speakCue(spoken));
+          } else if (!_notMpv) {
+            unawaited(_player.getProperty('sub-text').then((t) {
+              if (t != null && t.trim().isNotEmpty && SubtitleTts.enabled.value && _playing) {
+                unawaited(SubtitleTts.speakCue(t));
+              }
+            }).catchError((Object _) {}));
+          } else if (_player.currentSubText.trim().isNotEmpty) {
+            unawaited(SubtitleTts.speakCue(_player.currentSubText));
+          }
+        }
         if (_veil && !_buffering && mounted) setState(() => _veil = false);
         // mpv reports the position every frame; the bar only needs a few updates a second,
         // and each update rebuilds it
@@ -1020,6 +1050,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
       // (the report card: the first frame, and why it did not play)
       ..add(_player.streams.playbackRestart.listen((_) {
         // (a seek has landed: the next of a run of skips may go, and the picture is back)
+        if (_veil && mounted) setState(() => _veil = false);
         _seekBurst.landed();
         _frozen.frame();
         _reportFirstFrame();
@@ -1179,6 +1210,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
       setting.removeListener(_pictureChanged);
     }
     AppSettings.autoSyncSubtitles.removeListener(_autoSyncSetting);
+    unawaited(SubtitleTts.stop());
     pz.Pip.active.removeListener(_pipChanged);
     if (_pipOk) unawaited(pz.Pip.setAutoReady(false));
     // the desktop mini player is the app window itself: give it back its size
@@ -1389,7 +1421,8 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
   void _seekTo(Duration to) {
     final end = _duration.value;
     if (end <= Duration.zero || _sources.isEmpty) return;
-    final t = to < Duration.zero ? Duration.zero : (to > end ? end : to);
+    final cap = end > const Duration(seconds: 5) ? end - const Duration(seconds: 2) : end;
+    final t = to < Duration.zero ? Duration.zero : (to > cap ? cap : to);
     _holdAt(t);
     _poke();
     _seekBurst.request(t);
@@ -1471,6 +1504,9 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
       // the trimmed playlist begins at its segment's start; a short seek inside it lands exactly
       final into = Duration(milliseconds: ((secs - start) * 1000).round());
       await _open(pz.Media(url, start: frag ? (into > const Duration(milliseconds: 200) ? into : null) : t), play: play);
+      unawaited(Future<void>.delayed(const Duration(milliseconds: 2500), () {
+        if (mounted && _veil && seq == _openSeq) setState(() => _veil = false);
+      }));
       if (tl != null) _watchTimeline(tl, seq);
     } catch (_) {
       if (mounted) setState(() => _veil = false);
@@ -2288,7 +2324,20 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
       final on = _activeSubTrack;
       sub.SubtitleTrack? track = on != null && !_cameWithVideo(on) ? on : null;
       if (track == null && on == null) {
-        final mine = sub.inLanguage(_subtitleTracks, sub.preferredLang()).where((t) => !_isBuiltIn(t.url) && t.provider != 'Built in').toList();
+        var pool = _subtitleTracks;
+        if (pool.isEmpty && AppSettings.subtitlesEnabled && d.subtitleLookup != null) {
+          final lk = d.subtitleLookup!;
+          final tmdbId = (lk['tmdb'] as num?)?.toInt();
+          if (tmdbId != null) {
+            pool = await sub.fetchSubtitlesFor(
+              tmdbId,
+              tv: lk['tv'] == true,
+              season: (lk['season'] as num?)?.toInt(),
+              episode: (lk['episode'] as num?)?.toInt(),
+            ).timeout(const Duration(seconds: 8), onTimeout: () => const []);
+          }
+        }
+        final mine = sub.inLanguage(pool, sub.preferredLang()).where((t) => !_isBuiltIn(t.url) && t.provider != 'Built in').toList();
         track = mine.where((t) => !t.translated).firstOrNull ?? mine.firstOrNull;
       }
       if (track != null) {
@@ -5828,7 +5877,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     if (ep == null || !_started || d <= Duration.zero || _follower) return;
     final lead = Duration(milliseconds: (d.inMilliseconds * .04).round().clamp(30000, 90000));
     final credits = _segments.where((s) => s.kind == SegmentKind.credits && s.start > d * .5).lastOrNull;
-    final inCredits = _upNext != null || p >= (credits?.start ?? d - lead) || p.inMilliseconds >= d.inMilliseconds * WatchProgress.finishedAt;
+    final inCredits = _upNext != null || p >= (credits?.start ?? d - lead) || p.inMilliseconds >= d.inMilliseconds * 0.88;
     if (!inCredits) return;
     final server = widget.server;
     if (server != null) {
@@ -5893,6 +5942,8 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
 
   /// Closes the player: its page, or the small window when it's minimized.
   void _leave() {
+    _finishedOnMoving();
+    _saveProgress();
     if (widget.mini) return widget.onClose?.call();
     Navigator.of(context).maybePop();
   }
@@ -7588,6 +7639,8 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
       onUndoSync: _syncMap != null ? _undoSync : null,
       onFollowHost: _follower && _ownSubs ? _followHostSubs : null,
       onLoadLocal: _loadLocalSubtitle,
+      readAloud: SubtitleTts.enabled.value,
+      onReadAloud: () => setState(() => SubtitleTts.toggle()),
       secondaryActive: _secondarySubTrack,
       onSecondaryTrack: _notMpv ? _setSecondarySubtitleTrack : null,
     ),

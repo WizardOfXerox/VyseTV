@@ -548,15 +548,36 @@ class Updater extends ChangeNotifier {
     if (fresh == null) throw const _Failed("The update doesn't look like VyseTV, so it wasn't used.");
     final script = File('${zip.parent.path}\\vyse-update.cmd');
     await script.writeAsString(windowsUpdateScript(pid: pid, src: fresh.path, dst: appDir.path, exe: exe.uri.pathSegments.last, unpack: unpack.path, zip: zip.path));
-    // started with no window at all (the runner's own way): started the usual way, each tool the
-    // script runs (find, ping) opened a console window of its own while it waited, which a tester
-    // took for something wrong, 2026-12-11
+    // started with no window at all (the runner's own way): if that channel isn't present or fails,
+    // launch via PowerShell -WindowStyle Hidden instead of a bare detached cmd.exe so child tools
+    // never flash visible console windows while waiting for the app to exit.
     final cmd = '${Platform.environment['SystemRoot'] ?? r'C:\Windows'}\\System32\\cmd.exe';
     var started = false;
     try {
       started = await const MethodChannel('vyse/process').invokeMethod<bool>('startHidden', '"$cmd" /d /c "${script.path}"') ?? false;
     } catch (_) {}
-    if (!started) await Process.start('cmd.exe', ['/c', script.path], mode: ProcessStartMode.detached, runInShell: false);
+    if (!started) {
+      final ps = '${Platform.environment['SystemRoot'] ?? r'C:\Windows'}\\System32\\WindowsPowerShell\\v1.0\\powershell.exe';
+      final escapedScript = script.path.replaceAll("'", "''");
+      final escapedCmd = cmd.replaceAll("'", "''");
+      try {
+        await Process.start(
+          ps,
+          [
+            '-NoProfile',
+            '-NonInteractive',
+            '-WindowStyle',
+            'Hidden',
+            '-Command',
+            "Start-Process -WindowStyle Hidden -FilePath '$escapedCmd' -ArgumentList '/d','/c','\"$escapedScript\"'",
+          ],
+          mode: ProcessStartMode.detached,
+          runInShell: false,
+        );
+        started = true;
+      } catch (_) {}
+    }
+    if (!started) await Process.start('cmd.exe', ['/d', '/c', script.path], mode: ProcessStartMode.detached, runInShell: false);
     await _quit();
   }
 
@@ -606,19 +627,15 @@ String windowsUpdateScript({required int pid, required String src, required Stri
         'set "SRC=$src"',
         'set "DST=$dst"',
         'set "EXE=$exe"',
-        // Windows' own tools by their full path, whatever PATH says (a `find` from elsewhere
-        // would make the wait below end at once, with VyseTV's files still in use)
         r'set "SYS=%SystemRoot%\System32"',
-        'set /a TRIES=0',
-        ':wait',
-        r'"%SYS%\tasklist.exe" /FI "PID eq %PID%" 2>nul | "%SYS%\find.exe" "%PID%" >nul',
-        'if not errorlevel 1 (',
-        '  set /a TRIES+=1',
-        // (by then VyseTV has closed its window and saved: one still there is slow to unload its
-        // libraries, so it's ended; a tester's waited a minute, 2026-12-11)
-        r'  if %TRIES% GEQ 10 "%SYS%\taskkill.exe" /PID %PID% /F >nul 2>&1',
-        r'  "%SYS%\ping.exe" -n 2 127.0.0.1 >nul',
-        '  goto wait',
+        r'set "PS=%SYS%\WindowsPowerShell\v1.0\powershell.exe"',
+        // Wait for VyseTV to exit natively in a single silent PowerShell call (max 10s, then force
+        // kill) instead of looping tasklist | find + ping 127.0.0.1 which opened console windows and
+        // tripped heuristics.
+        'if exist "%PS%" (',
+        r'  "%PS%" -NoProfile -NonInteractive -WindowStyle Hidden -Command "try { $p = Get-Process -Id %PID% -ErrorAction SilentlyContinue; if ($p) { if (-not $p.WaitForExit(10000)) { Stop-Process -Id %PID% -Force -ErrorAction SilentlyContinue; [void]$p.WaitForExit(5000) } } } catch {}" >nul 2>&1',
+        ') else (',
+        r'  "%SYS%\taskkill.exe" /PID %PID% /F >nul 2>&1',
         ')',
         r'"%SYS%\robocopy.exe" "%SRC%" "%DST%" /E /R:8 /W:1 /NFL /NDL /NJH /NJS /NP >nul',
         r'start "" "%DST%\%EXE%"',

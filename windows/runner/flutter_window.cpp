@@ -20,7 +20,7 @@ namespace {
 // The window is shown when the app draws its first frame. Should it never draw one, this timer
 // shows the window anyway (see OnCreate).
 constexpr UINT_PTR kShowAnywayTimerId = 0x5651;
-constexpr UINT kShowAnywayAfterMs = 15000;
+constexpr UINT kShowAnywayAfterMs = 3500;
 
 // A 32-bit icon from straight (not premultiplied) RGBA pixels.
 HICON IconFromRgba(const std::vector<uint8_t>& rgba, int width, int height) {
@@ -205,7 +205,12 @@ bool FlutterWindow::OnCreate() {
         const bool pickFile = call.method_name() == "pickFile";
         if (!pickFile && call.method_name() != "pick") return result->NotImplemented();
         std::wstring title, start;
+        bool pickBook = false;
         if (const auto* args = std::get_if<flutter::EncodableMap>(call.arguments())) {
+          auto kindIt = args->find(flutter::EncodableValue("kind"));
+          if (kindIt != args->end()) {
+            if (const auto* ks = std::get_if<std::string>(&kindIt->second)) pickBook = (*ks == "book");
+          }
           auto text = [args](const char* key) -> std::wstring {
             auto it = args->find(flutter::EncodableValue(key));
             if (it == args->end()) return L"";
@@ -227,11 +232,19 @@ bool FlutterWindow::OnCreate() {
         dialog->GetOptions(&options);
         if (pickFile) {
           dialog->SetOptions(options | FOS_FORCEFILESYSTEM | FOS_FILEMUSTEXIST | FOS_PATHMUSTEXIST);
-          const COMDLG_FILTERSPEC types[] = {
-              {L"Subtitles (*.srt, *.vtt, *.ass, *.ssa, *.sub)", L"*.srt;*.vtt;*.ass;*.ssa;*.sub"},
-              {L"All files", L"*.*"},
-          };
-          dialog->SetFileTypes(2, types);
+          if (pickBook) {
+            const COMDLG_FILTERSPEC types[] = {
+                {L"Books & Comics (*.epub, *.cbz)", L"*.epub;*.cbz"},
+                {L"All files", L"*.*"},
+            };
+            dialog->SetFileTypes(2, types);
+          } else {
+            const COMDLG_FILTERSPEC types[] = {
+                {L"Subtitles (*.srt, *.vtt, *.ass, *.ssa, *.sub)", L"*.srt;*.vtt;*.ass;*.ssa;*.sub"},
+                {L"All files", L"*.*"},
+            };
+            dialog->SetFileTypes(2, types);
+          }
           dialog->SetFileTypeIndex(1);
         } else {
           dialog->SetOptions(options | FOS_PICKFOLDERS | FOS_FORCEFILESYSTEM | FOS_PATHMUSTEXIST);
@@ -333,6 +346,7 @@ bool FlutterWindow::OnCreate() {
       });
 
   flutter_controller_->engine()->SetNextFrameCallback([&]() {
+    if (HWND hwnd = this->GetHandle()) ::KillTimer(hwnd, kShowAnywayTimerId);
     this->Show();
   });
 

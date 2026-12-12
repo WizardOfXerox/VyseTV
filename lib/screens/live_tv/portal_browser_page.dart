@@ -162,9 +162,11 @@ class _PortalBrowserPageState extends State<PortalBrowserPage> {
   }
 
   void _searchChanged() {
-    _rebuild(); // the list narrows as you type; the controller hears a moment later
     _debounce?.cancel();
-    _debounce = Timer(const Duration(milliseconds: 250), () => _data.setBrowserSearch(_text.text.trim()));
+    _debounce = Timer(const Duration(milliseconds: 220), () {
+      _data.setBrowserSearch(_text.text.trim());
+      _rebuild();
+    });
   }
 
   // ───────────────────────── State changes ─────────────────────────

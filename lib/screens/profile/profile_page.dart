@@ -2473,6 +2473,18 @@ class _PlaybackTab extends StatelessWidget {
               trailing: _Dropdown<String>(setting: AppSettings.preferredQuality, options: _qualities, label: _quality),
             ),
           ),
+          if (playersHaveVolume)
+            ValueListenableBuilder<int>(
+              valueListenable: AppSettings.defaultVolume,
+              builder: (context, v, _) => _Row(
+                title: 'Default volume',
+                subtitle: 'Volume videos start at on this device ($v%)',
+                below: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: _Segmented<int>(setting: AppSettings.defaultVolume, options: const [50, 75, 85, 100], label: (n) => '$n%'),
+                ),
+              ),
+            ),
           _Row(
             title: 'Audio language',
             subtitle: "The sound a video starts in when it has several. If it doesn't have that language, its own default plays",
@@ -3758,6 +3770,37 @@ class _RoundIcon extends StatelessWidget {
 class _AboutTab extends StatelessWidget {
   const _AboutTab();
 
+  static const _localNotes = '''
+• Windows: faster startup visibility, zero find.exe / ping updater console popups, and smoother FF/RW seeks without lingering black overlays.
+• Music: true playlist shuffle from the first track, resilient YouTube Music home loading, background audio wake locks across track switches, and batch multi-select in playlists.
+• Player & TV: Back dismisses HUD before leaving playback on Android TV, iOS lock-screen progress clamping, credit-exit watched sync, configurable default volume, and auto-saved offline subtitles.
+• Downloads & Manga: fixed Android downloaded manga persistence across restarts and smoother zoom in scroll mode.
+• Live TV, IPTV & Trackers: search inside IPTV lists, AniList manga tracking support, stable TV search typing, and hardened M3U parsing.
+• New Readers & Network: built-in EPUB/CBZ local book & comic reader, WebDAV/DLNA/SMB network media browsing, Live TV/Player AI subtitle voice reader (TTS), and updated catalog sorting.''';
+
+  Future<void> _showChangelog(BuildContext context, Updater up) async {
+    final newer = up.newer;
+    final notes = newer != null && newer.notes.isNotEmpty ? '${newer.notes}\n\n$_localNotes' : _localNotes;
+    final title = newer != null ? 'Changelog (${up.current} → ${newer.version})' : 'Changelog (${up.current.isEmpty ? 'Current build' : 'v${up.current}'})';
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: VyseColors.surface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: BorderSide(color: VyseColors.stroke)),
+        title: Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+        content: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 520, maxHeight: 420),
+          child: SingleChildScrollView(
+            child: SelectableText(notes, style: TextStyle(color: VyseColors.textSoft, height: 1.5, fontSize: 13.5)),
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Close')),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) => Column(
     children: [
@@ -3771,9 +3814,21 @@ class _AboutTab extends StatelessWidget {
             children: [
               _Row(
                 title: 'Version',
-                trailing: Text(
-                  up.current.isEmpty ? '…' : up.current,
-                  style: TextStyle(fontWeight: FontWeight.w700, color: VyseColors.textDim),
+                subtitle: 'Tap Changelog to view recent fixes and additions',
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      up.current.isEmpty ? '…' : up.current,
+                      style: TextStyle(fontWeight: FontWeight.w700, color: VyseColors.textDim),
+                    ),
+                    const SizedBox(width: 10),
+                    _SmallButton(
+                      label: 'Changelog',
+                      icon: Icons.history_rounded,
+                      onTap: () => _showChangelog(context, up),
+                    ),
+                  ],
                 ),
               ),
               _Row(

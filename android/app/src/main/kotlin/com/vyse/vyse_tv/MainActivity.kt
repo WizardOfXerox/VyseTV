@@ -16,6 +16,7 @@ import android.os.SystemClock
 import android.provider.OpenableColumns
 import android.util.Log
 import android.speech.RecognizerIntent
+import android.speech.tts.TextToSpeech
 import android.util.Rational
 import android.view.InputDevice
 import android.view.KeyEvent
@@ -75,6 +76,8 @@ class MainActivity : FlutterActivity() {
   // Voice search (lib/widgets/voice_search.dart): the answer waiting for Android's "Speak now"
   private var pendingVoice: MethodChannel.Result? = null
   private var pendingFile: MethodChannel.Result? = null
+  private var tts: TextToSpeech? = null
+  private var ttsReady = false
 
   private fun speechIntent(prompt: String?): Intent =
     Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
@@ -137,8 +140,8 @@ class MainActivity : FlutterActivity() {
   override fun shouldDestroyEngineWithHost(): Boolean {
     if (TvDetection.isTv(this)) return super.shouldDestroyEngineWithHost()
     if (FlutterEngineCache.getInstance().get(KEPT_ENGINE) == null) return super.shouldDestroyEngineWithHost()
-    // (a rotation, or something playing or paused with its notification up: the engine stays)
-    if (isChangingConfigurations || NowPlayingBridge.active) return false
+    // (a rotation, a second activity relaunch handoff, or active audio playback: keep the engine)
+    if (alive > 1 || isChangingConfigurations || NowPlayingBridge.active) return false
     FlutterEngineCache.getInstance().remove(KEPT_ENGINE)
     return true
   }
@@ -640,7 +643,7 @@ class MainActivity : FlutterActivity() {
     // copied into the app's cache under its own name and that path is answered, so no storage
     // permission is needed and the name's language ("Film.en.srt") still counts.
     MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "vyse/files").setMethodCallHandler { call, result ->
-      if (call.method != "pickSubtitle") {
+      if (call.method != "pickSubtitle" && call.method != "pickBook") {
         result.notImplemented()
         return@setMethodCallHandler
       }
@@ -661,6 +664,33 @@ class MainActivity : FlutterActivity() {
         result.error("UNAVAILABLE", "This device has no file picker.", null)
       }
     }
+    // VyseTV: read subtitle cues aloud when AI Voice subtitle reading is enabled
+    MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "vyse/tts").setMethodCallHandler { call, result ->
+      when (call.method) {
+        "speak" -> {
+          val text = call.argument<String>("text")?.trim().orEmpty()
+          if (text.isEmpty()) {
+            result.success(null)
+            return@setMethodCallHandler
+          }
+          if (tts == null) {
+            tts = TextToSpeech(applicationContext) { status ->
+              ttsReady = (status == TextToSpeech.SUCCESS)
+              if (ttsReady) tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "vyse_sub")
+            }
+          } else if (ttsReady) {
+            tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "vyse_sub")
+          }
+          result.success(null)
+        }
+        "stop" -> {
+          tts?.stop()
+          result.success(null)
+        }
+        else -> result.notImplemented()
+      }
+    }
+
     // VyseTV: deep links (`vysetv://bubble?...` scanned with phone camera or tapped in browser)
     deepLinkChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "vyse/deep_link").also { ch ->
       ch.setMethodCallHandler { call, result ->
@@ -826,6 +856,10 @@ class MainActivity : FlutterActivity() {
   }
 
   override fun onDestroy() {
+    tts?.stop()
+    tts?.shutdown()
+    tts = null
+    ttsReady = false
     externalPlayerChannel.dispose()
     watchGamepads(false)
     super.onDestroy()
@@ -925,7 +959,7 @@ class MainActivity : FlutterActivity() {
 
     private const val VOICE_REQUEST = 7301
     private const val FILE_REQUEST = 7302
-    private const val MAX_PICKED_BYTES = 20L shl 20
+    private const val MAX_PICKED_BYTES = 150L shl 20
 
     // about 2.2 GB: above what 2 GB boxes report, below 3 GB ones (upstream's line)
     private const val LOW_MEM_THRESHOLD_BYTES = 2252L shl 20

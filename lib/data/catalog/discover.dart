@@ -16,6 +16,7 @@ enum SortBy {
   popular('Popular'),
   topRated('Top rated'),
   newest('Newest'),
+  updated('Updated'),
   mostVoted('Most voted'),
   az('A–Z'),
   oldest('Oldest');
@@ -273,6 +274,7 @@ class DiscoverQuery {
         SortBy.topRated => 300,
         SortBy.az || SortBy.oldest => 50,
         SortBy.newest => 5,
+        SortBy.updated => 10,
         SortBy.popular || SortBy.mostVoted => 0,
       };
 
@@ -295,6 +297,7 @@ class DiscoverQuery {
         SortBy.popular => 'popularity.desc',
         SortBy.topRated => 'vote_average.desc',
         SortBy.newest => '$dateKey.desc',
+        SortBy.updated => tv ? 'first_air_date.desc' : 'primary_release_date.desc',
         SortBy.mostVoted => 'vote_count.desc',
         SortBy.az => tv ? 'name.asc' : 'title.asc',
         SortBy.oldest => '$dateKey.asc',
@@ -317,7 +320,7 @@ class DiscoverQuery {
   int compare(Media a, Media b) => switch (sort) {
         SortBy.popular => b.popularity.compareTo(a.popularity),
         SortBy.topRated => b.rating.compareTo(a.rating),
-        SortBy.newest => b.date.compareTo(a.date),
+        SortBy.newest || SortBy.updated => b.date.compareTo(a.date),
         SortBy.mostVoted => b.voteCount.compareTo(a.voteCount),
         SortBy.az => a.title.toLowerCase().compareTo(b.title.toLowerCase()),
         SortBy.oldest => a.date.compareTo(b.date),

@@ -20,6 +20,8 @@ class YtMusic {
   String? _visitor;
   final _cache = <String, (DateTime, Object)>{};
 
+  static const _fallbackVersion = '1.20250610.01.00';
+
   /// The web client's version is the build date; a recent one is accepted.
   static String get _version {
     final d = DateTime.now().toUtc().subtract(const Duration(days: 2));
@@ -33,43 +35,64 @@ class YtMusic {
 
   Future<Map<String, dynamic>> _post(String endpoint, Map<String, dynamic> body, {String query = ''}) async {
     final url = Uri.parse('$_base/$endpoint?prettyPrint=false$query');
-    final payload = json.encode({
-      ...body,
-      'context': {
-        'client': {'clientName': 'WEB_REMIX', 'clientVersion': _version, 'hl': 'en', 'gl': 'US', 'visitorData': ?_visitor},
-        'user': <String, dynamic>{},
-      },
-    });
-    final int status;
-    final String text;
-    final hook = debugHttp;
-    if (hook != null) {
-      final r = await hook(url, payload);
-      status = r.$1;
-      text = r.$2;
-    } else {
-      final res = await netClient
-          .post(
-            url,
-            headers: {
-              'Content-Type': 'application/json',
-              'Origin': 'https://music.youtube.com',
-              'Referer': 'https://music.youtube.com/',
-              'User-Agent': _ua,
-              'X-Youtube-Client-Name': '67',
-              'X-Youtube-Client-Version': _version,
-              'X-Goog-Visitor-Id': ?_visitor,
-            },
-            body: payload,
-          )
-          .timeout(const Duration(seconds: 15));
-      status = res.statusCode;
-      text = utf8.decode(res.bodyBytes);
+    var clientVersion = _version;
+    for (var attempt = 1; ; attempt++) {
+      final payload = json.encode({
+        ...body,
+        'context': {
+          'client': {'clientName': 'WEB_REMIX', 'clientVersion': clientVersion, 'hl': 'en', 'gl': 'US', 'visitorData': ?_visitor},
+          'user': <String, dynamic>{},
+        },
+      });
+      try {
+        final int status;
+        final String text;
+        final hook = debugHttp;
+        if (hook != null) {
+          final r = await hook(url, payload);
+          status = r.$1;
+          text = r.$2;
+        } else {
+          final res = await netClient
+              .post(
+                url,
+                headers: {
+                  'Content-Type': 'application/json',
+                  'Origin': 'https://music.youtube.com',
+                  'Referer': 'https://music.youtube.com/',
+                  'User-Agent': _ua,
+                  'X-Youtube-Client-Name': '67',
+                  'X-Youtube-Client-Version': clientVersion,
+                  'X-Goog-Visitor-Id': ?_visitor,
+                },
+                body: payload,
+              )
+              .timeout(const Duration(seconds: 15));
+          status = res.statusCode;
+          text = utf8.decode(res.bodyBytes);
+        }
+        if (status != 200) {
+          if (attempt == 1 && (status == 400 || status == 429 || status >= 500)) {
+            _visitor = null;
+            clientVersion = _fallbackVersion;
+            await Future<void>.delayed(const Duration(milliseconds: 250));
+            continue;
+          }
+          throw YtMusicError('YouTube Music answered $status');
+        }
+        final j = json.decode(text) as Map<String, dynamic>;
+        _visitor ??= _s(_dig(j, ['responseContext', 'visitorData']));
+        return j;
+      } catch (e) {
+        if (attempt == 1 && e is! YtMusicError) {
+          _visitor = null;
+          clientVersion = _fallbackVersion;
+          await Future<void>.delayed(const Duration(milliseconds: 250));
+          continue;
+        }
+        rethrow;
+      }
     }
-    if (status != 200) throw YtMusicError('YouTube Music answered $status');
-    final j = json.decode(text) as Map<String, dynamic>;
-    _visitor ??= _s(_dig(j, ['responseContext', 'visitorData']));
-    return j;
   }
 
   /// Forgets every answer kept (tests).
@@ -167,9 +190,16 @@ class YtMusic {
 
   /// The home feed: Quick picks, Listen again, mixes, new releases… (a few pages of it).
   Future<YtHome> home() => _cached('home', () async {
-    final j = await _browse('FEmusic_home');
-    final list = _dig(j, ['contents', 'singleColumnBrowseResultsRenderer', 'tabs', 0, 'tabRenderer', 'content', 'sectionListRenderer']);
-    final shelves = _shelves(_dig(list, ['contents']));
+    var j = await _browse('FEmusic_home');
+    var list = _dig(j, ['contents', 'singleColumnBrowseResultsRenderer', 'tabs', 0, 'tabRenderer', 'content', 'sectionListRenderer']);
+    var shelves = _shelves(_dig(list, ['contents']));
+    if (shelves.isEmpty) {
+      // Cold visitor state can return an empty shell once; clear visitor and re-query before giving up.
+      _visitor = null;
+      j = await _browse('FEmusic_home');
+      list = _dig(j, ['contents', 'singleColumnBrowseResultsRenderer', 'tabs', 0, 'tabRenderer', 'content', 'sectionListRenderer']);
+      shelves = _shelves(_dig(list, ['contents']));
+    }
     final moods = <YtMood>[];
     for (final c in _list(_dig(list, ['header', 'chipCloudRenderer', 'chips']))) {
       final chip = c['chipCloudChipRenderer'];

@@ -157,7 +157,8 @@ class _ShelfState<T> extends State<Shelf<T>> {
                     child: ListView.separated(
                     controller: _scroll,
                     scrollDirection: Axis.horizontal,
-                    padding: EdgeInsets.fromLTRB(inset, room, phone ? 16 : 40, room),
+                    clipBehavior: tv ? Clip.none : Clip.hardEdge,
+                    padding: EdgeInsets.fromLTRB(inset, room, phone ? 16 : (tv ? inset + 16 : 40), room),
                     itemCount: count,
                     separatorBuilder: (_, _) => SizedBox(width: tv ? tvRowGap : widget.spacing),
                     itemBuilder: (context, i) => SizedBox(

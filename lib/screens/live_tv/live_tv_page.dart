@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -39,16 +41,28 @@ class _LiveTvPageState extends State<LiveTvPage> {
   static int? _lastTab;
   final _scroll = ScrollController();
   final _searchFieldKey = GlobalKey();
+  final _m3uSearchFieldKey = GlobalKey();
   int _tab = _lastTab ?? (LiveFavorites.saved.value.isNotEmpty ? 4 : 3);
   String? _favGroup;
   final _search = TextEditingController();
+  final _m3uSearch = TextEditingController();
+  Timer? _searchDebounce;
   String? _smartRuleId;
+  bool _cricketOnly = false;
+
+  void _onSearchTyped() {
+    _searchDebounce?.cancel();
+    _searchDebounce = Timer(const Duration(milliseconds: 180), () {
+      if (mounted) setState(() {});
+    });
+  }
 
   @override
   void initState() {
     super.initState();
     ensureIptvStarted();
-    _search.addListener(() => setState(() {}));
+    _search.addListener(_onSearchTyped);
+    _m3uSearch.addListener(_onSearchTyped);
     PortalNames.load();
     LiveSmartChannels.load();
     LiveFavorites.load().then((_) {
@@ -58,7 +72,11 @@ class _LiveTvPageState extends State<LiveTvPage> {
 
   @override
   void dispose() {
+    _searchDebounce?.cancel();
+    _search.removeListener(_onSearchTyped);
+    _m3uSearch.removeListener(_onSearchTyped);
     _search.dispose();
+    _m3uSearch.dispose();
     _scroll.dispose();
     super.dispose();
   }
@@ -284,9 +302,15 @@ class _LiveTvPageState extends State<LiveTvPage> {
     kwCtrl.dispose();
   }
 
+  static const _cricketRule = SmartChannelRule(
+    id: '__cricket__',
+    label: 'Cricket',
+    keywords: ['cricket', 'willow', 'sky sports cricket', 'fox cricket', 'ptv sports', 'star sports', 'ten cricket', 'ipl'],
+  );
+
   List<Widget> _channels(BuildContext context, double inset, double right) {
     final rules = LiveSmartChannels.rules.value;
-    final activeRule = _smartRuleId == null ? null : rules.where((r) => r.id == _smartRuleId).firstOrNull;
+    final activeRule = _cricketOnly ? _cricketRule : (_smartRuleId == null ? null : rules.where((r) => r.id == _smartRuleId).firstOrNull);
     // Search matches the name, short name, category and every keyword ("bein", "f1", "sky news").
     final q = _search.text.trim().toLowerCase();
     bool hit(HardcodedChannel c) {
@@ -329,13 +353,24 @@ class _LiveTvPageState extends State<LiveTvPage> {
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               ToolButton(icon: Icons.auto_awesome_rounded, label: 'New smart group', onTap: () => _addSmartKeyword(context)),
+              FilterChipPill(
+                label: 'Cricket',
+                selected: _cricketOnly,
+                onTap: () => setState(() {
+                  _cricketOnly = !_cricketOnly;
+                  if (_cricketOnly) _smartRuleId = null;
+                }),
+              ),
               for (final r in rules)
                 FilterChipPill(
                   label: r.label,
-                  selected: activeRule?.id == r.id,
-                  onTap: () => setState(() => _smartRuleId = _smartRuleId == r.id ? null : r.id),
+                  selected: !_cricketOnly && activeRule?.id == r.id,
+                  onTap: () => setState(() {
+                    _cricketOnly = false;
+                    _smartRuleId = _smartRuleId == r.id ? null : r.id;
+                  }),
                 ),
-              if (activeRule != null)
+              if (activeRule != null && !_cricketOnly)
                 TextButton(
                   onPressed: () {
                     LiveSmartChannels.removeRule(activeRule.id);
@@ -533,6 +568,14 @@ class _LiveTvPageState extends State<LiveTvPage> {
 
   List<Widget> _playlists(BuildContext context, double inset, double right) {
     final lists = iptv.m3uPlaylists;
+    final mq = _m3uSearch.text.trim().toLowerCase();
+    final matched = <LiveItem>[
+      if (mq.isNotEmpty)
+        for (final pl in lists)
+          for (final ch in pl.channels)
+            if (ch.name.toLowerCase().contains(mq) || ch.group.toLowerCase().contains(mq))
+              LiveItem.m3u(ch, playlist: pl.name),
+    ];
     return [
       SliverPadding(
         padding: EdgeInsets.fromLTRB(inset, 0, right, 14),
@@ -545,12 +588,46 @@ class _LiveTvPageState extends State<LiveTvPage> {
           ]),
         ),
       ),
+      if (lists.isNotEmpty)
+        SliverPadding(
+          padding: EdgeInsets.fromLTRB(inset, 0, right, 16),
+          sliver: SliverToBoxAdapter(
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 620),
+                child: VyseSearchField(key: _m3uSearchFieldKey, controller: _m3uSearch, hint: 'Search channels across all M3U playlists'),
+              ),
+            ),
+          ),
+        ),
       if (iptv.isM3uLoading)
         SliverPadding(
           padding: EdgeInsets.fromLTRB(inset, 0, right, 14),
           sliver: const SliverToBoxAdapter(child: StatusLine(text: 'Loading playlist…')),
         ),
-      if (lists.isEmpty && !iptv.isM3uLoading)
+      if (mq.isNotEmpty)
+        if (matched.isEmpty)
+          const SliverToBoxAdapter(child: EmptyState(icon: Icons.search_off_rounded, title: 'No matching IPTV channels', body: 'Try another channel or group name.'))
+        else
+          SliverPadding(
+            padding: EdgeInsets.fromLTRB(inset, 0, right, 16),
+            sliver: SliverGrid.builder(
+              gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                maxCrossAxisExtent: 260,
+                mainAxisSpacing: 12,
+                crossAxisSpacing: 10,
+                childAspectRatio: 1.5,
+              ),
+              itemCount: matched.length > 200 ? 200 : matched.length,
+              itemBuilder: (context, i) => StreamCard(
+                name: matched[i].title,
+                image: matched[i].logo ?? '',
+                onTap: () => openLivePlayer(context, matched, i),
+              ),
+            ),
+          )
+      else if (lists.isEmpty && !iptv.isM3uLoading)
         const SliverToBoxAdapter(
           child: EmptyState(
             icon: Icons.playlist_add_rounded,

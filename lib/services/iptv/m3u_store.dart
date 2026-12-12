@@ -126,7 +126,7 @@ class M3uFetcher {
           'HTTP ${res.statusCode} while fetching playlist',
           uri: uri);
     }
-    final body = res.body;
+    final body = utf8.decode(res.bodyBytes, allowMalformed: true);
     if (body.trim().isEmpty) {
       throw const FormatException('Empty response body');
     }
@@ -135,6 +135,6 @@ class M3uFetcher {
 
   static Future<List<M3uChannel>> fetchAndParse(String url) async {
     final body = await fetch(url);
-    return M3uParser.parse(body);
+    return compute(M3uParser.parse, body);
   }
 }

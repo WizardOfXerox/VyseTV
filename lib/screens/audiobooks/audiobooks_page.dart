@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../../core/layout.dart';
 import '../../core/nav.dart';
 import '../../core/theme.dart';
+import '../../data/audiobooks/audiobook_favorites.dart';
 import '../../data/audiobooks/audiobook_player.dart';
 import '../../models/audiobook/audiobook_model.dart';
 import '../../widgets/audiobook_widgets.dart';
@@ -55,6 +56,7 @@ class _AudiobooksPageState extends State<AudiobooksPage> {
   @override
   void initState() {
     super.initState();
+    unawaited(AudiobookFavorites.load());
     _text.addListener(() {
       _debounce?.cancel();
       _debounce = Timer(const Duration(milliseconds: 500), () => _search(_text.text));
@@ -167,6 +169,23 @@ class _AudiobooksPageState extends State<AudiobooksPage> {
                   progress: r,
                   onTap: () => openAudiobook(context, r.book),
                   onRemove: () => AudiobookPlayer.instance.forget(r.book),
+                ),
+              ),
+      ),
+      ValueListenableBuilder<List<Audiobook>>(
+        valueListenable: AudiobookFavorites.items,
+        builder: (context, list, _) => list.isEmpty
+            ? const SizedBox.shrink()
+            : Shelf<Audiobook>(
+                key: ValueKey('mylist/${list.length}/${list.first.uuid}'),
+                title: 'My List',
+                load: () => SynchronousFuture(list),
+                itemWidth: w,
+                itemHeight: w,
+                itemBuilder: (context, b, _) => BookCard(
+                  book: b,
+                  progress: AudiobookPlayer.instance.progressFor(b),
+                  onTap: () => openAudiobook(context, b),
                 ),
               ),
       ),

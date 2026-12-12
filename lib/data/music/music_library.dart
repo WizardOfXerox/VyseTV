@@ -338,6 +338,13 @@ class MusicLibrary {
     savePlaylist(p.copyWith(tracks: [...p.tracks]..removeAt(index)));
   }
 
+  static void removeIndicesFromPlaylist(String id, Set<int> indices) {
+    final p = playlist(id);
+    if (p == null || indices.isEmpty) return;
+    final next = [for (var i = 0; i < p.tracks.length; i++) if (!indices.contains(i)) p.tracks[i]];
+    savePlaylist(p.copyWith(tracks: next));
+  }
+
   static void reorderPlaylist(String id, int from, int to) {
     final p = playlist(id);
     if (p == null) return;

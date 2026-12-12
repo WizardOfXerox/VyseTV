@@ -35,12 +35,43 @@ class AniListTracker {
     );
   }
 
+  /// Finds AniList's Manga id for [title] cleanly; returns null if not matched.
+  static Future<int?> findMangaId(TrackerToken t, String title) async {
+    final clean = title.trim();
+    if (clean.isEmpty) return null;
+    try {
+      final d = await _gql(
+        t.access,
+        r'query ($search: String) { Media(search: $search, type: MANGA) { id } }',
+        {'search': clean},
+      );
+      final media = d['Media'];
+      return media is Map ? (media['id'] as num?)?.toInt() : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// Records that episode [episode] of AniList anime [mediaId] was watched to the end.
-  static Future<void> applyEpisode(TrackerToken t, {required int mediaId, required int episode, bool countRewatches = false}) async {
+  static Future<void> applyEpisode(TrackerToken t, {required int mediaId, required int episode, bool countRewatches = false}) =>
+      _applyMediaProgress(t, mediaId: mediaId, type: 'ANIME', progress: episode, countRewatches: countRewatches);
+
+  /// Records that chapter [chapter] of AniList manga [mediaId] was read.
+  static Future<void> applyMangaChapter(TrackerToken t, {required int mediaId, required int chapter, bool countRewatches = false}) =>
+      _applyMediaProgress(t, mediaId: mediaId, type: 'MANGA', progress: chapter, countRewatches: countRewatches);
+
+  static Future<void> _applyMediaProgress(
+    TrackerToken t, {
+    required int mediaId,
+    required String type,
+    required int progress,
+    bool countRewatches = false,
+  }) async {
+    final totalField = type == 'MANGA' ? 'chapters' : 'episodes';
     final d = await _gql(
       t.access,
-      r'query ($id: Int) { Media(id: $id, type: ANIME) { id episodes '
-      r'mediaListEntry { id status progress repeat startedAt { year } } } }',
+      'query (\$id: Int) { Media(id: \$id, type: $type) { id $totalField '
+      'mediaListEntry { id status progress repeat startedAt { year } } } }',
       {'id': mediaId},
     );
     final media = d['Media'];
@@ -54,7 +85,7 @@ class AniListTracker {
             started: (e['startedAt'] as Map?)?['year'] != null,
           )
         : null;
-    for (final w in planUpdate(remote, episode, (media['episodes'] as num?)?.toInt(), countRewatches: countRewatches)) {
+    for (final w in planUpdate(remote, progress, (media[totalField] as num?)?.toInt(), countRewatches: countRewatches)) {
       await _gql(
         t.access,
         r'mutation ($mediaId: Int, $status: MediaListStatus, $progress: Int, $repeat: Int, '

@@ -520,11 +520,26 @@ class MyPlaylistPage extends StatefulWidget {
 
 class _MyPlaylistPageState extends State<MyPlaylistPage> {
   final _filter = TextEditingController();
+  bool _selecting = false;
+  final Set<int> _selected = <int>{};
 
   @override
   void dispose() {
     _filter.dispose();
     super.dispose();
+  }
+
+  void _toggleSelectMode() {
+    setState(() {
+      _selecting = !_selecting;
+      _selected.clear();
+    });
+  }
+
+  void _toggleIndex(int index) {
+    setState(() {
+      if (!_selected.add(index)) _selected.remove(index);
+    });
   }
 
   Future<void> _delete(MyPlaylist p) async {
@@ -583,8 +598,10 @@ class _MyPlaylistPageState extends State<MyPlaylistPage> {
               actions: [
                 PillButton(primary: true, icon: Icons.play_arrow_rounded, label: 'Play', onTap: p.tracks.isEmpty ? null : () => playTracks(p.tracks)),
                 PillButton(icon: Icons.shuffle_rounded, label: 'Shuffle', onTap: p.tracks.isEmpty ? null : () => playTracks(p.tracks, shuffled: true)),
-                if (p.tracks.isNotEmpty)
+                if (p.tracks.isNotEmpty) ...[
+                  RoundAction(icon: _selecting ? Icons.close_rounded : Icons.checklist_rounded, tooltip: _selecting ? 'Done selecting' : 'Select multiple songs', onTap: _toggleSelectMode),
                   RoundAction(icon: Icons.download_for_offline_outlined, tooltip: 'Download playlist for offline', onTap: () => _queueMusicDownload(context, p.tracks)),
+                ],
                 if (mine) ...[
                   RoundAction(icon: Icons.edit_rounded, tooltip: 'Edit', onTap: () => showPlaylistEditor(context, existing: p)),
                   RoundAction(icon: Icons.delete_outline_rounded, tooltip: 'Delete', onTap: () => _delete(p)),
@@ -610,6 +627,67 @@ class _MyPlaylistPageState extends State<MyPlaylistPage> {
               ),
             )
           else ...[
+            if (_selecting)
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: EdgeInsets.fromLTRB(Layout.inset(context), 0, pageRight(context), 12),
+                  child: Wrap(
+                    spacing: 10,
+                    runSpacing: 8,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Text('${_selected.length} selected', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+                      PillButton(
+                        icon: _selected.length == shown.length ? Icons.deselect_rounded : Icons.select_all_rounded,
+                        label: _selected.length == shown.length ? 'Clear' : 'Select all',
+                        onTap: () => setState(() {
+                          if (_selected.length == shown.length) {
+                            _selected.clear();
+                          } else {
+                            _selected
+                              ..clear()
+                              ..addAll([for (var idx = 0; idx < p.tracks.length; idx++) if (shown.contains(p.tracks[idx])) idx]);
+                          }
+                        }),
+                      ),
+                      PillButton(
+                        icon: Icons.playlist_add_rounded,
+                        label: 'Add to playlist',
+                        onTap: _selected.isEmpty
+                            ? null
+                            : () async {
+                                final pickedTracks = [for (var idx = 0; idx < p.tracks.length; idx++) if (_selected.contains(idx)) p.tracks[idx]];
+                                await showAddToPlaylist(context, pickedTracks);
+                              },
+                      ),
+                      PillButton(
+                        icon: Icons.download_rounded,
+                        label: 'Download',
+                        onTap: _selected.isEmpty
+                            ? null
+                            : () {
+                                final pickedTracks = [for (var idx = 0; idx < p.tracks.length; idx++) if (_selected.contains(idx)) p.tracks[idx]];
+                                _queueMusicDownload(context, pickedTracks);
+                              },
+                      ),
+                      if (mine)
+                        PillButton(
+                          icon: Icons.delete_outline_rounded,
+                          label: 'Remove',
+                          onTap: _selected.isEmpty
+                              ? null
+                              : () {
+                                  MusicLibrary.removeIndicesFromPlaylist(p.id, Set<int>.of(_selected));
+                                  setState(() {
+                                    _selected.clear();
+                                    _selecting = false;
+                                  });
+                                },
+                        ),
+                    ],
+                  ),
+                ),
+              ),
             if (p.tracks.length > 12)
               SliverToBoxAdapter(
                 child: Padding(
@@ -621,20 +699,37 @@ class _MyPlaylistPageState extends State<MyPlaylistPage> {
               padding: EdgeInsets.fromLTRB(Layout.inset(context) - 10, 0, pageRight(context) - 10, 0),
               sliver: SliverList.builder(
                 itemCount: shown.length,
-                itemBuilder: (context, i) => Row(children: [
-                  Expanded(
-                    child: TrackRow(
-                      track: shown[i],
-                      queue: shown,
-                      index: i,
-                      onRemove: mine && q.isEmpty ? () => MusicLibrary.removeFromPlaylist(p.id, i) : null,
+                itemBuilder: (context, i) {
+                  final origIdx = p.tracks.indexOf(shown[i]);
+                  final isPicked = origIdx >= 0 && _selected.contains(origIdx);
+                  return Row(children: [
+                    if (_selecting && origIdx >= 0)
+                      Pressable(
+                        onTap: () => _toggleIndex(origIdx),
+                        builder: (context, hovered, _) => Padding(
+                          padding: const EdgeInsets.only(right: 6),
+                          child: Icon(
+                            isPicked ? Icons.check_box_rounded : Icons.check_box_outline_blank_rounded,
+                            size: 20,
+                            color: isPicked ? accentOf(context) : (hovered ? VyseColors.text : VyseColors.textDim),
+                          ),
+                        ),
+                      ),
+                    Expanded(
+                      child: TrackRow(
+                        track: shown[i],
+                        queue: shown,
+                        index: i,
+                        onTap: _selecting && origIdx >= 0 ? () => _toggleIndex(origIdx) : null,
+                        onRemove: !_selecting && mine && q.isEmpty ? () => MusicLibrary.removeFromPlaylist(p.id, i) : null,
+                      ),
                     ),
-                  ),
-                  if (mine && q.isEmpty && !Layout.isPhone(context)) ...[
-                    _MoveButton(icon: Icons.keyboard_arrow_up_rounded, onTap: i == 0 ? null : () => MusicLibrary.reorderPlaylist(p.id, i, i - 1)),
-                    _MoveButton(icon: Icons.keyboard_arrow_down_rounded, onTap: i == shown.length - 1 ? null : () => MusicLibrary.reorderPlaylist(p.id, i, i + 1)),
-                  ],
-                ]),
+                    if (!_selecting && mine && q.isEmpty && !Layout.isPhone(context)) ...[
+                      _MoveButton(icon: Icons.keyboard_arrow_up_rounded, onTap: i == 0 ? null : () => MusicLibrary.reorderPlaylist(p.id, i, i - 1)),
+                      _MoveButton(icon: Icons.keyboard_arrow_down_rounded, onTap: i == shown.length - 1 ? null : () => MusicLibrary.reorderPlaylist(p.id, i, i + 1)),
+                    ],
+                  ]);
+                },
               ),
             ),
           ],

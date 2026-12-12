@@ -105,7 +105,7 @@ class _EqualizerState extends State<Equalizer> with SingleTickerProviderStateMix
 /// One track in a list: number or artwork, title / artist, duration, and a menu.
 /// Tapping plays [queue] from this track.
 class TrackRow extends StatelessWidget {
-  const TrackRow({super.key, required this.track, required this.queue, required this.index, this.showArt = true, this.showNumber = false, this.onRemove});
+  const TrackRow({super.key, required this.track, required this.queue, required this.index, this.showArt = true, this.showNumber = false, this.onRemove, this.onTap});
 
   final MusicTrack track;
   final List<MusicTrack> queue;
@@ -115,6 +115,7 @@ class TrackRow extends StatelessWidget {
 
   /// In a playlist of yours: the menu offers to take it out.
   final VoidCallback? onRemove;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -124,7 +125,7 @@ class TrackRow extends StatelessWidget {
       builder: (context, _) {
         final isCurrent = player.current?.id == track.id;
         return Pressable(
-          onTap: () => isCurrent ? playOrShowCurrent() : playTracks(queue, start: index),
+          onTap: onTap ?? () => isCurrent ? playOrShowCurrent() : playTracks(queue, start: index),
           // holding OK (or the Menu key) opens the menu a right click opens, over the row
           onLongPress: () {
             final box = context.findRenderObject() as RenderBox;

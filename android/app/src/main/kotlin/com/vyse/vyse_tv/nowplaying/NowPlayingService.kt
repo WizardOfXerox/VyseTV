@@ -84,13 +84,15 @@ class NowPlayingService : MediaSessionService() {
     player?.changed()
     showButtons(s)
     val playing = s != null && s.playing
+    val active = s != null && (s.playing || s.buffering)
     if (playing) holdFocus(s!!)
-    keepAwake(playing)
+    scheduleAwake(active)
     listenForNoisy(playing)
   }
 
   /** Nothing plays any more: the notification goes, and so does the service. */
   fun end() {
+    main.removeCallbacks(releaseAwakeRunnable)
     player?.changed()
     dropFocus()
     keepAwake(false)
@@ -99,6 +101,7 @@ class NowPlayingService : MediaSessionService() {
   }
 
   override fun onDestroy() {
+    main.removeCallbacks(releaseAwakeRunnable)
     dropFocus()
     keepAwake(false)
     listenForNoisy(false)
@@ -270,6 +273,18 @@ class NowPlayingService : MediaSessionService() {
 
   private var wakeLock: PowerManager.WakeLock? = null
   private var wifiLock: WifiManager.WifiLock? = null
+  private val releaseAwakeRunnable = Runnable { keepAwake(false) }
+
+  // Keep CPU and Wi-Fi locks across brief track transitions so Android does not suspend
+  // the player between songs when the screen is off.
+  private fun scheduleAwake(active: Boolean) {
+    main.removeCallbacks(releaseAwakeRunnable)
+    if (active) {
+      keepAwake(true)
+    } else {
+      main.postDelayed(releaseAwakeRunnable, 5_000L)
+    }
+  }
 
   private fun keepAwake(on: Boolean) {
     if (on) {
