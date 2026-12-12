@@ -615,11 +615,11 @@ class _Transport extends StatelessWidget {
       DpadStart(
         child: PlayBubble(
           onTap: () {
-            if (!p.resolving && !p.buffering) p.toggle();
+            if (!p.busy) p.toggle();
           },
           size: 66,
           playing: p.playing,
-          loading: p.resolving || p.buffering,
+          loading: p.busy,
         ),
       ),
       const SizedBox(width: 10),

@@ -21,6 +21,7 @@ class RadioPlayer extends ChangeNotifier {
       if (_parked) return;
       playing = v;
       if (v) {
+        if (buffering) buffering = false;
         error = null;
         _startMetadataPoll();
       } else {
@@ -30,7 +31,17 @@ class RadioPlayer extends ChangeNotifier {
     });
     _player.streams.buffering.listen((v) {
       if (_parked) return;
-      buffering = v;
+      buffering = v && !playing;
+      notifyListeners();
+    });
+    _player.streams.fileLoaded.listen((_) {
+      if (_parked || !playing || !buffering) return;
+      buffering = false;
+      notifyListeners();
+    });
+    _player.streams.position.listen((p) {
+      if (_parked || !playing || !buffering || p <= Duration.zero) return;
+      buffering = false;
       notifyListeners();
     });
     _player.streams.error.listen((e) {
@@ -64,6 +75,7 @@ class RadioPlayer extends ChangeNotifier {
   int _generation = 0;
 
   bool get active => current != null;
+  bool get busy => loading || (buffering && !playing);
 
   /// For tests: [station] on show as playing (or paused), as if it had started, with nothing
   /// sent to the audio engine.
@@ -106,7 +118,7 @@ class RadioPlayer extends ChangeNotifier {
     error = null;
     liveTrack = station.nowPlaying;
     loading = true;
-    buffering = true;
+    buffering = false;
     notifyListeners();
 
     unawaited(RadioLibrary.recordRecent(station));
@@ -118,6 +130,7 @@ class RadioPlayer extends ChangeNotifier {
       await _player.open(Media(url), play: true);
       if (gen != _generation) return;
       playing = true;
+      buffering = false;
       _pollMetadata();
     } catch (e) {
       if (gen == _generation) {
@@ -138,7 +151,7 @@ class RadioPlayer extends ChangeNotifier {
   Future<void> toggle() async {
     final s = current;
     if (s == null) return;
-    if (playing || loading) {
+    if (playing || busy) {
       await pause();
     } else {
       await play(s);

@@ -27,7 +27,7 @@ class SiteError implements Exception {
 
 /// One manga site.
 abstract class MangaSite {
-  MangaSite({required this.name, required String base, required this.lang, this.nsfw = false})
+  MangaSite({required this.name, required String base, required this.lang, this.nsfw = false, this.comic = false})
       : base = base.endsWith('/') ? base.substring(0, base.length - 1) : base;
 
   final String name;
@@ -40,6 +40,9 @@ abstract class MangaSite {
 
   /// Mostly adult series.
   final bool nsfw;
+
+  /// Western comics & graphic novels source (shown in Comics mode/tab).
+  final bool comic;
 
   String get host => Uri.parse(base).host;
 

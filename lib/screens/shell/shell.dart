@@ -9,6 +9,7 @@ import 'package:window_manager/window_manager.dart';
 
 import '../../core/baked_gradient.dart';
 import '../../core/layout.dart';
+import '../../core/platform/desktop_window_layout.dart';
 import '../../core/nav.dart';
 import '../../core/nav_sections.dart';
 import '../../core/theme.dart';
@@ -103,6 +104,7 @@ Widget _tabRoot(NavItem item) => switch (item.id) {
       'history' => const HistoryPage(),
       'servers' => const ServersPage(),
       'manga' => const MangaPage(),
+      'comics' => const MangaPage(medium: MangaMedium.comics),
       'novels' => const NovelsPage(),
       'music' => const MusicShell(),
       'audiobooks' => const AudiobooksPage(),
@@ -1820,12 +1822,17 @@ class _WindowBarState extends State<WindowBar> {
         child: Row(children: [
           const Expanded(child: DragToMoveArea(child: SizedBox.expand())),
           if (hasCustomWindowButtons) ...[
+            ValueListenableBuilder<bool>(
+              valueListenable: windowFullScreen,
+              builder: (context, full, _) => _WinButton(
+                icon: full ? Icons.fullscreen_exit_rounded : Icons.fullscreen_rounded,
+                onTap: DesktopWindowLayout.toggleFullScreen,
+              ),
+            ),
             _WinButton(icon: Icons.remove_rounded, onTap: () => windowManager.minimize()),
             _WinButton(
               icon: Icons.crop_square_rounded,
-              onTap: () async => await windowManager.isMaximized()
-                  ? windowManager.unmaximize()
-                  : windowManager.maximize(),
+              onTap: DesktopWindowLayout.toggleMaximizeOrFullScreen,
             ),
             _WinButton(icon: Icons.close_rounded, danger: true, onTap: () => windowManager.close()),
           ],

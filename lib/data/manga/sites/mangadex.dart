@@ -5,7 +5,13 @@ import '../../../models/manga/manga_chapter.dart';
 import 'manga_site.dart';
 
 class MangaDex extends MangaSite {
-  MangaDex(this.language, String lang, {String? label}) : super(name: label == null ? 'MangaDex' : 'MangaDex ($label)', base: 'https://mangadex.org', lang: lang);
+  MangaDex(this.language, String lang, {String? label, bool comics = false})
+      : super(
+          name: comics ? 'MangaDex Comics' : (label == null ? 'MangaDex' : 'MangaDex ($label)'),
+          base: 'https://mangadex.org',
+          lang: lang,
+          comic: comics,
+        );
 
   /// The language its chapters are read in, in MangaDex's words (en, es-la, pt-br...).
   final String language;
@@ -13,7 +19,7 @@ class MangaDex extends MangaSite {
   static const _api = 'https://api.mangadex.org';
 
   @override
-  String get id => language == 'en' ? 'mangadex.org' : 'mangadex.org/$language';
+  String get id => comic ? 'mangadex.org/comics' : (language == 'en' ? 'mangadex.org' : 'mangadex.org/$language');
 
   // (a browser's name gets MangaDex's proof-of-work page instead of an answer)
   @override
@@ -25,7 +31,10 @@ class MangaDex extends MangaSite {
   @override
   List<String> get lists => const ['Latest', 'Popular', 'New'];
 
-  String get _filters => 'availableTranslatedLanguage[]=$language&contentRating[]=safe&contentRating[]=suggestive&hasAvailableChapters=true&includes[]=cover_art&includes[]=author&limit=30';
+  String get _filters =>
+      'availableTranslatedLanguage[]=$language'
+      '${comic ? '&originalLanguage[]=en&originalLanguage[]=fr&originalLanguage[]=es&originalLanguage[]=de&originalLanguage[]=it' : ''}'
+      '&contentRating[]=safe&contentRating[]=suggestive&hasAvailableChapters=true&includes[]=cover_art&includes[]=author&limit=30';
 
   @override
   Future<List<Manga>> list(String list, int page) async {

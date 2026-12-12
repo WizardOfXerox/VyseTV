@@ -150,6 +150,8 @@ class YtMusic {
     YtKind.album: 'EgWKAQIYAWoMEA4QChADEAQQCRAF',
     YtKind.artist: 'EgWKAQIgAWoMEA4QChADEAQQCRAF',
     YtKind.playlist: 'EgeKAQQoAEABagwQDhAKEAMQBBAJEAU%3D',
+    YtKind.podcast: 'EgWKAQJQAWoMEA4QChADEAQQCRAF',
+    YtKind.episode: 'EgWKAQJIAWoMEA4QChADEAQQCRAF',
   };
 
   /// Just one kind (songs, albums, artists, playlists), up to about 20.
@@ -263,6 +265,87 @@ class YtMusic {
 
   Future<List<YtShelf>> charts() => shelvesPage('FEmusic_charts');
   Future<List<YtShelf>> newReleases() => shelvesPage('FEmusic_new_releases');
+
+  /// Curated podcast shelves via the verified YouTube Music InnerTube search client.
+  Future<List<YtShelf>> podcastsHub() => _cached('podcasts_hub', () async {
+    const queries = <(String title, String query, YtKind kind)>[
+      ('Popular podcasts', 'popular podcasts', YtKind.podcast),
+      ('Latest episodes', 'latest podcast episodes', YtKind.episode),
+      ('Technology & science', 'technology podcast', YtKind.podcast),
+      ('Comedy & talk', 'comedy podcast', YtKind.podcast),
+      ('True crime & stories', 'true crime podcast', YtKind.podcast),
+    ];
+    final results = await Future.wait([
+      for (final q in queries)
+        searchOnly(q.$2, q.$3).then((items) => items).catchError((Object _) => const <YtItem>[]),
+    ]);
+    final out = <YtShelf>[];
+    for (var i = 0; i < queries.length; i++) {
+      if (results[i].isNotEmpty) {
+        out.add(YtShelf(title: queries[i].$1, items: results[i]));
+      }
+    }
+    if (out.isEmpty) throw YtMusicError("Couldn't load podcasts");
+    return out;
+  }, keep: const Duration(minutes: 30));
+
+  /// A podcast show (`MPSP...`) and its episodes, following shelf continuations up to [limit].
+  Future<YtPodcast> podcast(String browseId, {int limit = 200}) => _cached('pod/$browseId', () async {
+    final id = browseId.startsWith('MPSP') ? browseId : 'MPSP$browseId';
+    final j = await _browse(id);
+    final two = _dig(j, ['contents', 'twoColumnBrowseResultsRenderer']);
+    final tab = _dig(two, ['tabs', 0, 'tabRenderer', 'content', 'sectionListRenderer', 'contents', 0]);
+    final h = _firstOf(tab, ['musicResponsiveHeaderRenderer', 'musicDetailHeaderRenderer']) ?? _firstOf(j['header'], ['musicDetailHeaderRenderer']);
+    final title = _text(_dig(h, ['title'])) ?? '';
+    final hosts = [for (final r in _runs(_dig(h, ['straplineTextOne']))) YtRef(r.artistId ?? '', r.text)];
+    final thumb = _thumb(_dig(h, ['thumbnail']));
+    final sub = _text(_dig(h, ['subtitle'])) ?? '';
+    final description = _text(_dig(h, ['description', 'musicDescriptionShelfRenderer', 'description'])) ?? _text(_dig(h, ['description'])) ?? '';
+    final shelf = _firstOf(_dig(two, ['secondaryContents', 'sectionListRenderer', 'contents', 0]), ['musicShelfRenderer', 'musicPlaylistShelfRenderer']);
+    final showRef = YtRef(id, title);
+    final episodes = <YtItem>[];
+    String? token;
+    void take(Object? contents) {
+      token = null;
+      for (final c in _list(contents)) {
+        final item = _multiRowEpisode(_dig(c, ['musicMultiRowListItemRenderer']), show: showRef, fallbackThumb: thumb) ??
+            _responsive(_dig(c, ['musicResponsiveListItemRenderer']));
+        if (item != null && item.videoId != null) {
+          episodes.add(item.artists.isEmpty && hosts.isNotEmpty ? item.withArtists(hosts) : item);
+        }
+        final t = _s(_dig(c, ['continuationItemRenderer', 'continuationEndpoint', 'continuationCommand', 'token']));
+        if (t != null) token = t;
+      }
+    }
+
+    take(_dig(shelf, ['contents']));
+    token ??= _s(_dig(shelf, ['continuations', 0, 'nextContinuationData', 'continuation']));
+    final asked = <String>{};
+    while (token != null && episodes.length < limit) {
+      final t = token!;
+      if (!asked.add(t)) break;
+      try {
+        final more = await _post('browse', {}, query: '&ctoken=$t&continuation=$t&type=next');
+        final cont = _dig(more, ['continuationContents', 'musicShelfContinuation']) ??
+            _dig(more, ['continuationContents', 'musicPlaylistShelfContinuation']);
+        final before = episodes.length;
+        take(_dig(cont, ['contents']));
+        token ??= _s(_dig(cont, ['continuations', 0, 'nextContinuationData', 'continuation']));
+        if (episodes.length == before) break;
+      } catch (_) {
+        break;
+      }
+    }
+    return YtPodcast(
+      id: id,
+      title: title,
+      hosts: hosts,
+      thumb: thumb,
+      subtitle: sub,
+      description: description,
+      episodes: List.unmodifiable(episodes.length > limit ? episodes.take(limit) : episodes),
+    );
+  });
 
   /// An artist: their header, top songs, albums, singles, videos and who fans also like.
   Future<YtArtist> artist(String id) => _cached('a/$id', () async {
@@ -563,8 +646,13 @@ class YtMusic {
     final words = sub.map((r) => r.text).where((t) => t.trim().isNotEmpty && t != ' • ').toList();
     if (watch is Map && watch['videoId'] != null) {
       final type = _s(_dig(watch, ['watchEndpointMusicSupportedConfigs', 'watchEndpointMusicConfig', 'musicVideoType']));
+      final kind = switch (type) {
+        'MUSIC_VIDEO_TYPE_ATV' => YtKind.song,
+        'MUSIC_VIDEO_TYPE_PODCAST_EPISODE' => YtKind.episode,
+        _ => words.firstOrNull == 'Song' ? YtKind.song : YtKind.video,
+      };
       return YtItem(
-        kind: type == 'MUSIC_VIDEO_TYPE_ATV' ? YtKind.song : (words.firstOrNull == 'Song' ? YtKind.song : YtKind.video),
+        kind: kind,
         id: _s(watch['videoId'])!,
         videoId: _s(watch['videoId']),
         playlistId: _s(watch['playlistId']),
@@ -589,7 +677,12 @@ class YtMusic {
       'MUSIC_PAGE_TYPE_ARTIST' || 'MUSIC_PAGE_TYPE_USER_CHANNEL' || 'MUSIC_PAGE_TYPE_LIBRARY_ARTIST' => YtKind.artist,
       'MUSIC_PAGE_TYPE_ALBUM' || 'MUSIC_PAGE_TYPE_AUDIOBOOK' => YtKind.album,
       'MUSIC_PAGE_TYPE_PLAYLIST' => YtKind.playlist,
-      _ => id.startsWith('UC') ? YtKind.artist : (id.startsWith('MPRE') ? YtKind.album : (id.startsWith('VL') ? YtKind.playlist : YtKind.unknown)),
+      'MUSIC_PAGE_TYPE_PODCAST_SHOW_DETAIL_PAGE' => YtKind.podcast,
+      _ => id.startsWith('UC')
+          ? YtKind.artist
+          : (id.startsWith('MPRE')
+              ? YtKind.album
+              : (id.startsWith('MPSP') ? YtKind.podcast : (id.startsWith('VL') ? YtKind.playlist : YtKind.unknown))),
     };
     final year = words.where((w) => RegExp(r'^\d{4}$').hasMatch(w)).firstOrNull;
     return YtItem(
@@ -628,8 +721,11 @@ class YtMusic {
     final artists = [for (final x in rest) if (x.artistId != null) YtRef(x.artistId!, x.text)];
     final album = rest.where((x) => x.albumId != null).map((x) => YtRef(x.albumId!, x.text)).firstOrNull;
     final type = _s(_dig(r, ['overlay', 'musicItemThumbnailOverlayRenderer', 'content', 'musicPlayButtonRenderer', 'playNavigationEndpoint', 'watchEndpoint', 'watchEndpointMusicSupportedConfigs', 'watchEndpointMusicConfig', 'musicVideoType']));
+    final titleBrowse = _s(_dig(r, ['flexColumns', 0, 'musicResponsiveListItemFlexColumnRenderer', 'text', 'runs', 0, 'navigationEndpoint', 'browseEndpoint', 'browseId']));
     final first = words.firstOrNull;
-    final kind = first == 'Video' || type == 'MUSIC_VIDEO_TYPE_UGC' || type == 'MUSIC_VIDEO_TYPE_OMV' ? YtKind.video : YtKind.song;
+    final kind = (type == 'MUSIC_VIDEO_TYPE_PODCAST_EPISODE' || (titleBrowse?.startsWith('MPED') ?? false))
+        ? YtKind.episode
+        : (first == 'Video' || type == 'MUSIC_VIDEO_TYPE_UGC' || type == 'MUSIC_VIDEO_TYPE_OMV' ? YtKind.video : YtKind.song);
     // unlinked artist names (no channel), when nothing else names them
     final plain = artists.isNotEmpty
         ? artists
@@ -660,7 +756,7 @@ class YtMusic {
     final words = by.map((r) => r.text).where((t) => t.trim().isNotEmpty && t != ' • ').toList();
     final type = _s(_dig(v, ['navigationEndpoint', 'watchEndpoint', 'watchEndpointMusicSupportedConfigs', 'watchEndpointMusicConfig', 'musicVideoType']));
     return YtItem(
-      kind: type == 'MUSIC_VIDEO_TYPE_ATV' ? YtKind.song : YtKind.video,
+      kind: type == 'MUSIC_VIDEO_TYPE_ATV' ? YtKind.song : (type == 'MUSIC_VIDEO_TYPE_PODCAST_EPISODE' ? YtKind.episode : YtKind.video),
       id: _s(v['videoId'])!,
       videoId: _s(v['videoId']),
       title: _text(v['title']) ?? '',
@@ -670,6 +766,47 @@ class YtMusic {
       duration: _text(v['lengthText']),
       explicit: _list(v['badges']).any((b) => _dig(b, ['musicInlineBadgeRenderer', 'icon', 'iconType']) == 'MUSIC_EXPLICIT_BADGE'),
     );
+  }
+
+  /// An episode row (`musicMultiRowListItemRenderer`) inside a podcast show page.
+  YtItem? _multiRowEpisode(Object? r, {required YtRef show, String? fallbackThumb}) {
+    if (r is! Map) return null;
+    final title = _text(r['title']);
+    if (title == null || title.isEmpty) return null;
+    final videoId = _s(_dig(r, ['onTap', 'watchEndpoint', 'videoId'])) ??
+        _s(_dig(r, ['overlay', 'musicItemThumbnailOverlayRenderer', 'content', 'musicPlayButtonRenderer', 'playNavigationEndpoint', 'watchEndpoint', 'videoId']));
+    if (videoId == null || videoId.isEmpty) return null;
+    final sub = (_text(r['subtitle']) ?? '').replaceAll(' • ', ' · ').trim();
+    final rawDur = _text(_dig(r, ['playbackProgress', 'musicPlaybackProgressRenderer', 'durationText'])) ??
+        _text(_dig(r, ['playbackProgress', 'musicPlaybackProgressRenderer', 'playbackProgressText'])) ??
+        '';
+    final dur = _parsePodcastDuration(rawDur);
+    final thumb = _thumb(_dig(r, ['thumbnail'])) ?? fallbackThumb;
+    return YtItem(
+      kind: YtKind.episode,
+      id: videoId,
+      videoId: videoId,
+      title: title,
+      artists: [if (show.name.isNotEmpty) show],
+      album: show.name.isEmpty ? null : show,
+      thumb: thumb,
+      duration: dur,
+      subtitle: [if (sub.isNotEmpty) sub, if (show.name.isNotEmpty) show.name].join(' · '),
+    );
+  }
+
+  /// Turns `' • 1 hr 34 min'` or `'42 min'` into `'1:34:00'` / `'42:00'`.
+  static String? _parsePodcastDuration(String raw) {
+    final clean = raw.replaceAll('•', '').trim();
+    if (clean.isEmpty) return null;
+    if (RegExp(r'^\d{1,2}(:\d{2}){1,2}$').hasMatch(clean)) return clean;
+    final h = int.tryParse(RegExp(r'(\d+)\s*(?:hr|hrs|h)\b', caseSensitive: false).firstMatch(clean)?[1] ?? '') ?? 0;
+    final m = int.tryParse(RegExp(r'(\d+)\s*(?:min|mins|m)\b', caseSensitive: false).firstMatch(clean)?[1] ?? '') ?? 0;
+    final s = int.tryParse(RegExp(r'(\d+)\s*(?:sec|secs|s)\b', caseSensitive: false).firstMatch(clean)?[1] ?? '') ?? 0;
+    if (h == 0 && m == 0 && s == 0) return null;
+    final ss = s.toString().padLeft(2, '0');
+    if (h > 0) return '$h:${m.toString().padLeft(2, '0')}:$ss';
+    return '$m:$ss';
   }
 }
 
@@ -682,7 +819,7 @@ class YtMusicError implements Exception {
 
 // ───────────────────────── what pages hold ─────────────────────────
 
-enum YtKind { song, video, album, artist, playlist, unknown }
+enum YtKind { song, video, album, artist, playlist, podcast, episode, unknown }
 
 class YtRef {
   const YtRef(this.id, this.name);
@@ -868,6 +1005,25 @@ class YtAlbum {
   final List<YtShelf> more;
 }
 
+class YtPodcast {
+  const YtPodcast({
+    required this.id,
+    required this.title,
+    this.hosts = const [],
+    this.thumb,
+    this.subtitle = '',
+    this.description = '',
+    this.episodes = const [],
+  });
+  final String id;
+  final String title;
+  final List<YtRef> hosts;
+  final String? thumb;
+  final String subtitle;
+  final String description;
+  final List<YtItem> episodes;
+}
+
 class YtPlaylist {
   const YtPlaylist({required this.id, required this.title, this.author = '', this.thumb, this.info = '', this.description = '', this.tracks = const [], this.count});
   final String id;
@@ -997,7 +1153,7 @@ List<_Run> _runs(Object? v) {
     if (b is Map) {
       final id = _s(b['browseId']);
       final page = _s(_dig(b, ['browseEndpointContextSupportedConfigs', 'browseEndpointContextMusicConfig', 'pageType']));
-      if (page == 'MUSIC_PAGE_TYPE_ALBUM' || (page == null && (id?.startsWith('MPRE') ?? false))) {
+      if (page == 'MUSIC_PAGE_TYPE_ALBUM' || page == 'MUSIC_PAGE_TYPE_PODCAST_SHOW_DETAIL_PAGE' || (page == null && ((id?.startsWith('MPRE') ?? false) || (id?.startsWith('MPSP') ?? false)))) {
         album = id;
       } else if (page == 'MUSIC_PAGE_TYPE_ARTIST' || page == 'MUSIC_PAGE_TYPE_USER_CHANNEL' || (page == null && (id?.startsWith('UC') ?? false))) {
         artist = id;

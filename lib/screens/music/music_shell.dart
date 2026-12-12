@@ -697,7 +697,7 @@ class MusicBar extends StatelessWidget {
                                   gradient: LinearGradient(colors: [accentOf(context), accentHotOf(context)]),
                                   boxShadow: [BoxShadow(color: accentHotOf(context).withValues(alpha: .4), blurRadius: 16, offset: const Offset(0, 4))],
                                 ),
-                                child: p.resolving || p.buffering
+                                child: p.busy
                                     ? Padding(padding: const EdgeInsets.all(12), child: CircularProgressIndicator(strokeWidth: 2.2, color: onAccentOf(context)))
                                     : Icon(p.playing ? Icons.pause_rounded : Icons.play_arrow_rounded, size: 26, color: onAccentOf(context)),
                               ),

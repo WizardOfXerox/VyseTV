@@ -1,0 +1,465 @@
+import 'dart:convert';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:vyse_tv/core/nav_sections.dart';
+import 'package:vyse_tv/core/platform/desktop_window_layout.dart';
+import 'package:vyse_tv/data/app_settings.dart';
+import 'package:vyse_tv/data/audiobooks/audiobook_player.dart';
+import 'package:vyse_tv/data/manga/sites/custom_sites.dart';
+import 'package:vyse_tv/data/manga/sites/site_list.dart';
+import 'package:vyse_tv/data/music/music_player.dart';
+import 'package:vyse_tv/data/music/yt_music.dart';
+import 'package:vyse_tv/data/radio/radio_player.dart';
+import 'package:vyse_tv/models/radio/radio_station.dart';
+import 'package:vyse_tv/screens/radio/radio_page.dart';
+
+class _TestXoxoComic extends XoxoComic {
+  _TestXoxoComic(this.pagesMap);
+  final Map<String, String> pagesMap;
+  final List<String> requested = [];
+
+  @override
+  Future<String> text(String url, {String method = 'GET', Map<String, String> headers = const {}, Object? body}) async {
+    requested.add(url);
+    return pagesMap[url] ?? '';
+  }
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  setUp(() async {
+    SharedPreferences.setMockInitialValues({});
+    await AppSettings.initialize();
+    YtMusic.debugHttp = null;
+    YtMusic.instance.debugForget();
+  });
+
+  tearDown(() async {
+    YtMusic.debugHttp = null;
+    YtMusic.instance.debugForget();
+    RadioPlayer.instance.buffering = false;
+    RadioPlayer.instance.playing = false;
+    RadioPlayer.instance.loading = false;
+  });
+
+  group('Audio play button loading/buffering state', () {
+    test('RadioPlayer.busy stays false when actively playing despite stale buffering flag', () {
+      final p = RadioPlayer.instance;
+      p.debugShow(const RadioStation(id: 'r1', name: 'Test FM', streamUrl: 'https://radio.test/live.mp3'));
+      p.buffering = true;
+      expect(p.playing, isTrue);
+      expect(p.busy, isFalse);
+
+      p.playing = false;
+      expect(p.busy, isTrue);
+
+      p.buffering = false;
+      p.loading = true;
+      expect(p.busy, isTrue);
+    });
+
+    test('MusicPlayer.busy and AudiobookPlayer.busy do not spin while playing', () {
+      final m = MusicPlayer.instance;
+      m.resolving = false;
+      m.playing = true;
+      m.buffering = true;
+      expect(m.busy, isFalse);
+      m.playing = false;
+      expect(m.busy, isTrue);
+      m.buffering = false;
+
+      final a = AudiobookPlayer.instance;
+      a.loading = false;
+      a.playing = true;
+      a.buffering = true;
+      expect(a.busy, isFalse);
+      a.playing = false;
+      expect(a.busy, isTrue);
+      a.buffering = false;
+    });
+
+    testWidgets('RadioPage shows Pause icon and LIVE badge even if buffering flag lingers while playing', (tester) async {
+      final p = RadioPlayer.instance;
+      p.debugShow(const RadioStation(id: 'r2', name: 'Chill FM', streamUrl: 'https://radio.test/chill.mp3'));
+      p.buffering = true;
+
+      await tester.pumpWidget(const MaterialApp(home: Scaffold(body: RadioPage())));
+      await tester.pump();
+
+      expect(find.text('LIVE'), findsOneWidget);
+      expect(find.text('TUNING'), findsNothing);
+      expect(find.byIcon(Icons.pause_rounded), findsOneWidget);
+    });
+  });
+
+  group('YouTube client Podcasts (InnerTube WEB_REMIX)', () {
+    test('searchOnly parses Podcast shows and Episodes with verified filter params', () async {
+      final calls = <String>[];
+      YtMusic.debugHttp = (url, body) async {
+        final decoded = json.decode(body) as Map<String, dynamic>;
+        calls.add('${decoded['params']}');
+        if (decoded['params'] == 'EgWKAQJQAWoMEA4QChADEAQQCRAF') {
+          return (
+            200,
+            json.encode({
+              'contents': {
+                'tabbedSearchResultsRenderer': {
+                  'tabs': [
+                    {
+                      'tabRenderer': {
+                        'content': {
+                          'sectionListRenderer': {
+                            'contents': [
+                              {
+                                'musicShelfRenderer': {
+                                  'title': {'runs': [{'text': 'Podcasts'}]},
+                                  'contents': [
+                                    {
+                                      'musicResponsiveListItemRenderer': {
+                                        'thumbnail': {
+                                          'musicThumbnailRenderer': {
+                                            'thumbnail': {'thumbnails': [{'url': 'https://img.test/show.jpg'}]},
+                                          },
+                                        },
+                                        'flexColumns': [
+                                          {'musicResponsiveListItemFlexColumnRenderer': {'text': {'runs': [{'text': 'Lex Fridman Podcast'}]}}},
+                                          {
+                                            'musicResponsiveListItemFlexColumnRenderer': {
+                                              'text': {
+                                                'runs': [
+                                                  {
+                                                    'text': 'Lex Fridman',
+                                                    'navigationEndpoint': {
+                                                      'browseEndpoint': {'browseId': 'UCHost123'},
+                                                    },
+                                                  },
+                                                ],
+                                              },
+                                            },
+                                          },
+                                        ],
+                                        'navigationEndpoint': {
+                                          'browseEndpoint': {
+                                            'browseId': 'MPSPPL123',
+                                            'browseEndpointContextSupportedConfigs': {
+                                              'browseEndpointContextMusicConfig': {'pageType': 'MUSIC_PAGE_TYPE_PODCAST_SHOW_DETAIL_PAGE'},
+                                            },
+                                          },
+                                        },
+                                      },
+                                    },
+                                  ],
+                                },
+                              },
+                            ],
+                          },
+                        },
+                      },
+                    },
+                  ],
+                },
+              },
+            }),
+          );
+        }
+        return (
+          200,
+          json.encode({
+            'contents': {
+              'tabbedSearchResultsRenderer': {
+                'tabs': [
+                  {
+                    'tabRenderer': {
+                      'content': {
+                        'sectionListRenderer': {
+                          'contents': [
+                            {
+                              'musicShelfRenderer': {
+                                'title': {'runs': [{'text': 'Episodes'}]},
+                                'contents': [
+                                  {
+                                    'musicResponsiveListItemRenderer': {
+                                      'playlistItemData': {'videoId': 'epVid01'},
+                                      'overlay': {
+                                        'musicItemThumbnailOverlayRenderer': {
+                                          'content': {
+                                            'musicPlayButtonRenderer': {
+                                              'playNavigationEndpoint': {
+                                                'watchEndpoint': {
+                                                  'videoId': 'epVid01',
+                                                  'watchEndpointMusicSupportedConfigs': {
+                                                    'watchEndpointMusicConfig': {'musicVideoType': 'MUSIC_VIDEO_TYPE_PODCAST_EPISODE'},
+                                                  },
+                                                },
+                                              },
+                                            },
+                                          },
+                                        },
+                                      },
+                                      'flexColumns': [
+                                        {
+                                          'musicResponsiveListItemFlexColumnRenderer': {
+                                            'text': {
+                                              'runs': [
+                                                {
+                                                  'text': 'Episode #506',
+                                                  'navigationEndpoint': {'browseEndpoint': {'browseId': 'MPEDepVid01'}},
+                                                },
+                                              ],
+                                            },
+                                          },
+                                        },
+                                        {
+                                          'musicResponsiveListItemFlexColumnRenderer': {
+                                            'text': {
+                                              'runs': [
+                                                {'text': 'Dec 1'},
+                                                {'text': ' • '},
+                                                {'text': 'Lex Fridman Podcast'},
+                                              ],
+                                            },
+                                          },
+                                        },
+                                      ],
+                                    },
+                                  },
+                                ],
+                              },
+                            },
+                          ],
+                        },
+                      },
+                    },
+                  },
+                ],
+              },
+            },
+          }),
+        );
+      };
+
+      final shows = await YtMusic.instance.searchOnly('lex', YtKind.podcast);
+      expect(shows, hasLength(1));
+      expect(shows.first.kind, YtKind.podcast);
+      expect(shows.first.id, 'MPSPPL123');
+      expect(shows.first.artists.first.id, 'UCHost123');
+
+      final episodes = await YtMusic.instance.searchOnly('lex', YtKind.episode);
+      expect(episodes, hasLength(1));
+      expect(episodes.first.kind, YtKind.episode);
+      expect(episodes.first.playable, isTrue);
+      expect(episodes.first.videoId, 'epVid01');
+
+      expect(calls, ['EgWKAQJQAWoMEA4QChADEAQQCRAF', 'EgWKAQJIAWoMEA4QChADEAQQCRAF']);
+    });
+
+    test('podcast() parses multi-row episodes, duration strings, and shelf continuations', () async {
+      YtMusic.debugHttp = (url, body) async {
+        if (url.queryParameters['ctoken'] == 'nextPodTok') {
+          return (
+            200,
+            json.encode({
+              'continuationContents': {
+                'musicShelfContinuation': {
+                  'contents': [
+                    {
+                      'musicMultiRowListItemRenderer': {
+                        'title': {'runs': [{'text': 'Episode 2'}]},
+                        'subtitle': {'runs': [{'text': '50K views • Nov 1'}]},
+                        'playbackProgress': {
+                          'musicPlaybackProgressRenderer': {
+                            'durationText': {'runs': [{'text': ' • 45 min'}]},
+                          },
+                        },
+                        'onTap': {'watchEndpoint': {'videoId': 'vidEp2'}},
+                      },
+                    },
+                  ],
+                },
+              },
+            }),
+          );
+        }
+        return (
+          200,
+          json.encode({
+            'contents': {
+              'twoColumnBrowseResultsRenderer': {
+                'tabs': [
+                  {
+                    'tabRenderer': {
+                      'content': {
+                        'sectionListRenderer': {
+                          'contents': [
+                            {
+                              'musicResponsiveHeaderRenderer': {
+                                'title': {'runs': [{'text': 'Test Show'}]},
+                                'straplineTextOne': {'runs': [{'text': 'Host Name'}]},
+                                'thumbnail': {
+                                  'musicThumbnailRenderer': {
+                                    'thumbnail': {'thumbnails': [{'url': 'https://img.test/pod.jpg'}]},
+                                  },
+                                },
+                              },
+                            },
+                          ],
+                        },
+                      },
+                    },
+                  },
+                ],
+                'secondaryContents': {
+                  'sectionListRenderer': {
+                    'contents': [
+                      {
+                        'musicShelfRenderer': {
+                          'contents': [
+                            {
+                              'musicMultiRowListItemRenderer': {
+                                'title': {'runs': [{'text': 'Episode 1'}]},
+                                'subtitle': {'runs': [{'text': '108K views • Nov 23'}]},
+                                'playbackProgress': {
+                                  'musicPlaybackProgressRenderer': {
+                                    'durationText': {'runs': [{'text': ' • 1 hr 34 min'}]},
+                                  },
+                                },
+                                'onTap': {'watchEndpoint': {'videoId': 'vidEp1'}},
+                              },
+                            },
+                          ],
+                          'continuations': [
+                            {'nextContinuationData': {'continuation': 'nextPodTok'}},
+                          ],
+                        },
+                      },
+                    ],
+                  },
+                },
+              },
+            },
+          }),
+        );
+      };
+
+      final pod = await YtMusic.instance.podcast('MPSPshow1');
+      expect(pod.title, 'Test Show');
+      expect(pod.hosts.first.name, 'Host Name');
+      expect(pod.episodes, hasLength(2));
+      expect(pod.episodes[0].videoId, 'vidEp1');
+      expect(pod.episodes[0].seconds, 5640);
+      expect(pod.episodes[1].videoId, 'vidEp2');
+      expect(pod.episodes[1].seconds, 2700);
+    });
+  });
+
+  group('Comics sources & navigation', () {
+    test('MangaSites registers XoxoComic and MangaDex Comics, and NavLayout includes comics after manga', () {
+      final xoxo = MangaSites.byId('xoxocomic.com');
+      expect(xoxo, isNotNull);
+      expect(xoxo!.comic, isTrue);
+
+      final mdComics = MangaSites.byId('mangadex.org/comics');
+      expect(mdComics, isNotNull);
+      expect(mdComics!.comic, isTrue);
+
+      final mdManga = MangaSites.byId('mangadex.org');
+      expect(mdManga, isNotNull);
+      expect(mdManga!.comic, isFalse);
+
+      final ids = NavLayout.all.map((n) => n.id).toList();
+      final mangaIdx = ids.indexOf('manga');
+      expect(mangaIdx, greaterThanOrEqualTo(0));
+      expect(ids[mangaIdx + 1], 'comics');
+    });
+
+    test('XoxoComic parses list cards, series chapters, and /all pages cleanly', () async {
+      final site = _TestXoxoComic({
+        'https://xoxocomic.com/popular-comic?page=1': '''
+          <div class="center-side"><div class="items">
+            <div class="item">
+              <a href="https://xoxocomic.com/comic/batman-2016" title="Batman (2016)">
+                <img src="https://xoxocomic.com/images/series/5317.jpg" alt="Batman" />
+              </a>
+            </div>
+          </div></div>''',
+        'https://xoxocomic.com/comic/batman-2016': '''
+          <h1 class="title-detail">Batman (2016)</h1>
+          <div class="detail-info">
+            <div class="col-image"><img src="https://xoxocomic.com/images/series/5317.jpg" /></div>
+            <li class="author"><p class="col-xs-8">Tom King</p></li>
+          </div>
+          <div id="nt_listchapter" class="list-chapter"><ul>
+            <li><div class="chapter"><a href="https://xoxocomic.com/comic/batman-2016/issue-1">Batman (2016) Issue #1</a></div></li>
+          </ul></div>''',
+        'https://xoxocomic.com/comic/batman-2016/issue-1/all': '''
+          <div class="reading-detail box_doc">
+            <div class="page-chapter"><img src="data:image/png;base64,R0l" data-original="https://xoxocomic.com/comic/batman-2016/issue-1/1.jpg" /></div>
+            <div class="page-chapter"><img src="data:image/png;base64,R0l" data-original="https://xoxocomic.com/comic/batman-2016/issue-1/2.jpg" /></div>
+          </div>''',
+      });
+
+      final items = await site.list('Popular', 1);
+      expect(items, hasLength(1));
+      expect(items.first.title, 'Batman (2016)');
+
+      final details = await site.series(items.first);
+      expect(details.manga.author, 'Tom King');
+      expect(details.chapters, hasLength(1));
+
+      final pages = await site.pages(details.chapters.first.url);
+      expect(pages, [
+        'https://xoxocomic.com/comic/batman-2016/issue-1/1.jpg',
+        'https://xoxocomic.com/comic/batman-2016/issue-1/2.jpg',
+      ]);
+      expect(site.requested, contains('https://xoxocomic.com/comic/batman-2016/issue-1/all'));
+    });
+  });
+
+  group('Multi-screen & Game Mode window scaling', () {
+    test('isGameModeEnvironment detects Steam Gamescope and Big Picture flags', () {
+      expect(DesktopWindowLayout.isGameModeEnvironment(const {}), isFalse);
+      expect(DesktopWindowLayout.isGameModeEnvironment(const {'GAMESCOPE_WAYLAND_DISPLAY': 'gamescope-0'}), isTrue);
+      expect(DesktopWindowLayout.isGameModeEnvironment(const {'SteamGamepadUI': '1'}), isTrue);
+      expect(DesktopWindowLayout.isGameModeEnvironment(const {'SteamTenfoot': '1'}), isTrue);
+    });
+
+    test('defaultWindowSizeForDisplay scales proportionally across 720p, 1080p, 1440p, and 4K', () {
+      final s768 = DesktopWindowLayout.defaultWindowSizeForDisplay(const Size(1366, 768));
+      expect(s768.width, lessThanOrEqualTo(1366));
+      expect(s768.height, lessThanOrEqualTo(768));
+
+      final s1440 = DesktopWindowLayout.defaultWindowSizeForDisplay(const Size(2560, 1440));
+      expect(s1440.width, greaterThan(1900));
+      expect(s1440.height, greaterThan(1100));
+
+      final s4k = DesktopWindowLayout.defaultWindowSizeForDisplay(const Size(3840, 2160));
+      expect(s4k.width, lessThanOrEqualTo(2320));
+      expect(s4k.height, lessThanOrEqualTo(1360));
+    });
+
+    test('resolveBoundsForDisplays clamps disconnected secondary monitor bounds onto active screen', () {
+      const primary = Rect.fromLTWH(0, 0, 1920, 1080);
+      const secondary = Rect.fromLTWH(1920, 0, 2560, 1440);
+
+      // Saved on secondary 1440p monitor while both connected -> stays there cleanly.
+      final onSecond = DesktopWindowLayout.resolveBoundsForDisplays(
+        saved: const Rect.fromLTWH(2100, 100, 2000, 1180),
+        displays: const [primary, secondary],
+      );
+      expect(secondary.contains(onSecond.center), isTrue);
+      expect(onSecond.width, 2000);
+
+      // Secondary monitor disconnected -> clamps neatly inside primary 1080p monitor.
+      final rescued = DesktopWindowLayout.resolveBoundsForDisplays(
+        saved: const Rect.fromLTWH(2100, 100, 2000, 1180),
+        displays: const [primary],
+      );
+      expect(primary.overlaps(rescued), isTrue);
+      expect(rescued.right, lessThanOrEqualTo(primary.right));
+      expect(rescued.bottom, lessThanOrEqualTo(primary.bottom));
+    });
+  });
+}

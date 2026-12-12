@@ -400,12 +400,17 @@ abstract class PlayerBase with PlayerStreamControllersMixin, VyseExtrasMixin imp
         if (sourceId != null && sourceId != _activeSourceId) break;
         final positionMs = _timelineMsFromSourceSeconds(value, round: true);
         if (positionMs != null) {
+          final advanced = positionMs != _lastReportedPositionMs;
           final pos = Duration(milliseconds: positionMs);
           _positionMs = positionMs;
           // The backend has spoken, so no Dart-side optimistic write is on top
           // any more — whatever the value happens to be.
           _lastPositionWriter = _backendReportedWriter;
           _lastReportedPositionMs = positionMs;
+          if (advanced && _state.playing && _state.buffering) {
+            _state = _state.copyWith(buffering: false);
+            bufferingController.add(false);
+          }
           // Only allocate PlayerState + emit at ~4Hz (250ms). The raw integer
           // remains current for synchronous position reads on every tick.
           final nowMs = _throttleSw.elapsedMilliseconds;
@@ -694,7 +699,12 @@ abstract class PlayerBase with PlayerStreamControllersMixin, VyseExtrasMixin imp
 
       case 'playback-restart':
         if (sourceId != null && sourceId != _activeSourceId) break;
-        _state = _state.copyWith(hasRenderedFrame: true);
+        if (_state.playing && _state.buffering) {
+          _state = _state.copyWith(hasRenderedFrame: true, buffering: false);
+          bufferingController.add(false);
+        } else {
+          _state = _state.copyWith(hasRenderedFrame: true);
+        }
         playbackRestartController.add(null);
         if (sourceId != null && !_activeSourceReadyEmitted) {
           final positionMs = _timelineMsFromSourceSeconds(data?['positionSeconds'], round: true);
@@ -1201,15 +1211,18 @@ abstract class PlayerBase with PlayerStreamControllersMixin, VyseExtrasMixin imp
     // Neither does its predecessor's rendered frame: `open()` resolves before
     // the backend's `start-file`, and a binding made in that window must not
     // read the outgoing file's frame as the new file's readiness.
+    final wasBuffering = _state.buffering;
     _lastReportedPositionMs = position.inMilliseconds;
     _state = _state.copyWith(
       completed: false,
+      buffering: false,
       position: position,
       duration: _timelineDuration ?? Duration.zero,
       buffer: Duration.zero,
       bufferRanges: const [],
       hasRenderedFrame: false,
     );
+    if (wasBuffering) bufferingController.add(false);
     _takeOperationOwnership(++_playheadOperations);
     _lastPositionWriter = _playheadOperations;
     _activeSeekGroup = null;

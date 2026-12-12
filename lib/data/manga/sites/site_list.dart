@@ -30,6 +30,8 @@ String _q(String s) => Uri.encodeQueryComponent(s);
 List<MangaSite> _ownSites() => [
       MangaDex('en', 'en'),
       MangaPark(),
+      XoxoComic(),
+      MangaDex('en', 'en', comics: true),
       SelectorSite(
         'Asura Scans',
         'https://asurascans.com',

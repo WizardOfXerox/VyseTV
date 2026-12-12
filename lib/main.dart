@@ -69,6 +69,7 @@ import 'dpad/gamepad.dart';
 import 'dpad/input_mode_tracker.dart';
 import 'core/platform/apple_tv.dart';
 import 'core/platform/computer_prefs.dart';
+import 'core/platform/desktop_window_layout.dart';
 import 'core/platform/device_performance.dart';
 import 'core/platform/platform_detector.dart' show PlatformDetector, TvDetectionService;
 import 'core/platform/webos.dart';
@@ -345,23 +346,10 @@ Future<void> _prepare() async {
   }
 
   if (isDesktopNative) {
-    await windowManager.ensureInitialized();
-    final options = WindowOptions(
-      title: 'VyseTV',
-      size: const Size(1440, 900),
-      minimumSize: const Size(400, 640),
-      center: true,
-      backgroundColor: VyseColors.bg,
-      titleBarStyle: TitleBarStyle.hidden,
-    );
-    windowManager.waitUntilReadyToShow(options, () async {
-      await windowManager.show();
-      await windowManager.focus();
-      if (isMacNative) macFullScreen.value = await windowManager.isFullScreen();
-    });
+    await DesktopWindowLayout.initialize(backgroundColor: VyseColors.bg);
     if (isMacNative) windowManager.addListener(_MacFullScreenWatch());
     // (Windows and Linux: the window bar of pages without their own steps aside in full screen)
-    if (hasCustomWindowButtons) windowManager.addListener(_FullScreenWatch());
+    windowManager.addListener(_FullScreenWatch());
   }
 }
 
@@ -470,11 +458,23 @@ class _MacFullScreenWatch with WindowListener {
   void onWindowLeaveFullScreen() => macFullScreen.value = false;
 }
 
-/// Keeps [windowFullScreen] in step with the window on Windows and Linux.
+/// Keeps [windowFullScreen] and persisted multi-monitor bounds in sync on desktop.
 class _FullScreenWatch with WindowListener {
   @override
   void onWindowEnterFullScreen() => windowFullScreen.value = true;
 
   @override
   void onWindowLeaveFullScreen() => windowFullScreen.value = false;
+
+  @override
+  void onWindowMove() => DesktopWindowLayout.scheduleSaveBounds();
+
+  @override
+  void onWindowResize() => DesktopWindowLayout.scheduleSaveBounds();
+
+  @override
+  void onWindowMaximize() => DesktopWindowLayout.scheduleSaveBounds();
+
+  @override
+  void onWindowUnmaximize() => DesktopWindowLayout.scheduleSaveBounds();
 }

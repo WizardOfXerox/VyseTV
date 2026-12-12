@@ -648,11 +648,14 @@ Future<void> playYtItem(BuildContext context, YtItem i, {bool shuffled = false})
   try {
     await playSongs(() async {
       switch (i.kind) {
-        case YtKind.song || YtKind.video:
+        case YtKind.song || YtKind.video || YtKind.episode:
           await p.playQueue([ytTrack(i)]);
         case YtKind.album:
           final a = await YtMusic.instance.album(i.id);
           await p.playQueue(ytTracks(a.tracks), shuffled: shuffled);
+        case YtKind.podcast:
+          final pod = await YtMusic.instance.podcast(i.id);
+          await p.playQueue(ytTracks(pod.episodes), shuffled: shuffled);
         case YtKind.playlist:
           if (i.id.startsWith('RD')) {
             await p.playWatchPlaylist(i.id);
@@ -675,12 +678,14 @@ Future<void> playYtItem(BuildContext context, YtItem i, {bool shuffled = false})
 /// Opens what a card stands for.
 void openYtItem(BuildContext context, YtItem i, {List<YtItem>? queue}) {
   switch (i.kind) {
-    case YtKind.song || YtKind.video:
+    case YtKind.song || YtKind.video || YtKind.episode:
       final list = queue?.where((x) => x.playable).toList() ?? [i];
       final at = list.indexWhere((x) => x.id == i.id);
       playTracks(ytTracks(list), start: at < 0 ? 0 : at);
     case YtKind.album:
       openYtAlbum(context, i.id, title: i.title, art: i.thumb);
+    case YtKind.podcast:
+      openYtPodcast(context, i.id, title: i.title, art: i.thumb);
     case YtKind.playlist:
       openYtPlaylist(context, i.id, title: i.title, art: i.thumb);
     case YtKind.artist:
@@ -708,6 +713,8 @@ class YtCard extends StatelessWidget {
     }
     final sub = i.kind == YtKind.album
         ? [i.albumType ?? 'Album', if (i.artistNames.isNotEmpty) i.artistNames, ?i.year].join(' · ')
+        : i.kind == YtKind.podcast
+        ? (i.subtitle.isNotEmpty ? i.subtitle : (i.artistNames.isNotEmpty ? i.artistNames : 'Podcast'))
         : (i.subtitle.isNotEmpty ? i.subtitle : (i.artistNames.isNotEmpty ? i.artistNames : 'Playlist'));
     return CoverTile(
       title: i.title,

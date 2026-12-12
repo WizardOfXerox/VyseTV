@@ -263,7 +263,7 @@ class RadioMiniBar extends StatelessWidget {
                   icon: const Icon(Icons.skip_previous_rounded),
                   iconSize: 22,
                 ),
-                p.loading || p.buffering
+                p.busy
                     ? SizedBox.square(
                         dimension: 40,
                         child: Padding(
@@ -371,7 +371,7 @@ class BookMiniBar extends StatelessWidget {
                   ]),
                 ),
                 IconButton(tooltip: 'Back 30s', onPressed: () => p.skip(-30), icon: const Icon(Icons.replay_30_rounded), iconSize: 22),
-                p.loading || p.buffering
+                p.busy
                     ? SizedBox.square(
                         dimension: 40,
                         child: Padding(padding: EdgeInsets.all(10), child: CircularProgressIndicator(strokeWidth: 2, color: VyseColors.accent)),

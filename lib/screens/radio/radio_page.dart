@@ -355,7 +355,7 @@ class _NowPlaying extends StatelessWidget {
     final line = player.error ?? (live.isNotEmpty ? live : st.subtitle);
     final state = player.error != null
         ? ('OFF AIR', VyseColors.alert)
-        : player.loading || player.buffering
+        : player.busy
         ? ('TUNING', VyseColors.textDim)
         : player.playing
         ? ('LIVE', const Color(0xFFFF5A5F))
@@ -390,7 +390,7 @@ class _NowPlaying extends StatelessWidget {
           icon: player.playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
           label: player.playing ? 'Pause' : 'Play',
           big: true,
-          busy: player.loading || player.buffering,
+          busy: player.busy,
           onTap: player.toggle,
         ),
         const SizedBox(width: 4),

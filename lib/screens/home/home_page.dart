@@ -356,7 +356,7 @@ class _HomePageState extends State<HomePage> {
         ? (size.height * .74).clamp(460.0, 700.0)
         : tv
             ? size.height * .8
-            : (size.height * .9).clamp(500.0, 1200.0);
+            : (size.height * .9).clamp(500.0, 1440.0);
 
     // Settings > Appearance > Home (out of the box: classic, at the standard size)
     final cards = HomeLook.cards;
@@ -376,14 +376,14 @@ class _HomePageState extends State<HomePage> {
         : switch (ff) {
             FormFactor.phone => 108.0,
             FormFactor.tablet => 128.0,
-            FormFactor.desktop => (w * .106).clamp(140.0, 200.0),
+            FormFactor.desktop => (w * .106).clamp(140.0, 240.0),
           });
     final landW = scale * (tv
         ? 196.0
         : switch (ff) {
             FormFactor.phone => 230.0,
             FormFactor.tablet => 250.0,
-            FormFactor.desktop => (w * .2).clamp(250.0, 380.0),
+            FormFactor.desktop => (w * .2).clamp(250.0, 440.0),
           });
     // (Backdrops: every card one size, the top 10s' too)
     final topW = cards == HomeCards.backdrops
@@ -393,7 +393,7 @@ class _HomePageState extends State<HomePage> {
             : switch (ff) {
             FormFactor.phone => 200.0,
             FormFactor.tablet => 210.0,
-            FormFactor.desktop => (w * .14).clamp(200.0, 270.0),
+            FormFactor.desktop => (w * .14).clamp(200.0, 320.0),
           });
     // a TV writes the title under a card
     final titleH = tv ? TvCard.textHeight(context) : 0.0;

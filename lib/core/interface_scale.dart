@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../data/app_settings.dart';
+import 'platform/desktop_window_layout.dart';
 import 'tv_theme.dart' show tvLook;
 
 /// Settings > Appearance > Interface size: the whole interface bigger or smaller, like a
@@ -64,24 +65,24 @@ class InterfaceScale extends StatelessWidget {
               key(LogicalKeyboardKey.numpadSubtract): () => step(-1),
               key(LogicalKeyboardKey.digit0): () => AppSettings.uiScale.set(100),
               key(LogicalKeyboardKey.numpad0): () => AppSettings.uiScale.set(100),
+              const SingleActivator(LogicalKeyboardKey.f11): () => DesktopWindowLayout.toggleFullScreen(),
             },
       child: ValueListenableBuilder<int>(
         valueListenable: AppSettings.uiScale,
         builder: (context, percent, _) {
           final s = (percent / 100).clamp(.5, 2.0);
           final mq = MediaQuery.of(context);
+          if (s == 1) return child;
           final size = mq.size / s;
           return MediaQuery(
-            data: s == 1
-                ? mq
-                : mq.copyWith(
-                    size: size,
-                    devicePixelRatio: mq.devicePixelRatio * s,
-                    padding: mq.padding / s,
-                    viewPadding: mq.viewPadding / s,
-                    viewInsets: mq.viewInsets / s,
-                    systemGestureInsets: mq.systemGestureInsets / s,
-                  ),
+            data: mq.copyWith(
+              size: size,
+              devicePixelRatio: mq.devicePixelRatio * s,
+              padding: mq.padding / s,
+              viewPadding: mq.viewPadding / s,
+              viewInsets: mq.viewInsets / s,
+              systemGestureInsets: mq.systemGestureInsets / s,
+            ),
             // (scaled by a FittedBox, whose child really is the bigger or smaller size: a
             // Transform over an OverflowBox kept the screen's own size under the transform, so
             // below 100% a tap on the bottom or right of the screen, mapped past it, reached

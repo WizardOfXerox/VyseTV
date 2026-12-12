@@ -38,13 +38,18 @@ Future<void> openManga(
   ShellRoute(child: MangaDetailsPage(manga: m, heroTag: heroTag, initialMirrors: alternates)),
 );
 
+enum MangaMedium { all, manga, comics }
+
 /// Manga tab: search, tag filters, Continue reading + Favorites shelves, then a slider for every
 /// source (the built-in one, your comic plugins, every site of Sources), each one's latest; a
 /// search there is a slider of each source's finds. With a [source] (a comic plugin), a [site]
 /// (one of Sources) or [builtIn]: its lists (as the chips), its search, and the grid of the list
 /// picked.
 class MangaPage extends StatefulWidget {
-  const MangaPage({super.key, this.initialTag, this.source, this.site, this.builtIn = false, this.initialQuery});
+  const MangaPage({super.key, this.initialTag, this.source, this.site, this.builtIn = false, this.initialQuery, this.medium = MangaMedium.all});
+
+  /// Filter preset: all sources, manga only, or Western comics only.
+  final MangaMedium medium;
 
   /// The built-in source on its own (its slider's See all): its tags and its endless grid.
   final bool builtIn;
@@ -70,6 +75,7 @@ class _MangaPageState extends State<MangaPage> {
   final _text = TextEditingController();
   Timer? _debounce;
 
+  late MangaMedium _medium = widget.medium;
   late String? _tag = widget.initialTag;
   String? _genre;
   late String _query = widget.initialQuery?.trim() ?? '';
@@ -119,7 +125,7 @@ class _MangaPageState extends State<MangaPage> {
     try {
       final plugins = await PluginComics.sources();
       for (final c in plugins) {
-        if (c.search != null) providers.insert(1, _Provider.plugin(c));
+        if (c.search != null) providers.insert(providers.isEmpty ? 0 : 1, _Provider.plugin(c));
       }
     } catch (_) {}
     if (!mounted || gen != _searchGen) return;
@@ -324,7 +330,7 @@ class _MangaPageState extends State<MangaPage> {
               padding: EdgeInsets.fromLTRB(inset, top, right, 18),
               sliver: SliverToBoxAdapter(
                 child: SectionHeader(
-                  title: site?.name ?? source?.name ?? _tag ?? (widget.builtIn ? _builtInName : 'Manga'),
+                  title: site?.name ?? source?.name ?? _tag ?? (widget.builtIn ? _builtInName : (_medium == MangaMedium.comics ? 'Comics' : 'Manga')),
                   subtitle: site != null
                       ? '${languageName(site.lang)} · ${site.id}'
                       : widget.builtIn && _tag == null
@@ -332,10 +338,14 @@ class _MangaPageState extends State<MangaPage> {
                       : source != null
                       ? 'From ${source.addon.name}'
                       : _tag == null
-                      ? 'Read series, one chapter at a time'
+                      ? (_medium == MangaMedium.comics ? 'Western comics, graphic novels & CBZ archives' : 'Read series, one chapter at a time')
                       : 'Manga tagged $_tag',
                   trailing: _home
-                      ? PillButton(label: 'Sources', icon: Icons.travel_explore_rounded, onTap: () => openMangaSources(context))
+                      ? PillButton(
+                          label: 'Sources',
+                          icon: Icons.travel_explore_rounded,
+                          onTap: () => openMangaSources(context, comicsOnly: _medium == MangaMedium.comics),
+                        )
                       : site != null
                       ? ValueListenableBuilder<List<String>>(
                           valueListenable: MangaSites.pinned,
@@ -362,7 +372,7 @@ class _MangaPageState extends State<MangaPage> {
                       offset: 10,
                       child: VyseSearchField(
                         controller: _text,
-                        hint: 'Search manga',
+                        hint: _medium == MangaMedium.comics ? 'Search comics' : 'Search manga',
                         busy: _home ? _waiting > 0 && _found.isEmpty : _loading && !browsing && _items.isEmpty,
                         onSubmit: _search,
                       ),
@@ -377,6 +387,32 @@ class _MangaPageState extends State<MangaPage> {
                 sliver: SliverToBoxAdapter(
                   child: Wrap(spacing: 8, runSpacing: 8, children: [
                     PillButton(label: 'Open CBZ', icon: Icons.folder_zip_outlined, onTap: _openLocalCbz),
+                    if (widget.medium == MangaMedium.all) ...[
+                      FilterChipPill(
+                        label: 'All',
+                        selected: _medium == MangaMedium.all,
+                        onTap: () => setState(() {
+                          _medium = MangaMedium.all;
+                          if (!browsing) _searchAll();
+                        }),
+                      ),
+                      FilterChipPill(
+                        label: 'Manga',
+                        selected: _medium == MangaMedium.manga,
+                        onTap: () => setState(() {
+                          _medium = MangaMedium.manga;
+                          if (!browsing) _searchAll();
+                        }),
+                      ),
+                      FilterChipPill(
+                        label: 'Comics',
+                        selected: _medium == MangaMedium.comics,
+                        onTap: () => setState(() {
+                          _medium = MangaMedium.comics;
+                          if (!browsing) _searchAll();
+                        }),
+                      ),
+                    ],
                   ]),
                 ),
               ),
@@ -474,35 +510,47 @@ class _MangaPageState extends State<MangaPage> {
       return 1000 + (l == 'en' ? 0 : 1 + langs.indexOf(l)) * 1000 + at[s.id]!;
     }
 
-    final sites = [for (final s in activeSites) if ((adult || !s.nsfw) && (!searching || s.searchable)) s]..sort((a, b) => rank(a) - rank(b));
+    final sites = [
+      for (final s in activeSites)
+        if ((adult || !s.nsfw) &&
+            (!searching || s.searchable) &&
+            switch (_medium) {
+              MangaMedium.all => true,
+              MangaMedium.manga => !s.comic,
+              MangaMedium.comics => s.comic,
+            })
+          s,
+    ]..sort((a, b) => rank(a) - rank(b));
     return [
-      _Provider(
-        key: 'builtin',
-        name: _builtInName,
-        list: 'Latest',
-        latest: () => mangaService.getManga(page: 1),
-        search: (q) => mangaService.searchManga(q, page: 1),
-        open: (q) => MangaPage(builtIn: true, initialQuery: q),
-      ),
+      if (_medium != MangaMedium.comics)
+        _Provider(
+          key: 'builtin',
+          name: _builtInName,
+          list: 'Latest',
+          latest: () => mangaService.getManga(page: 1),
+          search: (q) => mangaService.searchManga(q, page: 1),
+          open: (q) => MangaPage(builtIn: true, initialQuery: q),
+        ),
       for (final s in sites) _Provider.site(s),
     ];
   }
 
   List<Widget> _providerSliders(BuildContext context, double coverW) => [
-        SliverToBoxAdapter(
-          child: ValueListenableBuilder<bool>(
-            valueListenable: AppSettings.userSourcesOnly,
-            builder: (context, userOnly, _) => userOnly
-                ? const SizedBox.shrink()
-                : _providerShelf(context, _providers(context).first, coverW),
+        if (_medium != MangaMedium.comics)
+          SliverToBoxAdapter(
+            child: ValueListenableBuilder<bool>(
+              valueListenable: AppSettings.userSourcesOnly,
+              builder: (context, userOnly, _) => userOnly
+                  ? const SizedBox.shrink()
+                  : _providerShelf(context, _providers(context).first, coverW),
+            ),
           ),
-        ),
         SliverToBoxAdapter(child: _PluginShelves(coverW: coverW)),
         ListenableBuilder(
           listenable: Listenable.merge([MangaSites.pinned, MangaSites.adult, AppSettings.userSourcesOnly]),
           builder: (context, _) {
             final all = _providers(context);
-            final rest = all.length > 1 ? all.skip(1).toList() : const <_Provider>[];
+            final rest = _medium == MangaMedium.comics ? all : (all.length > 1 ? all.skip(1).toList() : const <_Provider>[]);
             return SliverList.builder(itemCount: rest.length, itemBuilder: (context, i) => _providerShelf(context, rest[i], coverW));
           },
         ),

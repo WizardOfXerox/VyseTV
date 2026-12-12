@@ -549,6 +549,7 @@ class _QuickTiles extends StatelessWidget {
       final tiles = [
         (Icons.library_music_rounded, 'Library', '$saved saved', () => openMusicLibrary(context)),
         (Icons.explore_rounded, 'Browse', 'Charts, moods, new releases', () => openMusicBrowse(context)),
+        (Icons.podcasts_rounded, 'Podcasts', 'Shows & episodes', () => openMusicPodcasts(context)),
         (Icons.history_rounded, 'History', '${MusicLibrary.plays} plays', () => openMusicHistory(context)),
         (Icons.favorite_rounded, 'Liked songs', songCount(MusicLibrary.likes.length), () => openLikedSongs(context)),
       ];
@@ -556,7 +557,7 @@ class _QuickTiles extends StatelessWidget {
       return Padding(
         padding: EdgeInsets.fromLTRB(Layout.inset(context), 0, pageRight(context), 28),
         child: LayoutBuilder(builder: (context, c) {
-          final cols = phone ? 2 : 4;
+          final cols = phone ? 2 : (c.maxWidth >= 900 ? 5 : 3);
           final w = (c.maxWidth - 12 * (cols - 1)) / cols;
           return Wrap(spacing: 12, runSpacing: 12, children: [
             for (final (icon, title, sub, tap) in tiles)
@@ -753,7 +754,16 @@ class _ResultsState extends State<_Results> {
         padding: EdgeInsets.fromLTRB(inset, 0, right, 18),
         child: MusicChips<YtKind?>(
           value: _kind,
-          options: const [(null, 'All'), (YtKind.song, 'Songs'), (YtKind.album, 'Albums'), (YtKind.artist, 'Artists'), (YtKind.playlist, 'Playlists'), (YtKind.video, 'Videos')],
+          options: const [
+            (null, 'All'),
+            (YtKind.song, 'Songs'),
+            (YtKind.album, 'Albums'),
+            (YtKind.artist, 'Artists'),
+            (YtKind.playlist, 'Playlists'),
+            (YtKind.podcast, 'Podcasts'),
+            (YtKind.episode, 'Episodes'),
+            (YtKind.video, 'Videos'),
+          ],
           onChanged: (k) => setState(() => _kind = k),
         ),
       ),
@@ -798,7 +808,7 @@ class _ResultsState extends State<_Results> {
             ),
           ),
         for (final s in d.shelves.where((s) => s.title != 'Top result'))
-          if (s.items.every((i) => i.playable) && s.items.first.kind == YtKind.song) ...[
+          if (s.items.every((i) => i.playable) && (s.items.first.kind == YtKind.song || s.items.first.kind == YtKind.episode)) ...[
             ShelfHeader(title: s.title),
             Padding(
               padding: EdgeInsets.fromLTRB(inset - 10, 0, right - 10, 24),
@@ -821,7 +831,7 @@ class _ResultsState extends State<_Results> {
       if (items.isEmpty) return EmptyState(icon: Icons.search_off_rounded, title: 'Nothing like "${widget.query}"', body: 'Try All, or other words.');
       final inset = Layout.inset(context);
       final right = pageRight(context);
-      if (kind == YtKind.song || kind == YtKind.video) {
+      if (kind == YtKind.song || kind == YtKind.video || kind == YtKind.episode) {
         final tracks = ytTracks(items);
         return Padding(
           padding: EdgeInsets.fromLTRB(inset - 10, 0, right - 10, 0),
@@ -878,6 +888,8 @@ class _TopResult extends StatelessWidget {
                   YtKind.artist => 'Artist',
                   YtKind.album => i.albumType ?? 'Album',
                   YtKind.playlist => 'Playlist',
+                  YtKind.podcast => 'Podcast',
+                  YtKind.episode => 'Episode',
                   YtKind.video => 'Video',
                   _ => 'Song',
                 },

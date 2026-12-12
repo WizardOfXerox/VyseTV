@@ -26,14 +26,19 @@ class MusicPlayer extends ChangeNotifier {
     _made = true;
     _player.streams.playing.listen((v) {
       playing = v;
+      if (v && buffering) buffering = false;
       notifyListeners();
     });
     _player.streams.buffering.listen((v) {
-      buffering = v;
+      buffering = v && !playing;
       notifyListeners();
     });
     _player.streams.position.listen((p) {
       position.value = p;
+      if (playing && buffering && p > Duration.zero) {
+        buffering = false;
+        notifyListeners();
+      }
       // half a minute of the song playing well since it was mended: it gets its two tries back
       // (Metrolist's rule: a failure that far on is a new one, not the same one again)
       if (_retries > 0 && p - _mendedAt > const Duration(seconds: 30)) _retries = 0;
@@ -68,6 +73,10 @@ class MusicPlayer extends ChangeNotifier {
       MusicLog.line('  loaded  after ${_logClock.elapsedMilliseconds}ms');
       _started = true;
       _failStreak = 0;
+      if (playing && buffering) {
+        buffering = false;
+        notifyListeners();
+      }
     });
     if (MusicLog.enabled) {
       MusicLog.line('──────── VyseTV started, music log on ────────');
@@ -155,6 +164,7 @@ class MusicPlayer extends ChangeNotifier {
   bool _gated(String action, [Duration? at]) => partyGate?.call(action, at) ?? false;
 
   MusicTrack? get current => index >= 0 && index < queue.length ? queue[index] : null;
+  bool get busy => resolving || (buffering && !playing);
   bool get hasNext => index < queue.length - 1 || repeat == LoopMode.all;
   List<MusicTrack> get upNext => index < 0 ? const [] : queue.sublist(index + 1);
 
@@ -602,6 +612,7 @@ class MusicPlayer extends ChangeNotifier {
     AudioFocus.claim(this, pause);
     error = null;
     resolving = true;
+    buffering = false;
     _started = false;
     _stale = false;
     _userPaused = false;

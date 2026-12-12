@@ -450,3 +450,37 @@ class MangaKatana extends MangaSite {
     return [for (final m in RegExp(r"'([^']+)'").allMatches(arr)) m.group(1)!];
   }
 }
+
+/// XoxoComic (xoxocomic.com): Western comics with single-page `/all` chapter image viewer.
+class XoxoComic extends SelectorSite {
+  XoxoComic()
+      : super(
+          'XoxoComic',
+          'https://xoxocomic.com',
+          'en',
+          comic: true,
+          listUrls: {
+            'Popular': (p) => 'https://xoxocomic.com/popular-comic?page=$p',
+            'Hot': (p) => 'https://xoxocomic.com/hot-comic?page=$p',
+            'Latest': (p) => 'https://xoxocomic.com/?page=$p',
+          },
+          searchUrl: (q, p) => 'https://xoxocomic.com/search-comic?keyword=${Uri.encodeQueryComponent(q)}&page=$p',
+          seriesLink: RegExp(r'^https://xoxocomic\.com/comic/[^/?#]+$'),
+          cardScope: '.center-side .items',
+          rows: '#nt_listchapter li .chapter a, .list-chapter li a',
+          images: '.reading-detail .page-chapter img',
+          titleSel: 'h1.title-detail, h1',
+          coverSel: '.detail-info .col-image img',
+          authorSel: '.detail-info .author p.col-xs-8',
+          statusSel: '.detail-info .status p.col-xs-8',
+          tagSel: '.detail-info .kind a',
+          synopsisSel: '.detail-content p',
+        );
+
+  @override
+  Future<List<String>> pages(String link) async {
+    final allUrl = link.endsWith('/all') ? link : '$link/all';
+    final imgs = await super.pages(allUrl);
+    return imgs.isNotEmpty ? imgs : super.pages(link);
+  }
+}

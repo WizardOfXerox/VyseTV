@@ -39,7 +39,8 @@ String languageName(String code) => switch (code.split('-').first) {
 /// Every manga site VyseTV reads (each one a slider on the Manga page): find one by name or
 /// language, open it, pin it to put its slider first, or show the 18+ ones.
 class MangaSourcesPage extends StatefulWidget {
-  const MangaSourcesPage({super.key});
+  const MangaSourcesPage({super.key, this.comicsOnly = false});
+  final bool comicsOnly;
 
   @override
   State<MangaSourcesPage> createState() => _MangaSourcesPageState();
@@ -50,6 +51,7 @@ class _MangaSourcesPageState extends State<MangaSourcesPage> {
   final _text = TextEditingController();
   String _find = '';
   String? _lang;
+  late bool _comicsOnly = widget.comicsOnly;
 
   @override
   void initState() {
@@ -86,7 +88,11 @@ class _MangaSourcesPageState extends State<MangaSourcesPage> {
               final activeSites = MangaSites.active;
               final shown = [
                 for (final s in activeSites)
-                  if ((adult || !s.nsfw) && (_lang == null || s.lang.split('-').first == _lang) && (_find.isEmpty || s.name.toLowerCase().contains(_find) || s.id.contains(_find))) s,
+                  if ((adult || !s.nsfw) &&
+                      (!_comicsOnly || s.comic) &&
+                      (_lang == null || s.lang.split('-').first == _lang) &&
+                      (_find.isEmpty || s.name.toLowerCase().contains(_find) || s.id.contains(_find)))
+                    s,
               ];
               // (pinned first, in pin order; the rest as listed: List.sort keeps no order of its own)
               final at = {for (final (i, s) in shown.indexed) s.id: i};
@@ -133,6 +139,13 @@ class _MangaSourcesPageState extends State<MangaSourcesPage> {
                         scrollDirection: Axis.horizontal,
                         padding: EdgeInsets.only(left: inset, right: right),
                         children: [
+                          FilterChipPill(
+                            label: 'Comics',
+                            icon: Icons.auto_stories_outlined,
+                            selected: _comicsOnly,
+                            onTap: () => setState(() => _comicsOnly = !_comicsOnly),
+                          ),
+                          const SizedBox(width: 8),
                           for (final (i, l) in [null, ...langs].indexed) ...[
                             if (i > 0) const SizedBox(width: 8),
                             FilterChipPill(label: l == null ? 'All languages' : languageName(l), selected: _lang == l, onTap: () => setState(() => _lang = l)),
@@ -202,7 +215,7 @@ class _SiteRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final about = [languageName(site.lang), site.lists.join(', '), if (!site.searchable) 'no search', if (site.nsfw) '18+'].join(' · ');
+    final about = [if (site.comic) 'Comics', languageName(site.lang), site.lists.join(', '), if (!site.searchable) 'no search', if (site.nsfw) '18+'].join(' · ');
     return ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 820),
       child: Row(children: [
@@ -251,7 +264,8 @@ class _SiteRow extends StatelessWidget {
 }
 
 /// Opens the Sources page.
-void openMangaSources(BuildContext context) => Navigator.of(context).push(ShellRoute(child: const MangaSourcesPage()));
+void openMangaSources(BuildContext context, {bool comicsOnly = false}) =>
+    Navigator.of(context).push(ShellRoute(child: MangaSourcesPage(comicsOnly: comicsOnly)));
 
 class _PluginComicRow extends StatelessWidget {
   const _PluginComicRow({required this.source});

@@ -69,6 +69,7 @@ class SelectorSite extends MangaSite {
     String base,
     String lang, {
     super.nsfw,
+    super.comic,
     required this.listUrls,
     this.searchUrl,
     required this.seriesLink,

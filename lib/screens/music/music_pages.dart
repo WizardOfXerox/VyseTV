@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../core/accent.dart';
@@ -38,6 +40,11 @@ Future<void> openYtAlbum(BuildContext context, String id, {String? title, String
 
 Future<void> openYtPlaylist(BuildContext context, String id, {String? title, String? art}) =>
     Navigator.of(context).push(ShellRoute(child: YtPlaylistPage(id: id, title: title, art: art)));
+
+Future<void> openYtPodcast(BuildContext context, String id, {String? title, String? art}) =>
+    Navigator.of(context).push(ShellRoute(child: YtPodcastPage(id: id, title: title, art: art)));
+
+Future<void> openMusicPodcasts(BuildContext context) => Navigator.of(context).push(ShellRoute(child: const MusicPodcastsPage()));
 
 Future<void> openMyPlaylist(BuildContext context, String id) => Navigator.of(context).push(ShellRoute(child: MyPlaylistPage(id: id)));
 
@@ -357,6 +364,193 @@ class _YtAlbumPageState extends State<YtAlbumPage> {
       );
     },
   );
+}
+
+class YtPodcastPage extends StatefulWidget {
+  const YtPodcastPage({super.key, required this.id, this.title, this.art});
+  final String id;
+  final String? title;
+  final String? art;
+
+  @override
+  State<YtPodcastPage> createState() => _YtPodcastPageState();
+}
+
+class _YtPodcastPageState extends State<YtPodcastPage> {
+  late Future<YtPodcast> _future = YtMusic.instance.podcast(widget.id);
+  final _filter = TextEditingController();
+
+  @override
+  void dispose() {
+    _filter.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<YtPodcast>(
+    future: _future,
+    builder: (context, snap) {
+      final p = snap.data;
+      final art = sizedArt(p?.thumb ?? widget.art, 600);
+      final tracks = p == null ? const <MusicTrack>[] : ytTracks(p.episodes);
+      return MusicPageFrame(
+        art: art,
+        slivers: (context, _) => [
+          SliverToBoxAdapter(
+            child: MusicHero(
+              art: NetImage(url: art, fallback: Icons.podcasts_rounded),
+              kind: 'Podcast',
+              title: p?.title ?? widget.title ?? '',
+              lines: [
+                if (p != null)
+                  MetaLine(parts: [
+                    for (final h in p.hosts) (h.name, h.id.isEmpty ? null : () => openYtArtist(context, h.id, name: h.name)),
+                    if (p.subtitle.isNotEmpty) (p.subtitle.replaceAll(' • ', ' · '), null),
+                    if (p.episodes.isNotEmpty) ('${p.episodes.length} episodes', null),
+                  ]),
+                if (p != null && p.description.isNotEmpty)
+                  Text(p.description, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, color: VyseColors.textDim)),
+              ],
+              actions: p == null
+                  ? const []
+                  : [
+                      PillButton(primary: true, icon: Icons.play_arrow_rounded, label: 'Play', onTap: tracks.isEmpty ? () {} : () => playTracks(tracks)),
+                      PillButton(icon: Icons.shuffle_rounded, label: 'Shuffle', onTap: tracks.isEmpty ? () {} : () => playTracks(tracks, shuffled: true)),
+                      RoundAction(icon: Icons.playlist_add_rounded, tooltip: 'Add episodes to a playlist', onTap: () => showAddToPlaylist(context, tracks)),
+                      RoundAction(icon: Icons.download_for_offline_outlined, tooltip: 'Download episodes for offline', onTap: () => _queueMusicDownload(context, tracks)),
+                      SelectSongsAction(tracks: tracks),
+                    ],
+            ),
+          ),
+          if (snap.hasError)
+            SliverToBoxAdapter(
+              child: EmptyState(
+                icon: Icons.wifi_off_rounded,
+                title: "Couldn't load this podcast",
+                body: 'Check your connection and try again.',
+                action: ('Retry', () => setState(() => _future = YtMusic.instance.podcast(widget.id))),
+              ),
+            )
+          else if (p == null)
+            const SliverToBoxAdapter(child: RowsSkeleton())
+          else if (tracks.isEmpty)
+            const SliverToBoxAdapter(child: EmptyState(icon: Icons.podcasts_rounded, title: 'No episodes available', body: 'This show has no playable episodes right now.'))
+          else
+            ..._trackSlivers(context, tracks, _filter, () => setState(() {})),
+        ],
+      );
+    },
+  );
+}
+
+class MusicPodcastsPage extends StatefulWidget {
+  const MusicPodcastsPage({super.key});
+
+  @override
+  State<MusicPodcastsPage> createState() => _MusicPodcastsPageState();
+}
+
+class _MusicPodcastsPageState extends State<MusicPodcastsPage> {
+  final _search = TextEditingController();
+  Timer? _debounce;
+  String _query = '';
+  late Future<List<YtShelf>> _hub = YtMusic.instance.podcastsHub();
+  Future<({List<YtItem> shows, List<YtItem> episodes})>? _searchFuture;
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    _search.dispose();
+    super.dispose();
+  }
+
+  void _onChanged(String raw) {
+    _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 420), () {
+      final q = raw.trim();
+      if (q == _query) return;
+      setState(() {
+        _query = q;
+        _searchFuture = q.isEmpty
+            ? null
+            : Future.wait([
+                YtMusic.instance.searchOnly(q, YtKind.podcast),
+                YtMusic.instance.searchOnly(q, YtKind.episode),
+              ]).then((res) => (shows: res[0], episodes: res[1]));
+      });
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final inset = Layout.inset(context);
+    final right = pageRight(context);
+    return MusicPageFrame(
+      art: null,
+      slivers: (context, _) => [
+        SliverPadding(
+          padding: EdgeInsets.fromLTRB(inset, 0, right, 16),
+          sliver: const SliverToBoxAdapter(child: MusicTitle(title: 'Podcasts', subtitle: 'Shows and episodes from YouTube Music')),
+        ),
+        SliverPadding(
+          padding: EdgeInsets.fromLTRB(inset, 0, right, 20),
+          sliver: SliverToBoxAdapter(
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 420),
+                child: _FilterBox(controller: _search, onChanged: () => _onChanged(_search.text), hint: 'Search podcasts or episodes…'),
+              ),
+            ),
+          ),
+        ),
+        if (_query.isNotEmpty)
+          SliverToBoxAdapter(
+            child: FutureBuilder<({List<YtItem> shows, List<YtItem> episodes})>(
+              future: _searchFuture,
+              builder: (context, snap) {
+                if (snap.hasError) return const EmptyState(icon: Icons.wifi_off_rounded, title: "Couldn't search podcasts", body: 'Check your connection and try again.');
+                final data = snap.data;
+                if (data == null) return const RowsSkeleton(rows: 5);
+                if (data.shows.isEmpty && data.episodes.isEmpty) {
+                  return EmptyState(icon: Icons.search_off_rounded, title: 'No podcasts for "$_query"', body: 'Try another host, show title, or topic.');
+                }
+                final eps = ytTracks(data.episodes);
+                return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  if (data.shows.isNotEmpty) YtShelfView(shelf: YtShelf(title: 'Shows', items: data.shows)),
+                  if (eps.isNotEmpty) ...[
+                    const ShelfHeader(title: 'Episodes'),
+                    Padding(
+                      padding: EdgeInsets.fromLTRB(inset - 10, 0, right - 10, 20),
+                      child: Column(children: [for (var i = 0; i < eps.length; i++) TrackRow(track: eps[i], queue: eps, index: i)]),
+                    ),
+                  ],
+                ]);
+              },
+            ),
+          )
+        else
+          SliverToBoxAdapter(
+            child: FutureBuilder<List<YtShelf>>(
+              future: _hub,
+              builder: (context, snap) {
+                if (snap.hasError) {
+                  return EmptyState(
+                    icon: Icons.wifi_off_rounded,
+                    title: "Couldn't load podcasts",
+                    body: 'Check your connection and try again.',
+                    action: ('Retry', () => setState(() => _hub = YtMusic.instance.podcastsHub())),
+                  );
+                }
+                final shelves = snap.data;
+                if (shelves == null) return const RowsSkeleton(rows: 5);
+                return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [for (final s in shelves) YtShelfView(shelf: s)]);
+              },
+            ),
+          ),
+      ],
+    );
+  }
 }
 
 // ───────────────────────── YouTube Music playlist ─────────────────────────
@@ -1095,6 +1289,7 @@ class _MusicBrowsePageState extends State<MusicBrowsePage> {
   final _charts = YtMusic.instance.charts();
   final _moods = YtMusic.instance.moods();
   final _new = YtMusic.instance.newReleases();
+  final _podcasts = YtMusic.instance.podcastsHub();
 
   @override
   Widget build(BuildContext context) {
@@ -1105,12 +1300,16 @@ class _MusicBrowsePageState extends State<MusicBrowsePage> {
       slivers: (context, _) => [
         SliverPadding(
           padding: EdgeInsets.fromLTRB(inset, 0, right, 16),
-          sliver: const SliverToBoxAdapter(child: MusicTitle(title: 'Browse', subtitle: 'Charts, moods and genres, and what just came out')),
+          sliver: const SliverToBoxAdapter(child: MusicTitle(title: 'Browse', subtitle: 'Charts, moods, podcasts, and new releases')),
         ),
         SliverPadding(
           padding: EdgeInsets.fromLTRB(inset, 0, right, 20),
           sliver: SliverToBoxAdapter(
-            child: MusicChips<int>(value: _tab, options: const [(0, 'Moods & genres'), (1, 'Charts'), (2, 'New releases')], onChanged: (v) => setState(() => _tab = v)),
+            child: MusicChips<int>(
+              value: _tab,
+              options: const [(0, 'Moods & genres'), (1, 'Charts'), (2, 'New releases'), (3, 'Podcasts')],
+              onChanged: (v) => setState(() => _tab = v),
+            ),
           ),
         ),
         if (_tab == 0)
@@ -1136,7 +1335,11 @@ class _MusicBrowsePageState extends State<MusicBrowsePage> {
         else
           SliverToBoxAdapter(
             child: FutureBuilder<List<YtShelf>>(
-              future: _tab == 1 ? _charts : _new,
+              future: switch (_tab) {
+                1 => _charts,
+                3 => _podcasts,
+                _ => _new,
+              },
               builder: (context, snap) {
                 if (snap.hasError) return const EmptyState(icon: Icons.wifi_off_rounded, title: "Couldn't load this", body: 'Check your connection and try again.');
                 final shelves = snap.data;

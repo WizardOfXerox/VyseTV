@@ -26,16 +26,21 @@ class AudiobookPlayer extends ChangeNotifier {
     _player.streams.playing.listen((v) {
       if (_parked) return;
       playing = v;
+      if (v && buffering) buffering = false;
       notifyListeners();
     });
     _player.streams.buffering.listen((v) {
       if (_parked) return;
-      buffering = v;
+      buffering = v && !playing;
       notifyListeners();
     });
     _player.streams.position.listen((p) {
       if (_parked) return;
       position.value = p;
+      if (playing && buffering && p > Duration.zero) {
+        buffering = false;
+        notifyListeners();
+      }
       // Save every ~10 s of listening.
       if ((p - _lastSaved).abs() > const Duration(seconds: 10)) _saveProgress();
     });
@@ -94,6 +99,7 @@ class AudiobookPlayer extends ChangeNotifier {
   String? _dropped;
 
   AudiobookChapter? get currentChapter => chapter >= 0 && chapter < chapters.length ? chapters[chapter] : null;
+  bool get busy => loading || (buffering && !playing);
   bool get hasNext => chapter < chapters.length - 1;
   bool get hasPrev => chapter > 0;
   bool get sleeping => sleepAt != null || sleepAtChapterEnd;
@@ -236,6 +242,7 @@ class AudiobookPlayer extends ChangeNotifier {
     _parked = false;
     AudioFocus.claim(this, _park);
     loading = true;
+    buffering = false;
     error = null;
     position.value = start ?? Duration.zero;
     if (!keepDuration) duration.value = Duration.zero;

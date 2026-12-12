@@ -274,7 +274,7 @@ class _AudiobookPlayerPageState extends State<AudiobookPlayerPage> {
         const SizedBox(width: 6),
         IconButton(tooltip: 'Back 30s (←)', onPressed: () => _p.skip(-30), iconSize: 32, icon: const Icon(Icons.replay_30_rounded)),
         const SizedBox(width: 10),
-        _p.loading || _p.buffering
+        _p.busy
             ? Container(
                 width: 66,
                 height: 66,

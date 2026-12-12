@@ -694,7 +694,7 @@ class MiniPlayer extends StatelessWidget {
                                   icon: const Icon(Icons.skip_previous_rounded),
                                   iconSize: 22,
                                 ),
-                                p.resolving || p.buffering
+                                p.busy
                                     ? SizedBox.square(
                                         dimension: 40,
                                         child: Padding(
