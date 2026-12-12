@@ -93,8 +93,8 @@ Future<List<SubtitleTrack>> fetchSubtitles(Media media, {int? season, int? episo
 
 /// The same, for a TMDB title known by its id alone (an anime episode found on TMDB,
 /// data/anime/anime_tmdb.dart).
-Future<List<SubtitleTrack>> fetchSubtitlesFor(int tmdbId, {required bool tv, int? season, int? episode}) async {
-  final q = _Query(tmdbId, tv, season, episode);
+Future<List<SubtitleTrack>> fetchSubtitlesFor(int tmdbId, {required bool tv, int? season, int? episode, String? imdbId}) async {
+  final q = _Query(tmdbId, tv, season, episode, imdbId: imdbId);
   final batches = await Future.wait([
     _vdrk(q),
     _openSubtitles(q),
@@ -230,26 +230,30 @@ String _decode(List<int> bytes, String lang) {
 // ──────────────────── Shared lookups ────────────────────
 
 class _Query {
-  _Query(this.id, this.isTv, this.season, this.episode);
+  _Query(this.id, this.isTv, this.season, this.episode, {this.imdbId});
   final int id;
   final bool isTv;
   final int? season;
   final int? episode;
+  final String? imdbId;
   bool get isEpisode => isTv && season != null && episode != null;
 
   late final Future<({String title, String year, String imdb})?> details = () async {
     try {
       final type = isTv ? 'tv' : 'movie';
       final r = await TmdbKey.get('/$type/$id', query: {'append_to_response': 'external_ids'}, timeout: const Duration(seconds: 5));
-      if (r.statusCode != 200) return null;
+      if (r.statusCode != 200) {
+        return imdbId != null && imdbId!.isNotEmpty ? (title: '', year: '', imdb: imdbId!) : null;
+      }
       final d = json.decode(r.body) as Map<String, dynamic>;
+      final resolvedImdb = ((d['imdb_id'] ?? (d['external_ids'] as Map?)?['imdb_id']) ?? '') as String;
       return (
         title: ((d['title'] ?? d['name']) ?? '') as String,
         year: ((d['release_date'] ?? d['first_air_date'] ?? '') as String).split('-').first,
-        imdb: ((d['imdb_id'] ?? (d['external_ids'] as Map?)?['imdb_id']) ?? '') as String,
+        imdb: resolvedImdb.isNotEmpty ? resolvedImdb : (imdbId ?? ''),
       );
     } catch (_) {
-      return null;
+      return imdbId != null && imdbId!.isNotEmpty ? (title: '', year: '', imdb: imdbId!) : null;
     }
   }();
 }

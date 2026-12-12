@@ -78,6 +78,7 @@ class MainActivity : FlutterActivity() {
   private var pendingFile: MethodChannel.Result? = null
   private var tts: TextToSpeech? = null
   private var ttsReady = false
+  private var pendingTtsText: String? = null
 
   private fun speechIntent(prompt: String?): Intent =
     Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
@@ -674,16 +675,25 @@ class MainActivity : FlutterActivity() {
             return@setMethodCallHandler
           }
           if (tts == null) {
+            pendingTtsText = text
             tts = TextToSpeech(applicationContext) { status ->
               ttsReady = (status == TextToSpeech.SUCCESS)
-              if (ttsReady) tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "vyse_sub")
+              val latest = pendingTtsText
+              pendingTtsText = null
+              if (ttsReady && !latest.isNullOrEmpty()) {
+                tts?.speak(latest, TextToSpeech.QUEUE_FLUSH, null, "vyse_sub")
+              }
             }
           } else if (ttsReady) {
+            pendingTtsText = null
             tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "vyse_sub")
+          } else {
+            pendingTtsText = text
           }
           result.success(null)
         }
         "stop" -> {
+          pendingTtsText = null
           tts?.stop()
           result.success(null)
         }
@@ -847,7 +857,7 @@ class MainActivity : FlutterActivity() {
           val n = src.read(buf)
           if (n < 0) break
           total += n
-          if (total > MAX_PICKED_BYTES) throw IllegalStateException("That file is too big for a subtitle.")
+          if (total > MAX_PICKED_BYTES) throw IllegalStateException("That file exceeds the 150 MB limit.")
           dst.write(buf, 0, n)
         }
       }
@@ -856,6 +866,7 @@ class MainActivity : FlutterActivity() {
   }
 
   override fun onDestroy() {
+    pendingTtsText = null
     tts?.stop()
     tts?.shutdown()
     tts = null

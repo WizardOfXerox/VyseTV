@@ -13,6 +13,9 @@ class SubtitleTts {
   static String _lastSpoken = '';
   static Process? _proc;
 
+  /// Native/desktop TTS engines supported on Android, Windows, macOS, and Linux.
+  static bool get supported => !kIsWeb && (Platform.isAndroid || Platform.isWindows || Platform.isMacOS || Platform.isLinux);
+
   static void toggle() => setEnabled(!enabled.value);
 
   static void setEnabled(bool value) {

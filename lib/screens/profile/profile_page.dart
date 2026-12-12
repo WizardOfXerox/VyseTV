@@ -2481,7 +2481,7 @@ class _PlaybackTab extends StatelessWidget {
                 subtitle: 'Volume videos start at on this device ($v%)',
                 below: SingleChildScrollView(
                   scrollDirection: Axis.horizontal,
-                  child: _Segmented<int>(setting: AppSettings.defaultVolume, options: const [50, 75, 85, 100], label: (n) => '$n%'),
+                  child: _Segmented<int>(setting: AppSettings.defaultVolume, options: const [50, 75, 80, 100], label: (n) => '$n%'),
                 ),
               ),
             ),

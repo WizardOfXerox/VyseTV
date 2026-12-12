@@ -67,9 +67,12 @@ class ZipArchive {
       final extraLen = data.getUint16(pos + 30, Endian.little);
       final commentLen = data.getUint16(pos + 32, Endian.little);
       final localOff = data.getUint32(pos + 42, Endian.little);
+      if (compSize == 0xFFFFFFFF || uncompSize == 0xFFFFFFFF || localOff == 0xFFFFFFFF) {
+        throw const FormatException('ZIP64 archives over 4 GB are not supported');
+      }
       final nameStart = pos + 46;
       if (nameStart + nameLen > len) break;
-      final name = utf8.decode(bytes.sublist(nameStart, nameStart + nameLen), allowMalformed: true);
+      final name = utf8.decode(bytes.sublist(nameStart, nameStart + nameLen), allowMalformed: true).replaceAll(r'\', '/');
       entries[name] = ZipEntry(
         name: name,
         method: method,
@@ -83,8 +86,9 @@ class ZipArchive {
   }
 
   Uint8List? readBytes(String name) {
-    final e = _entries[name] ??
-        _entries.entries.where((kv) => kv.key.toLowerCase() == name.toLowerCase()).firstOrNull?.value;
+    final norm = name.replaceAll(r'\', '/');
+    final e = _entries[norm] ??
+        _entries.entries.where((kv) => kv.key.toLowerCase() == norm.toLowerCase()).firstOrNull?.value;
     if (e == null) return null;
     final off = e.localHeaderOffset;
     if (off + 30 > _bytes.length) return null;
@@ -185,7 +189,7 @@ abstract final class LocalEbooks {
     for (final item in opf.findAllElements('*').where((e) => e.localName == 'item')) {
       final id = item.getAttribute('id') ?? '';
       final href = item.getAttribute('href') ?? '';
-      if (id.isNotEmpty && href.isNotEmpty) manifest[id] = Uri.decodeFull(href);
+      if (id.isNotEmpty && href.isNotEmpty) manifest[id] = _safeDecodeFull(href);
     }
 
     final spineHrefs = <String>[];
@@ -199,7 +203,7 @@ abstract final class LocalEbooks {
     }
     if (spineHrefs.isEmpty) throw const FormatException('No readable chapters found inside EPUB');
 
-    final bookKey = filePath.hashCode.toRadixString(16);
+    final bookKey = _fnv1aHex(filePath);
     final chapters = <NovelChapter>[];
     for (var i = 0; i < spineHrefs.length; i++) {
       final rel = spineHrefs[i].split('#').first;
@@ -249,7 +253,7 @@ abstract final class LocalEbooks {
     if (imageNames.isEmpty) throw const FormatException('No images found in CBZ archive');
 
     final tmp = await getTemporaryDirectory();
-    final key = '${filePath.hashCode.toRadixString(16)}_${bytes.length}';
+    final key = '${_fnv1aHex(filePath)}_${bytes.length}';
     final outDir = Directory(p.join(tmp.path, 'vyse_cbz', key));
     if (!await outDir.exists()) await outDir.create(recursive: true);
 
@@ -288,5 +292,22 @@ abstract final class LocalEbooks {
       if (cmp != 0) return cmp;
     }
     return ma.length.compareTo(mb.length);
+  }
+
+  static String _safeDecodeFull(String s) {
+    try {
+      return Uri.decodeFull(s);
+    } catch (_) {
+      return s;
+    }
+  }
+
+  static String _fnv1aHex(String s) {
+    var h = 0x811c9dc5;
+    for (final b in utf8.encode(s)) {
+      h ^= b;
+      h = (h * 0x01000193) & 0xFFFFFFFF;
+    }
+    return h.toRadixString(16).padLeft(8, '0');
   }
 }

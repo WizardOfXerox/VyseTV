@@ -27,12 +27,13 @@ import 'anilist.dart';
 
 /// An anime episode's place on TMDB.
 class TmdbSpot {
-  const TmdbSpot({required this.tmdbId, required this.movie, this.season, this.episode, required this.how});
+  const TmdbSpot({required this.tmdbId, required this.movie, this.season, this.episode, this.imdbId, required this.how});
 
   final int tmdbId;
   final bool movie;
   final int? season;
   final int? episode;
+  final String? imdbId;
 
   /// How it was found: 'air date', 'tvdb numbers', 'absolute', 'own number', 'film'.
   final String how;
@@ -69,13 +70,23 @@ abstract final class AnimeTmdb {
     final x = await AnimeExtras.of(a.id);
     if (a.format == 'MOVIE') {
       final id = await _movieId(a, x);
-      return id == null ? null : TmdbSpot(tmdbId: id, movie: true, how: 'film');
+      return id == null ? null : TmdbSpot(tmdbId: id, movie: true, imdbId: x.imdbId, how: 'film');
     }
     final show = await _showId(a, x);
-    if (show == null) return null;
-    final seasons = await _seasons(show);
-    if (seasons.isEmpty) return null;
     final ep = x.episodes[n];
+    if (show == null) {
+      if (x.tmdbId != null && ep?.tvdbSeason != null && (ep!.tvdbSeason!) > 0) {
+        return TmdbSpot(tmdbId: x.tmdbId!, movie: false, season: ep.tvdbSeason, episode: ep.tvdbEpisode ?? n, imdbId: x.imdbId, how: 'ani.zip');
+      }
+      return null;
+    }
+    final seasons = await _seasons(show);
+    if (seasons.isEmpty) {
+      if (ep?.tvdbSeason != null && (ep!.tvdbSeason!) > 0) {
+        return TmdbSpot(tmdbId: show, movie: false, season: ep.tvdbSeason, episode: ep.tvdbEpisode ?? n, imdbId: x.imdbId, how: 'ani.zip');
+      }
+      return null;
+    }
     final regular = seasons.where((s) => s.number > 0).toList();
 
     // 2. the day it aired
@@ -88,7 +99,7 @@ abstract final class AnimeTmdb {
       final index = sameDay.indexOf(n).clamp(0, 1 << 20);
       for (final s in seasonsToSearch(seasons, aired)) {
         final hit = byAirDate(await _episodes(show, s.number), aired, index: index);
-        if (hit != null) return TmdbSpot(tmdbId: show, movie: false, season: s.number, episode: hit, how: 'air date');
+        if (hit != null) return TmdbSpot(tmdbId: show, movie: false, season: s.number, episode: hit, imdbId: x.imdbId, how: 'air date');
       }
     }
 
@@ -100,7 +111,7 @@ abstract final class AnimeTmdb {
       if (s != null && te <= s.episodeCount) {
         final there = nth(await _episodes(show, ts), te);
         if (aired == null || there?.airDate == null || _days(there!.airDate!, aired).abs() <= 7) {
-          return TmdbSpot(tmdbId: show, movie: false, season: ts, episode: there?.number ?? te, how: 'tvdb numbers');
+          return TmdbSpot(tmdbId: show, movie: false, season: ts, episode: there?.number ?? te, imdbId: x.imdbId, how: 'tvdb numbers');
         }
       }
     }
@@ -110,13 +121,16 @@ abstract final class AnimeTmdb {
     final absolute = ep?.absolute ?? (first != null ? first + n - 1 : null);
     if (absolute != null) {
       final spot = walk(regular, absolute);
-      if (spot != null) return TmdbSpot(tmdbId: show, movie: false, season: spot.$1, episode: await _numbered(show, spot), how: 'absolute');
+      if (spot != null) return TmdbSpot(tmdbId: show, movie: false, season: spot.$1, episode: await _numbered(show, spot), imdbId: x.imdbId, how: 'absolute');
     }
 
     // 5. a title that is the whole show (its first episode is the show's first)
     if (first == null || first == 1) {
       final spot = walk(regular, n);
-      if (spot != null) return TmdbSpot(tmdbId: show, movie: false, season: spot.$1, episode: await _numbered(show, spot), how: 'own number');
+      if (spot != null) return TmdbSpot(tmdbId: show, movie: false, season: spot.$1, episode: await _numbered(show, spot), imdbId: x.imdbId, how: 'own number');
+    }
+    if (ts != null && ts > 0) {
+      return TmdbSpot(tmdbId: show, movie: false, season: ts, episode: te ?? n, imdbId: x.imdbId, how: 'ani.zip fallback');
     }
     return null;
   }

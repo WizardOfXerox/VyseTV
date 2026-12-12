@@ -98,8 +98,8 @@ const animeServers = [
   AnimeServer('ZokoAnime Dub', _zokoDub, note: 'English dub', audio: 'English'),
   // (Aniflix's sub is MegaPlay's own files: after the rest; its subtitles are MegaPlay's too, so
   // not asked for in the background)
-  AnimeServer('Aniflix', _aniflixSub, note: 'Japanese audio · subtitles'),
-  AnimeServer('Aniflix Dub', _aniflixDub, note: 'English dub', audio: 'English'),
+  AnimeServer('Aniflix', _aniflixSub, note: 'Japanese audio · subtitles', subtitles: true),
+  AnimeServer('Aniflix Dub', _aniflixDub, note: 'English dub · subtitles', audio: 'English', subtitles: true),
   // (added 2 Dec 2026, from the providers engine on the Oscar server)
   AnimeServer('AnimeGG', _animeggSub, note: 'Japanese audio · English subtitles burnt in'),
   AnimeServer('AnimeGG Dub', _animeggDub, note: 'English dub', audio: 'English'),
@@ -450,11 +450,22 @@ const _megaCookie = 'SITE_TOTAL_ID=ce655f0eea754f2888ea98ded373e3b5';
 // AES key/IV, fetched once from the player's JS.
 String? _megaKey, _megaIV;
 
-Future<void> _megaLoadKeys() async {
+Future<void> _megaLoadKeys({String? embedHtml}) async {
   if (_megaKey != null && _megaIV != null) return;
-  final js = await _get('$_mega/lib/app.main.js?v=2.01792598400', referer: '$_mega/');
-  _megaKey = RegExp(r'DOMAINS_ENC_KEY="([^"]+)"').firstMatch(js)?.group(1);
-  _megaIV = RegExp(r'DOMAINS_ENC_IV="([^"]+)"').firstMatch(js)?.group(1);
+  final candidates = <String>[
+    if (embedHtml != null)
+      for (final m in RegExp(r'''<script[^>]+src=['"]([^'"]*app\.main\.js[^'"]*)['"]''').allMatches(embedHtml))
+        m[1]!.startsWith('http') ? m[1]! : '$_mega${m[1]!.startsWith('/') ? '' : '/'}${m[1]!}',
+    '$_mega/lib/app.main.js?v=2.01792598400',
+  ];
+  for (final u in candidates) {
+    try {
+      final js = await _get(u, referer: '$_mega/');
+      _megaKey ??= RegExp(r'DOMAINS_ENC_KEY="([^"]+)"').firstMatch(js)?.group(1);
+      _megaIV ??= RegExp(r'DOMAINS_ENC_IV="([^"]+)"').firstMatch(js)?.group(1);
+      if (_megaKey != null && _megaIV != null) return;
+    } catch (_) {}
+  }
 }
 
 Uint8List _padBytes(String s, int len) {
@@ -481,9 +492,9 @@ Future<AnimeStream?> _ryuuSub(Anime a, int episode) => _megaFetch('MegaPlay', a,
 Future<AnimeStream?> _ryuuDub(Anime a, int episode) => _megaFetch('MegaPlay Dub', a, episode, 'dub');
 
 Future<AnimeStream?> _megaFetch(String server, Anime a, int episode, String cat) async {
-  await _megaLoadKeys();
   final playerUrl = '$_mega/stream/ani/${a.id}/$episode/$cat';
   final html = await _get(playerUrl, referer: '$_mega/api', headers: const {'Cookie': _megaCookie});
+  await _megaLoadKeys(embedHtml: html);
   var dataId = RegExp(r'data-id="([^"]+)"').firstMatch(html)?.group(1);
   var domain = _mega;
   var referer = playerUrl;
@@ -1000,8 +1011,13 @@ Future<AnimeStream?> _aniflixFetch(String server, Anime a, int episode, {require
         subtitles: [
           for (final (i, t) in ((d['subtitles'] as List?) ?? const []).whereType<Map>().indexed)
             if ('${t['url'] ?? ''}'.isNotEmpty && seen.add('${t['label']}'))
-              _subtitle('aniflix-$cat-$i', server, '${t['label'] ?? 'English'}',
-                  '${t['url']}'.startsWith('http') ? '${t['url']}' : '$_aniflixApi${t['url']}'),
+              _subtitle(
+                'aniflix-$cat-$i',
+                server,
+                '${t['label'] ?? 'English'}',
+                '${t['url']}'.startsWith('http') ? '${t['url']}' : '$_aniflixApi${t['url']}',
+                site: _aniflix,
+              ),
         ],
       );
     }

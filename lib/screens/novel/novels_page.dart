@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -348,14 +349,14 @@ class _NovelsPageState extends State<NovelsPage> {
   Future<void> _openLocalEpub() async {
     String? path;
     try {
-      if (Platform.isWindows) {
+      if (!kIsWeb && Platform.isWindows) {
         path = await const MethodChannel('vyse/folders').invokeMethod<String>('pickFile', {'title': 'Open EPUB book', 'kind': 'book'});
-      } else if (Platform.isAndroid) {
+      } else if (!kIsWeb && Platform.isAndroid) {
         path = await const MethodChannel('vyse/files').invokeMethod<String>('pickBook');
-      } else if (Platform.isLinux) {
+      } else if (!kIsWeb && Platform.isLinux) {
         final r = await Process.run('zenity', ['--file-selection', '--title=Open EPUB book', '--file-filter=EPUB | *.epub']);
         path = r.stdout.toString().trim();
-      } else if (Platform.isMacOS) {
+      } else if (!kIsWeb && Platform.isMacOS) {
         final r = await Process.run('osascript', ['-e', 'POSIX path of (choose file of type {"epub"})']);
         path = r.stdout.toString().trim();
       }

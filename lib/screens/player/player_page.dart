@@ -832,6 +832,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
   bool _displayTried = false; // refresh-rate matching runs once per video
   bool _panelOverDock = false; // a short window: the panel needs the dock's room
   bool _subsLoading = true;
+  int _animeSubJobs = 0;
   List<pz.AudioTrack> _audioTracks = const [];
   pz.AudioTrack? _audioNow;
   List<SyncCue> _cues = const []; // lines of the subtitle in use, for the sync panel
@@ -883,6 +884,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
   Timer? _stallTimer;
   Timer? _swapTimer;
   Timer? _startTimer;
+  Timer? _veilTimer;
   (StreamSource, int)? _watched; // what the start-up watch is on: the source and its load
   bool _stalled = false; // buffering for over a second: the room waits for us
   bool _autoPaused = false; // the host paused because someone is loading
@@ -1050,6 +1052,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
       // (the report card: the first frame, and why it did not play)
       ..add(_player.streams.playbackRestart.listen((_) {
         // (a seek has landed: the next of a run of skips may go, and the picture is back)
+        _veilTimer?.cancel();
         if (_veil && mounted) setState(() => _veil = false);
         _seekBurst.landed();
         _frozen.frame();
@@ -1231,6 +1234,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     _hide?.cancel();
     _noteTimer?.cancel();
     _reopenTimer?.cancel();
+    _veilTimer?.cancel();
     _seekBurst.cancel();
     _frozen.stop();
     // (for every player, not only one in a room: it was left running for 25 seconds after
@@ -1504,9 +1508,10 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
       // the trimmed playlist begins at its segment's start; a short seek inside it lands exactly
       final into = Duration(milliseconds: ((secs - start) * 1000).round());
       await _open(pz.Media(url, start: frag ? (into > const Duration(milliseconds: 200) ? into : null) : t), play: play);
-      unawaited(Future<void>.delayed(const Duration(milliseconds: 2500), () {
+      _veilTimer?.cancel();
+      _veilTimer = Timer(const Duration(milliseconds: 2500), () {
         if (mounted && _veil && seq == _openSeq) setState(() => _veil = false);
-      }));
+      });
       if (tl != null) _watchTimeline(tl, seq);
     } catch (_) {
       if (mounted) setState(() => _veil = false);
@@ -2460,6 +2465,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     _animeStreams.clear();
     _addonSubs = const [];
     _siteSubs = const [];
+    _animeSubJobs = 0;
     _subFailed.clear();
     _partySubFor = null;
     _partySubExact = false;
@@ -2754,14 +2760,24 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     return [...l[0], ...l[1]];
   }
 
+  void _finishAnimeSubJob(int id) {
+    if (id != _loadId) return;
+    if (_animeSubJobs > 0) _animeSubJobs--;
+    if (!mounted) return;
+    if (_sources.isNotEmpty && _source < _sources.length) {
+      _useAnimeExtras(_sources[_source], id);
+    } else if (_animeSubJobs == 0 && _subsLoading) {
+      setState(() => _subsLoading = false);
+    }
+  }
+
   /// Anime: the addons' files join the servers' in the merged menu as they arrive, and so do
   /// the subtitle sites' ([_fetchSiteSubs]).
   void _fetchAddonSubs(int id) {
+    _animeSubJobs++;
     _addonSubtitles(_ep).then((l) {
-      if (!mounted || id != _loadId || l.isEmpty) return;
-      _addonSubs = l;
-      if (_sources.isNotEmpty && _source < _sources.length) _useAnimeExtras(_sources[_source], id);
-    });
+      if (mounted && id == _loadId && l.isNotEmpty) _addonSubs = l;
+    }).whenComplete(() => _finishAnimeSubJob(id));
     _fetchSiteSubs(id);
   }
 
@@ -2773,17 +2789,25 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     if (a == null || _siteSubsFor == id) return;
     _siteSubsFor = id;
     final n = _ep?.number ?? 1;
+    _animeSubJobs++;
     unawaited(() async {
       try {
         final spot = await AnimeTmdb.find(a, n);
         SubLog.line(spot == null ? 'ANIME on TMDB: episode $n not found' : 'ANIME on TMDB: episode $n is $spot');
         if (spot == null || !mounted || id != _loadId) return;
-        final l = await sub.fetchSubtitlesFor(spot.tmdbId, tv: !spot.movie, season: spot.season, episode: spot.episode);
+        final l = await sub.fetchSubtitlesFor(
+          spot.tmdbId,
+          tv: !spot.movie,
+          season: spot.season,
+          episode: spot.episode,
+          imdbId: spot.imdbId,
+        );
         if (!mounted || id != _loadId || l.isEmpty) return;
         _siteSubs = l;
-        if (_sources.isNotEmpty && _source < _sources.length) _useAnimeExtras(_sources[_source], id);
       } catch (e) {
         SubLog.line('ANIME on TMDB: $e');
+      } finally {
+        _finishAnimeSubJob(id);
       }
     }());
   }
@@ -3757,7 +3781,13 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
       for (final s in animeServersFor(widget.anime!.anime))
         if (s.subtitles && !_animeStreams.containsKey(s.name) && _serverState[s.name] == null) s,
     ];
-    await Future.wait(rest.map((s) => _resolveAnime(s, id)));
+    if (rest.isEmpty) return;
+    _animeSubJobs++;
+    try {
+      await Future.wait(rest.map((s) => _resolveAnime(s, id)));
+    } finally {
+      _finishAnimeSubJob(id);
+    }
   }
 
   /// The skip times from the playing source, and subtitles aggregated from every resolved source
@@ -3904,7 +3934,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
       if (!mounted || id != _loadId) return;
       setState(() {
         _subtitleTracks = _withStreamSubs(tracks);
-        _subsLoading = false;
+        _subsLoading = widget.anime != null && _animeSubJobs > 0;
       });
       // with Auto-enable subtitles on, the first track in the Settings language (none in it: off)
       if (_follower && !_ownSubs) {
@@ -7640,7 +7670,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
       onFollowHost: _follower && _ownSubs ? _followHostSubs : null,
       onLoadLocal: _loadLocalSubtitle,
       readAloud: SubtitleTts.enabled.value,
-      onReadAloud: () => setState(() => SubtitleTts.toggle()),
+      onReadAloud: SubtitleTts.supported ? () => setState(() => SubtitleTts.toggle()) : null,
       secondaryActive: _secondarySubTrack,
       onSecondaryTrack: _notMpv ? _setSecondarySubtitleTrack : null,
     ),

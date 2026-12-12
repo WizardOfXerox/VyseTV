@@ -3,11 +3,18 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:vyse_tv/data/anime/anilist.dart' show Anime;
+import 'package:vyse_tv/data/anime/anime_sources.dart' show animeServersFor;
+import 'package:vyse_tv/data/anime/anime_tmdb.dart' show TmdbSpot;
+import 'package:vyse_tv/data/audiobooks/audiobook_favorites.dart';
 import 'package:vyse_tv/data/books/local_ebook.dart';
 import 'package:vyse_tv/data/catalog/discover.dart';
 import 'package:vyse_tv/data/downloads/downloads.dart';
 import 'package:vyse_tv/data/manga/manga_downloads.dart';
 import 'package:vyse_tv/data/servers/network_shares.dart';
+import 'package:vyse_tv/data/subtitles/subtitle_tts.dart';
+import 'package:vyse_tv/models/audiobook/audiobook_model.dart';
 import 'package:vyse_tv/models/manga/manga.dart';
 import 'package:vyse_tv/models/manga/manga_chapter.dart';
 
@@ -171,5 +178,72 @@ void main() {
     expect(d!.kind, DownloadKind.manga);
     expect(d.state, DownloadState.done);
     expect(seriesOf(d).title, 'Test');
+  });
+
+  test('LocalEbooks handles Windows backslash ZIP paths and percent edge cases', () {
+    final epubBytes = _buildStoredZip({
+      r'META-INF\container.xml': utf8.encode(
+        '<?xml version="1.0"?><container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container">'
+        '<rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>',
+      ),
+      r'OEBPS\content.opf': utf8.encode(
+        '<?xml version="1.0" encoding="utf-8"?>'
+        '<package xmlns="http://www.idpf.org/2007/opf" version="2.0">'
+        '<metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>WinZip Book</dc:title></metadata>'
+        '<manifest><item id="c1" href="ch%ZZ_1.xhtml" media-type="application/xhtml+xml"/></manifest>'
+        '<spine><itemref idref="c1"/></spine></package>',
+      ),
+      r'OEBPS\ch%ZZ_1.xhtml': utf8.encode('<html><body><p>Windows zip entry OK.</p></body></html>'),
+    });
+    final opened = LocalEbooks.parseEpubBytes(epubBytes, name: 'Fallback');
+    expect(opened.novel.title, 'WinZip Book');
+    expect(opened.chapters, hasLength(1));
+    expect(LocalEbooks.cachedChapterHtml(opened.chapters.first.path), contains('Windows zip entry OK.'));
+  });
+
+  test('NetworkShareStore escapes XML entities in DLNA ObjectID', () {
+    final soap = NetworkShareStore.buildDlnaBrowseSoap('0&sub=<tag>"1\'');
+    expect(soap, contains('<ObjectID>0&amp;sub=&lt;tag&gt;&quot;1&apos;</ObjectID>'));
+  });
+
+  test('AudiobookFavorites toggle persists and SubtitleTts reports host support', () async {
+    SharedPreferences.setMockInitialValues({});
+    await AudiobookFavorites.reload();
+    final book = Audiobook(
+      uuid: 'ab-1',
+      audioBookId: 'ab-1',
+      dynamicSlugId: 'test-audio',
+      title: 'Test Audio',
+      author: 'Author',
+      coverImage: '',
+      source: 'test',
+      pageUrl: 'https://example.test/ab-1',
+    );
+    expect(await AudiobookFavorites.toggle(book), isTrue);
+    expect(AudiobookFavorites.has(book), isTrue);
+    await AudiobookFavorites.reload();
+    expect(AudiobookFavorites.has(book), isTrue);
+    expect(await AudiobookFavorites.toggle(book), isFalse);
+    expect(AudiobookFavorites.has(book), isFalse);
+    expect(SubtitleTts.supported, isTrue);
+  });
+
+  test('Built-in Aniflix anime server advertises subtitles and TmdbSpot preserves imdbId', () {
+    final anime = Anime(id: 195516, format: 'TV');
+    final servers = animeServersFor(anime);
+    final aniflix = servers.firstWhere((s) => s.name == 'Aniflix');
+    expect(aniflix.subtitles, isTrue);
+
+    final spot = TmdbSpot(
+      tmdbId: 220542,
+      movie: false,
+      season: 3,
+      episode: 1,
+      imdbId: 'tt26743760',
+      how: 'ani.zip',
+    );
+    expect(spot.imdbId, 'tt26743760');
+    expect(spot.toString(), contains('220542'));
+    expect(spot.toString(), contains('S3E1'));
   });
 }

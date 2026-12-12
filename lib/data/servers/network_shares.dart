@@ -161,18 +161,18 @@ class NetworkShareStore {
     Map<String, String> headers = const {},
   }) {
     final doc = XmlDocument.parse(xmlText);
-    final normSelf = baseUri.path.endsWith('/') ? baseUri.path : '${baseUri.path}/';
+    final normSelf = _normPath(baseUri.path);
     final out = <NetworkEntry>[];
     for (final resp in doc.findAllElements('*').where((e) => e.localName == 'response')) {
       final hrefRaw = resp.findAllElements('*').where((e) => e.localName == 'href').firstOrNull?.innerText.trim() ?? '';
       if (hrefRaw.isEmpty) continue;
       final resolved = baseUri.resolve(hrefRaw);
-      final normPath = resolved.path.endsWith('/') ? resolved.path : '${resolved.path}/';
+      final normPath = _normPath(resolved.path);
       if (normPath == normSelf) continue; // skip the queried folder itself
       final isDir = hrefRaw.endsWith('/') ||
           resp.findAllElements('*').any((e) => e.localName == 'collection');
       final segs = resolved.pathSegments.where((s) => s.isNotEmpty).toList();
-      final name = Uri.decodeComponent(segs.isEmpty ? resolved.host : segs.last);
+      final name = _safeDecodeComponent(segs.isEmpty ? resolved.host : segs.last);
       final sizeText = resp.findAllElements('*').where((e) => e.localName == 'getcontentlength').firstOrNull?.innerText.trim() ?? '';
       out.add(NetworkEntry(
         name: name,
@@ -263,18 +263,41 @@ class NetworkShareStore {
     return servers;
   }
 
+  static String _normPath(String p) {
+    final dec = _safeDecodeComponent(p);
+    return dec.endsWith('/') ? dec : '$dec/';
+  }
+
+  static String _safeDecodeComponent(String s) {
+    try {
+      return Uri.decodeComponent(s);
+    } catch (_) {
+      return s;
+    }
+  }
+
+  static String _escapeXml(String s) => s
+      .replaceAll('&', '&amp;')
+      .replaceAll('<', '&lt;')
+      .replaceAll('>', '&gt;')
+      .replaceAll('"', '&quot;')
+      .replaceAll("'", '&apos;');
+
+  @visibleForTesting
+  static String buildDlnaBrowseSoap(String objectId) => '<?xml version="1.0" encoding="utf-8"?>'
+      '<s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/" s:encodingStyle="http://schemas.xmlsoap.org/soap/encoding/">'
+      '<s:Body><u:Browse xmlns:u="urn:schemas-upnp-org:service:ContentDirectory:1">'
+      '<ObjectID>${_escapeXml(objectId)}</ObjectID>'
+      '<BrowseFlag>BrowseDirectChildren</BrowseFlag>'
+      '<Filter>*</Filter>'
+      '<StartingIndex>0</StartingIndex>'
+      '<RequestedCount>200</RequestedCount>'
+      '<SortCriteria></SortCriteria>'
+      '</u:Browse></s:Body></s:Envelope>';
+
   /// Browses a DLNA UPnP ContentDirectory folder (`objectId` `'0'` for root).
   static Future<List<NetworkEntry>> browseDlna(String controlUrl, {String objectId = '0'}) async {
-    final soap = '<?xml version="1.0" encoding="utf-8"?>'
-        '<s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/" s:encodingStyle="http://schemas.xmlsoap.org/soap/encoding/">'
-        '<s:Body><u:Browse xmlns:u="urn:schemas-upnp-org:service:ContentDirectory:1">'
-        '<ObjectID>$objectId</ObjectID>'
-        '<BrowseFlag>BrowseDirectChildren</BrowseFlag>'
-        '<Filter>*</Filter>'
-        '<StartingIndex>0</StartingIndex>'
-        '<RequestedCount>200</RequestedCount>'
-        '<SortCriteria></SortCriteria>'
-        '</u:Browse></s:Body></s:Envelope>';
+    final soap = buildDlnaBrowseSoap(objectId);
     final res = await netClient
         .post(
           Uri.parse(controlUrl),

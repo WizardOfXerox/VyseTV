@@ -169,7 +169,7 @@ class AppSettings {
   static final preferredQuality = Setting<String>('play.quality', 'auto');
 
   /// Default player volume on platforms with a software volume slider (10..100).
-  static final defaultVolume = Setting<int>('play.volume', 100);
+  static final defaultVolume = Setting<int>('play.volume', 80);
 
   /// Seconds the Next episode countdown runs before it plays by itself (5 to 60).
   static final autoNextSeconds = Setting<int>('play.autoNextSeconds', 10);

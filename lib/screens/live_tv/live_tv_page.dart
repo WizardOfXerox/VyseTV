@@ -335,12 +335,24 @@ class _LiveTvPageState extends State<LiveTvPage> {
       SliverPadding(
         padding: EdgeInsets.fromLTRB(inset, 0, right, 12),
         sliver: SliverToBoxAdapter(
-          child: Align(
-            alignment: Alignment.centerLeft,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 620),
-              child: VyseSearchField(key: _searchFieldKey, controller: _search, hint: 'Search channels'),
-            ),
+          child: Row(
+            children: [
+              Flexible(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 620),
+                  child: VyseSearchField(key: _searchFieldKey, controller: _search, hint: 'Search channels'),
+                ),
+              ),
+              const SizedBox(width: 10),
+              FilterChipPill(
+                label: 'Cricket',
+                selected: _cricketOnly,
+                onTap: () => setState(() {
+                  _cricketOnly = !_cricketOnly;
+                  if (_cricketOnly) _smartRuleId = null;
+                }),
+              ),
+            ],
           ),
         ),
       ),
@@ -353,14 +365,6 @@ class _LiveTvPageState extends State<LiveTvPage> {
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               ToolButton(icon: Icons.auto_awesome_rounded, label: 'New smart group', onTap: () => _addSmartKeyword(context)),
-              FilterChipPill(
-                label: 'Cricket',
-                selected: _cricketOnly,
-                onTap: () => setState(() {
-                  _cricketOnly = !_cricketOnly;
-                  if (_cricketOnly) _smartRuleId = null;
-                }),
-              ),
               for (final r in rules)
                 FilterChipPill(
                   label: r.label,

@@ -33,7 +33,7 @@ class YtMusic {
   /// the JSON YouTube would give. Null: the network.
   static Future<(int, String)> Function(Uri url, String body)? debugHttp;
 
-  Future<Map<String, dynamic>> _post(String endpoint, Map<String, dynamic> body, {String query = ''}) async {
+  Future<Map<String, dynamic>> _post(String endpoint, Map<String, dynamic> body, {String query = '', bool retry = true}) async {
     final url = Uri.parse('$_base/$endpoint?prettyPrint=false$query');
     var clientVersion = _version;
     for (var attempt = 1; ; attempt++) {
@@ -72,7 +72,7 @@ class YtMusic {
           text = utf8.decode(res.bodyBytes);
         }
         if (status != 200) {
-          if (attempt == 1 && (status == 400 || status == 429 || status >= 500)) {
+          if (retry && attempt == 1 && (status == 400 || status == 429 || status >= 500)) {
             _visitor = null;
             clientVersion = _fallbackVersion;
             await Future<void>.delayed(const Duration(milliseconds: 250));
@@ -84,7 +84,7 @@ class YtMusic {
         _visitor ??= _s(_dig(j, ['responseContext', 'visitorData']));
         return j;
       } catch (e) {
-        if (attempt == 1 && e is! YtMusicError) {
+        if (retry && attempt == 1 && e is! YtMusicError) {
           _visitor = null;
           clientVersion = _fallbackVersion;
           await Future<void>.delayed(const Duration(milliseconds: 250));
@@ -186,7 +186,8 @@ class YtMusic {
 
   // ───────────────────────── browse pages ─────────────────────────
 
-  Future<Map<String, dynamic>> _browse(String browseId, {String? params}) => _post('browse', {'browseId': browseId, 'params': ?params});
+  Future<Map<String, dynamic>> _browse(String browseId, {String? params, bool retry = true}) =>
+      _post('browse', {'browseId': browseId, 'params': ?params}, retry: retry);
 
   /// The home feed: Quick picks, Listen again, mixes, new releases… (a few pages of it).
   Future<YtHome> home() => _cached('home', () async {
@@ -378,7 +379,7 @@ class YtMusic {
 
   Future<YtPlaylist> _readPlaylist(String id, {required int limit, bool whole = false, void Function(YtPlaylist sofar)? onPage}) async {
     final browseId = id.startsWith('VL') ? id : 'VL$id';
-    final j = await _browse(browseId);
+    final j = await _browse(browseId, retry: !whole);
     if (whole && j['contents'] is! Map) throw YtPlaylistUnavailable();
     final tab = _dig(j, ['contents', 'twoColumnBrowseResultsRenderer', 'tabs', 0, 'tabRenderer', 'content', 'sectionListRenderer', 'contents', 0]);
     final h = _firstOf(tab, ['musicResponsiveHeaderRenderer', 'musicEditablePlaylistDetailHeaderRenderer']) ?? _firstOf(j['header'], ['musicDetailHeaderRenderer']);
@@ -426,12 +427,12 @@ class YtMusic {
       if (!asked.add(t)) break; // the same page handed back again
       Map<String, dynamic> more;
       try {
-        more = await _post('browse', {'continuation': t});
+        more = await _post('browse', {'continuation': t}, retry: false);
       } catch (e) {
         if (!whole) break;
         await Future<void>.delayed(retryAfter);
         try {
-          more = await _post('browse', {'continuation': t});
+          more = await _post('browse', {'continuation': t}, retry: false);
         } catch (_) {
           throw YtMusicError("Couldn't load every song (${tracks.length}${counted != null ? ' of $counted' : ''})");
         }

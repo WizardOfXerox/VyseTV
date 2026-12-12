@@ -2,11 +2,14 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../core/layout.dart';
+import '../../core/nav.dart';
 import '../../core/theme.dart';
 import '../../data/playback/outside_play.dart';
 import '../../data/servers/network_shares.dart';
+import '../../dpad/dpad_root.dart' show backBindings;
 import '../../widgets/common.dart';
-import '../../widgets/section_chrome.dart' show BackLink, EmptyState;
+import '../../widgets/section_chrome.dart' show BackLink, EmptyState, pageBottom, pageRight;
 import '../search/open_link.dart' show playDirect;
 
 /// Inline browser & manager for WebDAV, DLNA / UPnP MediaServers, and mounted SMB / LAN shares.
@@ -93,8 +96,8 @@ class _NetworkSharesCardState extends State<NetworkSharesCard> {
     });
   }
 
-  void _openShare(NetworkShare share) => Navigator.of(context).push(MaterialPageRoute<void>(
-    builder: (_) => _ShareBrowserPage(
+  void _openShare(NetworkShare share) => Navigator.of(context).push(ShellRoute<void>(
+    child: _ShareBrowserPage(
       title: share.name,
       load: (loc) => share.kind == NetworkShareKind.webdav
           ? NetworkShareStore.listWebDav(share, loc.isEmpty ? share.url : loc)
@@ -103,8 +106,8 @@ class _NetworkSharesCardState extends State<NetworkSharesCard> {
     ),
   ));
 
-  void _openDlna(DlnaServer srv) => Navigator.of(context).push(MaterialPageRoute<void>(
-    builder: (_) => _ShareBrowserPage(
+  void _openDlna(DlnaServer srv) => Navigator.of(context).push(ShellRoute<void>(
+    child: _ShareBrowserPage(
       title: srv.name,
       load: (loc) => NetworkShareStore.browseDlna(srv.controlUrl, objectId: loc.isEmpty ? '0' : loc),
       rootLocation: '0',
@@ -249,12 +252,16 @@ class _ShareBrowserPageState extends State<_ShareBrowserPage> {
   @override
   Widget build(BuildContext context) {
     final subtitle = _stack.isEmpty ? widget.rootLocation : _stack.map((e) => e.$1).join(' / ');
-    return Scaffold(
-      backgroundColor: VyseColors.bg,
-      body: SafeArea(
+    final inset = Layout.inset(context);
+    final right = pageRight(context);
+    final top = Layout.topChrome(context) + 12;
+    return CallbackShortcuts(
+      bindings: backBindings(_up),
+      child: ColoredBox(
+        color: VyseColors.bg,
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
+            padding: EdgeInsets.fromLTRB(inset, top, right, 10),
             child: Row(children: [
               BackLink(onTap: _up),
               const SizedBox(width: 12),
@@ -284,7 +291,7 @@ class _ShareBrowserPageState extends State<_ShareBrowserPage> {
                   return const EmptyState(icon: Icons.folder_off_outlined, title: 'Empty folder', body: 'No files or subfolders found here.');
                 }
                 return ListView.builder(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  padding: EdgeInsets.fromLTRB(inset, 8, right, pageBottom(context)),
                   itemCount: items.length,
                   itemBuilder: (context, i) {
                     final e = items[i];
