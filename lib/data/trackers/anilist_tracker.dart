@@ -36,11 +36,46 @@ class AniListTracker {
   }
 
   /// Records that episode [episode] of AniList anime [mediaId] was watched to the end.
-  static Future<void> applyEpisode(TrackerToken t, {required int mediaId, required int episode, bool countRewatches = false}) async {
+  static Future<void> applyEpisode(TrackerToken t, {required int mediaId, required int episode, bool countRewatches = false}) =>
+      _apply(t, mediaId: mediaId, n: episode, manga: false, countRewatches: countRewatches);
+
+  /// Records that chapter [chapter] of AniList manga [mediaId] was read to the end. The same
+  /// rules as an anime's episodes ([planUpdate]): progress only goes up, the first chapter read
+  /// starts it, the last one of a finished series completes it. Reading again is never counted.
+  static Future<void> applyChapter(TrackerToken t, {required int mediaId, required int chapter}) =>
+      _apply(t, mediaId: mediaId, n: chapter, manga: true, countRewatches: false);
+
+  /// The AniList manga that [title] is, or null when nothing there is plainly it
+  /// ([pickManga]). Light novels are left out: VyseTV's Manga is comics.
+  static Future<int?> findManga(TrackerToken t, String title) async {
+    final q = mangaSearchName(title);
+    if (q.isEmpty) return null;
     final d = await _gql(
       t.access,
-      r'query ($id: Int) { Media(id: $id, type: ANIME) { id episodes '
-      r'mediaListEntry { id status progress repeat startedAt { year } } } }',
+      r'query ($q: String) { Page(perPage: 10) { media(search: $q, type: MANGA, format_not: NOVEL, sort: SEARCH_MATCH) '
+      r'{ id title { romaji english native } synonyms } } }',
+      {'q': q},
+    );
+    final found = (d['Page'] as Map?)?['media'];
+    return pickManga(title, [
+      for (final m in (found is List ? found : const []).whereType<Map>())
+        if (asInt(m['id']) case final id?)
+          (
+            id: id,
+            names: [
+              ...((m['title'] as Map?)?.values ?? const []).whereType<String>(),
+              ...((m['synonyms'] as List?) ?? const []).whereType<String>(),
+            ],
+          ),
+    ]);
+  }
+
+  static Future<void> _apply(TrackerToken t, {required int mediaId, required int n, required bool manga, required bool countRewatches}) async {
+    final episode = n;
+    final d = await _gql(
+      t.access,
+      'query (\$id: Int) { Media(id: \$id, type: ${manga ? 'MANGA' : 'ANIME'}) { id episodes chapters '
+      'mediaListEntry { id status progress repeat startedAt { year } } } }',
       {'id': mediaId},
     );
     final media = d['Media'];
@@ -54,7 +89,7 @@ class AniListTracker {
             started: (e['startedAt'] as Map?)?['year'] != null,
           )
         : null;
-    for (final w in planUpdate(remote, episode, (media['episodes'] as num?)?.toInt(), countRewatches: countRewatches)) {
+    for (final w in planUpdate(remote, episode, (media[manga ? 'chapters' : 'episodes'] as num?)?.toInt(), countRewatches: countRewatches)) {
       await _gql(
         t.access,
         r'mutation ($mediaId: Int, $status: MediaListStatus, $progress: Int, $repeat: Int, '

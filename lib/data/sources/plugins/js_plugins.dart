@@ -19,6 +19,7 @@ import 'dart:ffi';
 import 'dart:io';
 import 'dart:isolate';
 import 'dart:math' as math;
+import 'dart:typed_data' show BytesBuilder;
 
 import 'package:ffi/ffi.dart';
 import 'package:flutter/foundation.dart';
@@ -39,6 +40,10 @@ const _maxPlugins = 100;
 const _maxNovelPlugins = 1000;
 const _maxScript = 512 * 1024;
 const _maxBody = 8 * 1024 * 1024;
+
+/// What one answer may be for a novel plugin (it says so: `large`): some download a site's whole
+/// title index to search it (NovelBin) or a whole EPUB to read a chapter from it (Bunkobon).
+const _maxNovelBody = 32 * 1024 * 1024;
 const _runTimeout = Duration(seconds: 40);
 
 /// What one script may hold in memory: one that runs away is stopped, not the app.
@@ -1847,6 +1852,7 @@ Future<Map<String, Object?>> _request(String url, Map<String, dynamic> opts) asy
   }
   final textEncoding = '${opts['textEncoding'] ?? ''}'.trim().toLowerCase();
   final binary = opts['binary'] == true;
+  final maxBody = opts['large'] == true ? _maxNovelBody : _maxBody;
   final timeout = Duration(milliseconds: ((opts['timeout'] as num?)?.toInt() ?? 15000).clamp(1000, 30000));
   http.Response? res;
   // redirects are followed here, so each one is checked
@@ -1857,12 +1863,13 @@ Future<Map<String, Object?>> _request(String url, Map<String, dynamic> opts) asy
       ..headers.addAll(headers);
     if (hop == 0 && body != null) rq.body = body;
     final streamed = await netClient.send(rq).timeout(timeout);
-    final bytes = <int>[];
+    // (bytes as bytes: a list of ints would take eight times the answer's size)
+    final bytes = BytesBuilder(copy: false);
     await for (final chunk in streamed.stream.timeout(timeout)) {
-      bytes.addAll(chunk);
-      if (bytes.length > _maxBody) throw StateError('answer too large');
+      bytes.add(chunk);
+      if (bytes.length > maxBody) throw StateError('answer too large');
     }
-    res = http.Response.bytes(bytes, streamed.statusCode, headers: streamed.headers, request: rq);
+    res = http.Response.bytes(bytes.takeBytes(), streamed.statusCode, headers: streamed.headers, request: rq);
     final loc = res.headers['location'];
     if (res.statusCode >= 300 && res.statusCode < 400 && loc != null) {
       u = u.resolve(loc);
@@ -1881,6 +1888,22 @@ Future<Map<String, Object?>> _request(String url, Map<String, dynamic> opts) asy
     'url': '$u',
     'headers': {for (final e in r.headers.entries) e.key.toLowerCase(): e.value},
     'text': text,
-    if (binary) 'base64': base64Encode(r.bodyBytes),
+    // a novel plugin reads a file it downloads (an EPUB, a picture) from its bytes, as fetch gives
+    // them, without asking for bytes: the text above would have changed them
+    if (binary || (opts['large'] == true && _binaryType(r.headers['content-type'] ?? ''))) 'base64': base64Encode(r.bodyBytes),
   };
+}
+
+/// Whether an answer of this Content-Type is a file rather than text.
+bool _binaryType(String type) {
+  final t = type.toLowerCase();
+  return t.startsWith('image/') ||
+      t.startsWith('audio/') ||
+      t.startsWith('video/') ||
+      t.startsWith('font/') ||
+      t.contains('zip') ||
+      t.contains('epub') ||
+      t.contains('octet-stream') ||
+      t.contains('pdf') ||
+      t.contains('protobuf');
 }

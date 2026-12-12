@@ -65,8 +65,8 @@ class _NovelSourcesPageState extends State<NovelSourcesPage> {
     });
   }
 
-  Future<void> _installRepo() async {
-    final url = _repo.text.trim();
+  Future<void> _installRepo([String? link]) async {
+    final url = (link ?? _repo.text).trim();
     if (url.isEmpty || _installing) return;
     setState(() {
       _installing = true;
@@ -74,7 +74,7 @@ class _NovelSourcesPageState extends State<NovelSourcesPage> {
     });
     try {
       await NovelPlugins.addRepo(url);
-      _repo.clear();
+      if (link == null) _repo.clear();
       await _refresh();
     } catch (e) {
       if (mounted) setState(() => _repoError = '$e'.replaceFirst('Exception: ', ''));
@@ -132,7 +132,13 @@ class _NovelSourcesPageState extends State<NovelSourcesPage> {
                       alignment: Alignment.centerLeft,
                       child: ConstrainedBox(
                         constraints: const BoxConstraints(maxWidth: 820),
-                        child: _RepoCard(controller: _repo, installing: _installing, error: _repoError, onAdd: _installRepo),
+                        child: _RepoCard(
+                          controller: _repo,
+                          installing: _installing,
+                          error: _repoError,
+                          onAdd: _installRepo,
+                          onLnReader: _loading || NovelPlugins.hasLnReader(_sources) ? null : () => _installRepo(NovelPlugins.lnReaderRepo),
+                        ),
                       ),
                     ),
                   ),
@@ -186,7 +192,7 @@ class _NovelSourcesPageState extends State<NovelSourcesPage> {
                     child: EmptyState(
                       icon: Icons.extension_rounded,
                       title: 'No novel plugins yet',
-                      body: 'Paste the link of a novel plugin repository above (an LNReader plugins.min.json or a repo.json) and press Add.',
+                      body: "Add LNReader's plugins above in one press, or paste the link of another novel plugin repository (an LNReader plugins.min.json or a repo.json) and press Add.",
                     ),
                   )
                 else if (shown.isEmpty)
@@ -214,11 +220,14 @@ class _NovelSourcesPageState extends State<NovelSourcesPage> {
 
 /// Adding a plugin repository: its link and an Add button, and how the download is going.
 class _RepoCard extends StatelessWidget {
-  const _RepoCard({required this.controller, required this.installing, required this.error, required this.onAdd});
+  const _RepoCard({required this.controller, required this.installing, required this.error, required this.onAdd, this.onLnReader});
   final TextEditingController controller;
   final bool installing;
   final String? error;
   final VoidCallback onAdd;
+
+  /// Adds LNReader's own repository; null once it is added (or while the list loads).
+  final VoidCallback? onLnReader;
 
   @override
   Widget build(BuildContext context) => Container(
@@ -259,6 +268,13 @@ class _RepoCard extends StatelessWidget {
         // (while one is being added, pressing again does nothing)
         PillButton(label: installing ? 'Adding…' : 'Add', icon: Icons.add_rounded, primary: true, onTap: installing ? () {} : onAdd),
       ]),
+      if (onLnReader != null && !installing) ...[
+        const SizedBox(height: 12),
+        Wrap(spacing: 12, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
+          PillButton(label: "Add LNReader's plugins", icon: Icons.auto_stories_rounded, onTap: onLnReader),
+          Text('About 390 novel sites, in many languages', style: TextStyle(fontSize: 12.5, color: VyseColors.textDim)),
+        ]),
+      ],
       if (installing)
         ValueListenableBuilder(
           valueListenable: PluginRepos.installing,

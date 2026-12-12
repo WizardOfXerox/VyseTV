@@ -14,6 +14,7 @@ import '../../widgets/common.dart';
 import '../../widgets/media_rows.dart';
 import '../../widgets/music_widgets.dart';
 import '../../widgets/page_scrollbar.dart';
+import '../../widgets/track_selection.dart';
 import '../../widgets/section_chrome.dart';
 import 'music_detail_pages.dart' show playSongs, playTracks;
 import 'music_pages.dart';
@@ -49,24 +50,35 @@ class _MusicPageFrameState extends State<MusicPageFrame> {
     // inside the music frame its top bar has the back button
     final framed = LayoutFrame.of(context) != null;
     final top = framed ? 6.0 : Layout.topChrome(context) + (phone ? 12 : 30);
-    return Material(
-      color: VyseColors.bg,
-      child: Stack(children: [
-        Positioned.fill(child: MusicBackdrop(url: widget.art, scroll: _scroll)),
-        PageScrollbar(
-          controller: _scroll,
-          child: CustomScrollView(controller: _scroll, slivers: [
-            SliverPadding(
-              padding: EdgeInsets.fromLTRB(inset - 8, top, right, 12),
-              sliver: SliverToBoxAdapter(
-                child: widget.back && !framed ? Align(alignment: Alignment.centerLeft, child: BackLink(onTap: () => Navigator.of(context).maybePop())) : const SizedBox.shrink(),
-              ),
+    // (songs on the page can be ticked and acted on together: widgets/track_selection.dart)
+    return TrackSelectionHost(
+      child: Builder(
+        builder: (context) => Material(
+          color: VyseColors.bg,
+          child: Stack(children: [
+            Positioned.fill(child: MusicBackdrop(url: widget.art, scroll: _scroll)),
+            PageScrollbar(
+              controller: _scroll,
+              child: CustomScrollView(controller: _scroll, slivers: [
+                SliverPadding(
+                  padding: EdgeInsets.fromLTRB(inset - 8, top, right, 12),
+                  sliver: SliverToBoxAdapter(
+                    child: widget.back && !framed ? Align(alignment: Alignment.centerLeft, child: BackLink(onTap: () => Navigator.of(context).maybePop())) : const SizedBox.shrink(),
+                  ),
+                ),
+                ...widget.slivers(context, _scroll),
+                // (while songs are being ticked, room for the bar that acts on them; in a
+                // builder of its own, so a tick rebuilds this and the rows, not the page)
+                Builder(
+                  builder: (context) => SliverToBoxAdapter(
+                    child: SizedBox(height: pageBottom(context) + 20 + ((TrackSelection.of(context)?.on ?? false) ? 64 : 0)),
+                  ),
+                ),
+              ]),
             ),
-            ...widget.slivers(context, _scroll),
-            SliverToBoxAdapter(child: SizedBox(height: pageBottom(context) + 20)),
           ]),
         ),
-      ]),
+      ),
     );
   }
 }
@@ -405,20 +417,21 @@ class LikedArt extends StatelessWidget {
   );
 }
 
-/// Picks one of your playlists for [tracks] (or makes a new one).
-Future<void> showAddToPlaylist(BuildContext context, List<MusicTrack> tracks) async {
-  if (tracks.isEmpty) return;
+/// Picks one of your playlists for [tracks] (or makes a new one). True once they are in one
+/// (false: the picker was closed without choosing).
+Future<bool> showAddToPlaylist(BuildContext context, List<MusicTrack> tracks) async {
+  if (tracks.isEmpty) return false;
   final picked = await showDialog<String>(
     context: context,
     builder: (ctx) => _PlaylistPicker(count: tracks.length),
   );
-  if (picked == null || !context.mounted) return;
+  if (picked == null || !context.mounted) return false;
   if (picked == '+') {
     final id = await showPlaylistEditor(context, tracks: tracks);
     if (id != null && context.mounted) {
       showToast(context, Text('Made a playlist with ${tracks.length == 1 ? tracks.first.title : '${tracks.length} songs'}', maxLines: 1, overflow: TextOverflow.ellipsis), icon: Icons.playlist_add_check_rounded);
     }
-    return;
+    return id != null;
   }
   final added = MusicLibrary.addToPlaylist(picked, tracks);
   final name = MusicLibrary.playlist(picked)?.name ?? 'playlist';
@@ -427,6 +440,7 @@ Future<void> showAddToPlaylist(BuildContext context, List<MusicTrack> tracks) as
     Text(added == 0 ? 'Already in $name' : 'Added ${added == 1 ? '1 song' : '$added songs'} to $name', maxLines: 1, overflow: TextOverflow.ellipsis),
     icon: added == 0 ? Icons.info_outline_rounded : Icons.playlist_add_check_rounded,
   );
+  return true;
 }
 
 class _PlaylistPicker extends StatelessWidget {

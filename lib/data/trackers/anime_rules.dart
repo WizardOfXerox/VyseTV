@@ -66,3 +66,24 @@ List<AnimeWrite> planUpdate(RemoteEntry? remote, int n, int? total, {bool countR
       ];
   }
 }
+
+/// A manga's name without what sites add to it: "(Official)", "[Colored]", "【Raw】".
+String mangaSearchName(String title) =>
+    title.replaceAll(RegExp(r'[(\[{（【][^)\]}）】]*[)\]}）】]'), ' ').replaceAll(RegExp(r'\s+'), ' ').trim();
+
+/// Two names are one series when these are equal: their letters and digits, in lower case
+/// ("Kaguya-sama: Love Is War" and "Kaguya sama - Love is War (Official)" are).
+String mangaNameKey(String title) => mangaSearchName(title).toLowerCase().replaceAll(RegExp(r'[^\p{L}\p{N}]+', unicode: true), '');
+
+/// Which of AniList's search results [title] is: the first whose own name, in any of its
+/// spellings ([names] of each result: Japanese, romaji, English, "also known as"), is the same
+/// series by [mangaNameKey]. Null when none is: counting chapters on the wrong series is worse
+/// than not counting them, so a near miss is no match.
+int? pickManga(String title, List<({int id, List<String> names})> results) {
+  final want = mangaNameKey(title);
+  if (want.isEmpty) return null;
+  for (final r in results) {
+    if (r.names.any((n) => mangaNameKey(n) == want)) return r.id;
+  }
+  return null;
+}

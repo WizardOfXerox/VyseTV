@@ -14,6 +14,7 @@ import '../../core/theme.dart';
 import '../../data/discord/discord_status.dart';
 import '../../data/manga/manga_library.dart';
 import '../../data/manga/plugin_comics.dart';
+import '../../data/trackers/tracker_hub.dart';
 import '../../data/translation/translation_service.dart';
 import '../../data/translation/translation_settings.dart';
 import '../../models/manga/manga.dart';
@@ -414,6 +415,10 @@ class _MangaReaderPageState extends State<MangaReaderPage> {
   void _save() {
     MangaHistory.save(widget.manga, _index, _page, widget.chapters).catchError((Object _) {});
     _discord();
+    // on its last page, the chapter is read: your AniList manga list hears (data/trackers)
+    if (_count > 0 && _page >= _count - 1) {
+      TrackerHub.mangaChapterRead(mangaId: widget.manga.id, title: widget.manga.title, chapter: chapterNumber(_chapter));
+    }
   }
 
   // ───────── Discord ─────────

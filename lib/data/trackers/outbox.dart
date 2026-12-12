@@ -110,6 +110,7 @@ class Outbox {
   static void put(OutboxItem item) {
     final had = _items[item.id];
     if (item.kind == 'anime' && had != null && ((had.data['e'] as num?) ?? 0) >= ((item.data['e'] as num?) ?? 0)) return;
+    if (item.kind == 'manga' && had != null && ((had.data['c'] as num?) ?? 0) >= ((item.data['c'] as num?) ?? 0)) return;
     if (item.kind == 'listAdd' || item.kind == 'listRemove') {
       final opposite = find(item.service, item.kind == 'listAdd' ? 'listRemove' : 'listAdd', item.key);
       if (opposite != null) {

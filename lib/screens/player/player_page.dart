@@ -58,6 +58,7 @@ import '../../data/subtitles/sound_sync.dart';
 import '../../data/subtitles/subtitle_style.dart';
 import '../../data/subtitles/subtitle_match.dart';
 import '../../data/subtitles/subtitles.dart' as sub;
+import '../../data/subtitles/opening_line.dart';
 import '../../data/subtitles/sync_memory.dart';
 import '../../data/subtitles/whisper_sync.dart';
 import '../../data/subtitles/word_sync.dart';
@@ -239,6 +240,12 @@ class PlayerPage extends StatefulWidget {
   /// whatever the computer running them is.
   @visibleForTesting
   static bool? debugTouch;
+
+  /// Tests: whether a video counts as playing (its picture is there, nothing went wrong), in
+  /// place of what the page knows: the test bed's stand-in engine never plays, and its title
+  /// has no sources.
+  @visibleForTesting
+  static bool? debugStarted;
 
   const PlayerPage({
     super.key,
@@ -528,7 +535,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
   FilmLink? _playingLink; // the film or episode link on screen
   FilmLink? _wanted; // the last one you picked, while it's being checked
   bool _hostOrder = false; // a party guest, asking the host's sources in the host's order
-  bool _allAtOnce = false; // every source asked together (Settings > Sources; never on a TV or as a party guest)
+  bool _allAtOnce = false; // every source asked together (Settings > Sources; never as a party guest)
   final _serverState = <String, _Srv>{}; // per server name; missing = not asked yet
   bool _userPicked = false; // a server was chosen by hand, so the start-up fallback stops
   // playing a source picked from your addons (in a watch party: the one the host shared)
@@ -628,11 +635,13 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     _enterControls();
   }
 
-  /// Back by key. One thing per press: close the menu that is open; else, with a D-pad on
-  /// the controls, hide them and return to the picture; else what Back always did (leave
-  /// full screen, then leave the player).
+  /// Back by key. One thing per press: close the menu that is open; else, with a D-pad, hide
+  /// the controls while they are up (from the controls, focus returns to the picture; on the
+  /// picture, they came up as the video opened or for a seek); else what Back always did
+  /// (leave full screen, then leave the player). Before the picture is there, and on an error,
+  /// Back leaves at once: nobody waits out a loading screen to get away from it.
   void _backKey() {
-    if (!_locked && _chrome && _picture.backToPicture()) {
+    if (!_locked && _chrome && _picture.backToPicture(shown: PlayerPage.debugStarted ?? (_started && _error == null))) {
       _hide?.cancel();
       setState(() => _chrome = false);
       return;
@@ -745,6 +754,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
   Timer? _stallTimer;
   Timer? _swapTimer;
   Timer? _startTimer;
+  Timer? _audiosTimer; // every source asked at once: when the links' sound tracks are read
   (StreamSource, int)? _watched; // what the start-up watch is on: the source and its load
   bool _stalled = false; // buffering for over a second: the room waits for us
   bool _autoPaused = false; // the host paused because someone is loading
@@ -1020,6 +1030,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     AppSettings.videoBrightness.removeListener(_pictureBrightnessChanged);
     _warningTimer?.cancel();
     _subCheckTimer?.cancel();
+    _audiosTimer?.cancel();
     _syncTimer?.cancel();
     SubLog.line('==== player closed');
     _letGoOfTurn();
@@ -1168,7 +1179,9 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
   /// [_playSource]), so it is opened again here, where the video is, on the quality it starts on
   /// on the mpv engine ([_mpvStart]), from the master narrowed to that one.
   Future<void> _narrowForMpv(StreamSource src) async {
-    final pick = _preferredPick(_variants) ?? _mpvStart(_variants);
+    // (a size you chose is kept; "Best there is" starts where mpv starts by itself: this is
+    // the way out for a video Media3 could not play, not the place to ask the most of the device)
+    final pick = (AppSettings.preferredQuality.value == 'best' ? null : _preferredPick(_variants)) ?? _mpvStart(_variants);
     final at = _position.value;
     final url = StreamProxy.narrow(src.url, _variants[pick].url);
     setState(() => _variant = pick);
@@ -1540,13 +1553,16 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
   static bool _cameWithVideo(sub.SubtitleTrack? t) => t != null && (t.provider == 'Built in' || _isBuiltIn(t.url));
   String get _sidPrefix => _tvPlayer ? 'lgs-sid:' : (_media3 ? 'exo-sid:' : 'mpv-sid:');
 
-  Future<String> _writeSub(sub.SubtitleTrack track, String content) async {
+  /// The subtitle file the video engine is handed. [opening]: with the opening line in its
+  /// first ten seconds (data/subtitles/opening_line.dart); only this copy has it, and no other
+  /// line of it is moved. Not the second subtitle of two: one opening line is enough.
+  Future<String> _writeSub(sub.SubtitleTrack track, String content, {bool opening = true}) async {
     final dir = Directory('${Directory.systemTemp.path}${Platform.pathSeparator}vyse_subs');
     await dir.create(recursive: true);
     final ext = content.trimLeft().startsWith('WEBVTT') ? 'vtt' : (content.contains('[Script Info]') ? 'ass' : 'srt');
     final lang = track.lang.split('-').first.toLowerCase().replaceAll(RegExp('[^a-z]'), '');
-    final file = File('${dir.path}${Platform.pathSeparator}${track.url.hashCode.toUnsigned(32)}${lang.length >= 2 && lang.length <= 3 ? '.$lang' : ''}.$ext');
-    await file.writeAsString(content);
+    final file = File('${dir.path}${Platform.pathSeparator}${track.url.hashCode.toUnsigned(32)}${lang.length >= 2 && lang.length <= 3 ? '.$lang' : ''}${opening ? '' : '.2'}.$ext');
+    await file.writeAsString(opening ? OpeningLine.into(content) : content);
     return file.path;
   }
 
@@ -2320,8 +2336,13 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
         setState(() => _loadNote = null);
       }
     }
-    final hit = inLanguage ?? await (_allAtOnce ? session.firstHitAll(stop: stop) : session.firstHit(first: first, stop: stop));
+    // (every source asked at once, with a quality preferred: the best of the links that answer
+    // in the first seconds, not the first; said while it waits)
+    final gathering = inLanguage == null && _allAtOnce && AppSettings.preferredQuality.value != 'auto';
+    if (gathering) setState(() => _loadNote = 'Finding the best quality…');
+    final hit = inLanguage ?? await (_allAtOnce ? _hitAll(session, stop) : session.firstHit(first: first, stop: stop));
     if (!mounted || id != _loadId) return;
+    if (gathering && _loadNote == 'Finding the best quality…') setState(() => _loadNote = null);
     if (!_userPicked) {
       if (hit == null) {
         setState(() {
@@ -2332,8 +2353,11 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
         await _playLink(hit);
         // every source asked at once: once the film is going, what each link offers to hear is
         // read too (its playlist or file's track list), for the Audio menu
+        // (a timer the player keeps: it goes with the player, or with this film when another
+        // is loaded)
         if (_allAtOnce) {
-          Timer(const Duration(seconds: 20), () {
+          _audiosTimer?.cancel();
+          _audiosTimer = Timer(const Duration(seconds: 20), () {
             if (mounted && id == _loadId) unawaited(session.readAudios(skip: (l) => l == _playingLink));
           });
         }
@@ -3622,7 +3646,9 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
   }
 
   /// Plays [l], which answered: the first one, or in place of what's on.
-  Future<void> _playLink(FilmLink l) async {
+  /// [at]: where to start it, in place of where the film was left last time (carrying on after
+  /// a link that failed in the middle of a film).
+  Future<void> _playLink(FilmLink l, {Duration? at}) async {
     final src = l.stream;
     if (src == null || !mounted) return;
     var i = _sources.indexOf(src);
@@ -3638,7 +3664,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
         _error = null;
         _source = i;
       });
-      await _playSource(src, at: _resumeAt);
+      await _playSource(src, at: at ?? _resumeAt);
     } else {
       _pickSource(i);
     }
@@ -4223,7 +4249,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
         _secondarySubPath = null;
       } else {
         final content = _subCache[track.url] ??= await sub.fetchSubtitleContent(track);
-        final path = await _writeSub(track, content);
+        final path = await _writeSub(track, content, opening: false);
         _secondarySubPath = path;
         await mpv.command(['sub-add', path, 'auto', track.language, track.lang]);
         final n = int.tryParse((await mpv.getProperty('track-list/count')) ?? '') ?? 0;
@@ -5074,7 +5100,9 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     SubLog.line('the player gave the video up: ${PlaybackReport.scrub(e.message)}');
     // (a server that kept saying it is busy refuses its other links too: 111477's limit is per
     // client, so the next source is asked instead)
-    if (!_started && src != null && await _moveOn(src, seq, id, busy: e.cause == pz.PlayerError.serverHttp429)) return;
+    // (also a link switched to that never showed a picture: the film goes on, from where it
+    // was, on the next link that plays)
+    if ((!_started || !_reportFrame) && src != null && await _moveOn(src, seq, id, busy: e.cause == pz.PlayerError.serverHttp429)) return;
     if (!mounted || seq != _openSeq || id != _loadId) return;
     final w = PlaybackFailure.words(
       e.message,
@@ -5095,15 +5123,22 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     _poke();
   }
 
-  /// Carries the search on past a link that was picked for you and will not play: an addon's
-  /// next best, or the next film source that answers. False when the link was your own pick or
-  /// there is nothing to move on to.
+  /// Carries the search on past a link that will not play: an addon's next best, or the next
+  /// film source that answers. A link you picked yourself is moved on from too, with Settings >
+  /// Playback > Auto-swap stalled sources on, as one that stalls is (it used to stop on "Pick
+  /// another source"; the user, 2026-12-12: "a link fails, it doesn't try the next link").
+  /// False when there is nothing to move on to, or your own pick stays with Auto-swap off.
   Future<bool> _moveOn(StreamSource src, int seq, int id, {bool busy = false}) async {
-    if (!mounted || _userPicked || seq != _openSeq || id != _loadId) return false;
+    if (!mounted || seq != _openSeq || id != _loadId) return false;
+    if (_userPicked && !(AppSettings.autoSourceSwap.value && _pick == null)) return false;
     if (_pick != null) return _nextBest(id);
     final session = _session, l = _playingLink;
     if (session == null || l == null || l.stream != src) return false;
     session.giveUp(l, wholeSource: busy);
+    // (the search is on again: it stops for a pick of yours, and that pick is the one given up)
+    _userPicked = false;
+    // where the film was, when it had been playing from another link
+    final at = _started ? _position.value : null;
     setState(() {
       _error = null;
       _failure = null;
@@ -5122,7 +5157,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
       return _userPicked || seq != _openSeq;
     }
     setState(() => _loadNote = null);
-    await _playLink(next);
+    await _playLink(next, at: at);
     return true;
   }
 
@@ -5156,9 +5191,20 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
   }
 
   /// The next link that plays after [l] (already given up): the next in order, or, with every
-  /// source asked at once, the first to play from any of them.
+  /// source asked at once, the first to play from any of them (with a quality preferred: the
+  /// best of the links that have answered, at once).
   Future<FilmLink?> _carryOn(FilmSession session, FilmLink l, bool Function() stop) =>
-      _allAtOnce ? session.firstHitAll(stop: stop) : session.firstHit(after: l, stop: stop);
+      _allAtOnce ? _hitAll(session, stop, gather: false) : session.firstHit(after: l, stop: stop);
+
+  /// Every source asked at once. Settings > Playback > Preferred quality on Automatic: the
+  /// first link that plays ([FilmSession.firstHitAll]). On Best there is, or a size: the links
+  /// that answer are gathered for a few seconds ([gather]; about twenty are enough) and the
+  /// best of them plays ([FilmSession.bestHitAll]).
+  Future<FilmLink?> _hitAll(FilmSession session, bool Function() stop, {bool gather = true}) {
+    final want = AppSettings.preferredQuality.value;
+    if (want == 'auto') return session.firstHitAll(stop: stop);
+    return session.bestHitAll(stop: stop, lines: want == 'best' ? null : int.tryParse(want), wait: gather ? const Duration(seconds: 5) : Duration.zero);
+  }
 
   // ── Stream info and the report card (player_info.dart, data/playback/playback_report.dart) ──
 
@@ -5382,7 +5428,12 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     // (a film source's link starts on the size its source picked: CNO's is its 4K)
     final ownVar = src.playsUrlFirst ? variants.indexWhere((v) => v.url == src.url) : -1;
     // (Settings > Playback > Preferred quality, when it isn't Automatic, comes before both)
-    var pick = _preferredPick(variants) ?? (ownVar >= 0 ? ownVar : (hdVar >= 0 ? hdVar : (src.qualities.isNotEmpty ? 0 : null)));
+    // "Best there is" on Media3 or a TV's own player, with a master playlist: the whole master.
+    // Those players choose among its sizes as they play, and go as high as the line carries;
+    // pinned to the top size they could only stop to load on a slower line. (It is the default
+    // since 2026-12-12, so this is what a TV does unless a size is chosen.)
+    final adaptive = _nativeHlsSeek && src.qualities.isEmpty && AppSettings.preferredQuality.value == 'best';
+    var pick = adaptive ? null : (_preferredPick(variants) ?? (ownVar >= 0 ? ownVar : (hdVar >= 0 ? hdVar : (src.qualities.isNotEmpty ? 0 : null))));
     // mpv is never handed a master with several qualities: FFmpeg opens and probes every one of
     // them and their sound and subtitles, one after another, before it plays a frame (a 4K
     // master took longer than the start watch). It plays one, picked here, from a master narrowed
@@ -6504,6 +6555,24 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
                       pictures: _tvPlayer ? _player.subPicture : null,
                       initialPicture: _player.currentSubPicture,
                       videoHeight: _videoH,
+                    ),
+                  ),
+                // A subtitle inside the video file can't be given the opening line the way a
+                // subtitle file is (data/subtitles/opening_line.dart). For its first ten
+                // seconds the app draws the same words itself, in the subtitles' look, at the
+                // other edge of the picture from where subtitles sit: never on top of a line of
+                // the track's own. Nothing of the engine or the track is touched.
+                if (_embeddedSid != null && _started)
+                  Positioned.fill(
+                    child: IgnorePointer(
+                      child: ValueListenableBuilder<Duration>(
+                        valueListenable: _position,
+                        builder: (context, at, _) => at >= OpeningLine.length
+                            ? const SizedBox.shrink()
+                            : LayoutBuilder(
+                                builder: (context, box) => CaptionOverlay.captionLines(OpeningLine.text, box.biggest, atTop: !AppSettings.subtitleTop.value),
+                              ),
+                      ),
                     ),
                   ),
                 // Top: back, and the room's and the lock's buttons.

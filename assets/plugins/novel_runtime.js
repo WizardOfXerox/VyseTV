@@ -3,6 +3,135 @@
   if (globalThis.__novelRuntimeLoaded) return;
   globalThis.__novelRuntimeLoaded = true;
 
+  // Built-ins the plugins expect from the engines LNReader runs them on (Hermes, a browser) that
+  // this engine lacks or reads more strictly. Each is added only where it is missing.
+  function __define(obj, name, fn) {
+    if (obj && typeof obj[name] === 'undefined') {
+      Object.defineProperty(obj, name, { value: fn, writable: true, configurable: true, enumerable: false });
+    }
+  }
+  function __relIndex(len, i) {
+    i = Math.trunc(Number(i)) || 0;
+    return i < 0 ? len + i : i;
+  }
+  __define(Array.prototype, 'at', function (i) { var k = __relIndex(this.length, i); return k < 0 || k >= this.length ? undefined : this[k]; });
+  __define(String.prototype, 'at', function (i) { var s = String(this); var k = __relIndex(s.length, i); return k < 0 || k >= s.length ? undefined : s.charAt(k); });
+  __define(Array.prototype, 'findLast', function (f, t) { for (var i = this.length - 1; i >= 0; i--) if (f.call(t, this[i], i, this)) return this[i]; return undefined; });
+  __define(Array.prototype, 'findLastIndex', function (f, t) { for (var i = this.length - 1; i >= 0; i--) if (f.call(t, this[i], i, this)) return i; return -1; });
+  __define(Array.prototype, 'toSorted', function (f) { return Array.prototype.slice.call(this).sort(f); });
+  __define(Array.prototype, 'toReversed', function () { return Array.prototype.slice.call(this).reverse(); });
+  __define(Array.prototype, 'toSpliced', function () { var c = Array.prototype.slice.call(this); Array.prototype.splice.apply(c, arguments); return c; });
+  __define(Array.prototype, 'with', function (i, v) {
+    var k = __relIndex(this.length, i);
+    if (k < 0 || k >= this.length) throw new RangeError('Invalid index');
+    var c = Array.prototype.slice.call(this); c[k] = v; return c;
+  });
+  __define(Object, 'hasOwn', function (o, k) { return Object.prototype.hasOwnProperty.call(o, k); });
+  __define(Object, 'groupBy', function (items, f) {
+    var out = Object.create(null), i = 0;
+    for (var x of items) { var k = f(x, i++); (out[k] || (out[k] = [])).push(x); }
+    return out;
+  });
+  __define(globalThis, 'structuredClone', function (v) { return v === undefined ? undefined : JSON.parse(JSON.stringify(v)); });
+  __define(globalThis, 'Intl', {
+    DateTimeFormat: function (locale, options) {
+      return {
+        format: function (d) { return new Date(d === undefined ? Date.now() : d).toLocaleDateString(locale, options); },
+        resolvedOptions: function () { return { locale: 'en-US', timeZone: 'UTC', calendar: 'gregory', numberingSystem: 'latn' }; }
+      };
+    },
+    NumberFormat: function () {
+      return { format: function (n) { return Number(n).toLocaleString(); }, resolvedOptions: function () { return { locale: 'en-US' }; } };
+    }
+  });
+
+  // Dates as a browser reads them. This engine only takes ISO and RFC dates, so "2016-12-07
+  // 04:09:33", "December 7, 2016" or "12/07/2016" came out as an invalid date; plugins write
+  // chapter dates like these. A date the engine reads itself is left exactly as it reads it.
+  var __NativeDate = Date;
+  var __monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  var __dayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  var __monthIndex = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, sept: 8, oct: 9, nov: 10, dec: 11 };
+  function __pad(n, w) { n = String(Math.abs(n)); while (n.length < (w || 2)) n = '0' + n; return n; }
+  function __hour12(h, ap) {
+    if (!ap) return h;
+    ap = ap.charAt(0).toLowerCase();
+    if (ap === 'p' && h < 12) return h + 12;
+    if (ap === 'a' && h === 12) return 0;
+    return h;
+  }
+  function __lenientDateMs(raw) {
+    var s = String(raw).trim(), m;
+    m = /^(\d{4})-(\d{1,2})-(\d{1,2})(?:[ T]+(\d{1,2}):(\d{2})(?::(\d{2})(?:[.,](\d+))?)?)?\s*(Z|UTC|GMT|[+-]\d{2}:?\d{2})?$/i.exec(s);
+    if (m) {
+      var zone = m[8] ? m[8].toUpperCase() : '';
+      zone = zone === 'UTC' || zone === 'GMT' ? 'Z' : (zone && zone !== 'Z' && zone.indexOf(':') < 0 ? zone.slice(0, 3) + ':' + zone.slice(3) : zone);
+      return __NativeDate.parse(m[1] + '-' + __pad(m[2]) + '-' + __pad(m[3]) + 'T' + __pad(m[4] || 0) + ':' + (m[5] || '00') + ':' +
+        (m[6] || '00') + (m[7] ? '.' + (m[7] + '00').slice(0, 3) : '') + zone);
+    }
+    m = /^(\d{4})[\/.](\d{1,2})[\/.](\d{1,2})(?:[ T,]+(\d{1,2}):(\d{2})(?::(\d{2}))?\s*([ap]\.?m\.?)?)?$/i.exec(s);
+    if (m) return new __NativeDate(+m[1], m[2] - 1, +m[3], __hour12(+(m[4] || 0), m[7]), +(m[5] || 0), +(m[6] || 0)).getTime();
+    // month first, as a browser reads 12/07/2016
+    m = /^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})(?:[ T,]+(\d{1,2}):(\d{2})(?::(\d{2}))?\s*([ap]\.?m\.?)?)?$/i.exec(s);
+    if (m) return new __NativeDate(+m[3], m[1] - 1, +m[2], __hour12(+(m[4] || 0), m[7]), +(m[5] || 0), +(m[6] || 0)).getTime();
+    var words = s.toLowerCase().replace(/(\d)(st|nd|rd|th)\b/g, '$1').replace(/\bat\b/g, ' ').replace(/,/g, ' ');
+    var mon = /\b(jan|feb|mar|apr|may|jun|jul|aug|sept|sep|oct|nov|dec)[a-z]*\.?/.exec(words);
+    if (!mon) return NaN;
+    var rest = words.slice(0, mon.index) + ' ' + words.slice(mon.index + mon[0].length);
+    var hh = 0, mi = 0, se = 0;
+    var time = /(\d{1,2}):(\d{2})(?::(\d{2}))?\s*([ap]\.?m\.?)?/.exec(rest);
+    if (time) {
+      hh = __hour12(+time[1], time[4]); mi = +time[2]; se = +(time[3] || 0);
+      rest = rest.replace(time[0], ' ');
+    }
+    var yr = /\b(\d{4})\b/.exec(rest);
+    if (!yr) return NaN;
+    rest = rest.replace(yr[0], ' ');
+    var dy = /\b(\d{1,2})\b/.exec(rest);
+    return new __NativeDate(+yr[1], __monthIndex[mon[1]], dy ? +dy[1] : 1, hh, mi, se).getTime();
+  }
+  if (!__NativeDate.__vyseLenient) {
+    var __LenientDate = function Date() {
+      if (new.target === undefined) return __NativeDate();
+      var args = Array.prototype.slice.call(arguments);
+      if (args.length === 1 && typeof args[0] === 'string' && isNaN(__NativeDate.parse(args[0]))) {
+        var ms = __lenientDateMs(args[0]);
+        if (!isNaN(ms)) args = [ms];
+      }
+      return Reflect.construct(__NativeDate, args, new.target);
+    };
+    __LenientDate.prototype = __NativeDate.prototype;
+    __LenientDate.now = __NativeDate.now;
+    __LenientDate.UTC = __NativeDate.UTC;
+    __LenientDate.parse = function (s) {
+      var v = __NativeDate.parse(s);
+      return isNaN(v) && typeof s === 'string' ? __lenientDateMs(s) : v;
+    };
+    __LenientDate.__vyseLenient = true;
+    globalThis.Date = __LenientDate;
+  }
+
+  // toLocaleDateString / toLocaleString with options, in English (this engine ignores them).
+  var __nativeLocaleDate = __NativeDate.prototype.toLocaleDateString;
+  __NativeDate.prototype.toLocaleDateString = function (locale, o) {
+    if (isNaN(this.getTime())) return 'Invalid Date';
+    if (!o || typeof o !== 'object') return (this.getMonth() + 1) + '/' + this.getDate() + '/' + this.getFullYear();
+    var utc = o.timeZone === 'UTC';
+    var Y = utc ? this.getUTCFullYear() : this.getFullYear(), M = utc ? this.getUTCMonth() : this.getMonth();
+    var D = utc ? this.getUTCDate() : this.getDate(), W = utc ? this.getUTCDay() : this.getDay();
+    var month = o.month === 'long' ? __monthNames[M] : o.month === 'short' ? __monthNames[M].slice(0, 3)
+      : o.month === '2-digit' ? __pad(M + 1) : o.month === 'numeric' ? String(M + 1) : '';
+    var day = o.day === '2-digit' ? __pad(D) : o.day ? String(D) : '';
+    var year = o.year === '2-digit' ? String(Y).slice(-2) : o.year ? String(Y) : '';
+    var weekday = o.weekday === 'long' ? __dayNames[W] : o.weekday ? __dayNames[W].slice(0, 3) : '';
+    var out;
+    if (month && !/^\d/.test(month)) out = [month, day].filter(Boolean).join(' ') + (year ? (day ? ', ' : ' ') + year : '');
+    else out = [month, day, year].filter(Boolean).join('/');
+    if (!out) return __nativeLocaleDate.call(this);
+    return weekday ? weekday + ', ' + out : out;
+  };
+
+
   var __storageData = (globalThis.__novelStorage && typeof globalThis.__novelStorage === 'object')
     ? globalThis.__novelStorage
     : {};
@@ -194,7 +323,9 @@
     var opts = {
       method: (init.method || 'GET').toUpperCase(),
       headers: headers,
-      timeout: init.timeout || 15000
+      timeout: init.timeout || 15000,
+      // a novel plugin may take a bigger answer than other plugins (a site's whole index, an EPUB)
+      large: true
     };
     if (textEncoding || init.encoding) opts.textEncoding = String(textEncoding || init.encoding);
     if (init._binary) opts.binary = true;
@@ -279,99 +410,291 @@
     return 'data:' + mime.split(';')[0].trim() + ';base64,' + __bytesToBase64(bytes);
   }
 
-  // Fallback parser adapter for plugins using `new htmlparser2.Parser(handler)` via cheerio's real DOM.
+  // `new htmlparser2.Parser(handler)` for plugins. The page is parsed once, by the htmlparser2 DOM
+  // cheerio carries, and its events are then played back in document order the way htmlparser2
+  // calls them: onparserinit, onopentagname, onattribute, onopentag, ontext, onclosetag (true when
+  // implied, as for a void element), oncomment and oncommentend, onprocessinginstruction, onend.
+  // pause() stops the playback where it is and resume() goes on from there; isVoidElement answers
+  // as htmlparser2's does. A handler that throws stops the parse and the error reaches the plugin,
+  // as with htmlparser2 (LNReader's ReadNovelFull-style plugins rely on isVoidElement and pause).
+  var __voidElements = {
+    area: 1, base: 1, basefont: 1, br: 1, col: 1, command: 1, embed: 1, frame: 1, hr: 1, image: 1,
+    img: 1, input: 1, isindex: 1, keygen: 1, link: 1, meta: 1, param: 1, source: 1, track: 1, wbr: 1
+  };
+
+  function __htmlEvents(html, options) {
+    var xml = !!(options && options.xmlMode);
+    var $ = __cheerioLib.load(html, Object.assign({ decodeEntities: true }, options || {}), false);
+    var ev = [];
+    function walkAll(list) {
+      if (!Array.isArray(list)) return;
+      for (var i = 0; i < list.length; i++) walk(list[i]);
+    }
+    function walk(node) {
+      if (!node) return;
+      var t = node.type;
+      if (t === 'text') {
+        if (node.data) ev.push(['ontext', node.data]);
+      } else if (t === 'comment') {
+        ev.push(['oncomment', node.data || '']);
+        ev.push(['oncommentend']);
+      } else if (t === 'directive') {
+        ev.push(['onprocessinginstruction', String(node.name || ''), String(node.data || '')]);
+      } else if (t === 'cdata') {
+        ev.push(['oncdatastart']);
+        walkAll(node.children);
+        ev.push(['oncdataend']);
+      } else if (t === 'tag' || t === 'script' || t === 'style') {
+        var name = node.name || '';
+        var attrs = node.attribs || {};
+        ev.push(['onopentagname', name]);
+        for (var k in attrs) {
+          if (Object.prototype.hasOwnProperty.call(attrs, k)) ev.push(['onattribute', k, attrs[k], '"']);
+        }
+        ev.push(['onopentag', name, attrs, false]);
+        walkAll(node.children);
+        ev.push(['onclosetag', name, !xml && Object.prototype.hasOwnProperty.call(__voidElements, name)]);
+      } else {
+        walkAll(node.children);
+      }
+    }
+    walk($.root()[0]);
+    ev.push(['onend']);
+    return ev;
+  }
+
   function __HtmlParser(handler, options) {
     this._handler = handler || {};
     this._options = options || {};
     this._buf = '';
+    this._events = null;
+    this._at = 0;
+    this._paused = false;
+    if (typeof this._handler.onparserinit === 'function') this._handler.onparserinit(this);
   }
+  __HtmlParser.prototype.isVoidElement = function (name) {
+    return !this._options.xmlMode && Object.prototype.hasOwnProperty.call(__voidElements, String(name).toLowerCase());
+  };
   __HtmlParser.prototype.write = function (chunk) {
     if (chunk != null) this._buf += String(chunk);
   };
+  __HtmlParser.prototype.parseChunk = __HtmlParser.prototype.write;
+  __HtmlParser.prototype.end = function (chunk) {
+    if (chunk != null) this._buf += String(chunk);
+    if (this._events) return;
+    this._events = __htmlEvents(this._buf, this._options);
+    this._buf = '';
+    this._at = 0;
+    this._play();
+  };
+  __HtmlParser.prototype.done = __HtmlParser.prototype.end;
   __HtmlParser.prototype.parseComplete = function (data) {
-    this._buf = String(data || '');
-    this.end();
+    this.reset();
+    this.end(data);
+  };
+  __HtmlParser.prototype.pause = function () {
+    this._paused = true;
+  };
+  __HtmlParser.prototype.resume = function () {
+    if (!this._paused) return;
+    this._paused = false;
+    if (this._events) this._play();
   };
   __HtmlParser.prototype.reset = function () {
     this._buf = '';
+    this._events = null;
+    this._at = 0;
+    this._paused = false;
     if (typeof this._handler.onreset === 'function') this._handler.onreset();
+    if (typeof this._handler.onparserinit === 'function') this._handler.onparserinit(this);
   };
-  __HtmlParser.prototype.end = function (chunk) {
-    if (chunk != null) this._buf += String(chunk);
+  __HtmlParser.prototype._play = function () {
     var h = this._handler;
-    try {
-      var $ = __cheerioLib.load(this._buf, Object.assign({ decodeEntities: true }, this._options), false);
-      var root = $.root()[0];
-      function walk(node) {
-        if (!node) return;
-        if (node.type === 'text') {
-          if (typeof h.ontext === 'function' && node.data) h.ontext(node.data);
-          return;
-        }
-        if (node.type === 'comment') {
-          if (typeof h.oncomment === 'function') h.oncomment(node.data || '');
-          return;
-        }
-        if (node.type === 'tag' || node.type === 'script' || node.type === 'style') {
-          var name = node.name || '';
-          if (typeof h.onopentag === 'function') h.onopentag(name, node.attribs || {});
-          if (Array.isArray(node.children)) {
-            for (var i = 0; i < node.children.length; i++) walk(node.children[i]);
-          }
-          if (typeof h.onclosetag === 'function') h.onclosetag(name);
-          return;
-        }
-        if (Array.isArray(node.children)) {
-          for (var j = 0; j < node.children.length; j++) walk(node.children[j]);
-        }
-      }
-      walk(root);
-      if (typeof h.onend === 'function') h.onend();
-    } catch (e) {
-      if (typeof h.onerror === 'function') h.onerror(e);
-    } finally {
-      this._buf = '';
+    var ev = this._events;
+    while (!this._paused && this._at < ev.length) {
+      var e = ev[this._at++];
+      var f = h[e[0]];
+      if (typeof f === 'function') f.apply(h, e.slice(1));
     }
   };
 
+  // dayjs as plugins use it (LNReader ships the real one): parsing as above, format() with its
+  // tokens and the English long formats (LL is "December 7, 2016"), add/subtract, startOf/endOf,
+  // diff, comparisons, getters and setters, and fromNow/from as its relativeTime plugin words them.
+  var __longFormats = {
+    LT: 'h:mm A', LTS: 'h:mm:ss A', L: 'MM/DD/YYYY', LL: 'MMMM D, YYYY', LLL: 'MMMM D, YYYY h:mm A',
+    LLLL: 'dddd, MMMM D, YYYY h:mm A', l: 'M/D/YYYY', ll: 'MMM D, YYYY', lll: 'MMM D, YYYY h:mm A', llll: 'ddd, MMM D, YYYY h:mm A'
+  };
+  function __ordinal(n) { var s = ['th', 'st', 'nd', 'rd'], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); }
+  function __formatDate(d, fmt) {
+    if (isNaN(d.getTime())) return 'Invalid Date';
+    var f = String(fmt).replace(/\[[^\]]*]|LTS|LT|LLLL|LLL|LL|L|llll|lll|ll|l/g, function (t) { return __longFormats[t] || t; });
+    return f.replace(/\[([^\]]*)]|YYYY|YY|MMMM|MMM|MM|M|DD|Do|D|dddd|ddd|dd|d|HH|H|hh|h|mm|m|ss|s|SSS|A|a|ZZ|Z|X|x/g, function (t, lit) {
+      if (lit !== undefined) return lit;
+      var h = d.getHours(), off = -d.getTimezoneOffset();
+      switch (t) {
+        case 'YYYY': return String(d.getFullYear());
+        case 'YY': return String(d.getFullYear()).slice(-2);
+        case 'MMMM': return __monthNames[d.getMonth()];
+        case 'MMM': return __monthNames[d.getMonth()].slice(0, 3);
+        case 'MM': return __pad(d.getMonth() + 1);
+        case 'M': return String(d.getMonth() + 1);
+        case 'DD': return __pad(d.getDate());
+        case 'Do': return __ordinal(d.getDate());
+        case 'D': return String(d.getDate());
+        case 'dddd': return __dayNames[d.getDay()];
+        case 'ddd': return __dayNames[d.getDay()].slice(0, 3);
+        case 'dd': return __dayNames[d.getDay()].slice(0, 2);
+        case 'd': return String(d.getDay());
+        case 'HH': return __pad(h);
+        case 'H': return String(h);
+        case 'hh': return __pad(h % 12 || 12);
+        case 'h': return String(h % 12 || 12);
+        case 'mm': return __pad(d.getMinutes());
+        case 'm': return String(d.getMinutes());
+        case 'ss': return __pad(d.getSeconds());
+        case 's': return String(d.getSeconds());
+        case 'SSS': return __pad(d.getMilliseconds(), 3);
+        case 'A': return h < 12 ? 'AM' : 'PM';
+        case 'a': return h < 12 ? 'am' : 'pm';
+        case 'Z': return (off >= 0 ? '+' : '-') + __pad(Math.floor(Math.abs(off) / 60)) + ':' + __pad(Math.abs(off) % 60);
+        case 'ZZ': return (off >= 0 ? '+' : '-') + __pad(Math.floor(Math.abs(off) / 60)) + __pad(Math.abs(off) % 60);
+        case 'X': return String(Math.floor(d.getTime() / 1000));
+        case 'x': return String(d.getTime());
+      }
+      return t;
+    });
+  }
+  function __unit(u) {
+    u = String(u == null ? '' : u).trim();
+    var short = { y: 'year', Q: 'quarter', M: 'month', w: 'week', d: 'day', D: 'date', h: 'hour', m: 'minute', s: 'second', ms: 'millisecond' };
+    if (short[u]) return short[u];
+    return u.toLowerCase().replace(/s$/, '');
+  }
+  var __unitMs = { week: 6048e5, day: 864e5, date: 864e5, hour: 36e5, minute: 6e4, second: 1e3, millisecond: 1 };
+  function __shift(d, n, unit) {
+    var c = new __NativeDate(d.getTime());
+    n = Number(n) || 0;
+    switch (__unit(unit)) {
+      case 'year': c.setFullYear(c.getFullYear() + n); break;
+      case 'quarter': c.setMonth(c.getMonth() + 3 * n); break;
+      case 'month': c.setMonth(c.getMonth() + n); break;
+      case 'week': c.setDate(c.getDate() + 7 * n); break;
+      case 'day': case 'date': c.setDate(c.getDate() + n); break;
+      default: c.setTime(c.getTime() + n * (__unitMs[__unit(unit)] || 1));
+    }
+    return c;
+  }
+  function __startOf(d, unit, end) {
+    var c = new __NativeDate(d.getTime()), u = __unit(unit);
+    switch (u) {
+      case 'year': c.setMonth(0, 1); c.setHours(0, 0, 0, 0); break;
+      case 'quarter': c.setMonth(c.getMonth() - (c.getMonth() % 3), 1); c.setHours(0, 0, 0, 0); break;
+      case 'month': c.setDate(1); c.setHours(0, 0, 0, 0); break;
+      case 'week': c.setDate(c.getDate() - c.getDay()); c.setHours(0, 0, 0, 0); break;
+      case 'day': case 'date': c.setHours(0, 0, 0, 0); break;
+      case 'hour': c.setMinutes(0, 0, 0); break;
+      case 'minute': c.setSeconds(0, 0); break;
+      case 'second': c.setMilliseconds(0); break;
+      default: return c;
+    }
+    return end ? new __NativeDate(__shift(c, 1, u).getTime() - 1) : c;
+  }
+  function __relative(ms, withoutSuffix) {
+    var a = Math.abs(ms) / 1000, past = ms <= 0, t;
+    var r = function (n, one, many) { n = Math.round(n); return n <= 1 ? one : n + ' ' + many; };
+    if (a < 45) t = 'a few seconds';
+    else if (a < 90) t = 'a minute';
+    else if (a < 45 * 60) t = r(a / 60, 'a minute', 'minutes');
+    else if (a < 90 * 60) t = 'an hour';
+    else if (a < 22 * 3600) t = r(a / 3600, 'an hour', 'hours');
+    else if (a < 36 * 3600) t = 'a day';
+    else if (a < 26 * 86400) t = r(a / 86400, 'a day', 'days');
+    else if (a < 46 * 86400) t = 'a month';
+    else if (a < 320 * 86400) t = r(a / (30.4 * 86400), 'a month', 'months');
+    else if (a < 548 * 86400) t = 'a year';
+    else t = r(a / (365.25 * 86400), 'a year', 'years');
+    return withoutSuffix ? t : (past ? t + ' ago' : 'in ' + t);
+  }
   function __dayjs(input) {
-    var d = input instanceof Date ? new Date(input.getTime())
-      : (typeof input === 'number' ? new Date(input)
-      : (input ? new Date(String(input)) : new Date()));
-    if (isNaN(d.getTime())) d = new Date(0);
-    function pad(n) { return n < 10 ? '0' + n : String(n); }
-    return {
+    var d;
+    if (input && input.__isDayjs) d = new __NativeDate(input._d.getTime());
+    else if (input instanceof __NativeDate) d = new __NativeDate(input.getTime());
+    else if (typeof input === 'number') d = new __NativeDate(input);
+    else if (input === undefined) d = new __NativeDate();
+    else if (input === null) d = new __NativeDate(NaN);
+    else d = new Date(String(input));
+    var self;
+    function part(getter, setter) {
+      return function (v) {
+        if (v === undefined) return d[getter]();
+        var c = new __NativeDate(d.getTime()); c[setter](v); return __dayjs(c);
+      };
+    }
+    var units = {
+      year: ['getFullYear', 'setFullYear'], month: ['getMonth', 'setMonth'], date: ['getDate', 'setDate'],
+      hour: ['getHours', 'setHours'], minute: ['getMinutes', 'setMinutes'], second: ['getSeconds', 'setSeconds'],
+      millisecond: ['getMilliseconds', 'setMilliseconds']
+    };
+    self = {
+      __isDayjs: true,
       _d: d,
-      format: function (fmt) {
-        if (!fmt) return d.toISOString();
-        return String(fmt)
-          .replace(/YYYY/g, String(d.getFullYear()))
-          .replace(/MM/g, pad(d.getMonth() + 1))
-          .replace(/DD/g, pad(d.getDate()))
-          .replace(/HH/g, pad(d.getHours()))
-          .replace(/mm/g, pad(d.getMinutes()))
-          .replace(/ss/g, pad(d.getSeconds()));
+      $d: d,
+      format: function (fmt) { return fmt ? __formatDate(d, fmt) : (isNaN(d.getTime()) ? 'Invalid Date' : __formatDate(d, 'YYYY-MM-DDTHH:mm:ssZ')); },
+      add: function (n, unit) { return __dayjs(__shift(d, n, unit)); },
+      subtract: function (n, unit) { return __dayjs(__shift(d, -n, unit)); },
+      startOf: function (unit) { return __dayjs(__startOf(d, unit, false)); },
+      endOf: function (unit) { return __dayjs(__startOf(d, unit, true)); },
+      diff: function (other, unit, float) {
+        var o = __dayjs(other)._d, u = __unit(unit), r;
+        if (u === 'month' || u === 'year' || u === 'quarter') {
+          var months = (d.getFullYear() - o.getFullYear()) * 12 + (d.getMonth() - o.getMonth());
+          var anchor = __shift(o, months, 'month');
+          r = months + (d.getTime() - anchor.getTime()) / (30.44 * 864e5);
+          if (u === 'year') r /= 12;
+          if (u === 'quarter') r /= 3;
+        } else {
+          r = (d.getTime() - o.getTime()) / (__unitMs[u] || 1);
+        }
+        return float ? r : (r < 0 ? Math.ceil(r) : Math.floor(r));
       },
-      add: function (n, unit) {
-        var copy = new Date(d.getTime());
-        var u = String(unit || '').toLowerCase();
-        if (u.indexOf('day') === 0 || u === 'd') copy.setDate(copy.getDate() + n);
-        else if (u.indexOf('hour') === 0 || u === 'h') copy.setHours(copy.getHours() + n);
-        else if (u.indexOf('minute') === 0 || u === 'm') copy.setMinutes(copy.getMinutes() + n);
-        else if (u.indexOf('second') === 0 || u === 's') copy.setSeconds(copy.getSeconds() + n);
-        else if (u.indexOf('week') === 0 || u === 'w') copy.setDate(copy.getDate() + n * 7);
-        else if (u.indexOf('month') === 0 || u === 'M') copy.setMonth(copy.getMonth() + n);
-        else if (u.indexOf('year') === 0 || u === 'y') copy.setFullYear(copy.getFullYear() + n);
-        return __dayjs(copy);
+      isBefore: function (o, unit) { return unit ? __startOf(d, unit, true) < __dayjs(o).startOf(unit)._d : d < __dayjs(o)._d; },
+      isAfter: function (o, unit) { return unit ? __startOf(d, unit, false) > __dayjs(o).endOf(unit)._d : d > __dayjs(o)._d; },
+      isSame: function (o, unit) {
+        var x = __dayjs(o)._d;
+        return unit ? __startOf(d, unit, false).getTime() === __startOf(x, unit, false).getTime() : d.getTime() === x.getTime();
       },
-      subtract: function (n, unit) { return this.add(-n, unit); },
-      toISOString: function () { return d.toISOString(); },
+      isValid: function () { return !isNaN(d.getTime()); },
+      toDate: function () { return new __NativeDate(d.getTime()); },
+      toISOString: function () { return isNaN(d.getTime()) ? 'Invalid Date' : d.toISOString(); },
+      toJSON: function () { return isNaN(d.getTime()) ? null : d.toISOString(); },
+      toString: function () { return isNaN(d.getTime()) ? 'Invalid Date' : d.toUTCString(); },
       valueOf: function () { return d.getTime(); },
       unix: function () { return Math.floor(d.getTime() / 1000); },
-      isValid: function () { return !isNaN(d.getTime()); }
+      day: function (v) { return v === undefined ? d.getDay() : __dayjs(__shift(d, v - d.getDay(), 'day')); },
+      daysInMonth: function () { return new __NativeDate(d.getFullYear(), d.getMonth() + 1, 0).getDate(); },
+      get: function (unit) { var u = __unit(unit); return u === 'day' ? d.getDay() : (units[u] ? d[units[u][0]]() : undefined); },
+      set: function (unit, v) { var u = __unit(unit); return u === 'day' ? self.day(v) : (units[u] ? self[u](v) : self); },
+      fromNow: function (withoutSuffix) { return __relative(d.getTime() - Date.now(), withoutSuffix); },
+      from: function (o, withoutSuffix) { return __relative(d.getTime() - __dayjs(o)._d.getTime(), withoutSuffix); },
+      toNow: function (withoutSuffix) { return __relative(Date.now() - d.getTime(), withoutSuffix); },
+      to: function (o, withoutSuffix) { return __relative(__dayjs(o)._d.getTime() - d.getTime(), withoutSuffix); },
+      locale: function (l) { return l === undefined ? 'en' : self; },
+      utc: function () { return self; },
+      local: function () { return self; },
+      tz: function () { return self; },
+      clone: function () { return __dayjs(d); }
     };
+    for (var u in units) self[u] = part(units[u][0], units[u][1]);
+    self.hours = self.hour; self.minutes = self.minute; self.seconds = self.second; self.milliseconds = self.millisecond;
+    return self;
   }
   __dayjs.extend = function () { return __dayjs; };
+  __dayjs.locale = function (l) { return l === undefined ? 'en' : 'en'; };
+  __dayjs.isDayjs = function (x) { return !!(x && x.__isDayjs); };
+  __dayjs.unix = function (s) { return __dayjs(Number(s) * 1000); };
+  __dayjs.utc = function (x) { return __dayjs(x); };
+  __dayjs.default = __dayjs;
 
   function __escapeHtml(s) {
     return String(s || '')
@@ -525,8 +848,14 @@
 
   var __cheerioCompat = Object.assign({}, __cheerioLib, {
     default: __cheerioLib,
+    // As LNReader's cheerio: a document load (the default) of a piece of a page puts it in
+    // <html><body>, so $('body') finds it; the cheerio carried here would leave it bare.
     load: function (content, options, isDocument) {
-      return __cheerioLib.load(String(content == null ? '' : content), options, isDocument);
+      var html = String(content == null ? '' : content);
+      if (isDocument !== false && !(options && options.xmlMode) && !/<html[\s>]|<body[\s>]/i.test(html)) {
+        html = '<html><head></head><body>' + html + '</body></html>';
+      }
+      return __cheerioLib.load(html, options, isDocument);
     }
   });
 
@@ -623,7 +952,7 @@
         return {
           name: String(c.name || c.title || 'Chapter'),
           path: String(c.path),
-          releaseTime: c.releaseTime == null ? '' : String(c.releaseTime),
+          releaseTime: c.releaseTime == null || String(c.releaseTime) === 'Invalid Date' ? '' : String(c.releaseTime),
           chapterNumber: typeof c.chapterNumber === 'number' ? c.chapterNumber : null,
           page: c.page == null ? null : String(c.page)
         };

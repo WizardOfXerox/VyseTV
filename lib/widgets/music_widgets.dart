@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../core/accent.dart';
 import '../core/format.dart';
@@ -20,6 +21,9 @@ import '../screens/music/music_ui.dart' show LikeButton, showAddToPlaylist;
 import 'common.dart';
 import 'media_rows.dart';
 import 'section_chrome.dart';
+import 'track_selection.dart';
+import '../core/platform/platform_detector.dart';
+import '../dpad/input_mode_tracker.dart';
 import '../core/interface_scale.dart' show InterfaceScale;
 
 /// Square artwork with rounded corners.
@@ -119,26 +123,60 @@ class TrackRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final player = MusicPlayer.instance;
+    // The page's selection, when it keeps one (widgets/track_selection.dart): while songs are
+    // being ticked, the row ticks instead of playing. Not on a TV: a remote has the row's menu.
+    final selection = PlatformDetector.isTV() ? null : TrackSelection.of(context);
+    final selecting = selection?.on ?? false;
+    final ticked = selecting && selection!.has(track);
+    void menu(Offset at) => showTrackMenu(
+      context,
+      track,
+      at,
+      onRemove: onRemove,
+      onSelect: selection == null || selecting ? null : () => selection.toggle(queue, index),
+    );
+    Offset middle(BuildContext context) {
+      final box = context.findRenderObject() as RenderBox;
+      return box.localToGlobal(box.size.center(Offset.zero));
+    }
+
     return ListenableBuilder(
       listenable: Listenable.merge([player, MusicLibrary.likesListenable]),
       builder: (context, _) {
         final isCurrent = player.current?.id == track.id;
         return Pressable(
-          onTap: () => isCurrent ? playOrShowCurrent() : playTracks(queue, start: index),
-          // holding OK (or the Menu key) opens the menu a right click opens, over the row
+          onTap: () {
+            if (selection != null) {
+              // Shift: everything from the last one touched to this one; Ctrl (Cmd on a Mac)
+              // starts ticking from a click
+              final keys = HardwareKeyboard.instance;
+              if (selecting && keys.isShiftPressed) return selection.through(queue, index);
+              if (selecting || keys.isControlPressed || keys.isMetaPressed || keys.isShiftPressed) return selection.toggle(queue, index);
+            }
+            isCurrent ? playOrShowCurrent() : playTracks(queue, start: index);
+          },
+          // A finger (or the mouse) held on the row starts ticking with it. Holding OK (or the
+          // Menu key) opens the menu a right click opens, over the row; so does a hold where
+          // the page keeps no selection.
           onLongPress: () {
-            final box = context.findRenderObject() as RenderBox;
-            showTrackMenu(context, track, box.localToGlobal(box.size.center(Offset.zero)), onRemove: onRemove);
+            if (selection != null && InputModeTracker.currentMode != InputMode.keyboard) {
+              HapticFeedback.selectionClick();
+              if (!ticked) selection.toggle(queue, index);
+              return;
+            }
+            menu(middle(context));
           },
           builder: (context, hovered, pressed) => GestureDetector(
-            onSecondaryTapUp: (d) => showTrackMenu(context, track, d.globalPosition, onRemove: onRemove),
+            onSecondaryTapUp: (d) => menu(d.globalPosition),
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 150),
               height: 58,
               padding: const EdgeInsets.symmetric(horizontal: 10),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(10),
-                color: VyseColors.ink.withValues(alpha: isCurrent ? .07 : (hovered ? .06 : 0)),
+                color: ticked
+                    ? accentOf(context).withValues(alpha: hovered ? .2 : .14)
+                    : VyseColors.ink.withValues(alpha: isCurrent ? .07 : (hovered ? .06 : 0)),
               ),
               child: Row(
                 children: [
@@ -146,9 +184,11 @@ class TrackRow extends StatelessWidget {
                     SizedBox(
                       width: 28,
                       child: Center(
-                        child: isCurrent
+                        child: selecting && !showArt
+                            ? SelectionTick(on: ticked, size: 20)
+                            : isCurrent
                             ? Equalizer(active: player.playing)
-                            : hovered
+                            : hovered && !selecting
                             ? const Icon(Icons.play_arrow_rounded, size: 18)
                             : Text('${track.trackNumber ?? index + 1}', style: TextStyle(color: VyseColors.textFaint, fontSize: 13)),
                       ),
@@ -158,7 +198,15 @@ class TrackRow extends StatelessWidget {
                     Stack(
                       children: [
                         Artwork(url: track.coverUrl, size: 42, radius: 6),
-                        if (!showNumber && (hovered || isCurrent))
+                        if (selecting)
+                          Positioned.fill(
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 140),
+                              decoration: BoxDecoration(color: Colors.black.withValues(alpha: ticked ? .5 : .3), borderRadius: BorderRadius.circular(6)),
+                              child: Center(child: SelectionTick(on: ticked)),
+                            ),
+                          )
+                        else if (!showNumber && (hovered || isCurrent))
                           Positioned.fill(
                             child: Container(
                               decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(6)),
@@ -256,10 +304,7 @@ class TrackRow extends StatelessWidget {
                       iconSize: 18,
                       color: hovered ? VyseColors.text : VyseColors.textFaint,
                       icon: const Icon(Icons.more_horiz_rounded),
-                      onPressed: () {
-                        final box = context.findRenderObject() as RenderBox;
-                        showTrackMenu(context, track, box.localToGlobal(box.size.center(Offset.zero)), onRemove: onRemove);
-                      },
+                      onPressed: () => menu(middle(context)),
                     ),
                   ),
                 ],
@@ -272,7 +317,7 @@ class TrackRow extends StatelessWidget {
   }
 }
 
-Future<void> showTrackMenu(BuildContext context, MusicTrack t, Offset at, {VoidCallback? onRemove}) async {
+Future<void> showTrackMenu(BuildContext context, MusicTrack t, Offset at, {VoidCallback? onRemove, VoidCallback? onSelect}) async {
   final player = MusicPlayer.instance;
   final liked = MusicLibrary.isLiked(t.id);
   final dl = MusicDownloads.itemFor(t.id);
@@ -300,6 +345,9 @@ Future<void> showTrackMenu(BuildContext context, MusicTrack t, Offset at, {VoidC
         dlDone ? 'Remove offline download' : (dlActive ? 'Downloading for offline…' : 'Download song'),
       ),
       if (onRemove != null) _item('remove', Icons.playlist_remove_rounded, 'Remove from this playlist'),
+      // (to tick this song and then others, and like or add them all together; where it was
+      // always the first rows that were reached for, those stay where they were)
+      if (onSelect != null) _item('select', Icons.check_circle_outline_rounded, 'Select songs…'),
       if (t.artistId.isNotEmpty || t.albumId.isNotEmpty) const PopupMenuDivider(height: 8),
       if (t.artistId.isNotEmpty) _item('artist', Icons.person_rounded, 'Go to artist'),
       if (t.albumId.isNotEmpty) _item('album', Icons.album_rounded, 'Go to album'),
@@ -307,6 +355,8 @@ Future<void> showTrackMenu(BuildContext context, MusicTrack t, Offset at, {VoidC
   );
   if (!context.mounted) return;
   switch (choice) {
+    case 'select':
+      onSelect?.call();
     case 'room':
       await playInRoom(context, t);
     case 'next':

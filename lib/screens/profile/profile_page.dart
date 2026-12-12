@@ -59,6 +59,7 @@ import '../../core/lean.dart';
 import '../../core/tv_theme.dart';
 import '../../data/app_settings.dart';
 import '../../data/updates/updater.dart';
+import '../../data/usage/usage_count.dart';
 import '../../widgets/dialogs/update_dialog.dart';
 import '../../data/sources/debrid/debrid.dart';
 import '../../data/subtitles/subtitle_style.dart';
@@ -1384,6 +1385,12 @@ class _ConnectedServices extends StatelessWidget {
                   subtitle: 'Anime episodes you finish here count there',
                   trailing: _Toggle(AppSettings.trackAniList),
                 ),
+              if (s.connected && id == TrackerId.anilist)
+                _Row(
+                  title: 'Update ${id.label} manga progress',
+                  subtitle: 'Manga chapters you read to the end here count on your manga list there',
+                  trailing: _Toggle(AppSettings.trackAniListManga),
+                ),
               if (s.connected && id == TrackerId.simkl) ...[
                 _Row(title: 'Scrobble what I watch', subtitle: 'Films, shows and anime, as you play them', trailing: _Toggle(AppSettings.simklScrobble)),
                 _Row(title: 'Sync My List', subtitle: 'Adding here puts it on your Simkl plan to watch', trailing: _Toggle(AppSettings.simklList)),
@@ -2463,8 +2470,12 @@ class _PlaybackTab extends StatelessWidget {
               title: 'Preferred quality',
               subtitle: switch (q) {
                 'auto' => 'Each source starts where it plays best (most on 1080p). The player\'s Quality menu changes it',
-                'best' => 'The highest a source has, 4K when there is one',
-                _ => '${_quality(q)} when a source has it, or the nearest below',
+                'best' => askAllSourcesAtOnce
+                    ? 'The highest there is, 4K when a source has it. Links are gathered for a few seconds and the best of them plays'
+                    : 'The highest a source has, 4K when there is one',
+                _ => askAllSourcesAtOnce
+                    ? '${_quality(q)} when a source has it, or the nearest below. Links are gathered for a few seconds and the nearest plays'
+                    : '${_quality(q)} when a source has it, or the nearest below',
               },
               trailing: _Dropdown<String>(setting: AppSettings.preferredQuality, options: _qualities, label: _quality),
             ),
@@ -3797,6 +3808,13 @@ class _AboutTab extends StatelessWidget {
                 subtitle: 'Looks for a new version when VyseTV starts, and tells you',
                 trailing: _Toggle(AppSettings.updateAuto),
               ),
+              // (only where there is a server to count: a build of someone else's has none)
+              if (UsageCount.available)
+                _Row(
+                  title: 'Count this device',
+                  subtitle: 'Lets VyseTV know how many devices use it: a random number, the kind of device and the version. No account, nothing you watch',
+                  trailing: _Toggle(AppSettings.usageCount),
+                ),
               const _Row(title: 'Movies, Music, Manga, Audiobooks and Live TV', subtitle: 'Everything you watch, read and listen to in one place.'),
             ],
           );
@@ -5185,19 +5203,19 @@ class _SourcesTab extends StatelessWidget {
         _Section(
         title: 'Film and TV sources',
         subtitle: together
-            ? 'When a film or episode starts, every source that is on is asked at once, and the first link that plays starts. '
+            ? 'When a film or episode starts, every source that is on is asked at once, and the best link of the first few seconds '
+                'plays (Playback > Preferred quality; on Automatic, the first that plays). '
                 'Switch a source off to leave it out; the order is the one the player lists them in. Anime has servers of its own.'
             : 'When a film or episode starts these are asked from the top down, and the first to answer plays. '
                 'Drag a row or use the arrows to change the order; switch one off to skip it. Anime has servers of its own.',
         children: [
-          // (not on a TV: there the sources are always asked one at a time)
-          if (allAtOnceOffered)
-            _Row(
-              title: 'Ask every source at once',
-              subtitle: 'Instead of one after another. The first link that plays starts, and the other sources keep looking while you '
-                  "watch: their links show up in the player's Sources menu as they come. Uses more data at the start. This device only",
-              trailing: _Toggle(AppSettings.sourcesAllAtOnce),
-            ),
+          _Row(
+            title: 'Ask every source at once',
+            subtitle: 'Instead of one after another. Links are gathered for up to five seconds and the best plays, and the other '
+                "sources keep looking while you watch: their links show up in the player's Sources menu as they come. "
+                'Uses more data at the start. This device only',
+            trailing: _Toggle(AppSettings.sourcesAllAtOnce),
+          ),
           ReorderableListView.builder(
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),

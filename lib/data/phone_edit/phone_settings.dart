@@ -1046,7 +1046,7 @@ List<PhoneSection> phoneSections({required List<SubtitleFontChoice> fonts}) {
       _Toggle(AppSettings.p2pStreaming, 'P2P streaming', 'Play torrent sources. You connect directly to other people, who can see your IP address'),
       _Choice<String>(AppSettings.preferredQuality, 'Preferred quality',
           const [('auto', 'Automatic'), ('best', 'Best there is'), ('2160', '4K'), ('1080', '1080p'), ('720', '720p'), ('480', '480p')],
-          kind: 'select', sub: 'The quality a video starts in when its source has several. Automatic: where each source plays best'),
+          kind: 'select', sub: 'The quality a video starts in when its source has several, and on a phone or computer the link that plays when several answer. Automatic: where each source plays best'),
       _Choice<String>(AppSettings.audioLanguage, 'Audio language', [('', "The video's own"), for (final l in subtitleLanguages) (l, l)],
           kind: 'select', sub: 'The sound a video starts in when it has several'),
       _Toggle(AppSettings.audioServers, 'Servers in that language first',
@@ -1223,6 +1223,7 @@ List<PhoneSection> phoneSections({required List<SubtitleFontChoice> fonts}) {
     ),
     PhoneSection('lists', 'Lists and tracking', 'What you watch here keeps your lists there up to date, once connected on the TV.', [
       _Toggle(AppSettings.trackAniList, 'Update AniList progress', 'Anime episodes you finish here count there'),
+      _Toggle(AppSettings.trackAniListManga, 'Update AniList manga progress', 'Manga chapters you read to the end here count on your manga list there'),
       _Toggle(AppSettings.trackRewatches, 'Count rewatches', 'Finishing episode 1 of something you completed starts a rewatch there'),
       _Group('Simkl'),
       _Toggle(AppSettings.simklScrobble, 'Scrobble what I watch', 'Films, shows and anime, as you play them'),

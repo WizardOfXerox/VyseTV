@@ -379,7 +379,16 @@ class MusicPlayer extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Shuffles what comes after the song that is playing, which stays where it is. [fromStart]
+  /// (a playlist's Shuffle button: nothing of it is playing yet): every song is shuffled, the
+  /// first one too. It used to keep the list's first song first, so Shuffle always opened with
+  /// the same song (a listener, 2026-12-12).
   void _shuffleRest({bool fromStart = false}) {
+    if (fromStart) {
+      queue = [...queue]..shuffle(math.Random());
+      index = queue.isEmpty ? -1 : 0;
+      return;
+    }
     final t = current;
     final rest = [...queue]..remove(t);
     rest.shuffle(math.Random());

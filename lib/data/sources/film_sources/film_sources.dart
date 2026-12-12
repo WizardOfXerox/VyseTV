@@ -82,6 +82,25 @@ class FilmLink {
     _ => _found == null ? '' : _label(_found.quality),
   };
 
+  /// The tallest picture its master playlist offers, read as the link was checked ([FilmSession
+  /// .open]); 0 when it is not such a playlist, or the playlist gives no sizes.
+  int _topLines = 0;
+
+  /// How tall its picture can be, as far as anything says: what the source or the stream calls
+  /// it ('4K', '1080p'), the best of the sizes its server lists, or the tallest in its playlist.
+  /// 0: nothing says. For picking the best of several links ([FilmSession.bestHitAll]).
+  int get lines {
+    var best = linesOf(quality);
+    for (final q in [...?_found?.qualities, ...?stream?.qualities]) {
+      final l = linesOf(_label(q.label));
+      if (l > best) best = l;
+    }
+    return best > _topLines ? best : _topLines;
+  }
+
+  /// '4K' is 2160, '1080p' is 1080; anything else that says no size, 0.
+  static int linesOf(String quality) => quality == '4K' ? 2160 : (int.tryParse(quality.replaceAll('p', '')) ?? 0);
+
   /// 'HLS', 'MP4', 'MKV'… once it's known.
   String? get format {
     final f = _found;
@@ -177,7 +196,11 @@ class FilmSession {
           final h = _withAgent(f.headers);
           if (f.type == 'dash' && !dash) {
             // (nothing to check: it can't be played here)
-          } else if (f.type == 'hls' ? await _hlsAnswers(f.url, h) : f.type == 'dash' ? await _dashAnswers(f.url, h) : await _answers(f.url, h)) {
+          } else if (f.type == 'hls'
+              ? await _hlsAnswers(f.url, h, top: (lines) => l._topLines = lines)
+              : f.type == 'dash'
+              ? await _dashAnswers(f.url, h)
+              : await _answers(f.url, h)) {
             got = _toSource(f, l.source.name);
           }
         }
@@ -267,6 +290,88 @@ class FilmSession {
     final lanes = [for (final s in sources) if (s.state != FilmState.dead) lane(s)];
     unawaited(Future.wait(lanes).then((_) => finish(null), onError: (Object _) => finish(null)));
     return won.future;
+  }
+
+  /// Ask every source at once, and play the best of what answers rather than the first (the
+  /// user, 2026-12-12: "dont play the first source we get, instead wait till we get about 20
+  /// results and then play the highest quality we found ... if we dont get more than 20 links
+  /// in 5 seconds then just play the highest quality we found in the servers we do have").
+  ///
+  /// Every source looks its links up together, as in [firstHitAll], and each checks its own: the
+  /// ones that say they are the size wanted first, at most three, until one answers. Links that
+  /// answer are gathered; once there are [enough] of them, or [wait] is up, the best is the
+  /// one: the tallest picture ([lines] null), or the tallest at or below [lines] (none below:
+  /// the smallest above). Of two the same size, the one that answered first. With nothing
+  /// answered when [wait] is up, the first that does. Links that had already answered count
+  /// from the start, so carrying on after a link that didn't play ([wait] zero) takes the best
+  /// of those at once.
+  Future<FilmLink?> bestHitAll({required bool Function() stop, int? lines, int enough = 20, Duration wait = const Duration(seconds: 5)}) {
+    final won = Completer<FilmLink?>();
+    final ready = <FilmLink>[];
+    var late = wait <= Duration.zero;
+    Timer? clock;
+    FilmLink? best() => ready.isEmpty ? null : ready.reduce((a, b) => _score(b, lines) > _score(a, lines) ? b : a);
+    void finish(FilmLink? l) {
+      clock?.cancel();
+      if (!won.isCompleted) won.complete(stop() ? null : l);
+    }
+
+    void answered(FilmLink l) {
+      if (won.isCompleted) return;
+      if (!ready.contains(l)) ready.add(l);
+      if (late || ready.length >= enough) finish(best());
+    }
+
+    for (final l in links) {
+      if (l.stream != null && l.state == FilmState.ready && !(l._movy != null && l.audio != null)) ready.add(l);
+    }
+    if (ready.isNotEmpty && (late || ready.length >= enough)) {
+      finish(best());
+      return won.future;
+    }
+    if (!late) {
+      clock = Timer(wait, () {
+        late = true;
+        if (ready.isNotEmpty) finish(best());
+      });
+    }
+
+    Future<void> lane(FilmSourceState s) async {
+      await scrape(s);
+      if (won.isCompleted || stop()) return finish(null);
+      final own = [for (final l in s.links) if (!(s.isMovy && l.audio != null) && l.state != FilmState.dead) l];
+      // (the size each says it is; a sort that keeps the source's own order among equals)
+      if (!s.isMovy) {
+        final at = {for (var i = 0; i < own.length; i++) own[i]: i};
+        own.sort((a, b) {
+          final d = _score(b, lines) - _score(a, lines);
+          return d != 0 ? d : at[a]! - at[b]!;
+        });
+      }
+      var tried = 0;
+      for (final l in own) {
+        if (l.state == FilmState.dead) continue;
+        if (!s.isMovy && tried++ >= 3) break;
+        final got = await open(l);
+        if (won.isCompleted || stop()) return finish(null);
+        if (got != null) return answered(l);
+      }
+    }
+
+    final lanes = [for (final s in sources) if (s.state != FilmState.dead) lane(s)];
+    unawaited(Future.wait(lanes).then((_) => finish(best()), onError: (Object _) => finish(best())));
+    return won.future;
+  }
+
+  /// How good [l] is for a pick of the best: by how tall its picture is. With no size wanted
+  /// ([want] null) the taller the better. With one, the tallest at or below it comes first, then
+  /// one that says no size (it may well have it), then the smallest above it. A link that says
+  /// no size counts as one between 480p and 720p when the tallest is wanted.
+  static int _score(FilmLink l, int? want) {
+    final lines = l.lines;
+    if (want == null) return lines > 0 ? lines : 600;
+    if (lines == 0) return 500000;
+    return lines <= want ? 1000000 + lines : 100000 - lines;
   }
 
   /// After [after] didn't start or stopped to load for good: the first link of the same
@@ -375,6 +480,19 @@ List<({String lang, String name})> hlsAudioTracks(String playlist) => [
       (lang: RegExp(r'LANGUAGE="([^"]*)"').firstMatch(line)?[1] ?? '', name: RegExp(r'NAME="([^"]*)"').firstMatch(line)?[1] ?? ''),
 ];
 
+/// The tallest picture a master playlist offers, as the sizes go by name: a 1920x800 film is
+/// "1080p" (its width says so), a 3840x1600 one "4K". 0 when it gives no sizes.
+int hlsTopLines(String playlist) {
+  var best = 0;
+  for (final m in RegExp(r'RESOLUTION=(\d+)x(\d+)').allMatches(playlist)) {
+    final w = int.parse(m[1]!), h = int.parse(m[2]!);
+    final byWidth = (w * 9 / 16).round();
+    final lines = byWidth > h ? byWidth : h;
+    if (lines > best) best = lines;
+  }
+  return best;
+}
+
 String? _firstUri(String playlist) =>
     const LineSplitter().convert(playlist).map((l) => l.trim()).where((l) => l.isNotEmpty && !l.startsWith('#')).firstOrNull;
 
@@ -385,11 +503,15 @@ Future<bool> _dashAnswers(String url, Map<String, String> h) async {
   return r.statusCode < 300 && r.body.contains('<MPD');
 }
 
-Future<bool> _hlsAnswers(String url, Map<String, String> h) async {
+/// [top] hears the tallest picture a master playlist offers (its RESOLUTION rows), when it
+/// gives sizes: what the link can play at, known before anything of it is played.
+Future<bool> _hlsAnswers(String url, Map<String, String> h, {void Function(int lines)? top}) async {
   var base = Uri.parse(url);
   var r = await fetchRaw(url, headers: h, timeout: _probeTimeout);
   if (r.statusCode >= 300 || !r.body.contains('#EXTM3U')) return false;
   if (r.body.contains('#EXT-X-STREAM-INF')) {
+    final tallest = hlsTopLines(r.body);
+    if (tallest > 0) top?.call(tallest);
     final variant = _firstUri(r.body);
     if (variant == null) return false;
     base = base.resolve(variant);

@@ -176,6 +176,20 @@ class _Store {
   void put(String key, Map<String, dynamic> data) => _set({...items.value, key: data});
   void remove(String key) => _set({...items.value}..remove(key));
 
+  /// Several at once: one write, one change heard.
+  void putAll(Map<String, Map<String, dynamic>> data) {
+    if (data.isNotEmpty) _set({...items.value, ...data});
+  }
+
+  void removeAll(Iterable<String> keys) {
+    final next = {...items.value};
+    var changed = false;
+    for (final k in keys) {
+      changed = next.remove(k) != null || changed;
+    }
+    if (changed) _set(next);
+  }
+
   void _set(Map<String, Map<String, dynamic>> v) {
     items.value = v;
     _prefs?.setString(_key, json.encode(v));
@@ -287,6 +301,24 @@ class MusicLibrary {
     } else {
       _likes.remove(t.id);
     }
+  }
+
+  /// Likes or unlikes several songs in one go (songs ticked in a list): one write, and Liked
+  /// songs then lists the new ones in the order given, the first on top. How many changed.
+  static int setLikedAll(List<MusicTrack> tracks, bool on) {
+    if (!on) {
+      final gone = {for (final t in tracks) if (isLiked(t.id)) t.id};
+      _likes.removeAll(gone);
+      return gone.length;
+    }
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final add = <String, Map<String, dynamic>>{};
+    for (final t in _unique(tracks)) {
+      if (isLiked(t.id)) continue;
+      add[t.id] = {'t': t.toJson(), 'a': now - add.length, 'u': now};
+    }
+    _likes.putAll(add);
+    return add.length;
   }
 
   static bool toggleLike(MusicTrack t) {

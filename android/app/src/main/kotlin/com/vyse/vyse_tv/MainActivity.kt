@@ -75,6 +75,7 @@ class MainActivity : FlutterActivity() {
   // Voice search (lib/widgets/voice_search.dart): the answer waiting for Android's "Speak now"
   private var pendingVoice: MethodChannel.Result? = null
   private var pendingFile: MethodChannel.Result? = null
+  private var pendingFileIsBook = false
 
   private fun speechIntent(prompt: String?): Intent =
     Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
@@ -639,11 +640,13 @@ class MainActivity : FlutterActivity() {
     // tablets; many TVs have none, and then the app asks for a path instead); what is picked is
     // copied into the app's cache under its own name and that path is answered, so no storage
     // permission is needed and the name's language ("Film.en.srt") still counts.
+    // "pickBook": the same for a book of your own (an EPUB, for Novels): a bigger file is let in.
     MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "vyse/files").setMethodCallHandler { call, result ->
-      if (call.method != "pickSubtitle") {
+      if (call.method != "pickSubtitle" && call.method != "pickBook") {
         result.notImplemented()
         return@setMethodCallHandler
       }
+      pendingFileIsBook = call.method == "pickBook"
       val intent = Intent(Intent.ACTION_OPEN_DOCUMENT)
         .addCategory(Intent.CATEGORY_OPENABLE)
         .setType("*/*")
@@ -782,8 +785,9 @@ class MainActivity : FlutterActivity() {
         return
       }
       // (copied off the main thread: a file on a cloud drive downloads as it is read)
+      val book = pendingFileIsBook
       Thread {
-        val copied = runCatching { copyPicked(uri) }
+        val copied = runCatching { copyPicked(uri, book) }
         runOnUiThread {
           copied.fold(
             onSuccess = { answer.success(it) },
@@ -799,13 +803,14 @@ class MainActivity : FlutterActivity() {
   }
 
   /** A picked document, copied into cache/picked under its own name: its path. */
-  private fun copyPicked(uri: android.net.Uri): String {
-    var name = "subtitle.srt"
+  private fun copyPicked(uri: android.net.Uri, book: Boolean = false): String {
+    val unnamed = if (book) "book.epub" else "subtitle.srt"
+    var name = unnamed
     contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
       if (c.moveToFirst()) c.getString(0)?.takeIf { it.isNotBlank() }?.let { name = it }
     }
     // (a name is all it keeps: no folders, nothing that leaves the folder)
-    name = name.replace(Regex("[\\\\/:*?\"<>|\\u0000-\\u001f]"), "_").trim('.', ' ').ifEmpty { "subtitle.srt" }
+    name = name.replace(Regex("[\\\\/:*?\"<>|\\u0000-\\u001f]"), "_").trim('.', ' ').ifEmpty { unnamed }
     val dir = File(cacheDir, "picked").apply { mkdirs() }
     dir.listFiles()?.forEach { it.delete() }
     val out = File(dir, name)
@@ -818,7 +823,9 @@ class MainActivity : FlutterActivity() {
           val n = src.read(buf)
           if (n < 0) break
           total += n
-          if (total > MAX_PICKED_BYTES) throw IllegalStateException("That file is too big for a subtitle.")
+          if (total > (if (book) MAX_BOOK_BYTES else MAX_PICKED_BYTES)) {
+            throw IllegalStateException(if (book) "That file is too big to be a book." else "That file is too big for a subtitle.")
+          }
           dst.write(buf, 0, n)
         }
       }
@@ -927,6 +934,7 @@ class MainActivity : FlutterActivity() {
     private const val VOICE_REQUEST = 7301
     private const val FILE_REQUEST = 7302
     private const val MAX_PICKED_BYTES = 20L shl 20
+    private const val MAX_BOOK_BYTES = 400L shl 20
 
     // about 2.2 GB: above what 2 GB boxes report, below 3 GB ones (upstream's line)
     private const val LOW_MEM_THRESHOLD_BYTES = 2252L shl 20

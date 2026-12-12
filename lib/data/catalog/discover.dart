@@ -15,6 +15,14 @@ enum MediaType { all, movie, tv, shorts }
 enum SortBy {
   popular('Popular'),
   topRated('Top rated'),
+
+  /// What just got something new, the most watched first: shows with an episode out in the
+  /// last week, films that reached streaming or disc in the last six weeks (when a cinema
+  /// recording gives way to a proper copy). A viewer, 2026-12-12: "Newest tends to show new
+  /// content overwhelmingly with content yet to be released but Updated would be for updates
+  /// to the shows new episodes or movies quality. You could have it between Top Rated and
+  /// Newest." TMDB can't order by those dates, only keep to a stretch of them ([updatedDays]).
+  updated('Updated'),
   newest('Newest'),
   mostVoted('Most voted'),
   az('A–Z'),
@@ -273,8 +281,14 @@ class DiscoverQuery {
         SortBy.topRated => 300,
         SortBy.az || SortBy.oldest => 50,
         SortBy.newest => 5,
-        SortBy.popular || SortBy.mostVoted => 0,
+        SortBy.popular || SortBy.mostVoted || SortBy.updated => 0,
       };
+
+  /// TMDB's TV genres for what is on all year round: Kids, News, Reality, Soap, Talk.
+  static const alwaysOnTv = {10762, 10763, 10764, 10766, 10767};
+
+  /// How far back "Updated" looks: a show's newest episode, a film's arrival at home.
+  static const updatedDays = (tv: 7, movie: 45);
 
   /// One request to TMDB's discover for a side: its [ask] of [genreAsks].
   Map<String, String> params({required bool tv, required int page, int ask = 0}) {
@@ -286,13 +300,25 @@ class DiscoverQuery {
     if (!upcoming && (lte == null || lte.compareTo(today) > 0)) lte = today;
 
     final withGenres = genreAsks(tv: tv).asks[ask];
-    final without = _notIds(tv);
+    final updated = sort == SortBy.updated;
+    final without = {
+      ..._notIds(tv),
+      // Updated, shows: what is on all year round (talk shows, the news, soaps, reality and
+      // game shows, children's programmes) has a new episode every week and would be all there
+      // is to see (asked of TMDB on 2026-12-12: the first page was The Daily Show, Coronation
+      // Street, Running Man, Doraemon...). Left out unless that genre is asked for.
+      if (updated && tv) ...alwaysOnTv.difference({..._ids(genres, tv), ..._ids(genresAnd, tv)}),
+    };
+    String daysAgo(int days) {
+      final d = now.subtract(Duration(days: days));
+      return '${d.year}-${_two(d.month)}-${_two(d.day)}';
+    }
 
     return {
       'page': '$page',
       'include_adult': 'false',
       'sort_by': switch (sort) {
-        SortBy.popular => 'popularity.desc',
+        SortBy.popular || SortBy.updated => 'popularity.desc',
         SortBy.topRated => 'vote_average.desc',
         SortBy.newest => '$dateKey.desc',
         SortBy.mostVoted => 'vote_count.desc',
@@ -301,6 +327,16 @@ class DiscoverQuery {
       },
       if (yearFrom != null) '$dateKey.gte': '$yearFrom-01-01',
       '$dateKey.lte': ?lte,
+      // Updated: a show with an episode in the last week; a film out at home (digital or disc,
+      // TMDB's release types 4 and 5) in the last six weeks, and first shown within two years
+      // (an old film's new disc is not what "updated" is asked for)
+      if (updated && tv) ...{'air_date.gte': daysAgo(updatedDays.tv), 'air_date.lte': today},
+      if (updated && !tv) ...{
+        'with_release_type': '4|5',
+        'release_date.gte': daysAgo(updatedDays.movie),
+        'release_date.lte': today,
+        if (yearFrom == null) '$dateKey.gte': daysAgo(730),
+      },
       if (minRating > 0) 'vote_average.gte': minRating.toStringAsFixed(1),
       if (maxRating < 10) 'vote_average.lte': maxRating.toStringAsFixed(1),
       'vote_count.gte': '${minVotes ?? _autoVotes}',
@@ -315,7 +351,7 @@ class DiscoverQuery {
 
   /// Ordering for merging a movie page with a TV page.
   int compare(Media a, Media b) => switch (sort) {
-        SortBy.popular => b.popularity.compareTo(a.popularity),
+        SortBy.popular || SortBy.updated => b.popularity.compareTo(a.popularity),
         SortBy.topRated => b.rating.compareTo(a.rating),
         SortBy.newest => b.date.compareTo(a.date),
         SortBy.mostVoted => b.voteCount.compareTo(a.voteCount),

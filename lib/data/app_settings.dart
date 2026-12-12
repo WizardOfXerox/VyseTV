@@ -166,7 +166,11 @@ class AppSettings {
   /// The quality a link starts on when it comes in several (Settings > Playback > Quality):
   /// 'auto' (as each source plays best: most start on 1080p, CNO on its 4K), 'best' (the
   /// highest there is), or a height: '2160', '1080', '720', '480' (that, or the nearest below).
-  static final preferredQuality = Setting<String>('play.quality', 'auto');
+  /// With every source asked at once it also picks the link: anything but 'auto' waits a few
+  /// seconds for links and plays the best of them (FilmSession.bestHitAll), 'auto' the first
+  /// that plays. 'best' unless chosen otherwise (the user, 2026-12-12: "default it to best
+  /// there is"; it was 'auto').
+  static final preferredQuality = Setting<String>('play.quality', 'best');
 
   /// Seconds the Next episode countdown runs before it plays by itself (5 to 60).
   static final autoNextSeconds = Setting<int>('play.autoNextSeconds', 10);
@@ -208,13 +212,16 @@ class AppSettings {
   // comma-separated; '' = the default, Movy first) and the ones turned off
   static final sourceOrder = Setting<String>('sources.order', '');
   static final sourcesOff = Setting<String>('sources.off', '');
-  // Ask every source at once (Settings > Sources > Built-in sources, never on a TV): a play asks
-  // all of them together, the first link that plays starts, and the rest keep looking. This
-  // device's own, never synced, so a TV never gets it from a computer
-  static final sourcesAllAtOnce = Setting<bool>('device.sourcesAllAtOnce', false);
+  // Ask every source at once (Settings > Sources > Built-in sources, TVs too): a play asks
+  // all of them together, the best link of the first seconds plays (or the first, with the
+  // quality on Automatic), and the rest keep looking. This device's own, never synced. On unless
+  // switched off (the user, 2026-12-12: "default ask every source at once ON"; it was off)
+  static final sourcesAllAtOnce = Setting<bool>('device.sourcesAllAtOnce', true);
 
   // Anime lists: episodes you finish here update AniList (once connected)
   static final trackAniList = Setting<bool>('trackers.anilist', true);
+  // Manga too: a chapter read to its last page counts on your AniList manga list
+  static final trackAniListManga = Setting<bool>('trackers.anilistManga', true);
   // finishing episode 1 of something already Completed starts a rewatch there
   static final trackRewatches = Setting<bool>('trackers.rewatches', false);
   // Simkl: what you watch (start / pause / stop), My List as "plan to watch", and, only if
@@ -379,10 +386,15 @@ class AppSettings {
   // device's own, never synced.
   static final gamepad = Setting<bool>('device.gamepad', true);
 
+  // Whether this device is in VyseTV's count of devices in use (data/usage/usage_count.dart: a
+  // random number, the kind of device and the app's version, once a day and while open; no
+  // account and nothing you watch). This device's own, never synced.
+  static final usageCount = Setting<bool>('device.usageCount', true);
+
   static List<Setting<Object?>> get _all => [
         displayName, avatarUrl, avatarLabel, themeId, themeMode, themeStyle, phoneNav, uiScale, navOrder, navOff,
         homeCards, homeCardSize, homeHero, homeCategories, homeLogos, homeNames, homeAddonRows, homePluginRows, franchise, unreleased,
-        addons, userSourcesOnly, showAdultHomeCatalogs, streamingMode, autoNext, autoplayBest, autoplayOrder, autoplayRest, hideCamStreams, autoSourceSwap, reportedBadStreams, autoSubtitles, avoidSoftwareAv1, seekSeconds, skipButtonsOff, p2pStreaming, sourceOrder, sourcesOff, sourcesAllAtOnce, trackAniList, trackRewatches, simklScrobble, simklList, simklHistory,
+        addons, userSourcesOnly, showAdultHomeCatalogs, streamingMode, autoNext, autoplayBest, autoplayOrder, autoplayRest, hideCamStreams, autoSourceSwap, reportedBadStreams, autoSubtitles, avoidSoftwareAv1, seekSeconds, skipButtonsOff, p2pStreaming, sourceOrder, sourcesOff, sourcesAllAtOnce, trackAniList, trackAniListManga, trackRewatches, simklScrobble, simklList, simklHistory,
         traktScrobble, traktList, traktHistory,
         subtitleLanguage, autoSyncSubtitles, subtitleSyncAi, subtitleSyncMemory, subtitleSize, subtitleColor,
         subtitleBackground, subtitleFont, subtitleBold, subtitleItalic, subtitleBackColor, subtitleOutline, subtitleOutlineColor,
@@ -393,7 +405,7 @@ class AppSettings {
         torrentMemory, torrentPreload, torrentConnections, torrentUpload, torrentTrackers, publicTrackers, myListGrid, myListSort, partyMembers, partySounds, partyMuted, animeAdult, animeAudio,
         usenetAllowPrivate, usenetSearchUserAgent, usenetDownloadUserAgent, usenetFallback, usenetFallbackMax, usenetHoleFilling, usenetMaxMissing,
         usenetMaxConsecutiveMissing, usenetPrefetch, usenetCacheNzb, usenetFastMkv, usenetFastNzb, usenetPrewarm, usenetProfile, usenetReadAhead, usenetMaxConnections,
-        dns, dnsUrl, discord, discordTitles, gamepad,
+        dns, dnsUrl, discord, discordTitles, gamepad, usageCount,
         preferredQuality, autoNextSeconds, audioLanguage, audioServers, downloadFolder, smoothMotion, videoBrightness, contentWarning, lastSources,
       ];
 

@@ -193,6 +193,57 @@ class TrackerHub {
     unawaited(_pump());
   }
 
+  /// The reader reached the last page of chapter [chapter] of the manga a source calls [mangaId]
+  /// and [title] (a chapter "10.5" counts as 10; one with no number is not counted). Queued for
+  /// AniList when it's connected and "Update AniList manga progress" is on, at most once per
+  /// chapter per session. Which AniList manga it is, is looked up by name when it is sent
+  /// ([_aniListManga]).
+  static void mangaChapterRead({required String mangaId, required String title, required double? chapter}) {
+    final n = chapter == null || !chapter.isFinite ? 0 : chapter.floor();
+    if (n <= 0 || mangaId.isEmpty || !_finished.add('manga:$mangaId:$n')) return;
+    if (!_live(TrackerId.anilist) || !AppSettings.trackAniListManga.value) return;
+    _queue(TrackerId.anilist, 'manga', 'manga:$mangaId', {'m': mangaId, 'c': n, 't': title});
+    _counts();
+    unawaited(_pump());
+  }
+
+  // Which AniList manga each manga read here is (source's id -> AniList's), kept on the device
+  // so a series is looked up once. One that isn't found is asked about again next time the app
+  // starts (AniList may have it by then).
+  static const _mangaKey = 'trackers.anilist.manga';
+  static Map<String, int>? _mangaIds;
+  static final _mangaMisses = <String>{};
+
+  static Future<int?> _aniListManga(TrackerToken t, String mangaId, String title) async {
+    var known = _mangaIds;
+    if (known == null) {
+      known = <String, int>{};
+      try {
+        final p = await SharedPreferences.getInstance();
+        final j = json.decode(p.getString(_mangaKey) ?? '{}') as Map<String, dynamic>;
+        for (final e in j.entries) {
+          if (e.value is num) known[e.key] = (e.value as num).toInt();
+        }
+      } catch (_) {}
+      _mangaIds = known;
+    }
+    final have = known[mangaId];
+    if (have != null) return have;
+    if (_mangaMisses.contains(mangaId)) return null;
+    final found = await AniListTracker.findManga(t, title);
+    if (found == null) {
+      _mangaMisses.add(mangaId);
+      return null;
+    }
+    if (known.length >= 3000) known.remove(known.keys.first);
+    known[mangaId] = found;
+    try {
+      final p = await SharedPreferences.getInstance();
+      await p.setString(_mangaKey, json.encode(known));
+    } catch (_) {}
+    return found;
+  }
+
   /// Where a player is, as it plays (on play / pause, and every few seconds). [owner] is the
   /// player; a new episode in it ends the last one's session first.
   ///
@@ -537,6 +588,12 @@ class TrackerHub {
           final t = await TokenStore.read(id);
           if (t == null || (t.refresh == null && t.expiresWithin(Duration.zero))) throw const TrackerAuthException();
           await AniListTracker.applyEpisode(t, mediaId: _int(item.data['a']), episode: _int(item.data['e']), countRewatches: AppSettings.trackRewatches.value);
+        case (TrackerId.anilist, 'manga'):
+          final t = await TokenStore.read(id);
+          if (t == null || (t.refresh == null && t.expiresWithin(Duration.zero))) throw const TrackerAuthException();
+          final manga = await _aniListManga(t, '${item.data['m']}', '${item.data['t'] ?? ''}');
+          if (manga == null) throw const TrackerSkipException('Not on AniList', unmatched: true);
+          await AniListTracker.applyChapter(t, mediaId: manga, chapter: _int(item.data['c']));
         case (TrackerId.simkl, 'watched') when refs.isNotEmpty:
           await SimklTracker.addHistory(refs, at);
         case (TrackerId.simkl, 'unwatched') when refs.isNotEmpty:

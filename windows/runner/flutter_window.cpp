@@ -201,10 +201,11 @@ bool FlutterWindow::OnCreate() {
       [this](const flutter::MethodCall<flutter::EncodableValue>& call,
              std::unique_ptr<flutter::MethodResult<flutter::EncodableValue>> result) {
         // "pick": a folder (where downloads go). "pickFile": a subtitle file to load in the player,
-        // in the same dialog owned by this window, so it opens in front of the app (full screen too)
+        // in the same dialog owned by this window, so it opens in front of the app (full screen too);
+        // with "pattern" and "patternName", files of another kind (an EPUB book: "*.epub")
         const bool pickFile = call.method_name() == "pickFile";
         if (!pickFile && call.method_name() != "pick") return result->NotImplemented();
-        std::wstring title, start;
+        std::wstring title, start, pattern, pattern_name;
         if (const auto* args = std::get_if<flutter::EncodableMap>(call.arguments())) {
           auto text = [args](const char* key) -> std::wstring {
             auto it = args->find(flutter::EncodableValue(key));
@@ -218,6 +219,8 @@ bool FlutterWindow::OnCreate() {
           };
           title = text("title");
           start = text("start");
+          pattern = text("pattern");
+          pattern_name = text("patternName");
         }
         IFileOpenDialog* dialog = nullptr;
         if (FAILED(CoCreateInstance(CLSID_FileOpenDialog, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&dialog)))) {
@@ -227,8 +230,10 @@ bool FlutterWindow::OnCreate() {
         dialog->GetOptions(&options);
         if (pickFile) {
           dialog->SetOptions(options | FOS_FORCEFILESYSTEM | FOS_FILEMUSTEXIST | FOS_PATHMUSTEXIST);
+          const bool own = !pattern.empty() && !pattern_name.empty();
           const COMDLG_FILTERSPEC types[] = {
-              {L"Subtitles (*.srt, *.vtt, *.ass, *.ssa, *.sub)", L"*.srt;*.vtt;*.ass;*.ssa;*.sub"},
+              {own ? pattern_name.c_str() : L"Subtitles (*.srt, *.vtt, *.ass, *.ssa, *.sub)",
+               own ? pattern.c_str() : L"*.srt;*.vtt;*.ass;*.ssa;*.sub"},
               {L"All files", L"*.*"},
           };
           dialog->SetFileTypes(2, types);
@@ -309,6 +314,7 @@ bool FlutterWindow::OnCreate() {
 
   // Game controllers: read once the app turns them on (Settings can turn them off)
   gamepads_ = std::make_unique<Gamepads>(flutter_controller_->engine()->messenger(), GetHandle());
+  now_playing_ = std::make_unique<NowPlaying>(flutter_controller_->engine()->messenger(), GetHandle());
 
   // The colour behind the app: dark until the app sends its theme's (lib/core/platform/window_background.dart)
   SetBackground(RGB(0, 0, 0));
@@ -366,6 +372,7 @@ void FlutterWindow::SetBadge(const std::vector<uint8_t>* rgba, int width, int he
 
 void FlutterWindow::OnDestroy() {
   gamepads_ = nullptr;
+  now_playing_ = nullptr;
   taskbar_channel_ = nullptr;
   fonts_channel_ = nullptr;
   if (badge_icon_) {
@@ -423,6 +430,11 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
   // the game controllers' timer: theirs alone, before anything else sees it
   if (message == WM_TIMER && wparam == Gamepads::kTimerId) {
     if (gamepads_) gamepads_->Poll();
+    return 0;
+  }
+  // a button pressed in Windows' media box (now_playing.h)
+  if (message == NowPlaying::kMessage) {
+    if (now_playing_) now_playing_->OnMessage(wparam, lparam);
     return 0;
   }
   // no frame was ever drawn (see OnCreate): the window shows all the same

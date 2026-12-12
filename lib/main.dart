@@ -13,9 +13,11 @@ import 'services/iptv/iptv_storage.dart' show IptvStore;
 import 'services/iptv/m3u_store.dart' show M3uStore;
 import 'data/discord/discord_presence.dart' show DiscordPresence;
 import 'data/playback/now_playing.dart';
+import 'data/usage/usage_count.dart';
 import 'data/manga/manga_library.dart' show MangaFavorites, MangaHistory;
 import 'data/manga/sites/site_list.dart' show MangaSites;
 import 'data/merge/cross_source_merge.dart' show MergedMangaLinks, MergedNovelLinks;
+import 'data/novel/local_epub.dart';
 import 'data/novel/novel_library.dart' show NovelFavorites, NovelHistory, NovelReaderSettings, NovelSourcesPrefs;
 import 'data/radio/radio_library.dart' show RadioLibrary;
 import 'data/translation/local_model_manager.dart' show LocalModelManager;
@@ -113,6 +115,7 @@ Future<void> main() async {
     StartLog.failed('the start', e, s);
   }
   NetImage.headersFor = MangaSites.headersFor;
+  NetImage.localFile = LocalEpubs.fileFor; // (pictures of an EPUB of your own)
   runApp(const VyseApp());
   // game controllers, as the remote's keys (Settings can turn them off)
   Gamepad.instance.start();
@@ -189,6 +192,7 @@ Future<void> _prepare() async {
     MyList.initialize(),
     MusicLibrary.initialize(),
     NovelFavorites.reload(),
+    LocalEpubs.initialize(), // (EPUB books of your own, for Novels)
     NovelSourcesPrefs.reload(),
     NovelReaderSettings.reload(),
     MergedNovelLinks.reload(),
@@ -217,6 +221,8 @@ Future<void> _prepare() async {
   _safely(PartyMusic.start);
   // music and audiobooks in the media notification and on the lock screen (phones and tablets)
   _safely(NowPlaying.start);
+  // this device, in the count of devices that use VyseTV (Settings > About turns it off)
+  _safely(UsageCount.start);
   _safely(MusicDownloads.ensureWired);
   _safely(PartyLive.start);
   _safely(PartyAlerts.start);

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io' show File, Platform;
 
 import 'package:flutter/material.dart';
 
@@ -6,6 +7,8 @@ import '../../core/layout.dart';
 import '../../core/nav.dart';
 import '../../core/theme.dart';
 import '../../data/merge/cross_source_merge.dart';
+import '../../data/novel/epub_picker.dart';
+import '../../data/novel/local_epub.dart';
 import '../../data/novel/novel_library.dart';
 import '../../data/novel/novel_plugins.dart';
 import '../../data/sources/addons.dart';
@@ -332,12 +335,56 @@ class _NovelsPageState extends State<NovelsPage> {
     );
   }
 
+  bool _adding = false;
+
+  /// "Open EPUB": a book of your own, picked with the system's own dialog, added to Your books
+  /// and opened (data/novel/local_epub.dart).
+  Future<void> _addEpub() async {
+    if (_adding) return;
+    void say(String words) {
+      if (mounted) showToast(context, Text(words, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.error_outline_rounded);
+    }
+
+    String? path;
+    try {
+      path = await pickEpubFile();
+    } catch (_) {
+      return say('This device has no file picker.');
+    }
+    if (path == null || !mounted) return;
+    setState(() => _adding = true);
+    try {
+      final novel = await LocalEpubs.add(path);
+      // (Android's picker hands over a copy in the app's cache: the book has its own now)
+      if (Platform.isAndroid) File(path).delete().then((_) {}, onError: (Object _) {});
+      if (mounted) unawaited(openNovel(context, novel));
+    } on EpubException catch (e) {
+      say(e.message);
+    } catch (_) {
+      say("That file couldn't be read as an EPUB.");
+    } finally {
+      if (mounted) setState(() => _adding = false);
+    }
+  }
+
   Widget _header(NovelSource? s) {
     if (s == null) {
       return SectionHeader(
         title: 'Novels',
         subtitle: 'Read web and light novels, one chapter at a time',
-        trailing: PillButton(label: 'Sources', icon: Icons.travel_explore_rounded, onTap: () => openNovelSources(context)),
+        trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+          // A book of your own, where the device has a file picker. On a phone a round button:
+          // two pills beside "Novels" left its line of words a column three words wide.
+          // (Pressed again while a book is being added, nothing happens: _addEpub sees to it.)
+          if (canPickEpub) ...[
+            if (Layout.isPhone(context))
+              GlassIconButton(icon: Icons.file_open_rounded, label: 'Open an EPUB book', onTap: _addEpub, size: 46)
+            else
+              PillButton(label: _adding ? 'Adding…' : 'Open EPUB', icon: Icons.file_open_rounded, onTap: _addEpub),
+            const SizedBox(width: 8),
+          ],
+          PillButton(label: 'Sources', icon: Icons.travel_explore_rounded, onTap: () => openNovelSources(context)),
+        ]),
       );
     }
     final host = Uri.tryParse(s.site)?.host ?? '';
@@ -396,6 +443,7 @@ class _NovelsPageState extends State<NovelsPage> {
     return [
       SliverToBoxAdapter(child: _ContinueShelf(coverW: coverW)),
       SliverToBoxAdapter(child: _FavoritesShelf(coverW: coverW)),
+      SliverToBoxAdapter(child: _BooksShelf(coverW: coverW)),
       if (_sourcesLoading)
         SliverToBoxAdapter(
           child: Padding(
@@ -613,6 +661,43 @@ class _FavoritesShelf extends StatelessWidget {
         itemBuilder: (context, n, _) {
           final tag = 'novel/favs/${n.id}';
           return _NovelCard(novel: n, heroTag: tag, onTap: () => openNovel(context, n, heroTag: tag));
+        },
+      );
+    },
+  );
+}
+
+/// Your books: the EPUB files added on this device, the newest first. The × takes a book off
+/// the device (the app's copy of it: the file it was added from is wherever it was), and out of
+/// Continue reading and Favorites with it.
+class _BooksShelf extends StatelessWidget {
+  const _BooksShelf({required this.coverW});
+  final double coverW;
+
+  static Future<void> _remove(BuildContext context, Novel n) async {
+    await LocalEpubs.remove(n);
+    await NovelHistory.remove(n);
+    if (NovelFavorites.contains(n)) await NovelFavorites.toggle(n);
+    if (context.mounted) {
+      showToast(context, Text('Removed from your books: ${n.title}', maxLines: 1, overflow: TextOverflow.ellipsis), icon: Icons.delete_outline_rounded);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<List<Novel>>(
+    valueListenable: LocalEpubs.items,
+    builder: (context, books, _) {
+      if (books.isEmpty) return const SizedBox.shrink();
+      return Shelf<Novel>(
+        key: ValueKey('novels/books/${books.length}/${books.first.id}'),
+        title: 'Your books',
+        load: () async => books,
+        itemWidth: coverW,
+        itemHeight: coverW * 1.5 + 38,
+        maxItems: 80,
+        itemBuilder: (context, n, _) {
+          final tag = 'novel/books/${n.id}';
+          return _NovelCard(novel: n, heroTag: tag, onTap: () => openNovel(context, n, heroTag: tag), onRemove: () => _remove(context, n));
         },
       );
     },

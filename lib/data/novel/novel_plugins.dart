@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../../models/novel/novel.dart';
+import 'local_epub.dart';
 import '../sources/addons.dart';
 import '../sources/plugins/js_plugins.dart';
 
@@ -122,6 +123,7 @@ abstract final class NovelPlugins {
 
   /// Finds the [NovelSource] that owns [n], even if the plugin was temporarily toggled off.
   static Future<NovelSource?> sourceFor(Novel n) async {
+    if (LocalEpubs.owns(n)) return LocalEpubs.source; // (an EPUB of your own: local_epub.dart)
     final all = await sources();
     for (final s in all) {
       if (s.repoUrl == n.sourceRepo && s.pluginId == n.sourcePluginId) return s;
@@ -144,6 +146,14 @@ abstract final class NovelPlugins {
   static Future<void> addRepo(String rawUrl) async {
     await Addons.install(rawUrl.trim());
   }
+
+  /// LNReader's own plugin repository (some 390 sites in many languages), offered on the Sources
+  /// page in one press so nobody has to find its link.
+  static const lnReaderRepo = 'https://raw.githubusercontent.com/LNReader/lnreader-plugins/plugins/v3.0.0/.dist/plugins.min.json';
+
+  /// Whether [sources] already come from LNReader's repository (its link, in any letter case).
+  static bool hasLnReader(Iterable<NovelSource> sources) =>
+      sources.any((s) => s.repoUrl.toLowerCase() == lnReaderRepo.toLowerCase());
 
   static final _filtersCache = <String, List<NovelFilterField>>{};
 
@@ -207,6 +217,7 @@ abstract final class NovelPlugins {
   }
 
   static Future<NovelDetails> details(NovelSource s, Novel n) async {
+    if (LocalEpubs.isSource(s)) return LocalEpubs.details(n);
     final res = await _ask(s, '__novelDetails', {
       'path': n.path,
     });
@@ -214,6 +225,7 @@ abstract final class NovelPlugins {
   }
 
   static Future<List<NovelChapter>> chaptersPage(NovelSource s, Novel n, int page) async {
+    if (LocalEpubs.isSource(s)) return const []; // (a book's chapters all come with its details)
     final res = await _ask(s, '__novelPage', {
       'path': n.path,
       'page': page,
@@ -227,6 +239,15 @@ abstract final class NovelPlugins {
 
   static Future<String> chapterHtml(NovelSource s, NovelChapter ch, {bool refresh = false}) async {
     final cacheKey = '${s.key}|${ch.path}';
+    if (LocalEpubs.isSource(s)) {
+      // (read from the book's own file each time it leaves memory: nothing to keep on disk)
+      if (!refresh) {
+        if (_chapterCache[cacheKey] case final hit?) return hit;
+      }
+      final html = await LocalEpubs.chapterHtml(ch);
+      if (html.trim().isNotEmpty) _rememberChapter(cacheKey, html);
+      return html;
+    }
     if (!refresh) {
       if (_chapterCache[cacheKey] case final hit?) return hit;
       final disk = await _readChapterDisk(cacheKey);

@@ -11,6 +11,7 @@ import '../../core/lean.dart';
 import '../../data/party/watch_party.dart' show PartySong;
 import '../../dpad/dpad_seek.dart';
 import '../../widgets/common.dart';
+import '../../widgets/follow_hold.dart';
 import '../../widgets/section_chrome.dart' show NetImage;
 import 'party_widgets.dart' show PartyAvatar;
 
@@ -1055,6 +1056,7 @@ class _Lyrics extends StatefulWidget {
 class _LyricsState extends State<_Lyrics> {
   late List<GlobalKey> _keys = _make();
   int _now = -1;
+  final _hands = FollowHold();
 
   List<GlobalKey> _make() => List.generate(widget.lines.length, (_) => GlobalKey());
 
@@ -1094,7 +1096,8 @@ class _LyricsState extends State<_Lyrics> {
     }
     if (i == _now) return;
     setState(() => _now = i);
-    final c = i >= 0 ? _keys[i].currentContext : null;
+    // (scrolled by hand a moment ago: they stay where they were put, widgets/follow_hold.dart)
+    final c = i >= 0 && !_hands.held ? _keys[i].currentContext : null;
     if (c != null) Scrollable.ensureVisible(c, alignment: .38, duration: const Duration(milliseconds: 560), curve: _ease);
   }
 
@@ -1108,7 +1111,8 @@ class _LyricsState extends State<_Lyrics> {
         colors: [Color(0x00FFFFFF), Colors.white, Colors.white, Color(0x00FFFFFF)],
         stops: [0, .16, .78, 1],
       ).createShader(r),
-      child: SingleChildScrollView(
+      child: _hands.watch(
+        child: SingleChildScrollView(
         padding: const EdgeInsets.symmetric(vertical: 60),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -1116,7 +1120,12 @@ class _LyricsState extends State<_Lyrics> {
             for (var i = 0; i < widget.lines.length; i++)
               Pressable(
                 key: _keys[i],
-                onTap: widget.onSeek == null ? null : () => widget.onSeek!(widget.lines[i].at),
+                onTap: widget.onSeek == null
+                    ? null
+                    : () {
+                        _hands.release();
+                        widget.onSeek!(widget.lines[i].at);
+                      },
                 builder: (context, hovered, _) => Padding(
                   padding: EdgeInsets.symmetric(vertical: widget.size * .3),
                   child: AnimatedDefaultTextStyle(
@@ -1136,6 +1145,7 @@ class _LyricsState extends State<_Lyrics> {
                 ),
               ),
           ],
+        ),
         ),
       ),
     );

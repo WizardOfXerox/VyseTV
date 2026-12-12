@@ -6,6 +6,8 @@
 // the chapter, its cover, play and pause, previous and next, the seek bar; a heart for a song,
 // half-minute skips for a book. Headset, Bluetooth, car and watch buttons come through the same
 // way. On Android it also keeps the app playing with the screen off or the app closed.
+// On a Windows computer (since 2026-12-12): Windows' own media box, beside the volume and in the
+// notification area, with the keyboard's media keys (windows/runner/now_playing.cpp).
 //
 // The players stay as they are (mpv, in the app). This says what they play, and what is pressed
 // out there comes back to them. Never on a TV: nothing plays outside the app there.
@@ -30,11 +32,15 @@ import 'audio_focus.dart';
 abstract final class NowPlaying {
   static const _channel = MethodChannel('vyse/now_playing');
 
-  /// Whether this device shows what plays outside the app: a phone or tablet.
+  /// Whether this device shows what plays outside the app: a phone or tablet, and a Windows
+  /// computer (its media box beside the volume, and the keyboard's media keys:
+  /// windows/runner/now_playing.cpp, since 2026-12-12).
   static bool get supported =>
       !kIsWeb &&
       !LinuxTv.isTv &&
-      (defaultTargetPlatform == TargetPlatform.android || defaultTargetPlatform == TargetPlatform.iOS) &&
+      (defaultTargetPlatform == TargetPlatform.android ||
+          defaultTargetPlatform == TargetPlatform.iOS ||
+          defaultTargetPlatform == TargetPlatform.windows) &&
       !PlatformDetector.isTV();
 
   static bool _started = false;

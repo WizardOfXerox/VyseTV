@@ -695,10 +695,10 @@ const Map<String, _Lang> _langMap = {
   'ms': (name: 'Malay', code: 'ms'),
   'mt': (name: 'Maltese', code: 'mt'),
   'my': (name: 'Burmese', code: 'my'),
-  'nb': (name: 'Norwegian', code: 'nb'),
+  'nb': (name: 'Norwegian', code: 'no'), // (Bokmål and Nynorsk files answer to Norwegian)
   'ne': (name: 'Nepali', code: 'ne'),
   'nl': (name: 'Dutch', code: 'nl'),
-  'nn': (name: 'Norwegian', code: 'nn'),
+  'nn': (name: 'Norwegian', code: 'no'),
   'no': (name: 'Norwegian', code: 'no'),
   'ny': (name: 'Chichewa', code: 'ny'),
   'oc': (name: 'Occitan', code: 'oc'),
