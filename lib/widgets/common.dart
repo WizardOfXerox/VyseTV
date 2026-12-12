@@ -203,13 +203,14 @@ void comingSoon(BuildContext context, String what) => showToast(
     );
 
 /// [onTap]: the toast can be pressed (a message opens its chat), and stays up longer for it.
-void showToast(BuildContext context, Widget message, {IconData icon = Icons.auto_awesome_rounded, VoidCallback? onTap}) {
+/// [stay]: how long it stays up, for one with more to read than a few words.
+void showToast(BuildContext context, Widget message, {IconData icon = Icons.auto_awesome_rounded, VoidCallback? onTap, Duration? stay}) {
   // A snack bar is drawn by the page's Scaffold, and only the main pages have one: from the
   // player, a watch party or a dialog it would come up underneath, unseen. There the toast goes
   // on top of everything instead.
   final above = Scaffold.maybeOf(context) == null ? Overlay.maybeOf(context, rootOverlay: true) : null;
   if (above != null) {
-    _toastAbove(above, message, icon: icon, onTap: onTap);
+    _toastAbove(above, message, icon: icon, onTap: onTap, stay: stay);
     return;
   }
   final messenger = ScaffoldMessenger.of(context);
@@ -238,7 +239,7 @@ void showToast(BuildContext context, Widget message, {IconData icon = Icons.auto
       behavior: SnackBarBehavior.floating,
       backgroundColor: Colors.transparent,
       elevation: 0,
-      duration: Duration(milliseconds: onTap == null ? 1600 : 4500),
+      duration: stay ?? Duration(milliseconds: onTap == null ? 1600 : 4500),
       width: 340,
       content: onTap == null
           ? panel
@@ -262,7 +263,7 @@ Timer? _toastTimer;
 
 /// The toast for places without a Scaffold (see [showToast]): a pill at the top of the window,
 /// over the player and anything else. One at a time; a new one replaces the last.
-void _toastAbove(OverlayState overlay, Widget message, {required IconData icon, VoidCallback? onTap}) {
+void _toastAbove(OverlayState overlay, Widget message, {required IconData icon, VoidCallback? onTap, Duration? stay}) {
   void clear() {
     _toastTimer?.cancel();
     _toastTimer = null;
@@ -327,7 +328,7 @@ void _toastAbove(OverlayState overlay, Widget message, {required IconData icon, 
   );
   _toastEntry = entry;
   overlay.insert(entry);
-  _toastTimer = Timer(Duration(milliseconds: onTap == null ? 2600 : 4500), () {
+  _toastTimer = Timer(stay ?? Duration(milliseconds: onTap == null ? 2600 : 4500), () {
     if (_toastEntry == entry) clear();
   });
 }

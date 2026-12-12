@@ -17,6 +17,11 @@
 
 namespace {
 
+// The window is shown when the app draws its first frame. Should it never draw one, this timer
+// shows the window anyway (see OnCreate).
+constexpr UINT_PTR kShowAnywayTimerId = 0x5651;
+constexpr UINT kShowAnywayAfterMs = 15000;
+
 // A 32-bit icon from straight (not premultiplied) RGBA pixels.
 HICON IconFromRgba(const std::vector<uint8_t>& rgba, int width, int height) {
   if (width <= 0 || height <= 0 || rgba.size() < static_cast<size_t>(width) * height * 4) return nullptr;
@@ -336,6 +341,12 @@ bool FlutterWindow::OnCreate() {
   // window is shown. It is a no-op if the first frame hasn't completed yet.
   flutter_controller_->ForceRedraw();
 
+  // A start that never draws a frame must not leave VyseTV running with no window: nothing to
+  // see, nothing to close, and one more copy in Task Manager with every try (two testers,
+  // 2026-12-12). After a while the window is shown as it is, and its close button ends the
+  // program. (A start that draws has shown the window long before, and this does nothing.)
+  ::SetTimer(GetHandle(), kShowAnywayTimerId, kShowAnywayAfterMs, nullptr);
+
   return true;
 }
 
@@ -412,6 +423,12 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
   // the game controllers' timer: theirs alone, before anything else sees it
   if (message == WM_TIMER && wparam == Gamepads::kTimerId) {
     if (gamepads_) gamepads_->Poll();
+    return 0;
+  }
+  // no frame was ever drawn (see OnCreate): the window shows all the same
+  if (message == WM_TIMER && wparam == kShowAnywayTimerId) {
+    ::KillTimer(hwnd, kShowAnywayTimerId);
+    if (!::IsWindowVisible(hwnd)) Show();
     return 0;
   }
 
