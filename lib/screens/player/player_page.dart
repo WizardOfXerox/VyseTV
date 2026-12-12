@@ -2789,18 +2789,27 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     if (a == null || _siteSubsFor == id) return;
     _siteSubsFor = id;
     final n = _ep?.number ?? 1;
+    final titles = <String>{
+      if (a.english.trim().isNotEmpty) a.english.trim(),
+      if (a.romaji.trim().isNotEmpty) a.romaji.trim(),
+      if (a.native.trim().isNotEmpty) a.native.trim(),
+      for (final syn in a.synonyms.take(2))
+        if (syn.trim().isNotEmpty) syn.trim(),
+    }.toList();
     _animeSubJobs++;
     unawaited(() async {
       try {
         final spot = await AnimeTmdb.find(a, n);
         SubLog.line(spot == null ? 'ANIME on TMDB: episode $n not found' : 'ANIME on TMDB: episode $n is $spot');
-        if (spot == null || !mounted || id != _loadId) return;
+        if (!mounted || id != _loadId) return;
         final l = await sub.fetchSubtitlesFor(
-          spot.tmdbId,
-          tv: !spot.movie,
-          season: spot.season,
-          episode: spot.episode,
-          imdbId: spot.imdbId,
+          spot?.tmdbId ?? 0,
+          tv: spot != null ? !spot.movie : a.format != 'MOVIE',
+          season: spot?.season ?? 1,
+          episode: spot?.episode ?? n,
+          imdbId: spot?.imdbId,
+          anilistId: a.id,
+          titles: titles,
         );
         if (!mounted || id != _loadId || l.isEmpty) return;
         _siteSubs = l;

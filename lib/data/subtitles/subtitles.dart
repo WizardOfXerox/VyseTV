@@ -1,9 +1,12 @@
-import 'dart:io';
 import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:http/http.dart' as http;
 
 import '../app_settings.dart';
+import '../books/local_ebook.dart' show ZipArchive;
 import 'codepages.dart';
 import '../net.dart';
 import '../catalog/tmdb.dart';
@@ -92,16 +95,35 @@ Future<List<SubtitleTrack>> fetchSubtitles(Media media, {int? season, int? episo
     fetchSubtitlesFor(media.id, tv: media.isTv, season: season, episode: episode);
 
 /// The same, for a TMDB title known by its id alone (an anime episode found on TMDB,
-/// data/anime/anime_tmdb.dart).
-Future<List<SubtitleTrack>> fetchSubtitlesFor(int tmdbId, {required bool tv, int? season, int? episode, String? imdbId}) async {
-  final q = _Query(tmdbId, tv, season, episode, imdbId: imdbId);
+/// data/anime/anime_tmdb.dart). When [tmdbId] <= 0 (unmapped anime), anime-native and
+/// title-based providers still run using [anilistId] and [titles].
+Future<List<SubtitleTrack>> fetchSubtitlesFor(
+  int tmdbId, {
+  required bool tv,
+  int? season,
+  int? episode,
+  String? imdbId,
+  int? anilistId,
+  List<String> titles = const [],
+}) async {
+  final q = _Query(tmdbId, tv, season, episode, imdbId: imdbId, anilistId: anilistId, titles: titles);
   final batches = await Future.wait([
-    _vdrk(q),
+    if (tmdbId > 0) ...[
+      _vdrk(q),
+      _movy(q),
+      _cineSrc(q),
+      _cinejoy(q),
+      _wyzie(q),
+      _subdl(q),
+    ],
     _openSubtitles(q),
-    _movy(q),
-    _cineSrc(q),
+    _openSubtitlesRest(q),
+    if (!tv && tmdbId > 0) _yifySubtitles(q),
     _subtitleCat(q),
-    _cinejoy(q),
+    if (anilistId != null || q.titles.isNotEmpty) ...[
+      _kitsunekko(q),
+      _jimaku(q),
+    ],
   ].map((f) => f.catchError((Object _) => <SubtitleTrack>[])));
   final seen = <String>{};
   final all = [
@@ -111,24 +133,112 @@ Future<List<SubtitleTrack>> fetchSubtitlesFor(int tmdbId, {required bool tv, int
   ];
   final mine = preferredLang().split('-').first;
   bool ours(SubtitleTrack t) => t.lang.split('-').first == mine;
+  bool epFit(SubtitleTrack t) {
+    if (episode == null || t.release.isEmpty) return false;
+    if (season != null && _matchesEpisode(t.release, season, episode)) return true;
+    return _matchesLooseEpisode(t.release, episode);
+  }
+
   all.sort((a, b) {
     if (ours(a) != ours(b)) return ours(a) ? -1 : 1;
+    if (a.translated != b.translated) return a.translated ? 1 : -1;
+    final ae = epFit(a), be = epFit(b);
+    if (ae != be) return ae ? -1 : 1;
     final c = a.language.compareTo(b.language);
     if (c != 0) return c;
-    if (a.translated != b.translated) return a.translated ? 1 : -1;
     return 0;
   });
   return all;
 }
 
+({String url, String? translateTo, int? episode}) _splitSubFragments(String rawUrl) {
+  final hash = rawUrl.indexOf('#');
+  if (hash < 0) return (url: rawUrl, translateTo: null, episode: null);
+  final base = rawUrl.substring(0, hash);
+  final frag = rawUrl.substring(hash + 1);
+  String? tl;
+  int? ep;
+  for (final part in frag.split('&')) {
+    if (part.startsWith('tl=')) {
+      tl = Uri.decodeComponent(part.substring(3));
+    } else if (part.startsWith('ep=')) {
+      ep = int.tryParse(part.substring(3));
+    }
+  }
+  return (url: base, translateTo: tl, episode: ep);
+}
+
+/// Extracts the best matching subtitle file bytes when a provider returns a `.zip` archive.
+@visibleForTesting
+List<int> extractSubtitleFromArchive(List<int> bytes, {int? episode}) {
+  if (bytes.length < 4 || bytes[0] != 0x50 || bytes[1] != 0x4B) return bytes;
+  try {
+    final arc = ZipArchive.parse(bytes is Uint8List ? bytes : Uint8List.fromList(bytes));
+    final names = <String>[];
+    for (final name in arc.names) {
+      final lower = name.toLowerCase();
+      if (lower.startsWith('__macosx/') || lower.split('/').last.startsWith('._')) continue;
+      if (lower.endsWith('.srt') || lower.endsWith('.vtt') || lower.endsWith('.ass') || lower.endsWith('.ssa') || lower.endsWith('.sub')) {
+        names.add(name);
+      }
+    }
+    if (names.isEmpty) return bytes;
+    int score(String fullName) {
+      final name = fullName.split('/').last;
+      final lower = name.toLowerCase();
+      var s = 0;
+      if (episode != null && _matchesLooseEpisode(name, episode)) s += 100;
+      if (lower.endsWith('.srt')) {
+        s += 30;
+      } else if (lower.endsWith('.ass') || lower.endsWith('.ssa')) {
+        s += 25;
+      } else if (lower.endsWith('.vtt')) {
+        s += 20;
+      }
+      return s;
+    }
+
+    names.sort((a, b) => score(b).compareTo(score(a)));
+    return arc.readBytes(names.first) ?? bytes;
+  } catch (_) {
+    return bytes;
+  }
+}
+
 /// The subtitle text, translated first when the track is a machine translation, without the
-/// sites' advertising lines ([withoutAds]).
+/// sites' advertising lines ([withoutAds]). Supports zipped subtitle packs and OpenSubtitles REST file IDs.
 Future<String> fetchSubtitleContent(SubtitleTrack track) async {
-  final mark = track.url.indexOf('#tl=');
-  final url = mark < 0 ? track.url : track.url.substring(0, mark);
-  final text = withoutAds(_decode(await _download(url, track.headers), track.lang));
-  if (mark < 0) return text;
-  return _translateSrt(text, Uri.decodeComponent(track.url.substring(mark + 4)));
+  final parts = _splitSubFragments(track.url);
+  var fetchUrl = parts.url;
+  if (fetchUrl.startsWith('osrest:')) {
+    final fileId = int.tryParse(fetchUrl.substring('osrest:'.length));
+    final key = AppSettings.openSubtitlesApiKey.value.trim();
+    if (fileId == null || key.isEmpty) {
+      throw const FormatException('OpenSubtitles API key required');
+    }
+    final res = await netClient
+        .post(
+          Uri.parse('https://api.opensubtitles.com/api/v1/download'),
+          headers: {
+            'Api-Key': key,
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+            'User-Agent': 'VyseTV v1.1.2',
+          },
+          body: json.encode({'file_id': fileId}),
+        )
+        .timeout(const Duration(seconds: 10));
+    if (res.statusCode != 200) throw http.ClientException('HTTP ${res.statusCode}', Uri.parse('https://api.opensubtitles.com/api/v1/download'));
+    final decoded = json.decode(res.body);
+    final link = decoded is Map ? '${decoded['link'] ?? ''}'.trim() : '';
+    if (link.isEmpty) throw const FormatException('Missing OpenSubtitles download link');
+    fetchUrl = link;
+  }
+  final rawBytes = await _download(fetchUrl, track.headers);
+  final bytes = extractSubtitleFromArchive(rawBytes, episode: parts.episode);
+  final text = withoutAds(_decode(bytes, track.lang));
+  if (parts.translateTo == null || parts.translateTo!.isEmpty) return text;
+  return _translateSrt(text, parts.translateTo!);
 }
 
 /// What subtitle sites and rippers put in a file besides the film's lines: "Subtitles by…",
@@ -230,30 +340,48 @@ String _decode(List<int> bytes, String lang) {
 // ──────────────────── Shared lookups ────────────────────
 
 class _Query {
-  _Query(this.id, this.isTv, this.season, this.episode, {this.imdbId});
+  _Query(
+    this.id,
+    this.isTv,
+    this.season,
+    this.episode, {
+    this.imdbId,
+    this.anilistId,
+    List<String> titles = const [],
+  }) : titles = [
+          for (final t in titles)
+            if (t.trim().isNotEmpty) t.trim(),
+        ];
   final int id;
   final bool isTv;
   final int? season;
   final int? episode;
   final String? imdbId;
+  final int? anilistId;
+  final List<String> titles;
   bool get isEpisode => isTv && season != null && episode != null;
 
   late final Future<({String title, String year, String imdb})?> details = () async {
+    final fallbackTitle = titles.isNotEmpty ? titles.first : '';
+    if (id <= 0) {
+      return (fallbackTitle.isNotEmpty || (imdbId?.isNotEmpty ?? false)) ? (title: fallbackTitle, year: '', imdb: imdbId ?? '') : null;
+    }
     try {
       final type = isTv ? 'tv' : 'movie';
       final r = await TmdbKey.get('/$type/$id', query: {'append_to_response': 'external_ids'}, timeout: const Duration(seconds: 5));
       if (r.statusCode != 200) {
-        return imdbId != null && imdbId!.isNotEmpty ? (title: '', year: '', imdb: imdbId!) : null;
+        return (fallbackTitle.isNotEmpty || (imdbId?.isNotEmpty ?? false)) ? (title: fallbackTitle, year: '', imdb: imdbId ?? '') : null;
       }
       final d = json.decode(r.body) as Map<String, dynamic>;
       final resolvedImdb = ((d['imdb_id'] ?? (d['external_ids'] as Map?)?['imdb_id']) ?? '') as String;
+      final t = ((d['title'] ?? d['name']) ?? '') as String;
       return (
-        title: ((d['title'] ?? d['name']) ?? '') as String,
+        title: t.isNotEmpty ? t : fallbackTitle,
         year: ((d['release_date'] ?? d['first_air_date'] ?? '') as String).split('-').first,
         imdb: resolvedImdb.isNotEmpty ? resolvedImdb : (imdbId ?? ''),
       );
     } catch (_) {
-      return imdbId != null && imdbId!.isNotEmpty ? (title: '', year: '', imdb: imdbId!) : null;
+      return (fallbackTitle.isNotEmpty || (imdbId?.isNotEmpty ?? false)) ? (title: fallbackTitle, year: '', imdb: imdbId ?? '') : null;
     }
   }();
 }
@@ -293,10 +421,14 @@ const _vdrkBases = ['https://sub.vdrk.site/v1', 'https://sub.vdrk.site/v2'];
 
 Future<List<SubtitleTrack>> _vdrk(_Query q) async {
   final path = q.isEpisode ? '/tv/${q.id}/${q.season}/${q.episode}' : '/movie/${q.id}';
-  final lists = await Future.wait(_vdrkBases.map((b) => _json('$b$path', seconds: 5).then((v) => v as List, onError: (Object _) => const [])));
+  final lists = await Future.wait(
+    _vdrkBases.map(
+      (b) => _json('$b$path', seconds: 7).then((v) => v is List ? v : const <Object?>[], onError: (Object _) => const <Object?>[]),
+    ),
+  );
   return [
     for (final (v, list) in lists.indexed)
-      for (final (i, item) in list.cast<Map>().indexed)
+      for (final (i, item) in list.whereType<Map>().indexed)
         if ((item['file'] ?? item['url']) is String)
           () {
             final raw = '${item['label'] ?? 'Unknown'}'.trim();
@@ -305,6 +437,168 @@ Future<List<SubtitleTrack>> _vdrk(_Query q) async {
             return _track('vdrk-v${v + 1}-${i + 1}', 'Vdrk', lang, (item['file'] ?? item['url']) as String, release: raw, format: 'vtt');
           }(),
   ];
+}
+
+/// Wyzie subtitles (sub.wyzie.ru), enabled when the user provides a Wyzie API key.
+@visibleForTesting
+List<SubtitleTrack> parseWyzieResponse(dynamic data) {
+  final list = data is List ? data : (data is Map && data['subtitles'] is List ? data['subtitles'] as List : const []);
+  return [
+    for (final (i, item) in list.whereType<Map>().indexed)
+      if ((item['url'] ?? item['file']) is String)
+        () {
+          final file = (item['url'] ?? item['file']) as String;
+          final fmt = '${item['format'] ?? ''}'.trim().toLowerCase();
+          final format = fmt.isNotEmpty ? (fmt == 'ssa' ? 'ass' : fmt) : (file.toLowerCase().contains('.vtt') ? 'vtt' : 'srt');
+          final rel = [
+            '${item['release'] ?? item['fileName'] ?? item['display'] ?? ''}'.trim(),
+            if (item['isHearingImpaired'] == true) 'SDH',
+          ].where((x) => x.isNotEmpty).join(' ');
+          return _track(
+            'wyzie-${item['id'] ?? i + 1}',
+            'Wyzie',
+            '${item['language'] ?? item['lang'] ?? item['display'] ?? 'en'}',
+            file,
+            release: rel,
+            format: format,
+          );
+        }(),
+  ];
+}
+
+Future<List<SubtitleTrack>> _wyzie(_Query q) async {
+  final key = AppSettings.wyzieApiKey.value.trim();
+  if (key.isEmpty || q.id <= 0) return const [];
+  final uri = Uri.parse('https://sub.wyzie.ru/search').replace(queryParameters: {
+    'id': '${q.id}',
+    if (q.isEpisode) 'season': '${q.season}',
+    if (q.isEpisode) 'episode': '${q.episode}',
+    'key': key,
+  });
+  return parseWyzieResponse(await _json(uri.toString(), seconds: 7));
+}
+
+/// Official OpenSubtitles REST API v1, activated when the user supplies an API key.
+@visibleForTesting
+List<SubtitleTrack> parseOpenSubtitlesRestResponse(dynamic data) {
+  if (data is! Map || data['data'] is! List) return const [];
+  final out = <SubtitleTrack>[];
+  for (final item in (data['data'] as List).whereType<Map>()) {
+    final attrs = item['attributes'];
+    if (attrs is! Map) continue;
+    final files = attrs['files'];
+    if (files is! List || files.isEmpty) continue;
+    final first = files.first;
+    if (first is! Map || first['file_id'] == null) continue;
+    final fileId = first['file_id'];
+    final rel = [
+      '${attrs['release'] ?? first['file_name'] ?? ''}'.trim(),
+      if (attrs['hearing_impaired'] == true) 'SDH',
+    ].where((x) => x.isNotEmpty).join(' ');
+    final fileName = '${first['file_name'] ?? ''}'.toLowerCase();
+    final fmt = fileName.endsWith('.vtt') ? 'vtt' : (fileName.endsWith('.ass') || fileName.endsWith('.ssa') ? 'ass' : 'srt');
+    out.add(_track(
+      'osrest-$fileId',
+      'OpenSubtitles API',
+      '${attrs['language'] ?? 'en'}',
+      'osrest:$fileId',
+      release: rel,
+      format: fmt,
+    ));
+  }
+  return out;
+}
+
+Future<List<SubtitleTrack>> _openSubtitlesRest(_Query q) async {
+  final key = AppSettings.openSubtitlesApiKey.value.trim();
+  if (key.isEmpty) return const [];
+  final details = await q.details;
+  final rawImdb = details?.imdb ?? q.imdbId ?? '';
+  final digits = rawImdb.replaceAll(RegExp(r'[^0-9]'), '');
+  if (digits.isEmpty && q.id <= 0) return const [];
+  final uri = Uri.parse('https://api.opensubtitles.com/api/v1/subtitles').replace(queryParameters: {
+    if (digits.isNotEmpty) 'imdb_id': digits else 'tmdb_id': '${q.id}',
+    if (q.isTv && q.season != null) 'season_number': '${q.season}',
+    if (q.isTv && q.episode != null) 'episode_number': '${q.episode}',
+    'type': q.isTv ? 'episode' : 'movie',
+  });
+  return parseOpenSubtitlesRestResponse(
+    await _json(uri.toString(), headers: {'Api-Key': key, 'User-Agent': 'VyseTV v1.1.2'}, seconds: 8),
+  );
+}
+
+/// SubDL API v1, activated when the user supplies a SubDL API key.
+@visibleForTesting
+List<SubtitleTrack> parseSubdlResponse(dynamic data, {int? episode}) {
+  if (data is! Map || data['status'] == false || data['subtitles'] is! List) return const [];
+  final out = <SubtitleTrack>[];
+  for (final (i, item) in (data['subtitles'] as List).whereType<Map>().indexed) {
+    final rawUrl = '${item['url'] ?? ''}'.trim();
+    if (rawUrl.isEmpty) continue;
+    final url = rawUrl.startsWith('http') ? rawUrl : 'https://dl.subdl.com${rawUrl.startsWith('/') ? rawUrl : '/$rawUrl'}';
+    final rel = [
+      '${item['release_name'] ?? item['name'] ?? ''}'.trim(),
+      if (item['hi'] == true) 'SDH',
+    ].where((x) => x.isNotEmpty).join(' ');
+    out.add(_track(
+      'subdl-${i + 1}',
+      'SubDL',
+      '${item['lang'] ?? item['language'] ?? 'en'}',
+      episode == null ? url : '$url#ep=$episode',
+      release: rel,
+      format: 'srt',
+    ));
+  }
+  return out;
+}
+
+Future<List<SubtitleTrack>> _subdl(_Query q) async {
+  final key = AppSettings.subdlApiKey.value.trim();
+  if (key.isEmpty || q.id <= 0) return const [];
+  final uri = Uri.parse('https://api.subdl.com/api/v1/subtitles').replace(queryParameters: {
+    'api_key': key,
+    'tmdb_id': '${q.id}',
+    'type': q.isTv ? 'tv' : 'movie',
+    if (q.isTv && q.season != null) 'season_number': '${q.season}',
+    if (q.isTv && q.episode != null) 'episode_number': '${q.episode}',
+    'subs_per_page': '30',
+  });
+  return parseSubdlResponse(await _json(uri.toString(), seconds: 8), episode: q.episode);
+}
+
+/// YIFYSubtitles (yifysubtitles.ch) keyless HTML lookup for films by IMDb id.
+@visibleForTesting
+List<SubtitleTrack> parseYifySubtitlesHtml(String html) {
+  final out = <SubtitleTrack>[];
+  final rowRe = RegExp(
+    r'<tr[^>]*data-id="(\d+)"[^>]*>[\s\S]*?<span class="sub-lang">([^<]+)</span>[\s\S]*?<a[^>]+href="(/subtitles/([^"]+))"[^>]*>([\s\S]*?)</a>',
+    caseSensitive: false,
+  );
+  for (final m in rowRe.allMatches(html)) {
+    final id = m[1]!;
+    final lang = m[2]!.trim();
+    final slug = m[4]!.trim();
+    if (slug.isEmpty) continue;
+    final rawDesc = m[5]!.replaceAll(RegExp(r'<[^>]+>'), ' ').replaceAll(RegExp(r'\s+'), ' ').replaceFirst(RegExp(r'^subtitle\s*', caseSensitive: false), '').trim();
+    out.add(_track(
+      'yify-$id',
+      'YIFYSubtitles',
+      lang,
+      'https://yifysubtitles.ch/subtitle/$slug.zip',
+      release: rawDesc,
+      format: 'srt',
+    ));
+  }
+  return out;
+}
+
+Future<List<SubtitleTrack>> _yifySubtitles(_Query q) async {
+  final imdb = (await q.details)?.imdb ?? '';
+  if (imdb.isEmpty) return const [];
+  final clean = imdb.startsWith('tt') ? imdb : 'tt$imdb';
+  final html = await _html('https://yifysubtitles.ch/movie-imdb/$clean', seconds: 8);
+  if (html == null || html.isEmpty) return const [];
+  return parseYifySubtitlesHtml(html);
 }
 
 Future<List<SubtitleTrack>> _movy(_Query q) async {
@@ -449,6 +743,25 @@ bool _matchesEpisode(String candidate, int season, int episode) {
   return false;
 }
 
+bool _matchesLooseEpisode(String candidate, int episode) {
+  final text = Uri.decodeFull(candidate).replaceAll(RegExp(r'\.(?:srt|vtt|ass|ssa|sub|zip)$', caseSensitive: false), '');
+  if (RegExp(r'\b(?:s\d{1,2}[\s._-]*e(?:p)?|episode[\s._-]*|ep?\.?[\s._-]*)0*' '$episode' r'\b', caseSensitive: false).hasMatch(text)) {
+    return true;
+  }
+  for (final m in RegExp(r'(?:^|[\s._\-\[(])0*(\d{1,4})(?:$|[\s._\-\])\[])').allMatches(text)) {
+    final n = int.tryParse(m[1]!);
+    if (n == episode) return true;
+  }
+  return false;
+}
+
+bool _mentionsOtherEpisode(String candidate, int episode) {
+  final text = Uri.decodeFull(candidate).replaceAll(RegExp(r'\.(?:srt|vtt|ass|ssa|sub|zip)$', caseSensitive: false), '');
+  final explicit = RegExp(r'(?:s\d{1,2}[\s._-]*e|episode[\s._-]*|ep\.?[\s._-]*|\s-\s*)0*(\d{1,4})(?:\b|$)', caseSensitive: false).allMatches(text).toList();
+  if (explicit.isEmpty) return false;
+  return explicit.every((m) => int.tryParse(m[1]!) != episode);
+}
+
 String _encPath(String p) => p.split('/').map((s) {
   if (s.isEmpty) return '';
   try {
@@ -469,11 +782,23 @@ Future<String?> _html(String url, {int seconds = 7}) async {
 
 Future<List<SubtitleTrack>> _subtitleCat(_Query q) async {
   final d = await q.details;
-  final title = (d?.title ?? '').replaceAll(RegExp(r'\s+'), ' ').trim();
-  if (title.isEmpty) return [];
-  final queries = q.isEpisode
-      ? [title, '$title S${'${q.season}'.padLeft(2, '0')}E${'${q.episode}'.padLeft(2, '0')}', '$title Episode ${q.episode}']
-      : [if ((d?.year ?? '').isNotEmpty) '$title ${d!.year}', title];
+  final baseTitles = <String>{
+    if ((d?.title ?? '').trim().isNotEmpty) d!.title.replaceAll(RegExp(r'\s+'), ' ').trim(),
+    for (final t in q.titles) t.replaceAll(RegExp(r'\s+'), ' ').trim(),
+  }.where((t) => t.isNotEmpty).take(3).toList();
+  if (baseTitles.isEmpty) return [];
+  final queries = <String>[
+    for (final title in baseTitles) ...[
+      if (q.isEpisode) ...[
+        title,
+        '$title S${'${q.season}'.padLeft(2, '0')}E${'${q.episode}'.padLeft(2, '0')}',
+        '$title Episode ${q.episode}',
+      ] else ...[
+        if ((d?.year ?? '').isNotEmpty && title == baseTitles.first) '$title ${d!.year}',
+        title,
+      ],
+    ],
+  ];
 
   final hits = <({String rel, String title})>[];
   final seen = <String>{};
@@ -489,7 +814,7 @@ Future<List<SubtitleTrack>> _subtitleCat(_Query q) async {
       } catch (_) {
         label = '$name $rel';
       }
-      if (!_matchesTitle(label, title)) continue;
+      if (!baseTitles.any((title) => _matchesTitle(label, title))) continue;
       if (q.isEpisode) {
         if (!_matchesEpisode(label, q.season!, q.episode!)) continue;
       } else if (!q.isTv && RegExp(r'\b(?:s\d{1,2}e\d{1,3}|episode\s+\d{1,3})\b', caseSensitive: false).hasMatch(label)) {
@@ -547,6 +872,135 @@ Future<List<SubtitleTrack>> _subtitleCat(_Query q) async {
     break;
   }
   return out;
+}
+
+// ──────────────────── Anime-native providers (Kitsunekko & Jimaku) ────────────────────
+
+final Map<String, Future<List<({String dirUrl, String title})>>> _kitsunekkoRoots = {};
+
+Future<List<({String dirUrl, String title})>> _kitsunekkoDirs(String root) => _kitsunekkoRoots[root] ??= () async {
+      final html = await _html('https://kitsunekko.net/dirlist.php?dir=${Uri.encodeComponent('subtitles/$root/')}', seconds: 10);
+      if (html == null || html.isEmpty) return <({String dirUrl, String title})>[];
+      final re = RegExp(r'href="(/dirlist\.php\?dir=subtitles%2F[^"]+)"[^>]*>([\s\S]*?)</a>', caseSensitive: false);
+      final out = <({String dirUrl, String title})>[];
+      for (final m in re.allMatches(html)) {
+        final href = m[1]!;
+        final text = m[2]!.replaceAll(RegExp(r'<[^>]+>'), '').trim();
+        if (text.isEmpty || text == '..' || text.toLowerCase().contains('parent')) continue;
+        out.add((dirUrl: 'https://kitsunekko.net$href', title: text));
+      }
+      return out;
+    }();
+
+/// Parses direct `.srt`/`.ass`/`.ssa`/`.vtt`/`.zip` links inside a Kitsunekko series directory.
+@visibleForTesting
+List<SubtitleTrack> parseKitsunekkoFolderHtml(String html, String lang, {int? episode}) {
+  final out = <SubtitleTrack>[];
+  final re = RegExp(r'href="([^"]+\.(?:srt|ass|ssa|vtt|zip))"', caseSensitive: false);
+  for (final m in re.allMatches(html)) {
+    final raw = m[1]!;
+    final lower = raw.toLowerCase();
+    final isZip = lower.endsWith('.zip');
+    final fileName = Uri.decodeFull(raw.split('/').last);
+    if (episode != null && !isZip && _mentionsOtherEpisode(fileName, episode) && !_matchesLooseEpisode(fileName, episode)) {
+      continue;
+    }
+    final resolved = Uri.parse('https://kitsunekko.net/').resolve(raw.startsWith('/') ? raw.substring(1) : raw).toString();
+    final url = (isZip && episode != null) ? '$resolved#ep=$episode' : resolved;
+    final fmt = lower.endsWith('.vtt') ? 'vtt' : ((lower.endsWith('.ass') || lower.endsWith('.ssa')) ? 'ass' : 'srt');
+    out.add(_track(
+      'kk-$lang-${out.length + 1}',
+      'Kitsunekko',
+      lang,
+      url,
+      release: fileName,
+      format: fmt,
+    ));
+  }
+  return out;
+}
+
+Future<List<SubtitleTrack>> _kitsunekko(_Query q) async {
+  final d = await q.details;
+  final titles = <String>{
+    ...q.titles,
+    if ((d?.title ?? '').trim().isNotEmpty) d!.title.trim(),
+  }.where((t) => t.isNotEmpty).toList();
+  if (titles.isEmpty) return const [];
+
+  final out = <SubtitleTrack>[];
+  for (final root in const ['english', 'japanese']) {
+    final dirs = await _kitsunekkoDirs(root);
+    ({String dirUrl, String title})? best;
+    for (final dir in dirs) {
+      if (titles.any((t) => _matchesTitle(dir.title, t))) {
+        best = dir;
+        break;
+      }
+    }
+    if (best == null) continue;
+    final html = await _html(best.dirUrl, seconds: 8);
+    if (html == null || html.isEmpty) continue;
+    final lang = root == 'japanese' ? 'ja' : 'en';
+    final parsed = parseKitsunekkoFolderHtml(html, lang, episode: q.episode);
+    out.addAll(parsed.take(25));
+  }
+  return out;
+}
+
+/// Parses Jimaku `/api/entries/{id}/files` JSON payload cleanly.
+@visibleForTesting
+List<SubtitleTrack> parseJimakuFiles(dynamic data, {int? episode}) {
+  if (data is! List) return const [];
+  final out = <SubtitleTrack>[];
+  for (final (i, item) in data.whereType<Map>().indexed) {
+    final url = '${item['url'] ?? ''}'.trim();
+    if (url.isEmpty) continue;
+    final name = '${item['name'] ?? ''}'.trim();
+    final lower = name.toLowerCase();
+    if (!(lower.endsWith('.srt') || lower.endsWith('.ass') || lower.endsWith('.ssa') || lower.endsWith('.vtt'))) continue;
+    if (episode != null && name.isNotEmpty && _mentionsOtherEpisode(name, episode) && !_matchesLooseEpisode(name, episode)) {
+      continue;
+    }
+    final fmt = lower.endsWith('.vtt') ? 'vtt' : ((lower.endsWith('.ass') || lower.endsWith('.ssa')) ? 'ass' : 'srt');
+    out.add(_track(
+      'jimaku-${i + 1}',
+      'Jimaku',
+      'ja',
+      url,
+      release: name,
+      format: fmt,
+    ));
+  }
+  return out;
+}
+
+Future<List<SubtitleTrack>> _jimaku(_Query q) async {
+  final key = AppSettings.jimakuApiKey.value.trim();
+  if (key.isEmpty) return const [];
+  final headers = {'Authorization': key, 'Accept': 'application/json'};
+  List<dynamic> entries = const [];
+  if (q.anilistId != null) {
+    final raw = await _json('https://jimaku.cc/api/entries/search?anilist_id=${q.anilistId}', headers: headers, seconds: 7);
+    if (raw is List) entries = raw;
+  }
+  if (entries.isEmpty && q.titles.isNotEmpty) {
+    final raw = await _json('https://jimaku.cc/api/entries/search?query=${Uri.encodeComponent(q.titles.first)}', headers: headers, seconds: 7);
+    if (raw is List) entries = raw;
+  }
+  final first = entries.whereType<Map>().firstOrNull;
+  final entryId = first?['id'];
+  if (entryId == null) return const [];
+  dynamic files;
+  if (q.episode != null) {
+    try {
+      files = await _json('https://jimaku.cc/api/entries/$entryId/files?episode=${q.episode}', headers: headers, seconds: 7);
+    } catch (_) {}
+  }
+  if (files is! List || files.isEmpty) {
+    files = await _json('https://jimaku.cc/api/entries/$entryId/files', headers: headers, seconds: 7);
+  }
+  return parseJimakuFiles(files, episode: q.episode);
 }
 
 // ──────────────────── On-demand translation ────────────────────

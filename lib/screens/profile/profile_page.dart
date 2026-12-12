@@ -3324,6 +3324,32 @@ class _SubtitlesTab extends StatelessWidget {
         ],
       ),
       _Section(
+        title: 'Sources & API keys',
+        subtitle: 'Built-in keyless sources (OpenSubtitles mirrors, Vdrk, Movy, CineSrc, Cinejoy, YIFYSubtitles, Kitsunekko, SubtitleCat) always run. Optional keys below unlock extra providers and sync across your devices.',
+        children: [
+          _SubtitleApiKeyRow(
+            title: 'Wyzie',
+            hint: 'Paste your sub.wyzie.ru API key',
+            setting: AppSettings.wyzieApiKey,
+          ),
+          _SubtitleApiKeyRow(
+            title: 'Jimaku (Anime)',
+            hint: 'Paste your jimaku.cc API key for Japanese & anime subtitles',
+            setting: AppSettings.jimakuApiKey,
+          ),
+          _SubtitleApiKeyRow(
+            title: 'OpenSubtitles API',
+            hint: 'Paste your opensubtitles.com REST API v1 key',
+            setting: AppSettings.openSubtitlesApiKey,
+          ),
+          _SubtitleApiKeyRow(
+            title: 'SubDL',
+            hint: 'Paste your subdl.com API key',
+            setting: AppSettings.subdlApiKey,
+          ),
+        ],
+      ),
+      _Section(
         title: 'Caption style',
         subtitle: m3 || LinuxTv.isTv
             ? 'Drawn by the player, so the preview is close but not exact.'
@@ -3529,6 +3555,75 @@ class _Stepper extends StatelessWidget {
         _RoundIcon(icon: Icons.add_rounded, onTap: v < max ? () => setting.set((v + step).clamp(min, max)) : null),
       ],
     ),
+  );
+}
+
+class _SubtitleApiKeyRow extends StatelessWidget {
+  const _SubtitleApiKeyRow({required this.title, required this.hint, required this.setting});
+  final String title;
+  final String hint;
+  final Setting<String> setting;
+
+  Future<void> _edit(BuildContext context) async {
+    final ctl = TextEditingController(text: setting.value);
+    final saved = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: VyseColors.surface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: Text('$title API key', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+        content: SizedBox(
+          width: 420,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(hint, style: TextStyle(color: VyseColors.textDim, height: 1.35)),
+              const SizedBox(height: 14),
+              TextField(
+                controller: ctl,
+                obscureText: true,
+                autocorrect: false,
+                enableSuggestions: false,
+                onTapOutside: dismissKeyboard,
+                onSubmitted: (v) => Navigator.pop(ctx, v.trim()),
+                decoration: InputDecoration(
+                  hintText: 'API key',
+                  filled: true,
+                  fillColor: VyseColors.ink.withValues(alpha: .06),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
+                ),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, ctl.text.trim()), child: const Text('Save')),
+        ],
+      ),
+    );
+    ctl.dispose();
+    if (saved != null) setting.set(saved);
+  }
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<String>(
+    valueListenable: setting,
+    builder: (context, val, _) {
+      final has = val.trim().isNotEmpty;
+      return _Row(
+        title: title,
+        subtitle: has ? 'Key saved and synced' : 'Not configured',
+        trailing: Wrap(
+          spacing: 8,
+          children: [
+            if (has) _SmallButton(label: 'Clear', icon: Icons.delete_outline_rounded, danger: true, onTap: () => setting.set('')),
+            _SmallButton(label: has ? 'Edit' : 'Set key', icon: Icons.vpn_key_outlined, onTap: () => _edit(context)),
+          ],
+        ),
+      );
+    },
   );
 }
 

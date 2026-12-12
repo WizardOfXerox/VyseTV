@@ -239,6 +239,11 @@ class AppSettings {
   static final subtitleSyncAi = Setting<bool>('device.subs.syncAi', false);
   // Timings the automatic sync found by listening, per video and subtitle file (sync_memory.dart)
   static final subtitleSyncMemory = Setting<String>('device.subs.syncMemory', '{}');
+  // Optional API keys for extra subtitle sources (Settings > Subtitles > Sources & API keys); synced across devices.
+  static final wyzieApiKey = Setting<String>('subs.key.wyzie', '');
+  static final jimakuApiKey = Setting<String>('subs.key.jimaku', '');
+  static final openSubtitlesApiKey = Setting<String>('subs.key.opensubtitles', '');
+  static final subdlApiKey = Setting<String>('subs.key.subdl', '');
   // (on a TV, read from across the room, they start larger; a size the user chose is kept)
   static final subtitleSize = Setting<int>('subs.size', PlatformDetector.isTV() ? 44 : 28);
   static final subtitleColor = Setting<int>('subs.color', 0xFFFFFFFF);
@@ -387,7 +392,9 @@ class AppSettings {
         homeCards, homeCardSize, homeHero, homeCategories, homeLogos, homeNames, homeAddonRows, homePluginRows, franchise, unreleased,
         addons, userSourcesOnly, showAdultHomeCatalogs, streamingMode, autoNext, autoplayBest, autoplayOrder, autoplayRest, hideCamStreams, autoSourceSwap, reportedBadStreams, autoSubtitles, avoidSoftwareAv1, seekSeconds, skipButtonsOff, p2pStreaming, sourceOrder, sourcesOff, sourcesAllAtOnce, trackAniList, trackRewatches, simklScrobble, simklList, simklHistory,
         traktScrobble, traktList, traktHistory,
-        subtitleLanguage, autoSyncSubtitles, subtitleSyncAi, subtitleSyncMemory, subtitleSize, subtitleColor,
+        subtitleLanguage, autoSyncSubtitles, subtitleSyncAi, subtitleSyncMemory,
+        wyzieApiKey, jimakuApiKey, openSubtitlesApiKey, subdlApiKey,
+        subtitleSize, subtitleColor,
         subtitleBackground, subtitleFont, subtitleBold, subtitleItalic, subtitleBackColor, subtitleOutline, subtitleOutlineColor,
         subtitleShadow, subtitleShadowColor, subtitleBlur, subtitleSpacing, subtitleTop, subtitleLift, subtitleOnPicture, subtitleAss,
         audioDelayMs, audioPassthrough, audioChannels, hdrOutput, matchRefreshRate, playerEngine, mpvHandOver, tvConverter, videoDecoding, leanMotion, frameTiming, renderer, pictureShape, playSideways, autoPip, preferExternalPlayer, externalPlayerName, volumeLevelling,

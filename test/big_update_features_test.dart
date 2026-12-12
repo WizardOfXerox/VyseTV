@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vyse_tv/data/anime/anilist.dart' show Anime;
 import 'package:vyse_tv/data/anime/anime_sources.dart' show animeServersFor;
 import 'package:vyse_tv/data/anime/anime_tmdb.dart' show TmdbSpot;
+import 'package:vyse_tv/data/app_settings.dart' show AppSettings;
 import 'package:vyse_tv/data/audiobooks/audiobook_favorites.dart';
 import 'package:vyse_tv/data/books/local_ebook.dart';
 import 'package:vyse_tv/data/catalog/discover.dart';
@@ -14,6 +15,15 @@ import 'package:vyse_tv/data/downloads/downloads.dart';
 import 'package:vyse_tv/data/manga/manga_downloads.dart';
 import 'package:vyse_tv/data/servers/network_shares.dart';
 import 'package:vyse_tv/data/subtitles/subtitle_tts.dart';
+import 'package:vyse_tv/data/subtitles/subtitles.dart'
+    show
+        extractSubtitleFromArchive,
+        parseJimakuFiles,
+        parseKitsunekkoFolderHtml,
+        parseOpenSubtitlesRestResponse,
+        parseSubdlResponse,
+        parseWyzieResponse,
+        parseYifySubtitlesHtml;
 import 'package:vyse_tv/models/audiobook/audiobook_model.dart';
 import 'package:vyse_tv/models/manga/manga.dart';
 import 'package:vyse_tv/models/manga/manga_chapter.dart';
@@ -245,5 +255,99 @@ void main() {
     expect(spot.imdbId, 'tt26743760');
     expect(spot.toString(), contains('220542'));
     expect(spot.toString(), contains('S3E1'));
+  });
+
+  test('Subtitle API key settings sync via AppSettings snapshot/apply', () async {
+    SharedPreferences.setMockInitialValues({});
+    await AppSettings.initialize();
+    addTearDown(() {
+      AppSettings.wyzieApiKey.set('');
+      AppSettings.jimakuApiKey.set('');
+      AppSettings.openSubtitlesApiKey.set('');
+      AppSettings.subdlApiKey.set('');
+    });
+
+    expect(
+      AppSettings.synced.map((s) => s.key),
+      containsAll(['subs.key.wyzie', 'subs.key.jimaku', 'subs.key.opensubtitles', 'subs.key.subdl']),
+    );
+    await AppSettings.syncApply('subs.key.jimaku', {'v': 'jmk-123'});
+    await AppSettings.syncApply('subs.key.wyzie', {'v': 'wyz-456'});
+    final snap = await AppSettings.syncSnapshot();
+    expect(snap['subs.key.jimaku']?['v'], 'jmk-123');
+    expect(snap['subs.key.wyzie']?['v'], 'wyz-456');
+  });
+
+  test('extractSubtitleFromArchive unpacks matching episode from ZIP pack and ignores macOS resource fork', () {
+    final zip = _buildStoredZip({
+      '__MACOSX/._Show - 02.ass': utf8.encode('junk'),
+      'Show - 01.ass': utf8.encode('[Script Info]\nEpisode 1'),
+      'Show - 02.ass': utf8.encode('[Script Info]\nEpisode 2'),
+    });
+    final ep2 = utf8.decode(extractSubtitleFromArchive(zip, episode: 2));
+    expect(ep2, contains('Episode 2'));
+    final ep1 = utf8.decode(extractSubtitleFromArchive(zip, episode: 1));
+    expect(ep1, contains('Episode 1'));
+  });
+
+  test('Subtitle parsers normalize Wyzie, OpenSubtitles REST, SubDL, YIFY, Kitsunekko, and Jimaku', () {
+    final wyzie = parseWyzieResponse([
+      {'id': 'w1', 'url': 'https://sub.wyzie.ru/sub/1.srt', 'language': 'en', 'release': 'S01E01.WEB', 'isHearingImpaired': true},
+    ]);
+    expect(wyzie.single.provider, 'Wyzie');
+    expect(wyzie.single.release, contains('SDH'));
+
+    final os = parseOpenSubtitlesRestResponse({
+      'data': [
+        {
+          'attributes': {
+            'language': 'en',
+            'release': 'Show.S03E01.1080p',
+            'hearing_impaired': false,
+            'files': [
+              {'file_id': 9988, 'file_name': 'Show.S03E01.srt'},
+            ],
+          },
+        },
+      ],
+    });
+    expect(os.single.url, 'osrest:9988');
+    expect(os.single.provider, 'OpenSubtitles API');
+
+    final subdl = parseSubdlResponse({
+      'status': true,
+      'subtitles': [
+        {'url': '/subtitle/12345.zip', 'lang': 'English', 'release_name': 'Show.S03E01', 'hi': true},
+      ],
+    }, episode: 1);
+    expect(subdl.single.url, 'https://dl.subdl.com/subtitle/12345.zip#ep=1');
+    expect(subdl.single.lang, 'en');
+
+    final yify = parseYifySubtitlesHtml(
+      '<tr data-id="119081"><td><span class="sub-lang">English</span></td>'
+      '<td><a href="/subtitles/the-matrix-1999-english-yify-119081"><span>subtitle</span> The.Matrix.1999</a></td></tr>',
+    );
+    expect(yify.single.url, 'https://yifysubtitles.ch/subtitle/the-matrix-1999-english-yify-119081.zip');
+    expect(yify.single.lang, 'en');
+
+    final kk = parseKitsunekkoFolderHtml(
+      '<a href="subtitles/japanese/Show/Show - 01.ass">Show - 01.ass</a>'
+      '<a href="subtitles/japanese/Show/Show - 02.ass">Show - 02.ass</a>'
+      '<a href="subtitles/japanese/Show/Show (1-12).zip">Show (1-12).zip</a>',
+      'ja',
+      episode: 1,
+    );
+    expect(kk, hasLength(2));
+    expect(kk.first.url, contains('Show%20-%2001.ass'));
+    expect(kk.last.url, endsWith('#ep=1'));
+
+    final jmk = parseJimakuFiles([
+      {'name': 'Show - 01 [Sub].ass', 'url': 'https://jimaku.cc/dl/1.ass'},
+      {'name': 'Show - 02 [Sub].ass', 'url': 'https://jimaku.cc/dl/2.ass'},
+      {'name': 'readme.txt', 'url': 'https://jimaku.cc/dl/readme.txt'},
+    ], episode: 1);
+    expect(jmk, hasLength(1));
+    expect(jmk.single.provider, 'Jimaku');
+    expect(jmk.single.format, 'ass');
   });
 }
