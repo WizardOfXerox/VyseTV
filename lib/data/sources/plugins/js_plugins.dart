@@ -1903,6 +1903,26 @@ bool _plainlyLocal(Uri u) {
   return literal != null && isPrivateAddress(literal);
 }
 
+/// What LNReader itself sends with a novel plugin's request (src/plugins/helpers/fetch.ts in
+/// LNReader), under the plugin's own headers; its Connection and Accept-Encoding are left to the
+/// network client, which keeps connections and unpacks gzip itself.
+const _novelHeaders = {
+  'Accept': '*/*',
+  'Accept-Language': '*',
+  'Sec-Fetch-Mode': 'cors',
+  'Cache-Control': 'max-age=0',
+};
+
+/// Fills in [defaults] that [headers] lacks, matching names whatever their case (a plugin's own
+/// "user-agent" is kept, not doubled by a "User-Agent").
+@visibleForTesting
+void addPluginHeaderDefaults(Map<String, String> headers, Map<String, String> defaults) {
+  final have = {for (final k in headers.keys) k.toLowerCase()};
+  for (final e in defaults.entries) {
+    if (!have.contains(e.key.toLowerCase())) headers[e.key] = e.value;
+  }
+}
+
 @visibleForTesting
 void applyBrowserPluginHeaders(Map<String, String> headers, Uri u) {
   bool hasHeader(String name) => headers.keys.any((k) => k.toLowerCase() == name);
@@ -1923,7 +1943,10 @@ Future<Map<String, Object?>> _request(String url, Map<String, dynamic> opts) asy
     if (opts['headers'] is Map)
       for (final e in (opts['headers'] as Map).entries) '${e.key}': '${e.value}',
   };
-  headers.putIfAbsent('User-Agent', () => sdkUA);
+  addPluginHeaderDefaults(headers, {
+    'User-Agent': sdkUA,
+    if (opts['novel'] == true) ..._novelHeaders,
+  });
   String? reqReferer;
   for (final e in headers.entries) {
     if (e.key.toLowerCase() == 'referer' && e.value.isNotEmpty) {
@@ -1932,7 +1955,7 @@ Future<Map<String, Object?>> _request(String url, Map<String, dynamic> opts) asy
       break;
     }
   }
-  applyBrowserPluginHeaders(headers, u);
+  if (opts['novel'] != true) applyBrowserPluginHeaders(headers, u);
   String? body;
   if (opts['formEntries'] is List) {
     final pairs = <String>[];

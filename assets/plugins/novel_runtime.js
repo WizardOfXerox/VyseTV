@@ -325,7 +325,9 @@
       headers: headers,
       timeout: init.timeout || 15000,
       // a novel plugin may take a bigger answer than other plugins (a site's whole index, an EPUB)
-      large: true
+      large: true,
+      // and is sent LNReader's own default headers (js_plugins.dart, _novelHeaders)
+      novel: true
     };
     if (textEncoding || init.encoding) opts.textEncoding = String(textEncoding || init.encoding);
     if (init._binary) opts.binary = true;
@@ -576,11 +578,9 @@
     };
   }
 
+  // (htmlparser2's parseDocument gives the Document node: cheerio's own, children and all)
   function __parseDocument(data, options) {
-    var h = new __DomHandler(null, options);
-    var p = new __HtmlParser(h, options);
-    p.parseComplete(data);
-    return h.dom;
+    return __cheerioLib.load(String(data || ''), Object.assign({ decodeEntities: true }, options || {}), false).root()[0];
   }
 
   // dayjs as plugins use it (LNReader ships the real one): parsing as above, format() with its
@@ -866,6 +866,23 @@
     return __createPluginError(code, { status: status, message: message || ('HTTP ' + status), url: url });
   }
 
+  var __challengeTitles = ['bot verification', 'you are being redirected...', 'un instant...', 'one moment...',
+    'just a moment...', 'redirecting...', 'attention required! | cloudflare'];
+
+  function __isAppStoreUrl(url) {
+    return !!(url && /^https?:\/\/(?:play\.google\.com|apps\.apple\.com)(?:[\/?#]|$)/i.test(String(url)));
+  }
+
+  // a site's name without www. and its last part (www.site.com and site.net are the same site)
+  function __hostBase(url) {
+    var m = String(url).match(/^https?:\/\/([^\/?#]+)/i);
+    var host = (m ? m[1] : '').toLowerCase().replace(/^www\./, '');
+    if (!host) return '';
+    var parts = host.split('.');
+    if (parts.length > 1) parts.pop();
+    return parts.join('.');
+  }
+
   var __pluginErrorMod = {
     PluginError: __pluginError,
     NovelStatus: __novelStatus,
@@ -878,26 +895,31 @@
       }
       throw __httpError(res ? res.status : 0, opts && opts.message, res && res.url);
     },
-    isChallengeHtml: function (html, reqUrl, finalUrl) {
+    isChallengeHtml: function (html, requestUrl, responseUrl) {
+      if (__isAppStoreUrl(responseUrl)) return false;
+      if (requestUrl && responseUrl) {
+        var a = __hostBase(requestUrl);
+        var b = __hostBase(responseUrl);
+        if (a && b && a !== b) return true;
+      }
       var s = String(html || '');
       if (/<div[^>]+id=["']?cf-browser-verification["']?/i.test(s)) return true;
       var m = s.match(/<title[^>]*>([^<]*)<\/title>/i);
       var title = m ? m[1].trim().toLowerCase() : '';
       if (!title) return false;
-      return title === 'just a moment...' ||
-        title === 'one moment...' ||
-        title === 'un instant...' ||
-        title === 'bot verification' ||
-        title === 'you are being redirected...' ||
-        title === 'redirecting...' ||
-        title === 'attention required! | cloudflare' ||
-        /\bcloudflare\b/i.test(title);
+      return __challengeTitles.indexOf(title) !== -1 || /\bcloudflare\b/i.test(title);
     },
-    assertNoChallenge: function (html, reqUrl, finalUrl, msg) {
-      if (__pluginErrorMod.isChallengeHtml(html, reqUrl, finalUrl)) {
-        var st = typeof reqUrl === 'number' ? reqUrl : 403;
-        var u = typeof finalUrl === 'string' && finalUrl ? finalUrl : (typeof reqUrl === 'string' ? reqUrl : undefined);
-        throw __createPluginError(__pluginError.Cloudflare, { status: st, message: msg, url: u });
+    assertNoChallenge: function (html, requestUrl, responseUrl, msg) {
+      if (__isAppStoreUrl(responseUrl)) {
+        throw __createPluginError(__pluginError.InvalidResponse, {
+          message: msg || 'Site redirected to an app store; content is unavailable on the web.',
+          url: responseUrl
+        });
+      }
+      if (__pluginErrorMod.isChallengeHtml(html, requestUrl, responseUrl)) {
+        var st = typeof requestUrl === 'number' ? requestUrl : 403;
+        var u = typeof responseUrl === 'string' && responseUrl ? responseUrl : (typeof requestUrl === 'string' ? requestUrl : undefined);
+        throw __createPluginError(__pluginError.Captcha, { status: st, message: msg, url: u });
       }
     },
     isPluginError: function (e) { return !!(e instanceof Error && e.code); }

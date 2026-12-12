@@ -369,7 +369,7 @@ exports.default = {
     var doc = htmlparser2.parseDocument('<p>Beta</p>');
     Storage.set('ts', dayjs.unix(1700000000).format('YYYY'));
     return [{
-      name: (gotDom && gotDom[0] ? gotDom[0].children[0].children[0].data : '') + '-' + doc[0].children[0].data + '-' + Storage.get('ts'),
+      name: (gotDom && gotDom[0] ? gotDom[0].children[0].children[0].data : '') + '-' + doc.children[0].children[0].data + '-' + Storage.get('ts'),
       path: '/a'
     }];
   },
@@ -427,7 +427,7 @@ exports.default = {
     try {
       pe.assertNoChallenge('<html><head><title>Just a moment...</title></head><body></body></html>', 'https://example.com/', 'https://example.com/');
     } catch (e) {
-      blocked = String(e && e.message).indexOf('Cloudflare') >= 0;
+      blocked = !!(e && e.code === pe.PluginError.Captcha);
     }
     return [{ name: blocked ? 'OK-BOTH' : 'FAIL', path: '/ok' }];
   },
@@ -441,6 +441,66 @@ exports.default = {
     final items = (res['value'] as Map)['items'] as List;
     expect(items, hasLength(1));
     expect((items.first as Map)['name'], 'OK-BOTH');
+  });
+
+  test("novel_runtime.js: LNReader's challenge check, DomHandler, parseDocument, Storage and a replaced exports", () async {
+    final vega = File('assets/plugins/vega_runtime.js').readAsStringSync();
+    final novelRt = File('assets/plugins/novel_runtime.js').readAsStringSync();
+    const plugin = r'''
+var htmlparser2 = require('htmlparser2');
+var domhandler = require('domhandler');
+var pe = require('@libs/pluginError');
+var lib = require('@libs/storage');
+
+function Demo() { this.id = 'demo'; this.name = 'Demo'; this.site = 'https://site.com/'; this.version = '1'; }
+Demo.prototype.popularNovels = async function () {
+  var doc = htmlparser2.parseDocument('<ul><li><a href="/n/1">One</a></li><li>Two</li></ul>');
+  var names = doc.children[0].children.map(function (li) {
+    var c = li.children[0];
+    return c.type === 'tag' ? c.children[0].data : c.data;
+  });
+  var dom = [];
+  var parser = new htmlparser2.Parser(new domhandler.DomHandler(function (err, d) { dom = d; }));
+  parser.write('<p>Hi</p><!--c--><b>x</b>');
+  parser.end();
+  var tree = [dom.length, dom[1].type, dom[0].next.type, dom[0].children[0].parent === dom[0], dom[0].children[0].data].join(':');
+  // a normal page of a site behind Cloudflare carries its challenge-platform script
+  var page = '<html><head><title>Chapter 1</title><script src="/cdn-cgi/challenge-platform/scripts/jsd/main.js"></script></head></html>';
+  var checks = [
+    pe.isChallengeHtml(page, 'https://site.com/a', 'https://site.com/a'),
+    pe.isChallengeHtml('<title>Just a moment...</title>', 'https://site.com/', 'https://site.com/'),
+    pe.isChallengeHtml('<title>Novel</title>', 'https://site.com/', 'https://other.net/x'),
+    pe.isChallengeHtml('<title>Novel</title>', 'https://site.com/', 'https://www.site.net/')
+  ].join(',');
+  var fine = 'passed';
+  try { pe.assertNoChallenge(page, 'https://site.com/a', 'https://site.com/a'); } catch (e) { fine = e.message; }
+  var blocked = '';
+  try { pe.assertNoChallenge('<title>Just a moment...</title>', 'https://site.com/', 'https://site.com/'); } catch (e) { blocked = e.code; }
+  var store = '';
+  try { pe.assertNoChallenge('', 'https://site.com/', 'https://play.google.com/store/apps/details?id=x'); } catch (e) { store = e.code; }
+  return [{ name: [names.join(','), tree, checks, fine, blocked, store, lib.Storage === lib.storage].join('|'), path: '/n/1' }];
+};
+// (the script replaces exports, under two defaults: module.exports stays the empty object)
+exports = { default: { default: new Demo() } };
+''';
+    final res = await executeScriptForTest('$vega\n$novelRt\n$plugin', const {'page': 1}, '', entry: '__novelPopular');
+    expect(res['error'], isNull);
+    final name = (((res['value'] as Map)['items'] as List).first as Map)['name'] as String;
+    expect(name.split('|'), [
+      'One,Two',
+      '3:comment:comment:true:Hi',
+      'false,true,true,false',
+      'passed',
+      'Captcha error, please open in webview',
+      'Invalid response.',
+      'true',
+    ]);
+  });
+
+  test("a novel plugin's request carries LNReader's default headers under its own, whatever their case", () {
+    final headers = {'user-agent': 'Theirs/1', 'accept': 'text/html'};
+    addPluginHeaderDefaults(headers, {'User-Agent': 'Ours/1', 'Accept': '*/*', 'Accept-Language': '*'});
+    expect(headers, {'user-agent': 'Theirs/1', 'accept': 'text/html', 'Accept-Language': '*'});
   });
 
   test('Addon.pluginsOff persists in JSON and filters NovelPlugins.sources & PluginRepos.find', () async {

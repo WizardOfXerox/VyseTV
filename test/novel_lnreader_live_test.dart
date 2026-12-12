@@ -9,10 +9,12 @@
 // novel_runtime.js, then the plugin) and asked, in order: its list of popular novels, a search for
 // the first one's title, that novel's page, and the first chapter. A step that fails stops that
 // plugin. The result per plugin goes to build/novel_live.tsv (and a summary is printed).
-// VYSE_LIVE_NOVELS_ONLY=id1,id2 runs only those; VYSE_LIVE_NOVELS_LANG=English one language.
+// VYSE_LIVE_NOVELS_ONLY=id1,id2 runs only those; VYSE_LIVE_NOVELS_LANG=English one language;
+// VYSE_LIVE_NOVELS_RUNTIME=<file> runs another novel_runtime.js (an older one, to compare).
 
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vyse_tv/data/sources/plugins/js_plugins.dart';
@@ -22,10 +24,10 @@ const _index = 'https://raw.githubusercontent.com/LNReader/lnreader-plugins/plug
 Future<String> _get(String url) async {
   final c = HttpClient()..userAgent = 'Mozilla/5.0';
   try {
-    final req = await c.getUrl(Uri.parse(url.replaceAll('[', '%5B').replaceAll(']', '%5D')));
+    final req = await c.getUrl(Uri.parse(url.replaceAll('[', '%5B').replaceAll(']', '%5D'))).timeout(const Duration(seconds: 60));
     final res = await req.close().timeout(const Duration(seconds: 60));
     if (res.statusCode != 200) throw HttpException('HTTP ${res.statusCode}');
-    return await res.transform(utf8.decoder).join();
+    return await res.transform(utf8.decoder).join().timeout(const Duration(seconds: 60));
   } finally {
     c.close(force: true);
   }
@@ -44,7 +46,7 @@ void main() {
 
   test('LNReader plugins work end to end', () async {
     final runtime = '${File('assets/plugins/vega_runtime.js').readAsStringSync()}\n'
-        '${File('assets/plugins/novel_runtime.js').readAsStringSync()}\n';
+        '${File(Platform.environment['VYSE_LIVE_NOVELS_RUNTIME'] ?? 'assets/plugins/novel_runtime.js').readAsStringSync()}\n';
     final only = (Platform.environment['VYSE_LIVE_NOVELS_ONLY'] ?? '').split(',').where((s) => s.isNotEmpty).toSet();
     final lang = Platform.environment['VYSE_LIVE_NOVELS_LANG'];
     final list = [
@@ -56,7 +58,10 @@ void main() {
       final r = _Run('${p['id']}', '${p['lang']}');
       final storage = <String, String>{};
       Future<Object?> ask(String script, String entry, Map<String, Object?> q) async {
-        final res = await executeScriptForTest(script, q, '', entry: entry, storage: storage)
+        // in an isolate of its own, as Novels runs it: a script that keeps the engine busy then holds
+        // only itself up, not the other plugins' timers
+        final copy = Map.of(storage);
+        final res = await Isolate.run(() => executeScriptForTest(script, q, '', entry: entry, storage: copy))
             .timeout(const Duration(seconds: 90));
         final st = res['storage'];
         if (st is Map) storage..clear()..addAll({for (final e in st.entries) '${e.key}': '${e.value}'});
@@ -98,10 +103,22 @@ void main() {
       return r;
     }
 
+    // Twelve at a time, each worker taking the next plugin as soon as it is free (one slow site
+    // holds only its own worker), and each result printed as it comes in (RESULT\t... in the TSV's
+    // columns), so a run that is stopped early still says how far every finished plugin got.
     final runs = <_Run>[];
-    for (var i = 0; i < list.length; i += 12) {
-      runs.addAll(await Future.wait([for (final p in list.skip(i).take(12)) one(p)]));
+    var next = 0;
+    Future<void> worker() async {
+      while (next < list.length) {
+        final r = await one(list[next++]);
+        runs.add(r);
+        // ignore: avoid_print
+        print('RESULT\t${r.id}\t${r.lang}\t${r.step}\t${r.popular}\t${r.found}\t${r.chapters}\t${r.chapterChars}\t${r.error}');
+      }
     }
+
+    await Future.wait([for (var i = 0; i < 12; i++) worker()]);
+    runs.sort((a, b) => list.indexWhere((p) => p['id'] == a.id).compareTo(list.indexWhere((p) => p['id'] == b.id)));
 
     final out = StringBuffer('id\tlang\tstep\tpopular\tfound\tchapters\tchapterChars\terror\n');
     for (final r in runs) {
