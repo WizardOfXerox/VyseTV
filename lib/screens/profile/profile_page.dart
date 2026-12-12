@@ -5370,7 +5370,16 @@ class _AddonRow extends StatelessWidget {
         // built-in Usenet is set up on a tab of its own
         if (usenet) _IconAction(icon: Icons.tune_rounded, tooltip: 'Usenet settings', onTap: () => _openUsenetTab(context)),
         // a built-in addon is part of the app: it is turned off, not removed
-        if (!a.builtIn) _IconAction(icon: Icons.delete_outline_rounded, tooltip: 'Remove', danger: true, onTap: () => Addons.remove(a)),
+        if (!a.builtIn)
+          _IconAction(
+            icon: Icons.delete_outline_rounded,
+            tooltip: 'Remove',
+            danger: true,
+            onTap: () {
+              Addons.remove(a);
+              showToast(context, Text('Removed ${a.name}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.delete_outline_rounded);
+            },
+          ),
         const SizedBox(width: 8),
         // (built-in Usenet's first time on shows its notice first)
         _Switch(value: a.enabled, onChanged: (on) => _setAddonOn(context, a, on)),
@@ -5528,7 +5537,11 @@ class _IconAction extends StatelessWidget {
         child: Icon(
           icon,
           size: 18,
-          color: onTap == null ? VyseColors.textFaint.withValues(alpha: .4) : (danger && hovered ? _danger : VyseColors.textDim),
+          color: onTap == null
+              ? VyseColors.textFaint.withValues(alpha: .4)
+              : danger
+                  ? _danger.withValues(alpha: hovered ? 1 : .82)
+                  : VyseColors.textDim,
         ),
       ),
     ),

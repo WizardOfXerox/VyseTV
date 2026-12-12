@@ -103,7 +103,7 @@ class _PluginIndexPageState extends State<PluginIndexPage> {
   }
 
   /// The same repository however its link is spelled.
-  static String _same(String url) => url.trim().toLowerCase().replaceAll('refs/heads/', '');
+  static String _same(String url) => url.trim().toLowerCase().replaceAll('refs/heads/', '').replaceFirst(RegExp(r'/+$'), '');
 
   Future<void> _install(PluginListing p) async {
     if (_busy.contains(p.url)) return;
@@ -118,6 +118,38 @@ class _PluginIndexPageState extends State<PluginIndexPage> {
       _failed[p.url] = '$e';
     }
     if (mounted) setState(() => _busy.remove(p.url));
+  }
+
+  Future<void> _uninstall(PluginListing p, Addon existing) async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: VyseColors.surface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: Text('Remove ${p.name}?', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+        content: Text(
+          'This removes ${p.name} and its local plugin scripts from Your addons.',
+          style: TextStyle(fontSize: 13.5, color: VyseColors.textDim, height: 1.4),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: const Color(0xFFFF5A5F), foregroundColor: Colors.white),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Uninstall'),
+          ),
+        ],
+      ),
+    );
+    if (confirm != true) return;
+    Addons.remove(existing);
+    if (mounted) {
+      showToast(
+        context,
+        Text('${p.name} removed from Your addons.', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+        icon: Icons.delete_outline_rounded,
+      );
+    }
   }
 
   List<PluginListing> _shown(PluginIndexData d) {
@@ -169,7 +201,10 @@ class _PluginIndexPageState extends State<PluginIndexPage> {
       body: ValueListenableBuilder<List<Addon>>(
         valueListenable: Addons.list,
         builder: (context, installed, _) {
-          final have = {for (final a in installed) _same(a.manifestUrl)};
+          final have = <String, Addon>{
+            for (final a in installed)
+              if (!a.builtIn) _same(a.manifestUrl): a,
+          };
           return CustomScrollView(
             slivers: [
               SliverPadding(
@@ -233,13 +268,15 @@ class _PluginIndexPageState extends State<PluginIndexPage> {
                     itemCount: shown.length,
                     itemBuilder: (context, i) {
                       final p = shown[i];
+                      final existing = have[_same(p.url)];
                       return _RepoCard(
                         listing: p,
                         first: i == 0,
-                        installed: have.contains(_same(p.url)),
+                        installed: existing != null,
                         busy: _busy.contains(p.url),
                         error: _failed[p.url],
                         onInstall: () => _install(p),
+                        onUninstall: existing == null ? null : () => _uninstall(p, existing),
                       );
                     },
                   ),
@@ -329,13 +366,14 @@ class _PluginIndexPageState extends State<PluginIndexPage> {
 
 /// A repository: what it is, what it has, and Install (Installed, once it's yours).
 class _RepoCard extends StatelessWidget {
-  const _RepoCard({required this.listing, required this.first, required this.installed, required this.busy, required this.onInstall, this.error});
+  const _RepoCard({required this.listing, required this.first, required this.installed, required this.busy, required this.onInstall, this.onUninstall, this.error});
   final PluginListing listing;
   final bool first;
   final bool installed;
   final bool busy;
   final String? error;
   final VoidCallback onInstall;
+  final VoidCallback? onUninstall;
 
   @override
   Widget build(BuildContext context) {
@@ -346,7 +384,12 @@ class _RepoCard extends StatelessWidget {
       // (it stays a card the ring can rest on while it installs and once it is in: with no tap it
       // let go of the ring, which jumped to the search box, so Back only left the box)
       onTap: () {
-        if (!installed && !busy) onInstall();
+        if (busy) return;
+        if (installed) {
+          onUninstall?.call();
+        } else {
+          onInstall();
+        }
       },
       // a remote lands on the first card when the page opens
       autofocusFallback: first,

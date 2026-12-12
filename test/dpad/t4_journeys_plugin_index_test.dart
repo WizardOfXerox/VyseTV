@@ -215,6 +215,26 @@ void main() {
     await open(t);
     expect(find.text('Late Night'), findsOneWidget);
   }, variant: desktop);
+
+  testWidgets('pressing an Installed card opens Remove confirmation and uninstalls it from Your addons', (t) async {
+    t0 = t;
+    await open(t);
+    final card = find.ancestor(of: find.text('Arabic Cinema'), matching: find.byType(Pressable)).first;
+    await pressOn(t, card);
+    for (var i = 0; i < 20 && !Addons.list.value.any((a) => a.plugins); i++) {
+      await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 40)));
+      await Bed.settle(t, rounds: 1);
+    }
+    expect(find.descendant(of: card, matching: find.text('Installed')), findsOneWidget);
+
+    await pressOn(t, card);
+    await Bed.settle(t, rounds: 2);
+    expect(find.text('Remove Arabic Cinema?'), findsOneWidget);
+    await t.tap(find.text('Uninstall'));
+    await Bed.settle(t, rounds: 2);
+    expect(Addons.list.value.any((a) => a.manifestUrl == 'https://repos.test/arabic-cinema/manifest.json'), isFalse);
+    expect(find.descendant(of: card, matching: find.text('Install')), findsOneWidget);
+  }, variant: desktop);
 }
 
 late WidgetTester t0;
