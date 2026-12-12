@@ -13,6 +13,7 @@ import '../../widgets/common.dart';
 import '../../widgets/media_rows.dart';
 import '../../widgets/music_widgets.dart';
 import '../../widgets/section_chrome.dart';
+import '../../widgets/track_selection.dart';
 import 'music_detail_pages.dart' show playSongs, playTracks;
 import 'music_ui.dart';
 
@@ -437,6 +438,7 @@ class _YtPlaylistPageState extends State<YtPlaylistPage> {
                         },
                       ),
                       RoundAction(icon: Icons.download_for_offline_outlined, tooltip: 'Download playlist for offline', onTap: () => _queueMusicDownload(context, tracks)),
+                      SelectSongsAction(tracks: tracks),
                     ],
             ),
           ),
@@ -804,6 +806,7 @@ class _LikedSongsPageState extends State<LikedSongsPage> {
                 PillButton(icon: Icons.shuffle_rounded, label: 'Shuffle', onTap: tracks.isEmpty ? null : () => playTracks(tracks, shuffled: true)),
                 if (tracks.isNotEmpty)
                   RoundAction(icon: Icons.download_for_offline_outlined, tooltip: 'Download liked songs for offline', onTap: () => _queueMusicDownload(context, tracks)),
+                SelectSongsAction(tracks: tracks),
                 if (widget.others != null)
                   RoundAction(
                     icon: Icons.copy_all_rounded,

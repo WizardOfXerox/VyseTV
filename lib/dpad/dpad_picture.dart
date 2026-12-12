@@ -120,13 +120,19 @@ class DpadPicture {
     WidgetsBinding.instance.scheduleFrame();
   }
 
-  /// Back, with a D-pad, focus on the controls and no menu open: focus returns to the picture
-  /// and this answers true, for the page to hide its controls. Otherwise false: Back is the
-  /// page's, to do what it always did.
-  bool backToPicture() {
-    if (_menu != null || !dpad || !onControls) return false;
-    node.requestFocus();
-    return true;
+  /// Back, with a D-pad and no menu open. Focus on the controls: it returns to the picture and
+  /// this answers true, for the page to hide its controls. Focus on the picture while the
+  /// controls are [shown] (they came up as the video opened, or for a seek): true as well, so
+  /// Back always puts the controls away first and leaves only once they are away (a TV tester,
+  /// 2026-12-12: "back always closes the hud first"). Otherwise false: Back is the page's, to
+  /// do what it always did.
+  bool backToPicture({bool shown = false}) {
+    if (_menu != null || !dpad) return false;
+    if (onControls) {
+      node.requestFocus();
+      return true;
+    }
+    return shown && onPicture;
   }
 
   /// Tell it, from `build`, which menu is open over the picture (null for none). With a

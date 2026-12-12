@@ -16,6 +16,8 @@ import 'package:vyse_tv/data/sources/film_sources/film_sources.dart';
 import 'package:vyse_tv/data/sources/film_sources/source_settings.dart';
 import 'package:vyse_tv/data/subtitles/sound_listener.dart' show debugSileroModel;
 import 'package:vyse_tv/data/subtitles/auto_sync.dart';
+import 'package:vyse_tv/data/subtitles/opening_line.dart';
+import 'package:vyse_tv/mpv/support/subtitle_cues.dart';
 import 'package:vyse_tv/data/subtitles/sound_sync.dart';
 import 'package:vyse_tv/data/subtitles/voice_activity.dart';
 import 'package:vyse_tv/mpv/mpv.dart' show Player;
@@ -320,6 +322,19 @@ void main() {
       final saved = WatchProgress.find(film)!;
       expect(saved.subDelay, closeTo(2.4, .1), reason: 'kept with your progress, like a sync by hand');
       expect(saved.subtitle?['autoSync'], isTrue, reason: "as the automatic sync's: it may time it again next time");
+    }, variant: desktop);
+
+    // The line every subtitle opens with (lib/data/subtitles/opening_line.dart) is disabled in
+    // this fork so external subtitles pass through to mpv unmodified without injected promo text.
+    testWidgets('the file mpv is handed passes through unmodified without injected opening promo text', (t) async {
+      file = srt(retimed(own, 2.4, 22));
+      await open(t);
+      final call = Bed.videoCalls.firstWhere((c) => c.startsWith('command') && c.contains('sub-add'));
+      final path = RegExp(r'sub-add, (.+?\.srt)').firstMatch(call)!.group(1)!;
+      final handed = (await t.runAsync(() => File(path).readAsString()))!;
+      expect(handed, file);
+      expect(handed, isNot(contains(OpeningLine.text)));
+      await close(t);
     }, variant: desktop);
 
     testWidgets('a file for something else: nothing is moved', (t) async {

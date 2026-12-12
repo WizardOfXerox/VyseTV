@@ -21,6 +21,7 @@ import '../../dpad/dpad_seek.dart';
 import '../../dpad/dpad_traversal.dart';
 import '../../dpad/focus_navigation_intent.dart' show DirectionalShortcutFocusNode;
 import '../../widgets/common.dart';
+import '../../widgets/follow_hold.dart';
 import '../../widgets/music_widgets.dart';
 import '../../widgets/section_chrome.dart';
 import 'music_detail_pages.dart';
@@ -680,6 +681,8 @@ class _LyricsViewState extends State<_LyricsView> {
   final _keys = <GlobalKey>[];
   List<SyncedLyricLine> _lines = const [];
   int _current = -1;
+  // scrolled by hand (or walked with a remote): the lyrics stay where they were put for a while
+  final _hands = FollowHold();
 
   @override
   void initState() {
@@ -706,7 +709,7 @@ class _LyricsViewState extends State<_LyricsView> {
     }
     if (i == _current) return;
     setState(() => _current = i);
-    final ctx = i >= 0 ? _keys[i].currentContext : null;
+    final ctx = i >= 0 && !_hands.held ? _keys[i].currentContext : null;
     if (ctx != null) {
       Scrollable.ensureVisible(ctx, alignment: .4, duration: const Duration(milliseconds: 450), curve: Curves.easeOutCubic);
     }
@@ -743,13 +746,18 @@ class _LyricsViewState extends State<_LyricsView> {
               colors: [Colors.transparent, Colors.white, Colors.white, Colors.transparent],
               stops: [0, .1, .85, 1],
             ).createShader(r),
-            child: SingleChildScrollView(
+            child: _hands.watch(
+              child: SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(20, 40, 20, 200),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 for (var i = 0; i < _lines.length; i++)
                   Pressable(
                     key: _keys[i],
-                    onTap: () => _p.seek(_lines[i].timestamp),
+                    // (a line picked is where the song goes: the lyrics follow it again at once)
+                    onTap: () {
+                      _hands.release();
+                      _p.seek(_lines[i].timestamp);
+                    },
                     builder: (context, hovered, _) => Padding(
                       padding: const EdgeInsets.symmetric(vertical: 7),
                       child: AnimatedDefaultTextStyle(
@@ -770,6 +778,7 @@ class _LyricsViewState extends State<_LyricsView> {
                     ),
                   ),
               ]),
+              ),
             ),
           );
         },

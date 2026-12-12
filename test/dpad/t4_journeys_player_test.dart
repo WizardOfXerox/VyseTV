@@ -115,6 +115,71 @@ void main() {
     expect(Bed.focused(), isNot('nothing'), reason: 'and the page underneath has focus again');
   }, variant: screen);
 
+  // A TV tester, 2026-12-12: "There are a lot of instances where hitting the back button exits
+  // the video instead of closing the HUD ... if you enter a video and just want to close it
+  // quicker it backs out. If you hit the left or right arrow to seek and hit back to close the
+  // HUD it backs out of the video". With a remote in charge, Back puts the controls away
+  // whenever they are up, and leaves only once they are away.
+  testWidgets('with a remote, Back puts the controls away first, also when focus never went onto them', (t) async {
+    PlayerPage.debugStarted = true;
+    addTearDown(() => PlayerPage.debugStarted = null);
+    await _open(t);
+    InputModeTracker.reportNonPointerInput(); // (a remote, as on a TV: no pointer)
+    await t.pump(const Duration(milliseconds: 100));
+    expect(_controlsUp(t), isTrue, reason: 'the controls are up as the video opens');
+    expect(_onPicture(), isTrue, reason: 'and focus rests on the picture');
+
+    await Bed.back(t);
+    expect(find.byType(PlayerPage), findsOneWidget, reason: 'Back, with the controls up from opening, only puts them away');
+    expect(_controlsUp(t), isFalse);
+    expect(_onPicture(), isTrue);
+
+    // a seek brings the bar up for a moment, focus still on the picture: Back puts it away
+    await Bed.right(t);
+    expect(_onPicture(), isTrue);
+    if (_controlsUp(t)) {
+      await Bed.back(t);
+      expect(find.byType(PlayerPage), findsOneWidget, reason: 'Back after a seek only puts the controls away');
+      expect(_controlsUp(t), isFalse);
+    }
+
+    // from a control, as before: back to the picture, controls away
+    await Bed.down(t);
+    expect(_controlsUp(t), isTrue);
+    expect(_onPicture(), isFalse);
+    await Bed.back(t);
+    expect(find.byType(PlayerPage), findsOneWidget);
+    expect(_controlsUp(t), isFalse);
+    expect(_onPicture(), isTrue);
+
+    await Bed.back(t);
+    expect(find.byType(PlayerPage), findsNothing, reason: 'with the controls away, Back leaves the player');
+    expect(find.byType(HomePage), findsOneWidget);
+  }, variant: screen);
+
+  testWidgets('with a remote, Back leaves at once while the video is still loading, and with a mouse as it always did', (t) async {
+    await _open(t);
+    InputModeTracker.reportNonPointerInput();
+    await t.pump(const Duration(milliseconds: 100));
+    expect(_controlsUp(t), isTrue);
+    await Bed.back(t);
+    expect(find.byType(PlayerPage), findsNothing, reason: 'nothing plays yet (the bed never starts a video): nobody waits out a loading screen');
+
+    // a mouse in charge, the video playing: Escape leaves as before (the controls follow the mouse)
+    PlayerPage.debugStarted = true;
+    addTearDown(() => PlayerPage.debugStarted = null);
+    await _open(t);
+    final mouse = await t.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer(location: const Offset(400, 300));
+    await mouse.moveTo(const Offset(420, 320));
+    await t.pump(const Duration(milliseconds: 100));
+    expect(InputModeTracker.currentMode, InputMode.pointer);
+    await t.sendKeyEvent(LogicalKeyboardKey.escape);
+    await Bed.settle(t, rounds: 4);
+    expect(find.byType(PlayerPage), findsNothing, reason: 'with a mouse, Escape leaves the player in one press');
+    await mouse.removePointer();
+  }, variant: screen);
+
   testWidgets('OK on the picture also brings the controls up; left alone they hide and focus goes back to the picture', (t) async {
     await _open(t);
     await _idle(t);

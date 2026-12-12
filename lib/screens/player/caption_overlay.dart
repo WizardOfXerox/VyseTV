@@ -68,8 +68,10 @@ class CaptionOverlay extends StatelessWidget {
 
   /// [text] laid out for a screen of [screen]'s size. (Apart from the stream so a test, or a
   /// preview, can draw one text.)
-  @visibleForTesting
-  static Widget captionLines(String text, Size screen, {double? pictureAspect}) {
+  ///
+  /// [atTop] puts it at the top or the bottom whatever Settings says (the opening line over a
+  /// subtitle that is inside the video file goes at the other edge from the subtitles).
+  static Widget captionLines(String text, Size screen, {double? pictureAspect, bool? atTop}) {
     final rows = [
       for (final part in text.split('\n'))
         if (part.trim().isNotEmpty) part.trim(),
@@ -133,7 +135,7 @@ class CaptionOverlay extends StatelessWidget {
 
     // Where they rest: mpv's `sub-pos` (how far up from the bottom, or down from the top) and
     // its 22-line margin from the screen's edge; a tenth of the width is kept clear each side.
-    final top = AppSettings.subtitleTop.value;
+    final top = atTop ?? AppSettings.subtitleTop.value;
     var edge = (AppSettings.subtitleLift.value.clamp(0, 45) / 100 * screen.height) + 22 * unit;
     // "Keep on the picture": a film wider than the screen has a black bar above and below it,
     // and the lines start from the picture's edge instead of the screen's.

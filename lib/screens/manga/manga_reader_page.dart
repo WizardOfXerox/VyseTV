@@ -421,6 +421,10 @@ class _MangaReaderPageState extends State<MangaReaderPage> {
       }
     }
     _discord();
+    // on its last page, the chapter is read: your AniList manga list hears (data/trackers)
+    if (_count > 0 && _page >= _count - 1) {
+      TrackerHub.mangaChapterRead(mangaId: widget.manga.id, title: widget.manga.title, chapter: chapterNumber(_chapter));
+    }
   }
 
   // ───────── Discord ─────────

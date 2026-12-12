@@ -28,6 +28,26 @@ void main() {
     }
   });
 
+  test('every language offered has a code of its own, and the ones added later are there', () {
+    final codes = <String, String>{};
+    for (final lang in subtitleLanguages) {
+      final code = exactLanguage(lang);
+      expect(code, isNotNull, reason: 'No code for $lang');
+      expect(code, isNot('und'), reason: 'No code for $lang');
+      expect(languageName(code!), lang, reason: '$lang comes back from its code $code as another name');
+      expect(codes.containsKey(code), isFalse, reason: '$lang and ${codes[code]} share the code $code');
+      codes[code] = lang;
+    }
+    expect(subtitleLanguages.first, 'English');
+    expect(subtitleLanguages.skip(1).toList(), [...subtitleLanguages.skip(1)]..sort(), reason: 'by name after English');
+    for (final lang in ['Danish', 'Norwegian', 'Finnish', 'Bengali', 'Urdu', 'Bulgarian', 'Serbian', 'Portuguese (Brazil)', 'Spanish (Latin America)', 'Chinese (Traditional)']) {
+      expect(subtitleLanguages, contains(lang));
+    }
+    // (a Bokmål file is Norwegian to the default language)
+    expect(exactLanguage('nb'), 'no');
+    expect(exactLanguage('Norwegian'), 'no');
+  });
+
   test('subtitlesEnabled honors Off and None values safely', () {
     AppSettings.autoSubtitles.set(true);
     AppSettings.subtitleLanguage.set('English');

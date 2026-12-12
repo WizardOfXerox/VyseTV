@@ -64,7 +64,7 @@ class _PartyLivePlayerState extends State<PartyLivePlayer> {
   }
 
   void _backKey() {
-    if (_chrome && _picture.backToPicture()) {
+    if (_chrome && _picture.backToPicture(shown: !_buffering)) {
       _hide?.cancel();
       setState(() => _chrome = false);
       return;

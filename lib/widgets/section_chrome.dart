@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io' show File;
 import 'dart:math' as math;
 
 import 'package:cached_network_image/cached_network_image.dart';
@@ -564,6 +565,10 @@ class NetImage extends StatelessWidget {
 
   static bool _wide(String url) => url.contains('ytimg.com/');
 
+  /// The file behind an address of a picture kept on this device (`vyse-book://`), set by
+  /// whoever keeps such pictures (main.dart: the EPUB books).
+  static File? Function(String url)? localFile;
+
   /// What a picture is asked for with, when its site wants something (a manga site's Referer).
   static Map<String, String>? Function(String url)? get headersFor => netImageHeadersFor;
   static set headersFor(Map<String, String>? Function(String url)? f) => netImageHeadersFor = f;
@@ -580,6 +585,21 @@ class NetImage extends StatelessWidget {
     );
     if (url == null || url!.isEmpty) return empty;
     final u = url!;
+    // a picture kept on this device (the cover and the illustrations of an EPUB of your own,
+    // data/novel/local_epub.dart): its file, decoded no bigger than it is shown
+    if (localFile != null && u.startsWith('vyse-book://')) {
+      final file = localFile!(u);
+      if (file == null) return empty;
+      return LayoutBuilder(
+        builder: (context, c) => Image.file(
+          file,
+          fit: fit,
+          cacheWidth: decodeWidth ?? decodeWidthFor(context, c.maxWidth.isFinite ? c.maxWidth : 800),
+          gaplessPlayback: true,
+          errorBuilder: (_, _, _) => empty,
+        ),
+      );
+    }
     Widget image(int? width) {
       note(u, width);
       return CachedNetworkImage(

@@ -3,13 +3,13 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../../core/layout.dart';
 import '../../core/nav.dart';
 import '../../core/theme.dart';
-import '../../data/books/local_ebook.dart';
 import '../../data/merge/cross_source_merge.dart';
+import '../../data/novel/epub_picker.dart';
+import '../../data/novel/local_epub.dart';
 import '../../data/novel/novel_library.dart';
 import '../../data/novel/novel_plugins.dart';
 import '../../data/sources/addons.dart';
@@ -20,7 +20,6 @@ import '../../widgets/media_rows.dart';
 import '../../widgets/page_scrollbar.dart';
 import '../../widgets/section_chrome.dart';
 import 'novel_details_page.dart';
-import 'novel_reader_page.dart';
 import 'novel_sources_page.dart';
 
 Future<void> openNovel(
@@ -411,7 +410,7 @@ class _NovelsPageState extends State<NovelsPage> {
                 padding: EdgeInsets.fromLTRB(inset, 0, right, 12),
                 sliver: SliverToBoxAdapter(
                   child: Wrap(spacing: 8, runSpacing: 8, children: [
-                    PillButton(label: 'Open EPUB', icon: Icons.book_outlined, onTap: _openLocalEpub),
+                    PillButton(label: _adding ? 'Adding…' : 'Open EPUB', icon: Icons.book_outlined, onTap: _addEpub),
                   ]),
                 ),
               ),
@@ -424,23 +423,24 @@ class _NovelsPageState extends State<NovelsPage> {
     );
   }
 
-  Future<void> _openLocalEpub() async {
+  bool _adding = false;
+
+  /// "Open EPUB": picks an EPUB with the system picker (or asks for a path), adds it to Your books
+  /// and opens it (data/novel/local_epub.dart).
+  Future<void> _addEpub() async {
+    if (_adding) return;
+    void say(String words) {
+      if (mounted) showToast(context, Text(words, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.error_outline_rounded);
+    }
+
     String? path;
-    try {
-      if (!kIsWeb && Platform.isWindows) {
-        path = await const MethodChannel('vyse/folders').invokeMethod<String>('pickFile', {'title': 'Open EPUB book', 'kind': 'book'});
-      } else if (!kIsWeb && Platform.isAndroid) {
-        path = await const MethodChannel('vyse/files').invokeMethod<String>('pickBook');
-      } else if (!kIsWeb && Platform.isLinux) {
-        final r = await Process.run('zenity', ['--file-selection', '--title=Open EPUB book', '--file-filter=EPUB | *.epub']);
-        path = r.stdout.toString().trim();
-      } else if (!kIsWeb && Platform.isMacOS) {
-        final r = await Process.run('osascript', ['-e', 'POSIX path of (choose file of type {"epub"})']);
-        path = r.stdout.toString().trim();
-      }
-    } catch (_) {}
+    if (canPickEpub) {
+      try {
+        path = await pickEpubFile();
+      } catch (_) {}
+    }
     if (!mounted) return;
-    if (path == null || path.isEmpty) {
+    if ((path == null || path.isEmpty) && !canPickEpub) {
       final ctl = TextEditingController();
       path = await showDialog<String>(
         context: context,
@@ -456,15 +456,19 @@ class _NovelsPageState extends State<NovelsPage> {
       );
       ctl.dispose();
     }
-    if (!mounted || path == null || path.isEmpty) return;
+    if (path == null || path.isEmpty || !mounted) return;
+    setState(() => _adding = true);
     try {
-      final opened = await LocalEbooks.openEpubFile(path);
-      if (!mounted) return;
-      await Navigator.of(context, rootNavigator: true).push(
-        ShellRoute(child: NovelReaderPage(novel: opened.novel, source: opened.source, chapters: opened.chapters)),
-      );
-    } catch (e) {
-      if (mounted) showToast(context, Text("Couldn't open EPUB: $e"), icon: Icons.error_outline_rounded);
+      final novel = await LocalEpubs.add(path);
+      // (Android's picker hands over a copy in the app's cache: the book has its own now)
+      if (!kIsWeb && Platform.isAndroid && canPickEpub) File(path).delete().then((_) {}, onError: (Object _) {});
+      if (mounted) unawaited(openNovel(context, novel));
+    } on EpubException catch (e) {
+      say(e.message);
+    } catch (_) {
+      say("That file couldn't be read as an EPUB.");
+    } finally {
+      if (mounted) setState(() => _adding = false);
     }
   }
 
@@ -533,6 +537,7 @@ class _NovelsPageState extends State<NovelsPage> {
     return [
       SliverToBoxAdapter(child: _ContinueShelf(coverW: coverW)),
       SliverToBoxAdapter(child: _FavoritesShelf(coverW: coverW)),
+      SliverToBoxAdapter(child: _BooksShelf(coverW: coverW)),
       if (_sourcesLoading)
         SliverToBoxAdapter(
           child: Padding(
@@ -779,6 +784,43 @@ class _FavoritesShelf extends StatelessWidget {
         itemBuilder: (context, n, _) {
           final tag = 'novel/favs/${n.id}';
           return _NovelCard(novel: n, heroTag: tag, onTap: () => openNovel(context, n, heroTag: tag));
+        },
+      );
+    },
+  );
+}
+
+/// Your books: the EPUB files added on this device, the newest first. The × takes a book off
+/// the device (the app's copy of it: the file it was added from is wherever it was), and out of
+/// Continue reading and Favorites with it.
+class _BooksShelf extends StatelessWidget {
+  const _BooksShelf({required this.coverW});
+  final double coverW;
+
+  static Future<void> _remove(BuildContext context, Novel n) async {
+    await LocalEpubs.remove(n);
+    await NovelHistory.remove(n);
+    if (NovelFavorites.contains(n)) await NovelFavorites.toggle(n);
+    if (context.mounted) {
+      showToast(context, Text('Removed from your books: ${n.title}', maxLines: 1, overflow: TextOverflow.ellipsis), icon: Icons.delete_outline_rounded);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<List<Novel>>(
+    valueListenable: LocalEpubs.items,
+    builder: (context, books, _) {
+      if (books.isEmpty) return const SizedBox.shrink();
+      return Shelf<Novel>(
+        key: ValueKey('novels/books/${books.length}/${books.first.id}'),
+        title: 'Your books',
+        load: () async => books,
+        itemWidth: coverW,
+        itemHeight: coverW * 1.5 + 38,
+        maxItems: 80,
+        itemBuilder: (context, n, _) {
+          final tag = 'novel/books/${n.id}';
+          return _NovelCard(novel: n, heroTag: tag, onTap: () => openNovel(context, n, heroTag: tag), onRemove: () => _remove(context, n));
         },
       );
     },

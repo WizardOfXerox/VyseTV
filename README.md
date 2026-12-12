@@ -172,6 +172,7 @@ Party is the social half of the app. It needs an account, which is free.
 AniList, Simkl and Trakt can be connected in Settings.
 
 - What you watch is scrobbled while you watch it.
+- On AniList, manga counts too: a chapter read to its last page moves your manga list there, when the manga's name is one AniList has (a near miss is not counted, so nothing lands on the wrong series).
 - My List goes to the service as its watchlist or "plan to watch".
 - An import shows what it would bring in before anything changes.
 - Updates that can't be sent (no connection, or the service asked the app to slow down) wait in an outbox and go later. The outbox holds the state you want, not a log of calls, so a later episode replaces an earlier one.
@@ -223,6 +224,8 @@ Two things worth knowing about Linux: on Wayland the video is its own surface un
 - **Links, files and magnets you paste** are treated the same way: they don't reach history, the trackers or Party.
 
 What the account server does hold, if you make an account: your email (for signing in and resetting a password), your profile, your friends, your messages for a day, your list and your progress.
+
+**The usage count.** So its author knows how many devices use it, an official build tells its server it is open: when it starts, and every quarter of an hour while it is in front. It sends three things: a random number made on the device for this alone, the kind of device ("windows", "android-tv"...) and the app's version. No account, no name, nothing you watch, read or search. The server keeps a hash of the number with the first and the last day it was seen, and does not keep the address it came from. **Settings > About > Count this device** turns it off. A build of your own, with no server set, sends nothing (`lib/data/usage/usage_count.dart`, and `usage.pb.js` on the server side).
 
 ## Building from source
 

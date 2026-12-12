@@ -4,6 +4,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
+import '../net.dart' show netClient;
 
 import '../subtitles/subtitles.dart' show SubtitleTrack;
 
@@ -55,12 +56,12 @@ class StreamSource {
 
 // ──────────────────── Movy (vidy.st) ────────────────────
 
-const _ua = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+const _ua = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1';
 const _headers = {
   'User-Agent': _ua,
-  'Referer': 'https://www.vidy.st/',
-  'Origin': 'https://www.vidy.st',
-  'Accept': 'application/json, text/plain, */*',
+  'Referer': 'https://www.movy.sx/',
+  'Origin': 'https://www.movy.sx',
+  'Accept': '*/*',
 };
 
 const _m32 = 0xFFFFFFFF;
@@ -164,7 +165,9 @@ const List<_Shard> _shards = [
 ];
 
 Future<String> _get(String url, Duration timeout) async {
-  final r = await http.get(Uri.parse(url), headers: _headers).timeout(timeout);
+  final rq = http.Request('GET', Uri.parse(url))..headers.addAll(_headers);
+  final res = await netClient.send(rq).timeout(timeout);
+  final r = await http.Response.fromStream(res).timeout(timeout);
   if (r.statusCode != 200) throw http.ClientException('HTTP ${r.statusCode}', Uri.parse(url));
   return r.body;
 }
@@ -338,9 +341,9 @@ class MovySession {
       server: c.name,
       audio: c.audio,
       quality: files.isEmpty ? streams.first.label : files.first.label,
-      referrer: 'https://www.vidy.st/',
+      referrer: 'https://www.movy.sx/',
       userAgent: _ua,
-      headers: {'Origin': 'https://www.vidy.st', if (dash) ...{'Referer': 'https://www.vidy.st/', 'User-Agent': _ua}},
+      headers: {'Origin': 'https://www.movy.sx', if (dash) ...{'Referer': 'https://www.movy.sx/', 'User-Agent': _ua}},
       hls: !dash && !(url.contains('/mp4/') || (url.contains('.mp4') && !url.contains('.m3u8'))),
       qualities: files.isNotEmpty ? files : (hasMaster || streams.length < 2 ? const [] : streams),
     );

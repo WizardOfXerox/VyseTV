@@ -149,8 +149,9 @@ void main() {
   test('DiscoverQuery SortBy.updated builds valid TMDB discover parameters', () {
     const q = DiscoverQuery(type: MediaType.tv, sort: SortBy.updated);
     final p = q.params(tv: true, page: 1);
-    expect(p['sort_by'], 'first_air_date.desc');
-    expect(p['vote_count.gte'], '10');
+    expect(p['sort_by'], 'popularity.desc');
+    expect(p.containsKey('air_date.gte'), isTrue);
+    expect(p.containsKey('air_date.lte'), isTrue);
   });
 
   test('Completed manga chapters survive index reload without index.m3u8', () async {

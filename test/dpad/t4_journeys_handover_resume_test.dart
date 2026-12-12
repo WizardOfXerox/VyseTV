@@ -159,6 +159,10 @@ void main() {
 
   group('carrying on', () {
     testWidgets('a film played from the second source: that source is asked first next time, and stays remembered', (t) async {
+      // (sources asked one at a time: with every source asked at once, the default on a computer
+      // since 2026-12-12, the best link plays whichever source it played from last time)
+      AppSettings.sourcesAllAtOnce.set(false);
+      addTearDown(() => AppSettings.sourcesAllAtOnce.set(AppSettings.sourcesAllAtOnce.fallback));
       final film = Bed.freshTitle();
       WatchProgress.record(film, position: const Duration(minutes: 12), duration: const Duration(minutes: 100), server: 'second');
       Bed.videoCalls.clear();

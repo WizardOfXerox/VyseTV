@@ -164,7 +164,7 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
   /// else hide the controls and return to the picture; otherwise what Back always did.
   void _backKey() {
     if (_list && DpadPicture.dpad) return setState(() => _list = false);
-    if (_chrome && _picture.backToPicture()) {
+    if (_chrome && _picture.backToPicture(shown: _error == null && !_buffering && !_reconnecting)) {
       _hide?.cancel();
       setState(() {
         _chrome = false;

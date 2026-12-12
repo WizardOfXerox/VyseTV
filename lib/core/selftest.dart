@@ -8,12 +8,18 @@
 //            for it (WhisperRuntime.open(): DynamicLibrary.process() on macOS, iPhone and Apple
 //            TV). With VYSE_SELFTEST_MODEL (a ggml Whisper model file) it also loads the model
 //            and listens to two seconds of silence.
+//   nowplaying  Windows only: a made-up song is put in Windows' media box
+//            (windows/runner/now_playing.cpp) and left there for VYSE_SELFTEST_HOLD seconds (8
+//            when not given) so whoever runs the check can read it back from Windows, then
+//            taken away again.
 
 import 'dart:convert';
 import 'dart:ffi';
 import 'dart:io';
 
 import 'package:ffi/ffi.dart';
+import 'package:flutter/services.dart' show MethodChannel;
+import 'package:flutter/widgets.dart' show WidgetsFlutterBinding;
 
 import '../data/subtitles/whisper_sync.dart' show WhisperRuntime;
 
@@ -35,6 +41,8 @@ abstract final class SelfTest {
       switch (check) {
         case 'whisper':
           ok = _whisper() && ok;
+        case 'nowplaying':
+          ok = await _nowPlaying() && ok;
         default:
           _say('unknown check "$check"');
           ok = false;
@@ -46,6 +54,57 @@ abstract final class SelfTest {
   }
 
   static void _say(String line) => stdout.writeln('VYSE_SELFTEST $line');
+
+  static Future<bool> _nowPlaying() async {
+    if (!Platform.isWindows) {
+      _say('nowplaying: only checked on Windows');
+      return false;
+    }
+    WidgetsFlutterBinding.ensureInitialized();
+    const channel = MethodChannel('vyse/now_playing');
+    final hold = int.tryParse(Platform.environment['VYSE_SELFTEST_HOLD'] ?? '') ?? 8;
+    // what Windows sends back while it is shown (its Next pressed, a media key): written down,
+    // and into the file VYSE_SELFTEST_OUT names, for whoever runs the check
+    final heard = <String>[];
+    channel.setMethodCallHandler((call) async {
+      heard.add(call.arguments == null ? call.method : '${call.method} ${call.arguments}');
+      return null;
+    });
+    void report(String state) {
+      final out = Platform.environment['VYSE_SELFTEST_OUT'];
+      if (out == null || out.isEmpty) return;
+      try {
+        File(out).writeAsStringSync('$state\n${heard.join('\n')}\n');
+      } catch (_) {}
+    }
+
+    try {
+      await channel.invokeMethod<void>('update', {
+        'kind': 'music',
+        'items': [
+          {'id': 'selftest', 'title': 'VyseTV self-test song', 'artist': 'VyseTV self-test artist', 'album': 'VyseTV self-test album', 'art': '', 'durationMs': 200000},
+        ],
+        'index': 0,
+        'playing': true,
+        'buffering': false,
+        'positionMs': 5000,
+        'durationMs': 200000,
+        'speed': 1.0,
+        'canNext': true,
+        'canPrevious': true,
+      });
+      _say('nowplaying: shown for $hold s');
+      report('shown');
+      await Future<void>.delayed(Duration(seconds: hold));
+      await channel.invokeMethod<void>('clear');
+      _say('nowplaying: taken away; heard: ${heard.isEmpty ? 'nothing' : heard.join(', ')}');
+      report('taken away');
+      return true;
+    } catch (e) {
+      _say('nowplaying: $e');
+      return false;
+    }
+  }
 
   static const _bridge = [
     'vysetv_whisper_open',

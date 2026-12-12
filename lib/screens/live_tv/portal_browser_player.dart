@@ -116,7 +116,7 @@ class _BrowserLivePlayerState extends State<BrowserLivePlayer> {
   /// Full screen, Back by key: with a D-pad on the controls, hide them and return to the
   /// picture; otherwise back to the list, as always.
   void _backKey() {
-    if (_chrome && _picture.backToPicture()) {
+    if (_chrome && _picture.backToPicture(shown: _error == null && !_buffering && !_stopped)) {
       _hide?.cancel();
       setState(() => _chrome = false);
       return;

@@ -106,6 +106,62 @@ void main() {
     }
   });
 
+  // A listener, 2026-12-12: "I press shuffle. It shuffles every song EXCEPT the first in the
+  // playlist. Without fail."
+  testWidgets('Shuffle on a playlist opens with any of its songs, not always its first', (t) async {
+    final songs = [for (var i = 0; i < 12; i++) _song('s$i')];
+    final first = <String>{};
+    for (var round = 0; round < 10; round++) {
+      player.playQueue(songs, shuffled: true).ignore();
+      // (the queue is in its order at once: nothing of the song has to load for it)
+      expect(player.shuffle, isTrue);
+      expect(player.index, 0);
+      expect({for (final s in player.queue) s.id}, {for (final s in songs) s.id}, reason: 'every song is still there, once');
+      expect(player.queue, hasLength(songs.length));
+      first.add(player.queue.first.id);
+      await settle(t);
+    }
+    // (it kept the list's first song first: ten rounds gave {s0}. Ten rounds all opening with
+    // the same one of twelve songs is one chance in 60 thousand million)
+    expect(first.length, greaterThan(1), reason: 'opened with: $first');
+
+    // shuffle turned on while a song plays keeps that song where it is, as before
+    await player.stop();
+    player.playQueue(songs, start: 4).ignore();
+    await settle(t);
+    player.toggleShuffle();
+    expect(player.queue.first.id, 's4');
+    expect(player.index, 0);
+    player.toggleShuffle();
+    expect([for (final s in player.queue) s.id], [for (final s in songs) s.id], reason: 'shuffle off: the list in its own order again');
+    expect(player.index, 4);
+  });
+
+  // Windows' media box (windows/runner/now_playing.cpp) is told what a phone is told.
+  testWidgets('on a Windows computer the song goes to Windows too, and its buttons come back', (t) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+    try {
+      expect(NowPlaying.supported, isTrue);
+      NowPlaying.start();
+      player.playQueue([_song('w1'), _song('w2')]).ignore();
+      await settle(t);
+      final u = lastUpdate();
+      expect(u['index'], 0);
+      expect(u['canNext'], isTrue);
+      final withItems = said.where((c) => c.method == 'update' && (c.arguments as Map).containsKey('items')).toList();
+      expect(((withItems.last.arguments as Map)['items'] as List).map((i) => (i as Map)['title']), ['Song w1', 'Song w2']);
+      await press(t, 'next');
+      expect(lastUpdate()['index'], 1);
+      await press(t, 'pause');
+      expect(lastUpdate()['playing'], isFalse);
+      await player.stop();
+      await settle(t);
+      expect(said.last.method, 'clear', reason: 'nothing playing: taken out of the box');
+    } finally {
+      debugDefaultTargetPlatformOverride = null;
+    }
+  });
+
   testWidgets("the phone's buttons: next, a song picked from the queue, like, repeat, shuffle", (t) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.android;
     try {
@@ -152,15 +208,21 @@ void main() {
     }
   });
 
-  testWidgets('a computer shows nothing outside the app (its own players have no such side here)', (t) async {
-    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
-    try {
-      NowPlaying.start();
-      player.playQueue([_song('w1')]).ignore();
-      await settle(t);
-      expect(said, isEmpty);
-    } finally {
-      debugDefaultTargetPlatformOverride = null;
+  testWidgets('a Mac and a Linux computer show nothing outside the app (their players have no such side here)', (t) async {
+    for (final computer in [TargetPlatform.macOS, TargetPlatform.linux]) {
+      debugDefaultTargetPlatformOverride = computer;
+      try {
+        NowPlaying.debugReset();
+        said.clear();
+        expect(NowPlaying.supported, isFalse);
+        NowPlaying.start();
+        player.playQueue([_song('w1')]).ignore();
+        await settle(t);
+        expect(said, isEmpty, reason: '$computer');
+        await player.stop();
+      } finally {
+        debugDefaultTargetPlatformOverride = null;
+      }
     }
   });
 }
