@@ -69,8 +69,22 @@ class NovelFilterField {
 
 /// Bridge between LNReader / Tadami JS novel plugins and VyseTV's UI.
 abstract final class NovelPlugins {
+  /// For tests: the sources there are, in place of the installed plugin repositories.
+  @visibleForTesting
+  static List<NovelSource>? debugSources;
+
+  /// For tests: what a plugin answers, in place of running it (the call's name, as
+  /// `__novelPopular`, and its arguments).
+  @visibleForTesting
+  static Future<Object?> Function(NovelSource source, String call, Map<String, Object?> args)? debugAsk;
+
+  /// Asks [s]'s plugin to run [call].
+  static Future<Object?> _ask(NovelSource s, String call, Map<String, Object?> args) =>
+      debugAsk?.call(s, call, args) ?? PluginRepos.ask(s.repoUrl, s.pluginId, call, args);
+
   /// Lists every enabled Light Novel JS source across installed plugin repository addons.
   static Future<List<NovelSource>> sources({bool refreshRepos = false}) async {
+    if (debugSources case final made?) return made;
     final addons = [
       for (final a in Addons.list.value)
         if (a.enabled && a.plugins) a,
@@ -144,7 +158,7 @@ abstract final class NovelPlugins {
   static Future<List<NovelFilterField>> filters(NovelSource s) async {
     if (_filtersCache[s.key] case final hit?) return hit;
     try {
-      final res = await PluginRepos.ask(s.repoUrl, s.pluginId, '__novelInfo', const {});
+      final res = await _ask(s, '__novelInfo', const {});
       if (res is! Map || res['filters'] is! Map) return const [];
       final raw = res['filters'] as Map;
       final out = <NovelFilterField>[];
@@ -181,7 +195,7 @@ abstract final class NovelPlugins {
     bool latest = false,
     Map<String, Object?> filters = const {},
   }) async {
-    final res = await PluginRepos.ask(s.repoUrl, s.pluginId, '__novelPopular', {
+    final res = await _ask(s, '__novelPopular', {
       'page': page,
       'latest': latest,
       if (filters.isNotEmpty) 'filters': filters,
@@ -192,7 +206,7 @@ abstract final class NovelPlugins {
   static Future<List<Novel>> search(NovelSource s, String query, {int page = 1}) async {
     final q = query.trim();
     if (q.isEmpty) return const [];
-    final res = await PluginRepos.ask(s.repoUrl, s.pluginId, '__novelSearch', {
+    final res = await _ask(s, '__novelSearch', {
       'query': q,
       'page': page,
     });
@@ -200,14 +214,14 @@ abstract final class NovelPlugins {
   }
 
   static Future<NovelDetails> details(NovelSource s, Novel n) async {
-    final res = await PluginRepos.ask(s.repoUrl, s.pluginId, '__novelDetails', {
+    final res = await _ask(s, '__novelDetails', {
       'path': n.path,
     });
     return parseNovelDetails(res, s, n);
   }
 
   static Future<List<NovelChapter>> chaptersPage(NovelSource s, Novel n, int page) async {
-    final res = await PluginRepos.ask(s.repoUrl, s.pluginId, '__novelPage', {
+    final res = await _ask(s, '__novelPage', {
       'path': n.path,
       'page': page,
     });
@@ -228,7 +242,7 @@ abstract final class NovelPlugins {
         return disk;
       }
     }
-    final res = await PluginRepos.ask(s.repoUrl, s.pluginId, '__novelChapter', {'path': ch.path});
+    final res = await _ask(s, '__novelChapter', {'path': ch.path});
     final html = res is Map ? '${res['html'] ?? ''}' : '${res ?? ''}';
     if (html.trim().isNotEmpty) {
       _rememberChapter(cacheKey, html);

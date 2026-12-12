@@ -92,6 +92,7 @@ class _SubtitleSyncPanelState extends State<SubtitleSyncPanel> {
   bool _follow = true;
   int _active = -1;
   String? _flash; // "Synced" confirmation
+  bool _browsing = false; // a TV: the ring is in the lines, so the spoken line isn't chased
 
   double get _clock => widget.position.value.inMilliseconds / 1000;
 
@@ -141,7 +142,7 @@ class _SubtitleSyncPanelState extends State<SubtitleSyncPanel> {
     if (a >= 0 && t >= cues[a].end) a = -1;
     if (a == _active) return;
     setState(() => _active = a);
-    if (a >= 0 && _follow && _query.text.isEmpty && _scroll.hasClients) {
+    if (a >= 0 && _follow && !_browsing && _query.text.isEmpty && _scroll.hasClients) {
       final target = (a * _rowExtent - _scroll.position.viewportDimension * .3).clamp(0.0, _scroll.position.maxScrollExtent);
       _scroll.animateTo(target, duration: const Duration(milliseconds: 360), curve: Curves.easeOutCubic);
     }
@@ -325,6 +326,86 @@ class _SubtitleSyncPanelState extends State<SubtitleSyncPanel> {
     Expanded(child: _lines(cues, shown, true)),
   ];
 
+  Widget _followPill({String label = 'Follow'}) => Pressable(
+    tooltip: 'Keep the spoken line in view',
+    onTap: () => setState(() => _follow = !_follow),
+    builder: (context, hovered, _) => AnimatedContainer(
+      duration: const Duration(milliseconds: 160),
+      height: 40,
+      padding: const EdgeInsets.symmetric(horizontal: 14),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(20),
+        color: _follow ? VyseColors.accent.withValues(alpha: .16) : Colors.white.withValues(alpha: hovered ? .1 : .06),
+      ),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        Icon(Icons.my_location_rounded, size: 16, color: _follow ? VyseColors.accent : VyseDark.textDim),
+        const SizedBox(width: 6),
+        Text(
+          label,
+          style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: _follow ? VyseColors.accent : VyseDark.textDim),
+        ),
+      ]),
+    ),
+  );
+
+  /// A TV: the lines on the left, where the ring browses them (the spoken line isn't chased
+  /// while it is there, so Up goes up), and the tools on the right, one press of Right from any
+  /// line: play and pause, five seconds back and on, the offset and its steps, Follow, Find.
+  Widget _tv(List<SyncCue> cues, List<int> shown) => Row(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Expanded(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Row(children: [
+            Icon(Icons.subtitles_outlined, size: 26, color: VyseColors.accent),
+            const SizedBox(width: 12),
+            const Text('Subtitle sync', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, letterSpacing: -.3)),
+          ]),
+          const SizedBox(height: 6),
+          _hint(cues, 13, left: true),
+          const SizedBox(height: 14),
+          Expanded(
+            child: Focus(
+              canRequestFocus: false,
+              skipTraversal: true,
+              onFocusChange: (inside) => setState(() => _browsing = inside),
+              child: _lines(cues, shown, false),
+            ),
+          ),
+        ]),
+      ),
+      const SizedBox(width: 40),
+      SizedBox(
+        width: 360,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Align(alignment: Alignment.centerRight, child: _RoundBtn(icon: Icons.close_rounded, tooltip: 'Close', onTap: widget.onClose)),
+          const SizedBox(height: 10),
+          Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            _RoundBtn(icon: Icons.replay_5_rounded, tooltip: 'Back 5s', onTap: () => widget.onSeekBy(-5)),
+            const SizedBox(width: 10),
+            _playKey(56),
+            const SizedBox(width: 10),
+            _RoundBtn(icon: Icons.forward_5_rounded, tooltip: 'Forward 5s', onTap: () => widget.onSeekBy(5)),
+          ]),
+          const SizedBox(height: 10),
+          Center(child: _time(18)),
+          const SizedBox(height: 24),
+          Row(children: [
+            const Text('OFFSET', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1.3, color: VyseDark.textFaint)),
+            const SizedBox(width: 10),
+            _offsetValue(),
+          ]),
+          const SizedBox(height: 10),
+          Wrap(spacing: 6, runSpacing: 8, children: _nudges()),
+          const SizedBox(height: 20),
+          Align(alignment: Alignment.centerLeft, child: _followPill(label: 'Follow the spoken line')),
+          const SizedBox(height: 12),
+          SizedBox(height: 40, child: _findBox()),
+        ]),
+      ),
+    ],
+  );
+
   List<Widget> _roomy(List<SyncCue> cues, List<int> shown) => [
     // Header
     Row(children: [
@@ -362,27 +443,7 @@ class _SubtitleSyncPanelState extends State<SubtitleSyncPanel> {
     Row(children: [
       Expanded(child: SizedBox(height: 40, child: _findBox())),
       const SizedBox(width: 8),
-      Pressable(
-        tooltip: 'Keep the spoken line in view',
-        onTap: () => setState(() => _follow = !_follow),
-        builder: (context, hovered, _) => AnimatedContainer(
-          duration: const Duration(milliseconds: 160),
-          height: 40,
-          padding: const EdgeInsets.symmetric(horizontal: 14),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(20),
-            color: _follow ? VyseColors.accent.withValues(alpha: .16) : Colors.white.withValues(alpha: hovered ? .1 : .06),
-          ),
-          child: Row(mainAxisSize: MainAxisSize.min, children: [
-            Icon(Icons.my_location_rounded, size: 16, color: _follow ? VyseColors.accent : VyseDark.textDim),
-            const SizedBox(width: 6),
-            Text(
-              'Follow',
-              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: _follow ? VyseColors.accent : VyseDark.textDim),
-            ),
-          ]),
-        ),
-      ),
+      _followPill(),
     ]),
     const SizedBox(height: 12),
     // Lines
@@ -406,17 +467,11 @@ class _SubtitleSyncPanelState extends State<SubtitleSyncPanel> {
           if (q.isEmpty || cues[i].text.toLowerCase().contains(q)) i,
       ];
       // On a TV it is the whole screen, like the player's menus (tv_menus.dart): the picture
-      // shows through the shade, and the tools stand at the left.
+      // shows through the shade, the lines at the left and the tools at the right.
       if (tvMenus) {
         _rowExtent = 84;
         return TvMenuScreen(
-          child: Padding(
-            padding: TvMenuFrame.edge + safe,
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: SizedBox(width: 540, child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: _roomy(cues, shown))),
-            ),
-          ),
+          child: Padding(padding: TvMenuFrame.edge + safe, child: _tv(cues, shown)),
         );
       }
       return DecoratedBox(

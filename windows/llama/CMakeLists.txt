@@ -22,4 +22,18 @@ if(EXISTS "${LLAMA_CPP_ROOT}/CMakeLists.txt")
     "${LLAMA_CPP_ROOT}/include"
     "${LLAMA_CPP_ROOT}/ggml/include")
   target_link_libraries(vysetv_llama PRIVATE llama)
+
+  # Speech to words for automatic subtitle sync (lib/data/subtitles/whisper_sync.dart):
+  # whisper.cpp, compiled into this library so it uses the same ggml as llama.
+  set(WHISPER_CPP_ROOT "${CMAKE_SOURCE_DIR}/../third_party/whisper.cpp")
+  if(EXISTS "${WHISPER_CPP_ROOT}/src/whisper.cpp")
+    target_sources(vysetv_llama PRIVATE
+      "${CMAKE_SOURCE_DIR}/../android/app/src/main/cpp/vysetv_whisper.cpp"
+      "${WHISPER_CPP_ROOT}/src/whisper.cpp"
+      "${WHISPER_CPP_ROOT}/src/aneforge/whisper-aneforge.cpp")
+    target_include_directories(vysetv_llama PRIVATE "${WHISPER_CPP_ROOT}/include" "${WHISPER_CPP_ROOT}/src")
+    target_compile_definitions(vysetv_llama PRIVATE WHISPER_VERSION="1.9.6")
+    target_link_libraries(vysetv_llama PRIVATE ggml)
+    target_compile_options(vysetv_llama PRIVATE /utf-8 /wd4305)
+  endif()
 endif()

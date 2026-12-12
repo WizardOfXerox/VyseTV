@@ -139,7 +139,9 @@ void main() {
     // (down the page past Install, Browse plugins and the TMDB key's Add, then along each addon's row)
     for (var i = 0; i < 24 && !onTmdbSwitch(); i++) {
       final at = Bed.focused();
-      await (at.contains('_Switch') || at.contains("'Install'") || at.contains("'Browse plugins'") || at.contains("'Add your key'") ? Bed.down(t) : Bed.right(t));
+      await (at.contains('_Switch') || at.contains("'Install'") || at.contains("'Browse plugins'") || at.contains("'Add your key'") || at.contains("'Check updates now'")
+          ? Bed.down(t)
+          : Bed.right(t));
     }
     expect(onTmdbSwitch(), isTrue, reason: "the arrows reach TMDB's switch (${Bed.focused()})");
     await Bed.ok(t);

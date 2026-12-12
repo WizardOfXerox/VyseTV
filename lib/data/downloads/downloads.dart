@@ -26,6 +26,7 @@ import '../../models/manga/manga_chapter.dart';
 import '../manga/plugin_comics.dart' show pagesOf, pictureHeaders;
 import '../manga/sites/fixed_picture.dart' show SitePictures, untangledPng;
 import '../manga/sites/manga_site.dart' show siteUA;
+import '../app_settings.dart';
 import '../net.dart';
 import '../playback/stream_proxy.dart';
 import '../subtitles/subtitles.dart' show exactLanguage;
@@ -306,10 +307,41 @@ class Downloads extends ChangeNotifier {
 
   int get running => _items.where((d) => d.state == DownloadState.running || d.state == DownloadState.queued).length;
 
-  /// The folder downloads are kept in.
-  Future<Directory> root() async => _root ??= await _findRoot();
+  String? _rootFor; // the folder setting [_root] was found for
+  bool _pinned = false; // a test's folder
 
-  static Future<Directory> _findRoot() async {
+  /// The folder new downloads go in: the one picked in Settings > Playback > Downloads while it
+  /// can be written to (a USB drive that was taken out can't), else the usual one. What was
+  /// downloaded before stays where it went.
+  Future<Directory> root() async {
+    final want = AppSettings.downloadFolder.value;
+    if (_root != null && (_pinned || _rootFor == want)) return _root!;
+    final d = _root = await _findRoot(want);
+    // (a picked folder out of reach, a drive taken out, is looked for again next time)
+    _rootFor = want.isEmpty || d.path == want ? want : null;
+    return d;
+  }
+
+  /// Whether the folder picked in Settings can be written to now ('' the usual one: yes).
+  static Future<bool> reachable(String folder) async => folder.isEmpty || await _writable(Directory(folder)) != null;
+
+  static Future<Directory?> _writable(Directory d) async {
+    try {
+      await d.create(recursive: true);
+      final probe = File('${d.path}${Platform.pathSeparator}.vyse-write-test');
+      await probe.writeAsString('ok');
+      await probe.delete();
+      return d;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static Future<Directory> _findRoot(String chosen) async {
+    if (chosen.isNotEmpty) {
+      final d = await _writable(Directory(chosen));
+      if (d != null) return d;
+    }
     Future<Directory?> make(Future<Directory?> Function() base, {String? sub}) async {
       try {
         final b = await base();
@@ -341,6 +373,7 @@ class Downloads extends ChangeNotifier {
   @visibleForTesting
   void useFolder(Directory dir) {
     _root = dir;
+    _pinned = true;
     _index = File('${dir.path}${Platform.pathSeparator}downloads.json');
     _loaded = true;
   }

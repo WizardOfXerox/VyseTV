@@ -28,12 +28,33 @@ Future<void> openProfile(WidgetTester t) async {
   expect(find.byType(ProfilePage), findsOneWidget);
 }
 
-const settingsTabs = ['Account', 'Party profile', 'Appearance', 'Addons', 'Sources', 'Debrid', 'Playback', 'Subtitles', 'About', 'Danger Zone'];
+/// Settings' seven tabs (2026-12-11: fifteen became seven, each a list of parts).
+const settingsTabs = ['Account', 'Appearance', 'Playback', 'Sources', 'Reading', 'Devices & backup', 'About'];
+
+/// Where each of the old tabs went: its new tab and part. A test that opens an old tab by its
+/// name (with no part of its own) lands on the same settings as before.
+const movedTabs = {
+  'Account': ('Account', 'Profile and sign-in'),
+  'Party profile': ('Account', 'Party profile'),
+  'Addons': ('Sources', 'Addons'),
+  'Sources': ('Sources', 'Built-in sources'),
+  'Debrid': ('Sources', 'Debrid'),
+  'Usenet': ('Sources', 'Usenet'),
+  'Telegram': ('Sources', 'Telegram'),
+  'Subtitles': ('Playback', 'Subtitles'),
+  'AI Translation': ('Reading', 'AI translation'),
+  'LAN Sync': ('Devices & backup', 'LAN Sync'),
+  'Backup & Restore': ('Devices & backup', 'Backup & Restore'),
+  'About': ('About', 'About VyseTV'),
+  'Danger Zone': ('About', 'Danger zone'),
+};
 
 /// Opens settings on [tab].
 /// Settings, on [tab]; [part]: and into that part of it (Playback and Appearance are lists of
 /// parts you open one at a time, since 2026-12-04).
 Future<void> openSettings(WidgetTester t, String tab, {String? part}) async {
+  final moved = part == null ? movedTabs[tab] : null;
+  if (moved != null) (tab, part) = moved;
   await openProfile(t);
   final control = find.descendant(of: find.byType(ProfilePage), matching: find.widgetWithText(Pressable, tab));
   if (OnScreens.current.size.width < 640) {
@@ -43,7 +64,8 @@ Future<void> openSettings(WidgetTester t, String tab, {String? part}) async {
     await t.pump(const Duration(milliseconds: 300));
   }
   await pressOn(t, control.first);
-  if (part != null) await pressOn(t, find.descendant(of: find.byType(ProfilePage), matching: find.widgetWithText(Pressable, part)).first);
+  // (.last: the part's row, after the tabs, should a tab share its name)
+  if (part != null) await pressOn(t, find.descendant(of: find.byType(ProfilePage), matching: find.widgetWithText(Pressable, part)).last);
 }
 
 final Map<String, Opener> phase8Pages = {

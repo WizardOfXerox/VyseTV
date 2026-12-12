@@ -89,6 +89,16 @@ What the system may clear: the app's caches (artwork, the scraper plugins' scrip
 files. Settings and sign-ins are kept where it does not clear them (the preferences store and the
 Keychain).
 
+**The preferences store holds one megabyte.** tvOS ends an app whose `UserDefaults` reaches
+1 MB (it warns at 512 KB). VyseTV saves its long lists as preferences (Continue watching, My
+List, the music library, manga history), and signing in brings an account's whole history down
+into them at once: 1.0.7 to 1.0.9 closed on a signed-in Apple TV, and at every start after,
+until reinstalled. Since then every preference is kept in a file in the app's folder
+(`preferences.json`, in Caches), and `UserDefaults` keeps a copy of the small ones only, 256 KB
+at most: settings, the sign-in, profiles (`lib/core/platform/apple_tv_prefs.dart`,
+`test/apple_tv_prefs_test.dart`). Should the system clear Caches, the app opens signed in with
+its settings and the account brings the lists back; a guest's lists are gone then.
+
 ## The remote
 
 The engine turns the Siri Remote's clicks into arrows and Select, and Menu into Back. Play/Pause
@@ -100,7 +110,7 @@ the first Siri Remote (no ring) is driven by.
 
 | Part | How far it got |
 |---|---|
-| The Dart | Analyzed and tested on a PC (`test/apple_tv_remote_test.dart`, `test/tv_secrets_test.dart`) |
+| The Dart | Analyzed and tested on a PC (`test/apple_tv_remote_test.dart`, `test/tv_secrets_test.dart`, `test/apple_tv_prefs_test.dart`) |
 | The project, the engine, the Swift | Built on GitHub (26 November 2026): a 45 MB `.ipa`, tvOS 15 and up, arm64, with App.framework (20 MB), the tvOS Flutter engine and the mpv frameworks. The Dart snapshot matches the engine's version hash |
 | The voice call | Every copied WebRTC and LiveKit source compiled for tvOS on GitHub (27 November 2026); never run |
 | Other player apps | VyseTV hands a link to VLC or Infuse when installed (their x-callback schemes); never run |

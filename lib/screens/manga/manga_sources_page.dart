@@ -105,7 +105,7 @@ class _MangaSourcesPageState extends State<MangaSourcesPage> {
                     sliver: SliverToBoxAdapter(
                       child: SectionHeader(
                         title: 'Sources',
-                        subtitle: '${activeSites.where((s) => adult || !s.nsfw).length} manga sites plus installed comic extensions.',
+                        subtitle: '${activeSites.where((s) => adult || !s.nsfw).length} manga sites, each a slider on the Manga page (plus installed comic extensions). Pin one to put it first.',
                         trailing: PillButton(
                           label: 'Extensions',
                           icon: Icons.extension_outlined,

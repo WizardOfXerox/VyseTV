@@ -14,6 +14,7 @@ import 'package:vyse_tv/data/playback/watch_progress.dart';
 import 'package:vyse_tv/data/sources/film_sources/common.dart';
 import 'package:vyse_tv/data/sources/film_sources/film_sources.dart';
 import 'package:vyse_tv/data/sources/film_sources/source_settings.dart';
+import 'package:vyse_tv/data/subtitles/sound_listener.dart' show debugSileroModel;
 import 'package:vyse_tv/data/subtitles/auto_sync.dart';
 import 'package:vyse_tv/data/subtitles/sound_sync.dart';
 import 'package:vyse_tv/data/subtitles/voice_activity.dart';
@@ -387,7 +388,7 @@ void main() {
       expect(Bed.audioCalls.where((c) => c.startsWith('mpv_audio_listener')), isEmpty, reason: 'nothing heard by ear');
 
       await toSyncRow(t);
-      expect((syncRow(t).value, syncRow(t).detail), ('On', 'Not for built-in subtitles'));
+      expect((syncRow(t).value, syncRow(t).detail), ('On', 'Not for built-in subtitles: they came timed for this video'));
       // off and on again in the menu: still nothing times it
       await Bed.ok(t);
       await Bed.settle(t, rounds: 2);
@@ -409,7 +410,8 @@ void main() {
       MenuRow row() => syncRow(t);
 
       await toSyncRow(t);
-      expect((row().value, row().detail), ('On', 'Synced to the video'));
+      expect(row().value, 'On');
+      expect(row().detail, startsWith("Synced by the video's own subtitles"), reason: 'it says what it was timed by');
 
       await Bed.ok(t);
       await Bed.settle(t, rounds: 2);
@@ -690,6 +692,9 @@ void main() {
     late FakeRoute route;
     late String file;
     setUp(() {
+      // (its voices are made up: only WebRTC's detector takes them for speech; Silero, which the
+      // app hears with, is checked on real films)
+      debugSileroModel = () async => null;
       debugFilmSources = [
         FilmSource(id: 'first', name: 'First', note: '', scraper: (_) async => const [FoundStream(url: 'http://files.test/film.mp4', type: 'mp4')]),
       ];
@@ -701,6 +706,7 @@ void main() {
       };
     });
     tearDown(() {
+      debugSileroModel = null;
       debugFilmSources = null;
       Bed.http.route = route;
     });

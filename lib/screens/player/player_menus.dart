@@ -8,6 +8,7 @@ import '../../core/theme.dart';
 import '../../core/lean.dart';
 import '../../data/anime/anime_sources.dart' show animeServers;
 import '../../data/app_settings.dart';
+import '../../data/sources/regions.dart' show regionsLabel;
 import '../../data/subtitles/subtitle_style.dart';
 import '../../data/subtitles/subtitles.dart' as sub;
 import '../../dpad/dpad_traversal.dart';
@@ -908,11 +909,15 @@ class MenuFilmSource {
     this.servers = false,
     this.state,
     this.links = const [],
+    this.regions = const [],
     this.onOpen,
   });
   final String id;
   final String name;
   final String note;
+
+  /// What its links are in, as country tags ('US', 'IN'): known once it has looked.
+  final List<String> regions;
   final bool servers; // its links are servers, each asked when it's tried (Movy)
   final SourceState? state; // its own lookup; null: not looked up yet
   final List<MenuLink> links;
@@ -923,9 +928,12 @@ class MenuFilmSource {
 /// and format, the way a subtitle language opens to its files. Nothing is looked up until it's
 /// reached in the search, or opened here.
 class FilmSourcesPane extends StatefulWidget {
-  const FilmSourcesPane({super.key, required this.sources, this.hostOrder = false});
+  const FilmSourcesPane({super.key, required this.sources, this.hostOrder = false, this.allAtOnce = false});
   final List<MenuFilmSource> sources;
   final bool hostOrder; // a party guest: the host's list and order
+
+  /// Every source was asked at once (Settings > Sources): one still looking is still extracting.
+  final bool allAtOnce;
   @override
   State<FilmSourcesPane> createState() => _FilmSourcesPaneState();
 }
@@ -962,7 +970,7 @@ class _FilmSourcesPaneState extends State<FilmSourcesPane> {
             // the menu opens on the source that is playing (its link does nothing when pressed, so
             // the ring does not stop on it); with nothing playing, on the first source
             _source(n + 1, sources[n], start: playing == null ? n == 0 : identical(sources[n], playing), entry: open == null ? n == 0 : identical(sources[n], open)),
-          TvNote(widget.hostOrder ? 'The host’s Settings → Sources sets this list' : 'Change the order in Settings → Sources'),
+          TvNote(widget.hostOrder ? 'The host’s Settings > Sources > Built-in sources sets this list' : 'Change the order in Settings > Sources > Built-in sources'),
         ],
       ),
       if (open != null)
@@ -971,7 +979,7 @@ class _FilmSourcesPaneState extends State<FilmSourcesPane> {
   }
 
   List<Widget> _tvLinks(MenuFilmSource s) {
-    if (s.state == SourceState.loading && s.links.isEmpty) return [TvNote('Looking for links on ${s.name}…', busy: true)];
+    if (s.state == SourceState.loading && s.links.isEmpty) return [TvNote(_lookingFor(s), busy: true)];
     if (s.state == SourceState.dead) {
       return [
         TvNote('${s.name} has nothing for this one'),
@@ -988,12 +996,16 @@ class _FilmSourcesPaneState extends State<FilmSourcesPane> {
     var i = 0;
     return MenuScroll(
       children: [
-        MenuCaption(widget.hostOrder ? "IN THE HOST'S ORDER" : 'IN YOUR ORDER'),
+        MenuCaption(widget.hostOrder ? "IN THE HOST'S ORDER" : (widget.allAtOnce ? 'ALL ASKED AT ONCE' : 'IN YOUR ORDER')),
         for (var n = 0; n < widget.sources.length; n++) Rise(index: i++, child: _source(n + 1, widget.sources[n])),
         Padding(
           padding: const EdgeInsets.fromLTRB(14, 10, 14, 2),
           child: Text(
-            widget.hostOrder ? 'The host’s Settings → Sources sets this list' : 'Change the order in Settings → Sources',
+            widget.hostOrder
+                ? 'The host’s Settings > Sources > Built-in sources sets this list'
+                : widget.allAtOnce
+                ? 'Turn sources off in Settings > Sources > Built-in sources'
+                : 'Change the order in Settings > Sources > Built-in sources',
             style: const TextStyle(fontSize: 11.5, color: MenuInk.faint),
           ),
         ),
@@ -1012,17 +1024,20 @@ class _FilmSourcesPaneState extends State<FilmSourcesPane> {
     final detail = now != null
         ? 'Playing ${now.name}'
         : s.state == SourceState.loading
-        ? 'Looking for links…'
+        ? (widget.allAtOnce ? 'Still extracting…' : 'Looking for links…')
         : trying != null
         ? 'Trying ${trying.name}…'
         : dead
         ? 'Nothing for this one · look again'
+        : s.servers && failed == 0 && s.regions.isNotEmpty
+        ? '${s.links.length} ${unit}s · ${regionsLabel(s.regions, most: 5)}'
         : s.state == null || (s.servers && failed == 0)
         ? s.note
         : [
             '${s.links.length} ${s.links.length == 1 ? unit : '${unit}s'}',
             if (best != null && !s.servers) 'up to $best',
             if (failed > 0) '$failed didn’t play',
+            if (s.regions.isNotEmpty) regionsLabel(s.regions, most: s.servers ? 5 : 3),
           ].join(' · ');
     return MenuRow(
       title: s.name,
@@ -1096,7 +1111,7 @@ class _FilmSourcesPaneState extends State<FilmSourcesPane> {
               children: [
                 const SizedBox.square(dimension: 15, child: CircularProgressIndicator(strokeWidth: 1.8, color: Colors.white)),
                 const SizedBox(width: 12),
-                Expanded(child: Text('Looking for links on ${s.name}…', style: const TextStyle(fontSize: 13, color: MenuInk.body))),
+                Expanded(child: Text(_lookingFor(s), style: const TextStyle(fontSize: 13, color: MenuInk.body))),
               ],
             ),
           )
@@ -1111,6 +1126,8 @@ class _FilmSourcesPaneState extends State<FilmSourcesPane> {
       ],
     );
   }
+
+  String _lookingFor(MenuFilmSource s) => widget.allAtOnce ? 'Still extracting links on ${s.name}…' : 'Looking for links on ${s.name}…';
 
   Widget _link(MenuLink l, {bool entry = false}) {
     final dead = !l.current && l.state == SourceState.dead;
@@ -1244,10 +1261,27 @@ String audioTag(String audio) {
 }
 
 class AudioPane extends StatelessWidget {
-  const AudioPane({super.key, required this.tracks, this.links = const [], this.linksCaption = 'ON ANOTHER LINK', this.elsewhere = const [], this.sound = const []});
+  const AudioPane({
+    super.key,
+    required this.tracks,
+    this.links = const [],
+    this.linksCaption = 'ON ANOTHER LINK',
+    this.others = const [],
+    this.hostPicks = const [],
+    this.follow,
+    this.elsewhere = const [],
+    this.sound = const [],
+  });
   final List<MenuAudio> tracks;
   final List<MenuAudio> links; // languages on the playing source's other links
   final String linksCaption;
+  final List<MenuAudio> others; // languages the other sources' links offer
+
+  /// A party's guest: languages on other links, which only the host can switch the room to.
+  final List<String> hostPicks;
+
+  /// A party's guest who picked their own sound: back to the host's.
+  final MenuAudio? follow;
   final List<MenuAudio> elsewhere; // languages on other servers
   final List<Widget> sound; // sync, passthrough, channels, levelling
 
@@ -1263,10 +1297,16 @@ class AudioPane extends StatelessWidget {
           count: tracks.length > 1 ? tracks.length : null,
           children: [
             if (tracks.isEmpty) const TvNote('Loading…', busy: true),
+            if (follow case final f?) MenuRow(title: f.title, detail: f.detail, onTap: f.onTap),
             for (final t in tracks) MenuRow(title: t.title, detail: t.detail, selected: t.current, entry: t.current, live: true, onTap: t.onTap),
+            if (hostPicks.isNotEmpty) TvNote('Also on other sources: ${hostPicks.join(', ')}. The host can switch the room to one'),
             if (links.isNotEmpty) ...[
               MenuCaption(linksCaption),
               for (final t in links) MenuRow(title: t.title, detail: t.detail, chevron: true, onTap: t.onTap),
+            ],
+            if (others.isNotEmpty) ...[
+              const MenuCaption('ON OTHER SOURCES'),
+              for (final t in others) MenuRow(title: t.title, detail: t.detail, chevron: true, onTap: t.onTap),
             ],
             if (elsewhere.isNotEmpty) ...[
               const MenuCaption('ON ANOTHER SERVER'),
@@ -1280,14 +1320,27 @@ class AudioPane extends StatelessWidget {
     return MenuScroll(
       children: [
         if (tracks.isEmpty) Rise(index: i++, child: const MenuRow(title: 'Loading…')),
+        if (follow case final f?) Rise(index: i++, child: MenuRow(title: f.title, detail: f.detail, onTap: f.onTap)),
         for (final t in tracks)
           Rise(
             index: i++,
             child: MenuRow(title: t.title, detail: t.detail, selected: t.current, live: true, onTap: t.onTap),
           ),
+        if (hostPicks.isNotEmpty) ...[
+          const MenuCaption('ON OTHER SOURCES'),
+          Rise(index: i++, child: MenuRow(title: hostPicks.join(', '), detail: 'The host can switch the room to one')),
+        ],
         if (links.isNotEmpty) ...[
           MenuCaption(linksCaption),
           for (final t in links)
+            Rise(
+              index: i++,
+              child: MenuRow(title: t.title, detail: t.detail, chevron: true, onTap: t.onTap),
+            ),
+        ],
+        if (others.isNotEmpty) ...[
+          const MenuCaption('ON OTHER SOURCES'),
+          for (final t in others)
             Rise(
               index: i++,
               child: MenuRow(title: t.title, detail: t.detail, chevron: true, onTap: t.onTap),
@@ -1459,6 +1512,9 @@ class SubtitlesPane extends StatefulWidget {
     this.autoSync = false,
     this.autoSyncNote,
     this.onAutoSync,
+    this.onSyncNow,
+    this.onUndoSync,
+    this.onFollowHost,
     this.onLoadLocal,
     this.secondaryActive,
     this.onSecondaryTrack,
@@ -1480,6 +1536,14 @@ class SubtitlesPane extends StatefulWidget {
   final VoidCallback? onLoadLocal;
   final sub.SubtitleTrack? secondaryActive;
   final ValueChanged<sub.SubtitleTrack?>? onSecondaryTrack;
+
+  /// Under it: Sync now (the file timed again from the start) when it isn't working on one,
+  /// and Undo when it set a timing.
+  final VoidCallback? onSyncNow;
+  final VoidCallback? onUndoSync;
+
+  /// A party's guest who picked their own subtitles: back to the host's file and timing.
+  final VoidCallback? onFollowHost;
 
   @override
   State<SubtitlesPane> createState() => _SubtitlesPaneState();
@@ -1547,6 +1611,11 @@ class _SubtitlesPaneState extends State<SubtitlesPane> {
     var i = 0;
     return MenuScroll(
       children: [
+        if (widget.onFollowHost case final follow?)
+          Rise(
+            index: i++,
+            child: MenuRow(title: "Follow the host's subtitles", detail: 'Back to their file and timing', onTap: follow),
+          ),
         Rise(
           index: i++,
           child: _Onward(
@@ -1560,6 +1629,16 @@ class _SubtitlesPaneState extends State<SubtitlesPane> {
           Rise(
             index: i++,
             child: MenuRow(title: 'Sync automatically', detail: widget.autoSyncNote, value: widget.autoSync ? 'On' : 'Off', onTap: () => onAutoSync(!widget.autoSync)),
+          ),
+        if (widget.onSyncNow case final now?)
+          Rise(
+            index: i++,
+            child: MenuRow(title: 'Sync now', detail: 'Times this file again, from the start', onTap: now),
+          ),
+        if (widget.onUndoSync case final undo?)
+          Rise(
+            index: i++,
+            child: MenuRow(title: 'Undo automatic timing', detail: 'Back to the timing it had before', onTap: undo),
           ),
         Rise(
           index: i++,
@@ -1767,6 +1846,9 @@ class _SubtitlesPaneState extends State<SubtitlesPane> {
         autoSync: widget.autoSync,
         autoSyncNote: widget.autoSyncNote,
         onAutoSync: widget.onAutoSync,
+        onSyncNow: widget.onSyncNow,
+        onUndoSync: widget.onUndoSync,
+        onFollowHost: widget.onFollowHost,
       ),
     ]);
   }
@@ -1847,7 +1929,18 @@ class _SubtitlesPaneState extends State<SubtitlesPane> {
 /// The player used to offer S / M / L / XL and three colours of its own, which fought with a
 /// size or colour picked in Settings.
 class _SubtitleStyle extends StatelessWidget {
-  const _SubtitleStyle({this.art, this.tv = false, this.offset = 0, this.onSync, this.autoSync = false, this.autoSyncNote, this.onAutoSync});
+  const _SubtitleStyle({
+    this.art,
+    this.tv = false,
+    this.offset = 0,
+    this.onSync,
+    this.autoSync = false,
+    this.autoSyncNote,
+    this.onAutoSync,
+    this.onSyncNow,
+    this.onUndoSync,
+    this.onFollowHost,
+  });
   final String? art;
 
   /// A TV's Style column: no preview (the subtitles themselves show through the menu, and
@@ -1858,6 +1951,9 @@ class _SubtitleStyle extends StatelessWidget {
   final bool autoSync;
   final String? autoSyncNote;
   final ValueChanged<bool>? onAutoSync;
+  final VoidCallback? onSyncNow;
+  final VoidCallback? onUndoSync;
+  final VoidCallback? onFollowHost;
 
   static const _label = TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: MenuInk.dim);
 
@@ -1990,6 +2086,7 @@ class _SubtitleStyle extends StatelessWidget {
           title: 'Style',
           width: 300,
           children: [
+            if (onFollowHost case final follow?) _Onward(title: "Follow the host's subtitles", detail: 'Back to their file and timing', onTap: follow),
             if (onSync != null)
               _Onward(
                 title: 'Sync subtitles',
@@ -1997,6 +2094,8 @@ class _SubtitleStyle extends StatelessWidget {
                 onTap: onSync!,
               ),
             if (onAutoSync case final onAutoSync?) MenuToggle(title: 'Sync automatically', detail: autoSyncNote, value: autoSync, onChanged: onAutoSync),
+            if (onSyncNow case final now?) _Onward(title: 'Sync now', detail: 'Times this file again, from the start', onTap: now),
+            if (onUndoSync case final undo?) _Onward(title: 'Undo automatic timing', detail: 'Back to the timing it had before', onTap: undo),
             ...controls,
           ],
         );

@@ -127,7 +127,7 @@ class LocalLlamaEngine {
     }
 
     if (modelPath.trim().isEmpty || !File(modelPath).existsSync()) {
-      throw StateError('Offline GGUF model file not found. Download or select a model in Settings → AI Translation.');
+      throw StateError('Offline GGUF model file not found. Download or select a model in Settings > Reading > AI translation.');
     }
 
     final worker = await _ensureWorker();

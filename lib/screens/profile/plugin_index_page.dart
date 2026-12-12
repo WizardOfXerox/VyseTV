@@ -343,7 +343,11 @@ class _RepoCard extends StatelessWidget {
     final langs = p.languages.take(3).map((l) => l.toUpperCase()).join(' · ');
     final more = p.languages.length > 3 ? ' +${p.languages.length - 3}' : '';
     return Pressable(
-      onTap: installed || busy ? null : onInstall,
+      // (it stays a card the ring can rest on while it installs and once it is in: with no tap it
+      // let go of the ring, which jumped to the search box, so Back only left the box)
+      onTap: () {
+        if (!installed && !busy) onInstall();
+      },
       // a remote lands on the first card when the page opens
       autofocusFallback: first,
       focusRadius: 18,

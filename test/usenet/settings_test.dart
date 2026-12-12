@@ -173,11 +173,13 @@ void main() {
       addTearDown(t.view.reset);
       await t.pumpWidget(MaterialApp(theme: _theme(), home: const Scaffold(body: ProfilePage())));
       await t.pump();
-      final tab = find.text('Usenet');
+      // (Settings > Sources > Usenet since 2026-12-11)
       if (find.text('Search built-in indexers').evaluate().isEmpty) {
-        await t.tap(tab.first);
-        for (var i = 0; i < 5; i++) {
-          await t.pump(const Duration(milliseconds: 100));
+        for (final step in ['Sources', 'Usenet']) {
+          await t.tap(find.text(step).last);
+          for (var i = 0; i < 5; i++) {
+            await t.pump(const Duration(milliseconds: 100));
+          }
         }
       }
     }

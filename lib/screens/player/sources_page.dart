@@ -973,8 +973,8 @@ class _SourcesPageState extends State<SourcesPage> {
           _Note(
             title: _addons.isEmpty ? 'No source addons' : 'No addons for $category',
             text: _addons.isEmpty
-                ? 'Install a Stremio addon in Settings › Addons and its sources show up here.'
-                : 'None of your enabled addons cover $category sources. Enable or install a $category extension in Settings › Addons.',
+                ? 'Install a Stremio addon in Settings › Sources › Addons and its sources show up here.'
+                : 'None of your enabled addons cover $category sources. Enable or install a $category extension in Settings › Sources › Addons.',
             actions: [
               _Primary(label: 'Add addons', onTap: _openAddons),
               if (!widget.overlay) _Secondary(label: 'VyseTV servers', onTap: _builtIn),

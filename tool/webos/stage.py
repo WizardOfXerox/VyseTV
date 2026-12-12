@@ -80,7 +80,7 @@ LG_PLUGINS = {
 #                       model is asked of LG's embedder directly
 
 # The app's own packages that have a webOS part.
-OWN_PACKAGES = ["vyse_webos", "torrserver_flutter", "vyse_usenet", "mobile_scanner_stub"]
+OWN_PACKAGES = ["vyse_webos", "torrserver_flutter", "vyse_usenet", "vyse_whisper", "mobile_scanner_stub"]
 
 # Of the torrent engine's archives only the TV's is needed (the others are 270 MB).
 ENGINE_ARCHIVE = "torrserver-linux-arm7.tar.gz"
@@ -250,6 +250,9 @@ def main() -> None:
                                     "binaries/vyse-usenet-webos-arm.zip", "engine/LICENSE"}
                 or (len(p.parts) > 1 and p.parts[0] == "engine" and p.parts[1] == "licenses")
             )
+        if name == "vyse_whisper":
+            # its pubspec only: whisper.cpp goes into the Apple apps, an LG TV has none (no Dart in it)
+            keep = lambda p: p.as_posix() in {"pubspec.yaml", "README.md"}
         n += mirror(REPO / "packages" / name, out / "packages" / name, keep=keep)
     for name in ("analysis_options.yaml", "LICENSE"):
         if (REPO / name).exists():

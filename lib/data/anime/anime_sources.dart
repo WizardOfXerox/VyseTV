@@ -13,7 +13,7 @@ import '../sources/sources.dart' show StreamSource;
 import '../playback/stream_proxy.dart';
 import '../subtitles/subtitles.dart' show SubtitleTrack, subtitleTrack;
 
-/// Where anime plays from. Ported from PlayTorrio's anime extractors: of its thirteen, these are
+/// Where anime plays from. Ported from an earlier app's anime extractors: of its thirteen, these are
 /// the ones still answering with video (checked 4 Nov 2026). Each goes by the site's own name:
 ///
 /// * ReCloud: cdn.4animo.xyz, by AniList id. Subtitles and intro/outro times.

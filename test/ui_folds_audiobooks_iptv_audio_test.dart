@@ -115,7 +115,6 @@ void main() {
     LiveSmartChannels.removeRule(rule.id);
     expect(LiveSmartChannels.rules.value, isEmpty);
   });
-
   testWidgets('MiniPlayer renders active track safely under tablet ConstrainedBox(maxWidth: 560) and phone width', (tester) async {
     final p = MusicPlayer.instance;
     p.queue = const [

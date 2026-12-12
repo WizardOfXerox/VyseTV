@@ -70,12 +70,9 @@ void main() {
     await _downTo(t, 'Seek amount');
     expect(Bed.focused(), contains('_Choice'), reason: 'Down from the switches reaches the row of choices');
     final seek = AppSettings.seekSeconds.value;
-    for (var i = 0; i < 4; i++) {
+    // (to the first; Left from that is the tab list)
+    for (var i = 0; i < 6 && !Bed.focused().contains(RegExp(r'(?<!\d)5s')); i++) {
       await Bed.left(t);
-      if (!Bed.focused().contains('_Choice')) {
-        await Bed.right(t);
-        break;
-      }
     }
     expect(Bed.focused(), allOf(contains('_Choice'), contains('5s')), reason: 'Left walks the choices to the first');
     await Bed.ok(t);

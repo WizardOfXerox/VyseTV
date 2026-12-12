@@ -56,7 +56,7 @@ class AiTranslationService {
   }) async {
     if (texts.isEmpty) return const [];
     if (!AiTranslationSettings.hasCredentialsFor(provider)) {
-      throw StateError('${provider.label} requires an API key in Settings → AI Translation.');
+      throw StateError('${provider.label} requires an API key in Settings > Reading > AI translation.');
     }
 
     if (provider == TranslationProvider.localGguf && LocalModelManager.instance.activePath.value.isEmpty) {

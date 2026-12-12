@@ -11,6 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vyse_tv/core/platform/platform_detector.dart';
 import 'package:vyse_tv/data/app_settings.dart';
+import 'package:vyse_tv/data/playback/watch_progress.dart';
 import 'package:vyse_tv/data/profiles/profiles.dart';
 import 'package:vyse_tv/screens/profiles/profiles_page.dart';
 import 'package:vyse_tv/screens/shell/shell.dart';
@@ -82,6 +83,10 @@ void main() {
   });
 
   testWidgets('a profile is made; OK on it puts it in place while the app runs, and Home opens for it', (t) async {
+    // something Ayman is watching
+    final film = Bed.freshTitle();
+    WatchProgress.record(film, position: const Duration(minutes: 20), duration: const Duration(minutes: 100));
+    expect(WatchProgress.find(film), isNotNull);
     await Bed.pumpShell(t);
     await Bed.dpadMode(t);
     await _open(t);
@@ -110,8 +115,22 @@ void main() {
     expect(find.byType(WhoIsWatchingPage), findsNothing, reason: 'and the app goes on, on Home');
     expect(find.byType(AppShell), findsOneWidget);
     expect(AppSettings.displayName.value, 'Guest', reason: "the app read Kid's own data: not Ayman's name");
+    expect(WatchProgress.find(film), isNull, reason: "nor Ayman's Continue watching");
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getString('vyse.profiles.next'), isNull, reason: 'nothing waits for a restart');
+    await Bed.picture(t, 'profiles/5_home_as_kid_tv');
+
+    // and back to Ayman: his film is there again
+    await _open(t);
+    expect(_tip(), 'Kid', reason: 'the ring starts on the profile in use');
+    for (var i = 0; i < 4 && _tip() != 'Ayman'; i++) {
+      await Bed.left(t);
+    }
+    await Bed.ok(t);
+    await _until(t, () => find.byType(WhoIsWatchingPage).evaluate().isEmpty, turns: 80);
+    expect(Profiles.active.value, Profiles.list.value.first.id);
+    expect(WatchProgress.find(film), isNotNull, reason: "Ayman's Continue watching is back");
+    expect(AppSettings.displayName.value, 'Ayman');
   }, variant: tv);
 
   testWidgets('Manage profiles: OK on a profile opens it, Remove asks, and it is gone', (t) async {
@@ -129,7 +148,7 @@ void main() {
     await Bed.ok(t);
     await Bed.settle(t, rounds: 2);
     expect(find.text('Manage profiles'), findsWidgets);
-    await Bed.picture(t, 'profiles/5_manage_tv');
+    await Bed.picture(t, 'profiles/6_manage_tv');
     for (var i = 0; i < 6 && _tip() != 'Edit Sam'; i++) {
       await Bed.up(t);
       if (_tip().startsWith('Edit')) break;
@@ -141,7 +160,7 @@ void main() {
     await Bed.ok(t);
     await Bed.settle(t, rounds: 2);
     expect(find.text('Edit Sam'), findsWidgets, reason: 'its box');
-    await Bed.picture(t, 'profiles/6_edit_tv');
+    await Bed.picture(t, 'profiles/7_edit_tv');
     await Bed.focus(t, find.widgetWithText(Pressable, 'Remove').last);
     await Bed.ok(t);
     await Bed.settle(t, rounds: 2);

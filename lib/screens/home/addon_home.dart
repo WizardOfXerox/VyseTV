@@ -293,7 +293,7 @@ class AddonGenreGrid extends StatelessWidget {
 
 /// TMDB is off and no metadata addon is on: nothing to browse, and where to fix that.
 class NoMetadata extends StatelessWidget {
-  const NoMetadata({super.key, this.compact = false, this.message = 'TMDB is off and no metadata addon is on. Turn one on in Settings > Addons.'});
+  const NoMetadata({super.key, this.compact = false, this.message = 'TMDB is off and no metadata addon is on. Turn one on in Settings > Sources > Addons.'});
   final bool compact;
   final String message;
 

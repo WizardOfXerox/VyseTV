@@ -65,9 +65,13 @@ abstract final class VyseBackupScopes {
 
   static final List<VyseBackupScopeDescriptor> all = [
     for (final c in LanSyncCategories.all)
-      VyseBackupScopeDescriptor(id: c.id, title: c.title, subtitle: c.subtitle),
+      VyseBackupScopeDescriptor(id: c.id, title: c.title, subtitle: _what(c.subtitle)),
     ...extra,
   ];
+
+  /// A LAN Sync category's words for a backup: what it holds ("Syncs favorites, …" is
+  /// "Favorites, …"), as a backup copies and does not sync.
+  static String _what(String s) => s.startsWith('Syncs ') && s.length > 7 ? '${s[6].toUpperCase()}${s.substring(7)}' : s;
 
   static String titleFor(String id) {
     for (final s in all) {

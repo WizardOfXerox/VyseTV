@@ -148,9 +148,17 @@ class _VideoState extends State<Video> {
     final renderBox = context.findRenderObject() as RenderBox?;
     if (renderBox == null || !renderBox.hasSize) return;
 
-    final position = renderBox.localToGlobal(Offset.zero);
-    final size = renderBox.size;
-    final dpr = MediaQuery.devicePixelRatioOf(context);
+    // VyseTV: measured in the window, both corners, at the window's own pixel ratio. Under
+    // Settings > Appearance > Interface size the app is laid out at another size and drawn
+    // scaled (InterfaceScale), so the box's own size and MediaQuery's ratio are the app's, not
+    // the window's: mixed with a corner measured in the window, the rect came out off by the
+    // scale, and an LG TV, which takes it back to the window's points with the ratio given,
+    // showed the picture at two thirds of the screen at 150%.
+    final topLeft = renderBox.localToGlobal(Offset.zero);
+    final bottomRight = renderBox.localToGlobal(renderBox.size.bottomRight(Offset.zero));
+    final position = topLeft;
+    final size = Size(bottomRight.dx - topLeft.dx, bottomRight.dy - topLeft.dy);
+    final dpr = View.maybeOf(context)?.devicePixelRatio ?? MediaQuery.devicePixelRatioOf(context);
 
     // Rounded outward, the same way the native SetRect biases: it floors the
     // position and rounds the buffer size up so the plane always covers at

@@ -22,6 +22,7 @@
 
 #include "../../../shared/mpv/mpv_player_common.h"
 #include "hdr_metadata.h"
+#include "screensaver_inhibit.h"
 #include "video_params.h"
 
 // Forward declaration for Flutter types
@@ -385,6 +386,17 @@ class MpvPlayer {
   void TryAudioReload(const char* reason, int attempt, uint64_t request_generation);
   void EnsureAudioRecoveryTimer();
   void LogRecovery(const std::string& text);
+
+  /// Re-evaluates the desktop screensaver inhibit from the two facts that
+  /// decide it: a video file is loaded, and playback is not paused.
+  ///
+  /// mpv's own stop-screensaver cannot cover this player: it lives in the
+  /// window-owning video outputs, and the render API (vo=libmpv) has no
+  /// window — the surface belongs to Flutter/GTK. Inhibiting over D-Bus is
+  /// therefore the embedder's job, as it is for Firefox, VLC and Electron's
+  /// powerSaveBlocker; screensaver_inhibit.h has the Cinnamon/MATE details.
+  void UpdateScreensaverInhibit();
+
   void SetHDREnabled(bool enabled, StatusCallback callback = nullptr);
 
   /// One step of an all-or-nothing property change: the value to set, and the
@@ -519,6 +531,15 @@ class MpvPlayer {
   // would have raised without audio-fallback-to-null. Main-context thread
   // only: the recovery timer and event dispatch both run there.
   bool audio_output_failed_ = false;
+
+  // Desktop screensaver inhibit, held while video plays and dropped on
+  // pause and end of file so the desktop can idle the moment nothing runs.
+  // Main-context only, like the event handling that writes it and the
+  // Dispose that drops it.
+  vyse::ScreensaverInhibitor screensaver_inhibitor_;
+  bool screensaver_file_active_ = false;
+  bool screensaver_paused_ = false;
+
   vyse::mpv_common::AsyncRequestRegistry pending_requests_;
   vyse::mpv_common::PropertyObservationRegistry observed_properties_;
   // What an error END_FILE's pass holds back until the pass is over, so the log

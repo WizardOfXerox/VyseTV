@@ -8,11 +8,18 @@ import '../../core/theme.dart';
 import '../../data/novel/novel_library.dart';
 import '../../data/novel/novel_plugins.dart';
 import '../../data/sources/plugins/js_plugins.dart' show PluginRepos;
+import '../../dpad/dpad_traversal.dart' show DpadRail;
 import '../../widgets/common.dart';
+import '../../widgets/page_scrollbar.dart';
 import '../../widgets/section_chrome.dart';
 import 'novels_page.dart';
 
-/// Installed Light Novel JS sources + direct LNReader / repo.json installer.
+/// Opens the novel Sources page.
+void openNovelSources(BuildContext context) => Navigator.of(context).push(ShellRoute(child: const NovelSourcesPage()));
+
+/// Every novel plugin installed (each one a source of the Novels tab), built like the manga
+/// Sources page: find one by name or language, open it, pin it to give it a slider on the
+/// Novels tab, or add another plugin repository.
 class NovelSourcesPage extends StatefulWidget {
   const NovelSourcesPage({super.key});
 
@@ -21,35 +28,36 @@ class NovelSourcesPage extends StatefulWidget {
 }
 
 class _NovelSourcesPageState extends State<NovelSourcesPage> {
-  final _searchCtrl = TextEditingController();
-  final _repoCtrl = TextEditingController();
+  final _scroll = ScrollController();
+  final _find = TextEditingController();
+  final _repo = TextEditingController();
   List<NovelSource> _sources = const [];
   bool _loading = true;
   bool _installing = false;
   String? _repoError;
-  String _lang = 'All';
   String _filter = '';
 
   @override
   void initState() {
     super.initState();
-    _lang = NovelSourcesPrefs.selectedLang.value;
-    _searchCtrl.addListener(() {
-      if (mounted) setState(() => _filter = _searchCtrl.text.trim().toLowerCase());
+    _find.addListener(() {
+      final t = _find.text.trim().toLowerCase();
+      if (t != _filter) setState(() => _filter = t);
     });
     _refresh();
   }
 
   @override
   void dispose() {
-    _searchCtrl.dispose();
-    _repoCtrl.dispose();
+    _scroll.dispose();
+    _find.dispose();
+    _repo.dispose();
     super.dispose();
   }
 
-  Future<void> _refresh({bool forceSync = false}) async {
+  Future<void> _refresh() async {
     setState(() => _loading = true);
-    final list = await NovelPlugins.sources(refreshRepos: forceSync);
+    final list = await NovelPlugins.sources();
     if (!mounted) return;
     setState(() {
       _sources = list;
@@ -57,8 +65,8 @@ class _NovelSourcesPageState extends State<NovelSourcesPage> {
     });
   }
 
-  Future<void> _installRepo(String rawUrl) async {
-    final url = rawUrl.trim();
+  Future<void> _installRepo() async {
+    final url = _repo.text.trim();
     if (url.isEmpty || _installing) return;
     setState(() {
       _installing = true;
@@ -66,10 +74,10 @@ class _NovelSourcesPageState extends State<NovelSourcesPage> {
     });
     try {
       await NovelPlugins.addRepo(url);
-      _repoCtrl.clear();
+      _repo.clear();
       await _refresh();
     } catch (e) {
-      if (mounted) setState(() => _repoError = '$e');
+      if (mounted) setState(() => _repoError = '$e'.replaceFirst('Exception: ', ''));
     } finally {
       if (mounted) setState(() => _installing = false);
     }
@@ -79,283 +87,265 @@ class _NovelSourcesPageState extends State<NovelSourcesPage> {
   Widget build(BuildContext context) {
     final inset = Layout.inset(context);
     final right = pageRight(context);
-    final top = Layout.topChrome(context) + 18;
-    final langs = <String>{
-      'All',
-      for (final s in _sources)
-        if (s.lang.trim().isNotEmpty) s.lang.trim(),
-    }.toList();
-    if (!langs.contains(_lang)) _lang = 'All';
+    final phone = Layout.isPhone(context);
+    final top = Layout.topChrome(context) + (phone ? 12 : 34);
 
-    return ValueListenableBuilder<Set<String>>(
-      valueListenable: NovelSourcesPrefs.pinned,
-      builder: (context, pinned, _) {
-        final visible = _sources.where((s) {
-          if (_lang != 'All' && s.lang.trim() != _lang) return false;
-          if (_filter.isNotEmpty) {
-            final hay = '${s.name} ${s.lang} ${s.site} ${s.pluginId}'.toLowerCase();
-            if (!hay.contains(_filter)) return false;
-          }
-          return true;
-        }).toList()
-          ..sort((a, b) {
-            final ap = pinned.contains(a.key);
-            final bp = pinned.contains(b.key);
-            if (ap != bp) return ap ? -1 : 1;
-            return a.name.toLowerCase().compareTo(b.name.toLowerCase());
-          });
-
-        return Scaffold(
-          backgroundColor: VyseColors.bg,
-          body: Stack(children: [
-            const Positioned(top: -220, right: -160, child: PageGlow()),
-            CustomScrollView(slivers: [
-              SliverPadding(
-                padding: EdgeInsets.fromLTRB(inset, top, right, 16),
-                sliver: SliverToBoxAdapter(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    SectionHeader(
-                      title: 'Light Novel Sources',
-                      subtitle: '${_sources.length} JS plugins ready · Star sources to feature them on Novels home',
-                      trailing: _sources.isEmpty
-                          ? null
-                          : PillButton(
-                              label: 'Refresh',
-                              icon: Icons.refresh_rounded,
-                              onTap: _loading ? null : () => _refresh(forceSync: true),
-                            ),
+    return ColoredBox(
+      color: VyseColors.bg,
+      child: Stack(children: [
+        const Positioned(top: -220, right: -160, child: PageGlow()),
+        ListenableBuilder(
+          listenable: NovelSourcesPrefs.changes,
+          builder: (context, _) {
+            final pinned = NovelSourcesPrefs.pinned.value;
+            final lang = NovelSourcesPrefs.selectedLang.value;
+            final langs = <String>{for (final s in _sources) if (s.lang.trim().isNotEmpty) s.lang.trim()}.toList()..sort();
+            final picked = langs.contains(lang) ? lang : 'All';
+            final shown = [
+              for (final s in _sources)
+                if ((picked == 'All' || s.lang.trim() == picked) &&
+                    (_filter.isEmpty || '${s.name} ${s.lang} ${s.site} ${s.pluginId}'.toLowerCase().contains(_filter)))
+                  s,
+            ]..sort((a, b) {
+                final ap = pinned.contains(a.key), bp = pinned.contains(b.key);
+                if (ap != bp) return ap ? -1 : 1;
+                return a.name.toLowerCase().compareTo(b.name.toLowerCase());
+              });
+            return PageScrollbar(
+              controller: _scroll,
+              child: CustomScrollView(controller: _scroll, slivers: [
+                SliverPadding(
+                  padding: EdgeInsets.fromLTRB(inset, top, right, 18),
+                  sliver: SliverToBoxAdapter(
+                    child: SectionHeader(
+                      title: 'Sources',
+                      subtitle: _loading
+                          ? 'Novel plugins'
+                          : '${_sources.length} novel ${_sources.length == 1 ? 'plugin' : 'plugins'}. Pin one to give it a slider on the Novels tab.',
                     ),
-                    const SizedBox(height: 16),
-                    _RepoInstallerCard(
-                      controller: _repoCtrl,
-                      installing: _installing,
-                      error: _repoError,
-                      onInstall: () => _installRepo(_repoCtrl.text),
+                  ),
+                ),
+                SliverPadding(
+                  padding: EdgeInsets.fromLTRB(inset, 0, right, 18),
+                  sliver: SliverToBoxAdapter(
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 820),
+                        child: _RepoCard(controller: _repo, installing: _installing, error: _repoError, onAdd: _installRepo),
+                      ),
                     ),
-                    const SizedBox(height: 18),
-                    VyseSearchField(
-                      controller: _searchCtrl,
-                      hint: 'Filter sources by name, language, or site…',
+                  ),
+                ),
+                if (_sources.isNotEmpty) ...[
+                  SliverPadding(
+                    padding: EdgeInsets.fromLTRB(inset, 0, right, 14),
+                    sliver: SliverToBoxAdapter(
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 620),
+                          child: VyseSearchField(controller: _find, hint: 'Find a source'),
+                        ),
+                      ),
                     ),
-                    if (langs.length > 1) ...[
-                      const SizedBox(height: 12),
-                      SizedBox(
-                        height: 38,
-                        child: ListView.separated(
-                          scrollDirection: Axis.horizontal,
-                          itemCount: langs.length,
-                          separatorBuilder: (_, _) => const SizedBox(width: 8),
-                          itemBuilder: (_, i) => FilterChipPill(
-                            label: langs[i],
-                            selected: langs[i] == _lang,
-                            onTap: () {
-                              setState(() => _lang = langs[i]);
-                              unawaited(NovelSourcesPrefs.setLang(langs[i]));
-                            },
+                  ),
+                  if (langs.length > 1)
+                    SliverToBoxAdapter(
+                      child: SizedBox(
+                        height: 34,
+                        child: DpadRail(
+                          child: ListView(
+                            scrollDirection: Axis.horizontal,
+                            padding: EdgeInsets.only(left: inset, right: right),
+                            children: [
+                              for (final (i, l) in ['All', ...langs].indexed) ...[
+                                if (i > 0) const SizedBox(width: 8),
+                                FilterChipPill(
+                                  label: l == 'All' ? 'All languages' : l,
+                                  selected: picked == l,
+                                  onTap: () => unawaited(NovelSourcesPrefs.setLang(l)),
+                                ),
+                              ],
+                            ],
                           ),
                         ),
                       ),
-                    ],
-                  ]),
-                ),
-              ),
-              if (_loading)
-                const SliverFillRemaining(
-                  hasScrollBody: false,
-                  child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
-                )
-              else if (visible.isEmpty)
-                SliverFillRemaining(
-                  hasScrollBody: false,
-                  child: Center(
+                    ),
+                  const SliverToBoxAdapter(child: SizedBox(height: 18)),
+                ],
+                if (_loading)
+                  SliverToBoxAdapter(
                     child: Padding(
-                      padding: const EdgeInsets.all(24),
-                      child: Text(
-                        _sources.isEmpty
-                            ? 'No Light Novel plugins installed yet. Tap "Install LNReader Plugins" above or paste a repo JSON link.'
-                            : 'No sources match "$_filter" in $_lang.',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(color: VyseColors.textDim, fontSize: 14),
-                      ),
+                      padding: const EdgeInsets.all(36),
+                      child: Center(child: SizedBox.square(dimension: 22, child: CircularProgressIndicator(strokeWidth: 2, color: VyseColors.accent))),
+                    ),
+                  )
+                else if (_sources.isEmpty)
+                  const SliverToBoxAdapter(
+                    child: EmptyState(
+                      icon: Icons.extension_rounded,
+                      title: 'No novel plugins yet',
+                      body: 'Paste the link of a novel plugin repository above (an LNReader plugins.min.json or a repo.json) and press Add.',
+                    ),
+                  )
+                else if (shown.isEmpty)
+                  const SliverToBoxAdapter(
+                    child: EmptyState(icon: Icons.search_off_rounded, title: 'No source by that name', body: 'Try another name or language.'),
+                  )
+                else
+                  SliverPadding(
+                    padding: EdgeInsets.fromLTRB(inset, 0, right, 0),
+                    sliver: SliverList.separated(
+                      itemCount: shown.length,
+                      separatorBuilder: (_, _) => const SizedBox(height: 6),
+                      itemBuilder: (context, i) => _SourceRow(source: shown[i], pinned: pinned.contains(shown[i].key)),
                     ),
                   ),
-                )
-              else
-                SliverPadding(
-                  padding: EdgeInsets.fromLTRB(inset, 4, right, 48),
-                  sliver: SliverList.separated(
-                    itemCount: visible.length,
-                    separatorBuilder: (_, _) => const SizedBox(height: 8),
-                    itemBuilder: (context, i) {
-                      final s = visible[i];
-                      final isPinned = pinned.contains(s.key);
-                      return _NovelSourceRow(
-                        source: s,
-                        pinned: isPinned,
-                        onOpen: () => Navigator.of(context).push(ShellRoute(child: NovelsPage(source: s))),
-                        onPin: () => NovelSourcesPrefs.togglePin(s.key),
-                      );
-                    },
-                  ),
-                ),
-            ]),
-          ]),
-        );
-      },
-    );
-  }
-}
-
-class _RepoInstallerCard extends StatelessWidget {
-  const _RepoInstallerCard({
-    required this.controller,
-    required this.installing,
-    required this.error,
-    required this.onInstall,
-  });
-
-  final TextEditingController controller;
-  final bool installing;
-  final String? error;
-  final VoidCallback onInstall;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: VyseColors.surface.withValues(alpha: .72),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: VyseColors.stroke),
-      ),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          const Icon(Icons.extension_rounded, size: 18),
-          const SizedBox(width: 8),
-          const Expanded(
-            child: Text('Add Novel JS Repository', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5)),
-          ),
-        ]),
-        const SizedBox(height: 10),
-        Row(children: [
-          Expanded(
-            child: TextField(
-              controller: controller,
-              enabled: !installing,
-              style: const TextStyle(fontSize: 13),
-              decoration: InputDecoration(
-                hintText: 'https://.../plugins.min.json or repo.json',
-                hintStyle: TextStyle(color: VyseColors.textFaint, fontSize: 12.5),
-                isDense: true,
-                contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                filled: true,
-                fillColor: VyseColors.bg.withValues(alpha: .6),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(10),
-                  borderSide: BorderSide(color: VyseColors.stroke),
-                ),
-              ),
-              onSubmitted: (_) => onInstall(),
-            ),
-          ),
-          const SizedBox(width: 8),
-          PillButton(
-            label: 'Add',
-            icon: Icons.add_rounded,
-            onTap: installing ? null : onInstall,
-          ),
-        ]),
-        if (installing)
-          ValueListenableBuilder(
-            valueListenable: PluginRepos.installing,
-            builder: (_, prog, _) => Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: Text(
-                prog == null || prog.total == 0
-                    ? 'Fetching repository index…'
-                    : 'Downloading scripts (${prog.done}/${prog.total})…',
-                style: TextStyle(fontSize: 12, color: VyseColors.textDim),
-              ),
-            ),
-          ),
-        if (error != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 8),
-            child: Text(error!, style: const TextStyle(fontSize: 12, color: Color(0xFFFF7A7A))),
-          ),
+                SliverToBoxAdapter(child: SizedBox(height: pageBottom(context))),
+              ]),
+            );
+          },
+        ),
       ]),
     );
   }
 }
 
-class _NovelSourceRow extends StatelessWidget {
-  const _NovelSourceRow({
-    required this.source,
-    required this.pinned,
-    required this.onOpen,
-    required this.onPin,
-  });
+/// Adding a plugin repository: its link and an Add button, and how the download is going.
+class _RepoCard extends StatelessWidget {
+  const _RepoCard({required this.controller, required this.installing, required this.error, required this.onAdd});
+  final TextEditingController controller;
+  final bool installing;
+  final String? error;
+  final VoidCallback onAdd;
 
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+    decoration: BoxDecoration(
+      color: VyseColors.surface,
+      borderRadius: BorderRadius.circular(12),
+      border: Border.all(color: VyseColors.stroke),
+    ),
+    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const Text('Add a plugin repository', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+      const SizedBox(height: 3),
+      Text('Its plugins become sources here. Each one is fetched when you first open it.', style: TextStyle(fontSize: 12.5, color: VyseColors.textDim)),
+      const SizedBox(height: 12),
+      Row(children: [
+        Expanded(
+          child: TextField(
+            controller: controller,
+            enabled: !installing,
+            autocorrect: false,
+            enableSuggestions: false,
+            keyboardType: TextInputType.url,
+            cursorColor: VyseColors.accent,
+            style: const TextStyle(fontSize: 13.5),
+            onSubmitted: (_) => onAdd(),
+            decoration: InputDecoration(
+              hintText: 'https://…/plugins.min.json',
+              hintStyle: TextStyle(color: VyseColors.textFaint, fontSize: 13.5),
+              isDense: true,
+              filled: true,
+              fillColor: VyseColors.ink.withValues(alpha: .05),
+              contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
+            ),
+          ),
+        ),
+        const SizedBox(width: 10),
+        // (while one is being added, pressing again does nothing)
+        PillButton(label: installing ? 'Adding…' : 'Add', icon: Icons.add_rounded, primary: true, onTap: installing ? () {} : onAdd),
+      ]),
+      if (installing)
+        ValueListenableBuilder(
+          valueListenable: PluginRepos.installing,
+          builder: (_, prog, _) => Padding(
+            padding: const EdgeInsets.only(top: 10),
+            child: Text(
+              prog == null || prog.total == 0 ? 'Fetching the repository…' : 'Fetching plugins (${prog.done} of ${prog.total})…',
+              style: TextStyle(fontSize: 12.5, color: VyseColors.textDim),
+            ),
+          ),
+        ),
+      if (error != null)
+        Padding(
+          padding: const EdgeInsets.only(top: 10),
+          child: Text(error!, style: TextStyle(fontSize: 12.5, color: VyseColors.alert)),
+        ),
+    ]),
+  );
+}
+
+/// One source: opens it; the pin beside it gives it a slider on the Novels tab.
+class _SourceRow extends StatelessWidget {
+  const _SourceRow({required this.source, required this.pinned});
   final NovelSource source;
   final bool pinned;
-  final VoidCallback onOpen;
-  final VoidCallback onPin;
 
   @override
   Widget build(BuildContext context) {
-    final host = Uri.tryParse(source.site)?.host ?? source.site;
-    final sub = [
-      if (source.lang.isNotEmpty) source.lang,
+    final host = Uri.tryParse(source.site)?.host ?? '';
+    final about = [
+      if (source.lang.trim().isNotEmpty) source.lang.trim(),
       if (host.isNotEmpty) host,
       if (source.version.isNotEmpty) 'v${source.version}',
     ].join(' · ');
-
-    return Pressable(
-      onTap: onOpen,
-      builder: (context, hovered, _) => AnimatedContainer(
-        duration: const Duration(milliseconds: 140),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(12),
-          color: VyseColors.surface.withValues(alpha: hovered ? .92 : .64),
-          border: Border.all(color: hovered ? VyseColors.accent.withValues(alpha: .5) : VyseColors.stroke),
-        ),
-        child: Row(children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(8),
-            child: SizedBox(
-              width: 38,
-              height: 38,
-              child: source.iconUrl.isNotEmpty
-                  ? NetImage(url: source.iconUrl, fallback: Icons.auto_stories_rounded)
-                  : Container(
-                      color: VyseColors.bg,
-                      child: const Icon(Icons.auto_stories_rounded, size: 20),
-                    ),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(source.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
-              if (sub.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(top: 2),
-                  child: Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: VyseColors.textDim)),
+    return ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 820),
+      child: Row(children: [
+        Expanded(
+          child: Pressable(
+            onTap: () => Navigator.of(context).push(ShellRoute(child: NovelsPage(source: source))),
+            focusRadius: 12,
+            builder: (context, hovered, pressed) => AnimatedContainer(
+              duration: const Duration(milliseconds: 160),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+              decoration: BoxDecoration(
+                color: hovered ? VyseColors.surfaceHi : VyseColors.surface,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: VyseColors.stroke),
+              ),
+              child: Row(children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: SizedBox.square(
+                    dimension: 34,
+                    child: source.iconUrl.isEmpty
+                        ? ColoredBox(color: VyseColors.ink.withValues(alpha: .06), child: Icon(Icons.auto_stories_rounded, size: 18, color: VyseColors.textDim))
+                        : NetImage(url: source.iconUrl, fallback: Icons.auto_stories_rounded, decodeWidth: 96),
+                  ),
                 ),
-            ]),
-          ),
-          IconButton(
-            tooltip: pinned ? 'Unpin from Novels home' : 'Pin to Novels home',
-            onPressed: onPin,
-            icon: Icon(
-              pinned ? Icons.star_rounded : Icons.star_outline_rounded,
-              color: pinned ? VyseColors.accent : VyseColors.textFaint,
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(source.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+                    if (about.isNotEmpty) ...[
+                      const SizedBox(height: 2),
+                      Text(about, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, color: VyseColors.textDim)),
+                    ],
+                  ]),
+                ),
+                Icon(Icons.chevron_right_rounded, color: VyseColors.textFaint),
+              ]),
             ),
           ),
-          Icon(Icons.chevron_right_rounded, color: VyseColors.textFaint),
-        ]),
-      ),
+        ),
+        const SizedBox(width: 8),
+        Pressable(
+          onTap: () => NovelSourcesPrefs.togglePin(source.key),
+          tooltip: pinned ? 'Unpin' : 'Give it a slider on the Novels tab',
+          focusRadius: 22,
+          builder: (context, hovered, pressed) => Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(shape: BoxShape.circle, color: hovered ? VyseColors.surfaceHi : Colors.transparent),
+            child: Icon(pinned ? Icons.push_pin_rounded : Icons.push_pin_outlined, size: 20, color: pinned ? VyseColors.accent : VyseColors.textDim),
+          ),
+        ),
+      ]),
     );
   }
 }

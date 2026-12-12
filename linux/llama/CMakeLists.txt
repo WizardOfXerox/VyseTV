@@ -3,6 +3,9 @@ cmake_minimum_required(VERSION 3.16)
 set(LLAMA_CPP_ROOT "${CMAKE_SOURCE_DIR}/../third_party/llama.cpp")
 if(EXISTS "${LLAMA_CPP_ROOT}/CMakeLists.txt" AND CMAKE_SIZEOF_VOID_P EQUAL 8)
   set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
+  # (llama.cpp's static libraries go into the shared vysetv_llama, so they must be position-
+  # independent; llama.cpp only asks for that when it builds shared libraries itself)
+  set(CMAKE_POSITION_INDEPENDENT_CODE ON)
   set(LLAMA_BUILD_COMMON OFF CACHE BOOL "" FORCE)
   set(LLAMA_BUILD_TESTS OFF CACHE BOOL "" FORCE)
   set(LLAMA_BUILD_TOOLS OFF CACHE BOOL "" FORCE)
@@ -24,4 +27,17 @@ if(EXISTS "${LLAMA_CPP_ROOT}/CMakeLists.txt" AND CMAKE_SIZEOF_VOID_P EQUAL 8)
     "${LLAMA_CPP_ROOT}/include"
     "${LLAMA_CPP_ROOT}/ggml/include")
   target_link_libraries(vysetv_llama PRIVATE llama pthread dl)
+
+  # Speech to words for automatic subtitle sync (lib/data/subtitles/whisper_sync.dart):
+  # whisper.cpp, compiled into this library so it uses the same ggml as llama.
+  set(WHISPER_CPP_ROOT "${CMAKE_SOURCE_DIR}/../third_party/whisper.cpp")
+  if(EXISTS "${WHISPER_CPP_ROOT}/src/whisper.cpp")
+    target_sources(vysetv_llama PRIVATE
+      "${CMAKE_SOURCE_DIR}/../android/app/src/main/cpp/vysetv_whisper.cpp"
+      "${WHISPER_CPP_ROOT}/src/whisper.cpp"
+      "${WHISPER_CPP_ROOT}/src/aneforge/whisper-aneforge.cpp")
+    target_include_directories(vysetv_llama PRIVATE "${WHISPER_CPP_ROOT}/include" "${WHISPER_CPP_ROOT}/src")
+    target_compile_definitions(vysetv_llama PRIVATE WHISPER_VERSION="1.9.6")
+    target_link_libraries(vysetv_llama PRIVATE ggml)
+  endif()
 endif()

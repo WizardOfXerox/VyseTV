@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
@@ -16,9 +17,12 @@ import '../../dpad/input_mode_tracker.dart';
 import '../../data/app_settings.dart';
 import '../../data/catalog/discover.dart';
 import '../../data/catalog/meta_addons.dart';
+import '../../data/catalog/spelling.dart';
 import '../../data/catalog/tmdb.dart';
+import '../../data/catalog/tmdb_reach.dart';
 import '../../data/sources/addons.dart';
 import '../../widgets/common.dart';
+import '../../widgets/dialogs/tmdb_help.dart' show installTmdbHelp;
 import '../../widgets/voice_search.dart';
 import '../../widgets/media_rows.dart';
 import '../../widgets/page_scrollbar.dart';
@@ -35,6 +39,10 @@ import '../player/player_page.dart';
 class SearchPage extends StatefulWidget {
   const SearchPage({super.key, this.query});
 
+  /// How long the typing has to have stopped before a better spelling is looked for (tests: none).
+  @visibleForTesting
+  static Duration spellingPause = const Duration(milliseconds: 700);
+
   /// Opens already searching for this (a Stremio link's search, opened over another page).
   final String? query;
 
@@ -50,6 +58,9 @@ class _SearchPageState extends State<SearchPage> {
   Timer? _remember;
   String _query = '';
 
+  /// A search to show as typed, never respelled: "Search instead for …" was pressed on it.
+  String? _exact;
+
   // A link in the bar (a video's address, or a magnet link) plays instead of being searched for.
   String _before = ''; // the bar's text before this change, to tell a paste from typing
   bool _opening = false;
@@ -58,6 +69,8 @@ class _SearchPageState extends State<SearchPage> {
   @override
   void initState() {
     super.initState();
+    // "Couldn't reach TMDB": Encrypted DNS turned on by itself, then a key of your own offered
+    installTmdbHelp();
     final q = widget.query?.trim() ?? '';
     if (q.isNotEmpty) {
       // opened on a search: its results, with the bar holding it (and no keyboard)
@@ -103,7 +116,10 @@ class _SearchPageState extends State<SearchPage> {
     _debounce = Timer(const Duration(milliseconds: 320), () {
       final q = _text.text.trim();
       if (q == _query) return;
-      setState(() => _query = q);
+      setState(() {
+        _query = q;
+        if (q != _exact) _exact = null;
+      });
       if (_scroll.hasClients) _scroll.jumpTo(0);
       // Settled on something for a moment: remember it.
       _remember?.cancel();
@@ -141,6 +157,15 @@ class _SearchPageState extends State<SearchPage> {
     _focus.requestFocus();
   }
 
+  /// "Search instead for [q]": its own results, as typed (the bar holds it already).
+  void _searchExactly(String q) {
+    _debounce?.cancel();
+    setState(() {
+      _exact = q;
+      _query = q;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final phone = Layout.isPhone(context);
@@ -149,7 +174,8 @@ class _SearchPageState extends State<SearchPage> {
     final body = switch (_link) {
       final link? => _LinkCard(key: ValueKey('link/${link.isMagnet ? link.magnet!.hash : link.url}'), link: link, onPlay: () => _open(link)),
       _ when _query.isEmpty => _Idle(key: const ValueKey('idle'), onPick: _searchFor),
-      _ => _Results(key: ValueKey('q/$_query'), query: _query, onPick: _searchFor),
+      _ when _exact == _query => _Results(key: ValueKey('q/$_query/exact'), query: _query, exact: true, onPick: _searchFor, onExact: _searchExactly),
+      _ => _Results(key: ValueKey('q/$_query'), query: _query, onPick: _searchFor, onExact: _searchExactly),
     };
 
     // opened over another page (a Stremio link's search): a way back, as on Discover
@@ -972,25 +998,169 @@ class _SuggestionChip extends StatelessWidget {
 // ───────────────────────── Results ─────────────────────────
 
 class _Results extends StatefulWidget {
-  const _Results({super.key, required this.query, required this.onPick});
+  const _Results({super.key, required this.query, required this.onPick, required this.onExact, this.exact = false});
   final String query;
   final ValueChanged<String> onPick;
+
+  /// "Search instead for …": the search as it was typed, never respelled.
+  final ValueChanged<String> onExact;
+
+  /// Shown as typed, even when it finds nothing ("Search instead for" was pressed).
+  final bool exact;
 
   @override
   State<_Results> createState() => _ResultsState();
 }
 
-typedef _Found = (List<Media>, List<Media>, List<Person>, List<Studio>, List<(String, List<Media>)>);
+/// What a search found: TMDB's films, shows, people and studios, and the other kinds of titles
+/// your addons found (anime, channels…), by kind.
+class _Found {
+  const _Found(this.movies, this.shows, this.people, this.studios, this.others, {required this.query, this.typed});
+  final List<Media> movies;
+  final List<Media> shows;
+  final List<Person> people;
+  final List<Studio> studios;
+  final List<(String, List<Media>)> others;
+
+  /// What these are the results for.
+  final String query;
+
+  /// What was typed, when these are the results for a better spelling of it ("Showing results
+  /// for", as Google has it).
+  final String? typed;
+
+  _Found respelling(String typed) => _Found(movies, shows, people, studios, others, query: query, typed: typed);
+
+  List<Media> get titles => [...movies, ...shows, for (final o in others) ...o.$2];
+
+  bool get isEmpty => movies.isEmpty && shows.isEmpty && people.isEmpty && studios.isEmpty && others.isEmpty;
+
+  /// No titles, nor anyone well known: what a misspelling finds.
+  bool get missed => titles.isEmpty && !people.any((p) => p.photo != null && p.popularity >= 2);
+
+  /// A few little-known titles, none named like what was typed: what a misspelling often finds
+  /// ("the boyz").
+  bool thin(String typed) {
+    final t = titles;
+    if (t.isEmpty || t.length > 4) return false;
+    final n = Spelling.norm(typed);
+    return !t.any((m) => Spelling.norm(m.title).contains(n)) && t.every((m) => m.voteCount < 50);
+  }
+
+  /// How well known the best known of its titles is (TMDB's votes).
+  int get best => titles.fold(0, (most, m) => math.max(most, m.voteCount));
+
+  /// The better spelling as one of its titles writes it ("Interstellar" for "interstellar"), or
+  /// as it was suggested.
+  String get named {
+    final n = Spelling.norm(query);
+    return titles.where((m) => Spelling.norm(m.title) == n).firstOrNull?.title ?? query;
+  }
+}
 
 class _ResultsState extends State<_Results> {
-  late Future<_Found> _all = _load();
+  // (its failure is the builder's to show, even when it fails before the builder is told of it)
+  late Future<_Found> _all = _load()..ignore();
+
+  /// A better spelling's results, for a search that found a few little-known titles: offered as
+  /// "Did you mean" over them when it comes (null: not looked for).
+  Future<_Found?>? _better;
+
+  /// Nothing was found, and a better spelling is being looked for (its results take the page's
+  /// place when it comes).
+  bool _respelling = false;
+
+  /// The search failed: it asks again by itself when TMDB can be reached again (VyseTV turned
+  /// Encrypted DNS on, or a key of your own was added: data/catalog/tmdb_reach.dart).
+  bool _failed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    TmdbReach.retry.addListener(_onReach);
+  }
+
+  @override
+  void dispose() {
+    TmdbReach.retry.removeListener(_onReach);
+    super.dispose();
+  }
+
+  void _onReach() {
+    if (mounted && _failed) _retry();
+  }
+
+  void _retry() => setState(() {
+        _better = null;
+        _respelling = false;
+        _all = _load()..ignore();
+      });
+
+  /// What [widget.query] finds, shown as soon as it's found. When that is nothing (or next to
+  /// nothing) and a better spelling finds more, as Google does: nothing found, the better
+  /// spelling's results take its place ("Showing results for", with a way back to what was
+  /// typed); a few little-known titles, "Did you mean" over them. A search that finds what it
+  /// should asks nothing more.
+  Future<_Found> _load() async {
+    _failed = false;
+    final q = widget.query;
+    try {
+      // (asked once more if TMDB became worth asking again while this was on its way)
+      final found = await TmdbReach.again(() => _search(q));
+      if (widget.exact) return found;
+      if (found.missed) {
+        unawaited(_lookForBetter(q, found));
+      } else if (found.thin(q)) {
+        // (a few titles found: they show at once, and "Did you mean" comes over them when known)
+        _better = _respell(q, found).timeout(const Duration(seconds: 6), onTimeout: () => null);
+      }
+      return found;
+    } catch (_) {
+      _failed = true;
+      rethrow;
+    }
+  }
+
+  /// Nothing found: a better spelling of [q], looked for once the typing has stopped, its results
+  /// taking the page's place when it comes. (Nothing found used to be held back for up to six
+  /// seconds while the spelling services answered, and each half-typed word, which finds nothing,
+  /// waited for them: searching felt slow, the user said, 2026-12-11.)
+  Future<void> _lookForBetter(String q, _Found found) async {
+    await Future<void>.delayed(SearchPage.spellingPause);
+    if (!mounted || widget.query != q) return;
+    setState(() => _respelling = true);
+    final f = await _respell(q, found).timeout(const Duration(seconds: 6), onTimeout: () => null);
+    if (!mounted || widget.query != q) return;
+    setState(() {
+      _respelling = false;
+      if (f != null) _all = Future.value(f);
+    });
+  }
+
+  /// The results for a better spelling of [typed] (the first of two that finds titles better
+  /// known than [first]'s), or null when there is none.
+  Future<_Found?> _respell(String typed, _Found first) async {
+    try {
+      final tries = [...await Spelling.suggest(typed)];
+      if (tries.isEmpty && Addons.tmdbOn) {
+        final t = await Spelling.fromTmdb(typed);
+        if (t != null) tries.add(t);
+      }
+      for (final t in tries.take(2)) {
+        final f = await _search(t);
+        if (f.titles.isNotEmpty && f.best > first.best && !f.thin(t)) return f.respelling(typed);
+      }
+    } catch (_) {
+      // (no better spelling: what was typed stays)
+    }
+    return null;
+  }
 
   /// TMDB's films, shows, people and studios (while TMDB is on), with what your addons' catalogs
   /// found merged in: their films and shows into TMDB's rows, other kinds (anime, channels…) in
   /// rows of their own. A title both found comes once, as TMDB's.
-  Future<_Found> _load() async {
+  Future<_Found> _search(String q) async {
     final feed = HomeFeed.instance;
-    final q = widget.query;
     final tmdb = Addons.tmdbOn
         ? (
             feed.searchMedia(q, tv: false),
@@ -1012,7 +1182,7 @@ class _ResultsState extends State<_Results> {
     }
     final found = await addons;
     if (failed != null && found.isEmpty) throw failed;
-    if (found.isEmpty) return (movies, shows, people, studios, const <(String, List<Media>)>[]);
+    if (found.isEmpty) return _Found(movies, shows, people, studios, const <(String, List<Media>)>[], query: q);
 
     String norm(Media m) => '${m.title.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '')}|${m.year ?? ''}|${m.isTv}';
     final keys = {for (final m in [...movies, ...shows]) m.key};
@@ -1034,18 +1204,19 @@ class _ResultsState extends State<_Results> {
     List<Media> turns(List<Media> a, List<Media> b) => [
       for (var i = 0; i < a.length || i < b.length; i++) ...[if (i < a.length) a[i], if (i < b.length) b[i]],
     ];
-    return (
+    return _Found(
       turns(movies, moreMovies),
       turns(shows, moreShows),
       people,
       studios,
       [for (final e in others.entries) (e.key, e.value)],
+      query: q,
     );
   }
 
-  /// Most popular title among the closest matches from both catalogues.
-  Media? _topResult(List<Media> movies, List<Media> shows, [List<Media> others = const []]) {
-    final q = widget.query.toLowerCase();
+  /// Most popular title among the closest matches (to [query]) from both catalogues.
+  Media? _topResult(String query, List<Media> movies, List<Media> shows, [List<Media> others = const []]) {
+    final q = query.toLowerCase();
     final pool = [...movies.take(6), ...shows.take(6), ...others.take(6)].where((m) => m.backdropPath != null).toList();
     if (pool.isEmpty) return null;
     int score(Media m) {
@@ -1076,11 +1247,15 @@ class _ResultsState extends State<_Results> {
       future: _all,
       builder: (context, snap) {
         if (snap.hasError) {
-          return _Empty(
-            icon: Icons.wifi_off_rounded,
-            title: "Couldn't reach TMDB",
-            body: 'Check your connection and try again.',
-            action: ('Retry', () => setState(() { _all = _load(); })),
+          // (with no network at all it says so: nothing VyseTV changes would help)
+          return ValueListenableBuilder<bool>(
+            valueListenable: TmdbReach.offline,
+            builder: (context, offline, _) => _Empty(
+              icon: Icons.wifi_off_rounded,
+              title: offline ? "You're offline" : "Couldn't reach TMDB",
+              body: offline ? 'Connect to the internet and try again.' : 'Check your connection and try again.',
+              action: ('Retry', _retry),
+            ),
           );
         }
         if (!snap.hasData) return _ResultsSkeleton(posterW: posterW);
@@ -1090,28 +1265,50 @@ class _ResultsState extends State<_Results> {
           return const _Empty(
             icon: Icons.extension_outlined,
             title: 'Nothing to search',
-            body: 'TMDB is off and none of your metadata addons can search. Turn one on in Settings > Addons.',
+            body: 'TMDB is off and none of your metadata addons can search. Turn one on in Settings > Sources > Addons.',
           );
         }
-        final (movies, shows, rawPeople, studios, others) = snap.data!;
+        final found = snap.data!;
+        final (movies, shows, rawPeople, studios, others) = (found.movies, found.shows, found.people, found.studios, found.others);
         // TMDB lists every name-match; lead with recognisable faces.
         final people = [...rawPeople]..sort((a, b) {
             final photo = (b.photo != null ? 1 : 0) - (a.photo != null ? 1 : 0);
             return photo != 0 ? photo : b.popularity.compareTo(a.popularity);
           });
-        if (movies.isEmpty && shows.isEmpty && people.isEmpty && studios.isEmpty && others.isEmpty) {
+        if (found.isEmpty) {
           return _Empty(
             icon: Icons.search_off_rounded,
             title: 'No results for "${widget.query}"',
-            body: 'Check the spelling, or try a shorter title.',
+            body: _respelling ? 'Looking for a better spelling…' : 'Check the spelling, or try a shorter title.',
           );
         }
 
-        final top = _topResult(movies, shows, [for (final o in others) ...o.$2]);
+        // (results for a better spelling: the top result is the one closest to that)
+        final q = found.query;
+        final top = _topResult(q, movies, shows, [for (final o in others) ...o.$2]);
         List<Media> withPosters(List<Media> l) => l.where((m) => m.posterPath != null && m != top).toList();
-        final q = widget.query;
+        final typed = found.typed;
+        final better = _better;
 
         return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          // a misspelling: the better spelling's results, and a way back to what was typed; or
+          // what was typed found a few little-known titles: the better spelling, offered
+          if (typed != null)
+            _SpellingNote.showing(better: found.named, typed: typed, onTyped: () => widget.onExact(typed))
+          else if (better != null)
+            FutureBuilder<_Found?>(
+              future: better,
+              builder: (context, s) {
+                final f = s.data;
+                return AnimatedSize(
+                  duration: const Duration(milliseconds: 220),
+                  alignment: Alignment.topLeft,
+                  child: f == null
+                      ? const SizedBox(width: double.infinity)
+                      : _SpellingNote.didYouMean(better: f.named, onBetter: () => widget.onPick(f.named)),
+                );
+              },
+            ),
           if (top != null)
             Padding(
               padding: EdgeInsets.fromLTRB(inset, 0, right, phone ? 26 : 36),
@@ -1143,7 +1340,7 @@ class _ResultsState extends State<_Results> {
                 title: kind,
                 load: () async => withPosters(list),
                 itemWidth: posterW,
-                itemHeight: posterW * 1.5 + 38,
+                itemHeight: posterW * 1.5 + (tv ? TvCard.textHeight(context) : 38),
                 itemBuilder: (_, m, _) => _TitledPoster(media: m, heroTag: 'search/$kind/${m.key}'),
               ),
           if (people.isNotEmpty)
@@ -1169,6 +1366,100 @@ class _ResultsState extends State<_Results> {
       },
     );
   }
+}
+
+/// Over the results of a misspelt search, as Google has it: "Showing results for Interstellar /
+/// Search instead for intersteller" (what was typed found nothing), or "Did you mean
+/// Interstellar?" (it found a few little-known titles). What can be pressed is a link, a stop of
+/// its own for a D-pad: Down from the search box lands on it, Down again on the top result.
+class _SpellingNote extends StatelessWidget {
+  const _SpellingNote.showing({required this.better, required String this.typed, required VoidCallback this.onTyped}) : onBetter = null;
+  const _SpellingNote.didYouMean({required this.better, required VoidCallback this.onBetter}) : typed = null, onTyped = null;
+
+  /// The better spelling.
+  final String better;
+
+  /// What was typed, when the results are the better spelling's.
+  final String? typed;
+
+  /// Back to what was typed ("Search instead for").
+  final VoidCallback? onTyped;
+
+  /// Search for the better spelling ("Did you mean").
+  final VoidCallback? onBetter;
+
+  @override
+  Widget build(BuildContext context) {
+    final phone = Layout.isPhone(context);
+    final tv = tvLook;
+    final size = tv ? 17.0 : (phone ? 14.5 : 15.5);
+    final plain = TextStyle(fontSize: size, height: 1.35, color: VyseColors.textDim);
+    final strong = plain.copyWith(color: VyseColors.text, fontWeight: FontWeight.w800, fontStyle: FontStyle.italic);
+    final lines = <Widget>[
+      if (typed != null) ...[
+        Text.rich(TextSpan(children: [const TextSpan(text: 'Showing results for '), TextSpan(text: better, style: strong)]), style: plain),
+        SizedBox(height: tv ? 6 : 3),
+        Wrap(crossAxisAlignment: WrapCrossAlignment.center, children: [
+          Text('Search instead for ', style: plain.copyWith(fontSize: size - 1.5)),
+          _Link(label: typed!, size: size - 1.5, onTap: onTyped!),
+        ]),
+      ] else
+        Wrap(crossAxisAlignment: WrapCrossAlignment.center, children: [
+          Text('Did you mean ', style: plain),
+          _Link(label: better, size: size, bold: true, onTap: onBetter!),
+          Text('?', style: plain),
+        ]),
+    ];
+    return Padding(
+      padding: EdgeInsets.fromLTRB(Layout.inset(context), 0, phone ? 16 : 40, phone ? 18 : 24),
+      child: FadeSlideIn(
+        offset: 8,
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Padding(
+            padding: EdgeInsets.only(top: tv ? 2 : 1),
+            child: Icon(Icons.spellcheck_rounded, size: tv ? 22 : 19, color: VyseColors.accent),
+          ),
+          SizedBox(width: tv ? 12 : 10),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: lines)),
+        ]),
+      ),
+    );
+  }
+}
+
+/// A word to press inside a line of text: in the accent colour, underlined under the mouse or
+/// a D-pad's focus (whose ring goes round it, a little outside the letters).
+class _Link extends StatelessWidget {
+  const _Link({required this.label, required this.size, required this.onTap, this.bold = false});
+  final String label;
+  final double size;
+  final bool bold;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Pressable(
+    onTap: onTap,
+    focusRadius: 6,
+    focusInset: const EdgeInsets.symmetric(horizontal: -2, vertical: -2),
+    builder: (context, hovered, _) => Padding(
+      // (room for the ring, clear of the words beside it)
+      padding: const EdgeInsets.symmetric(horizontal: 3),
+      child: Text(
+        label,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(
+          fontSize: size,
+          height: 1.35,
+          fontWeight: bold ? FontWeight.w800 : FontWeight.w600,
+          fontStyle: bold ? FontStyle.italic : FontStyle.normal,
+          color: hovered ? VyseColors.text : VyseColors.accent,
+          decoration: hovered ? TextDecoration.underline : TextDecoration.none,
+          decorationColor: VyseColors.text,
+        ),
+      ),
+    ),
+  );
 }
 
 /// Spotlight card for the best match: backdrop, poster, meta, overview and actions.

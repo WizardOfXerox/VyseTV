@@ -64,6 +64,19 @@ class RadioPlayer extends ChangeNotifier {
   int _generation = 0;
 
   bool get active => current != null;
+
+  /// For tests: [station] on show as playing (or paused), as if it had started, with nothing
+  /// sent to the audio engine.
+  @visibleForTesting
+  void debugShow(RadioStation station, {List<RadioStation>? queue, bool playing = true}) {
+    current = station;
+    this.queue = queue ?? [station];
+    this.playing = playing;
+    loading = false;
+    buffering = false;
+    error = null;
+    notifyListeners();
+  }
   bool get sleeping => sleepAt != null;
 
   int get currentIndex {

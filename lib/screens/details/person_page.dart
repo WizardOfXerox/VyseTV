@@ -118,8 +118,8 @@ class _PersonPageState extends State<PersonPage> {
                             title: 'Known for',
                             load: () async => d.knownFor,
                             itemWidth: _posterW(context),
-                            itemHeight: _posterW(context) * 1.5 + (tvLook ? TvCard.textHeight(context) : 0),
-                            itemBuilder: (_, m, _) => PosterCard(media: m, heroTag: 'person/${widget.id}/${m.key}'),
+                            itemHeight: _posterW(context) * 1.5 + (tvLook ? TvCard.textHeight(context) : (PosterNames.on ? CardName.height : 0)),
+                            itemBuilder: (_, m, _) => PosterCard(media: m, heroTag: 'person/${widget.id}/${m.key}', named: PosterNames.on),
                           ),
                         if (d.photos.length > 1)
                           Shelf<String>(

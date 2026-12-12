@@ -9,7 +9,8 @@ import 'package:vyse_tv/data/app_settings.dart';
 import 'package:vyse_tv/screens/profile/profile_page.dart';
 import 'package:vyse_tv/widgets/common.dart';
 
-import 'bed/phase8_pages.dart' show openSettings;
+import 'bed/phase6_pages.dart' show pressOn;
+import 'bed/phase8_pages.dart' show openProfile, openSettings, settingsTabs;
 import 'harness.dart';
 
 
@@ -58,5 +59,58 @@ void main() {
     expect(AppSettings.contentWarning.value, !was);
     await Bed.ok(t);
     expect(AppSettings.contentWarning.value, was);
+  }, variant: tv);
+
+  // Settings cut from fifteen tabs to seven (the user, 2026-12-11: "the settings, feel
+  // overwhelming, its cluttered, and has too much, simplify it somehow"). Nothing was dropped:
+  // the old tabs are parts of the new ones.
+  testWidgets('seven tabs, each a list of parts; every old tab is a part of one', (t) async {
+    await openProfile(t);
+    for (final tab in settingsTabs) {
+      expect(find.descendant(of: find.byType(ProfilePage), matching: find.widgetWithText(Pressable, tab)), findsWidgets, reason: tab);
+    }
+    for (final old in ['Danger Zone', 'LAN Sync', 'Subtitles', 'Debrid', 'Usenet', 'Telegram', 'AI Translation']) {
+      expect(find.descendant(of: find.byType(ProfilePage), matching: find.widgetWithText(Pressable, old)), findsNothing, reason: '$old is no tab now');
+    }
+    const parts = {
+      'Account': ['Profile and sign-in', 'Party profile'],
+      'Playback': ['Subtitles'],
+      'Sources': ['Built-in sources', 'Addons', 'Debrid', 'Usenet', 'Telegram'],
+      'Reading': ['WebNovel reader', 'AI translation'],
+      'Devices & backup': ['LAN Sync', 'Backup & Restore'],
+      'About': ['About VyseTV', 'Danger zone'],
+    };
+    for (final MapEntry(key: tab, value: names) in parts.entries) {
+      await pressOn(t, find.descendant(of: find.byType(ProfilePage), matching: find.widgetWithText(Pressable, tab)).first);
+      for (final name in names) {
+        expect(find.descendant(of: find.byType(ProfilePage), matching: find.widgetWithText(Pressable, name)), findsOneWidget, reason: '$tab > $name');
+      }
+    }
+  }, variant: tv);
+
+  testWidgets('inside a part, its tab picked again goes back to the list, the ring staying on the tab', (t) async {
+    await openSettings(t, 'Sources', part: 'Debrid');
+    expect(find.text('Back to Sources'), findsOneWidget, reason: 'in the part');
+    final tab = find.descendant(of: find.byType(ProfilePage), matching: find.widgetWithText(Pressable, 'Sources')).first;
+    await pressOn(t, tab);
+    expect(find.text('Back to Sources'), findsNothing, reason: 'the list again');
+    expect(find.widgetWithText(Pressable, 'Debrid'), findsOneWidget);
+    expect(Bed.focused(), contains("'Sources'"), reason: 'the ring stays on the tab');
+  }, variant: tv);
+
+  testWidgets('a link from elsewhere opens Settings on its part', (t) async {
+    for (final (page, title) in [
+      (const ProfilePage(addons: true), 'Back to Sources'),
+      (const ProfilePage(partyProfile: true), 'Back to Account'),
+      (const ProfilePage(backup: true), 'Back to Devices & backup'),
+      (const ProfilePage(translation: true), 'Back to Reading'),
+    ]) {
+      await Bed.pumpShell(t);
+      await Bed.push(t, page);
+      await Bed.settle(t, rounds: 3);
+      expect(find.text(title), findsOneWidget, reason: '$title for $page');
+      await Bed.back(t);
+      await Bed.settle(t, rounds: 2);
+    }
   }, variant: tv);
 }

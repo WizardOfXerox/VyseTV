@@ -429,6 +429,12 @@ class ExoPlayerCore(private val activity: Activity) :
   private val subtitleTrackGroupMap = mutableMapOf<String, TrackGroup>()
   private var pendingTrackRestore: PendingTrackRestore? = null
 
+  // VyseTV: the subtitle file addSubtitleTrack just attached (its index among the externals), put
+  // on once the reload lists it. Left to Media3's own pick, a file attached earlier could win (each
+  // was marked default), or none, and the subtitles were gone after a switch until the player was
+  // opened again (the user's Android TV, 2026-12-11).
+  private var pendingExternalSubtitleIndex: Int? = null
+
   private data class PendingTrackRestore(
     val audio: TrackRestoreIdentity?,
     val subtitle: TrackRestoreIdentity?,
@@ -1428,6 +1434,7 @@ class ExoPlayerCore(private val activity: Activity) :
     }
 
     if (restorePendingTrackSelection(tracks)) return
+    if (selectPendingExternalSubtitle(tracks)) return
 
     // Log selected video and audio track details
     val videoGroup = tracks.groups.firstOrNull { it.type == C.TRACK_TYPE_VIDEO && it.isSelected }
@@ -2366,6 +2373,29 @@ class ExoPlayerCore(private val activity: Activity) :
   )
 
   private fun hasSelectedTextTrack(tracks: Tracks): Boolean = tracks.groups.any { it.type == C.TRACK_TYPE_TEXT && it.isSelected }
+
+  /// VyseTV: puts on the file addSubtitleTrack attached ([pendingExternalSubtitleIndex]) once the
+  /// reload lists it. True when the selection is about to change (the next track list has it).
+  private fun selectPendingExternalSubtitle(tracks: Tracks): Boolean {
+    val index = pendingExternalSubtitleIndex ?: return false
+    if (trackSelector == null) return false
+    for (group in tracks.groups) {
+      if (group.type != C.TRACK_TYPE_TEXT) continue
+      val trackGroup = group.mediaTrackGroup
+      if (trackGroup.length == 0 || ExternalSubtitleIds.indexOf(trackGroup.getFormat(0).id) != index) continue
+      pendingExternalSubtitleIndex = null
+      if (group.isSelected) return false
+      emitLog("info", "track-restore", "Putting on the subtitle file just attached (external #$index)")
+      updateAssSubtitlesForTunneling(isAssSubtitleFormat(trackGroup.getFormat(0)))
+      applyTrackSelectorPolicy(
+        reason = "external subtitle selected after reload",
+        textOverride = TrackSelectionOverride(trackGroup, 0),
+        textDisabled = false
+      )
+      return true
+    }
+    return false // (not listed yet: the reload is on its way)
+  }
 
   private fun restorePendingTrackSelection(tracks: Tracks): Boolean {
     val pending = pendingTrackRestore ?: return false
@@ -3795,6 +3825,7 @@ class ExoPlayerCore(private val activity: Activity) :
     selectedAudioTrackId = null
     selectedSubtitleTrackId = null
     pendingTrackRestore = null
+    pendingExternalSubtitleIndex = null
 
     // Build external subtitle sources before prepare. Container sidecars are
     // filtered to text tracks and merged with the primary source; standalone
@@ -4220,6 +4251,16 @@ class ExoPlayerCore(private val activity: Activity) :
     val index = if (isNew) externalSubtitles.size else existingIndex
     val formatId = ExternalSubtitleIds.idFor(index)
 
+    if (isNew && select) {
+      // VyseTV: only the file being put on is marked default. Each earlier pick kept the mark,
+      // and after the reload Media3 could put one of those on instead of this one.
+      for (i in externalSubtitles.indices) {
+        val c = externalSubtitles[i]
+        if (c.selectionFlags and C.SELECTION_FLAG_DEFAULT != 0) {
+          externalSubtitles[i] = c.buildUpon().setSelectionFlags(c.selectionFlags and C.SELECTION_FLAG_DEFAULT.inv()).build()
+        }
+      }
+    }
     if (isNew) {
       // SELECTION_FLAG_DEFAULT marks this as the preferred text track so ExoPlayer's
       // natural selection picks it on prepare. Avoids pinning the selector to a
@@ -4250,6 +4291,12 @@ class ExoPlayerCore(private val activity: Activity) :
       fun prepareAgain() {
         val savedPosition = player.currentPosition
         val savedPlayWhenReady = player.playWhenReady
+        // VyseTV: the reload lists the tracks anew: the audio playing is put back (as the other
+        // reloads do), and this file is put on once it is listed (selectPendingExternalSubtitle)
+        val audio = captureSelectedTrackIdentity(player.currentTracks, C.TRACK_TYPE_AUDIO)
+          ?: captureMappedTrackIdentity(selectedAudioTrackId, audioTrackGroupMap, C.TRACK_TYPE_AUDIO)
+        pendingTrackRestore = audio?.let { PendingTrackRestore(it, null, false) }
+        pendingExternalSubtitleIndex = index
 
         // Clear any stale text-type override (pointing at a pre-reload TrackGroup)
         // and re-enable the text type — mirrors the reset done in open(). Without
@@ -4753,6 +4800,7 @@ class ExoPlayerCore(private val activity: Activity) :
     selectedAudioTrackId = null
     selectedSubtitleTrackId = null
     pendingTrackRestore = null
+    pendingExternalSubtitleIndex = null
     audioTrackGroupMap.clear()
     subtitleTrackGroupMap.clear()
     exoPlayer?.clearVideoSurface()

@@ -108,6 +108,7 @@ void main() {
     }
     expect(Addons.list.value.where((a) => a.plugins).single.manifestUrl, 'https://repos.test/turkish-mix/manifest.json');
     expect(find.descendant(of: card, matching: find.text('Installed')), findsOneWidget);
+    expect(Bed.nodeOf(t, card).hasFocus, isTrue, reason: 'the ring stays on the card it installed');
     await Bed.back(t);
     expect(find.byType(PluginIndexPage), findsNothing, reason: 'Back leaves the page');
   }, variant: tv);

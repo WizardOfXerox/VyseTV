@@ -5,6 +5,7 @@ import 'package:flutter/services.dart' show Clipboard, ClipboardData, FilteringT
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../data/account/account_sync.dart';
+import '../../data/subtitles/whisper_sync.dart' show WhisperModel, WhisperModels, whisperOffered;
 import '../../data/sources/addons.dart';
 import '../../data/sources/plugins/js_plugins.dart' show PluginEntry, PluginLog, PluginRepoInfo, PluginRepos;
 import '../../data/sources/plugins/plugin_catalogs.dart' show PluginCatalogs;
@@ -49,6 +50,10 @@ import '../../core/accent.dart';
 import '../../core/compat.dart' show reorderTo;
 import '../../core/layout.dart';
 import '../../core/nav_sections.dart';
+import '../telegram/telegram_settings.dart';
+import '../../core/platform/smooth_motion.dart';
+import '../../data/downloads/download_folder.dart';
+import '../../data/downloads/downloads.dart' show Downloads;
 import '../../core/theme.dart';
 import '../../core/lean.dart';
 import '../../core/tv_theme.dart';
@@ -99,21 +104,16 @@ part 'ai_translation_settings.dart';
 Color get _card => VyseColors.surface;
 const _danger = Color(0xFFF26B6B);
 
+/// Settings' tabs: seven (2026-12-11, the user: Settings "feel overwhelming, its cluttered"; it
+/// had fifteen). Each opens to a short list of parts (_Parts); every setting is still there.
 enum _Tab {
-  account('Account', 'Your profile, sign-in and sync.', Icons.person_outline_rounded),
-  lanSync('LAN Sync', 'Sync watch history, lists, and settings across your home network without cloud servers.', Icons.wifi_tethering_rounded),
-  backup('Backup & Restore', 'Export or restore settings, libraries, addons, and optional keys to a file, clipboard, or browser.', Icons.backup_outlined),
-  party('Party profile', 'How everyone in Party sees you.', Icons.public_rounded),
-  appearance('Appearance', 'The ambient light behind every page, how Home looks, and what the navbar shows.', Icons.palette_outlined),
-  addons('Addons', 'Stremio addons for catalogs, details, sources and subtitles. Synced with your account.', Icons.extension_outlined),
-  sources('Sources', 'Where films and shows play from, and in what order. Synced with your account.', Icons.dns_outlined),
-  debrid('Debrid', 'Stream torrents from a debrid service instead of peer to peer. Saved on this device.', Icons.cloud_download_outlined),
-  usenet('Usenet', 'Your own Usenet providers and Newznab indexers, searched and played straight from this device. Saved on this device.', Icons.newspaper_outlined),
-  playback('Playback', 'How videos play by default. Saved on this device.', Icons.play_circle_outline_rounded),
-  subtitles('Subtitles', 'Default captions for the player. Saved on this device.', Icons.closed_caption_outlined),
-  translation('AI Translation', 'Configure Google Translate, Gemini, OpenAI, OpenRouter, DeepSeek, Mistral, NVIDIA, or Ollama for novels and manga.', Icons.translate_rounded),
-  about('About', 'VyseTV, its version and where to find us.', Icons.info_outline_rounded),
-  danger('Danger Zone', "Resets that can't be undone.", Icons.warning_amber_rounded);
+  account('Account', 'Signing in, your profiles and sync, and how Party sees you.', Icons.person_outline_rounded),
+  appearance('Appearance', 'How VyseTV looks: the style, Home, title pages, the player and the navbar.', Icons.palette_outlined),
+  playback('Playback', 'How videos play, and their subtitles. Saved on this device.', Icons.play_circle_outline_rounded),
+  sources('Sources', 'Where films and shows come from: the built-in sources, your addons and your own services.', Icons.dns_outlined),
+  reading('Reading', 'Novels and manga: the reader, and translating them with AI.', Icons.menu_book_outlined),
+  devices('Devices & backup', 'Your other devices on this network, and backups of your settings and libraries.', Icons.devices_rounded),
+  about('About', 'VyseTV, its version and where to find us, and resets.', Icons.info_outline_rounded);
 
   const _Tab(this.label, this.blurb, this.icon);
   final String label;
@@ -126,16 +126,16 @@ class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key, this.partyProfile = false, this.addons = false, this.translation = false, this.backup = false});
   static const route = 'profile';
 
-  /// Open on the Party profile tab.
+  /// Open on Account > Party profile.
   final bool partyProfile;
 
-  /// Open on the Addons tab.
+  /// Open on Sources > Addons.
   final bool addons;
 
-  /// Open on the AI Translation tab.
+  /// Open on Reading > AI translation.
   final bool translation;
 
-  /// Open on the Backup & Restore tab.
+  /// Open on Devices & backup > Backup & Restore.
   final bool backup;
 
   @override
@@ -144,12 +144,35 @@ class ProfilePage extends StatefulWidget {
 
 class _ProfilePageState extends State<ProfilePage> {
   static _Tab _last = _Tab.account;
-  late _Tab _tab = widget.backup
-      ? (_last = _Tab.backup)
+  late _Tab _tab = _asked?.tab ?? _last;
+
+  /// A part to open, asked for from outside (a page's link here, another part's button): its tab,
+  /// its title, and a number that changes with each ask (the same part may be asked for again).
+  /// No part: the tab's list of parts (its tab picked).
+  late ({_Tab tab, String? part, int n})? _asked = widget.backup
+      ? (tab: _Tab.devices, part: 'Backup & Restore', n: 0)
       : widget.translation
-          ? (_last = _Tab.translation)
-          : (widget.partyProfile ? (_last = _Tab.party) : (widget.addons ? (_last = _Tab.addons) : _last));
+          ? (tab: _Tab.reading, part: 'AI translation', n: 0)
+          : widget.partyProfile
+              ? (tab: _Tab.account, part: 'Party profile', n: 0)
+              : widget.addons
+                  ? (tab: _Tab.sources, part: 'Addons', n: 0)
+                  : null;
   final _scroll = ScrollController();
+
+  @override
+  void initState() {
+    super.initState();
+    if (_asked != null) _last = _tab;
+  }
+
+  /// Opens [part] of [tab].
+  void _openPart(_Tab tab, String part) => setState(() {
+        _tab = _last = tab;
+        _asked = (tab: tab, part: part, n: (_asked?.n ?? 0) + 1);
+      });
+
+  ({String? part, int n})? _askedOf(_Tab tab) => _asked?.tab == tab ? (part: _asked!.part, n: _asked!.n) : null;
 
   @override
   void dispose() {
@@ -157,7 +180,12 @@ class _ProfilePageState extends State<ProfilePage> {
     super.dispose();
   }
 
-  void _pick(_Tab t) => setState(() => _tab = _last = t);
+  // A tab picked opens on its list of parts, whatever was asked for before; the tab already
+  // showing, picked again, goes back to its list from a part.
+  void _pick(_Tab t) => setState(() {
+        _tab = _last = t;
+        _asked = (tab: t, part: null, n: (_asked?.n ?? 0) + 1);
+      });
 
   // (lean: the tab just changes, with no cross-fade of two pages of settings)
   Widget _content() => AnimatedSwitcher(
@@ -175,20 +203,31 @@ class _ProfilePageState extends State<ProfilePage> {
           Text(_tab.blurb, style: TextStyle(fontSize: 13, color: VyseColors.textDim)),
           const SizedBox(height: 26),
           switch (_tab) {
-            _Tab.account => const _AccountTab(),
-            _Tab.lanSync => const LanSyncSettingsView(),
-            _Tab.backup => const BackupSettingsView(),
-            _Tab.party => const _PartyTab(),
-            _Tab.appearance => const _AppearanceTab(),
-            _Tab.addons => const _AddonsTab(),
-            _Tab.sources => const _SourcesTab(),
-            _Tab.debrid => const _DebridTab(),
-            _Tab.usenet => const _UsenetTab(),
-            _Tab.playback => const _PlaybackTab(),
-            _Tab.subtitles => const _SubtitlesTab(),
-            _Tab.translation => const _AiTranslationTab(),
-            _Tab.about => const _AboutTab(),
-            _Tab.danger => const _DangerTab(),
+            _Tab.account => _Parts(tab: 'Account', open: _askedOf(_Tab.account), parts: [
+                _Part('Profile and sign-in', 'Your name and avatar, profiles, signing in, Discord and connected services', Icons.person_outline_rounded, (_) => const _AccountTab()),
+                _Part('Party profile', 'How everyone in Party sees you', Icons.public_rounded, (_) => const _PartyTab()),
+              ]),
+            _Tab.appearance => _AppearanceTab(open: _askedOf(_Tab.appearance)),
+            _Tab.playback => _PlaybackTab(open: _askedOf(_Tab.playback)),
+            _Tab.sources => _Parts(tab: 'Sources', open: _askedOf(_Tab.sources), parts: [
+                _Part('Built-in sources', 'Where films and shows play from, and in what order. Synced with your account', Icons.dns_outlined, (_) => const _SourcesTab()),
+                _Part('Addons', 'Stremio addons and plugins for catalogs, sources and subtitles. Synced with your account', Icons.extension_outlined, (_) => const _AddonsTab()),
+                _Part('Debrid', 'Stream torrents from a debrid service instead of peer to peer. Saved on this device', Icons.cloud_download_outlined, (_) => const _DebridTab()),
+                _Part('Usenet', 'Your own Usenet providers and Newznab indexers. Saved on this device', Icons.newspaper_outlined, (_) => const _UsenetTab()),
+                _Part('Telegram', 'Videos from your Telegram chats and channels. Saved on this device', Icons.chat_bubble_outline_rounded, (_) => const TelegramSettingsView()),
+              ]),
+            _Tab.reading => _Parts(tab: 'Reading', open: _askedOf(_Tab.reading), parts: [
+                _Part('WebNovel reader', 'Theme, font, tap navigation and auto-scroll defaults', Icons.history_edu_outlined, (_) => const _WebNovelSection()),
+                _Part('AI translation', 'Google Translate, Gemini, OpenAI, OpenRouter, DeepSeek, Mistral, NVIDIA or Ollama, for novels and manga', Icons.translate_rounded, (_) => const _AiTranslationTab()),
+              ]),
+            _Tab.devices => _Parts(tab: 'Devices & backup', open: _askedOf(_Tab.devices), parts: [
+                _Part('LAN Sync', 'Watch history, lists and settings in step across your home network, no cloud', Icons.devices_rounded, (_) => const LanSyncSettingsView()),
+                _Part('Backup & Restore', 'Your settings, libraries and addons to a file, the clipboard or a browser, and back', Icons.settings_backup_restore_rounded, (_) => const BackupSettingsView()),
+              ]),
+            _Tab.about => _Parts(tab: 'About', open: _askedOf(_Tab.about), parts: [
+                _Part('About VyseTV', 'Its version, updates and where to find us', Icons.info_outline_rounded, (_) => const _AboutTab()),
+                _Part('Danger zone', "Resets that can't be undone", Icons.warning_amber_rounded, (_) => const _DangerTab()),
+              ]),
           },
         ],
       ),
@@ -245,9 +284,7 @@ class _ProfilePageState extends State<ProfilePage> {
                                       for (final t in _Tab.values)
                                         Padding(
                                           padding: const EdgeInsets.only(right: 6),
-                                          child: t == _Tab.danger
-                                              ? _DangerPill(selected: _tab == t, onTap: () => _pick(t))
-                                              : FilterChipPill(label: t.label, selected: _tab == t, tab: true, onTap: () => _pick(t)),
+                                          child: FilterChipPill(label: t.label, selected: _tab == t, tab: true, onTap: () => _pick(t)),
                                         ),
                                     ],
                                   ),
@@ -500,8 +537,7 @@ class _SideItem extends StatelessWidget {
   Widget build(BuildContext context) => classicLook ? _vyse(context) : _m3(context);
 
   Widget _m3(BuildContext context) {
-    final danger = tab == _Tab.danger;
-    final pad = EdgeInsets.only(bottom: 4, top: danger ? 14 : 0);
+    const pad = EdgeInsets.only(bottom: 4);
     if (tvLook) {
       return Padding(
         padding: pad,
@@ -511,7 +547,7 @@ class _SideItem extends StatelessWidget {
           selected: selected,
           dense: true,
           autofocusFallback: selected,
-          content: danger ? _danger : (selected ? null : Theme.of(context).colorScheme.onSurfaceVariant),
+          content: selected ? null : Theme.of(context).colorScheme.onSurfaceVariant,
           onTap: onTap,
         ),
       );
@@ -523,15 +559,13 @@ class _SideItem extends StatelessWidget {
         icon: Icon(tab.icon),
         selected: selected,
         autofocusFallback: selected,
-        color: danger ? Theme.of(context).colorScheme.error : null,
         onTap: onTap,
       ),
     );
   }
 
   Widget _vyse(BuildContext context) {
-    final danger = tab == _Tab.danger;
-    final fg = danger ? _danger : (selected ? VyseColors.text : VyseColors.textDim);
+    final fg = selected ? VyseColors.text : VyseColors.textDim;
     return Pressable(
       onTap: onTap,
       // with a D-pad, settings start on the tab that is showing, and Left from what it shows
@@ -539,11 +573,11 @@ class _SideItem extends StatelessWidget {
       autofocusFallback: selected,
       builder: (context, hovered, _) => AnimatedContainer(
         duration: const Duration(milliseconds: 180),
-        margin: EdgeInsets.only(bottom: 4, top: danger ? 14 : 0),
+        margin: const EdgeInsets.only(bottom: 4),
         padding: const EdgeInsets.fromLTRB(12, 11, 12, 11),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(10),
-          color: selected ? (danger ? _danger.withValues(alpha: .12) : VyseColors.ink.withValues(alpha: .08)) : VyseColors.ink.withValues(alpha: hovered ? .04 : 0),
+          color: selected ? VyseColors.ink.withValues(alpha: .08) : VyseColors.ink.withValues(alpha: hovered ? .04 : 0),
         ),
         child: Row(
           children: [
@@ -552,7 +586,7 @@ class _SideItem extends StatelessWidget {
               width: 3,
               height: selected ? 18 : 0,
               margin: const EdgeInsets.only(right: 10),
-              decoration: BoxDecoration(color: danger ? _danger : VyseColors.accent, borderRadius: BorderRadius.circular(2)),
+              decoration: BoxDecoration(color: VyseColors.accent, borderRadius: BorderRadius.circular(2)),
             ),
             Icon(tab.icon, size: 19, color: fg),
             const SizedBox(width: 12),
@@ -561,7 +595,7 @@ class _SideItem extends StatelessWidget {
                 tab.label,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 14, fontWeight: selected ? FontWeight.w700 : FontWeight.w600, color: hovered && !danger ? VyseColors.text : fg),
+                style: TextStyle(fontSize: 14, fontWeight: selected ? FontWeight.w700 : FontWeight.w600, color: hovered ? VyseColors.text : fg),
               ),
             ),
           ],
@@ -569,30 +603,6 @@ class _SideItem extends StatelessWidget {
       ),
     );
   }
-}
-
-class _DangerPill extends StatelessWidget {
-  const _DangerPill({required this.selected, required this.onTap});
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => Pressable(
-    onTap: onTap,
-    autofocusFallback: selected,
-    builder: (context, hovered, _) => AnimatedContainer(
-      duration: const Duration(milliseconds: 220),
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(20),
-        color: selected ? _danger : _danger.withValues(alpha: hovered ? .14 : 0),
-      ),
-      child: Text(
-        'Danger Zone',
-        style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: selected ? Colors.black : _danger),
-      ),
-    ),
-  );
 }
 
 /// Settings > Addons: sources come from your addons and plugins only with Streaming mode off. Says
@@ -742,6 +752,67 @@ class _Row extends StatelessWidget {
   );
 }
 
+/// Settings > Subtitles > Timing: sync by the words spoken (Whisper, on this device). On
+/// downloads the speech model once (its progress under the title); off removes it.
+class _SyncByWordsRow extends StatefulWidget {
+  const _SyncByWordsRow();
+
+  @override
+  State<_SyncByWordsRow> createState() => _SyncByWordsRowState();
+}
+
+class _SyncByWordsRowState extends State<_SyncByWordsRow> {
+  final _models = WhisperModels.instance;
+
+  @override
+  void initState() {
+    super.initState();
+    // (a model that went missing turns it off: there is nothing to listen with)
+    unawaited(_models.find().then((path) {
+      if (path == null && _models.progress.value == null && AppSettings.subtitleSyncAi.value) AppSettings.subtitleSyncAi.set(false);
+    }));
+  }
+
+  Future<void> _set(bool on) async {
+    if (!on) {
+      _models.cancel();
+      AppSettings.subtitleSyncAi.set(false);
+      await _models.delete();
+      return;
+    }
+    AppSettings.subtitleSyncAi.set(true);
+    if (!await _models.download()) AppSettings.subtitleSyncAi.set(false);
+  }
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: Listenable.merge([AppSettings.subtitleSyncAi, _models.progress, _models.status, _models.ready]),
+    builder: (context, _) {
+      final model = WhisperModel.forDevice;
+      final busy = _models.progress.value != null;
+      final note = _models.status.value ??
+          (_models.ready.value != null
+              ? 'Speech model on this device (${model.size}). Turn off to remove it'
+              : 'Hears the words spoken and matches them to the lines: exact, even under music. Downloads a ${model.size} speech model once; it runs on this device');
+      return _Row(
+        title: 'Recognise the words spoken',
+        subtitle: busy ? null : note,
+        subtitleWidget: busy
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(note, style: TextStyle(fontSize: 12.5, color: VyseColors.textDim)),
+                  const SizedBox(height: 6),
+                  LinearProgressIndicator(value: _models.progress.value, minHeight: 3),
+                ],
+              )
+            : null,
+        trailing: _Switch(value: AppSettings.subtitleSyncAi.value, onChanged: (v) => unawaited(_set(v))),
+      );
+    },
+  );
+}
+
 class _Toggle extends StatelessWidget {
   const _Toggle(this.setting);
   final Setting<bool> setting;
@@ -857,18 +928,31 @@ class _Part {
 /// page. An open part has a Back link above it; Back (Escape, a remote's Back, a controller's B)
 /// closes it and puts focus back on its row.
 class _Parts extends StatefulWidget {
-  const _Parts({required this.tab, required this.parts});
+  const _Parts({required this.tab, required this.parts, this.open});
 
   /// The tab's name, for "Back to …".
   final String tab;
   final List<_Part> parts;
+
+  /// A part to open, asked for from outside ([n] changes with each ask); no part: the list.
+  final ({String? part, int n})? open;
 
   @override
   State<_Parts> createState() => _PartsState();
 }
 
 class _PartsState extends State<_Parts> {
-  String? _open;
+  late String? _open = widget.open?.part;
+
+  @override
+  void didUpdateWidget(_Parts old) {
+    super.didUpdateWidget(old);
+    final ask = widget.open;
+    if (ask == null || ask.n == old.open?.n) return;
+    final part = ask.part;
+    // (its tab picked again: back to the list, the ring staying on the tab)
+    part == null ? _close(refocus: false) : _show(part);
+  }
   final _rows = <String, FocusNode>{};
   final _back = FocusNode(debugLabel: 'Settings part: back');
   final _inside = FocusNode(debugLabel: 'Settings part: its settings', canRequestFocus: false, skipTraversal: true);
@@ -907,11 +991,11 @@ class _PartsState extends State<_Parts> {
     });
   }
 
-  void _close() {
+  void _close({bool refocus = true}) {
     final was = _open;
     if (was == null) return;
     setState(() => _open = null);
-    if (!_dpad) return;
+    if (!_dpad || !refocus) return;
     // (once the list is back; and again a moment later, should the ring have been put
     // somewhere else as the part's controls went)
     void land() {
@@ -1547,11 +1631,13 @@ class _PartyTab extends StatelessWidget {
 }
 
 class _AppearanceTab extends StatelessWidget {
-  const _AppearanceTab();
+  const _AppearanceTab({this.open});
+  final ({String? part, int n})? open;
 
   @override
   Widget build(BuildContext context) => _Parts(
     tab: 'Appearance',
+    open: open,
     parts: [
       _Part('Look', 'Style, light or dark, interface size and the theme', Icons.palette_outlined, (context) => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1588,6 +1674,12 @@ class _AppearanceTab extends StatelessWidget {
                   ),
                 ),
               const _ScaleRow(),
+              if (SmoothMotion.offered)
+                _Row(
+                  title: 'Smooth motion',
+                  subtitle: "Draws VyseTV at your screen's fastest refresh rate (90 or 120 Hz) when it has one. Uses a little more battery",
+                  trailing: _Toggle(AppSettings.smoothMotion),
+                ),
             ]),
             Padding(
               padding: const EdgeInsets.only(bottom: 34),
@@ -1638,7 +1730,6 @@ class _AppearanceTab extends StatelessWidget {
           children: [const _LeanRow(), const _FrameTimingRow(), if (defaultTargetPlatform == TargetPlatform.android) const _RendererRow()],
         )),
       _Part('Navigation', 'The tabs in the navigation bar and their order', Icons.view_sidebar_outlined, (context) => const _Navigation()),
-      _Part('WebNovel reader', 'Theme, font, tap navigation and auto-scroll defaults', Icons.menu_book_outlined, (context) => const _WebNovelSection()),
     ],
   );
 }
@@ -1695,143 +1786,117 @@ class _TitlePagesSection extends StatelessWidget {
 class _WebNovelSection extends StatelessWidget {
   const _WebNovelSection();
 
-  Widget _slider(BuildContext context, {required double value, required double min, required double max, required int divisions, required ValueChanged<double> onChanged}) => SliderTheme(
-    data: SliderTheme.of(context).copyWith(
-      activeTrackColor: VyseColors.accent,
-      inactiveTrackColor: VyseColors.ink.withValues(alpha: .14),
-      thumbColor: VyseColors.accent,
-      overlayColor: VyseColors.accent.withValues(alpha: .14),
-    ),
-    child: Slider(value: value.clamp(min, max), min: min, max: max, divisions: divisions, onChanged: onChanged),
-  );
+  /// A −/+ stepper: a remote's way of changing a number (a slider took Left and Right, which
+  /// move between controls; 2026-12-10).
+  Widget _step({required double value, required double min, required double max, required double by, required String Function(double) label, required ValueChanged<double> onChanged}) {
+    double to(double v) => double.parse(v.clamp(min, max).toStringAsFixed(2));
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        _RoundIcon(icon: Icons.remove_rounded, onTap: value > min + 1e-6 ? () => onChanged(to(value - by)) : null),
+        SizedBox(
+          width: 78,
+          child: Text(label(value), textAlign: TextAlign.center, maxLines: 1, style: const TextStyle(fontWeight: FontWeight.w700)),
+        ),
+        _RoundIcon(icon: Icons.add_rounded, onTap: value < max - 1e-6 ? () => onChanged(to(value + by)) : null),
+      ],
+    );
+  }
 
   @override
   Widget build(BuildContext context) => ValueListenableBuilder<NovelReaderSettings>(
     valueListenable: NovelReaderSettings.current,
-    builder: (context, s, _) => _Section(
-      title: 'WebNovel reader',
-      subtitle: 'Default theme, typography and reading controls when opening chapters.',
-      children: [
-        _Row(
-          title: 'Theme',
-          subtitle: 'Default page background and text palette',
-          trailing: PopupMenuButton<NovelReaderTheme>(
-            tooltip: '',
-            color: VyseColors.surfaceHi,
-            initialValue: s.theme,
-            onSelected: (t) => NovelReaderSettings.save(s.copyWith(theme: t)),
-            itemBuilder: (_) => [for (final t in NovelReaderTheme.values) PopupMenuItem(value: t, height: 38, child: Text(t.label))],
-            child: Container(
-              padding: const EdgeInsets.fromLTRB(16, 10, 10, 10),
-              decoration: BoxDecoration(color: VyseColors.ink.withValues(alpha: .07), borderRadius: BorderRadius.circular(10)),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(s.theme.label, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700)),
-                  const SizedBox(width: 6),
-                  Icon(Icons.expand_more_rounded, size: 18, color: VyseColors.textDim),
-                ],
-              ),
+    builder: (context, s, _) {
+      void save(NovelReaderSettings n) => NovelReaderSettings.save(n);
+      return _Section(
+        title: 'WebNovel reader',
+        subtitle: 'How chapters open: the page, the text and the reading controls. The reader changes them for itself too.',
+        children: [
+          _Row(
+            title: 'Theme',
+            subtitle: 'The page and the text colours',
+            below: SingleChildScrollView(
+              scrollDirection: Axis.horizontal, // six themes don't fit a phone's width
+              child: _Choice<NovelReaderTheme>(value: s.theme, options: NovelReaderTheme.values, label: (t) => t.label, onChanged: (t) => save(s.copyWith(theme: t))),
             ),
           ),
-        ),
-        _Row(
-          title: 'Font style',
-          subtitle: 'Default typeface for chapter text',
-          trailing: _Choice<NovelFontFamily>(
-            value: s.fontFamily,
-            options: NovelFontFamily.values,
-            label: (f) => f.label,
-            onChanged: (f) => NovelReaderSettings.save(s.copyWith(fontFamily: f)),
+          _Row(
+            title: 'Font',
+            subtitle: "The chapters' typeface",
+            below: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: _Choice<NovelFontFamily>(value: s.fontFamily, options: NovelFontFamily.values, label: (f) => f.label, onChanged: (f) => save(s.copyWith(fontFamily: f))),
+            ),
           ),
-        ),
-        _Row(
-          title: 'Font size',
-          subtitle: 'Default body text size in pixels',
-          trailing: Text('${s.fontSize.round()} px', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: VyseColors.textDim)),
-          below: _slider(context, value: s.fontSize, min: 13, max: 30, divisions: 17, onChanged: (v) => NovelReaderSettings.save(s.copyWith(fontSize: v))),
-        ),
-        _Row(
-          title: 'Line height',
-          subtitle: 'Vertical spacing between lines',
-          trailing: Text(s.lineHeight.toStringAsFixed(2), style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: VyseColors.textDim)),
-          below: _slider(context, value: s.lineHeight, min: 1.25, max: 2.25, divisions: 20, onChanged: (v) => NovelReaderSettings.save(s.copyWith(lineHeight: v))),
-        ),
-        _Row(
-          title: 'Paragraph spacing',
-          subtitle: 'Gap between paragraphs',
-          trailing: Text('${s.paragraphSpacing.round()} px', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: VyseColors.textDim)),
-          below: _slider(
-            context,
-            value: s.paragraphSpacing,
-            min: 6,
-            max: 32,
-            divisions: 13,
-            onChanged: (v) => NovelReaderSettings.save(s.copyWith(paragraphSpacing: v)),
+          _Row(
+            title: 'Text size',
+            subtitle: 'How big the text is',
+            trailing: _step(value: s.fontSize, min: 13, max: 30, by: 1, label: (v) => '${v.round()} px', onChanged: (v) => save(s.copyWith(fontSize: v))),
           ),
-        ),
-        _Row(
-          title: 'Column width',
-          subtitle: 'Maximum readable text column width',
-          trailing: Text('${s.maxWidth.round()} px', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: VyseColors.textDim)),
-          below: _slider(context, value: s.maxWidth, min: 540, max: 1080, divisions: 18, onChanged: (v) => NovelReaderSettings.save(s.copyWith(maxWidth: v))),
-        ),
-        _Row(
-          title: 'Reader brightness',
-          subtitle: 'In-reader dim level over the page',
-          trailing: Text('${(s.brightness * 100).round()}%', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: VyseColors.textDim)),
-          below: _slider(context, value: s.brightness, min: 0.35, max: 1.0, divisions: 13, onChanged: (v) => NovelReaderSettings.save(s.copyWith(brightness: v))),
-        ),
-        _Row(
-          title: 'Justify text',
-          subtitle: 'Align both left and right edges of paragraphs',
-          trailing: _Switch(value: s.justifyText, onChanged: (v) => NovelReaderSettings.save(s.copyWith(justifyText: v))),
-        ),
-        _Row(
-          title: 'Tap edges to scroll',
-          subtitle: 'Tap left/right page margins to page up/down; center toggles controls',
-          trailing: _Switch(value: s.tapToScroll, onChanged: (v) => NovelReaderSettings.save(s.copyWith(tapToScroll: v))),
-        ),
-        _Row(
-          title: 'Smooth page scroll',
-          subtitle: 'Animate page jumps when tapping or using keys',
-          trailing: _Switch(value: s.pageTurnAnimation, onChanged: (v) => NovelReaderSettings.save(s.copyWith(pageTurnAnimation: v))),
-        ),
-        _Row(
-          title: 'Volume keys turn pages',
-          subtitle: 'Use volume up/down buttons for scrolling',
-          trailing: _Switch(value: s.volumeKeyTurn, onChanged: (v) => NovelReaderSettings.save(s.copyWith(volumeKeyTurn: v))),
-        ),
-        _Row(
-          title: 'Auto-scroll speed',
-          subtitle: 'Continuous reading scroll rate',
-          trailing: Text('${s.autoScrollSpeed.round()} px/s', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: VyseColors.textDim)),
-          below: _slider(
-            context,
-            value: s.autoScrollSpeed,
-            min: 10,
-            max: 120,
-            divisions: 22,
-            onChanged: (v) => NovelReaderSettings.save(s.copyWith(autoScrollSpeed: v)),
+          _Row(
+            title: 'Line height',
+            subtitle: 'Space between lines',
+            trailing: _step(value: s.lineHeight, min: 1.25, max: 2.25, by: .05, label: (v) => v.toStringAsFixed(2), onChanged: (v) => save(s.copyWith(lineHeight: v))),
           ),
-        ),
-        _Row(
-          title: 'Keep screen awake',
-          subtitle: 'Prevent display sleep while reading a chapter',
-          trailing: _Switch(value: s.keepScreenAwake, onChanged: (v) => NovelReaderSettings.save(s.copyWith(keepScreenAwake: v))),
-        ),
-        _Row(
-          title: 'Show progress bar',
-          subtitle: 'Slim chapter completion indicator along the bottom edge',
-          trailing: _Switch(value: s.showProgressBar, onChanged: (v) => NovelReaderSettings.save(s.copyWith(showProgressBar: v))),
-        ),
-        _Row(
-          title: 'Reset WebNovel defaults',
-          subtitle: 'Restore default theme, typography and reader controls',
-          trailing: _SmallButton(label: 'Reset', onTap: () => NovelReaderSettings.reset()),
-        ),
-      ],
-    ),
+          _Row(
+            title: 'Paragraph spacing',
+            subtitle: 'Space between paragraphs',
+            trailing: _step(value: s.paragraphSpacing, min: 6, max: 32, by: 2, label: (v) => '${v.round()} px', onChanged: (v) => save(s.copyWith(paragraphSpacing: v))),
+          ),
+          _Row(
+            title: 'Column width',
+            subtitle: 'How wide the text runs at most',
+            trailing: _step(value: s.maxWidth, min: 540, max: 1080, by: 30, label: (v) => '${v.round()} px', onChanged: (v) => save(s.copyWith(maxWidth: v))),
+          ),
+          _Row(
+            title: 'Brightness',
+            subtitle: 'The page dimmed for reading in the dark',
+            trailing: _step(value: s.brightness, min: .35, max: 1, by: .05, label: (v) => '${(v * 100).round()}%', onChanged: (v) => save(s.copyWith(brightness: v))),
+          ),
+          _Row(
+            title: 'Justify text',
+            subtitle: 'Paragraphs straight on both sides',
+            trailing: _Switch(value: s.justifyText, onChanged: (v) => save(s.copyWith(justifyText: v))),
+          ),
+          _Row(
+            title: 'Tap the edges to scroll',
+            subtitle: 'A tap on the left or right margin moves a page; in the middle it shows the controls',
+            trailing: _Switch(value: s.tapToScroll, onChanged: (v) => save(s.copyWith(tapToScroll: v))),
+          ),
+          _Row(
+            title: 'Smooth page turns',
+            subtitle: 'A page glides into place instead of jumping',
+            trailing: _Switch(value: s.pageTurnAnimation, onChanged: (v) => save(s.copyWith(pageTurnAnimation: v))),
+          ),
+          if (PlatformDetector.isMobile(context))
+            _Row(
+              title: 'Volume buttons turn pages',
+              subtitle: 'Volume up and down move a page',
+              trailing: _Switch(value: s.volumeKeyTurn, onChanged: (v) => save(s.copyWith(volumeKeyTurn: v))),
+            ),
+          _Row(
+            title: 'Auto-scroll speed',
+            subtitle: 'How fast the page moves by itself',
+            trailing: _step(value: s.autoScrollSpeed, min: 10, max: 120, by: 5, label: (v) => '${v.round()} px/s', onChanged: (v) => save(s.copyWith(autoScrollSpeed: v))),
+          ),
+          _Row(
+            title: 'Keep the screen on',
+            subtitle: "The screen doesn't go to sleep while you read",
+            trailing: _Switch(value: s.keepScreenAwake, onChanged: (v) => save(s.copyWith(keepScreenAwake: v))),
+          ),
+          _Row(
+            title: 'Progress bar',
+            subtitle: "A thin line along the bottom: how far into the chapter you are",
+            trailing: _Switch(value: s.showProgressBar, onChanged: (v) => save(s.copyWith(showProgressBar: v))),
+          ),
+          _Row(
+            title: 'Back to the defaults',
+            subtitle: 'Every choice above as it first was',
+            trailing: _SmallButton(label: 'Reset', icon: Icons.restart_alt_rounded, onTap: NovelReaderSettings.reset),
+          ),
+        ],
+      );
+    },
   );
 }
 
@@ -1907,6 +1972,19 @@ class _HomeLookSection extends StatelessWidget {
             subtitle: "Explore genres, and each addon's More from cards. Off: they're still in Discover",
             trailing: _Toggle(AppSettings.homeCategories),
           ),
+          // (each shows once there is something of its kind with rows on Home)
+          if (Addons.list.value.any((a) => !a.builtIn && !a.plugins && a.catalogs.isNotEmpty))
+            _Row(
+              title: 'Addon rows',
+              subtitle: "Your Stremio addons' catalogs as rows on Home. Off: Home leaves them out; they're still in Discover",
+              trailing: _Toggle(AppSettings.homeAddonRows),
+            ),
+          if (Addons.list.value.any((a) => a.plugins && a.catalogs.isNotEmpty))
+            _Row(
+              title: 'Plugin rows',
+              subtitle: "Your plugin repositories' catalogs as rows on Home. Off: Home leaves them out; they're still in Discover",
+              trailing: _Toggle(AppSettings.homePluginRows),
+            ),
           _Row(
             title: 'On backdrop cards',
             subtitle: "The title's logo art, or its name in plain letters",
@@ -1919,7 +1997,7 @@ class _HomeLookSection extends StatelessWidget {
           ),
           _Row(
             title: 'Names under posters',
-            subtitle: 'The title and its year under each poster',
+            subtitle: "The title and its year under every poster: Home, Discover, Movies, TV Shows, Anime, My List and a title's rows. On a TV they're always there",
             trailing: _Toggle(AppSettings.homeNames),
           ),
         ],
@@ -2288,7 +2366,8 @@ class _ThemeCard extends StatelessWidget {
 }
 
 class _PlaybackTab extends StatelessWidget {
-  const _PlaybackTab();
+  const _PlaybackTab({this.open});
+  final ({String? part, int n})? open;
 
   static const _qualities = ['auto', 'best', '2160', '1080', '720', '480'];
 
@@ -2302,6 +2381,7 @@ class _PlaybackTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) => _Parts(
     tab: 'Playback',
+    open: open,
     parts: [
       _Part('Player', 'The engine, streaming mode, picture-in-picture and brightness', Icons.play_circle_outline_rounded, (context) => _Section(
         title: 'Player',
@@ -2402,8 +2482,20 @@ class _PlaybackTab extends StatelessWidget {
               label: (l) => l.isEmpty ? "The video's own" : l,
             ),
           ),
+          // (only with a language picked: with "The video's own" there is nothing to look for)
+          ValueListenableBuilder<String>(
+            valueListenable: AppSettings.audioLanguage,
+            builder: (context, l, _) => l.isEmpty
+                ? const SizedBox.shrink()
+                : _Row(
+                    title: 'Servers in $l first',
+                    subtitle: "When a title isn't in $l already, the servers that say they're in it (a dubbed server, a $l link) are tried before the rest",
+                    trailing: _Toggle(AppSettings.audioServers),
+                  ),
+          ),
         ],
       )),
+      _Part('Subtitles', 'The language they start in, how they look, and their timing', Icons.closed_caption_outlined, (context) => const _SubtitlesTab()),
       _Part('Episodes', 'Next episode, its countdown, skip buttons and seeking', Icons.video_library_outlined, (context) => _Section(
         title: 'Episodes',
         children: [
@@ -2431,8 +2523,137 @@ class _PlaybackTab extends StatelessWidget {
       _Part('Controllers', 'Xbox, PlayStation and other game controllers', Icons.sports_esports_outlined, (context) => const _ControllersSection()),
       if (Torrents.supported) _Part('Torrents', 'The torrent engine and its limits', Icons.swap_vert_rounded, (context) => const _TorrentSection()),
       _Part('Network', 'Encrypted DNS', Icons.lan_outlined, (context) => const _NetworkSection()),
+      if (NavLayout.downloadsHere && DownloadFolder.changeable)
+        _Part('Downloads', 'The folder or drive new downloads go in', Icons.download_outlined, (context) => const _DownloadsSection()),
     ],
   );
+}
+
+/// Settings → Playback → Downloads: where new downloads go on this device (a tester's ask,
+/// 2026-12-10). A computer picks a folder with Windows' own picker; an Android phone or TV picks
+/// a drive, a USB drive or memory card while one is plugged in. What was downloaded before
+/// stays where it went.
+class _DownloadsSection extends StatefulWidget {
+  const _DownloadsSection();
+
+  @override
+  State<_DownloadsSection> createState() => _DownloadsSectionState();
+}
+
+class _DownloadsSectionState extends State<_DownloadsSection> {
+  Future<List<DownloadDrive>>? _drives = DownloadFolder.drives ? DownloadFolder.androidDrives() : null;
+  String? _inUse; // the folder new downloads go in now
+  bool _reachable = true; // the one picked can be written to
+
+  @override
+  void initState() {
+    super.initState();
+    AppSettings.downloadFolder.addListener(_changed);
+    _changed();
+  }
+
+  @override
+  void dispose() {
+    AppSettings.downloadFolder.removeListener(_changed);
+    super.dispose();
+  }
+
+  Future<void> _changed() async {
+    final want = AppSettings.downloadFolder.value;
+    final ok = await Downloads.reachable(want);
+    final root = await Downloads.instance.root();
+    if (mounted) {
+      setState(() {
+        _reachable = ok;
+        _inUse = root.path;
+      });
+    }
+  }
+
+  void _said(String text, IconData icon) => showToast(context, Text(text, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: icon);
+
+  Future<void> _pick() async {
+    final picked = await DownloadFolder.pick(start: _inUse);
+    if (picked == null || !mounted) return;
+    if (!await Downloads.reachable(picked)) {
+      if (mounted) _said("VyseTV can't save to that folder. Pick another one", Icons.block_rounded);
+      return;
+    }
+    DownloadFolder.use(picked);
+    if (mounted) _said('New downloads go to $picked', Icons.check_circle_rounded);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final chosen = AppSettings.downloadFolder.value;
+    final note = Text(
+      'What was downloaded before stays where it went.${DownloadFolder.drives ? ' A drive keeps VyseTV\'s downloads in its own VyseTV folder, which Android removes if VyseTV is uninstalled' : ''}',
+      style: TextStyle(fontSize: 12.5, color: VyseColors.textFaint, height: 1.4),
+    );
+    return _Section(
+      title: 'Downloads',
+      children: [
+        if (DownloadFolder.picks)
+          _Row(
+            title: 'Folder',
+            subtitle: [
+              _inUse ?? '…',
+              if (chosen.isEmpty) '(the usual one)',
+              if (!_reachable) "· the folder you picked can't be reached now, so the usual one is used",
+            ].join(' '),
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (chosen.isNotEmpty) ...[
+                  _SmallButton(label: 'Usual folder', icon: Icons.undo_rounded, onTap: () => DownloadFolder.use('')),
+                  const SizedBox(width: 8),
+                ],
+                _SmallButton(label: 'Change', icon: Icons.folder_open_rounded, primary: true, onTap: _pick),
+              ],
+            ),
+            below: note,
+          ),
+        if (DownloadFolder.drives)
+          FutureBuilder<List<DownloadDrive>>(
+            future: _drives,
+            builder: (context, snap) {
+              final drives = snap.data ?? const <DownloadDrive>[];
+              final known = drives.any((d) => d.path == chosen);
+              return _Row(
+                title: 'Drive',
+                subtitle: !_reachable || (chosen.isNotEmpty && snap.hasData && !known)
+                    ? "The drive you picked isn't plugged in, so downloads go on this device until it's back"
+                    : drives.length > 1
+                    ? 'Where new downloads go'
+                    : 'Plug in a USB drive or put in a memory card to save downloads on it',
+                trailing: _SmallButton(
+                  label: 'Look again',
+                  icon: Icons.refresh_rounded,
+                  onTap: () => setState(() => _drives = DownloadFolder.androidDrives()),
+                ),
+                below: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (drives.length > 1)
+                      SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: _Choice<String>(
+                          value: chosen,
+                          options: [for (final d in drives) d.path],
+                          label: (p) => drives.firstWhere((d) => d.path == p).label,
+                          onChanged: DownloadFolder.use,
+                        ),
+                      ),
+                    if (drives.length > 1) const SizedBox(height: 12),
+                    note,
+                  ],
+                ),
+              );
+            },
+          ),
+      ],
+    );
+  }
 }
 
 /// Settings → Playback → Network: Encrypted DNS (EncryptedDns, data/net.dart), for this device.
@@ -3087,6 +3308,7 @@ class _SubtitlesTab extends StatelessWidget {
             subtitle: "Lines downloaded subtitles up with the video's own, or with the voices in it",
             trailing: _Toggle(AppSettings.autoSyncSubtitles),
           ),
+          if (whisperOffered) const _SyncByWordsRow(),
         ],
       ),
       _Section(
@@ -4453,168 +4675,7 @@ Future<void> _showPluginLog(BuildContext context) => showDialog<void>(
   ),
 );
 
-/// A plugin repository's plugins that list titles to browse, each on or off: those on put their
-/// catalogs on Home, Discover and search, and their titles' pages come from them.
-Future<void> _showPluginCatalogs(BuildContext context, Addon a) => showDialog<void>(
-  context: context,
-  builder: (ctx) => AlertDialog(
-    backgroundColor: VyseColors.surface,
-    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-    title: const Text('Catalogs to browse', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-    content: SizedBox(width: double.maxFinite, height: 420, child: _PluginCatalogList(addon: a)),
-    actions: [_SmallButton(label: 'Done', icon: Icons.check_rounded, primary: true, onTap: () => Navigator.pop(ctx))],
-  ),
-);
-
-class _PluginCatalogList extends StatefulWidget {
-  const _PluginCatalogList({required this.addon});
-  final Addon addon;
-
-  @override
-  State<_PluginCatalogList> createState() => _PluginCatalogListState();
-}
-
-class _PluginCatalogListState extends State<_PluginCatalogList> {
-  late final Future<PluginRepoInfo> _info = _read();
-  late final Set<String> _on = {...?widget.addon.browse};
-
-  /// Its comic and novel plugins turned off (the others show in Manga / Novels).
-  late final Set<String> _comicsOff = {...widget.addon.comicsOff};
-  late final Set<String> _novelsOff = {...widget.addon.novelsOff};
-
-  /// The repository as this device has it; read again when the copy here predates its plugins'
-  /// catalogs (a Vega provider's come down again with them).
-  Future<PluginRepoInfo> _read() async {
-    final url = widget.addon.manifestUrl;
-    var info = await PluginRepos.local(url) ?? await PluginRepos.install(url);
-    final stale = info.plugins.any((p) => p.stale);
-    if (stale) info = await PluginRepos.install(url);
-    // none picked yet (added before catalogs were read): a scraper list's that list titles are on
-    final unpicked = widget.addon.browse == null;
-    if (unpicked) _on.addAll([for (final p in info.plugins) if (!p.vega && !p.comic && !p.novel && p.catalogs.isNotEmpty) p.id]);
-    if (stale || unpicked) await Addons.setBrowse(widget.addon, [..._on]);
-    return info;
-  }
-
-  bool _isOn(PluginEntry p) => p.comic ? !_comicsOff.contains(p.id) : p.novel ? !_novelsOff.contains(p.id) : _on.contains(p.id);
-
-  void _flip(PluginEntry p) {
-    setState(() {
-      final set = p.comic ? _comicsOff : p.novel ? _novelsOff : _on;
-      set.contains(p.id) ? set.remove(p.id) : set.add(p.id);
-    });
-    unawaited(Addons.setBrowse(widget.addon, [..._on], comicsOff: [..._comicsOff], novelsOff: [..._novelsOff]));
-  }
-
-  @override
-  Widget build(BuildContext context) => FutureBuilder<PluginRepoInfo>(
-    future: _info,
-    builder: (context, snap) {
-      if (snap.hasError) {
-        return Center(
-          child: Text("Couldn't read its plugins: ${snap.error}", textAlign: TextAlign.center, style: TextStyle(color: VyseColors.textDim)),
-        );
-      }
-      final info = snap.data;
-      if (info == null) {
-        return Center(
-          child: ValueListenableBuilder(
-            valueListenable: PluginRepos.installing,
-            builder: (context, i, _) => Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const SizedBox.square(dimension: 22, child: CircularProgressIndicator(strokeWidth: 2)),
-                const SizedBox(height: 14),
-                Text(
-                  i == null || i.total == 0 ? 'Reading its plugins…' : 'Reading its plugins: ${i.done} of ${i.total}',
-                  style: TextStyle(fontSize: 13, color: VyseColors.textDim),
-                ),
-              ],
-            ),
-          ),
-        );
-      }
-      final listing = [for (final p in info.plugins) if (p.catalogs.isNotEmpty || p.novel) p];
-      if (listing.isEmpty) {
-        return Center(
-          child: Text(
-            "None of its plugins lists titles to browse. Use Enabled plugins to turn individual scrapers on or off.",
-            textAlign: TextAlign.center,
-            style: TextStyle(color: VyseColors.textDim, height: 1.35),
-          ),
-        );
-      }
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            "Turned on, a plugin's catalogs show on Home, Discover and search, and its titles open on their own pages. Comic and novel plugins show in Manga and Novels.",
-            style: TextStyle(fontSize: 13, color: VyseColors.textDim, height: 1.35),
-          ),
-          const SizedBox(height: 12),
-          Expanded(
-            child: ListView(
-              children: [
-                for (final (i, p) in listing.indexed)
-                  _PluginBrowseRow(plugin: p, on: _isOn(p), first: i == 0, onTap: () => _flip(p)),
-              ],
-            ),
-          ),
-        ],
-      );
-    },
-  );
-}
-
-/// One plugin in [_PluginCatalogList]: its name, its catalogs, and whether they show. The whole
-/// row is the switch (one stop for a remote).
-class _PluginBrowseRow extends StatelessWidget {
-  const _PluginBrowseRow({required this.plugin, required this.on, required this.first, required this.onTap});
-  final PluginEntry plugin;
-  final bool on;
-  final bool first;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final names = [for (final c in plugin.catalogs) if (!c.searchOnly) c.name];
-    final what = [
-      if (plugin.comic) 'In Manga',
-      if (names.isNotEmpty) '${names.length} catalog${names.length == 1 ? '' : 's'}: ${names.take(4).join(', ')}${names.length > 4 ? '…' : ''}',
-      if (plugin.catalogs.any((c) => c.search)) 'search',
-    ].join(' · ');
-    return Pressable(
-      onTap: onTap,
-      autofocus: first,
-      builder: (context, hovered, _) => AnimatedContainer(
-        duration: const Duration(milliseconds: 160),
-        margin: const EdgeInsets.only(bottom: 6),
-        padding: const EdgeInsets.fromLTRB(14, 11, 12, 11),
-        decoration: BoxDecoration(borderRadius: BorderRadius.circular(10), color: Colors.white.withValues(alpha: hovered ? .08 : .04)),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(PluginCatalogs.plainName(plugin.name), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700)),
-                  if (what.isNotEmpty) ...[
-                    const SizedBox(height: 3),
-                    Text(what, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, color: VyseColors.textDim, height: 1.3)),
-                  ],
-                ],
-              ),
-            ),
-            const SizedBox(width: 12),
-            // (the row is what a press or OK turns: this only shows it)
-            ExcludeFocus(child: IgnorePointer(child: _Switch(value: on, onChanged: (_) {}))),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
+/// Enable or disable individual plugins within a plugin repository addon without removing the repo.
 Future<void> _showEnabledPlugins(BuildContext context, Addon a) => showDialog<void>(
   context: context,
   builder: (ctx) => AlertDialog(
@@ -4817,6 +4878,168 @@ class _PluginEnableRow extends StatelessWidget {
   );
 }
 
+/// A plugin repository's plugins that list titles to browse, each on or off: those on put their
+/// catalogs on Home, Discover and search, and their titles' pages come from them.
+Future<void> _showPluginCatalogs(BuildContext context, Addon a) => showDialog<void>(
+  context: context,
+  builder: (ctx) => AlertDialog(
+    backgroundColor: VyseColors.surface,
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+    title: const Text('Catalogs to browse', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+    content: SizedBox(width: double.maxFinite, height: 420, child: _PluginCatalogList(addon: a)),
+    actions: [_SmallButton(label: 'Done', icon: Icons.check_rounded, primary: true, onTap: () => Navigator.pop(ctx))],
+  ),
+);
+
+class _PluginCatalogList extends StatefulWidget {
+  const _PluginCatalogList({required this.addon});
+  final Addon addon;
+
+  @override
+  State<_PluginCatalogList> createState() => _PluginCatalogListState();
+}
+
+class _PluginCatalogListState extends State<_PluginCatalogList> {
+  late final Future<PluginRepoInfo> _info = _read();
+  late final Set<String> _on = {...?widget.addon.browse};
+
+  /// Its comic and novel plugins turned off (the others show in Manga / Novels).
+  late final Set<String> _comicsOff = {...widget.addon.comicsOff};
+  late final Set<String> _novelsOff = {...widget.addon.novelsOff};
+
+  /// The repository as this device has it; read again when the copy here predates its plugins'
+  /// catalogs (a Vega provider's come down again with them).
+  Future<PluginRepoInfo> _read() async {
+    final url = widget.addon.manifestUrl;
+    var info = await PluginRepos.local(url) ?? await PluginRepos.install(url);
+    final stale = info.plugins.any((p) => p.stale);
+    if (stale) info = await PluginRepos.install(url);
+    // none picked yet (added before catalogs were read): a scraper list's that list titles are on
+    final unpicked = widget.addon.browse == null;
+    if (unpicked) _on.addAll([for (final p in info.plugins) if (!p.vega && !p.comic && !p.novel && p.catalogs.isNotEmpty) p.id]);
+    if (stale || unpicked) await Addons.setBrowse(widget.addon, [..._on]);
+    return info;
+  }
+
+  bool _isOn(PluginEntry p) => p.comic ? !_comicsOff.contains(p.id) : p.novel ? !_novelsOff.contains(p.id) : _on.contains(p.id);
+
+  void _flip(PluginEntry p) {
+    setState(() {
+      final set = p.comic ? _comicsOff : p.novel ? _novelsOff : _on;
+      set.contains(p.id) ? set.remove(p.id) : set.add(p.id);
+    });
+    unawaited(Addons.setBrowse(widget.addon, [..._on], comicsOff: [..._comicsOff], novelsOff: [..._novelsOff]));
+  }
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<PluginRepoInfo>(
+    future: _info,
+    builder: (context, snap) {
+      if (snap.hasError) {
+        return Center(
+          child: Text("Couldn't read its plugins: ${snap.error}", textAlign: TextAlign.center, style: TextStyle(color: VyseColors.textDim)),
+        );
+      }
+      final info = snap.data;
+      if (info == null) {
+        return Center(
+          child: ValueListenableBuilder(
+            valueListenable: PluginRepos.installing,
+            builder: (context, i, _) => Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const SizedBox.square(dimension: 22, child: CircularProgressIndicator(strokeWidth: 2)),
+                const SizedBox(height: 14),
+                Text(
+                  i == null || i.total == 0 ? 'Reading its plugins…' : 'Reading its plugins: ${i.done} of ${i.total}',
+                  style: TextStyle(fontSize: 13, color: VyseColors.textDim),
+                ),
+              ],
+            ),
+          ),
+        );
+      }
+      final listing = [for (final p in info.plugins) if (p.catalogs.isNotEmpty || p.novel) p];
+      if (listing.isEmpty) {
+        return Center(
+          child: Text(
+            "None of its plugins lists titles to browse. They still find sources for what you play.",
+            textAlign: TextAlign.center,
+            style: TextStyle(color: VyseColors.textDim, height: 1.35),
+          ),
+        );
+      }
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            "Turned on, a plugin's catalogs show on Home, Discover and search, and its titles open on their own pages. Comic and novel plugins show in Manga and Novels.",
+            style: TextStyle(fontSize: 13, color: VyseColors.textDim, height: 1.35),
+          ),
+          const SizedBox(height: 12),
+          Expanded(
+            child: ListView(
+              children: [
+                for (final (i, p) in listing.indexed)
+                  _PluginBrowseRow(plugin: p, on: _isOn(p), first: i == 0, onTap: () => _flip(p)),
+              ],
+            ),
+          ),
+        ],
+      );
+    },
+  );
+}
+
+/// One plugin in [_PluginCatalogList]: its name, its catalogs, and whether they show. The whole
+/// row is the switch (one stop for a remote).
+class _PluginBrowseRow extends StatelessWidget {
+  const _PluginBrowseRow({required this.plugin, required this.on, required this.first, required this.onTap});
+  final PluginEntry plugin;
+  final bool on;
+  final bool first;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final names = [for (final c in plugin.catalogs) if (!c.searchOnly) c.name];
+    final what = [
+      if (plugin.comic) 'In Manga',
+      if (names.isNotEmpty) '${names.length} catalog${names.length == 1 ? '' : 's'}: ${names.take(4).join(', ')}${names.length > 4 ? '…' : ''}',
+      if (plugin.catalogs.any((c) => c.search)) 'search',
+    ].join(' · ');
+    return Pressable(
+      onTap: onTap,
+      autofocus: first,
+      builder: (context, hovered, _) => AnimatedContainer(
+        duration: const Duration(milliseconds: 160),
+        margin: const EdgeInsets.only(bottom: 6),
+        padding: const EdgeInsets.fromLTRB(14, 11, 12, 11),
+        decoration: BoxDecoration(borderRadius: BorderRadius.circular(10), color: Colors.white.withValues(alpha: hovered ? .08 : .04)),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(PluginCatalogs.plainName(plugin.name), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700)),
+                  if (what.isNotEmpty) ...[
+                    const SizedBox(height: 3),
+                    Text(what, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, color: VyseColors.textDim, height: 1.3)),
+                  ],
+                ],
+              ),
+            ),
+            const SizedBox(width: 12),
+            // (the row is what a press or OK turns: this only shows it)
+            ExcludeFocus(child: IgnorePointer(child: _Switch(value: on, onChanged: (_) {}))),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 /// A Stremio addon's catalogs, each on or off: those on are its rows on Home (the first five;
 /// the rest are cards under "More from …") and its lists on Discover. The same as a plugin
 /// repository's "Catalogs to browse", for the user, 2026-11-27: "make the same happen for stremio
@@ -4968,7 +5191,8 @@ class _AddonRow extends StatelessWidget {
             tooltip: 'Configure (then paste the new link above)',
             onTap: () => launchUrl(Uri.parse(a.configureUrl!), mode: LaunchMode.externalApplication),
           ),
-        // which of its plugins are enabled, which catalogs to browse, and what its plugins said
+        // which of its plugins are enabled, which catalogs to browse, and what its plugins said (a TV has no log of
+        // its own to read)
         if (a.plugins) _IconAction(icon: Icons.checklist_rounded, tooltip: 'Enabled plugins', onTap: () => _showEnabledPlugins(context, a)),
         if (a.plugins) _IconAction(icon: Icons.view_carousel_outlined, tooltip: 'Catalogs to browse', onTap: () => _showPluginCatalogs(context, a)),
         // which of a Stremio addon's catalogs are rows on Home (as a plugin repository's, above)
@@ -5079,11 +5303,11 @@ class _Initial extends StatelessWidget {
 
 IconData _categoryIcon(String label) => switch (label) {
   '18+' => Icons.local_fire_department_rounded,
-  'Shorts' => Icons.bolt_rounded,
+  'Shorts' => Icons.smart_display_rounded,
   'Anime' => Icons.auto_awesome_rounded,
   'Asian Drama' => Icons.theaters_rounded,
   'Manga' => Icons.menu_book_outlined,
-  'Novels' => Icons.auto_stories_outlined,
+  'Novels' => Icons.history_edu_outlined,
   'Movies' => Icons.movie_outlined,
   'Series' => Icons.tv_rounded,
   _ => Icons.category_outlined,
@@ -5152,11 +5376,12 @@ class _SourcesTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: Listenable.merge([AppSettings.sourceOrder, AppSettings.sourcesOff, FebBox.signedIn]),
+    listenable: Listenable.merge([AppSettings.sourceOrder, AppSettings.sourcesOff, AppSettings.sourcesAllAtOnce, FebBox.signedIn]),
     builder: (context, _) {
       final list = orderedFilmSources();
       final firstOn = list.indexWhere(filmSourceOn);
       final onCount = list.where(filmSourceOn).length;
+      final together = askAllSourcesAtOnce;
       void save(int from, int to) {
         final next = [...list];
         next.insert(to, next.removeAt(from));
@@ -5167,9 +5392,20 @@ class _SourcesTab extends StatelessWidget {
         const _FebBoxSection(),
         _Section(
         title: 'Film and TV sources',
-        subtitle: 'When a film or episode starts these are asked from the top down, and the first to answer plays. '
-            'Drag a row or use the arrows to change the order; switch one off to skip it. Anime has servers of its own.',
+        subtitle: together
+            ? 'When a film or episode starts, every source that is on is asked at once, and the first link that plays starts. '
+                'Switch a source off to leave it out; the order is the one the player lists them in. Anime has servers of its own.'
+            : 'When a film or episode starts these are asked from the top down, and the first to answer plays. '
+                'Drag a row or use the arrows to change the order; switch one off to skip it. Anime has servers of its own.',
         children: [
+          // (not on a TV: there the sources are always asked one at a time)
+          if (allAtOnceOffered)
+            _Row(
+              title: 'Ask every source at once',
+              subtitle: 'Instead of one after another. The first link that plays starts, and the other sources keep looking while you '
+                  "watch: their links show up in the player's Sources menu as they come. Uses more data at the start. This device only",
+              trailing: _Toggle(AppSettings.sourcesAllAtOnce),
+            ),
           ReorderableListView.builder(
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
@@ -5194,7 +5430,7 @@ class _SourcesTab extends StatelessWidget {
               source: list[i],
               index: i,
               count: list.length,
-              first: i == firstOn,
+              first: !together && i == firstOn,
               // the last one on stays on: with none, nothing would play
               locked: onCount == 1 && filmSourceOn(list[i]),
               onMove: (d) => save(i, i + d),

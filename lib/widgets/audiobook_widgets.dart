@@ -184,7 +184,11 @@ class SourceBadge extends StatelessWidget {
 
 /// Shows the mini player for whichever of music / audiobooks played last.
 class ActiveMiniPlayer extends StatelessWidget {
-  const ActiveMiniPlayer({super.key});
+  const ActiveMiniPlayer({super.key, this.radioOnScreen = false});
+
+  /// The Radio page is showing, with the station's own card: the radio's bar stays away (it
+  /// was the same thing twice, the bar over the page's card).
+  final bool radioOnScreen;
 
   @override
   Widget build(BuildContext context) => ValueListenableBuilder<Object?>(
@@ -200,7 +204,7 @@ class ActiveMiniPlayer extends StatelessWidget {
             return AnimatedSwitcher(
               duration: const Duration(milliseconds: 300),
               child: showRadio
-                  ? const RadioMiniBar(key: ValueKey('radio'))
+                  ? (radioOnScreen ? const SizedBox.shrink(key: ValueKey('none')) : const RadioMiniBar(key: ValueKey('radio')))
                   : (showBook ? const BookMiniBar(key: ValueKey('book')) : const MiniPlayer(key: ValueKey('music'))),
             );
           },
@@ -211,6 +215,9 @@ class ActiveMiniPlayer extends StatelessWidget {
 class RadioMiniBar extends StatelessWidget {
   const RadioMiniBar({super.key});
 
+  /// How many Radio pages the bar has opened that are still open (the shell keeps the bar away
+  /// while one is: [ActiveMiniPlayer.radioOnScreen]).
+  static final pagesOpen = ValueNotifier(0);
   @override
   Widget build(BuildContext context) {
     final p = RadioPlayer.instance;
@@ -219,7 +226,10 @@ class RadioMiniBar extends StatelessWidget {
     final sub = p.error ?? (p.liveTrack?.trim().isNotEmpty == true ? p.liveTrack!.trim() : st.subtitle);
 
     return Pressable(
-      onTap: () => Navigator.of(context).push(ShellRoute(child: const RadioPage())),
+      onTap: () {
+        pagesOpen.value++;
+        Navigator.of(context).push(ShellRoute(child: const RadioPage())).whenComplete(() => pagesOpen.value--);
+      },
       builder: (context, hovered, _) => Glass(
         radius: 16,
         opacity: .8,

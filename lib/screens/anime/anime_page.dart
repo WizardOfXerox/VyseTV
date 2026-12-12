@@ -554,7 +554,10 @@ class _AnimePageState extends State<AnimePage> {
               ),
           SliverPadding(
             padding: EdgeInsets.fromLTRB(side, 0, right, 0),
-            sliver: extCat != null ? _extGrid(ext!, extCat, maxExtent) : _grid(maxExtent),
+            // (names under covers: Settings > Appearance > Home, followed at once)
+            sliver: extCat != null
+                ? _extGrid(ext!, extCat, maxExtent)
+                : ValueListenableBuilder<bool>(valueListenable: PosterNames.changes, builder: (context, _, _) => _grid(maxExtent)),
           ),
           SliverToBoxAdapter(
             child: Padding(
@@ -642,9 +645,12 @@ class _AnimePageState extends State<AnimePage> {
   }
 
   Widget _grid(double maxExtent) {
-    final delegate = SliverGridDelegateWithMaxCrossAxisExtent(
+    // each anime's name under its cover, the same height under every one (the rows stay level)
+    final named = PosterNames.on;
+    final nameH = named ? CardName.heightOf(context) : 0.0;
+    final delegate = PosterGridDelegate(
       maxCrossAxisExtent: maxExtent,
-      childAspectRatio: 2 / 3,
+      extra: nameH,
       mainAxisSpacing: 14,
       crossAxisSpacing: 12,
     );
@@ -655,7 +661,7 @@ class _AnimePageState extends State<AnimePage> {
           (_, i) => FadeSlideIn(
             delay: Duration(milliseconds: 20 * (i % 12)),
             offset: 6,
-            child: const Shimmer(child: SkeletonBox(width: double.infinity, height: double.infinity, radius: 7)),
+            child: PosterSkeleton(extra: nameH),
           ),
           childCount: 18,
         ),
@@ -692,7 +698,7 @@ class _AnimePageState extends State<AnimePage> {
               key: ValueKey('$_generation/${a.id}'),
               delay: Duration(milliseconds: 22 * (i % 20)),
               offset: 12,
-              child: AnimeCard(anime: a, heroTag: 'anime/${a.id}'),
+              child: AnimeCard(anime: a, heroTag: 'anime/${a.id}', named: named),
             );
           },
           childCount: _items.length,
@@ -798,9 +804,13 @@ class _SearchField extends StatelessWidget {
 /// An anime's cover card: title, format, year and score on hover; the next episode or the
 /// format in the corner.
 class AnimeCard extends StatelessWidget {
-  const AnimeCard({super.key, required this.anime, this.heroTag});
+  const AnimeCard({super.key, required this.anime, this.heroTag, this.named = false});
   final Anime anime;
   final String? heroTag; // the cover flies to the details page (only where it's unique on screen)
+
+  /// Its name, kind and year under the cover ([PosterNames]), [CardName.heightOf] of its height;
+  /// under the mouse only the rest then.
+  final bool named;
 
   @override
   Widget build(BuildContext context) {
@@ -814,6 +824,7 @@ class AnimeCard extends StatelessWidget {
     return OutlineCard(
       label: a.title,
       onTap: () => openAnime(context, a, heroTag: tag),
+      below: named ? CardName(title: a.title, detail: [if (a.formatLabel.isNotEmpty) a.formatLabel, if (a.year != null) '${a.year}'].join(' · ')) : null,
       builder: (hovered) => Stack(fit: StackFit.expand, children: [
         // (the decode width is worked out outside the Hero, so its flight back keeps this copy)
         LayoutBuilder(
@@ -858,8 +869,11 @@ class AnimeCard extends StatelessWidget {
               duration: const Duration(milliseconds: 220),
               curve: Curves.easeOutCubic,
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                Text(a.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5, height: 1.2)),
-                const SizedBox(height: 3),
+                // (named: the name is under the cover already)
+                if (!named) ...[
+                  Text(a.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5, height: 1.2)),
+                  const SizedBox(height: 3),
+                ],
                 Row(children: [
                   Expanded(
                     child: Text(

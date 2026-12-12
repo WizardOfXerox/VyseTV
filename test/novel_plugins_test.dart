@@ -10,9 +10,7 @@ import 'package:vyse_tv/data/profiles/profiles.dart';
 import 'package:vyse_tv/data/sources/addons.dart';
 import 'package:vyse_tv/data/sources/plugins/js_plugins.dart';
 import 'package:vyse_tv/models/novel/novel.dart';
-import 'package:vyse_tv/screens/novel/novel_sources_page.dart';
 import 'package:vyse_tv/screens/novel/novels_page.dart';
-import 'package:vyse_tv/widgets/section_chrome.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -297,7 +295,6 @@ exports.default = new DemoPlugin();
       FlutterError.onError = prevOnError;
     }
   });
-
   test('parseRepoFile handles >100 plugins, isNovel/string types, pluginUrl, and siteless novel lists', () {
     final hugePlugins = [
       for (var i = 0; i < 125; i++)
@@ -394,93 +391,6 @@ exports.default = {
     expect((res['storage'] as Map)['ts'], '2023');
   });
 
-  testWidgets('NovelsPage displays non-English and >6 installed novel sources in strip', (t) async {
-    SharedPreferences.setMockInitialValues({});
-    final prevAddons = Addons.list.value;
-    final prevPluginCall = debugPluginCall;
-    PluginRepos.debugReset();
-    debugPluginCall = (code, entry, args) async => const {'value': {'items': <Object?>[]}};
-    final tmp = Directory.systemTemp.createTempSync('novels_visible_');
-    addTearDown(() {
-      debugPluginCall = prevPluginCall;
-      PluginRepos.debugReset();
-      PluginRepos.debugDir = null;
-      Addons.list.value = prevAddons;
-      try {
-        tmp.deleteSync(recursive: true);
-      } catch (_) {}
-    });
-    PluginRepos.debugDir = tmp;
-
-    const repoUrl = 'https://example.com/novels-repo.json';
-    final repoDir = Directory('${tmp.path}${Platform.pathSeparator}${PluginRepos.repoKey(repoUrl)}')..createSync(recursive: true);
-    final entries = [
-      const PluginEntry(
-        id: 'jp-1',
-        name: 'Syosetu Mirror',
-        url: 'https://example.com/jp_1.js',
-        novel: true,
-        types: ['novel'],
-        lang: 'Japanese',
-        site: 'https://jp.example',
-      ),
-      for (var i = 1; i <= 7; i++)
-        PluginEntry(
-          id: 'en-$i',
-          name: 'English Novel $i',
-          url: 'https://example.com/en_$i.js',
-          novel: true,
-          types: const ['novel'],
-          lang: 'English',
-          site: 'https://en$i.example',
-        ),
-    ];
-    final info = PluginRepoInfo(url: repoUrl, name: 'Test Novel Repo', plugins: entries);
-    File('${repoDir.path}${Platform.pathSeparator}index.json').writeAsStringSync(
-      jsonEncode({
-        'url': repoUrl,
-        'name': info.name,
-        'plugins': [for (final p in entries) p.toJson()],
-      }),
-    );
-    for (final e in entries) {
-      File('${repoDir.path}${Platform.pathSeparator}${e.id}.js').writeAsStringSync(
-        composeNovelPlugin(
-          e.id,
-          '1.0.0',
-          'exports.default = { id: "${e.id}", name: "${e.name}", site: "${e.site}", popularNovels: async () => [], searchNovels: async () => [], parseNovel: async (p) => ({ path: p, name: "", chapters: [] }), parseChapter: async () => "" };',
-        ),
-      );
-    }
-
-    await t.runAsync(() async {
-      await NovelFavorites.reload();
-      await NovelSourcesPrefs.reload();
-      Addons.list.value = [Addon.ofPlugins(info)];
-      await PluginRepos.local(repoUrl);
-    });
-
-    t.view.physicalSize = const Size(1280, 800);
-    t.view.devicePixelRatio = 1.0;
-    addTearDown(t.view.reset);
-
-    await t.pumpWidget(MaterialApp(theme: ThemeData.dark(), home: const Scaffold(body: NovelsPage())));
-    await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
-    await t.pump(const Duration(milliseconds: 50));
-
-    expect(find.text('Syosetu Mirror · Japanese'), findsOneWidget);
-    final strip = find.descendant(
-      of: find.byKey(const ValueKey('novel-sources-strip')),
-      matching: find.byType(Scrollable),
-    );
-    await t.scrollUntilVisible(
-      find.text('English Novel 7 · English'),
-      200,
-      scrollable: strip,
-    );
-    expect(find.text('English Novel 7 · English'), findsOneWidget);
-  });
-
   test('applyBrowserPluginHeaders populates MangaSite-style browser defaults without overriding explicit headers', () {
     final defaults = <String, String>{};
     applyBrowserPluginHeaders(defaults, Uri.parse('https://novgo.net/most-popular?page=1'));
@@ -531,141 +441,6 @@ exports.default = {
     final items = (res['value'] as Map)['items'] as List;
     expect(items, hasLength(1));
     expect((items.first as Map)['name'], 'OK-BOTH');
-  });
-
-  testWidgets('NovelsPage hub shelves show only extensions that loaded novels cleanly', (t) async {
-    SharedPreferences.setMockInitialValues({});
-    final prevAddons = Addons.list.value;
-    final prevPluginCall = debugPluginCall;
-    PluginRepos.debugReset();
-    debugPluginCall = (code, entry, args) async {
-      if (code.contains('broken-1')) throw StateError('Cloudflare is blocking requests');
-      if (code.contains('empty-1')) return const {'value': {'items': <Object?>[]}};
-      return const {
-        'value': {
-          'items': [
-            {'name': 'Shadow Slave', 'path': '/shadow-slave', 'cover': ''},
-          ],
-        },
-      };
-    };
-    final tmp = Directory.systemTemp.createTempSync('novels_loaded_only_');
-    addTearDown(() {
-      debugPluginCall = prevPluginCall;
-      PluginRepos.debugReset();
-      PluginRepos.debugDir = null;
-      Addons.list.value = prevAddons;
-      try {
-        tmp.deleteSync(recursive: true);
-      } catch (_) {}
-    });
-    PluginRepos.debugDir = tmp;
-
-    const repoUrl = 'https://example.com/loaded-only.json';
-    final repoDir = Directory('${tmp.path}${Platform.pathSeparator}${PluginRepos.repoKey(repoUrl)}')..createSync(recursive: true);
-    const entries = [
-      PluginEntry(id: 'broken-1', name: 'Broken Site', url: 'https://example.com/broken.js', novel: true, types: ['novel'], lang: 'English', site: 'https://b.example'),
-      PluginEntry(id: 'empty-1', name: 'Empty Site', url: 'https://example.com/empty.js', novel: true, types: ['novel'], lang: 'English', site: 'https://e.example'),
-      PluginEntry(id: 'working-1', name: 'Working Site', url: 'https://example.com/work.js', novel: true, types: ['novel'], lang: 'English', site: 'https://w.example'),
-    ];
-    final info = const PluginRepoInfo(url: repoUrl, name: 'Filter Loaded Repo', plugins: entries);
-    File('${repoDir.path}${Platform.pathSeparator}index.json').writeAsStringSync(
-      jsonEncode({
-        'url': repoUrl,
-        'name': info.name,
-        'plugins': [for (final p in entries) p.toJson()],
-      }),
-    );
-    for (final e in entries) {
-      File('${repoDir.path}${Platform.pathSeparator}${e.id}.js').writeAsStringSync(composeNovelPlugin(e.id, '1.0.0', '// ${e.id}'));
-    }
-
-    await t.runAsync(() async {
-      await NovelFavorites.reload();
-      await NovelSourcesPrefs.reload();
-      Addons.list.value = [Addon.ofPlugins(info)];
-      await PluginRepos.local(repoUrl);
-    });
-
-    t.view.physicalSize = const Size(1280, 900);
-    t.view.devicePixelRatio = 1.0;
-    addTearDown(t.view.reset);
-
-    await t.pumpWidget(MaterialApp(theme: ThemeData.dark(), home: const Scaffold(body: NovelsPage())));
-    await t.runAsync(() async {
-      for (var i = 0; i < 20 && find.text('See all').evaluate().isEmpty; i++) {
-        await Future<void>.delayed(const Duration(milliseconds: 25));
-      }
-    });
-    for (var i = 0; i < 6; i++) {
-      await t.pump(const Duration(milliseconds: 50));
-      await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 25)));
-    }
-    await t.pump(const Duration(milliseconds: 50));
-
-    expect(find.text('Broken Site · English'), findsOneWidget);
-    expect(find.text('Empty Site · English'), findsOneWidget);
-    expect(find.text('Working Site · English'), findsOneWidget);
-    expect(find.text("Couldn't load this row."), findsNothing);
-    expect(find.text('See all'), findsOneWidget);
-    expect(find.text('Shadow Slave'), findsOneWidget);
-  });
-
-  testWidgets('Pushed NovelSourcesPage and NovelsPage(source) show only one BackLink', (t) async {
-    SharedPreferences.setMockInitialValues({});
-    final prevAddons = Addons.list.value;
-    Addons.list.value = const [];
-    addTearDown(() => Addons.list.value = prevAddons);
-
-    await t.runAsync(() async {
-      await NovelFavorites.reload();
-      await NovelSourcesPrefs.reload();
-    });
-
-    await t.pumpWidget(
-      MaterialApp(
-        theme: ThemeData.dark(),
-        home: Builder(
-          builder: (ctx) => Scaffold(
-            body: Column(
-              children: [
-                TextButton(
-                  onPressed: () => Navigator.of(ctx).push(MaterialPageRoute(builder: (_) => const NovelSourcesPage())),
-                  child: const Text('Open Sources'),
-                ),
-                TextButton(
-                  onPressed: () => Navigator.of(ctx).push(
-                    MaterialPageRoute(
-                      builder: (_) => const Scaffold(
-                        body: NovelsPage(
-                          source: NovelSource(repoUrl: 'https://example.com/r.json', pluginId: 'demo', name: 'Demo'),
-                        ),
-                      ),
-                    ),
-                  ),
-                  child: const Text('Open Source'),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-
-    await t.tap(find.text('Open Sources'));
-    await t.pump(const Duration(milliseconds: 50));
-    await t.pump(const Duration(milliseconds: 300));
-    expect(find.byType(NovelSourcesPage), findsOneWidget);
-    expect(find.byType(BackLink), findsOneWidget);
-
-    await t.tap(find.byType(BackLink));
-    await t.pump(const Duration(milliseconds: 50));
-    await t.pump(const Duration(milliseconds: 300));
-
-    await t.tap(find.text('Open Source'));
-    await t.pump(const Duration(milliseconds: 50));
-    await t.pump(const Duration(milliseconds: 300));
-    expect(find.byType(BackLink), findsOneWidget);
   });
 
   test('Addon.pluginsOff persists in JSON and filters NovelPlugins.sources & PluginRepos.find', () async {

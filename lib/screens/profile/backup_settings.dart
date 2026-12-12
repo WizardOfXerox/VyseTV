@@ -10,9 +10,11 @@ import '../../core/tv_theme.dart';
 import '../../data/account/account_sync.dart' show SyncSource;
 import '../../data/account/settings_backup.dart';
 import '../../data/lan_sync/lan_bubble_sync.dart';
-import '../../dpad/dpad_traversal.dart' show DpadStart;
+import '../../dpad/dpad_traversal.dart' show DpadRail, DpadStart;
 import '../../widgets/common.dart';
 import '../../widgets/m3.dart';
+import '../../widgets/section_chrome.dart' show FilterChipPill;
+import '../../widgets/tv.dart' show TvButton;
 
 /// Full-featured Backup & Restore panel inside Settings / Profile.
 class BackupSettingsView extends StatefulWidget {
@@ -340,7 +342,12 @@ class _BackupSettingsViewState extends State<BackupSettingsView> {
                   controller: ctrl,
                   maxLines: multiline ? 6 : 2,
                   minLines: multiline ? 4 : 1,
-                  decoration: const InputDecoration(isDense: true, border: OutlineInputBorder()),
+                  decoration: InputDecoration(
+                    isDense: true,
+                    filled: true,
+                    fillColor: VyseColors.ink.withValues(alpha: .05),
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
+                  ),
                 ),
               ],
             ),
@@ -376,60 +383,62 @@ class _BackupSettingsViewState extends State<BackupSettingsView> {
       children: [
         _BackupSection(
           title: 'Export Backup',
-          subtitle: 'Create a portable .json snapshot of your VyseTV setup, libraries, and preferences.',
+          subtitle: 'Your setup, lists and preferences in one .json file, to keep or to move to another device.',
           children: [
             _BackupRow(
-              title: 'Quick Presets',
-              subtitle: '${_exportScopes.length} of ${VyseBackupScopes.all.length} sections selected below',
-              below: Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  PillButton(
-                    label: 'Settings',
-                    icon: Icons.tune_rounded,
-                    primary: presetSettingsSelected,
-                    onTap: () => _applyPreset(VyseBackupScopes.settingsOnlyPreset),
-                  ),
-                  PillButton(
-                    label: 'Full (No Keys)',
-                    icon: Icons.layers_outlined,
-                    primary: presetFullSelected,
-                    onTap: () => _applyPreset(VyseBackupScopes.fullNoCredentialsPreset),
-                  ),
-                  PillButton(
-                    label: 'All + Keys',
-                    icon: Icons.vpn_key_outlined,
-                    primary: presetAllKeysSelected,
-                    onTap: () => _applyPreset(VyseBackupScopes.completeWithCredentialsPreset),
-                  ),
-                ],
+              title: 'What goes in',
+              subtitle: '${_exportScopes.length} of ${VyseBackupScopes.all.length} parts, picked one by one at the foot of this page',
+              below: DpadRail(
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    FilterChipPill(
+                      label: 'Settings',
+                      icon: Icons.tune_rounded,
+                      selected: presetSettingsSelected,
+                      onTap: () => _applyPreset(VyseBackupScopes.settingsOnlyPreset),
+                    ),
+                    FilterChipPill(
+                      label: 'Full (No Keys)',
+                      icon: Icons.layers_outlined,
+                      selected: presetFullSelected,
+                      onTap: () => _applyPreset(VyseBackupScopes.fullNoCredentialsPreset),
+                    ),
+                    FilterChipPill(
+                      label: 'All + Keys',
+                      icon: Icons.vpn_key_outlined,
+                      selected: presetAllKeysSelected,
+                      onTap: () => _applyPreset(VyseBackupScopes.completeWithCredentialsPreset),
+                    ),
+                  ],
+                ),
               ),
             ),
             _BackupRow(
-              title: 'Export or Send Backup',
-              subtitle: _folderPath.isEmpty ? 'Export locally or transfer to another phone, PC, or browser.' : 'Default folder: $_folderPath',
+              title: 'Save or send it',
+              subtitle: _folderPath.isEmpty ? 'To a file here, the clipboard, or another device through its browser.' : 'Saved in $_folderPath',
               below: Wrap(
                 spacing: 8,
                 runSpacing: 8,
                 children: [
-                  PillButton(
+                  _BackupButton(
                     label: 'Save Backup',
                     icon: Icons.save_alt_rounded,
                     primary: true,
                     onTap: _busy ? null : () => unawaited(_saveBackupFile()),
                   ),
-                  PillButton(
+                  _BackupButton(
                     label: 'Save As...',
                     icon: Icons.drive_file_rename_outline_rounded,
                     onTap: _busy ? null : () => unawaited(_saveBackupFile(askCustomPath: true)),
                   ),
-                  PillButton(
+                  _BackupButton(
                     label: 'Copy JSON',
                     icon: Icons.copy_all_rounded,
                     onTap: _busy ? null : () => unawaited(_copyBackupJson()),
                   ),
-                  PillButton(
+                  _BackupButton(
                     label: 'Browser QR',
                     icon: Icons.qr_code_2_rounded,
                     onTap: _busy ? null : () => unawaited(_openWebBridge()),
@@ -441,26 +450,26 @@ class _BackupSettingsViewState extends State<BackupSettingsView> {
         ),
         _BackupSection(
           title: 'Import & Restore',
-          subtitle: 'Preview any backup before restoring. VyseTV auto-saves a safety snapshot before applying changes.',
+          subtitle: 'You see what a backup holds before anything changes, and a safety backup of this device is saved first.',
           children: [
             _BackupRow(
-              title: 'Restore from Another Source',
-              subtitle: 'Open a .json file, paste JSON from your clipboard, or upload from your phone/PC browser.',
+              title: 'Restore from somewhere else',
+              subtitle: 'A .json file, JSON on the clipboard, or a file sent from a phone or computer\'s browser.',
               below: Wrap(
                 spacing: 8,
                 runSpacing: 8,
                 children: [
-                  PillButton(
+                  _BackupButton(
                     label: 'Paste JSON',
                     icon: Icons.content_paste_go_rounded,
                     onTap: _busy ? null : () => unawaited(_pasteJsonImport()),
                   ),
-                  PillButton(
+                  _BackupButton(
                     label: 'Open File',
                     icon: Icons.folder_open_rounded,
                     onTap: _busy ? null : () => unawaited(_importFromFilePath()),
                   ),
-                  PillButton(
+                  _BackupButton(
                     label: 'Receive QR',
                     icon: Icons.upload_file_rounded,
                     onTap: _busy ? null : () => unawaited(_openWebBridge()),
@@ -469,12 +478,12 @@ class _BackupSettingsViewState extends State<BackupSettingsView> {
               ),
             ),
             if (_loadingFiles)
-              const _BackupRow(title: 'Scanning local backups...', subtitle: 'Checking your VyseTV Backups and Downloads folders.')
+              const _BackupRow(title: 'Looking for backups…', subtitle: 'In the VyseTV Backups and Downloads folders.')
             else if (_files.isEmpty)
               _BackupRow(
-                title: 'No saved backup files found yet',
-                subtitle: 'Tap Save Backup File above to create a snapshot, or place any VyseTV .json backup inside $_folderPath.',
-                trailing: PillButton(
+                title: 'No backups on this device yet',
+                subtitle: 'Press Save Backup above, or put a VyseTV .json backup in $_folderPath.',
+                trailing: _BackupButton(
                   label: 'Refresh',
                   icon: Icons.refresh_rounded,
                   onTap: () => unawaited(_refreshFiles()),
@@ -482,9 +491,9 @@ class _BackupSettingsViewState extends State<BackupSettingsView> {
               )
             else ...[
               _BackupRow(
-                title: 'Saved Local Backups (${_files.length})',
-                subtitle: 'Tap Restore on any snapshot to inspect its contents and choose Merge or Clean Replace.',
-                trailing: PillButton(
+                title: 'Backups on this device (${_files.length})',
+                subtitle: 'Restore shows what one holds, then merges it or replaces what is here.',
+                trailing: _BackupButton(
                   label: 'Refresh',
                   icon: Icons.refresh_rounded,
                   onTap: () => unawaited(_refreshFiles()),
@@ -501,18 +510,18 @@ class _BackupSettingsViewState extends State<BackupSettingsView> {
                     spacing: 8,
                     runSpacing: 8,
                     children: [
-                      PillButton(
+                      _BackupButton(
                         label: 'Restore...',
                         icon: Icons.restore_rounded,
                         primary: true,
                         onTap: _busy ? null : () => unawaited(_restoreSavedFile(f)),
                       ),
-                      PillButton(
+                      _BackupButton(
                         label: 'Copy JSON',
                         icon: Icons.copy_rounded,
                         onTap: _busy ? null : () => unawaited(_copySavedFile(f)),
                       ),
-                      PillButton(
+                      _BackupButton(
                         label: 'Delete',
                         icon: Icons.delete_outline_rounded,
                         onTap: _busy ? null : () => unawaited(_deleteSavedFile(f)),
@@ -524,8 +533,8 @@ class _BackupSettingsViewState extends State<BackupSettingsView> {
           ],
         ),
         _BackupSection(
-          title: 'What to Include in Exports',
-          subtitle: 'Customize which libraries, settings, and optional credentials go into exported backups.',
+          title: 'The parts of a backup',
+          subtitle: 'Which lists, settings and keys go into the backups you save or send.',
           children: [
             for (final scope in VyseBackupScopes.all)
               _BackupRow(
@@ -631,45 +640,30 @@ class _ImportPreviewDialogState extends State<_ImportPreviewDialog> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       for (final scopeId in VyseBackupScopes.all.map((e) => e.id).where(p.availableScopes.contains))
-                        CheckboxListTile(
-                          dense: true,
-                          contentPadding: EdgeInsets.zero,
+                        _CheckRow(
+                          title: VyseBackupScopes.titleFor(scopeId),
+                          subtitle: '${p.scopeCounts[scopeId] ?? 0} item${(p.scopeCounts[scopeId] ?? 0) == 1 ? '' : 's'}',
                           value: _selected.contains(scopeId),
-                          title: Text(VyseBackupScopes.titleFor(scopeId), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
-                          subtitle: Text(
-                            '${p.scopeCounts[scopeId] ?? 0} item${(p.scopeCounts[scopeId] ?? 0) == 1 ? '' : 's'}',
-                            style: TextStyle(fontSize: 12, color: VyseColors.textDim),
-                          ),
                           onChanged: (v) => setState(() {
-                            if (v == true) {
+                            if (v) {
                               _selected.add(scopeId);
                             } else {
                               _selected.remove(scopeId);
                             }
                           }),
                         ),
-                      const Divider(height: 18),
-                      CheckboxListTile(
-                        dense: true,
-                        contentPadding: EdgeInsets.zero,
+                      Divider(height: 18, color: VyseColors.stroke),
+                      _CheckRow(
+                        title: 'Replace what is here',
+                        subtitle: 'Off: merged with what this device has. On: what this backup lacks is removed from the lists picked above.',
                         value: _replaceExisting,
-                        title: const Text('Clean replace selected libraries', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
-                        subtitle: Text(
-                          'Off = Merge with existing data. On = Remove local items in selected media lists that are absent from this backup.',
-                          style: TextStyle(fontSize: 12, color: VyseColors.textDim),
-                        ),
-                        onChanged: (v) => setState(() => _replaceExisting = v ?? false),
+                        onChanged: (v) => setState(() => _replaceExisting = v),
                       ),
-                      CheckboxListTile(
-                        dense: true,
-                        contentPadding: EdgeInsets.zero,
+                      _CheckRow(
+                        title: 'Save a safety backup first',
+                        subtitle: 'A dated snapshot of this device, to go back to.',
                         value: _createSafetySnapshot,
-                        title: const Text('Save automatic pre-import safety backup first', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
-                        subtitle: Text(
-                          'Creates a timestamped rollback snapshot before applying any changes.',
-                          style: TextStyle(fontSize: 12, color: VyseColors.textDim),
-                        ),
-                        onChanged: (v) => setState(() => _createSafetySnapshot = v ?? true),
+                        onChanged: (v) => setState(() => _createSafetySnapshot = v),
                       ),
                     ],
                   ),
@@ -691,7 +685,7 @@ class _ImportPreviewDialogState extends State<_ImportPreviewDialog> {
                       icon: Icons.restore_rounded,
                       primary: true,
                       onTap: _selected.isEmpty
-                          ? null
+                          ? () {}
                           : () => Navigator.of(context).pop(
                                 _ImportDecision(
                                   scopes: Set<String>.from(_selected),
@@ -869,6 +863,95 @@ class _BackupRow extends StatelessWidget {
         ),
         if (below != null) ...[const SizedBox(height: 12), below!],
       ],
+    ),
+  );
+}
+
+/// A button of these settings, drawn as Settings draws its own (a small pill, the main one
+/// filled; TV M3's or Material 3's button in those looks). While something is under way
+/// ([onTap] null) a press does nothing.
+class _BackupButton extends StatelessWidget {
+  const _BackupButton({required this.label, required this.icon, required this.onTap, this.primary = false});
+  final String label;
+  final IconData icon;
+  final VoidCallback? onTap;
+  final bool primary;
+
+  @override
+  Widget build(BuildContext context) {
+    final tap = onTap ?? () {};
+    if (!classicLook) {
+      if (tvLook) return primary ? TvButton(icon: icon, label: label, onTap: tap) : TvButton.outlined(icon: icon, label: label, onTap: tap);
+      return M3Button(icon: icon, label: label, onTap: tap, kind: primary ? M3Kind.filled : M3Kind.tonal);
+    }
+    final idle = onTap == null;
+    return Pressable(
+      onTap: tap,
+      builder: (context, hovered, pressed) {
+        final fg = primary ? VyseColors.onPill : (idle ? VyseColors.textDim : VyseColors.text);
+        return AnimatedScale(
+          scale: pressed ? .95 : 1,
+          duration: const Duration(milliseconds: 120),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 160),
+            padding: const EdgeInsets.fromLTRB(14, 11, 18, 11),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(10),
+              color: primary ? VyseColors.pill(hovered, rest: const Color(0xFFF1F1F5), lit: Colors.white) : VyseColors.ink.withValues(alpha: hovered ? .14 : .07),
+            ),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              Icon(icon, size: 16, color: fg),
+              const SizedBox(width: 7),
+              Text(label, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: fg)),
+            ]),
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// A part of a backup to restore, or a way to restore it: the whole row is pressed, a tick
+/// box shows whether it is on.
+class _CheckRow extends StatelessWidget {
+  const _CheckRow({required this.title, required this.subtitle, required this.value, required this.onChanged});
+  final String title;
+  final String subtitle;
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 2),
+    child: Pressable(
+      onTap: () => onChanged(!value),
+      focusRadius: 10,
+      builder: (context, hovered, _) => AnimatedContainer(
+        duration: const Duration(milliseconds: 140),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+        decoration: BoxDecoration(borderRadius: BorderRadius.circular(10), color: VyseColors.ink.withValues(alpha: hovered ? .06 : 0)),
+        child: Row(children: [
+          AnimatedContainer(
+            duration: const Duration(milliseconds: 140),
+            width: 22,
+            height: 22,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(6),
+              color: value ? VyseColors.accent : Colors.transparent,
+              border: Border.all(color: value ? VyseColors.accent : VyseColors.textFaint, width: 1.6),
+            ),
+            child: value ? Icon(Icons.check_rounded, size: 16, color: VyseColors.onAccent) : null,
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(title, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
+              const SizedBox(height: 2),
+              Text(subtitle, style: TextStyle(fontSize: 12, color: VyseColors.textDim, height: 1.3)),
+            ]),
+          ),
+        ]),
+      ),
     ),
   );
 }

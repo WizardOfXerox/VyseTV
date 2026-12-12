@@ -196,7 +196,6 @@ void main() {
       await tester.pump(const Duration(milliseconds: 400));
     }
   });
-
   testWidgets('Movies/TV filter out anime catalogs like AnimeXin while AnimePage exposes anime extensions', (tester) async {
     tester.view.physicalSize = const Size(1280, 800);
     tester.view.devicePixelRatio = 1.0;

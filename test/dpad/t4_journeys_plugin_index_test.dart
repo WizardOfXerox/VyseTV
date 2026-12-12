@@ -172,7 +172,8 @@ void main() {
   testWidgets('with a remote, every card, filter and the search box are reachable, and nothing traps the ring', (t) async {
     t0 = t;
     await open(t);
-    final walk = await Walker(t, settle: () => Bed.settle(t, rounds: 1), isNavbar: (_) => true, ignore: (label) => !label.contains('PluginIndexPage')).run(maxPresses: 400);
+    // (the fork's Shorts filter and more languages made the page longer: 400 presses no longer go round it)
+    final walk = await Walker(t, settle: () => Bed.settle(t, rounds: 1), isNavbar: (_) => true, ignore: (label) => !label.contains('PluginIndexPage')).run(maxPresses: 1200);
     for (final p in walk.problems) {
       debugPrint('PROBLEM $p', wrapWidth: 2000);
     }

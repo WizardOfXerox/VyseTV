@@ -329,7 +329,7 @@ class Addon {
     manifestUrl: 'builtin:usenet',
     id: 'vyse.usenet',
     name: 'Usenet',
-    description: 'Built in. Searches your own Newznab indexers and plays what they find from your own Usenet providers, straight from this device. Set it up in Settings > Usenet.',
+    description: 'Built in. Searches your own Newznab indexers and plays what they find from your own Usenet providers, straight from this device. Set it up in Settings > Sources > Usenet.',
     streams: true,
     streamTypes: ['movie', 'series'],
   );
@@ -912,8 +912,11 @@ class AddonStream {
   late final String _t = _raw.replaceAll(RegExp(r'[._]'), ' ');
   bool _has(String pattern) => RegExp(pattern, caseSensitive: false).hasMatch(_t);
 
-  /// 4K, 1440p, 1080p, 720p, 480p or SD (unknown).
-  late final String quality = _has(r'2160p|\b4k\b|\buhd\b')
+  /// 4K, 1440p, 1080p, 720p, 480p or SD (unknown). A number says it first (the file name's
+  /// before the description's: it is the release's own); the words (4K, UHD, FHD, HD) only
+  /// when no number does: "1080p" with "4K" somewhere in the description was taken for 4K, and
+  /// testers saw 1080p links badged 4K (2026-12-10).
+  late final String quality = _resolution ?? (_has(r'\b4k\b|\buhd\b')
       ? '4K'
       : _has(r'1440p|\b2k\b')
           ? '1440p'
@@ -923,7 +926,17 @@ class AddonStream {
                   ? '720p'
                   : _has(r'480p|576p')
                       ? '480p'
-                      : 'SD';
+                      : 'SD');
+
+  late final String? _resolution = () {
+    for (final said in [filename ?? '', text]) {
+      final m = RegExp(r'(?:^|[^0-9a-z])(2160|1440|1080|720|576|480)p(?![0-9a-z])', caseSensitive: false).firstMatch(said.replaceAll(RegExp(r'[._]'), ' '));
+      if (m != null) {
+        return switch (m[1]) { '2160' => '4K', '1440' => '1440p', '1080' => '1080p', '720' => '720p', _ => '480p' };
+      }
+    }
+    return null;
+  }();
   int get qualityRank => const {'4K': 5, '1440p': 4, '1080p': 3, '720p': 2, '480p': 1}[quality] ?? 0;
 
   /// The quality filter it falls under: 4K, 1080p (1440p too), 720p or SD.
@@ -1442,7 +1455,7 @@ class Addons {
   /// Returns true when [text] (name, type, or description) declares anime/donghua content.
   static bool isAnimeIdentifier(String text) {
     final low = text.toLowerCase();
-    return low.contains('anime') || low.contains('donghua') || low.contains('hentai');
+    return low.contains('anime') || low.contains('donghua') || RegExp(r'\bhentai\b').hasMatch(low);
   }
 
   /// Whether [catalog] (from [addon]) belongs in the Anime section rather than Movies or TV Shows.

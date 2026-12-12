@@ -4,20 +4,24 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 
 import '../../core/layout.dart';
+import '../../core/lean.dart';
 import '../../core/nav.dart' show ShellRoute;
 import '../../core/theme.dart';
 import '../../data/merge/cross_source_merge.dart';
 import '../../data/novel/novel_library.dart';
 import '../../data/novel/novel_plugins.dart';
 import '../../data/translation/translation_service.dart';
+import '../../dpad/dpad_traversal.dart' show DpadRail, DpadStart;
 import '../../models/novel/novel.dart';
 import '../../widgets/common.dart';
+import '../../widgets/media_rows.dart';
 import '../../widgets/page_scrollbar.dart';
 import '../../widgets/section_chrome.dart';
 import 'novel_reader_page.dart';
 
-/// Light Novel details page: backdrop, metadata, Favorite toggle, Start/Continue reading,
-/// cross-source mirror switching/fallback, chapter sorting/filtering, and paginated chapter lists.
+/// A novel, built like a manga series' page: the cover blown up and blurred as a full-screen
+/// backdrop, cover + facts + actions over it, then every chapter as a grid of flat tiles. When
+/// its own source fails, the sources linked to it (mirrors) are tried in turn.
 class NovelDetailsPage extends StatefulWidget {
   const NovelDetailsPage({
     super.key,
@@ -28,6 +32,8 @@ class NovelDetailsPage extends StatefulWidget {
 
   final Novel novel;
   final String? heroTag;
+
+  /// The same novel on other sources (a match found on several), linked to it as it opens.
   final List<Novel> initialMirrors;
 
   @override
@@ -36,47 +42,34 @@ class NovelDetailsPage extends StatefulWidget {
 
 class _NovelDetailsPageState extends State<NovelDetailsPage> {
   final _scroll = ScrollController();
-  final _filterCtrl = TextEditingController();
+  final _filter = TextEditingController();
   late Novel _canonical = widget.novel;
-  late Novel _activeNovel = widget.novel;
+  late Novel _active = widget.novel;
   NovelSource? _source;
   List<NovelChapter> _chapters = const [];
   NovelProgress? _progress;
   int _loadedPage = 1;
   int? _totalPages;
   bool _loading = true;
-  bool _loadingMoreChapters = false;
+  bool _loadingMore = false;
   bool _newestFirst = false;
+  bool _synopsisOpen = false;
   String _chapterQuery = '';
   String? _error;
   String? _translatedSummary;
-  bool _translatingSummary = false;
-
-  Future<void> _toggleTranslateSummary() async {
-    if (_translatedSummary != null) {
-      setState(() => _translatedSummary = null);
-      return;
-    }
-    if (_translatingSummary || _activeNovel.summary.isEmpty) return;
-    setState(() => _translatingSummary = true);
-    try {
-      final res = await AiTranslationService.instance.translateQuick(_activeNovel.summary);
-      if (mounted) setState(() => _translatedSummary = res);
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Translation failed: $e')));
-      }
-    } finally {
-      if (mounted) setState(() => _translatingSummary = false);
-    }
-  }
+  bool _translating = false;
 
   @override
   void initState() {
     super.initState();
     NovelHistory.revision.addListener(_onHistoryChanged);
-    _filterCtrl.addListener(() {
-      if (mounted) setState(() => _chapterQuery = _filterCtrl.text.trim().toLowerCase());
+    _filter.addListener(() {
+      final q = _filter.text.trim().toLowerCase();
+      if (q != _chapterQuery && mounted) setState(() => _chapterQuery = q);
+    });
+    // more chapters as the end of the list comes near (a source that pages its chapters)
+    _scroll.addListener(() {
+      if (_scroll.position.extentAfter < 700) _loadNextChaptersPage();
     });
     if (widget.initialMirrors.isNotEmpty) {
       unawaited(MergedNovelLinks.mergeAutoMirrors(_canonical.id, widget.initialMirrors));
@@ -84,18 +77,35 @@ class _NovelDetailsPageState extends State<NovelDetailsPage> {
     _load();
   }
 
-  void _onHistoryChanged() {
-    unawaited(NovelHistory.forNovel(_canonical).then((prog) {
-      if (mounted) setState(() => _progress = prog);
-    }));
-  }
-
   @override
   void dispose() {
     NovelHistory.revision.removeListener(_onHistoryChanged);
     _scroll.dispose();
-    _filterCtrl.dispose();
+    _filter.dispose();
     super.dispose();
+  }
+
+  void _onHistoryChanged() {
+    unawaited(NovelHistory.forNovel(_canonical).then((p) {
+      if (mounted) setState(() => _progress = p);
+    }));
+  }
+
+  Future<void> _toggleTranslate() async {
+    if (_translatedSummary != null) {
+      setState(() => _translatedSummary = null);
+      return;
+    }
+    if (_translating || _active.summary.isEmpty) return;
+    setState(() => _translating = true);
+    try {
+      final res = await AiTranslationService.instance.translateQuick(_active.summary);
+      if (mounted) setState(() => _translatedSummary = res);
+    } catch (e) {
+      if (mounted) showToast(context, Text('Translation failed: $e'), icon: Icons.error_outline_rounded);
+    } finally {
+      if (mounted) setState(() => _translating = false);
+    }
   }
 
   Future<void> _load({bool allowAutoFallback = true}) async {
@@ -104,87 +114,82 @@ class _NovelDetailsPageState extends State<NovelDetailsPage> {
       _error = null;
     });
     try {
-      final src = await NovelPlugins.sourceFor(_activeNovel);
-      if (src == null) throw StateError('Source plugin "${_activeNovel.sourceName}" is not installed.');
-      _source = src;
-      final results = await Future.wait([
-        NovelPlugins.details(src, _activeNovel),
-        NovelHistory.forNovel(_canonical),
-      ]);
-      final details = results[0] as NovelDetails;
-      final prog = results[1] as NovelProgress?;
+      final src = await NovelPlugins.sourceFor(_active);
+      if (src == null) throw StateError('The plugin for ${_active.sourceName.isEmpty ? 'this novel' : _active.sourceName} is not installed.');
+      final results = await Future.wait([NovelPlugins.details(src, _active), NovelHistory.forNovel(_canonical)]);
       if (!mounted) return;
-      if (_activeNovel.id == _canonical.id) {
-        _canonical = details.novel;
-        unawaited(NovelFavorites.updateMetadata(details.novel));
-      }
-      setState(() {
-        _activeNovel = details.novel;
-        _chapters = details.chapters;
-        _totalPages = details.totalPages;
-        _progress = prog;
-        _loadedPage = 1;
-        _loading = false;
-      });
+      _apply(src, results[0] as NovelDetails, results[1] as NovelProgress?);
     } catch (e) {
       if (!mounted) return;
-      if (allowAutoFallback && _activeNovel.id == _canonical.id) {
-        final mirrors = MergedNovelLinks.linksFor(_canonical.id);
-        for (final m in mirrors) {
+      // its own source failed: the linked mirrors, in turn
+      if (allowAutoFallback && _active.id == _canonical.id) {
+        for (final m in MergedNovelLinks.linksFor(_canonical.id)) {
           try {
-            final mSrc = await NovelPlugins.sourceFor(m);
-            if (mSrc == null) continue;
-            final details = await NovelPlugins.details(mSrc, m);
+            final src = await NovelPlugins.sourceFor(m);
+            if (src == null) continue;
+            final details = await NovelPlugins.details(src, m);
             final prog = await NovelHistory.forNovel(_canonical);
             if (!mounted) return;
-            _source = mSrc;
-            setState(() {
-              _activeNovel = details.novel;
-              _chapters = details.chapters;
-              _totalPages = details.totalPages;
-              _progress = prog;
-              _loadedPage = 1;
-              _loading = false;
-              _error = null;
-            });
+            _apply(src, details, prog);
             return;
           } catch (_) {}
         }
       }
+      if (!mounted) return;
       setState(() {
-        _error = '$e';
+        _error = '$e'.replaceFirst('Bad state: ', '').replaceFirst('Exception: ', '');
         _loading = false;
       });
     }
   }
 
+  void _apply(NovelSource src, NovelDetails details, NovelProgress? prog) {
+    if (details.novel.id == _canonical.id) {
+      _canonical = details.novel;
+      unawaited(NovelFavorites.updateMetadata(details.novel));
+    }
+    setState(() {
+      _source = src;
+      _active = details.novel;
+      _chapters = details.chapters;
+      _totalPages = details.totalPages;
+      _progress = prog;
+      _loadedPage = 1;
+      _loading = false;
+      _error = null;
+    });
+  }
+
   void _switchSource(Novel target) {
-    if (target.id == _activeNovel.id && !_loading && _error == null) return;
-    setState(() => _activeNovel = target);
+    if (target.id == _active.id && !_loading && _error == null) return;
+    setState(() {
+      _active = target;
+      _translatedSummary = null;
+    });
     _load(allowAutoFallback: false);
   }
 
   Future<void> _loadNextChaptersPage() async {
     final src = _source;
-    if (src == null || _loadingMoreChapters) return;
-    if (_totalPages != null && _loadedPage >= _totalPages!) return;
-    setState(() => _loadingMoreChapters = true);
+    if (src == null || _loadingMore || _loading) return;
+    if (_totalPages == null || _loadedPage >= _totalPages!) return;
+    setState(() => _loadingMore = true);
     try {
-      final nextPage = _loadedPage + 1;
-      final more = await NovelPlugins.chaptersPage(src, _activeNovel, nextPage);
+      final next = _loadedPage + 1;
+      final more = await NovelPlugins.chaptersPage(src, _active, next);
       if (!mounted) return;
       final seen = {for (final c in _chapters) c.path};
       setState(() {
         _chapters = [..._chapters, ...more.where((c) => seen.add(c.path))];
-        _loadedPage = nextPage;
-        _loadingMoreChapters = false;
+        _loadedPage = next;
+        _loadingMore = false;
       });
     } catch (_) {
-      if (mounted) setState(() => _loadingMoreChapters = false);
+      if (mounted) setState(() => _loadingMore = false);
     }
   }
 
-  Future<void> _openReader(int chapterIndex, {double fraction = 0.0, double? offset}) async {
+  Future<void> _openReader(int index, {double fraction = 0.0, double? offset}) async {
     final src = _source;
     if (src == null || _chapters.isEmpty) return;
     await Navigator.of(context, rootNavigator: true).push(
@@ -193,7 +198,7 @@ class _NovelDetailsPageState extends State<NovelDetailsPage> {
           novel: _canonical,
           source: src,
           chapters: _chapters,
-          initialChapterIndex: chapterIndex,
+          initialChapterIndex: index,
           initialScrollFraction: fraction,
           initialScrollOffset: offset,
         ),
@@ -203,447 +208,551 @@ class _NovelDetailsPageState extends State<NovelDetailsPage> {
     if (mounted) setState(() => _progress = prog);
   }
 
-  Future<void> _openMirrorPicker() async {
-    await showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: VyseColors.surface,
-      isScrollControlled: true,
-      builder: (_) => _NovelMirrorSearchSheet(
-        canonical: _canonical,
-        onToggleMirror: (candidate) async {
-          final existing = MergedNovelLinks.linksFor(_canonical.id);
-          if (existing.any((e) => e.id == candidate.id)) {
-            await MergedNovelLinks.removeLink(_canonical.id, candidate.id);
-          } else {
-            await MergedNovelLinks.addLink(_canonical.id, candidate);
-          }
-        },
-      ),
-    );
-  }
+  Future<void> _openMirrors() => showModalBottomSheet<void>(
+    context: context,
+    // (over the phone's navbar, not under it)
+    useRootNavigator: true,
+    isScrollControlled: true,
+    backgroundColor: VyseColors.surface,
+    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+    builder: (_) => _MirrorSheet(canonical: _canonical),
+  );
+
+  /// The chapter to carry on from: where you were, else the first.
+  int get _resumeAt => _progress == null || _chapters.isEmpty
+      ? 0
+      : bestMatchingNovelChapterIndex(_chapters, previousName: _progress!.chapterName, fallbackIndex: _progress!.chapterIndex);
 
   @override
   Widget build(BuildContext context) {
+    final phone = Layout.isPhone(context);
     final inset = Layout.inset(context);
     final right = pageRight(context);
-    final top = Layout.topChrome(context) + 18;
-    final phone = Layout.isPhone(context);
-    final hasProgress = _progress != null && _chapters.isNotEmpty;
-    final startIdx = hasProgress
-        ? bestMatchingNovelChapterIndex(
-            _chapters,
-            previousName: _progress!.chapterName,
-            fallbackIndex: _progress!.chapterIndex,
-          )
-        : 0;
-    final displayCover = _activeNovel.cover.isNotEmpty ? _activeNovel.cover : _canonical.cover;
+    final cover = _active.cover.isNotEmpty ? _active.cover : _canonical.cover;
 
-    final indexed = [
-      for (var i = 0; i < _chapters.length; i++) (index: i, ch: _chapters[i]),
-    ];
-    final ordered = _newestFirst ? indexed.reversed.toList() : indexed;
-    final filtered = _chapterQuery.isEmpty
-        ? ordered
-        : ordered.where((e) => e.ch.name.toLowerCase().contains(_chapterQuery)).toList();
-
-    return Scaffold(
-      backgroundColor: VyseColors.bg,
-      body: Stack(children: [
-        if (displayCover.isNotEmpty)
-          Positioned(
-            top: 0,
-            left: 0,
-            right: 0,
-            height: 360,
-            child: Opacity(
-              opacity: 0.22,
-              child: ImageFiltered(
-                imageFilter: ImageFilter.blur(sigmaX: 28, sigmaY: 28),
-                child: NetImage(url: displayCover, fallback: Icons.auto_stories_rounded),
-              ),
-            ),
-          ),
-        Positioned.fill(
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [VyseColors.bg.withValues(alpha: .35), VyseColors.bg],
-                stops: const [0.0, 0.42],
-              ),
-            ),
-          ),
-        ),
+    return ColoredBox(
+      color: VyseColors.bg,
+      child: Stack(children: [
+        Positioned.fill(child: _Backdrop(url: cover.isEmpty ? null : cover, scroll: _scroll)),
         PageScrollbar(
           controller: _scroll,
-          child: CustomScrollView(
-            controller: _scroll,
-            slivers: [
-              SliverPadding(
-                padding: EdgeInsets.fromLTRB(inset, top, right, 16),
-                sliver: SliverToBoxAdapter(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    BackLink(onTap: () => Navigator.of(context).pop()),
-                    const SizedBox(height: 16),
-                    Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(10),
-                        child: SizedBox(
-                          width: phone ? 108 : 148,
-                          height: phone ? 162 : 222,
-                          child: widget.heroTag != null
-                              ? Hero(tag: widget.heroTag!, child: NetImage(url: displayCover, fallback: Icons.auto_stories_rounded))
-                              : NetImage(url: displayCover, fallback: Icons.auto_stories_rounded),
-                        ),
-                      ),
-                      const SizedBox(width: 18),
-                      Expanded(
-                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text(
-                            _activeNovel.title,
-                            style: TextStyle(fontSize: phone ? 20 : 26, fontWeight: FontWeight.w800, height: 1.15),
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            [
-                              _activeNovel.sourceName,
-                              if (_activeNovel.author.isNotEmpty) _activeNovel.author,
-                              if (_activeNovel.status.isNotEmpty) _activeNovel.status,
-                            ].join(' · '),
-                            style: TextStyle(color: VyseColors.textDim, fontSize: 13),
-                          ),
-                          const SizedBox(height: 16),
-                          Wrap(spacing: 10, runSpacing: 10, children: [
-                            PillButton(
-                              label: _chapters.isEmpty
-                                  ? (_loading ? 'Loading…' : 'No Chapters')
-                                  : hasProgress
-                                  ? 'Continue Ch. ${startIdx + 1}'
-                                  : 'Read Chapter 1',
-                              icon: Icons.menu_book_rounded,
-                              primary: true,
-                              onTap: _chapters.isEmpty
-                                  ? null
-                                  : () => _openReader(
-                                        startIdx,
-                                        fraction: hasProgress ? _progress!.scrollFraction : 0.0,
-                                        offset: hasProgress ? _progress!.scrollOffset : null,
-                                      ),
-                            ),
-                            ValueListenableBuilder<List<Novel>>(
-                              valueListenable: NovelFavorites.items,
-                              builder: (_, _, _) {
-                                final fav = NovelFavorites.contains(_canonical);
-                                return PillButton(
-                                  label: fav ? 'In Library' : 'Favorite',
-                                  icon: fav ? Icons.favorite_rounded : Icons.favorite_border_rounded,
-                                  onTap: () => NovelFavorites.toggle(_canonical),
-                                );
-                              },
-                            ),
-                            PillButton(
-                              label: 'Find Mirrors',
-                              icon: Icons.merge_type_rounded,
-                              onTap: _openMirrorPicker,
-                            ),
-                          ]),
-                        ]),
-                      ),
-                    ]),
-                    ValueListenableBuilder<int>(
-                      valueListenable: MergedNovelLinks.revision,
-                      builder: (_, _, _) {
-                        final mirrors = MergedNovelLinks.linksFor(_canonical.id);
-                        if (mirrors.isEmpty) return const SizedBox.shrink();
-                        final allSources = [_canonical, ...mirrors];
-                        return Padding(
-                          padding: const EdgeInsets.only(top: 16),
-                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            Text('Merged Sources (${allSources.length})', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: VyseColors.textDim)),
-                            const SizedBox(height: 8),
-                            Wrap(spacing: 8, runSpacing: 8, children: [
-                              for (final s in allSources)
-                                InputChip(
-                                  label: Text(s.sourceName),
-                                  selected: s.id == _activeNovel.id,
-                                  selectedColor: VyseColors.accent.withValues(alpha: .24),
-                                  onPressed: () => _switchSource(s),
-                                  onDeleted: s.id == _canonical.id ? null : () => MergedNovelLinks.removeLink(_canonical.id, s.id),
-                                ),
-                            ]),
-                          ]),
-                        );
-                      },
-                    ),
-                    if (_activeNovel.genres.isNotEmpty) ...[
-                      const SizedBox(height: 16),
-                      Wrap(
-                        spacing: 6,
-                        runSpacing: 6,
-                        children: [
-                          for (final g in _activeNovel.genres.take(12))
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                              decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(20),
-                                color: VyseColors.surface.withValues(alpha: .72),
-                                border: Border.all(color: VyseColors.stroke),
-                              ),
-                              child: Text(g, style: TextStyle(fontSize: 11.5, color: VyseColors.textDim)),
-                            ),
-                        ],
-                      ),
-                    ],
-                    if (_activeNovel.summary.isNotEmpty) ...[
-                      const SizedBox(height: 16),
-                      Text(
-                        _translatedSummary ?? _activeNovel.summary,
-                        style: TextStyle(color: VyseColors.textDim, fontSize: 13.5, height: 1.55),
-                      ),
-                      const SizedBox(height: 6),
-                      Align(
-                        alignment: Alignment.centerLeft,
-                        child: TextButton.icon(
-                          style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2)),
-                          onPressed: _translatingSummary ? null : _toggleTranslateSummary,
-                          icon: _translatingSummary
-                              ? const SizedBox.square(dimension: 14, child: CircularProgressIndicator(strokeWidth: 2))
-                              : const Icon(Icons.translate_rounded, size: 15),
-                          label: Text(
-                            _translatingSummary
-                                ? 'Translating…'
-                                : (_translatedSummary != null ? 'Show original summary' : 'Translate summary'),
-                            style: const TextStyle(fontSize: 12),
-                          ),
-                        ),
-                      ),
-                    ],
-                    const SizedBox(height: 22),
-                    Row(children: [
-                      Expanded(
-                        child: Text(
-                          'Chapters (${_chapters.length})',
-                          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
-                        ),
-                      ),
-                      if (_totalPages != null && _loadedPage < _totalPages!)
-                        TextButton.icon(
-                          onPressed: _loadingMoreChapters ? null : _loadNextChaptersPage,
-                          icon: const Icon(Icons.add_rounded, size: 18),
-                          label: Text(_loadingMoreChapters ? 'Loading…' : 'Load page ${_loadedPage + 1}/$_totalPages'),
-                        ),
-                      IconButton(
-                        tooltip: _newestFirst ? 'Sort oldest first' : 'Sort newest first',
-                        onPressed: () => setState(() => _newestFirst = !_newestFirst),
-                        icon: const Icon(Icons.swap_vert_rounded),
-                      ),
-                    ]),
-                    if (_chapters.length > 8) ...[
-                      const SizedBox(height: 8),
-                      VyseSearchField(controller: _filterCtrl, hint: 'Filter chapters…'),
-                    ],
-                  ]),
-                ),
-              ),
-              if (_loading)
-                const SliverFillRemaining(
-                  hasScrollBody: false,
-                  child: Padding(
-                    padding: EdgeInsets.all(32),
-                    child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
-                  ),
-                )
-              else if (_error != null)
-                SliverFillRemaining(
-                  hasScrollBody: false,
-                  child: Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(24),
-                      child: Column(mainAxisSize: MainAxisSize.min, children: [
-                        Text(_error!, textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFFFF7A7A))),
-                        const SizedBox(height: 12),
-                        Wrap(spacing: 10, runSpacing: 10, alignment: WrapAlignment.center, children: [
-                          PillButton(label: 'Retry', icon: Icons.refresh_rounded, onTap: () => _load(allowAutoFallback: false)),
-                          PillButton(label: 'Find Mirrors', icon: Icons.merge_type_rounded, onTap: _openMirrorPicker),
-                        ]),
-                      ]),
-                    ),
-                  ),
-                )
-              else
-                SliverPadding(
-                  padding: EdgeInsets.fromLTRB(inset, 0, right, 56),
-                  sliver: SliverList.separated(
-                    itemCount: filtered.length,
-                    separatorBuilder: (_, _) => const SizedBox(height: 6),
-                    itemBuilder: (context, i) {
-                      final entry = filtered[i];
-                      final current = hasProgress && entry.index == startIdx;
-                      return Pressable(
-                        onTap: () => _openReader(
-                          entry.index,
-                          fraction: current ? _progress!.scrollFraction : 0.0,
-                          offset: current ? _progress!.scrollOffset : null,
-                        ),
-                        builder: (context, hovered, _) => AnimatedContainer(
-                          duration: const Duration(milliseconds: 120),
-                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(10),
-                            color: current
-                                ? VyseColors.accent.withValues(alpha: .16)
-                                : VyseColors.surface.withValues(alpha: hovered ? .88 : .56),
-                            border: Border.all(
-                              color: current || hovered ? VyseColors.accent.withValues(alpha: .45) : VyseColors.stroke,
-                            ),
-                          ),
-                          child: Row(children: [
-                            Expanded(
-                              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                                Text(
-                                  entry.ch.name,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontWeight: current ? FontWeight.w700 : FontWeight.w600,
-                                    fontSize: 13.5,
-                                    color: current ? VyseColors.accent : Colors.white,
-                                  ),
-                                ),
-                                if (entry.ch.releaseTime.isNotEmpty)
-                                  Padding(
-                                    padding: const EdgeInsets.only(top: 2),
-                                    child: Text(
-                                      entry.ch.releaseTime,
-                                      style: TextStyle(fontSize: 11.5, color: VyseColors.textFaint),
-                                    ),
-                                  ),
-                              ]),
-                            ),
-                            Icon(Icons.chevron_right_rounded, size: 18, color: VyseColors.textFaint),
-                          ]),
-                        ),
-                      );
-                    },
-                  ),
-                ),
-            ],
-          ),
+          child: CustomScrollView(controller: _scroll, slivers: [
+            SliverPadding(
+              padding: EdgeInsets.fromLTRB(inset - 8, Layout.topChrome(context) + (phone ? 10 : 22), right, phone ? 8 : 14),
+              sliver: SliverToBoxAdapter(child: Align(alignment: Alignment.centerLeft, child: BackLink(onTap: () => Navigator.of(context).maybePop()))),
+            ),
+            SliverPadding(
+              padding: EdgeInsets.fromLTRB(inset, 0, right, phone ? 28 : 40),
+              sliver: SliverToBoxAdapter(child: phone ? _phoneHero(cover) : _wideHero(cover)),
+            ),
+            ..._chapterSlivers(inset, right),
+            SliverToBoxAdapter(child: SizedBox(height: pageBottom(context))),
+          ]),
         ),
       ]),
     );
   }
-}
 
-class _NovelMirrorSearchSheet extends StatefulWidget {
-  const _NovelMirrorSearchSheet({
-    required this.canonical,
-    required this.onToggleMirror,
-  });
+  Widget _cover(String url, double w) => Container(
+    width: w,
+    height: w * 1.5,
+    decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(10),
+      color: VyseColors.surface,
+      boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .55), blurRadius: 30, offset: const Offset(0, 14))],
+    ),
+    clipBehavior: Clip.antiAlias,
+    child: Hero(
+      tag: widget.heroTag ?? 'novel/details/${_canonical.id}',
+      child: NetImage(url: url, fallback: Icons.auto_stories_rounded),
+    ),
+  );
 
-  final Novel canonical;
-  final Future<void> Function(Novel candidate) onToggleMirror;
+  Widget _wideHero(String cover) => Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+    _cover(cover, (MediaQuery.sizeOf(context).width * .13).clamp(180.0, 250.0)),
+    const SizedBox(width: 36),
+    Expanded(child: _info()),
+  ]);
 
-  @override
-  State<_NovelMirrorSearchSheet> createState() => _NovelMirrorSearchSheetState();
-}
+  Widget _phoneHero(String cover) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    Center(child: _cover(cover, 160)),
+    const SizedBox(height: 22),
+    _info(),
+  ]);
 
-class _NovelMirrorSearchSheetState extends State<_NovelMirrorSearchSheet> {
-  late final TextEditingController _queryCtrl = TextEditingController(text: widget.canonical.title);
-  Future<List<Novel>>? _searchFuture;
-
-  @override
-  void initState() {
-    super.initState();
-    _runSearch();
-  }
-
-  @override
-  void dispose() {
-    _queryCtrl.dispose();
-    super.dispose();
-  }
-
-  void _runSearch() {
-    setState(() {
-      _searchFuture = MergedNovelLinks.searchCandidates(widget.canonical, query: _queryCtrl.text);
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return DraggableScrollableSheet(
-      expand: false,
-      initialChildSize: 0.72,
-      minChildSize: 0.4,
-      maxChildSize: 0.92,
-      builder: (ctx, sc) => Column(children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
-          child: Row(children: [
-            const Expanded(child: Text('Find & Link Mirror Sources', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16))),
-            IconButton(onPressed: () => Navigator.pop(ctx), icon: const Icon(Icons.close_rounded)),
-          ]),
+  Widget _info() {
+    final phone = Layout.isPhone(context);
+    final n = _active;
+    final meta = [n.sourceName, n.status].where((s) => s.trim().isNotEmpty).toList();
+    final synopsis = (_translatedSummary ?? n.summary).trim();
+    return FadeSlideIn(
+      offset: 14,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(
+          n.title,
+          maxLines: 3,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(fontSize: phone ? 26 : 38, fontWeight: FontWeight.w800, letterSpacing: -1, height: 1.08),
         ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
-          child: Row(children: [
-            Expanded(
-              child: TextField(
-                controller: _queryCtrl,
-                decoration: const InputDecoration(hintText: 'Search alternate title across LN sources…', isDense: true),
-                onSubmitted: (_) => _runSearch(),
+        const SizedBox(height: 10),
+        Text.rich(
+          TextSpan(children: [
+            if (n.author.isNotEmpty) TextSpan(text: n.author, style: TextStyle(color: VyseColors.text, fontWeight: FontWeight.w600)),
+            for (final (i, x) in meta.indexed) TextSpan(text: i == 0 && n.author.isEmpty ? x : '  ·  $x'),
+          ]),
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(color: VyseColors.textSoft, fontSize: 14),
+        ),
+        if (synopsis.isNotEmpty) ...[
+          const SizedBox(height: 16),
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 680),
+            child: Pressable(
+              onTap: () => setState(() => _synopsisOpen = !_synopsisOpen),
+              builder: (context, _, _) => AnimatedSize(
+                duration: const Duration(milliseconds: 260),
+                curve: Curves.easeOutCubic,
+                alignment: Alignment.topLeft,
+                child: Text(
+                  synopsis,
+                  maxLines: _synopsisOpen ? null : 4,
+                  overflow: _synopsisOpen ? null : TextOverflow.ellipsis,
+                  style: TextStyle(color: VyseColors.textSoft, fontSize: 14, height: 1.6),
+                ),
               ),
             ),
-            const SizedBox(width: 8),
-            FilledButton(onPressed: _runSearch, child: const Text('Search')),
+          ),
+          const SizedBox(height: 6),
+          _TextLink(
+            icon: Icons.translate_rounded,
+            label: _translating ? 'Translating…' : (_translatedSummary != null ? 'Show the original' : 'Translate the synopsis'),
+            busy: _translating,
+            onTap: _toggleTranslate,
+          ),
+        ],
+        if (n.genres.isNotEmpty) ...[
+          const SizedBox(height: 14),
+          Wrap(spacing: 6, runSpacing: 6, children: [
+            for (final g in n.genres.take(12))
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), color: VyseColors.ink.withValues(alpha: .06)),
+                child: Text(g, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: VyseColors.textSoft)),
+              ),
+          ]),
+        ],
+        const SizedBox(height: 24),
+        _actions(),
+        _mirrors(),
+      ]),
+    );
+  }
+
+  Widget _actions() {
+    final resume = _progress != null && _chapters.isNotEmpty;
+    final at = _resumeAt;
+    final p = _progress;
+    return Wrap(spacing: 10, runSpacing: 10, children: [
+      // with a D-pad the page starts here, as a title's page starts on Play
+      DpadStart(
+        child: PillButton(
+        primary: true,
+        icon: Icons.auto_stories_rounded,
+        label: _chapters.isEmpty
+            ? (_loading ? 'Loading…' : 'No chapters')
+            : resume
+            ? 'Continue chapter ${at + 1}'
+            : 'Start reading',
+        // (nothing to open yet: a press does nothing)
+        onTap: _chapters.isEmpty ? () {} : () => _openReader(at, fraction: resume ? p!.scrollFraction : 0, offset: resume ? p!.scrollOffset : null),
+        ),
+      ),
+      ValueListenableBuilder<List<Novel>>(
+        valueListenable: NovelFavorites.items,
+        builder: (context, _, _) {
+          final on = NovelFavorites.contains(_canonical);
+          return PillButton(
+            icon: on ? Icons.check_rounded : Icons.add_rounded,
+            label: on ? 'In Favorites' : 'Favorite',
+            onTap: () => NovelFavorites.toggle(_canonical),
+          );
+        },
+      ),
+      PillButton(icon: Icons.merge_type_rounded, label: 'Find mirrors', onTap: _openMirrors),
+    ]);
+  }
+
+  /// The sources this novel is linked to: one picked reads from it.
+  Widget _mirrors() => ValueListenableBuilder<int>(
+    valueListenable: MergedNovelLinks.revision,
+    builder: (context, _, _) {
+      final mirrors = MergedNovelLinks.linksFor(_canonical.id);
+      if (mirrors.isEmpty) return const SizedBox.shrink();
+      final all = [_canonical, ...mirrors];
+      return Padding(
+        padding: const EdgeInsets.only(top: 18),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('Read from', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: VyseColors.textSoft)),
+          const SizedBox(height: 8),
+          Wrap(spacing: 6, runSpacing: 6, children: [
+            for (final s in all)
+              FilterChipPill(
+                label: s.sourceName.isEmpty ? 'Source' : s.sourceName,
+                icon: s.id == _active.id ? Icons.check_rounded : null,
+                selected: s.id == _active.id,
+                onTap: () => _switchSource(s),
+              ),
+          ]),
+        ]),
+      );
+    },
+  );
+
+  List<Widget> _chapterSlivers(double inset, double right) {
+    if (_loading) {
+      return [
+        SliverPadding(
+          padding: EdgeInsets.fromLTRB(inset, 0, right, 0),
+          sliver: SliverGrid.builder(
+            gridDelegate: _grid,
+            itemCount: 18,
+            itemBuilder: (_, _) => const Shimmer(child: SkeletonBox(width: double.infinity, height: 60, radius: 10)),
+          ),
+        ),
+      ];
+    }
+    if (_error != null) {
+      return [
+        SliverToBoxAdapter(
+          child: Column(children: [
+            EmptyState(icon: Icons.wifi_off_rounded, title: "Couldn't load the chapters", body: '$_error\nTry again, or read it from another source.'),
+            Wrap(spacing: 10, runSpacing: 10, alignment: WrapAlignment.center, children: [
+              PillButton(label: 'Try again', icon: Icons.refresh_rounded, onTap: () => _load(allowAutoFallback: false)),
+              PillButton(label: 'Find mirrors', icon: Icons.merge_type_rounded, onTap: _openMirrors),
+            ]),
           ]),
         ),
-        const Divider(height: 1),
-        Expanded(
-          child: ValueListenableBuilder<int>(
-            valueListenable: MergedNovelLinks.revision,
-            builder: (_, _, _) {
-              final linkedIds = {for (final l in MergedNovelLinks.linksFor(widget.canonical.id)) l.id};
-              return FutureBuilder<List<Novel>>(
-                future: _searchFuture,
-                builder: (_, snap) {
-                  if (snap.connectionState == ConnectionState.waiting) {
-                    return const Center(child: CircularProgressIndicator(strokeWidth: 2));
-                  }
-                  final items = snap.data ?? const [];
-                  if (items.isEmpty) {
-                    return Center(child: Text('No mirror matches found across enabled sources.', style: TextStyle(color: VyseColors.textDim)));
-                  }
-                  return ListView.builder(
-                    controller: sc,
-                    itemCount: items.length,
-                    itemBuilder: (_, i) {
-                      final n = items[i];
-                      final linked = linkedIds.contains(n.id);
-                      final exact = titlesMatch(n.title, widget.canonical.title);
-                      return ListTile(
-                        leading: ClipRRect(
-                          borderRadius: BorderRadius.circular(6),
-                          child: SizedBox(width: 40, height: 56, child: NetImage(url: n.cover, fallback: Icons.auto_stories_rounded)),
-                        ),
-                        title: Text(n.title, maxLines: 1, overflow: TextOverflow.ellipsis),
-                        subtitle: Text('${n.sourceName}${exact ? ' · Exact match' : ''}'),
-                        trailing: FilledButton.tonalIcon(
-                          icon: Icon(linked ? Icons.link_off_rounded : Icons.add_link_rounded, size: 18),
-                          label: Text(linked ? 'Unlink' : 'Link'),
-                          onPressed: () => widget.onToggleMirror(n),
-                        ),
-                      );
-                    },
-                  );
-                },
+      ];
+    }
+    if (_chapters.isEmpty) {
+      return const [SliverToBoxAdapter(child: EmptyState(icon: Icons.menu_book_outlined, title: 'No chapters yet', body: 'Check back later, or read it from another source.'))];
+    }
+    final current = _progress == null ? null : _resumeAt;
+    final order = [for (var i = 0; i < _chapters.length; i++) _newestFirst ? _chapters.length - 1 - i : i];
+    final shown = _chapterQuery.isEmpty ? order : [for (final i in order) if (_chapters[i].name.toLowerCase().contains(_chapterQuery)) i];
+    final more = _totalPages != null && _loadedPage < _totalPages!;
+    return [
+      SliverToBoxAdapter(child: ShelfHeader(title: more ? '${_chapters.length}+ chapters' : '${_chapters.length} chapters')),
+      SliverPadding(
+        padding: EdgeInsets.fromLTRB(inset, 0, right, 14),
+        sliver: SliverToBoxAdapter(
+          child: Wrap(spacing: 10, runSpacing: 10, crossAxisAlignment: WrapCrossAlignment.center, children: [
+            DpadRail(
+              child: Wrap(spacing: 6, runSpacing: 6, children: [
+                FilterChipPill(label: 'Oldest first', selected: !_newestFirst, onTap: () => setState(() => _newestFirst = false)),
+                FilterChipPill(label: 'Newest first', selected: _newestFirst, onTap: () => setState(() => _newestFirst = true)),
+              ]),
+            ),
+            if (_chapters.length > 30)
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 360),
+                child: VyseSearchField(controller: _filter, hint: 'Find a chapter', height: 40),
+              ),
+          ]),
+        ),
+      ),
+      if (shown.isEmpty)
+        SliverToBoxAdapter(child: EmptyState(icon: Icons.search_off_rounded, title: 'No chapter called "$_chapterQuery"', body: 'Try a number or another word.'))
+      else
+        SliverPadding(
+          padding: EdgeInsets.fromLTRB(inset, 0, right, 0),
+          sliver: SliverGrid.builder(
+            gridDelegate: _grid,
+            itemCount: shown.length,
+            itemBuilder: (context, i) {
+              final index = shown[i];
+              final here = index == current;
+              final p = _progress;
+              return _ChapterTile(
+                chapter: _chapters[index],
+                current: here,
+                read: current != null && index < current,
+                onTap: () => _openReader(index, fraction: here ? p!.scrollFraction : 0, offset: here ? p!.scrollOffset : null),
               );
             },
           ),
         ),
+      if (_loadingMore)
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Center(child: SizedBox.square(dimension: 22, child: CircularProgressIndicator(strokeWidth: 2, color: VyseColors.accent))),
+          ),
+        ),
+    ];
+  }
+
+  static const _grid = SliverGridDelegateWithMaxCrossAxisExtent(
+    maxCrossAxisExtent: 320,
+    mainAxisExtent: 60,
+    mainAxisSpacing: 10,
+    crossAxisSpacing: 10,
+  );
+}
+
+/// Full-screen backdrop, the manga page's recipe: even dim, a heavier left side behind the
+/// text, a melt into the page at the bottom, and more dark as you scroll. On a TV the cover is
+/// a wash of its colours instead of a live blur (core/lean.dart).
+class _Backdrop extends StatelessWidget {
+  const _Backdrop({required this.url, required this.scroll});
+  final String? url;
+  final ScrollController scroll;
+
+  @override
+  Widget build(BuildContext context) {
+    final bg = VyseColors.bg;
+    return Stack(fit: StackFit.expand, children: [
+      if (Lean.on)
+        ScrollVeil(scroll: scroll, base: .62, builder: (context, dim) => ArtWash(url: url, sigma: 36, filter: ArtWash.veil(dim)))
+      else ...[
+        if (url != null)
+          ClipRect(
+            child: ImageFiltered(
+              imageFilter: ImageFilter.blur(sigmaX: 36, sigmaY: 36, tileMode: TileMode.clamp),
+              child: Transform.scale(scale: 1.15, child: NetImage(url: url)),
+            ),
+          ),
+        ColoredBox(color: bg.withValues(alpha: .62)),
+      ],
+      Scrim.left(alphas: const [.75, .2, 0], stops: const [0, .45, .8]),
+      Scrim.bottom(alphas: const [1, .6, 0], stops: const [0, .3, .65]),
+      if (!Lean.on)
+        IgnorePointer(
+          child: ListenableBuilder(
+            listenable: scroll,
+            builder: (context, _) {
+              final t = scroll.hasClients ? (scroll.offset / 500).clamp(0.0, 1.0) : 0.0;
+              return ColoredBox(color: bg.withValues(alpha: .55 * t));
+            },
+          ),
+        ),
+    ]);
+  }
+}
+
+/// A small link under the synopsis (Translate). A focus stop like any button.
+class _TextLink extends StatelessWidget {
+  const _TextLink({required this.icon, required this.label, required this.onTap, this.busy = false});
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  final bool busy;
+
+  @override
+  Widget build(BuildContext context) => Pressable(
+    onTap: onTap,
+    builder: (context, hovered, _) => AnimatedContainer(
+      duration: const Duration(milliseconds: 150),
+      padding: const EdgeInsets.fromLTRB(8, 6, 12, 6),
+      decoration: BoxDecoration(borderRadius: BorderRadius.circular(8), color: VyseColors.ink.withValues(alpha: hovered ? .1 : 0)),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        if (busy)
+          SizedBox.square(dimension: 14, child: CircularProgressIndicator(strokeWidth: 2, color: VyseColors.accent))
+        else
+          Icon(icon, size: 15, color: hovered ? VyseColors.text : VyseColors.textDim),
+        const SizedBox(width: 7),
+        Text(label, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: hovered ? VyseColors.text : VyseColors.textDim)),
       ]),
+    ),
+  );
+}
+
+/// One chapter: a flat tile with the white hover outline. Chapters before the one you are on
+/// dim; the one you are on carries an amber edge.
+class _ChapterTile extends StatelessWidget {
+  const _ChapterTile({required this.chapter, required this.current, required this.read, required this.onTap});
+  final NovelChapter chapter;
+  final bool current;
+  final bool read;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => OutlineCard(
+    label: chapter.name,
+    radius: 10,
+    onTap: onTap,
+    builder: (hovered) => AnimatedContainer(
+      duration: const Duration(milliseconds: 200),
+      color: hovered || current ? VyseColors.surfaceHi : VyseColors.bg,
+      child: Row(children: [
+        AnimatedContainer(duration: const Duration(milliseconds: 200), width: 3, color: current ? VyseColors.accent : Colors.transparent),
+        const SizedBox(width: 13),
+        Expanded(
+          child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(
+              chapter.name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: read && !hovered ? VyseColors.textFaint : VyseColors.text),
+            ),
+            if (current || chapter.releaseTime.isNotEmpty) ...[
+              const SizedBox(height: 2),
+              Text(
+                current ? 'Reading' : chapter.releaseTime,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 11.5, color: current ? VyseColors.accent : VyseColors.textFaint),
+              ),
+            ],
+          ]),
+        ),
+        if (read) Padding(padding: const EdgeInsets.only(right: 12), child: Icon(Icons.check_rounded, size: 16, color: VyseColors.textFaint)),
+      ]),
+    ),
+  );
+}
+
+/// Finds the same novel on your other sources, to link them to it: a linked one is offered
+/// under "Read from", and tried when this one's source fails.
+class _MirrorSheet extends StatefulWidget {
+  const _MirrorSheet({required this.canonical});
+  final Novel canonical;
+
+  @override
+  State<_MirrorSheet> createState() => _MirrorSheetState();
+}
+
+class _MirrorSheetState extends State<_MirrorSheet> {
+  late final _query = TextEditingController(text: widget.canonical.title);
+  late Future<List<Novel>> _search = MergedNovelLinks.searchCandidates(widget.canonical, query: _query.text);
+
+  @override
+  void dispose() {
+    _query.dispose();
+    super.dispose();
+  }
+
+  void _run([String? _]) => setState(() => _search = MergedNovelLinks.searchCandidates(widget.canonical, query: _query.text));
+
+  Future<void> _toggle(Novel n) async {
+    final id = widget.canonical.id;
+    if (MergedNovelLinks.linksFor(id).any((e) => e.id == n.id)) {
+      await MergedNovelLinks.removeLink(id, n.id);
+    } else {
+      await MergedNovelLinks.addLink(id, n);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final pad = Layout.isPhone(context) ? 18.0 : 26.0;
+    return SafeArea(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * .82),
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Padding(
+            padding: EdgeInsets.fromLTRB(pad, 18, pad, 4),
+            child: const Text('Find mirrors', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+          ),
+          Padding(
+            padding: EdgeInsets.fromLTRB(pad, 0, pad, 12),
+            child: Text(
+              'The same novel on your other sources. A linked one is offered under "Read from", and tried when this one fails.',
+              style: TextStyle(fontSize: 12.5, color: VyseColors.textDim),
+            ),
+          ),
+          Padding(
+            padding: EdgeInsets.fromLTRB(pad, 0, pad, 12),
+            child: VyseSearchField(controller: _query, hint: 'Another title to look for', onSubmit: _run, height: 44),
+          ),
+          Divider(height: 1, color: VyseColors.stroke),
+          Flexible(
+            child: ValueListenableBuilder<int>(
+              valueListenable: MergedNovelLinks.revision,
+              builder: (context, _, _) {
+                final linked = {for (final l in MergedNovelLinks.linksFor(widget.canonical.id)) l.id};
+                return FutureBuilder<List<Novel>>(
+                  future: _search,
+                  builder: (context, snap) {
+                    if (snap.connectionState != ConnectionState.done) {
+                      return Padding(
+                        padding: const EdgeInsets.all(36),
+                        child: Center(child: SizedBox.square(dimension: 22, child: CircularProgressIndicator(strokeWidth: 2, color: VyseColors.accent))),
+                      );
+                    }
+                    final items = [for (final n in snap.data ?? const <Novel>[]) if (n.id != widget.canonical.id) n];
+                    if (items.isEmpty) {
+                      return const EmptyState(icon: Icons.search_off_rounded, title: 'No match on your other sources', body: 'Try the title as another site writes it.');
+                    }
+                    return ListView.separated(
+                      shrinkWrap: true,
+                      padding: EdgeInsets.fromLTRB(pad, 12, pad, 18),
+                      itemCount: items.length,
+                      separatorBuilder: (_, _) => const SizedBox(height: 6),
+                      itemBuilder: (context, i) => _MirrorRow(
+                        novel: items[i],
+                        linked: linked.contains(items[i].id),
+                        exact: titlesMatch(items[i].title, widget.canonical.title),
+                        onTap: () => _toggle(items[i]),
+                      ),
+                    );
+                  },
+                );
+              },
+            ),
+          ),
+        ]),
+      ),
     );
   }
+}
+
+class _MirrorRow extends StatelessWidget {
+  const _MirrorRow({required this.novel, required this.linked, required this.exact, required this.onTap});
+  final Novel novel;
+  final bool linked, exact;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Pressable(
+    onTap: onTap,
+    focusRadius: 12,
+    builder: (context, hovered, _) => AnimatedContainer(
+      duration: const Duration(milliseconds: 160),
+      padding: const EdgeInsets.all(8),
+      decoration: BoxDecoration(
+        color: hovered ? VyseColors.surfaceHi : VyseColors.ink.withValues(alpha: .03),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: linked ? VyseColors.accent.withValues(alpha: .6) : VyseColors.stroke),
+      ),
+      child: Row(children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(6),
+          child: SizedBox(width: 38, height: 54, child: NetImage(url: novel.cover, fallback: Icons.auto_stories_rounded, decodeWidth: 114)),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(novel.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
+            const SizedBox(height: 2),
+            Text(
+              exact ? '${novel.sourceName} · same title' : novel.sourceName,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 12, color: VyseColors.textDim),
+            ),
+          ]),
+        ),
+        const SizedBox(width: 10),
+        Icon(linked ? Icons.link_rounded : Icons.add_link_rounded, size: 18, color: linked ? VyseColors.accent : VyseColors.textDim),
+        const SizedBox(width: 6),
+        Text(
+          linked ? 'Linked' : 'Link',
+          style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: linked ? VyseColors.accent : VyseColors.textDim),
+        ),
+        const SizedBox(width: 6),
+      ]),
+    ),
+  );
 }

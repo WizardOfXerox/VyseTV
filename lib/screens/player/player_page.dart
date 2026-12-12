@@ -58,6 +58,9 @@ import '../../data/subtitles/sound_sync.dart';
 import '../../data/subtitles/subtitle_style.dart';
 import '../../data/subtitles/subtitle_match.dart';
 import '../../data/subtitles/subtitles.dart' as sub;
+import '../../data/subtitles/sync_memory.dart';
+import '../../data/subtitles/whisper_sync.dart';
+import '../../data/subtitles/word_sync.dart';
 import '../../data/catalog/meta_addons.dart';
 import '../../data/catalog/tmdb.dart' hide Video;
 import '../../data/discord/discord_status.dart';
@@ -76,6 +79,8 @@ import 'player_episodes.dart';
 import 'content_warning_overlay.dart';
 import '../../data/sources/last_source.dart';
 import '../../data/catalog/content_warning.dart';
+import '../../data/catalog/title_facts.dart';
+import '../../data/sources/regions.dart';
 import 'player_info.dart';
 import 'player_menus.dart';
 import 'caption_overlay.dart';
@@ -651,6 +656,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
   FilmLink? _playingLink; // the film or episode link on screen
   FilmLink? _wanted; // the last one you picked, while it's being checked
   bool _hostOrder = false; // a party guest, asking the host's sources in the host's order
+  bool _allAtOnce = false; // every source asked together (Settings > Sources; never on a TV or as a party guest)
   final _serverState = <String, _Srv>{}; // per server name; missing = not asked yet
   bool _userPicked = false; // a server was chosen by hand, so the start-up fallback stops
   // playing a source picked from your addons (in a watch party: the one the host shared)
@@ -835,11 +841,21 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
   bool _autoSyncBusy = false; // a look is under way
   DateTime _syncReported = DateTime(0); // when a party last heard of a change
   double? _autoOffset; // the delay it set last (the next file may be timed too); null once you set one
+  String? _autoOffsetFor; // the subtitle (its link) that delay was worked out for
   pz.Media? _lastOpened; // what the player opened last (the sound is heard from it)
   String? _earFor; // the video listened to by ear for this file
   bool _earAtWork = false; // a stretch of the film's sound is being fetched and heard right now
   String? _earGaveWayFor; // the video whose listening was stopped because the film had to load
   final _ear = SoundListener(); // hears stretches of its sound (sound_listener.dart)
+  Future<WhisperEngine?>? _whisper; // the words spoken, when that is on (whisper_sync.dart)
+  Timer? _checkTimer; // the next look ahead, after a fit found by listening
+  String _syncBy = ''; // what the fit followed was found by, for the menu
+  int _syncPlaces = 0; // stretches of the film that agree with it
+  double _syncAgreed = 0; // where the film was last heard to agree with it (film seconds)
+  (double, double)? _syncDoubt; // a shift heard once, ahead, that the map doesn't have, and where
+  String? _syncStatus; // what the automatic sync is doing, or found, for the file in use
+  bool _syncDone = false; // it has finished with this file (fits, or gave up): Sync now may try again
+  double _beforeSync = 0; // the file's delay before the automatic sync changed it, for Undo
   String _subtitle = AppSettings.subtitlesEnabled ? AppSettings.subtitleLanguage.value : 'Off';
   double _speed = 1;
   double _volume = playersHaveVolume ? 80 : 100; // (on a TV the remote sets the volume)
@@ -863,9 +879,15 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
   bool _autoPaused = false; // the host paused because someone is loading
   List<String> _waitingFor = const [];
   bool _ownSubs = false; // a follower picked their own subtitles: the host's no longer apply
+  bool _ownAudio = false; // a follower picked their own sound: the host's no longer applies
+  String? _hostAudioFor; // the host's sound last put on here (each pick of theirs once)
   DateTime? _commandAt; // a follower with control just played, paused or seeked
   bool get _host => widget.party && WatchParty.canControl;
   bool get _follower => widget.party && !WatchParty.canControl;
+
+  /// The title's own language, as TMDB writes it ('en'): the sources' country tags and the
+  /// servers in your language (Settings > Playback) go by it.
+  String? _ownLanguage;
 
   @override
   void initState() {
@@ -873,6 +895,9 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     _picture.attach();
     AppSettings.videoBrightness.addListener(_pictureBrightnessChanged);
+    TitleFacts.language(widget.media).then((l) {
+      if (mounted && l != null) setState(() => _ownLanguage = l);
+    });
     if (!widget.mini) {
       ContentWarning.of(widget.media).then((w) {
         if (!mounted || w == null) return;
@@ -1161,6 +1186,8 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     _sleepTimer?.cancel();
     _tapSkipTimer?.cancel();
     _ear.stop();
+    _checkTimer?.cancel();
+    unawaited(_whisper?.then((w) => w?.close()));
     unawaited(_display.restore());
     _scanTimer?.cancel();
     _saveProgress();
@@ -1581,7 +1608,6 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     }
     _switch(_loop ? 'Loop: On' : 'Loop: Off', () {});
   }
-
   void _setAudioDelay(int ms) {
     final clamped = ms.clamp(-5000, 5000);
     setState(() => _audioDelayMs = clamped);
@@ -1597,7 +1623,6 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     _seek(dur > Duration.zero && target > dur ? dur : target);
     _switch('Skipped +85s', () {});
   }
-
   Future<void> _takeSnapshot() async {
     if (_notMpv) return;
     try {
@@ -1733,7 +1758,8 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
   /// Puts the sound on the language wanted ([_audioWanted], or Settings > Playback > Audio
   /// language) once a load's tracks are known, when the video has it and isn't on it already.
   void _audioByLanguage(List<pz.AudioTrack> audio) {
-    final want = _audioWanted ?? AppSettings.audioLanguage.value;
+    final host = _follower && !_ownAudio ? WatchParty.state.value?.audio : null;
+    final want = host ?? _audioWanted ?? AppSettings.audioLanguage.value;
     if (want.isEmpty || audio.length < 2 || _audioSetFor == _openSeq) return;
     final seq = _openSeq;
     final match = audio.where((t) => _audioName(t) == want).firstOrNull ??
@@ -1769,12 +1795,14 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     ].whereType<String>().join(' · ');
   }
 
-  /// The quality playing, by the server's own labels.
+  /// The quality playing: the picture's own size once it is showing (a server's label can
+  /// promise more than it sends: a 1080p film was marked 4K, 2026-12-10), the server's labels
+  /// until then.
   String get _nowQuality {
+    if (_videoW > 0) return qualityLabel(_videoW, _videoH);
     final v = _variant;
     if (v != null && v < _variants.length) return _variants[v].label;
     if (_variants.isNotEmpty) return _variants.first.label; // Auto: mpv takes the best stream
-    if (_videoW > 0) return qualityLabel(_videoW, _videoH);
     return _sources.isEmpty ? '' : _sources[_source].quality;
   }
 
@@ -2347,7 +2375,10 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     if (_restoreSub != null && _restoreSub!['off'] != true) {
       _subOffset = saved!.subDelay;
       // timed by the automatic sync, not by you: it may be timed again (another source, a later spot)
-      if (_restoreSub!['autoSync'] == true) _autoOffset = _subOffset;
+      if (_restoreSub!['autoSync'] == true) {
+        _autoOffset = _subOffset;
+        _autoOffsetFor = _restoreSub!['url'] as String?;
+      }
     }
     _player.stop();
     _subPath = null;
@@ -2431,7 +2462,27 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     // One source at a time: the first link that plays is used, and nothing else is asked
     // unless you pick another source from the menu.
     // (in a party the host's source; carrying on, the one it played from last time)
-    final hit = await session.firstHit(first: host?.server ?? widget.initialServer ?? saved?.server, stop: () => !mounted || id != _loadId || _userPicked);
+    // With Ask every source at once, all of them together instead, and the first link that
+    // plays from any of them starts (not held for the source it played from last time); the
+    // lookups still running carry on in the background for the Sources menu.
+    _allAtOnce = !_hostOrder && askAllSourcesAtOnce;
+    final first = host?.server ?? widget.initialServer ?? saved?.server;
+    bool stop() => !mounted || id != _loadId || _userPicked;
+    // Settings > Playback > Audio language, with servers in it first: a title not in that
+    // language already starts on a server that says it is (a dubbed one), when one plays
+    final want = AppSettings.audioLanguage.value;
+    FilmLink? inLanguage;
+    if (first == null && want.isNotEmpty && AppSettings.audioServers.value) {
+      final own = _ownLanguage ?? await TitleFacts.language(widget.media);
+      if (!mounted || id != _loadId) return;
+      if (!sameLanguage(own, want)) {
+        setState(() => _loadNote = 'Looking for a server in $want…');
+        inLanguage = await session.firstHitIn(want, stop: stop);
+        if (!mounted || id != _loadId) return;
+        setState(() => _loadNote = null);
+      }
+    }
+    final hit = inLanguage ?? await (_allAtOnce ? session.firstHitAll(stop: stop) : session.firstHit(first: first, stop: stop));
     if (!mounted || id != _loadId) return;
     if (!_userPicked) {
       if (hit == null) {
@@ -2445,6 +2496,13 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
         });
       } else {
         await _playLink(hit);
+        // every source asked at once: once the film is going, what each link offers to hear is
+        // read too (its playlist or file's track list), for the Audio menu
+        if (_allAtOnce) {
+          Timer(const Duration(seconds: 20), () {
+            if (mounted && id == _loadId) unawaited(session.readAudios(skip: (l) => l == _playingLink));
+          });
+        }
       }
     }
     _loadSubtitles(id, await subs);
@@ -2889,6 +2947,17 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
             ..insert(0, same);
         }
       }
+      // Settings > Playback > Audio language, servers in it first: the streams that say they're
+      // in it lead, each in the order above (for a title not in that language already)
+      final want = AppSettings.audioLanguage.value;
+      if (want.isNotEmpty && AppSettings.audioServers.value && !sameLanguage(_ownLanguage, want)) {
+        final inIt = [for (final s in list) if (s.languages.any((l) => sameLanguage(l, want))) s];
+        if (inIt.isNotEmpty && inIt.length < list.length) {
+          list
+            ..removeWhere(inIt.contains)
+            ..insertAll(0, inIt);
+        }
+      }
       return [for (final s in list) AddonPick(s, t)];
     } catch (_) {
       return const [];
@@ -2913,8 +2982,10 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     );
   }
 
-  /// The best source didn't play: the next one down your order, a few times over.
-  bool _nextBest(int id) {
+  /// The best source didn't play: the next one down your order, a few times over. [like]: the
+  /// quality to keep to ('1080p'), the ones of that size first, then the nearest sizes, each in
+  /// your order.
+  bool _nextBest(int id, {String? like}) {
     if (!mounted || id != _loadId) return false;
     // a party guest's link from the host's plugin: the next most like the host's
     if (_follower && _againRest.isNotEmpty && _againTries < 3 && _pick?.stream.plugin != null) {
@@ -2935,6 +3006,15 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
       _bestRest = const [];
       return false;
     }
+    if (like != null && like.isNotEmpty) {
+      int rank(String q) => const {'4K': 5, '1440p': 4, '1080p': 3, '720p': 2, '480p': 1}[q] ?? 0;
+      final want = rank(like);
+      if (want > 0) {
+        final order = {for (var i = 0; i < candidates.length; i++) candidates[i]: i};
+        int away(AddonPick p) => p.stream.qualityRank == 0 ? 9 : (p.stream.qualityRank - want).abs();
+        candidates.sort((a, b) => away(a) != away(b) ? away(a).compareTo(away(b)) : order[a]!.compareTo(order[b]!));
+      }
+    }
     _bestTries++;
     _pick = candidates.first;
     _bestRest = candidates.sublist(1);
@@ -2949,15 +3029,81 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
 
   void _autoSwapFromStall(int id) {
     if (!mounted || id != _loadId || _reopening) return;
-    if (_pick != null && _torrent == null && _nextBest(id)) {
-      _resumeOverride = _position.value > const Duration(seconds: 5) ? _position.value : null;
-      showToast(context, const Text('Source stalled · switching to next source…', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.swap_horiz_rounded);
-      return;
+    unawaited(_swapAway(id, stalled: true));
+  }
+
+  /// The quality to keep to when swapping: the picture's own size once it showed, else what the
+  /// source said.
+  String get _swapQuality {
+    if (_videoW > 0) return qualityLabel(_videoW, _videoH);
+    final l = _playingLink;
+    if (_pick == null && l != null) return l.quality;
+    return _pick?.stream.quality ?? (_sources.isEmpty ? '' : _sources[_source].quality);
+  }
+
+  String? _swapFetchedFor; // the episode whose other streams were looked up for a swap
+
+  /// Settings > Playback > Auto-swap stalled sources: what's playing never started (nothing
+  /// loaded in time) or stopped to load for good, so another source plays it, of the same
+  /// quality when there is one (1080p for 1080p), from where it was. Your own pick too (a
+  /// source picked from the list used to sit on the spinner). Not a torrent still finding
+  /// peers, and in a watch party only the host's own way of carrying on.
+  Future<bool> _swapAway(int id, {required bool stalled}) async {
+    if (!mounted || id != _loadId || _reopening || !AppSettings.autoSourceSwap.value) return false;
+    final like = _swapQuality;
+    final label = like.isEmpty || like == 'Auto' || like == 'SD' ? 'another source' : 'another $like source';
+    void say() {
+      if (!mounted) return;
+      showToast(
+        context,
+        Text(stalled ? 'Source stalled · switching to $label…' : "Source didn't start · switching to $label…", style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+        icon: Icons.swap_horiz_rounded,
+      );
     }
-    if (_films && _sources.isNotEmpty && _source < _sources.length) {
-      final src = _sources[_source];
-      unawaited(_moveOn(src, _openSeq, id, busy: true));
+
+    final pick = _pick;
+    if (pick != null) {
+      if (_torrent != null) return false;
+      // a stream picked from the list: the others for this episode, looked up once
+      final ep = _ep, key = '${ep?.season}/${ep?.number}';
+      if (_bestRest.isEmpty && !widget.party && _swapFetchedFor != key) {
+        _swapFetchedFor = key;
+        final found = await _findBest(ep, like: pick);
+        if (!mounted || id != _loadId) return false;
+        bool same(AddonStream a, AddonStream b) => a.url == b.url && a.infoHash == b.infoHash && a.fileIdx == b.fileIdx && a.addon.id == b.addon.id;
+        _bestRest = [for (final p in found) if (!same(p.stream, pick.stream)) p];
+      }
+      final at = _position.value;
+      if (!_nextBest(id, like: like)) return false;
+      _resumeOverride = stalled && at > const Duration(seconds: 5) ? at : null;
+      say();
+      return true;
     }
+    final session = _session, l = _playingLink, seq = _openSeq;
+    if (!_films || session == null || l == null || _sources.isEmpty || _source >= _sources.length || l.stream != _sources[_source]) return false;
+    final at = _position.value;
+    session.giveUp(l, wholeSource: stalled);
+    say();
+    setState(() {
+      _error = null;
+      _failure = null;
+      _loadingSources = true;
+      _loadNote = stalled ? 'That one stalled. Trying $label…' : "That one didn't start. Trying $label…";
+    });
+    bool stop() => !mounted || id != _loadId || seq != _openSeq;
+    final next = await session.firstHitLike(after: l, quality: like, stop: stop);
+    if (!mounted || id != _loadId) return true;
+    if (next == null || stop()) {
+      setState(() {
+        _loadingSources = false;
+        _loadNote = null;
+      });
+      return false;
+    }
+    _resumeOverride = stalled && at > const Duration(seconds: 5) ? at : null;
+    setState(() => _loadNote = null);
+    await _playLink(next);
+    return true;
   }
 
   void _reportBadCurrentSource() {
@@ -3406,11 +3552,69 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     ];
   }
 
+  /// The languages the other links found offer to hear, and not this one (nor the playing
+  /// source's other links, listed above them): read from their playlists or files, or as their
+  /// source labels them. One row a language, on the best link that has it (one that played
+  /// first, then in the Sources order); a pick switches to it with that sound chosen.
+  List<MenuAudio> get _otherSourceLanguages {
+    final now = _playingLink, session = _session;
+    if (!_films || now == null || session == null) return const [];
+    String? named(({String lang, String name}) t) {
+      final code = t.lang.trim().toLowerCase();
+      if (code.isNotEmpty && code != 'und' && code != 'mul') return sub.languageName(code);
+      final n = t.name.trim();
+      // (a name that isn't a language says nothing: "Audio 1", "Stereo", "Default")
+      if (n.isEmpty || RegExp(r'^(audio|track|stereo|mono|default|main|original|surround|aac|ac3|eac3|dd)\b|^\d', caseSensitive: false).hasMatch(n)) return null;
+      return n;
+    }
+
+    final have = {
+      for (final t in _audioTracks) _audioName(t).toLowerCase(),
+      for (final l in _linkLanguages) l.title.toLowerCase(),
+    };
+    final found = <String, List<FilmLink>>{};
+    for (final s in session.sources) {
+      for (final l in s.links) {
+        if (l == now || l.state == FilmState.dead || (l.source == now.source && l.audio != null)) continue;
+        final names = <String>{
+          for (final t in l.tracks ?? const <({String lang, String name})>[]) ?named(t),
+          // (a link its source says is in a language, with no list of its own)
+          if ((l.tracks?.isEmpty ?? true) && l.audio != null && audioLabel(l.audio!) == l.audio) l.audio!,
+        };
+        for (final n in names) {
+          if (!have.contains(n.toLowerCase())) (found[n] ??= []).add(l);
+        }
+      }
+    }
+    int rank(FilmLink l) => l.state == FilmState.ready ? 0 : 1;
+    return [
+      for (final MapEntry(key: name, value: links) in (found.entries.toList()..sort((a, b) => a.key.compareTo(b.key))))
+        () {
+          final best = ([...links]..sort((a, b) => rank(a).compareTo(rank(b)))).first;
+          final more = {for (final l in links) l.source}.length - 1;
+          return MenuAudio(
+            title: name,
+            detail: [best.source.name, if (best.source.scraper == null || best.name.isNotEmpty) best.name, if (more > 0) 'and $more more ${more == 1 ? 'source' : 'sources'}'].join(' · '),
+            onTap: () {
+              _audioWanted = name; // (put on when its tracks are known: _audioByLanguage)
+              _audioSetFor = -1;
+              _tapLink(best);
+            },
+          );
+        }(),
+    ];
+  }
+
   /// While the first link is being found: which source it's on.
   String? get _searchNote {
     final session = _session;
     if (!_loadingSources || !_films || session == null) return null;
     final list = session.sources;
+    if (_allAtOnce) {
+      // (Movy isn't counted: it has nothing to look up, its servers are known from the start)
+      final done = list.where((s) => !s.isMovy && (s.state == FilmState.ready || s.state == FilmState.dead)).length;
+      return 'Asking all ${list.length} sources at once  ·  $done answered';
+    }
     for (var i = 0; i < list.length; i++) {
       final s = list[i];
       final l = s.links.where((l) => l.state == FilmState.trying).firstOrNull;
@@ -3586,6 +3790,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
       return;
     }
     _saveProgress();
+    _finishedOnMoving();
     _switch('Loading E$n', () {
       _ep = PlayerEpisode(season: 0, number: n, name: t.names[n]);
       _upNext = null;
@@ -3846,8 +4051,19 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
           '${cues.isEmpty ? '' : ' from ${cues.first.start.toStringAsFixed(1)}s to ${cues.last.end.toStringAsFixed(1)}s'}, starts "${SubLog.clip(content, 50)}"');
       if (cues.isEmpty) SubLog.line('  WARNING: no lines could be read from it');
       final path = await _writeSub(track, content);
+      // a timing auto-sync worked out belonged to the file before: this one starts from none. It
+      // used to keep it, and a file auto-sync then couldn't time sat that far off, out of sight,
+      // until the player was opened again (the user's Android TV, 2026-12-11, both engines). A
+      // timing you set yourself stays.
+      if (_autoOffsetFor != track.url && _autoOffset != null && (_subOffset - _autoOffset!).abs() < .01 && _subOffset != 0) {
+        SubLog.line('  the ${_subOffset}s auto-sync set for the file before is taken off');
+        _autoOffset = null;
+        if (mounted) setState(() => _subOffset = 0);
+        _applySubDelay();
+      }
       _subPath = path;
       _subRetried = null;
+      _subLooks = 0;
       final mpv = _player;
       if (_notMpv) {
         // (a video not open yet takes the file with its open: see _open)
@@ -3937,6 +4153,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
   }
 
   String? _subRetried; // the subtitle file Media3 was handed a second time (never a third)
+  int _subLooks = 0; // times Media3 was looked at again for the file just picked, while it reloaded
 
   /// The same check on a Media3 player, through what it reports itself: the track that should
   /// be on is on, and with subtitles off nothing is (Media3 turns a file's default track on by
@@ -3966,10 +4183,13 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
       if (ours != null) {
         // (an earlier file can still be attached, and Media3 may have put that one on)
         if (ours.id != onId) await _player.selectSubtitleTrack(ours);
-      } else if (why == 'after pick') {
+      } else if (why == 'after pick' || (_buffering && _subLooks < 8)) {
         // Media3 is preparing the video again with the file, and still lists the tracks from
-        // before: look once that has had time. (Handing it over again now, as this did, spent
-        // the one retry before there was anything to retry.)
+        // before: look once that has had time, and again while the video is still loading (a TV
+        // reloading slowly isn't a file that failed: handing it over again then started yet
+        // another reload). (Handing it over again now, as this did, spent the one retry before
+        // there was anything to retry.)
+        _subLooks++;
         _subCheckTimer?.cancel();
         _subCheckTimer = Timer(const Duration(milliseconds: 2500), () => _checkSubs('look again'));
       } else if (_subRetried != path) {
@@ -4042,10 +4262,12 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
   void _autoSyncStart() {
     if (_cameWithVideo(_activeSubTrack)) return _autoSyncLeaves();
     _autoSyncStop();
-    if (!AppSettings.autoSyncSubtitles.value || (_follower && !_ownSubs) || _subPath == null || _cues.isEmpty) return;
+    if (!AppSettings.autoSyncSubtitles.value || _hostTimed || _subPath == null || _cues.isEmpty) return;
     if (_subOffset != 0 && _subOffset != _autoOffset) return;
     final file = _syncFile = [for (final c in _cues) (c.start, c.end)];
     _syncSaid = false;
+    _beforeSync = _subOffset;
+    _syncSay('Getting ready to time this file…');
     if (!_notMpv) {
       _autoSync = AutoSync(file);
       _autoSyncUrl = _playUrl;
@@ -4105,6 +4327,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     final sid = ref.url.substring('mpv-sid:'.length);
     if (sid == _autoSyncSid && _player.state.track.secondarySubtitle?.id == sid) return;
     _autoSyncSid = sid;
+    if (_syncMap == null) _syncSay("Following the video's own subtitles as it plays…");
     SubLog.line('AUTO-SYNC listening to built-in #$sid (${ref.language}${ref.release.isEmpty ? '' : ' · ${ref.release}'}, ${ref.format})');
     try {
       await _player.setProperty('secondary-sub-visibility', 'no'); // first: it never shows
@@ -4120,6 +4343,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
   /// from then on, and the hidden track is taken off (there is nothing more to learn). With no
   /// index, by ear.
   Future<void> _autoSyncFromIndex(int run, String url, Map<String, String> headers, List<Span> file) async {
+    if (_syncMap == null) _syncSay("Reading the video's own subtitles…");
     final tracks = await MkvSubtitleIndex.read(url, headers: headers);
     if (run != _syncRun || !mounted) return;
     // a full text track (not only the forced lines), plain before styled (ASS signs and songs
@@ -4144,9 +4368,13 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     final v = await fitInBackground(ref.lines, file, [(0, end + 1)], whole: true);
     if (run != _syncRun || !mounted) return;
     SubLog.line('AUTO-SYNC from the index ($ref): ${v.kind.name}: ${v.why}');
-    if (v.kind != AutoSyncKind.fits) return; // (mpv may still hear something as it plays)
+    if (v.kind != AutoSyncKind.fits) {
+      // (mpv may still hear something as it plays)
+      if (_autoSyncSid != null) return _syncSay("Following the video's own subtitles as it plays…");
+      return _syncSay("No clear match with the video's own subtitles. Try another file", done: true);
+    }
     _stopListening();
-    _follow(v.map!);
+    _follow(v.map!, by: "the video's own subtitles");
   }
 
   /// Takes the video's own track off mpv's second subtitle.
@@ -4204,18 +4432,18 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     }
   }
 
+  /// The system's own picker for a subtitle file: Windows' Open dialog, owned by the app's window
+  /// so it opens in front of it, full screen too (the runner's vyse/folders), or Android's
+  /// document picker (vyse/files: the file comes back copied into the app's cache, so no storage
+  /// permission is needed). Null when nothing was picked; throws where the device has none.
+  Future<String?> _systemSubtitlePicker() => Platform.isWindows
+      ? const MethodChannel('vyse/folders').invokeMethod<String>('pickFile', {'title': 'Choose a subtitle file'})
+      : const MethodChannel('vyse/files').invokeMethod<String>('pickSubtitle');
+
   Future<String?> _pickLocalSubtitlePath() async {
     try {
-      if (Platform.isWindows) {
-        final r = await Process.run('powershell', [
-          '-NoProfile',
-          '-STA',
-          '-Command',
-          r"Add-Type -AssemblyName System.Windows.Forms; $d = New-Object System.Windows.Forms.OpenFileDialog; $d.Filter = 'Subtitles (*.srt;*.vtt;*.ass;*.ssa;*.sub)|*.srt;*.vtt;*.ass;*.ssa;*.sub|All files (*.*)|*.*'; if ($d.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) { Write-Output $d.FileName }",
-        ]).timeout(const Duration(minutes: 2));
-        final out = r.stdout.toString().trim();
-        return out.isEmpty ? null : out;
-      }
+      // (it was a hidden PowerShell window's dialog, which could open behind the player)
+      if (Platform.isWindows) return await _systemSubtitlePicker();
       if (Platform.isMacOS) {
         final r = await Process.run('osascript', ['-e', 'POSIX path of (choose file of type {"srt","vtt","ass","ssa","sub"})']).timeout(const Duration(minutes: 2));
         final out = r.stdout.toString().trim();
@@ -4230,7 +4458,42 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     return null;
   }
 
+  /// "Load local file…": a subtitle file of your own. Windows and Android open the system's
+  /// picker at once (1.1.0 only had a box to type a path into on a phone, which Android doesn't
+  /// let an app read anyway); elsewhere, or on a device without a picker (many TVs), the path
+  /// is asked for, with a Browse button on a Mac or Linux.
   Future<void> _loadLocalSubtitle() async {
+    String? picked;
+    var asked = false;
+    if (Platform.isWindows || Platform.isAndroid) {
+      try {
+        picked = await _systemSubtitlePicker();
+        asked = true;
+      } catch (e) {
+        SubLog.line('LOCAL: no file picker here ($e), asking for a path');
+      }
+    }
+    if (!asked) picked = await _askSubtitlePath();
+    if (!mounted || picked == null || picked.isEmpty) return;
+    final file = File(picked);
+    if (!file.existsSync()) {
+      showToast(context, const Text('Subtitle file not found at that path.', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.error_outline_rounded);
+      return;
+    }
+    SubLog.line('LOCAL: ${picked.split(RegExp(r'[\\/]')).last} (${file.lengthSync()} bytes)');
+    final track = sub.localSubtitleTrack(picked);
+    setState(() {
+      if (!_subtitleTracks.any((t) => t.url == track.url)) {
+        _subtitleTracks = [track, ..._subtitleTracks];
+      }
+      _subsChosen = true;
+    });
+    if (_follower) _ownSubs = true;
+    await _setSubtitleTrack(track);
+  }
+
+  /// The path of a subtitle file, typed (or found with Browse where there is one).
+  Future<String?> _askSubtitlePath() async {
     final ctl = TextEditingController();
     final canBrowse = Platform.isWindows || Platform.isMacOS || Platform.isLinux;
     _typing = true;
@@ -4282,21 +4545,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
       _typing = false;
       ctl.dispose();
     }
-    if (!mounted || picked == null || picked.isEmpty) return;
-    final file = File(picked);
-    if (!file.existsSync()) {
-      showToast(context, const Text('Subtitle file not found at that path.', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.error_outline_rounded);
-      return;
-    }
-    final track = sub.localSubtitleTrack(picked);
-    setState(() {
-      if (!_subtitleTracks.any((t) => t.url == track.url)) {
-        _subtitleTracks = [track, ..._subtitleTracks];
-      }
-      _subsChosen = true;
-    });
-    if (_follower) _ownSubs = true;
-    await _setSubtitleTrack(track);
+    return picked;
   }
 
   /// "Sync automatically" turned off or on while you watch (in the subtitle menu, or Settings):
@@ -4305,8 +4554,9 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
   void _autoSyncSetting() {
     if (!mounted) return;
     if (AppSettings.autoSyncSubtitles.value) {
-      if (_syncFile == null && _subPath != null && !_cameWithVideo(_activeSubTrack) && !(_follower && !_ownSubs)) {
+      if (_syncFile == null && _subPath != null && !_cameWithVideo(_activeSubTrack) && !_hostTimed) {
         _autoOffset = _subOffset;
+        _autoOffsetFor = _activeSubTrack?.url;
         _autoSyncStart();
       }
     } else {
@@ -4322,23 +4572,99 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     setState(() {});
   }
 
-  /// What "Sync automatically" is doing for this video, under it in the subtitle menu.
+  /// What "Sync automatically" is doing for this video, under it in the subtitle menu: what it
+  /// is working on, what it found, or why it can't (it used to say "Lines them up with the
+  /// video" through all of those, so a file it couldn't time looked like a switch that did
+  /// nothing).
   String get _autoSyncNote {
     final on = AppSettings.autoSyncSubtitles.value;
-    if (on && _syncMap != null) return 'Synced to the video';
-    if (on && _cameWithVideo(_activeSubTrack)) return 'Not for built-in subtitles';
-    if (on && _follower && !_ownSubs) return "The host's timing is used";
-    if (on && _subPath != null && _subOffset != 0 && _subOffset != _autoOffset) return 'Your own timing comes first';
-    return 'Lines them up with the video';
+    if (!on) return 'Lines them up with the video';
+    if (_cameWithVideo(_activeSubTrack)) return 'Not for built-in subtitles: they came timed for this video';
+    if (_hostTimed) return "The host's timing is used";
+    if (_subPath == null) return 'Pick a subtitle and it is lined up with the video';
+    if (_subOffset != 0 && _subOffset != _autoOffset && _syncMap == null) return 'Your own timing comes first. Sync now to replace it';
+    return _syncStatus ?? 'Lines them up with the video';
+  }
+
+  /// The automatic sync says [s] under its switch. [done]: it has finished with this file (it
+  /// fits, or it gave up), so Sync now may start it over.
+  void _syncSay(String? s, {bool done = false}) {
+    _syncStatus = s;
+    _syncDone = done;
+    if (mounted) setState(() {});
+  }
+
+  /// A party guest on the host's own subtitle file: the host's timing is used, nothing is timed
+  /// here. (On another file in its place, or their own, it is timed here like anyone's.)
+  bool get _hostTimed => _follower && !_ownSubs && _partySubExact;
+
+  /// Follow the host (the subtitle menu, once a guest picked their own): the host's file and
+  /// timing again, from now on.
+  void _followHostSubs() {
+    _ownSubs = false;
+    _partySubFor = null;
+    _partySubSaid = null;
+    _autoSyncStop();
+    _autoOffset = null;
+    setState(() {});
+    _partyFollow();
+  }
+
+  /// Follow the host (the Audio menu, once a guest picked their own sound): the host's pick
+  /// again, or this device's own preference when they picked none.
+  void _followHostAudio() {
+    _ownAudio = false;
+    _audioWanted = null;
+    _hostAudioFor = null;
+    setState(() {});
+    _partyFollow();
+  }
+
+  /// Sync now (the subtitle menu): the file in use timed again from the start, every way there
+  /// is, even over a timing of your own or a listening that had to stop for the film once.
+  bool get _canSyncNow =>
+      AppSettings.autoSyncSubtitles.value &&
+      _subPath != null &&
+      _cues.isNotEmpty &&
+      !_cameWithVideo(_activeSubTrack) &&
+      !_hostTimed &&
+      (_syncFile == null || _syncDone);
+
+  void _syncNow() {
+    if (!_canSyncNow) return;
+    SubLog.line('AUTO-SYNC now (asked for)');
+    if (_syncKey(_activeSubTrack) case final key?) SyncMemory.forget(key); // (heard afresh)
+    _earGaveWayFor = null;
+    _autoOffset = _subOffset; // (yours to replace: you asked)
+    _autoOffsetFor = _activeSubTrack?.url;
+    _autoSyncStart();
+  }
+
+  /// Undo (the subtitle menu): the timing the automatic sync set is taken off, back to what
+  /// the file had before it, and nothing times this file again until you ask.
+  void _undoSync() {
+    final back = _beforeSync;
+    SubLog.line('AUTO-SYNC undone: back to ${back}s');
+    if (_syncKey(_activeSubTrack) case final key?) SyncMemory.forget(key);
+    _autoSyncStop();
+    _autoOffset = null;
+    _syncSay('Undone. Sync now to time it again', done: true);
+    setState(() => _subOffset = back);
+    _applySubDelay();
+    if (widget.party) _partyReport();
   }
 
   void _autoSyncStop() {
     _syncRun++;
+    _checkTimer?.cancel();
+    _syncDoubt = null;
     _syncFile = null;
     _syncMap = null;
     _indexFor = null;
     _ear.stop();
     _earFor = null;
+    _syncStatus = null;
+    _syncDone = false;
     _stopListening();
   }
 
@@ -4358,50 +4684,98 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
       await Future<void>.delayed(const Duration(seconds: 1));
       if (run != _syncRun || !mounted) return;
     }
-    if (!_started || _syncMap != null || _torrent != null) return;
-    // (an LG TV has no second player to hear the film with: its one decoder is showing it)
-    if (_tvPlayer) return;
+    if (!_started || _syncMap != null) return;
     if (!_notMpv && _autoSyncRef() != null) return; // its own subtitles, followed as it plays
-    if (_earGaveWayFor == media.uri) return; // (the film had to stop for it once: not again)
+    // timed before, for this video and file (or handed over by _tryOtherFiles)
+    final key = _syncKey(_activeSubTrack);
+    final remembered = key == null ? null : SyncMemory.recall(key);
+    if (remembered != null) {
+      SubLog.line('AUTO-SYNC remembered for this video and file: ${remembered.map}');
+      return _follow(remembered.map, by: remembered.by, listened: _torrent == null && !_tvPlayer);
+    }
+    if (_torrent != null) {
+      return _syncSay("Not for this torrent: it has no subtitles of its own to go by, and listening would slow its download", done: true);
+    }
+    // (an LG TV has no second player to hear the film with: its one decoder is showing it)
+    if (_tvPlayer) return _syncSay("Not on this TV: its one player is busy showing the film", done: true);
+    // (the film had to stop for it once: not again, unless you ask)
+    if (_earGaveWayFor == media.uri) return _syncSay('Stopped while the film loaded. Sync now to try again', done: true);
     final lines = spokenLines([for (final c in _cues) (c.start, c.end, c.text)]);
-    // What is listened to: the smallest version of the stream there is. The sound is the same in
-    // every size and comes inside the picture's own pieces, so the 4K one costs ten times the
-    // 480p one for nothing. With no smaller version it is the film's own stream.
-    var url = media.uri, headers = media.headers ?? const <String, String>{};
-    var offset = _offset; // (a stream opened part way along counts its time from there)
-    var tall = StreamVariant.linesOf(qualityLabel(_videoW, _videoH));
-    final src = _sources.isEmpty || _source >= _sources.length ? null : _sources[_source];
-    final light = _variants.length > 1 ? StreamVariant.lightest(_variants) : null;
-    if (src != null && light != null && light.url != _playUrl) {
-      try {
-        url = src.hls ? await StreamProxy.instance.wrap(light.url) : light.url;
-        headers = src.hls ? const {} : src.headers;
-        offset = 0;
-        tall = light.lines;
-      } catch (_) {}
-      if (run != _syncRun || !mounted) return;
+    final ear = await _earSource(media);
+    if (run != _syncRun || !mounted) return;
+    if (tooHeavyToHear(lines: ear.tall, tv: PlatformDetector.isTV())) {
+      SubLog.line('AUTO-SYNC by ear: not on a TV for a ${ear.tall}p stream with no smaller version (it would take from the film)');
+      return _syncSay('Not on a TV for a ${ear.tall}p stream with no smaller version: listening would slow the film', done: true);
     }
-    if (tooHeavyToHear(lines: tall, tv: PlatformDetector.isTV())) {
-      SubLog.line('AUTO-SYNC by ear: not on a TV for a ${tall}p stream with no smaller version (it would take from the film)');
-      return;
-    }
+    final (:url, :headers, :offset) = (url: ear.url, headers: ear.headers, offset: ear.offset);
     final spots = listenAt(lines, _duration.value.inMilliseconds / 1000, _position.value.inMilliseconds / 1000);
-    SubLog.line('AUTO-SYNC by ear: listening at ${spots.map((s) => '${s.round()}s').join(', ')}${light != null && offset == 0 && url != media.uri ? ' (to the ${light.label} version)' : ''}');
+    SubLog.line('AUTO-SYNC by ear: listening at ${spots.map((s) => '${s.round()}s').join(', ')}${ear.lighter == null ? '' : ' (to the ${ear.lighter} version)'}');
+    var whisper = await _whisperEngine();
+    if (run != _syncRun || !mounted) return;
+    var foreign = 0; // stretches heard in a language no file here is in (a dub)
+    final cues = [for (final c in _cues) (c.start, c.end, c.text)];
+    final bridges = <String, List<(double, double, String)>?>{}; // fetched once, by link
     final heard = <Heard>[];
     try {
       for (var k = 0; k < spots.length; k++) {
+        _syncSay('Listening to the dialogue${whisper == null ? '' : ' and its words'} (${k + 1} of ${spots.length})…');
         _earAtWork = true;
-        final h = await _ear.hear(url, headers, spots[k] - offset);
+        final h = await _ear.hear(url, headers, spots[k] - offset, whisper: whisper);
         _earAtWork = false;
         if (_earGaveWayFor == media.uri) return;
         if (run != _syncRun || !mounted || _syncMap != null) return;
-        SubLog.line('  heard ${spots[k].round()}s: ${h == null ? 'nothing' : '${(h.speech.where((x) => x == 1).length / h.speech.length * 100).round()}% speech'}');
-        if (h != null) heard.add(Heard(spots[k], h.speech));
+        SubLog.line('  heard ${spots[k].round()}s: ${h == null ? 'nothing' : '${(h.speech.where((x) => x == 1).length / h.speech.length * 100).round()}% speech'}'
+            '${h?.words == null ? '' : ', ${h!.words!.words.length} words (${h.words!.language})'}');
+        if (h != null) heard.add(Heard(spots[k], h.speech, words: h.words == null ? null : _filmWords(h.words!, offset)));
+        // a dub with no file in its language, here or to time through: Whisper has nothing to
+        // add (and works hard on it), so the rest is heard for speech only
+        final spoken = h?.words?.language ?? '';
+        if (whisper != null && spoken.length >= 2) {
+          final l = spoken.substring(0, 2);
+          final here = _subtitleTracks.any((t) => !t.translated && t.lang.toLowerCase().startsWith(l)) || (_activeSubTrack?.lang.toLowerCase().startsWith(l) ?? false);
+          if (!here && ++foreign >= 2) {
+            SubLog.line('  the sound is in $spoken, and no subtitle file is: listening for speech only');
+            whisper = null;
+          }
+        }
         if (heard.length < 2 || (k != 1 && k != spots.length - 1)) continue;
+        // the words first (to the tenth of a second, and music does them no harm), then speech
+        final said = [for (final x in heard) ?x.words];
+        if (said.length >= 2) {
+          final w = await fitToWordsInBackground(said, cues);
+          if (run != _syncRun || !mounted) return;
+          SubLog.line('AUTO-SYNC by the words: ${w.kind.name}: ${w.why}');
+          if (w.kind == AutoSyncKind.fits) return _follow(w.map!, by: 'the words spoken', places: said.length, listened: true);
+          // a file in another language than the film's: through one in the film's language
+          final bridged = await _syncThroughBridge(run, said, cues, bridges);
+          if (run != _syncRun || !mounted) return;
+          if (bridged != null) return _follow(bridged.map, by: bridged.by, places: said.length, listened: true);
+        }
         final v = await fitToSpeechInBackground(heard, lines);
         if (run != _syncRun || !mounted) return;
         SubLog.line('AUTO-SYNC by ear: ${v.kind.name}: ${v.why}');
-        if (v.kind == AutoSyncKind.fits) return _follow(v.map!);
+        if (v.kind == AutoSyncKind.fits) return _follow(v.map!, by: 'the dialogue', places: heard.length, listened: true);
+      }
+      if (run == _syncRun && mounted && _syncMap == null) {
+        if (heard.isNotEmpty && await _tryOtherFiles(run, heard)) return;
+        if (run != _syncRun || !mounted) return;
+        // (a source may serve a dub: Whisper says what language the sound is in)
+        final heardIn = <String, int>{};
+        for (final x in heard) {
+          final l = x.words?.language ?? '';
+          if (l.length >= 2) heardIn[l] = (heardIn[l] ?? 0) + 1;
+        }
+        final sound = heardIn.isEmpty ? null : (heardIn.entries.toList()..sort((a, b) => b.value.compareTo(a.value))).first.key;
+        final mine = _activeSubTrack?.lang ?? '';
+        final dub = sound != null && mine.length >= 2 && sound.substring(0, 2) != mine.substring(0, 2).toLowerCase();
+        _syncSay(
+          heard.isEmpty
+              ? "Couldn't get the film's sound to listen to. Sync now to try again"
+              : dub
+              ? "No clear match: this stream's sound is in ${sub.languageName(sound)}, so a ${_activeSubTrack!.language} file timed for the original may not fit. Try another source"
+              : 'No clear match with the dialogue. Try another file',
+          done: true,
+        );
       }
     } finally {
       _earAtWork = false;
@@ -4417,7 +4791,142 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     _earGaveWayFor = _lastOpened?.uri;
     _ear.stop();
     SubLog.line('AUTO-SYNC by ear: the film stopped to load, so the listening stops for this video');
+    if (_syncMap == null) _syncSay('Stopped while the film loaded. Sync now to try again', done: true);
   }
+
+  /// What a timing is remembered by (sync_memory.dart): the title and episode, the server
+  /// (without its size: every size of a stream is one release), the stream's length, and the
+  /// subtitle file [t]. Null until the video's length is known.
+  String? _syncKey(sub.SubtitleTrack? t) {
+    final src = _sources.isEmpty || _source >= _sources.length ? null : _sources[_source];
+    final length = _duration.value.inSeconds;
+    if (t == null || src == null || length <= 0) return null;
+    final m = widget.media;
+    final server = src.server.replaceAll(RegExp(r'\s*\([^)]*\)\s*$'), '');
+    return '${m.isTv ? 'tv' : 'movie'}:${m.addonId ?? ''}:${m.id}:${_ep?.season ?? ''}x${_ep?.number ?? ''}|$server|$length|${t.url}';
+  }
+
+  /// The file in use fits nothing heard: the other files in its language (up to five, none
+  /// made by translation) are timed against the same stretches, nothing more listened to.
+  /// The first that fits is remembered with its timing; picked by the app, it is switched to
+  /// (and in time at once); picked by you, it is named instead, yours stays. True when one fit.
+  Future<bool> _tryOtherFiles(int run, List<Heard> heard) async {
+    final active = _activeSubTrack;
+    if (active == null) return false;
+    final others = _subtitleTracks.where((t) => t.lang == active.lang && t.url != active.url && !t.translated && !_cameWithVideo(t)).take(5).toList();
+    final said = [for (final x in heard) ?x.words];
+    for (var i = 0; i < others.length; i++) {
+      final t = others[i];
+      _syncSay('No clear match for this file. Trying another ${active.language} file (${i + 1} of ${others.length})…');
+      final List<SyncCue> cues;
+      try {
+        cues = parseCues(_subCache[t.url] ??= await sub.fetchSubtitleContent(t));
+      } catch (_) {
+        continue;
+      }
+      if (run != _syncRun || !mounted) return true;
+      if (cues.length < 50) continue;
+      final lines = [for (final c in cues) (c.start, c.end, c.text)];
+      var v = said.length >= 2 ? await fitToWordsInBackground(said, lines) : const AutoSyncVerdict(AutoSyncKind.unclear);
+      var by = 'the words spoken';
+      if (v.kind != AutoSyncKind.fits) {
+        v = await fitToSpeechInBackground(heard, spokenLines(lines));
+        by = 'the dialogue';
+      }
+      if (run != _syncRun || !mounted) return true;
+      SubLog.line('AUTO-SYNC another file (${t.provider} ${t.release}): ${v.kind.name}: ${v.why}');
+      if (v.kind != AutoSyncKind.fits) continue;
+      if (_syncKey(t) case final key?) SyncMemory.remember(key, v.map!, by);
+      final name = t.release.isEmpty ? t.provider : t.release;
+      if (_subsChosen) {
+        _syncSay('No clear match for this file. Another ${active.language} file fits this video: $name', done: true);
+        return true;
+      }
+      showToast(context, Text('Switched to a ${active.language} subtitle that fits this video', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.subtitles_rounded);
+      unawaited(_setSubtitleTrack(t));
+      return true;
+    }
+    return false;
+  }
+
+  /// The file in use, in another language than the film's (or one its words don't fit), timed
+  /// through a file in the film's language (word_sync.dart's fitThroughBridge): up to three of
+  /// the language Whisper heard most are tried, each fetched once ([fetched]).
+  Future<({SyncMap map, String by})?> _syncThroughBridge(
+    int run,
+    List<HeardWords> said,
+    List<(double, double, String)> cues,
+    Map<String, List<(double, double, String)>?> fetched,
+  ) async {
+    final count = <String, int>{};
+    for (final w in said) {
+      if (w.language.length >= 2) count[w.language] = (count[w.language] ?? 0) + 1;
+    }
+    if (count.isEmpty) return null;
+    final spoken = (count.entries.toList()..sort((a, b) => b.value.compareTo(a.value))).first.key;
+    final active = _activeSubTrack;
+    final bridges = _subtitleTracks
+        .where((t) => t.url != active?.url && !t.translated && !_cameWithVideo(t) && t.lang.toLowerCase().startsWith(spoken.substring(0, 2)))
+        .take(3)
+        .toList();
+    for (var i = 0; i < bridges.length; i++) {
+      final t = bridges[i];
+      final file = '${RegExp('^[AEIOU]').hasMatch(t.language) ? 'an' : 'a'} ${t.language} file';
+      _syncSay('Timing it through $file (${i + 1} of ${bridges.length})…');
+      if (!fetched.containsKey(t.url)) {
+        try {
+          fetched[t.url] = [for (final c in parseCues(_subCache[t.url] ??= await sub.fetchSubtitleContent(t))) (c.start, c.end, c.text)];
+        } catch (_) {
+          fetched[t.url] = null;
+        }
+      }
+      if (run != _syncRun || !mounted) return null;
+      final bridge = fetched[t.url];
+      if (bridge == null || bridge.length < 50) continue;
+      final v = await fitThroughBridgeInBackground(said, bridge, cues);
+      if (run != _syncRun || !mounted) return null;
+      SubLog.line('AUTO-SYNC through ${t.language} (${t.provider} ${t.release}): ${v.kind.name}: ${v.why}');
+      if (v.kind == AutoSyncKind.fits) return (map: v.map!, by: 'the words spoken, through $file');
+    }
+    return null;
+  }
+
+  /// What is listened to: the smallest version of the stream there is. The sound is the same in
+  /// every size and comes inside the picture's own pieces, so the 4K one costs ten times the
+  /// 480p one for nothing. With no smaller version it is the film's own stream. [offset]: a
+  /// stream opened part way along counts its time from there; [tall]: its picture's height;
+  /// [lighter]: the smaller version's label, when it is one.
+  Future<({String url, Map<String, String> headers, double offset, int tall, String? lighter})> _earSource(pz.Media media) async {
+    final src = _sources.isEmpty || _source >= _sources.length ? null : _sources[_source];
+    final light = _variants.length > 1 ? StreamVariant.lightest(_variants) : null;
+    if (src != null && light != null && light.url != _playUrl) {
+      try {
+        return (
+          url: src.hls ? await StreamProxy.instance.wrap(light.url) : light.url,
+          headers: src.hls ? const <String, String>{} : src.headers,
+          offset: 0.0,
+          tall: light.lines,
+          lighter: light.label,
+        );
+      } catch (_) {}
+    }
+    return (url: media.uri, headers: media.headers ?? const <String, String>{}, offset: _offset, tall: StreamVariant.linesOf(qualityLabel(_videoW, _videoH)), lighter: null);
+  }
+
+  /// Whisper, loaded once for this player when sync by the words spoken is on and its model is
+  /// here (Settings > Subtitles > Timing); null otherwise.
+  Future<WhisperEngine?> _whisperEngine() async {
+    if (!AppSettings.subtitleSyncAi.value || !whisperOffered) return null;
+    return _whisper ??= () async {
+      final path = await WhisperModels.instance.find();
+      return path == null ? null : WhisperEngine.open(path, WhisperModel.forDevice);
+    }();
+  }
+
+  /// [w]'s times on the film's clock: a stream opened part way along counts from there.
+  static HeardWords _filmWords(HeardWords w, double offset) => offset == 0
+      ? w
+      : HeardWords(w.start + offset, w.end + offset, [for (final x in w.words) SpokenWord(x.start + offset, x.end + offset, x.text, x.sure)], language: w.language);
 
   /// A line of the video's own track, as it shows (hidden). Every 8 lines once there are enough
   /// (every 40 after a couple of hundred), a look at where the file fits, away from the screen's
@@ -4437,19 +4946,111 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
       _autoSyncBusy = false;
       if (run != _syncRun || !mounted || _autoSync != a) return;
       SubLog.line('AUTO-SYNC as it plays: ${v.kind.name}: ${v.why}');
-      if (v.kind == AutoSyncKind.fits) return _follow(v.map!);
+      if (v.kind == AutoSyncKind.fits) return _follow(v.map!, by: "the video's own subtitles");
       // nothing clear after a couple of hundred lines, and nothing found before: let it go
-      if (heard >= AutoSync.maxLines && _syncMap == null) _stopListening();
+      if (heard >= AutoSync.maxLines && _syncMap == null) {
+        _stopListening();
+        _syncSay("No clear match with the video's own subtitles. Try another file", done: true);
+      }
     }, onError: (Object e) {
       _autoSyncBusy = false;
       SubLog.line('AUTO-SYNC failed: $e');
+      if (run == _syncRun && _syncMap == null) _syncSay('Something went wrong timing it. Sync now to try again', done: true);
     });
   }
 
-  /// Follows [m] from now on: the file's delay is kept to it as the film plays.
-  void _follow(SyncMap m) {
+  /// Follows [m] from now on: the file's delay is kept to it as the film plays. [by]: what it
+  /// was timed by, and [places] how many stretches of the film agreed, for the menu.
+  void _follow(SyncMap m, {required String by, int places = 0, bool listened = false}) {
     _syncMap = m;
+    _syncBy = by;
+    _syncPlaces = places;
+    _syncSayFit();
     _applySyncMap(_position.value.inMilliseconds / 1000);
+    if (listened) {
+      if (_syncKey(_activeSubTrack) case final key?) SyncMemory.remember(key, m, by);
+      _syncAgreed = _position.value.inMilliseconds / 1000;
+      _syncDoubt = null;
+      _checkLater(_syncRun, const Duration(minutes: 3));
+    }
+  }
+
+  void _syncSayFit() {
+    final m = _syncMap;
+    if (m == null) return;
+    final shift = m.parts.last.$3;
+    final how = m.simple ? ' (${shift >= 0 ? '+' : '−'}${shift.abs().toStringAsFixed(1)}s)' : ', all the way through';
+    _syncSay('Synced by $_syncBy$how${_syncPlaces > 1 ? ', checked at $_syncPlaces places' : ''}', done: true);
+  }
+
+  void _checkLater(int run, Duration wait) {
+    _checkTimer?.cancel();
+    _checkTimer = Timer(wait, () => unawaited(_checkAhead(run)));
+  }
+
+  /// After a fit found by listening: every few minutes, 30 seconds just ahead of where the film
+  /// plays (where the file has lines) are heard and checked against the map. A stretch that
+  /// agrees adds to "checked at"; one that doesn't is heard again a minute on, and when that
+  /// says the same, the map takes a new part from between the two (a scene one release has and
+  /// the other hasn't, or a file that slowly slides). Same rules as the first listening: the
+  /// lightest version, never on a TV for a stream over 1080p, and none once the film had to
+  /// stop to load for it.
+  Future<void> _checkAhead(int run) async {
+    final media = _lastOpened, m = _syncMap;
+    if (run != _syncRun || !mounted || m == null || media == null || _earGaveWayFor == media.uri) return;
+    if (!_playing || _reopening || _earAtWork) return _checkLater(run, const Duration(minutes: 1));
+    final now = _position.value.inMilliseconds / 1000, end = _duration.value.inMilliseconds / 1000;
+    // the first 30 s from 20 s ahead holding six of the file's lines, by the map
+    double? at;
+    for (var t = now + 20; t + 30 <= end && t < now + 600; t += 10) {
+      final inside = _cues.where((c) {
+        final (speed, shift) = m.partAt(t);
+        final f = c.start * speed + shift;
+        return f >= t && f <= t + 30;
+      }).length;
+      if (inside >= 6) {
+        at = t;
+        break;
+      }
+    }
+    if (at == null) return _checkLater(run, const Duration(minutes: 5));
+    final ear = await _earSource(media);
+    if (run != _syncRun || !mounted || tooHeavyToHear(lines: ear.tall, tv: PlatformDetector.isTV())) return;
+    final whisper = await _whisperEngine();
+    _earAtWork = true;
+    final h = await _ear.hear(ear.url, ear.headers, at - ear.offset, length: 30, whisper: whisper);
+    _earAtWork = false;
+    if (run != _syncRun || !mounted || _syncMap == null || _earGaveWayFor == media.uri) return;
+    if (h == null) return _checkLater(run, const Duration(minutes: 5));
+    final heard = Heard(at, h.speech, words: h.words == null ? null : _filmWords(h.words!, ear.offset));
+    final cues = [for (final c in _cues) (c.start, c.end, c.text)];
+    final local = heard.words != null ? checkWords(heard.words!, cues, m) ?? checkSpeech(heard, spokenLines(cues), m) : checkSpeech(heard, spokenLines(cues), m);
+    final (speed, expected) = m.partAt(at);
+    SubLog.line('AUTO-SYNC ahead at ${at.round()}s: ${local == null ? 'unclear' : 'shift ${local.toStringAsFixed(2)}s, the map has ${expected.toStringAsFixed(2)}s'}');
+    if (local == null) return _checkLater(run, const Duration(minutes: 4));
+    if ((local - expected).abs() <= .35) {
+      _syncPlaces++;
+      _syncAgreed = at + 30;
+      _syncDoubt = null;
+      _syncSayFit();
+      return _checkLater(run, const Duration(minutes: 5));
+    }
+    final doubt = _syncDoubt;
+    if (doubt == null || (doubt.$1 - local).abs() > .35) {
+      // once could be a stray: heard again a minute on
+      _syncDoubt = (local, at);
+      return _checkLater(run, const Duration(minutes: 1));
+    }
+    final from = (_syncAgreed + doubt.$2) / 2;
+    SubLog.line('AUTO-SYNC ahead: a new part from ${from.round()}s, shift ${((local + doubt.$1) / 2).toStringAsFixed(2)}s');
+    _syncMap = m.from(from, speed, (local + doubt.$1) / 2);
+    if (_syncKey(_activeSubTrack) case final key?) SyncMemory.remember(key, _syncMap!, _syncBy);
+    _syncPlaces += 2;
+    _syncAgreed = at + 30;
+    _syncDoubt = null;
+    _syncSayFit();
+    _applySyncMap(_position.value.inMilliseconds / 1000);
+    _checkLater(run, const Duration(minutes: 5));
   }
 
   /// The file's delay for this moment of the film [t], by the map being followed. The first
@@ -4460,6 +5061,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     final d = (m.delayAt(t) * 100).round() / 100;
     if ((d - _subOffset).abs() < .05) return;
     _autoOffset = d;
+    _autoOffsetFor = _activeSubTrack?.url;
     setState(() => _subOffset = d);
     _applySubDelay();
     // (a party's guests on the host's subtitles follow the host's delay)
@@ -4734,7 +5336,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
       _loadNote = "That one didn't play. Trying the next…";
     });
     bool stop() => !mounted || id != _loadId || seq != _openSeq || _userPicked;
-    final next = await session.firstHit(after: l, stop: stop);
+    final next = await _carryOn(session, l, stop);
     if (!mounted || id != _loadId) return true;
     if (next == null || stop()) {
       // (nothing else answers: what the first one said is what is shown)
@@ -4754,24 +5356,34 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
   void _watchStart(StreamSource src, int seq, {Duration extra = Duration.zero}) {
     _startTimer?.cancel();
     _watched = null;
-    final canSwap = AppSettings.autoSourceSwap.value && _pick != null && _bestRest.isNotEmpty;
-    if (_userPicked && !canSwap) return;
+    // (your own pick is moved on from too, with Auto-swap stalled sources on)
+    if (_userPicked && !AppSettings.autoSourceSwap.value) return;
     _watched = (src, seq);
     // (a disc's clip from the Usenet engine, .ts or .m2ts, reads a lot before it starts: longer)
     final clip = UsenetEngine.instance.isEngineUrl(src.url) && RegExp(r'\.(m2ts|mts|ts)$', caseSensitive: false).hasMatch(Uri.tryParse(src.url)?.path ?? '');
     _startTimer = Timer(Duration(seconds: clip ? 90 : 25) + extra, () async {
       final session = _session, l = _playingLink, id = _loadId;
-      // the best source was a dead link (a torrent is still finding peers, so it's left be)
-      if (mounted && AppSettings.autoSourceSwap.value && _pick != null && _torrent == null && seq == _openSeq && _player.state.duration == Duration.zero && _nextBest(id)) return;
-      if (!mounted || session == null || l == null || l.stream != src || seq != _openSeq || _userPicked || _player.state.duration > Duration.zero) {
+      if (!mounted || seq != _openSeq || _player.state.duration > Duration.zero) return;
+      // nothing loaded: another source, of the same quality first (a torrent still finding
+      // peers is left be)
+      if (AppSettings.autoSourceSwap.value && (_pick != null || _films)) {
+        await _swapAway(id, stalled: false);
+        return;
+      }
+      if (session == null || l == null || l.stream != src || _userPicked) {
         return;
       }
       session.giveUp(l);
       bool stop() => !mounted || id != _loadId || seq != _openSeq || _userPicked;
-      final next = await session.firstHit(after: l, stop: stop);
+      final next = await _carryOn(session, l, stop);
       if (next != null && !stop()) await _playLink(next);
     });
   }
+
+  /// The next link that plays after [l] (already given up): the next in order, or, with every
+  /// source asked at once, the first to play from any of them.
+  Future<FilmLink?> _carryOn(FilmSession session, FilmLink l, bool Function() stop) =>
+      _allAtOnce ? session.firstHitAll(stop: stop) : session.firstHit(after: l, stop: stop);
 
   // ── Stream info and the report card (player_info.dart, data/playback/playback_report.dart) ──
 
@@ -5073,6 +5685,8 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
         if (tab != null) _tab = tab;
       }
     });
+    // (the Audio menu lists what the other links found offer to hear: read when it opens)
+    if (_panel && _tab == _Tab.audio && _films) unawaited(_session?.readAudios(skip: (l) => l == _playingLink));
     _poke();
   }
 
@@ -5189,6 +5803,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
   void _goTo(EpisodeInfo e, {bool next = false}) {
     if (_follower) return _hostOnly();
     _saveProgress();
+    if (next) _finishedOnMoving();
     _switch('Loading ${episodeLabel(e.season, e.number)}', () {
       _ep = e.toPlayer();
       _upNext = null;
@@ -5200,6 +5815,29 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     _nextPressed = next;
     _loadAndPlay();
     _partyReport(position: Duration.zero);
+  }
+
+  /// Moving on to the next episode from this one's credits (the Up next card, OK on the
+  /// picture, Next): this one counts as watched, as if it had played to the end. It used to be
+  /// saved where it was, short of the 95% that counts as finished, so it stayed unwatched and
+  /// Continue watching kept it (a tester's Android TV, 2026-12-10). Skipped before its credits,
+  /// it is left as it is. Trakt and Simkl hear from the playback itself (it counts from 80%);
+  /// AniList hears here, since it is only told at the finish.
+  void _finishedOnMoving() {
+    final ep = _ep, d = _duration.value, p = _position.value;
+    if (ep == null || !_started || d <= Duration.zero || _follower) return;
+    final lead = Duration(milliseconds: (d.inMilliseconds * .04).round().clamp(30000, 90000));
+    final credits = _segments.where((s) => s.kind == SegmentKind.credits && s.start > d * .5).lastOrNull;
+    final inCredits = _upNext != null || p >= (credits?.start ?? d - lead) || p.inMilliseconds >= d.inMilliseconds * WatchProgress.finishedAt;
+    if (!inCredits) return;
+    final server = widget.server;
+    if (server != null) {
+      server.progress(d, d, paused: true); // (your server marks it played at the end)
+      return;
+    }
+    WatchProgress.markEpisodes(widget.media, [(season: ep.season, number: ep.number, name: ep.name, runtime: ep.runtime)], watched: true);
+    final anime = widget.anime;
+    if (anime != null) TrackerHub.animeEpisodeFinished(anime.anime, ep.number);
   }
 
   Future<void> _playNext() async {
@@ -5436,6 +6074,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
           ? null
           : {'id': t.id, 'provider': t.provider, 'lang': t.lang, 'language': t.language, 'release': t.release, 'url': t.url, 'format': t.format, 'translated': t.translated},
       subDelay: _subOffset,
+      audio: _audioWanted,
       by: Account.user.value?.id ?? '',
       source: _pick == null ? null : WatchParty.sourceJson(_pick!),
       // guests look in these, in this order, starting with the one playing here
@@ -5560,6 +6199,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
       }
       final host = hostSubtitle(h);
       final copy = subtitleCopy(host, [..._builtIn, ..._subtitleTracks], failed: _subFailed);
+      _partySubExact = true; // (so its sync isn't started here: the host's timing is used)
       final tries = [
         ?copy,
         // the host's link (a track inside the video only when this is the host's very file)
@@ -5610,9 +6250,19 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
         if (copy != null && copy.url != _activeSubTrack?.url) unawaited(_followSubtitle(h, want));
       }
     }
-    if (!_ownSubs && (_subOffset - s.subDelay).abs() > .01) {
+    // (the host's timing is for the host's file: another one on here is timed here)
+    if (!_ownSubs && _partySubExact && (_subOffset - s.subDelay).abs() > .01) {
       setState(() => _subOffset = s.subDelay);
       _applySubDelay();
+    }
+    // the sound the host picked, once each time they pick, until a guest picks their own
+    final hostAudio = s.audio;
+    if (!_ownAudio && hostAudio != null && hostAudio != _hostAudioFor && _audioTracks.length > 1) {
+      final match = _audioTracks.where((t) => _audioName(t) == hostAudio).firstOrNull;
+      if (match != null) {
+        _hostAudioFor = hostAudio;
+        if (match.id != _audioNow?.id) unawaited(_player.selectAudioTrack(match).catchError((Object _) {}));
+      }
     }
 
     // just played, paused or seeked for the room: give the host a moment to catch up
@@ -5981,20 +6631,12 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
       _touchSide = side;
       _chromeBeforeTaps = _chrome;
     }
+    // a click on the picture brings the controls up or puts them away (it paused, with the fork,
+    // and the user wanted it back, 2026-12-11); a double click is full screen; Space pauses
     if (_sync || _episodes) {
       setState(() => _sync = _episodes = false);
     } else if (_panel) {
       setState(() => _panel = false);
-    } else if (!_touch && !PlatformDetector.isTV()) {
-      if (_isDoubleTap()) {
-        // Click 1 toggled playback without waiting 300ms; undo it so double-click toggles fullscreen cleanly.
-        _togglePause();
-        _toggleFullscreen();
-        _poke();
-      } else {
-        _togglePause();
-        _poke();
-      }
     } else if (!_touch && _isDoubleTap()) {
       _toggleFullscreen();
     } else if (_chrome) {
@@ -6228,11 +6870,12 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
                     child: Center(child: _SkipBadge(forward: _tapSkip > 0, seconds: _tapSkips * AppSettings.seekSeconds.value)),
                   ),
                 if (_held) Positioned(top: top + 18, left: 0, right: 0, child: const Center(child: _FastBadge())),
-                // the content warning, top left (under the title while the controls are up)
+                // the content warning, top left, where it clears the title bar: it stays put
+                // when the controls come and go (it used to drop down as they came up)
                 if (_warning case final w?)
                   Positioned(
                     left: side + 12 + MediaQuery.paddingOf(context).left,
-                    top: top + (_chromeUp ? (phone ? 70 : 104) : (phone ? 20 : 40)),
+                    top: top + (phone ? 70 : 104),
                     child: AnimatedOpacity(
                       opacity: _warningUp && !_panel && !_episodes && !_sync ? 1 : 0,
                       duration: const Duration(milliseconds: 450),
@@ -6651,19 +7294,19 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
                                 style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
                               ),
                               const SizedBox(width: 10),
-                              GestureDetector(
+                              Pressable(
                                 onTap: _openSwitchDevice,
-                                child: Text(
+                                builder: (_, hovered, _) => Text(
                                   'Controls',
-                                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: VyseColors.accent),
+                                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: hovered ? VyseColors.text : VyseColors.accent),
                                 ),
                               ),
                               const SizedBox(width: 10),
-                              GestureDetector(
+                              Pressable(
                                 onTap: () => unawaited(CastController.instance.disconnect(stopMedia: true)),
-                                child: Text(
+                                builder: (_, hovered, _) => Text(
                                   'Stop',
-                                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: VyseDark.textDim),
+                                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: hovered ? VyseColors.text : VyseDark.textDim),
                                 ),
                               ),
                             ],
@@ -6748,6 +7391,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     };
     return FilmSourcesPane(
       hostOrder: _hostOrder,
+      allAtOnce: _allAtOnce,
       sources: [
         for (final s in session.sources)
           MenuFilmSource(
@@ -6756,6 +7400,10 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
             note: s.source.note,
             servers: s.isMovy,
             state: s.isMovy ? SourceState.ready : shown(s.state),
+            // (what its links are in, once it has looked: Movy's servers say from the start)
+            regions: s.isMovy || s.state == FilmState.ready
+                ? regionsOf([for (final l in s.links) if (l.state != FilmState.dead) l.audio], original: _ownLanguage)
+                : const [],
             links: [
               for (final l in s.links)
                 MenuLink(
@@ -6856,6 +7504,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
             current: t.id == _audioNow?.id,
             onTap: () {
               if (t.id == _audioNow?.id) return;
+              if (_follower) _ownAudio = true; // theirs from now on (Follow the host takes it back)
               _switch('Switching to ${_audioName(t)}', () {});
               _audioWanted = _audioName(t); // (and kept through reopens and the next episodes)
               _audioSetFor = _openSeq;
@@ -6863,8 +7512,14 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
             },
           ),
       ],
-      // the source that's playing, when its languages are links of their own
-      links: _linkLanguages,
+      // the source that's playing, when its languages are links of their own (a party's guest
+      // plays the host's link: the host switches the room's source, so theirs are only named)
+      links: _follower ? const [] : _linkLanguages,
+      others: _follower ? const [] : _otherSourceLanguages,
+      hostPicks: _follower ? [for (final l in [..._linkLanguages, ..._otherSourceLanguages]) l.title] : const [],
+      follow: _follower && _ownAudio
+          ? MenuAudio(title: "Follow the host's audio", detail: WatchParty.state.value?.audio ?? 'Your own preference, as the host picked none', onTap: _followHostAudio)
+          : null,
       linksCaption: 'ALSO ON ${(_playingLink?.source.name ?? '').toUpperCase()}',
       elsewhere: [
         // other languages live on their own servers
@@ -6929,6 +7584,9 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
       autoSync: AppSettings.autoSyncSubtitles.value,
       autoSyncNote: _autoSyncNote,
       onAutoSync: AppSettings.autoSyncSubtitles.set,
+      onSyncNow: _canSyncNow ? _syncNow : null,
+      onUndoSync: _syncMap != null ? _undoSync : null,
+      onFollowHost: _follower && _ownSubs ? _followHostSubs : null,
       onLoadLocal: _loadLocalSubtitle,
       secondaryActive: _secondarySubTrack,
       onSecondaryTrack: _notMpv ? _setSecondarySubtitleTrack : null,

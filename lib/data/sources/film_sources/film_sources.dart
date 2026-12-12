@@ -4,8 +4,10 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import '../../net.dart';
+import '../regions.dart';
 import '../sources.dart';
 import '../../playback/stream_proxy.dart';
+import '../../subtitles/mkv_subtitle_index.dart';
 import 'common.dart';
 import 'scrapers.dart';
 
@@ -65,6 +67,11 @@ class FilmLink {
 
   /// What plays, once it answered.
   StreamSource? stream;
+
+  /// Its sound tracks (language as the stream has it, and name), read from its playlist or file
+  /// by [FilmSession.readAudio]: null until then, empty when it says none or can't be read.
+  List<({String lang, String name})>? tracks;
+  bool _reading = false;
 
   /// What a party shares: Movy's server, or the source (its links differ from device to device).
   String get partyKey => _movy != null ? 'movy/${_movy.key}' : source.id;
@@ -231,6 +238,80 @@ class FilmSession {
     return null;
   }
 
+  /// Ask every source at once (Settings > Sources): every source that isn't known to have
+  /// nothing looks its links up at the same time, and each tries its own (at most three; Movy
+  /// all its servers but the dubbed ones), one after another. The first link that plays, from
+  /// whichever source, is the one. No more links are tried after it, but the lookups still
+  /// running carry on, so their links come into the Sources menu while it plays. Also carries
+  /// on after a link that didn't work out: that one is given up first ([giveUp]), and links that
+  /// already answered are used at once.
+  Future<FilmLink?> firstHitAll({required bool Function() stop}) {
+    final won = Completer<FilmLink?>();
+    void finish(FilmLink? l) {
+      if (!won.isCompleted) won.complete(stop() ? null : l);
+    }
+
+    Future<void> lane(FilmSourceState s) async {
+      await scrape(s);
+      if (won.isCompleted || stop()) return finish(null);
+      var tried = 0;
+      for (final l in s.links) {
+        if ((s.isMovy && l.audio != null) || l.state == FilmState.dead) continue;
+        if (!s.isMovy && tried++ >= 3) break;
+        final got = await open(l);
+        if (won.isCompleted || stop()) return finish(null);
+        if (got != null) return finish(l);
+      }
+    }
+
+    final lanes = [for (final s in sources) if (s.state != FilmState.dead) lane(s)];
+    unawaited(Future.wait(lanes).then((_) => finish(null), onError: (Object _) => finish(null)));
+    return won.future;
+  }
+
+  /// After [after] didn't start or stopped to load for good: the first link of the same
+  /// [quality] that plays ('1080p' for '1080p'), looked for in the other sources (the ones after
+  /// it first, then the ones before), whose lookups run together; then, with none, any that
+  /// plays, in order ([firstHit]). A link whose size isn't known only counts in the second round.
+  Future<FilmLink?> firstHitLike({required FilmLink after, required String quality, required bool Function() stop}) async {
+    if (quality.isEmpty || quality == 'Auto') return firstHit(after: after, stop: stop);
+    final at = sources.indexWhere((s) => s.source == after.source);
+    final order = [...sources.skip(at + 1), ...sources.take(at < 0 ? 0 : at)].where((s) => s.state != FilmState.dead).toList();
+    await Future.wait([for (final s in order) scrape(s)]).timeout(const Duration(seconds: 12), onTimeout: () => const []);
+    if (stop()) return null;
+    for (final s in order) {
+      var tried = 0;
+      for (final l in s.links) {
+        if (l == after || l.state == FilmState.dead || (s.isMovy && l.audio != null) || l.quality != quality) continue;
+        if (tried++ >= 3) break;
+        final got = await open(l);
+        if (stop()) return null;
+        if (got != null) return l;
+      }
+    }
+    return firstHit(after: after, stop: stop);
+  }
+
+  /// The first link that says it's in [language] ('Hindi') and plays: Movy's dubbed servers and
+  /// the other sources' links in it, every source looked up at once. Null when none says so, or
+  /// none of those plays (the search then goes on the usual way: [firstHit]).
+  Future<FilmLink?> firstHitIn(String language, {required bool Function() stop}) async {
+    final order = sources.where((s) => s.state != FilmState.dead).toList();
+    await Future.wait([for (final s in order) scrape(s)]).timeout(const Duration(seconds: 10), onTimeout: () => const []);
+    if (stop()) return null;
+    for (final s in order) {
+      var tried = 0;
+      for (final l in s.links) {
+        if (l.state == FilmState.dead || !sameLanguage(l.audio, language)) continue;
+        if (tried++ >= 3) break;
+        final got = await open(l);
+        if (stop()) return null;
+        if (got != null) return l;
+      }
+    }
+    return null;
+  }
+
   Future<FilmLink?> _tryKey(String key, bool Function() stop) async {
     final movyName = key.startsWith('movy/') ? key.substring(5) : null;
     final s = sources.where((s) => movyName != null ? s.isMovy : s.source.id == key).firstOrNull;
@@ -248,9 +329,51 @@ class FilmSession {
   }
 
   void _changed() => onChange?.call();
+
+  /// Reads [l]'s sound tracks, once: an HLS master playlist's audio entries, or a Matroska
+  /// file's track list (a request or two, nothing of the film). Not 111477's files: it limits
+  /// how often a client may ask, and a film playing from it would pay.
+  Future<void> readAudio(FilmLink l) async {
+    final f = l._found;
+    if (f == null || l.tracks != null || l._reading || l.state == FilmState.dead || l.source.id == '111477') return;
+    l._reading = true;
+    try {
+      l.tracks = switch (l.format) {
+        'HLS' => await fetchRaw(f.url, headers: f.headers, timeout: _probeTimeout).then((r) => r.statusCode < 300 ? hlsAudioTracks(r.body) : const []),
+        'MKV' => await MkvSubtitleIndex.audioTracks(f.url, headers: f.headers) ?? const [],
+        _ => const [],
+      };
+    } catch (_) {
+      l.tracks = const [];
+    } finally {
+      l._reading = false;
+    }
+    _changed();
+  }
+
+  /// [readAudio] for the links found so far (all at once: every source's), four at a time,
+  /// up to [most]; [skip] leaves some out (the one playing).
+  Future<void> readAudios({int most = 30, bool Function(FilmLink l)? skip}) async {
+    final todo = [
+      for (final s in sources)
+        for (final l in s.links)
+          if (l._found != null && l.tracks == null && !l._reading && l.state != FilmState.dead && (skip == null || !skip(l))) l,
+    ].take(most).toList();
+    for (var i = 0; i < todo.length; i += 4) {
+      await Future.wait([for (final l in todo.skip(i).take(4)) readAudio(l)]);
+    }
+  }
 }
 
 const _probeTimeout = Duration(seconds: 8);
+
+/// The sound tracks an HLS master playlist offers (its EXT-X-MEDIA audio entries): language
+/// and name as it gives them. None for a playlist whose sound is inside its video.
+List<({String lang, String name})> hlsAudioTracks(String playlist) => [
+  for (final line in const LineSplitter().convert(playlist))
+    if (line.startsWith('#EXT-X-MEDIA:') && line.contains('TYPE=AUDIO'))
+      (lang: RegExp(r'LANGUAGE="([^"]*)"').firstMatch(line)?[1] ?? '', name: RegExp(r'NAME="([^"]*)"').firstMatch(line)?[1] ?? ''),
+];
 
 String? _firstUri(String playlist) =>
     const LineSplitter().convert(playlist).map((l) => l.trim()).where((l) => l.isNotEmpty && !l.startsWith('#')).firstOrNull;

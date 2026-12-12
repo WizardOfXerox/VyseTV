@@ -313,7 +313,8 @@ class FilterChipPill extends StatelessWidget {
           ),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             if (icon != null) ...[Icon(icon, size: 15, color: fg), const SizedBox(width: 6)],
-            Text(label, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: fg)),
+            // (a long label ends in "…" rather than running out of the chip)
+            Flexible(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, softWrap: false, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: fg))),
           ]),
         );
       },
@@ -338,10 +339,12 @@ class FilterChipPill extends StatelessWidget {
               ),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
                 if (icon != null) ...[Icon(icon, size: 15, color: fg), const SizedBox(width: 6)],
-                AnimatedDefaultTextStyle(
-                  duration: const Duration(milliseconds: 220),
-                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: fg),
-                  child: Text(label),
+                Flexible(
+                  child: AnimatedDefaultTextStyle(
+                    duration: const Duration(milliseconds: 220),
+                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: fg),
+                    child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, softWrap: false),
+                  ),
                 ),
               ]),
             ),
@@ -468,7 +471,8 @@ class EmptyState extends StatelessWidget {
               Text(body, textAlign: TextAlign.center, style: TextStyle(color: VyseColors.textDim, fontSize: 13)),
               if (action != null) ...[
                 const SizedBox(height: 16),
-                TextButton(onPressed: action!.$2, child: Text(action!.$1)),
+                // (the app's own button, which a remote reaches and rings like the rest)
+                PillButton(label: action!.$1, icon: Icons.refresh_rounded, onTap: action!.$2),
               ],
             ]),
           ),

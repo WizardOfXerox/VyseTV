@@ -77,8 +77,8 @@ void _setAddonOn(BuildContext context, Addon a, bool on) {
   }
 }
 
-/// Settings → Addons → Usenet's settings button: this page's Usenet tab.
-void _openUsenetTab(BuildContext context) => context.findAncestorStateOfType<_ProfilePageState>()?._pick(_Tab.usenet);
+/// Settings → Sources → Addons → Usenet's settings button: Sources → Usenet.
+void _openUsenetTab(BuildContext context) => context.findAncestorStateOfType<_ProfilePageState>()?._openPart(_Tab.sources, 'Usenet');
 
 /// A sheet of fields: a dialog, or on a phone a sheet from the bottom (on the root navigator,
 /// so the navbar never covers its foot).
@@ -229,8 +229,8 @@ class _UsenetAddonNoteState extends State<_UsenetAddonNote> {
     valueListenable: UsenetSourcesStore.current,
     builder: (context, s, _) {
       final text = !s.configured
-          ? 'Add a provider and an indexer in Settings > Usenet to use it.'
-          : (widget.on && !s.usable ? 'Turn on at least one provider and one indexer in Settings > Usenet to search.' : null);
+          ? 'Add a provider and an indexer in Settings > Sources > Usenet to use it.'
+          : (widget.on && !s.usable ? 'Turn on at least one provider and one indexer in Settings > Sources > Usenet to search.' : null);
       if (text == null) return const SizedBox.shrink();
       return Padding(
         padding: const EdgeInsets.only(top: 6),

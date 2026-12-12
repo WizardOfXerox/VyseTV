@@ -1,0 +1,62 @@
+// Settings > Playback > Downloads > Folder (a tester's ask, 2026-12-10: downloads on another
+// drive, on a computer and on an Android TV with a USB drive). On Windows, Windows' own folder
+// picker (the runner's "vyse/folders" channel). On Android, phones and TVs alike, a choice of
+// the device's drives: the device itself, or a USB drive or memory card, where VyseTV has a
+// folder of its own it can write to without asking for any permission (Android keeps such a
+// folder for each app on every drive; it goes when VyseTV is uninstalled).
+
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:path_provider/path_provider.dart';
+
+import '../app_settings.dart';
+
+/// A drive downloads can go on (Android).
+typedef DownloadDrive = ({String path, String label, bool removable});
+
+abstract final class DownloadFolder {
+  static const _channel = MethodChannel('vyse/folders');
+
+  /// Whether a folder is picked with the system's own picker here (Windows).
+  static bool get picks => !kIsWeb && defaultTargetPlatform == TargetPlatform.windows;
+
+  /// Whether a drive is picked from a list here (Android, a TV included).
+  static bool get drives => !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+
+  /// Whether the folder can be changed on this device at all.
+  static bool get changeable => picks || drives;
+
+  /// Windows' "Select Folder" dialog, opened at [start]. Null when nothing was picked.
+  static Future<String?> pick({String? start}) async {
+    try {
+      return await _channel.invokeMethod<String>('pick', {'title': 'Choose where downloads go', 'start': ?start});
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// The drives this Android device has now, the device itself first ('' as its path: the usual
+  /// folder). A USB drive or memory card shows while it is plugged in.
+  static Future<List<DownloadDrive>> androidDrives() async {
+    if (debugDrives case final d?) return d;
+    final out = <DownloadDrive>[(path: '', label: 'This device', removable: false)];
+    try {
+      final dirs = await getExternalStorageDirectories(type: StorageDirectory.downloads) ?? const <Directory>[];
+      for (final d in dirs.skip(1)) {
+        // /storage/1A2B-3C4D/Android/data/<app>/files/Download: the drive's name is its id
+        final id = RegExp(r'^/storage/([^/]+)/').firstMatch(d.path)?[1];
+        out.add((path: d.path, label: id == null ? 'USB drive or memory card' : 'USB drive or memory card ($id)', removable: true));
+      }
+    } catch (_) {}
+    return out;
+  }
+
+  /// For tests: the drives [androidDrives] answers.
+  @visibleForTesting
+  static List<DownloadDrive>? debugDrives;
+
+  /// Where new downloads go from now on ('' the usual folder).
+  static void use(String folder) => AppSettings.downloadFolder.set(folder);
+}

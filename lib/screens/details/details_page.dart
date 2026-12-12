@@ -213,9 +213,9 @@ class _DetailsPageState extends State<DetailsPage> {
             load: () async => d.parts,
             maxItems: 60,
             itemWidth: posterW,
-            itemHeight: posterW * 1.5 + (tvLook ? TvCard.textHeight(context) : 0),
+            itemHeight: posterW * 1.5 + (tvLook ? TvCard.textHeight(context) : (PosterNames.on ? CardName.height : 0)),
             spacing: 14,
-            itemBuilder: (_, m, _) => PosterCard(media: m, heroTag: 'part/${d.media.key}/${m.key}'),
+            itemBuilder: (_, m, _) => PosterCard(media: m, heroTag: 'part/${d.media.key}/${m.key}', named: PosterNames.on),
           ),
         ),
       if (d.seasons.any((s) => s.episodes > 0))
@@ -279,9 +279,9 @@ class _DetailsPageState extends State<DetailsPage> {
             title: 'Picked from what fans of this also watch',
             load: () async => d.recommendations,
             itemWidth: posterW,
-            itemHeight: posterW * 1.5 + (tv ? TvCard.textHeight(context) : 0),
+            itemHeight: posterW * 1.5 + (tv ? TvCard.textHeight(context) : (PosterNames.on ? CardName.height : 0)),
             spacing: gap,
-            itemBuilder: (_, m, _) => PosterCard(media: m, heroTag: 'more/${d.media.key}/${m.key}'),
+            itemBuilder: (_, m, _) => PosterCard(media: m, heroTag: 'more/${d.media.key}/${m.key}', named: PosterNames.on),
           ),
         ),
       (

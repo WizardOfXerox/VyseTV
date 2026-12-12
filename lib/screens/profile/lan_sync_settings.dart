@@ -18,6 +18,7 @@ import '../../data/lan_sync/lan_sync_models.dart';
 import '../../dpad/dpad_traversal.dart' show DpadStart;
 import '../../widgets/common.dart';
 import '../../widgets/m3.dart';
+import '../../widgets/tv.dart' show TvButton;
 
 String? _activeOfferDialogKey;
 
@@ -111,7 +112,7 @@ class _BubbleOfferDialogState extends State<_BubbleOfferDialog> {
                     icon: Icons.check_rounded,
                     primary: true,
                     onTap: _busy
-                        ? null
+                        ? () {}
                         : () async {
                             setState(() {
                               _busy = true;
@@ -135,7 +136,7 @@ class _BubbleOfferDialogState extends State<_BubbleOfferDialog> {
                   label: 'Decline',
                   icon: Icons.close_rounded,
                   onTap: _busy
-                      ? null
+                      ? () {}
                       : () {
                           widget.node.declinePendingPairOffer();
                           Navigator.of(context).pop();
@@ -214,7 +215,7 @@ class _LanSyncSettingsViewState extends State<LanSyncSettingsView> {
     try {
       await _sync.createBubble();
       if (!mounted) return;
-      setState(() => _feedback = 'Created household bubble. Share the 6-digit code or invite nearby TVs below.');
+      setState(() => _feedback = 'Bubble made. Add devices with Code & QR, or invite a TV nearby below.');
     } catch (e) {
       if (mounted) setState(() => _feedback = 'Could not create bubble: $e');
     } finally {
@@ -226,7 +227,7 @@ class _LanSyncSettingsViewState extends State<LanSyncSettingsView> {
     final token = await _sync.buildInviteToken();
     if (token == null) return;
     await Clipboard.setData(ClipboardData(text: token.encode()));
-    if (mounted) setState(() => _feedback = 'Pairing link copied to clipboard.');
+    if (mounted) setState(() => _feedback = 'Invite link copied.');
   }
 
   Future<void> _openPinShareDialog() async {
@@ -372,17 +373,16 @@ class _LanSyncSettingsViewState extends State<LanSyncSettingsView> {
                         ),
                         const SizedBox(height: 6),
                         Text(
-                          'Tap "6-Digit Code & QR" on your already-paired phone or PC, then enter the 6 digits.',
+                          'Press Code & QR on a phone or computer already in the bubble, then enter the 6 digits it shows.',
                           style: TextStyle(fontSize: 13, color: VyseColors.textDim, height: 1.35),
                         ),
                         if (beacon == null) ...[
                           const SizedBox(height: 14),
                           TextField(
                             controller: hostCtrl,
-                            decoration: const InputDecoration(
-                              labelText: 'Peer IP or host:port (e.g. 192.168.1.25)',
-                              isDense: true,
-                            ),
+                            keyboardType: TextInputType.url,
+                            autocorrect: false,
+                            decoration: _lanField('Its address (192.168.1.25, or host:port)'),
                           ),
                         ],
                         const SizedBox(height: 16),
@@ -438,14 +438,14 @@ class _LanSyncSettingsViewState extends State<LanSyncSettingsView> {
                               PillButton(
                                 label: 'Cancel',
                                 icon: Icons.close_rounded,
-                                onTap: submitting ? null : () => Navigator.of(ctx).pop(false),
+                                onTap: submitting ? () {} : () => Navigator.of(ctx).pop(false),
                               ),
                               DpadStart(
                                 child: PillButton(
                                   label: submitting ? 'Joining…' : 'Join Bubble',
                                   icon: Icons.login_rounded,
                                   primary: true,
-                                  onTap: submitting ? null : submit,
+                                  onTap: submitting ? () {} : submit,
                                 ),
                               ),
                             ],
@@ -555,22 +555,22 @@ class _LanSyncSettingsViewState extends State<LanSyncSettingsView> {
             _LanSection(
               title: 'LAN Bubble Sync',
               subtitle:
-                  'Sync watch progress, libraries, and settings across your home network with no 24/7 PC server. Devices leaving the LAN keep working offline and merge back on return.',
+                  'Keeps what you watch, your lists and your settings the same on every VyseTV at home, with no server. A device away from home works as usual and catches up when it is back.',
               children: [
                 _LanRow(
-                  title: 'Enable LAN Bubble Sync',
+                  title: 'Sync over the home network',
                   subtitle: _sync.status.value,
                   trailing: _LanSwitch(value: cfg.enabled, onChanged: (v) => unawaited(_sync.setEnabled(v))),
                 ),
                 _LanRow(
-                  title: 'Auto-discover devices on Wi-Fi',
+                  title: 'Find devices on the Wi-Fi',
                   subtitle:
-                      'Discovers nearby household bubbles and TVs on UDP ${LanBubbleNode.defaultDiscoveryPort}. Off still supports QR and manual IP peers.',
+                      'Looks for bubbles and TVs nearby (UDP port ${LanBubbleNode.defaultDiscoveryPort}). Off, QR codes and addresses still work.',
                   trailing: _LanSwitch(value: cfg.autoDiscovery, onChanged: (v) => unawaited(_sync.setAutoDiscovery(v))),
                 ),
                 _LanRow(
                   title: 'This device',
-                  subtitle: '${id.deviceName} · ${id.platform} · $localEndpoint (Clock #${_sync.lamport})',
+                  subtitle: '${id.deviceName} · ${id.platform} · $localEndpoint',
                   below: Wrap(
                     spacing: 10,
                     runSpacing: 10,
@@ -580,11 +580,11 @@ class _LanSyncSettingsViewState extends State<LanSyncSettingsView> {
                         width: 240,
                         child: TextField(
                           controller: _nameCtrl,
-                          decoration: const InputDecoration(labelText: 'Device name', isDense: true),
+                          decoration: _lanField('Device name'),
                         ),
                       ),
-                      PillButton(
-                        label: 'Save Name',
+                      _LanButton(
+                        label: 'Save name',
                         icon: Icons.check_rounded,
                         onTap: () => unawaited(_sync.setDeviceName(_nameCtrl.text)),
                       ),
@@ -595,8 +595,8 @@ class _LanSyncSettingsViewState extends State<LanSyncSettingsView> {
             ),
             if (offer != null && !offer.isExpired(now))
               _LanSection(
-                title: 'Incoming Household Invite',
-                subtitle: 'Confirm below with one click — no typing needed.',
+                title: 'An invite to a bubble',
+                subtitle: 'Join it with one press, no typing.',
                 children: [
                   _LanRow(
                     title: '${offer.senderDeviceName} (${offer.senderPlatform})',
@@ -605,13 +605,13 @@ class _LanSyncSettingsViewState extends State<LanSyncSettingsView> {
                       spacing: 10,
                       runSpacing: 10,
                       children: [
-                        PillButton(
+                        _LanButton(
                           label: 'Join Bubble',
                           icon: Icons.check_rounded,
                           primary: true,
                           onTap: () => unawaited(_sync.acceptPendingPairOffer()),
                         ),
-                        PillButton(
+                        _LanButton(
                           label: 'Decline',
                           icon: Icons.close_rounded,
                           onTap: _sync.declinePendingPairOffer,
@@ -622,42 +622,42 @@ class _LanSyncSettingsViewState extends State<LanSyncSettingsView> {
                 ],
               ),
             _LanSection(
-              title: cfg.paired ? 'Household Bubble (${cfg.bubbleId})' : 'Join or Start a Household Bubble',
+              title: cfg.paired ? 'Your bubble (${cfg.bubbleId})' : 'Join or start a bubble',
               subtitle: cfg.paired
-                  ? 'Add TVs, phones, and PCs with 1 tap, a 6-digit code, or QR — no link typing needed.'
-                  : 'Tap Invite from an already-paired phone or PC, scan the QR with your phone camera, or enter a 6-digit code.',
+                  ? 'Add a TV, phone or computer with one press, a 6-digit code or a QR code.'
+                  : 'Accept an invite from a phone or computer already in one, scan its QR code, or enter its 6-digit code.',
               children: [
                 if (!cfg.paired) ...[
                   _LanRow(
-                    title: 'Easy TV & Device Pairing (No link typing)',
+                    title: 'Pair with another device',
                     subtitle: cfg.enabled
                         ? (_canScanQr
-                            ? 'Visible on Wi-Fi as "${id.deviceName}". Tap "Send Invite to Device" on your phone/PC, or scan a QR with your phone camera.'
-                            : 'Visible on Wi-Fi as "${id.deviceName}". Use Phone QR, enter a 6-digit code, or accept a phone invite.')
-                        : 'Turn on Enable LAN Bubble Sync above to discover household bubbles or accept a phone invite.',
+                            ? 'Others on the Wi-Fi see this device as "${id.deviceName}". Send it an invite from a phone or computer, or scan a QR code.'
+                            : 'Others on the Wi-Fi see this device as "${id.deviceName}". Use Phone QR, a 6-digit code, or accept an invite.')
+                        : 'Turn on Sync over the home network above to find bubbles nearby or accept an invite.',
                     below: Wrap(
                       spacing: 10,
                       runSpacing: 10,
                       children: [
                         if (_canScanQr)
-                          PillButton(
+                          _LanButton(
                             label: 'Scan QR',
                             icon: Icons.qr_code_scanner_rounded,
                             primary: true,
                             onTap: _busy ? null : _openQrScanner,
                           ),
-                        PillButton(
+                        _LanButton(
                           label: 'Phone QR',
                           icon: Icons.qr_code_2_rounded,
                           primary: !_canScanQr,
                           onTap: _busy ? null : _openWebQrPairDialog,
                         ),
-                        PillButton(
+                        _LanButton(
                           label: '6-Digit Code',
                           icon: Icons.pin_outlined,
                           onTap: _busy ? null : () => unawaited(_promptPinForPeer()),
                         ),
-                        PillButton(
+                        _LanButton(
                           label: 'Create Bubble',
                           icon: Icons.add_link_rounded,
                           onTap: _busy ? null : _createBubble,
@@ -670,8 +670,8 @@ class _LanSyncSettingsViewState extends State<LanSyncSettingsView> {
                       _LanRow(
                         title: 'Nearby: ${b.deviceName} (${b.platform})',
                         subtitle: 'Bubble ${b.bubbleId} · ${b.endpoint}${b.inviteOpen ? ' · 6-digit code ready' : ''}',
-                        below: PillButton(
-                          label: 'Enter Code',
+                        below: _LanButton(
+                          label: 'Enter its code',
                           icon: Icons.dialpad_rounded,
                           primary: b.inviteOpen,
                           onTap: _busy ? null : () => unawaited(_promptPinForPeer(beacon: b)),
@@ -679,36 +679,36 @@ class _LanSyncSettingsViewState extends State<LanSyncSettingsView> {
                       ),
                 ] else ...[
                   _LanRow(
-                    title: 'Add a TV, Phone, or PC',
-                    subtitle: 'Show a temporary 6-digit code & QR for another device, or invite any nearby TV below.',
+                    title: 'Add a TV, phone or computer',
+                    subtitle: 'Show a 6-digit code and QR code for it, or invite a TV nearby (below).',
                     below: Wrap(
                       spacing: 10,
                       runSpacing: 10,
                       children: [
-                        PillButton(
+                        _LanButton(
                           label: 'Code & QR',
                           icon: Icons.qr_code_2_rounded,
                           primary: true,
                           onTap: _openPinShareDialog,
                         ),
                         if (_canScanQr)
-                          PillButton(
+                          _LanButton(
                             label: 'Scan QR',
                             icon: Icons.qr_code_scanner_rounded,
                             onTap: _busy ? null : _openQrScanner,
                           ),
-                        PillButton(
-                          label: 'Copy Pair Link',
+                        _LanButton(
+                          label: 'Copy invite link',
                           icon: Icons.copy_rounded,
                           onTap: _copyInvite,
                         ),
-                        PillButton(
-                          label: 'Sync All Now',
+                        _LanButton(
+                          label: 'Sync now',
                           icon: Icons.sync_rounded,
                           onTap: () => unawaited(_sync.syncAllPeers()),
                         ),
-                        PillButton(
-                          label: 'Leave Bubble',
+                        _LanButton(
+                          label: 'Leave the bubble',
                           icon: Icons.link_off_rounded,
                           onTap: () => unawaited(_sync.leaveBubble()),
                         ),
@@ -717,10 +717,10 @@ class _LanSyncSettingsViewState extends State<LanSyncSettingsView> {
                   ),
                   for (final dev in unpaired)
                     _LanRow(
-                      title: 'Unpaired on Wi-Fi: ${dev.deviceName} (${dev.platform})',
-                      subtitle: '${dev.endpoint} · Ready for 1-click invite',
-                      below: PillButton(
-                        label: 'Send Invite',
+                      title: '${dev.deviceName} (${dev.platform}), not in the bubble',
+                      subtitle: '${dev.endpoint} · Ready for an invite',
+                      below: _LanButton(
+                        label: 'Send an invite',
                         icon: Icons.send_to_mobile_rounded,
                         primary: true,
                         onTap: _busy ? null : () => unawaited(_sendOffer(dev)),
@@ -728,17 +728,17 @@ class _LanSyncSettingsViewState extends State<LanSyncSettingsView> {
                     ),
                 ],
                 _LanRow(
-                  title: _showManualLink ? 'Manual Invite Link (Advanced)' : 'Have a vysetv://bubble link?',
+                  title: _showManualLink ? 'An invite link' : 'Have a vysetv://bubble link?',
                   subtitle: _showManualLink
-                      ? 'Only needed on PCs/phones where UDP and QR camera are unavailable.'
-                      : 'Optional clipboard/manual link fallback for desktop.',
+                      ? 'Only needed where finding devices and QR codes cannot work.'
+                      : 'Paste one here to join that bubble.',
                   below: Wrap(
                     spacing: 10,
                     runSpacing: 10,
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
-                      PillButton(
-                        label: _showManualLink ? 'Hide' : 'Paste Link',
+                      _LanButton(
+                        label: _showManualLink ? 'Hide' : 'Paste a link',
                         icon: _showManualLink ? Icons.expand_less_rounded : Icons.link_rounded,
                         onTap: () => setState(() => _showManualLink = !_showManualLink),
                       ),
@@ -747,13 +747,11 @@ class _LanSyncSettingsViewState extends State<LanSyncSettingsView> {
                           width: 240,
                           child: TextField(
                             controller: _tokenCtrl,
-                            decoration: const InputDecoration(
-                              labelText: 'Paste vysetv://bubble?... invite',
-                              isDense: true,
-                            ),
+                            autocorrect: false,
+                            decoration: _lanField('vysetv://bubble?… invite link'),
                           ),
                         ),
-                        PillButton(
+                        _LanButton(
                           label: 'Join Bubble',
                           icon: Icons.login_rounded,
                           onTap: _busy ? null : _joinWithToken,
@@ -770,8 +768,8 @@ class _LanSyncSettingsViewState extends State<LanSyncSettingsView> {
               ],
             ),
             _LanSection(
-              title: 'What to Sync on This Device',
-              subtitle: 'Only selected categories sync over your LAN bubble; offline downloads, local cache, and device/profile names always stay on this device. Turning a toggle off keeps your local library intact.',
+              title: 'What this device syncs',
+              subtitle: 'Downloads, saved data and device and profile names always stay here. Turning one off keeps what this device already has.',
               children: [
                 for (final cat in LanSyncCategories.all)
                   _LanRow(
@@ -785,30 +783,30 @@ class _LanSyncSettingsViewState extends State<LanSyncSettingsView> {
               ],
             ),
             _LanSection(
-              title: 'Bubble Peers (${peers.length})',
-              subtitle: 'Add a manual IP:port if your Smart TV or router blocks UDP multicast.',
+              title: 'Devices in the bubble (${peers.length})',
+              subtitle: 'Add one by its address if your TV or router stops devices finding each other.',
               children: [
                 if (peers.isEmpty)
                   const _LanRow(
-                    title: 'No household peers discovered yet',
-                    subtitle: 'Open VyseTV on another paired device on the same Wi-Fi/LAN or add its IP:port below.',
+                    title: 'None found yet',
+                    subtitle: 'Open VyseTV on another device in the bubble on the same Wi-Fi, or add its address below.',
                   )
                 else
                   for (final p in peers)
                     _LanRow(
                       title: '${p.deviceName} (${p.platform})',
-                      subtitle: '${p.endpoint} · ${p.isOnline(now) ? 'In bubble' : 'Outside bubble'} · Clock #${p.lamport}',
+                      subtitle: '${p.endpoint} · ${p.isOnline(now) ? 'Here now' : 'Away'}',
                       below: Wrap(
                         spacing: 8,
                         runSpacing: 8,
                         children: [
-                          PillButton(
+                          _LanButton(
                             label: 'Sync',
                             icon: Icons.sync_rounded,
                             onTap: () => unawaited(_sync.syncWithPeer(p)),
                           ),
                           if (p.manual)
-                            PillButton(
+                            _LanButton(
                               label: 'Remove',
                               icon: Icons.close_rounded,
                               onTap: () => unawaited(_sync.removeManualPeer(p.endpoint)),
@@ -817,7 +815,7 @@ class _LanSyncSettingsViewState extends State<LanSyncSettingsView> {
                       ),
                     ),
                 _LanRow(
-                  title: 'Add manual TV / LAN IP',
+                  title: 'Add a device by its address',
                   below: Wrap(
                     spacing: 10,
                     runSpacing: 10,
@@ -827,14 +825,13 @@ class _LanSyncSettingsViewState extends State<LanSyncSettingsView> {
                         width: 240,
                         child: TextField(
                           controller: _manualCtrl,
-                          decoration: const InputDecoration(
-                            labelText: 'host:port (e.g. 192.168.1.50:47832)',
-                            isDense: true,
-                          ),
+                          keyboardType: TextInputType.url,
+                          autocorrect: false,
+                          decoration: _lanField('host:port (192.168.1.50:47832)'),
                         ),
                       ),
-                      PillButton(
-                        label: 'Add & Sync',
+                      _LanButton(
+                        label: 'Add and sync',
                         icon: Icons.add_rounded,
                         onTap: _addManualPeer,
                       ),
@@ -1258,6 +1255,60 @@ class _LanRow extends StatelessWidget {
       ],
     ),
   );
+}
+
+/// A text box of these settings: filled, rounded, no underline (as the app's other boxes).
+InputDecoration _lanField(String label) => InputDecoration(
+  labelText: label,
+  isDense: true,
+  filled: true,
+  fillColor: VyseColors.ink.withValues(alpha: .05),
+  contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+  border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
+);
+
+/// A button of these settings, drawn as Settings draws its own (a small pill, the main one
+/// filled; TV M3's or Material 3's button in those looks). While something is under way
+/// ([onTap] null) a press does nothing.
+class _LanButton extends StatelessWidget {
+  const _LanButton({required this.label, required this.icon, required this.onTap, this.primary = false});
+  final String label;
+  final IconData icon;
+  final VoidCallback? onTap;
+  final bool primary;
+
+  @override
+  Widget build(BuildContext context) {
+    final tap = onTap ?? () {};
+    if (!classicLook) {
+      if (tvLook) return primary ? TvButton(icon: icon, label: label, onTap: tap) : TvButton.outlined(icon: icon, label: label, onTap: tap);
+      return M3Button(icon: icon, label: label, onTap: tap, kind: primary ? M3Kind.filled : M3Kind.tonal);
+    }
+    final idle = onTap == null;
+    return Pressable(
+      onTap: tap,
+      builder: (context, hovered, pressed) {
+        final fg = primary ? VyseColors.onPill : (idle ? VyseColors.textDim : VyseColors.text);
+        return AnimatedScale(
+          scale: pressed ? .95 : 1,
+          duration: const Duration(milliseconds: 120),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 160),
+            padding: const EdgeInsets.fromLTRB(14, 11, 18, 11),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(10),
+              color: primary ? VyseColors.pill(hovered, rest: const Color(0xFFF1F1F5), lit: Colors.white) : VyseColors.ink.withValues(alpha: hovered ? .14 : .07),
+            ),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              Icon(icon, size: 16, color: fg),
+              const SizedBox(width: 7),
+              Text(label, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: fg)),
+            ]),
+          ),
+        );
+      },
+    );
+  }
 }
 
 class _LanSwitch extends StatelessWidget {

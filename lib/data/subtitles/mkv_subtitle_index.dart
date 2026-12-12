@@ -71,7 +71,47 @@ abstract final class MkvSubtitleIndex {
     }
   }
 
-  static Future<List<MkvSubtitleTrack>?> _read(_Reader r) async {
+  /// The audio tracks of the Matroska file at [url]: each one's language and name, from the
+  /// track list near its start (a request or two, nothing of the film); null when it isn't a
+  /// Matroska file or can't be read.
+  static Future<List<({String lang, String name})>?> audioTracks(String url, {Map<String, String> headers = const {}, http.Client? client}) async {
+    final uri = Uri.tryParse(url);
+    if (uri == null || !(uri.isScheme('http') || uri.isScheme('https'))) return null;
+    final reader = _HttpReader(uri, headers, client ?? netClient);
+    try {
+      final found = await _sections(reader, cues: false).timeout(const Duration(seconds: 15));
+      if (found == null) return null;
+      final tracks = found.tracks;
+      return [
+        for (final t in _all(tracks))
+          if (t.id == 0xAE)
+            () {
+              int? type;
+              var lang = 'eng', bcp = '', name = '';
+              for (final f in _children(tracks, t)) {
+                switch (f.id) {
+                  case 0x83:
+                    type = f.uint(tracks);
+                  case 0x22B59C:
+                    lang = f.text(tracks);
+                  case 0x22B59D:
+                    bcp = f.text(tracks);
+                  case 0x536E:
+                    name = f.text(tracks);
+                }
+              }
+              return type == 2 ? (lang: bcp.isNotEmpty ? bcp : lang, name: name) : null;
+            }(),
+      ].nonNulls.toList();
+    } catch (_) {
+      return null;
+    } finally {
+      await reader.close();
+    }
+  }
+
+  /// The file's track list and (with [cues]) its index, and how long its timestamps count.
+  static Future<({Uint8List tracks, Uint8List? cues, int scale})?> _sections(_Reader r, {required bool cues}) async {
     // (the seek table, the tracks and their settings sit in the first few KB; past that, the
     // seek table says where)
     final head = await r.read(0, 64 * 1024);
@@ -89,7 +129,7 @@ abstract final class MkvSubtitleIndex {
 
     var scale = 1000000; // nanoseconds a timestamp counts (Matroska's default)
     Uint8List? tracks;
-    Uint8List? cues;
+    Uint8List? index;
     final seeks = <int, int>{}; // element id -> its position
     Future<void> seekHead(Uint8List b, _Element e) async {
       for (final s in _children(b, e)) {
@@ -121,7 +161,7 @@ abstract final class MkvSubtitleIndex {
         }
       }
       if (e.id == 0x1654AE6B) tracks = Uint8List.sublistView(head, e.data, e.end);
-      if (e.id == 0x1C53BB6B) cues = Uint8List.sublistView(head, e.data, e.end);
+      if (e.id == 0x1C53BB6B) index = Uint8List.sublistView(head, e.data, e.end);
       if (e.size == null) break;
       at = e.end;
     }
@@ -138,13 +178,20 @@ abstract final class MkvSubtitleIndex {
       if (b == null) return null;
       tracks = Uint8List.sublistView(b.$1, b.$2.data, b.$2.end);
     }
-    if (cues == null) {
+    if (cues && index == null) {
       final pos = seeks[0x1C53BB6B];
       if (pos == null) return null;
       final b = await _element(r, base + pos, 16 * 1024 * 1024);
       if (b == null) return null;
-      cues = Uint8List.sublistView(b.$1, b.$2.data, b.$2.end);
+      index = Uint8List.sublistView(b.$1, b.$2.data, b.$2.end);
     }
+    return (tracks: tracks, cues: index, scale: scale);
+  }
+
+  static Future<List<MkvSubtitleTrack>?> _read(_Reader r) async {
+    final found = await _sections(r, cues: true);
+    if (found == null) return null;
+    final tracks = found.tracks, cues = found.cues!, scale = found.scale;
 
     // the subtitle tracks
     final subs = <int, Map<String, Object>>{};

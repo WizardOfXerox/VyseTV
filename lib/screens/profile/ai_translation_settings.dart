@@ -115,33 +115,37 @@ class _AiTranslationTabState extends State<_AiTranslationTab> {
     final added = await showDialog<GlossaryEntry>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: VyseColors.surfaceHi,
-        title: const Text('Add Glossary Rule'),
-        content: Column(
+        backgroundColor: VyseColors.surface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: const Text('Add a term', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+        content: SizedBox(
+          width: 360,
+          child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             TextField(
               controller: srcCtrl,
-              decoration: const InputDecoration(labelText: 'Source Term / Name', hintText: 'e.g. 鬼滅の刃 or Sung Jin-Woo'),
+              decoration: const InputDecoration(labelText: 'Term or name', hintText: '鬼滅の刃, Sung Jin-Woo'),
               textInputAction: TextInputAction.next,
             ),
             const SizedBox(height: 10),
             TextField(
               controller: dstCtrl,
-              decoration: const InputDecoration(labelText: 'Fixed Translation', hintText: 'e.g. Demon Slayer'),
+              decoration: const InputDecoration(labelText: 'Always translated as', hintText: 'Demon Slayer'),
             ),
           ],
         ),
+        ),
         actions: [
           TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('Cancel')),
-          FilledButton(
+          TextButton(
             onPressed: () {
               final s = srcCtrl.text.trim();
               final d = dstCtrl.text.trim();
               if (s.isEmpty || d.isEmpty) return;
               Navigator.of(ctx).pop(GlossaryEntry(source: s, target: d));
             },
-            child: const Text('Add'),
+            child: const Text('Add', style: TextStyle(fontWeight: FontWeight.w700)),
           ),
         ],
       ),
@@ -171,354 +175,252 @@ class _AiTranslationTabState extends State<_AiTranslationTab> {
       builder: (context, _) {
         final active = AiTranslationSettings.provider.value;
         final gloss = AiTranslationSettings.glossary.value;
+        final keyed = active != TranslationProvider.google && active != TranslationProvider.localGguf;
+        final target = kTranslationLanguages.any((l) => l.code == AiTranslationSettings.targetLanguage.value) ? AiTranslationSettings.targetLanguage.value : 'en';
+        final temperature = AiTranslationSettings.temperature.value.clamp(0.0, 1.0);
 
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             _Section(
-              title: 'Provider & Credentials',
-              subtitle: 'Google Translate works free with no key. Add a Gemini, OpenAI, OpenRouter, DeepSeek, Mistral, NVIDIA, or Ollama endpoint for high-context novels and Manga Vision.',
+              title: 'Engine',
+              subtitle: 'Google Translate is free and needs no key. Gemini, OpenAI, OpenRouter, DeepSeek, Mistral, NVIDIA or your own Ollama read whole chapters in context, and those marked Vision read manga speech bubbles.',
               children: [
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                  child: Wrap(
+                _Row(
+                  title: active.label,
+                  subtitle: active.subtitle,
+                  below: Wrap(
                     spacing: 8,
                     runSpacing: 8,
                     children: [
                       for (final p in TranslationProvider.values)
-                        FilterChipPill(
-                          label: p.supportsVision ? '${p.label} · Vision' : p.label,
-                          selected: p == active,
-                          onTap: () => _selectProvider(p),
-                        ),
+                        _fitChip(FilterChipPill(label: p.supportsVision ? '${p.label} · Vision' : p.label, selected: p == active, onTap: () => _selectProvider(p))),
                     ],
                   ),
                 ),
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 14),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(active.subtitle, style: TextStyle(fontSize: 12.5, color: VyseColors.textDim)),
-                      const SizedBox(height: 12),
-                      if (active == TranslationProvider.localGguf) ...[
-                        _OfflineGgufSection(
-                          pathCtrl: _ggufPathCtrl,
-                          onStatus: (ok, msg) => setState(() {
-                            _statusOk = ok;
-                            _statusMsg = msg;
-                          }),
-                        ),
-                        const SizedBox(height: 14),
-                      ] else if (active != TranslationProvider.google) ...[
-                        TextField(
+                if (active == TranslationProvider.localGguf)
+                  _Row(
+                    title: 'Model on this device',
+                    below: _OfflineGgufSection(
+                      pathCtrl: _ggufPathCtrl,
+                      onStatus: (ok, msg) => setState(() {
+                        _statusOk = ok;
+                        _statusMsg = msg;
+                      }),
+                    ),
+                  )
+                else if (keyed) ...[
+                  _Row(
+                    title: active.requiresKey ? 'API key' : 'API key (if it needs one)',
+                    subtitle: 'Kept in this device\'s keychain',
+                    below: Row(children: [
+                      Expanded(
+                        child: TextField(
                           controller: _keyCtrl,
                           obscureText: !_showKey,
-                          decoration: InputDecoration(
-                            labelText: active.requiresKey ? '${active.label} API Key' : 'API Key (optional)',
-                            hintText: 'Paste key (stored in device keychain)',
-                            suffixIcon: IconButton(
-                              onPressed: () => setState(() => _showKey = !_showKey),
-                              icon: Icon(_showKey ? Icons.visibility_off_outlined : Icons.visibility_outlined),
-                            ),
-                          ),
+                          autocorrect: false,
+                          enableSuggestions: false,
+                          cursorColor: VyseColors.accent,
+                          decoration: InputDecoration(hintText: 'Paste the key', hintStyle: TextStyle(color: VyseColors.textFaint)),
                         ),
-                        const SizedBox(height: 12),
-                        TextField(
-                          controller: _modelCtrl,
-                          decoration: InputDecoration(
-                            labelText: 'Model ID',
-                            hintText: active.defaultModel,
-                          ),
-                        ),
-                        const SizedBox(height: 8),
+                      ),
+                      const SizedBox(width: 10),
+                      _SmallButton(label: _showKey ? 'Hide' : 'Show', onTap: () => setState(() => _showKey = !_showKey)),
+                    ]),
+                  ),
+                  _Row(
+                    title: 'Model',
+                    subtitle: 'Left empty: ${active.defaultModel}',
+                    below: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                      TextField(
+                        controller: _modelCtrl,
+                        autocorrect: false,
+                        cursorColor: VyseColors.accent,
+                        onChanged: (_) => setState(() {}),
+                        decoration: InputDecoration(hintText: active.defaultModel, hintStyle: TextStyle(color: VyseColors.textFaint)),
+                      ),
+                      if (active.suggestedModels.isNotEmpty) ...[
+                        const SizedBox(height: 10),
                         Wrap(
                           spacing: 8,
                           runSpacing: 6,
                           children: [
                             for (final m in active.suggestedModels)
-                              ActionChip(
-                                label: Text(m, style: const TextStyle(fontSize: 11.5)),
-                                onPressed: () => setState(() => _modelCtrl.text = m),
-                              ),
+                              _fitChip(FilterChipPill(label: m, selected: _modelCtrl.text == m, onTap: () => setState(() => _modelCtrl.text = m))),
                           ],
                         ),
-                        const SizedBox(height: 12),
-                        TextField(
+                      ],
+                    ]),
+                  ),
+                  _Row(
+                    title: 'Address',
+                    subtitle: 'Where its API answers',
+                    below: Row(children: [
+                      Expanded(
+                        child: TextField(
                           controller: _urlCtrl,
-                          decoration: InputDecoration(
-                            labelText: 'Endpoint Base URL',
-                            hintText: active.defaultBaseUrl,
-                            suffixIcon: TextButton(
-                              onPressed: () => setState(() => _urlCtrl.text = active.defaultBaseUrl),
-                              child: const Text('Default'),
-                            ),
-                          ),
+                          autocorrect: false,
+                          keyboardType: TextInputType.url,
+                          cursorColor: VyseColors.accent,
+                          decoration: InputDecoration(hintText: active.defaultBaseUrl, hintStyle: TextStyle(color: VyseColors.textFaint)),
                         ),
-                        const SizedBox(height: 14),
-                      ],
-                      Wrap(
-                        spacing: 10,
-                        runSpacing: 8,
-                        children: [
-                          if (active != TranslationProvider.google && active != TranslationProvider.localGguf)
-                            FilledButton.tonalIcon(
-                              onPressed: _saveProviderConfig,
-                              icon: const Icon(Icons.save_outlined, size: 18),
-                              label: const Text('Save Credentials'),
-                            ),
-                          FilledButton.icon(
-                            onPressed: _testing ? null : _runTest,
-                            icon: _testing
-                                ? const SizedBox.square(
-                                    dimension: 15,
-                                    child: CircularProgressIndicator(strokeWidth: 2),
-                                  )
-                                : const Icon(Icons.bolt_rounded, size: 18),
-                            label: Text(_testing ? 'Testing…' : 'Test Connection'),
-                          ),
-                        ],
                       ),
-                      if (_statusMsg != null) ...[
-                        const SizedBox(height: 10),
-                        Text(
+                      const SizedBox(width: 10),
+                      _SmallButton(label: 'Default', onTap: () => setState(() => _urlCtrl.text = active.defaultBaseUrl)),
+                    ]),
+                  ),
+                ],
+                _Row(
+                  title: 'Try it',
+                  subtitleWidget: _statusMsg == null
+                      ? null
+                      : Text(
                           _statusMsg!,
-                          style: TextStyle(
-                            fontSize: 12.5,
-                            color: _statusOk ? const Color(0xFF4BE39E) : _danger,
-                            fontWeight: FontWeight.w600,
-                          ),
+                          style: TextStyle(fontSize: 13, height: 1.35, fontWeight: FontWeight.w600, color: _statusOk ? const Color(0xFF4BE39E) : _danger),
                         ),
-                      ],
+                  subtitle: 'Translates "Hello world" with these settings',
+                  below: Wrap(
+                    spacing: 10,
+                    runSpacing: 8,
+                    children: [
+                      _SmallButton(
+                        label: _testing ? 'Testing…' : 'Test',
+                        icon: Icons.network_check_rounded,
+                        primary: true,
+                        onTap: () {
+                          if (!_testing) _runTest();
+                        },
+                      ),
+                      if (keyed) _SmallButton(label: 'Save', icon: Icons.save_outlined, onTap: _saveProviderConfig),
                     ],
                   ),
                 ),
               ],
             ),
             _Section(
-              title: 'Languages & Prose Style',
-              subtitle: 'Applies to Light Novel chapters, selected phrases, Manga speech bubbles, and synopses.',
+              title: 'Languages and style',
+              subtitle: 'For novel chapters, a paragraph you hold, manga speech bubbles and synopses.',
               children: [
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  child: Row(
+                _Row(
+                  title: 'Translate into',
+                  trailing: _PickMenu<String>(
+                    value: target,
+                    options: [for (final l in kTranslationLanguages) l.code],
+                    label: languageNameForCode,
+                    onChanged: AiTranslationSettings.setTargetLanguage,
+                  ),
+                ),
+                _Row(
+                  title: 'Translate from',
+                  subtitle: 'Auto: worked out for each chapter',
+                  trailing: _PickMenu<String>(
+                    value: AiTranslationSettings.sourceLanguage.value,
+                    options: ['auto', for (final l in kTranslationLanguages) l.code],
+                    label: (c) => c == 'auto' ? 'Auto' : languageNameForCode(c),
+                    onChanged: AiTranslationSettings.setSourceLanguage,
+                  ),
+                ),
+                _Row(
+                  title: 'Writing style',
+                  subtitle: AiTranslationSettings.stylePreset.value.summary,
+                  below: Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
                     children: [
-                      const Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text('Target Language', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
-                            SizedBox(height: 2),
-                            Text('Language all AI translations convert into', style: TextStyle(fontSize: 12, color: Colors.white60)),
-                          ],
-                        ),
+                      for (final s in TranslationStylePreset.values)
+                        FilterChipPill(label: s.label, selected: s == AiTranslationSettings.stylePreset.value, onTap: () => AiTranslationSettings.setStylePreset(s)),
+                    ],
+                  ),
+                ),
+                _Row(
+                  title: 'Creativity',
+                  subtitle: 'Lower keeps close to the original; higher reads more freely',
+                  trailing: DpadRail(
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      _SmallButton(label: '−', onTap: () => AiTranslationSettings.setTemperature(((temperature - .05) * 20).roundToDouble() / 20)),
+                      SizedBox(
+                        width: 58,
+                        child: Text(temperature.toStringAsFixed(2), textAlign: TextAlign.center, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
                       ),
-                      DropdownButton<String>(
-                        value: kTranslationLanguages.any((l) => l.code == AiTranslationSettings.targetLanguage.value)
-                            ? AiTranslationSettings.targetLanguage.value
-                            : 'en',
-                        dropdownColor: VyseColors.surfaceHi,
-                        items: [
-                          for (final l in kTranslationLanguages)
-                            DropdownMenuItem(value: l.code, child: Text(l.name)),
-                        ],
-                        onChanged: (v) {
-                          if (v != null) AiTranslationSettings.setTargetLanguage(v);
+                      _SmallButton(label: '+', onTap: () => AiTranslationSettings.setTemperature(((temperature + .05) * 20).roundToDouble() / 20)),
+                    ]),
+                  ),
+                ),
+                _Row(
+                  title: 'Your own instructions',
+                  subtitle: 'Added to every translation, if you like',
+                  below: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    TextField(
+                      controller: _promptCtrl,
+                      maxLines: 3,
+                      cursorColor: VyseColors.accent,
+                      decoration: InputDecoration(hintText: 'Keep honorifics (-san, -sama). Use metric units.', hintStyle: TextStyle(color: VyseColors.textFaint)),
+                    ),
+                    const SizedBox(height: 10),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: _SmallButton(
+                        label: 'Save',
+                        icon: Icons.check_rounded,
+                        onTap: () {
+                          AiTranslationSettings.setCustomPrompt(_promptCtrl.text);
+                          showToast(context, const Text('Instructions saved'), icon: Icons.check_rounded);
                         },
                       ),
-                    ],
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  child: Row(
-                    children: [
-                      const Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text('Source Language', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
-                            SizedBox(height: 2),
-                            Text('Leave Auto to detect per chapter automatically', style: TextStyle(fontSize: 12, color: Colors.white60)),
-                          ],
-                        ),
-                      ),
-                      DropdownButton<String>(
-                        value: AiTranslationSettings.sourceLanguage.value,
-                        dropdownColor: VyseColors.surfaceHi,
-                        items: [
-                          const DropdownMenuItem(value: 'auto', child: Text('Auto Detect')),
-                          for (final l in kTranslationLanguages)
-                            DropdownMenuItem(value: l.code, child: Text(l.name)),
-                        ],
-                        onChanged: (v) {
-                          if (v != null) AiTranslationSettings.setSourceLanguage(v);
-                        },
-                      ),
-                    ],
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text('Writing Style Preset', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
-                      const SizedBox(height: 4),
-                      Text(AiTranslationSettings.stylePreset.value.summary, style: TextStyle(fontSize: 12, color: VyseColors.textDim)),
-                      const SizedBox(height: 10),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: [
-                          for (final s in TranslationStylePreset.values)
-                            FilterChipPill(
-                              label: s.label,
-                              selected: s == AiTranslationSettings.stylePreset.value,
-                              onTap: () => AiTranslationSettings.setStylePreset(s),
-                            ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          const Text('Creativity (Temperature)', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
-                          const Spacer(),
-                          Text(AiTranslationSettings.temperature.value.toStringAsFixed(2), style: TextStyle(color: VyseColors.textDim)),
-                        ],
-                      ),
-                      Slider(
-                        min: 0,
-                        max: 1,
-                        divisions: 20,
-                        value: AiTranslationSettings.temperature.value.clamp(0.0, 1.0),
-                        onChanged: (v) => AiTranslationSettings.setTemperature(v),
-                      ),
-                    ],
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      TextField(
-                        controller: _promptCtrl,
-                        maxLines: 3,
-                        decoration: const InputDecoration(
-                          labelText: 'Custom Translation Instructions (optional)',
-                          hintText: 'e.g. Keep honorifics (-san, -sama). Use metric units.',
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Align(
-                        alignment: Alignment.centerRight,
-                        child: TextButton.icon(
-                          onPressed: () {
-                            AiTranslationSettings.setCustomPrompt(_promptCtrl.text);
-                            showToast(context, const Text('Custom prompt saved'), icon: Icons.check_rounded);
-                          },
-                          icon: const Icon(Icons.check_rounded, size: 17),
-                          label: const Text('Save Instructions'),
-                        ),
-                      ),
-                    ],
-                  ),
+                    ),
+                  ]),
                 ),
               ],
             ),
             _Section(
-              title: 'Reader Behavior & Cache',
+              title: 'Reading',
               children: [
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text('Default Novel View Mode', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
-                      const SizedBox(height: 8),
-                      Wrap(
-                        spacing: 8,
-                        children: [
-                          for (final m in NovelTranslationViewMode.values)
-                            FilterChipPill(
-                              label: m.label,
-                              selected: m == AiTranslationSettings.novelViewMode.value,
-                              onTap: () => AiTranslationSettings.setNovelViewMode(m),
-                            ),
-                        ],
-                      ),
-                    ],
+                _Row(
+                  title: 'Translated novels show',
+                  below: _Choice<NovelTranslationViewMode>(
+                    value: AiTranslationSettings.novelViewMode.value,
+                    options: NovelTranslationViewMode.values,
+                    label: (m) => m.label,
+                    onChanged: AiTranslationSettings.setNovelViewMode,
                   ),
                 ),
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('Auto-translate novel chapters on open', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
-                  subtitle: Text('Automatically runs translation when opening a new chapter.', style: TextStyle(fontSize: 12, color: VyseColors.textDim)),
-                  value: AiTranslationSettings.autoTranslateNovels.value,
-                  onChanged: AiTranslationSettings.setAutoTranslateNovels,
+                _Row(
+                  title: 'Translate novel chapters as they open',
+                  subtitle: 'Each new chapter, by itself',
+                  trailing: _Switch(value: AiTranslationSettings.autoTranslateNovels.value, onChanged: AiTranslationSettings.setAutoTranslateNovels),
                 ),
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('Show manga bubble overlay after translate', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
-                  subtitle: Text('Overlay translated speech bubbles directly on comic pages.', style: TextStyle(fontSize: 12, color: VyseColors.textDim)),
-                  value: AiTranslationSettings.showMangaOverlay.value,
-                  onChanged: AiTranslationSettings.setShowMangaOverlay,
+                _Row(
+                  title: 'Translated bubbles over the manga page',
+                  subtitle: 'After a page is translated',
+                  trailing: _Switch(value: AiTranslationSettings.showMangaOverlay.value, onChanged: AiTranslationSettings.setShowMangaOverlay),
                 ),
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('Clear cached translations', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
-                  subtitle: Text('Frees stored translated novel chapters and manga bubble layouts.', style: TextStyle(fontSize: 12, color: VyseColors.textDim)),
-                  trailing: OutlinedButton(
-                    onPressed: () async {
+                _Row(
+                  title: 'Clear saved translations',
+                  subtitle: 'The novel chapters and manga bubbles kept on this device',
+                  trailing: _SmallButton(
+                    label: 'Clear',
+                    onTap: () async {
                       await TranslationCache.clearAll();
-                      if (context.mounted) {
-                        showToast(context, const Text('Translation cache cleared'), icon: Icons.cleaning_services_rounded);
-                      }
+                      if (context.mounted) showToast(context, const Text('Saved translations cleared'), icon: Icons.cleaning_services_rounded);
                     },
-                    child: const Text('Clear'),
                   ),
                 ),
               ],
             ),
             _Section(
-              title: 'Glossary (${gloss.length})',
-              subtitle: 'Pin names, sect titles, or skills so AI models translate them identically in every chapter.',
+              title: 'Glossary',
+              subtitle: 'Names, sects and skills always translated the same way, in every chapter.',
               children: [
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      FilledButton.tonalIcon(
-                        onPressed: _addGlossaryDialog,
-                        icon: const Icon(Icons.add_rounded, size: 18),
-                        label: const Text('Add Glossary Term'),
-                      ),
-                      if (gloss.isNotEmpty) ...[
-                        const SizedBox(height: 12),
-                        for (final g in gloss)
-                          ListTile(
-                            dense: true,
-                            contentPadding: EdgeInsets.zero,
-                            title: Text('${g.source}  →  ${g.target}', style: const TextStyle(fontSize: 13.5)),
-                            trailing: IconButton(
-                              tooltip: 'Remove',
-                              onPressed: () => AiTranslationSettings.removeGlossaryEntry(g.source),
-                              icon: const Icon(Icons.close_rounded, size: 18),
-                            ),
-                          ),
-                      ],
-                    ],
-                  ),
+                _Row(
+                  title: gloss.isEmpty ? 'No terms yet' : '${gloss.length} ${gloss.length == 1 ? 'term' : 'terms'}',
+                  subtitle: 'Holding a paragraph in the reader can pin one too',
+                  trailing: _SmallButton(label: 'Add', icon: Icons.add_rounded, onTap: _addGlossaryDialog),
                 ),
+                for (final g in gloss)
+                  _Row(
+                    title: '${g.source}  →  ${g.target}',
+                    trailing: _SmallButton(label: 'Remove', icon: Icons.close_rounded, onTap: () => AiTranslationSettings.removeGlossaryEntry(g.source)),
+                  ),
               ],
             ),
           ],
@@ -526,6 +428,38 @@ class _AiTranslationTabState extends State<_AiTranslationTab> {
       },
     );
   }
+}
+
+/// A chip with a long name (an engine, a model ID) made smaller on a narrow screen rather
+/// than running past its edge.
+Widget _fitChip(Widget chip) => FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: chip);
+
+/// A choice from a list, as a button that opens it (Settings' own dropdown, for a value that
+/// is not one of AppSettings').
+class _PickMenu<T> extends StatelessWidget {
+  const _PickMenu({required this.value, required this.options, required this.label, required this.onChanged});
+  final T value;
+  final List<T> options;
+  final String Function(T) label;
+  final ValueChanged<T> onChanged;
+
+  @override
+  Widget build(BuildContext context) => PopupMenuButton<T>(
+    tooltip: '',
+    color: VyseColors.surfaceHi,
+    initialValue: value,
+    onSelected: onChanged,
+    itemBuilder: (_) => [for (final o in options) PopupMenuItem(value: o, height: 38, child: Text(label(o)))],
+    child: Container(
+      padding: const EdgeInsets.fromLTRB(16, 10, 10, 10),
+      decoration: BoxDecoration(color: VyseColors.ink.withValues(alpha: .07), borderRadius: BorderRadius.circular(10)),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        Text(label(value), style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700)),
+        const SizedBox(width: 6),
+        Icon(Icons.expand_more_rounded, size: 18, color: VyseColors.textDim),
+      ]),
+    ),
+  );
 }
 
 class _OfflineGgufSection extends StatelessWidget {
@@ -611,19 +545,15 @@ class _OfflineGgufSection extends StatelessWidget {
                           ),
                           const SizedBox(width: 8),
                           if (isDl)
-                            TextButton.icon(
-                              onPressed: mgr.cancelDownload,
-                              icon: const Icon(Icons.close_rounded, size: 17),
-                              label: const Text('Cancel'),
-                            )
+                            _SmallButton(label: 'Cancel', icon: Icons.close_rounded, onTap: mgr.cancelDownload)
                           else if (savedPath != null) ...[
                             if (!isSelected)
-                              FilledButton.tonal(
-                                onPressed: () {
+                              _SmallButton(
+                                label: 'Use',
+                                onTap: () {
                                   mgr.setActiveModelPath(savedPath);
                                   pathCtrl.text = savedPath;
                                 },
-                                child: const Text('Use'),
                               )
                             else
                               Container(
@@ -634,26 +564,22 @@ class _OfflineGgufSection extends StatelessWidget {
                                 ),
                                 child: Text('Active', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: VyseColors.accent)),
                               ),
-                            IconButton(
-                              tooltip: 'Delete GGUF file',
-                              onPressed: () => mgr.deleteModel(m),
-                              icon: const Icon(Icons.delete_outline_rounded, size: 19),
-                            ),
+                            const SizedBox(width: 8),
+                            _SmallButton(label: 'Delete', icon: Icons.delete_outline_rounded, danger: true, onTap: () => mgr.deleteModel(m)),
                           ] else
-                            FilledButton.tonalIcon(
-                              onPressed: busyId != null
-                                  ? null
-                                  : () async {
-                                      try {
-                                        await mgr.downloadModel(m);
-                                        pathCtrl.text = mgr.activePath.value;
-                                        onStatus(true, 'Downloaded & activated ${m.name}');
-                                      } catch (e) {
-                                        onStatus(false, '$e');
-                                      }
-                                    },
-                              icon: const Icon(Icons.download_rounded, size: 17),
-                              label: const Text('Download'),
+                            _SmallButton(
+                              label: 'Download',
+                              icon: Icons.download_rounded,
+                              onTap: () async {
+                                if (busyId != null) return;
+                                try {
+                                  await mgr.downloadModel(m);
+                                  pathCtrl.text = mgr.activePath.value;
+                                  onStatus(true, 'Downloaded & activated ${m.name}');
+                                } catch (e) {
+                                  onStatus(false, '$e');
+                                }
+                              },
                             ),
                         ],
                       ),
@@ -682,21 +608,21 @@ class _OfflineGgufSection extends StatelessWidget {
               spacing: 8,
               runSpacing: 6,
               children: [
-                OutlinedButton.icon(
-                  onPressed: () async {
+                _SmallButton(
+                  label: 'Use Path',
+                  icon: Icons.folder_open_rounded,
+                  onTap: () async {
                     await mgr.setActiveModelPath(pathCtrl.text);
                     onStatus(true, 'Custom GGUF path updated');
                   },
-                  icon: const Icon(Icons.folder_open_rounded, size: 17),
-                  label: const Text('Use Path'),
                 ),
-                OutlinedButton.icon(
-                  onPressed: () async {
+                _SmallButton(
+                  label: 'Unload RAM',
+                  icon: Icons.eject_rounded,
+                  onTap: () async {
                     await LocalLlamaEngine.instance.unload();
                     onStatus(true, 'Unloaded offline model from RAM');
                   },
-                  icon: const Icon(Icons.eject_rounded, size: 17),
-                  label: const Text('Unload RAM'),
                 ),
               ],
             ),

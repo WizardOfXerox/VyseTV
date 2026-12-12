@@ -6,14 +6,21 @@
 #include <string>
 #include <vector>
 
+#include <dwmapi.h>
 #include <flutter/standard_method_codec.h>
 #include <shobjidl.h>
 
 #include "flutter/generated_plugin_registrant.h"
 #include "mpv/display_mode_manager.h"
 #include "mpv/mpv_plugin.h"
+#include "utils.h"
 
 namespace {
+
+// The window is shown when the app draws its first frame. Should it never draw one, this timer
+// shows the window anyway (see OnCreate).
+constexpr UINT_PTR kShowAnywayTimerId = 0x5651;
+constexpr UINT kShowAnywayAfterMs = 15000;
 
 // A 32-bit icon from straight (not premultiplied) RGBA pixels.
 HICON IconFromRgba(const std::vector<uint8_t>& rgba, int width, int height) {
@@ -127,6 +134,31 @@ bool FlutterWindow::OnCreate() {
   process_channel_->SetMethodCallHandler(
       [this](const flutter::MethodCall<flutter::EncodableValue>& call,
              std::unique_ptr<flutter::MethodResult<flutter::EncodableValue>> result) {
+        // "startHidden": a command line run with no window at all, outliving VyseTV (the updater's
+        // script: started the usual way, each tool it ran opened a console window of its own)
+        if (call.method_name() == "startHidden") {
+          const auto* line = std::get_if<std::string>(call.arguments());
+          if (!line || line->empty()) return result->Error("bad-args", "startHidden takes a command line");
+          int n = MultiByteToWideChar(CP_UTF8, 0, line->data(), static_cast<int>(line->size()), nullptr, 0);
+          std::vector<wchar_t> cmd(static_cast<size_t>(n) + 1, L'\0');
+          MultiByteToWideChar(CP_UTF8, 0, line->data(), static_cast<int>(line->size()), cmd.data(), n);
+          STARTUPINFOW si = {};
+          si.cb = sizeof(si);
+          si.dwFlags = STARTF_USESHOWWINDOW;
+          si.wShowWindow = SW_HIDE;
+          PROCESS_INFORMATION pi = {};
+          // a console of its own that is never shown (its tools share it), its own process group,
+          // and out of any job VyseTV was started in, so closing VyseTV doesn't end it
+          DWORD flags = CREATE_NO_WINDOW | CREATE_NEW_PROCESS_GROUP | CREATE_UNICODE_ENVIRONMENT;
+          BOOL ok = CreateProcessW(nullptr, cmd.data(), nullptr, nullptr, FALSE, flags | CREATE_BREAKAWAY_FROM_JOB, nullptr, nullptr, &si, &pi);
+          if (!ok && GetLastError() == ERROR_ACCESS_DENIED) {
+            ok = CreateProcessW(nullptr, cmd.data(), nullptr, nullptr, FALSE, flags, nullptr, nullptr, &si, &pi);
+          }
+          if (!ok) return result->Success(flutter::EncodableValue(false));
+          CloseHandle(pi.hThread);
+          CloseHandle(pi.hProcess);
+          return result->Success(flutter::EncodableValue(true));
+        }
         if (call.method_name() != "adopt") return result->NotImplemented();
         const auto* pid = std::get_if<int32_t>(call.arguments());
         if (!pid) return result->Error("bad-args", "adopt takes a process id");
@@ -158,6 +190,75 @@ bool FlutterWindow::OnCreate() {
          std::unique_ptr<flutter::MethodResult<flutter::EncodableValue>> result) {
         if (call.method_name() != "families") return result->NotImplemented();
         result->Success(flutter::EncodableValue(InstalledFontFamilies()));
+      });
+
+  // Settings > Downloads > Folder: Windows' own "Select Folder" dialog, over VyseTV's window.
+  // "pick" takes {title, start} (both optional) and answers the folder's path, or null.
+  folders_channel_ = std::make_unique<flutter::MethodChannel<flutter::EncodableValue>>(
+      flutter_controller_->engine()->messenger(), "vyse/folders",
+      &flutter::StandardMethodCodec::GetInstance());
+  folders_channel_->SetMethodCallHandler(
+      [this](const flutter::MethodCall<flutter::EncodableValue>& call,
+             std::unique_ptr<flutter::MethodResult<flutter::EncodableValue>> result) {
+        // "pick": a folder (where downloads go). "pickFile": a subtitle file to load in the player,
+        // in the same dialog owned by this window, so it opens in front of the app (full screen too)
+        const bool pickFile = call.method_name() == "pickFile";
+        if (!pickFile && call.method_name() != "pick") return result->NotImplemented();
+        std::wstring title, start;
+        if (const auto* args = std::get_if<flutter::EncodableMap>(call.arguments())) {
+          auto text = [args](const char* key) -> std::wstring {
+            auto it = args->find(flutter::EncodableValue(key));
+            if (it == args->end()) return L"";
+            const auto* s = std::get_if<std::string>(&it->second);
+            if (!s || s->empty()) return L"";
+            int n = MultiByteToWideChar(CP_UTF8, 0, s->data(), static_cast<int>(s->size()), nullptr, 0);
+            std::wstring w(n, L'\0');
+            MultiByteToWideChar(CP_UTF8, 0, s->data(), static_cast<int>(s->size()), w.data(), n);
+            return w;
+          };
+          title = text("title");
+          start = text("start");
+        }
+        IFileOpenDialog* dialog = nullptr;
+        if (FAILED(CoCreateInstance(CLSID_FileOpenDialog, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&dialog)))) {
+          return result->Error("unavailable", "The folder picker could not be opened");
+        }
+        DWORD options = 0;
+        dialog->GetOptions(&options);
+        if (pickFile) {
+          dialog->SetOptions(options | FOS_FORCEFILESYSTEM | FOS_FILEMUSTEXIST | FOS_PATHMUSTEXIST);
+          const COMDLG_FILTERSPEC types[] = {
+              {L"Subtitles (*.srt, *.vtt, *.ass, *.ssa, *.sub)", L"*.srt;*.vtt;*.ass;*.ssa;*.sub"},
+              {L"All files", L"*.*"},
+          };
+          dialog->SetFileTypes(2, types);
+          dialog->SetFileTypeIndex(1);
+        } else {
+          dialog->SetOptions(options | FOS_PICKFOLDERS | FOS_FORCEFILESYSTEM | FOS_PATHMUSTEXIST);
+        }
+        if (!title.empty()) dialog->SetTitle(title.c_str());
+        if (!start.empty()) {
+          IShellItem* folder = nullptr;
+          if (SUCCEEDED(SHCreateItemFromParsingName(start.c_str(), nullptr, IID_PPV_ARGS(&folder)))) {
+            dialog->SetFolder(folder);
+            folder->Release();
+          }
+        }
+        std::optional<std::string> picked;
+        if (SUCCEEDED(dialog->Show(GetHandle()))) {
+          IShellItem* item = nullptr;
+          if (SUCCEEDED(dialog->GetResult(&item))) {
+            PWSTR path = nullptr;
+            if (SUCCEEDED(item->GetDisplayName(SIGDN_FILESYSPATH, &path)) && path) {
+              picked = Utf8FromUtf16(path);
+              CoTaskMemFree(path);
+            }
+            item->Release();
+          }
+        }
+        dialog->Release();
+        if (picked) return result->Success(flutter::EncodableValue(*picked));
+        result->Success();
       });
 
   // Party: flash the taskbar button for a message, and show the unread count on it
@@ -209,6 +310,28 @@ bool FlutterWindow::OnCreate() {
   // Game controllers: read once the app turns them on (Settings can turn them off)
   gamepads_ = std::make_unique<Gamepads>(flutter_controller_->engine()->messenger(), GetHandle());
 
+  // The colour behind the app: dark until the app sends its theme's (lib/core/platform/window_background.dart)
+  SetBackground(RGB(0, 0, 0));
+  window_channel_ = std::make_unique<flutter::MethodChannel<flutter::EncodableValue>>(
+      flutter_controller_->engine()->messenger(), "vyse/window",
+      &flutter::StandardMethodCodec::GetInstance());
+  window_channel_->SetMethodCallHandler(
+      [this](const flutter::MethodCall<flutter::EncodableValue>& call,
+             std::unique_ptr<flutter::MethodResult<flutter::EncodableValue>> result) {
+        if (call.method_name() != "background") return result->NotImplemented();
+        const auto* args = call.arguments();
+        int64_t argb = 0;
+        if (const auto* v = args ? std::get_if<int32_t>(args) : nullptr) {
+          argb = static_cast<uint32_t>(*v);
+        } else if (const auto* w = args ? std::get_if<int64_t>(args) : nullptr) {
+          argb = *w;
+        } else {
+          return result->Error("bad-args", "an ARGB colour");
+        }
+        SetBackground(RGB((argb >> 16) & 0xFF, (argb >> 8) & 0xFF, argb & 0xFF));
+        result->Success();
+      });
+
   flutter_controller_->engine()->SetNextFrameCallback([&]() {
     this->Show();
   });
@@ -217,6 +340,12 @@ bool FlutterWindow::OnCreate() {
   // registered. The following call ensures a frame is pending to ensure the
   // window is shown. It is a no-op if the first frame hasn't completed yet.
   flutter_controller_->ForceRedraw();
+
+  // A start that never draws a frame must not leave VyseTV running with no window: nothing to
+  // see, nothing to close, and one more copy in Task Manager with every try (two testers,
+  // 2026-12-12). After a while the window is shown as it is, and its close button ends the
+  // program. (A start that draws has shown the window long before, and this does nothing.)
+  ::SetTimer(GetHandle(), kShowAnywayTimerId, kShowAnywayAfterMs, nullptr);
 
   return true;
 }
@@ -250,6 +379,43 @@ void FlutterWindow::OnDestroy() {
   Win32Window::OnDestroy();
 }
 
+void FlutterWindow::SetBackground(COLORREF color) {
+  HBRUSH top = CreateSolidBrush(color);
+  HBRUSH view = CreateSolidBrush(color);
+  if (!top || !view) {
+    if (top) DeleteObject(top);
+    if (view) DeleteObject(view);
+    return;
+  }
+  if (HWND hwnd = GetHandle()) {
+    SetClassLongPtrW(hwnd, GCLP_HBRBACKGROUND, reinterpret_cast<LONG_PTR>(top));
+    InvalidateRect(hwnd, nullptr, TRUE);
+  }
+  if (flutter_controller_ && flutter_controller_->view()) {
+    if (HWND v = flutter_controller_->view()->GetNativeWindow()) {
+      SetClassLongPtrW(v, GCLP_HBRBACKGROUND, reinterpret_cast<LONG_PTR>(view));
+    }
+  }
+  // (the classes now hold the new brushes: the old ones are this window's to delete)
+  if (top_brush_) DeleteObject(top_brush_);
+  if (view_brush_) DeleteObject(view_brush_);
+  top_brush_ = top;
+  view_brush_ = view;
+
+  // Windows' own frame, drawn around the window while it's resized, follows the app: dark for a
+  // dark app even when Windows is set to light
+  const int luma = (GetRValue(color) * 299 + GetGValue(color) * 587 + GetBValue(color) * 114) / 1000;
+  dark_frame_ = luma < 128 ? 1 : 0;
+  ApplyDarkFrame();
+}
+
+void FlutterWindow::ApplyDarkFrame() {
+  HWND hwnd = GetHandle();
+  if (!hwnd || dark_frame_ < 0) return;
+  BOOL dark = dark_frame_ == 1;
+  DwmSetWindowAttribute(hwnd, 20 /* DWMWA_USE_IMMERSIVE_DARK_MODE */, &dark, sizeof(dark));
+}
+
 LRESULT
 FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
                               WPARAM const wparam,
@@ -257,6 +423,12 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
   // the game controllers' timer: theirs alone, before anything else sees it
   if (message == WM_TIMER && wparam == Gamepads::kTimerId) {
     if (gamepads_) gamepads_->Poll();
+    return 0;
+  }
+  // no frame was ever drawn (see OnCreate): the window shows all the same
+  if (message == WM_TIMER && wparam == kShowAnywayTimerId) {
+    ::KillTimer(hwnd, kShowAnywayTimerId);
+    if (!::IsWindowVisible(hwnd)) Show();
     return 0;
   }
 
@@ -278,6 +450,12 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
     case WM_FONTCHANGE:
       flutter_controller_->engine()->ReloadSystemFonts();
       break;
+    case WM_DWMCOLORIZATIONCOLORCHANGED: {
+      // (Windows' own light or dark setting changed: the frame stays the app's)
+      const LRESULT done = Win32Window::MessageHandler(hwnd, message, wparam, lparam);
+      ApplyDarkFrame();
+      return done;
+    }
   }
 
   return Win32Window::MessageHandler(hwnd, message, wparam, lparam);

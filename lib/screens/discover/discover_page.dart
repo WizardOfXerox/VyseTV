@@ -10,11 +10,13 @@ import '../../core/lean.dart';
 import '../../data/catalog/discover.dart';
 import '../../data/catalog/meta_addons.dart';
 import '../../data/catalog/tmdb.dart';
+import '../../data/catalog/tmdb_reach.dart';
 import '../../data/sources/addons.dart';
 import '../../data/sources/plugins/plugin_catalogs.dart' show PluginCatalogs;
 import '../../dpad/dpad_traversal.dart' show DpadRail;
 import '../../widgets/common.dart';
 import '../../widgets/dialogs/section_extensions_dialog.dart';
+import '../../widgets/dialogs/tmdb_help.dart' show installTmdbHelp;
 import '../../widgets/media_rows.dart';
 import '../../widgets/page_scrollbar.dart';
 import '../../widgets/section_chrome.dart' show NetImage, GenreChip, GenreLegend, VyseSearchField;
@@ -211,13 +213,12 @@ class _DiscoverPageState extends State<DiscoverPage> {
     return [if (opened != null && !all.contains(opened)) opened, ...all];
   }
 
-  SectionExtensionKind get _extensionKind => switch (widget.initial.type) {
+  SectionExtensionKind? get _extensionKind => switch (widget.initial.type) {
     MediaType.movie => SectionExtensionKind.movies,
     MediaType.tv => SectionExtensionKind.tv,
     MediaType.shorts => SectionExtensionKind.shorts,
-    MediaType.all => SectionExtensionKind.movies,
+    MediaType.all => null,
   };
-
   /// Where it starts: the catalog asked for, or with TMDB off the first group's default feed.
   late final CatalogRef? _first = widget.catalog ?? (_hasTmdbFeed ? null : _groups.firstOrNull?.defaultCatalog);
 
@@ -296,9 +297,33 @@ class _DiscoverPageState extends State<DiscoverPage> {
     }
   }
 
+  /// TMDB can be reached again (data/catalog/tmdb_reach.dart): a page that failed asks again; one
+  /// still on its way asks again if it fails.
+  void _onReach() {
+    final c = _made;
+    if (!mounted || c == null || c.catalog != null) return;
+    if (c.loading) {
+      if (!_waiting) c.addListener(_afterLoad);
+      _waiting = true;
+    } else if (c.error != null) {
+      c.retry();
+    }
+  }
+
+  bool _waiting = false;
+  void _afterLoad() {
+    final c = _made;
+    if (c == null || c.loading) return;
+    c.removeListener(_afterLoad);
+    _waiting = false;
+    if (mounted && c.error != null) c.retry();
+  }
+
   @override
   void initState() {
     super.initState();
+    installTmdbHelp();
+    TmdbReach.retry.addListener(_onReach);
     Addons.list.addListener(_onAddons);
     _search.addListener(() => _c.setSearch(_search.text, debounce: true));
     _scroll.addListener(() {
@@ -308,6 +333,7 @@ class _DiscoverPageState extends State<DiscoverPage> {
 
   @override
   void dispose() {
+    TmdbReach.retry.removeListener(_onReach);
     Addons.list.removeListener(_onAddons);
     _made?.dispose();
     _search.dispose();
@@ -348,8 +374,8 @@ class _DiscoverPageState extends State<DiscoverPage> {
       } else {
         showToast(
           context,
-          const Text('No Shorts extensions installed. Add a Shorts extension link in Extensions.', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
-          icon: Icons.bolt_rounded,
+          const Text('No Shorts sources installed. Add a Shorts extension or check Browse plugins > Shorts.', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+          icon: Icons.smart_display_rounded,
         );
       }
       return;
@@ -539,6 +565,7 @@ class _DiscoverPageState extends State<DiscoverPage> {
     if (_empty) {
       final phone = Layout.isPhone(context);
       final isShorts = widget.initial.type == MediaType.shorts;
+      final extKind = _extensionKind;
       return ColoredBox(
         color: VyseColors.bg,
         child: ListView(
@@ -549,36 +576,39 @@ class _DiscoverPageState extends State<DiscoverPage> {
               subtitle: 'From your addons',
               total: 0,
               logo: null,
-              extensionsKind: widget.logo == null ? _extensionKind : null,
+              extensionsKind: widget.logo == null ? extKind : null,
             ),
             NoMetadata(
               compact: true,
               message: isShorts
-                  ? 'No Shorts extensions installed yet. Add a compatible extension or repository link below.'
-                  : 'TMDB is off and none of your metadata addons has a catalog for this page. Add or turn one on below.',
+                  ? 'No Shorts sources installed yet. Add an extension below or install DramaBox, ReelShort, or ShortTV in Browse plugins.'
+                  : 'TMDB is off and none of your metadata addons has a catalog for this page. Add or turn one on in Extensions or Settings > Sources > Addons.',
             ),
-            const SizedBox(height: 16),
-            Center(
-              child: Wrap(
-                spacing: 10,
-                runSpacing: 10,
-                alignment: WrapAlignment.center,
-                children: [
-                  PillButton(
-                    label: 'Add ${_extensionKind.label} extension',
-                    icon: Icons.extension_outlined,
-                    primary: true,
-                    onTap: () => showSectionExtensionsDialog(context, kind: _extensionKind),
-                  ),
-                  if (isShorts)
-                    PillButton(
-                      label: 'Browse Shorts plugins',
-                      icon: Icons.travel_explore_rounded,
-                      onTap: () => Navigator.of(context).push(ShellRoute<void>(child: const PluginIndexPage(shortsOnly: true))),
-                    ),
-                ],
+            if (extKind != null || isShorts) ...[
+              const SizedBox(height: 16),
+              Center(
+                child: Wrap(
+                  spacing: 10,
+                  runSpacing: 10,
+                  alignment: WrapAlignment.center,
+                  children: [
+                    if (extKind != null)
+                      PillButton(
+                        label: 'Add ${extKind.label} extension',
+                        icon: Icons.extension_outlined,
+                        primary: true,
+                        onTap: () => showSectionExtensionsDialog(context, kind: extKind),
+                      ),
+                    if (isShorts)
+                      PillButton(
+                        label: 'Browse Shorts plugins',
+                        icon: Icons.travel_explore_rounded,
+                        onTap: () => Navigator.of(context).push(ShellRoute<void>(child: const PluginIndexPage(shortsOnly: true))),
+                      ),
+                  ],
+                ),
               ),
-            ),
+            ],
           ],
         ),
       );
@@ -825,7 +855,7 @@ class _Results extends StatelessWidget {
                 Expanded(
                   child: cat == null
                       ? _SortBar(sort: q.sort, onChanged: (s) => onApply(q.copyWith(sort: s)))
-                      : CatalogFeedBar(feeds: extensionFeeds ?? const [], selected: cat, onPick: onPickFeed!),
+                      : _FeedBar(feeds: extensionFeeds ?? const [], selected: cat, onPick: onPickFeed!),
                 ),
                 if (!phone) ...[
                   const SizedBox(width: 10),
@@ -887,7 +917,11 @@ class _Results extends StatelessWidget {
         ),
         SliverPadding(
           padding: EdgeInsets.fromLTRB(side, 0, right, 0),
-          sliver: _grid(context, maxExtent),
+          // (names under posters: Settings > Appearance > Home, followed at once)
+          sliver: ValueListenableBuilder<bool>(
+            valueListenable: PosterNames.changes,
+            builder: (context, _, _) => _grid(context, maxExtent),
+          ),
         ),
         SliverToBoxAdapter(
           child: Padding(
@@ -903,9 +937,13 @@ class _Results extends StatelessWidget {
     final c = controller;
     // an addon catalog of square or landscape pictures: cards of that shape
     final shape = c.catalog == null ? 'poster' : MetaAddons.shapeOf(c.catalog!);
-    final delegate = SliverGridDelegateWithMaxCrossAxisExtent(
+    // each title's name under its card, the same height under every one (the rows stay level)
+    final named = PosterNames.on;
+    final nameH = named ? CardName.heightOf(context) : 0.0;
+    final delegate = PosterGridDelegate(
       maxCrossAxisExtent: maxExtent * switch (shape) { 'landscape' => 1.8, 'square' => 1.15, _ => 1.0 },
-      childAspectRatio: switch (shape) { 'landscape' => 16 / 9, 'square' => 1.0, _ => 2 / 3 },
+      aspectRatio: switch (shape) { 'landscape' => 16 / 9, 'square' => 1.0, _ => 2 / 3 },
+      extra: nameH,
       mainAxisSpacing: 14,
       crossAxisSpacing: 12,
     );
@@ -917,7 +955,7 @@ class _Results extends StatelessWidget {
           (_, i) => FadeSlideIn(
             delay: Duration(milliseconds: 20 * (i % 12)),
             offset: 6,
-            child: const Shimmer(child: SkeletonBox(width: double.infinity, height: double.infinity, radius: 7)),
+            child: PosterSkeleton(extra: nameH),
           ),
           childCount: 18,
         ),
@@ -952,12 +990,16 @@ class _Results extends StatelessWidget {
     if (c.items.isEmpty) {
       return SliverToBoxAdapter(
         child: c.error != null
-            ? _Message(
-                icon: Icons.wifi_off_rounded,
-                title: "Couldn't reach TMDB",
-                body: 'Check your connection and try again.',
-                action: 'Retry',
-                onAction: c.retry,
+            ? ValueListenableBuilder<bool>(
+                // (with no network at all it says so: nothing VyseTV changes would help)
+                valueListenable: TmdbReach.offline,
+                builder: (context, offline, _) => _Message(
+                  icon: Icons.wifi_off_rounded,
+                  title: offline ? "You're offline" : "Couldn't reach TMDB",
+                  body: offline ? 'Connect to the internet and try again.' : 'Check your connection and try again.',
+                  action: 'Retry',
+                  onAction: c.retry,
+                ),
               )
             : _Message(
                 icon: Icons.travel_explore_rounded,
@@ -981,7 +1023,7 @@ class _Results extends StatelessWidget {
               key: ValueKey('${c.generation}/${m.key}'),
               delay: Duration(milliseconds: 22 * (i % 20)),
               offset: 12,
-              child: _DiscoverCard(media: m, showKind: cat == null && c.query.type == MediaType.all),
+              child: _DiscoverCard(media: m, showKind: cat == null && c.query.type == MediaType.all, named: named),
             );
           },
           childCount: c.items.length,
@@ -1041,9 +1083,12 @@ class _Message extends StatelessWidget {
 }
 
 class _DiscoverCard extends StatelessWidget {
-  const _DiscoverCard({required this.media, required this.showKind});
+  const _DiscoverCard({required this.media, required this.showKind, this.named = false});
   final Media media;
   final bool showKind;
+
+  /// Its name and year under it ([PosterNames]); under the mouse only its rating then.
+  final bool named;
 
   @override
   Widget build(BuildContext context) {
@@ -1051,6 +1096,7 @@ class _DiscoverCard extends StatelessWidget {
     return OutlineCard(
       label: media.title,
       onTap: () => openDetails(context, media, heroTag: tag),
+      below: named ? CardName(title: media.title, detail: media.year ?? media.kind) : null,
       builder: (hovered) => Stack(fit: StackFit.expand, children: [
         // Decoded at the card's size (an addon's poster can be 2000 pixels wide), worked out
         // outside the Hero so that its flight back keeps this very copy.
@@ -1102,13 +1148,16 @@ class _DiscoverCard extends StatelessWidget {
               duration: const Duration(milliseconds: 220),
               curve: Curves.easeOutCubic,
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                Text(media.title,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5, height: 1.2)),
-                const SizedBox(height: 3),
+                // (named: the name is under the card already)
+                if (!named) ...[
+                  Text(media.title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5, height: 1.2)),
+                  const SizedBox(height: 3),
+                ],
                 Row(children: [
-                  Text(media.year ?? '—', style: TextStyle(fontSize: 10.5, color: VyseColors.textDim)),
+                  if (!named) Text(media.year ?? '—', style: TextStyle(fontSize: 10.5, color: VyseColors.textDim)),
                   const Spacer(),
                   const Icon(Icons.star_rounded, size: 12, color: VyseColors.star),
                   const SizedBox(width: 2),
@@ -1166,9 +1215,20 @@ class CatalogBar extends StatelessWidget {
 }
 
 /// An extension's feeds (e.g., Popular, Latest, Recently Uploaded) shown in the same spot as
-/// TMDB/AniList's sort bar.
+/// TMDB/AniList's sort bar. Public wrapper so [AnimePage] reuses [_FeedBar].
 class CatalogFeedBar extends StatelessWidget {
   const CatalogFeedBar({super.key, required this.feeds, required this.selected, required this.onPick});
+  final List<({CatalogRef ref, String label})> feeds;
+  final CatalogRef selected;
+  final ValueChanged<CatalogRef> onPick;
+
+  @override
+  Widget build(BuildContext context) => _FeedBar(feeds: feeds, selected: selected, onPick: onPick);
+}
+
+/// TMDB's / extension's sort bar.
+class _FeedBar extends StatelessWidget {
+  const _FeedBar({required this.feeds, required this.selected, required this.onPick});
   final List<({CatalogRef ref, String label})> feeds;
   final CatalogRef selected;
   final ValueChanged<CatalogRef> onPick;

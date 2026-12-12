@@ -93,7 +93,15 @@ class AppSettings {
   static final homeCategories = Setting<bool>('look.home.categories', true);
   // backdrop cards show the title's logo art (true) or its name; posters their name below
   static final homeLogos = Setting<bool>('look.home.logos', true);
-  static final homeNames = Setting<bool>('look.home.names', false);
+  // (on by default on a phone or tablet, which has no pointer to bring a poster's name up:
+  // the user's ask, 2026-12-10, titles under posters everywhere)
+  /// Settings > Appearance > Home: your Stremio addons' catalogs as rows on Home, and your
+  /// plugin repositories' (the user's ask, 2026-12-11: Home with them "feels ugly"). Off: Home
+  /// leaves them out; they're still in Discover.
+  static final homeAddonRows = Setting<bool>('look.home.addonRows', true);
+  static final homePluginRows = Setting<bool>('look.home.pluginRows', true);
+
+  static final homeNames = Setting<bool>('look.home.names', defaultTargetPlatform == TargetPlatform.android || defaultTargetPlatform == TargetPlatform.iOS);
 
   /// A film's page lists every film of its series in release order, in a Franchise tab of its
   /// own (Settings > Appearance). Off: no Franchise tab.
@@ -167,6 +175,19 @@ class AppSettings {
   /// or '' for the video's own default.
   static final audioLanguage = Setting<String>('play.audioLang', '');
 
+  /// With an [audioLanguage] picked and a title that isn't in it already: the servers that say
+  /// they're in it (a dubbed server, a link in that language) are tried first.
+  static final audioServers = Setting<bool>('play.audioServers', true);
+
+  /// Settings > Playback > Downloads: the folder new downloads go in on this device ('' the
+  /// usual one: Downloads/VyseTV on a computer, the app's own on a phone or TV). On Android a
+  /// USB drive's or memory card's folder for VyseTV.
+  static final downloadFolder = Setting<String>('device.downloadFolder', '');
+
+  /// Settings > Appearance > Smooth motion (an Android phone or tablet): the screen's fastest
+  /// refresh rate, 90 or 120 Hz, while VyseTV is in front (core/platform/smooth_motion.dart).
+  static final smoothMotion = Setting<bool>('device.smoothMotion', true);
+
   /// The picture's brightness in the player, in percent (50 to 200; 100 is as it comes).
   static final videoBrightness = Setting<int>('device.brightness', 100);
 
@@ -187,6 +208,10 @@ class AppSettings {
   // comma-separated; '' = the default, Movy first) and the ones turned off
   static final sourceOrder = Setting<String>('sources.order', '');
   static final sourcesOff = Setting<String>('sources.off', '');
+  // Ask every source at once (Settings > Sources > Built-in sources, never on a TV): a play asks
+  // all of them together, the first link that plays starts, and the rest keep looking. This
+  // device's own, never synced, so a TV never gets it from a computer
+  static final sourcesAllAtOnce = Setting<bool>('device.sourcesAllAtOnce', false);
 
   // Anime lists: episodes you finish here update AniList (once connected)
   static final trackAniList = Setting<bool>('trackers.anilist', true);
@@ -206,6 +231,11 @@ class AppSettings {
   static final subtitleLanguage = Setting<String>('subs.lang', 'English');
   // A downloaded subtitle lined up with the video's own subtitles, when it has some
   static final autoSyncSubtitles = Setting<bool>('subs.autoSync', true);
+  // ...and also by the words spoken in the film (Whisper, on this device, after its model is
+  // downloaded): Settings > Subtitles > Timing. This device only, as the model is.
+  static final subtitleSyncAi = Setting<bool>('device.subs.syncAi', false);
+  // Timings the automatic sync found by listening, per video and subtitle file (sync_memory.dart)
+  static final subtitleSyncMemory = Setting<String>('device.subs.syncMemory', '{}');
   // (on a TV, read from across the room, they start larger; a size the user chose is kept)
   static final subtitleSize = Setting<int>('subs.size', PlatformDetector.isTV() ? 44 : 28);
   static final subtitleColor = Setting<int>('subs.color', 0xFFFFFFFF);
@@ -351,10 +381,10 @@ class AppSettings {
 
   static List<Setting<Object?>> get _all => [
         displayName, avatarUrl, avatarLabel, themeId, themeMode, themeStyle, phoneNav, uiScale, navOrder, navOff,
-        homeCards, homeCardSize, homeHero, homeCategories, homeLogos, homeNames, franchise, unreleased,
-        addons, userSourcesOnly, showAdultHomeCatalogs, streamingMode, autoNext, autoplayBest, autoplayOrder, autoplayRest, hideCamStreams, autoSourceSwap, reportedBadStreams, autoSubtitles, avoidSoftwareAv1, seekSeconds, skipButtonsOff, p2pStreaming, sourceOrder, sourcesOff, trackAniList, trackRewatches, simklScrobble, simklList, simklHistory,
+        homeCards, homeCardSize, homeHero, homeCategories, homeLogos, homeNames, homeAddonRows, homePluginRows, franchise, unreleased,
+        addons, userSourcesOnly, showAdultHomeCatalogs, streamingMode, autoNext, autoplayBest, autoplayOrder, autoplayRest, hideCamStreams, autoSourceSwap, reportedBadStreams, autoSubtitles, avoidSoftwareAv1, seekSeconds, skipButtonsOff, p2pStreaming, sourceOrder, sourcesOff, sourcesAllAtOnce, trackAniList, trackRewatches, simklScrobble, simklList, simklHistory,
         traktScrobble, traktList, traktHistory,
-        subtitleLanguage, autoSyncSubtitles, subtitleSize, subtitleColor,
+        subtitleLanguage, autoSyncSubtitles, subtitleSyncAi, subtitleSyncMemory, subtitleSize, subtitleColor,
         subtitleBackground, subtitleFont, subtitleBold, subtitleItalic, subtitleBackColor, subtitleOutline, subtitleOutlineColor,
         subtitleShadow, subtitleShadowColor, subtitleBlur, subtitleSpacing, subtitleTop, subtitleLift, subtitleOnPicture, subtitleAss,
         audioDelayMs, audioPassthrough, audioChannels, hdrOutput, matchRefreshRate, playerEngine, mpvHandOver, tvConverter, videoDecoding, leanMotion, frameTiming, renderer, pictureShape, playSideways, autoPip, preferExternalPlayer, externalPlayerName, volumeLevelling,
@@ -364,7 +394,7 @@ class AppSettings {
         usenetAllowPrivate, usenetSearchUserAgent, usenetDownloadUserAgent, usenetFallback, usenetFallbackMax, usenetHoleFilling, usenetMaxMissing,
         usenetMaxConsecutiveMissing, usenetPrefetch, usenetCacheNzb, usenetFastMkv, usenetFastNzb, usenetPrewarm, usenetProfile, usenetReadAhead, usenetMaxConnections,
         dns, dnsUrl, discord, discordTitles, gamepad,
-        preferredQuality, autoNextSeconds, audioLanguage, videoBrightness, contentWarning, lastSources,
+        preferredQuality, autoNextSeconds, audioLanguage, audioServers, downloadFolder, smoothMotion, videoBrightness, contentWarning, lastSources,
       ];
 
   static Future<void> initialize() async {

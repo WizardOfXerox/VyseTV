@@ -16,7 +16,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 1.0.9+12
+version: 1.1.2+15
 
 environment:
   sdk: ^3.13.1
@@ -70,6 +70,9 @@ dependencies:
   video_player_avplay: 0.8.23
   crypto: ^3.0.5
   pointycastle: 4.0.0
+  # Telegram: a pure-Dart MTProto client (no native library, every platform). Pinned: its
+  # repository is gone, pub keeps this version. docs/telegram/RESEARCH.md, lib/data/telegram/.
+  mtflute: 0.5.0
   # Edit on your phone: the QR code a TV shows
   qr_flutter: ^4.1.0
   screen_brightness: ^2.1.11
@@ -85,6 +88,10 @@ dependencies:
   # our own Usenet engine, shipped with the app on every platform (packages/vyse_usenet)
   vyse_usenet:
     path: packages/vyse_usenet
+  # whisper.cpp for automatic subtitle sync on macOS and iPhone (packages/vyse_whisper; the
+  # Apple TV app links the same library by hand, the other platforms build it into vysetv_llama)
+  vyse_whisper:
+    path: packages/vyse_whisper
   path_provider: ^2.1.6
   flutter_secure_storage: ^10.3.4
   # (named for lib/core/platform/webos_secrets.dart, which stands in front of the plugin's store on an LG TV)
@@ -152,6 +159,9 @@ flutter:
     - assets/shaders/anime4k/
     - assets/shaders/artcnn/
     - assets/shaders/nvscaler/
+    # Silero's voice detector (MIT, Silero Team; whisper.cpp's ggml file): automatic subtitle
+    # sync hears where people speak with it (lib/data/subtitles/silero_vad.dart)
+    - assets/models/silero/
     # Go Noto (OFL, from upstream): the default subtitle font; covers almost every script, and the
     # only fonts libass can reach on Android. The Hangul file fills in Korean syllables.
     - assets/fonts/

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
+import '../../core/layout.dart';
 import '../../core/nav.dart';
 import '../../core/platform/apple_tv.dart';
 import '../../core/platform/tizen_tv.dart' show LinuxTv;
@@ -12,13 +13,25 @@ import '../../data/novel/novel_library.dart';
 import '../../data/novel/novel_plugins.dart';
 import '../../data/translation/translation_service.dart';
 import '../../data/translation/translation_settings.dart';
+import '../../dpad/dpad_navigator.dart' show DpadKeyExtension;
+import '../../dpad/dpad_picture.dart';
+import '../../dpad/dpad_root.dart' show backBindings;
+import '../../dpad/dpad_traversal.dart';
 import '../../models/novel/novel.dart';
 import '../../models/translation/translation_models.dart';
-import '../../widgets/section_chrome.dart' show NetImage;
+import '../../widgets/common.dart';
+import '../../widgets/section_chrome.dart' show FilterChipPill, NetImage;
 import '../profile/profile_page.dart';
+import '../shell/shell.dart' show WindowBar;
 
-/// Clean HTML-to-prose Light Novel reader with typography settings, chapter drawer,
-/// scroll-position persistence, and next-chapter preloading.
+/// The chapter reader: a chapter's text as clean prose in the theme and type you pick, a bar
+/// at the top (chapters, translation, settings) and one at the foot (where you are, the chapter
+/// before and after, auto-scroll), where you were kept as you read.
+///
+/// With a D-pad it has the manga reader's two states (DpadPicture). Reading: focus rests on
+/// the page, Up and Down scroll a screenful, Left and Right go a chapter back and on. OK brings
+/// the bars up and puts focus on them; Back there hides them and returns to the page; Back
+/// again leaves.
 class NovelReaderPage extends StatefulWidget {
   const NovelReaderPage({
     super.key,
@@ -43,7 +56,6 @@ class NovelReaderPage extends StatefulWidget {
 
 class _NovelReaderPageState extends State<NovelReaderPage> {
   final _scroll = ScrollController();
-  final _focus = FocusNode();
   AppLifecycleListener? _lifecycle;
   late int _chapterIndex = widget.initialChapterIndex.clamp(0, widget.chapters.isEmpty ? 0 : widget.chapters.length - 1);
   bool _loading = true;
@@ -68,10 +80,28 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
   double _lastOffset = 0.0;
   double _downScrollAccum = 0.0;
   int _loadGen = 0;
+  String? _translatedTitle;
+
+  // D-pad: the page (reading) or the bars' buttons. See the class's comment.
+  late final _picture = DpadPicture(
+    debugLabel: 'novel reader',
+    ownsKey: (key) =>
+        key == LogicalKeyboardKey.arrowUp ||
+        key == LogicalKeyboardKey.arrowDown ||
+        key == LogicalKeyboardKey.arrowLeft ||
+        key == LogicalKeyboardKey.arrowRight,
+    onChanged: () {
+      if (mounted) setState(() {});
+    },
+  );
+
+  /// Where focus goes when the bars come up for a D-pad: Chapters (Back, the first button,
+  /// would leave the reader on a second OK).
+  final _chaptersButton = FocusNode(debugLabel: 'chapters');
 
   NovelChapter get _chapter => widget.chapters[_chapterIndex];
-
-  String? _translatedTitle;
+  bool get _hasPrev => _chapterIndex > 0;
+  bool get _hasNext => _chapterIndex + 1 < widget.chapters.length;
 
   void _syncWakelock(bool on) {
     if (on == _awake) return;
@@ -81,9 +111,98 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
     unawaited((on ? WakelockPlus.enable() : WakelockPlus.disable()).catchError((Object _) {}));
   }
 
-  void _onSettingsChanged() {
+  void _onSettingsChanged() => _syncWakelock(NovelReaderSettings.current.value.keepScreenAwake);
+
+  @override
+  void initState() {
+    super.initState();
+    _picture.attach();
+    FocusManager.instance.addEarlyKeyEventHandler(_earlyKey);
+    _pendingRestore = widget.initialScrollFraction.clamp(0.0, 1.0);
+    _pendingOffset = widget.initialScrollOffset;
+    _lastFraction = _pendingRestore;
+    _lastOffset = _pendingOffset ?? 0.0;
+    _scroll.addListener(_onScroll);
+    NovelReaderSettings.current.addListener(_onSettingsChanged);
     _syncWakelock(NovelReaderSettings.current.value.keepScreenAwake);
+    _lifecycle = AppLifecycleListener(
+      onPause: () => unawaited(_persistProgressNow()),
+      onHide: () => unawaited(_persistProgressNow()),
+      onDetach: () => unawaited(_persistProgressNow()),
+    );
+    unawaited(AiTranslationSettings.reloadIfNeeded().then((_) {
+      if (mounted) setState(() => _viewMode = AiTranslationSettings.novelViewMode.value);
+    }));
+    _loadChapter(_chapterIndex, restoreFraction: _pendingRestore, restoreOffset: _pendingOffset);
   }
+
+  @override
+  void dispose() {
+    FocusManager.instance.removeEarlyKeyEventHandler(_earlyKey);
+    _saveDebounce?.cancel();
+    _autoTimer?.cancel();
+    NovelReaderSettings.current.removeListener(_onSettingsChanged);
+    _syncWakelock(false);
+    _lifecycle?.dispose();
+    unawaited(_persistProgressNow());
+    _scroll.dispose();
+    _chaptersButton.dispose();
+    _picture.dispose();
+    super.dispose();
+  }
+
+  // ───────── the bars ─────────
+
+  /// Shows or hides the bars. Hidden, their buttons are gone: focus is the page's again.
+  void _setHud(bool show) {
+    if (show == _showHud) return;
+    if (!show) _picture.toPicture();
+    setState(() {
+      _showHud = show;
+      _downScrollAccum = 0.0;
+    });
+  }
+
+  /// OK on the page: with a D-pad the bars come up with focus on Chapters; with a mouse in
+  /// charge (Enter on a keyboard) they come and go.
+  void _enterControls() {
+    if (!DpadPicture.dpad) return _setHud(!_showHud);
+    _setHud(true);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _showHud && _picture.onPicture) _chaptersButton.requestFocus();
+    });
+    WidgetsBinding.instance.scheduleFrame();
+  }
+
+  /// OK (or the Menu key) on the page. The kit hears OK before any page's shortcuts (it is
+  /// what presses a focused control), so the page listens for it first, as the manga reader
+  /// does; the rest of that press (its repeats and its release) stays the page's too, wherever
+  /// focus has gone by then.
+  bool _okDown = false;
+
+  KeyEventResult _earlyKey(KeyEvent e) {
+    if (!mounted) return KeyEventResult.ignored;
+    final k = e.logicalKey;
+    if (!k.isSelectKey && !k.isContextMenuKey) return KeyEventResult.ignored;
+    if (_okDown && e is! KeyDownEvent) {
+      if (e is KeyUpEvent) _okDown = false;
+      return KeyEventResult.handled;
+    }
+    if (e is! KeyDownEvent || !_picture.onPicture || !(ModalRoute.of(context)?.isCurrent ?? false)) return KeyEventResult.ignored;
+    _okDown = true;
+    _enterControls();
+    return KeyEventResult.handled;
+  }
+
+  void _backKey() {
+    if (_showHud && _picture.backToPicture()) {
+      _setHud(false);
+      return;
+    }
+    Navigator.of(context).maybePop();
+  }
+
+  // ───────── auto-scroll ─────────
 
   void _stopAutoScroll() {
     _autoTimer?.cancel();
@@ -107,8 +226,7 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
       }
       final pos = _scroll.position;
       if (!pos.hasContentDimensions) return;
-      final speed = NovelReaderSettings.current.value.autoScrollSpeed;
-      final next = pos.pixels + speed * 0.016;
+      final next = pos.pixels + NovelReaderSettings.current.value.autoScrollSpeed * 0.016;
       if (next >= pos.maxScrollExtent) {
         _scroll.jumpTo(pos.maxScrollExtent);
         _stopAutoScroll();
@@ -119,52 +237,20 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
     });
   }
 
-  @override
-  void initState() {
-    super.initState();
-    _pendingRestore = widget.initialScrollFraction.clamp(0.0, 1.0);
-    _pendingOffset = widget.initialScrollOffset;
-    _lastFraction = _pendingRestore;
-    _lastOffset = _pendingOffset ?? 0.0;
-    _scroll.addListener(_onScroll);
-    NovelReaderSettings.current.addListener(_onSettingsChanged);
-    _syncWakelock(NovelReaderSettings.current.value.keepScreenAwake);
-    _lifecycle = AppLifecycleListener(
-      onPause: () => unawaited(_persistProgressNow()),
-      onHide: () => unawaited(_persistProgressNow()),
-      onDetach: () => unawaited(_persistProgressNow()),
-    );
-    unawaited(AiTranslationSettings.reloadIfNeeded().then((_) {
-      if (mounted) setState(() => _viewMode = AiTranslationSettings.novelViewMode.value);
-    }));
-    _loadChapter(_chapterIndex, restoreFraction: _pendingRestore, restoreOffset: _pendingOffset);
-  }
-
-  @override
-  void dispose() {
-    _saveDebounce?.cancel();
-    _autoTimer?.cancel();
-    NovelReaderSettings.current.removeListener(_onSettingsChanged);
-    _syncWakelock(false);
-    _lifecycle?.dispose();
-    unawaited(_persistProgressNow());
-    _scroll.dispose();
-    _focus.dispose();
-    super.dispose();
-  }
+  // ───────── where you are ─────────
 
   void _onScroll() {
     if (_loading || _restoringScroll || !_scroll.hasClients) return;
-    final prevOffset = _lastOffset;
     final offset = _scroll.offset;
-    final delta = offset - prevOffset;
+    final delta = offset - _lastOffset;
     if (delta > 0) {
       _downScrollAccum += delta;
     } else if (delta < -4) {
       _downScrollAccum = 0.0;
     }
+    // reading on tucks the bars away, as a finger does (not while focus is on them)
     var hudHidden = false;
-    if (!_autoScrolling && _showHud && _downScrollAccum >= 24 && offset > 24) {
+    if (!_autoScrolling && _showHud && !_picture.onControls && _downScrollAccum >= 24 && offset > 24) {
       _showHud = false;
       _downScrollAccum = 0.0;
       hudHidden = true;
@@ -194,13 +280,7 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
     final offset = hasLive ? _scroll.offset : _lastOffset;
     _lastFraction = fraction;
     _lastOffset = offset;
-    await NovelHistory.save(
-      widget.novel,
-      _chapterIndex,
-      fraction,
-      widget.chapters,
-      scrollOffset: offset,
-    );
+    await NovelHistory.save(widget.novel, _chapterIndex, fraction, widget.chapters, scrollOffset: offset);
   }
 
   void _restoreScrollPosition(int gen, double fraction, double? offset) {
@@ -211,10 +291,7 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
       if (!pos.hasContentDimensions) return;
       final max = pos.maxScrollExtent;
       if (max <= 0) return;
-      final target = (offset != null &&
-              offset > 0 &&
-              offset <= max &&
-              (fraction <= 0 || ((offset / max) - fraction).abs() < 0.08))
+      final target = (offset != null && offset > 0 && offset <= max && (fraction <= 0 || ((offset / max) - fraction).abs() < 0.08))
           ? offset
           : (max * fraction).clamp(0.0, max);
       _restoringScroll = true;
@@ -225,12 +302,13 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
     });
   }
 
-  Future<void> _loadChapter(
-    int index, {
-    double restoreFraction = 0.0,
-    double? restoreOffset,
-    bool refresh = false,
-  }) async {
+  void _goChapter(int index) {
+    if (index < 0 || index >= widget.chapters.length) return;
+    _stopAutoScroll();
+    _loadChapter(index);
+  }
+
+  Future<void> _loadChapter(int index, {double restoreFraction = 0.0, double? restoreOffset, bool refresh = false}) async {
     if (index < 0 || index >= widget.chapters.length) return;
     _saveDebounce?.cancel();
     final gen = ++_loadGen;
@@ -266,31 +344,26 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
         _blocks = parsedBlocks;
         _loading = false;
       });
-      await NovelHistory.save(
-        widget.novel,
-        index,
-        restoreFraction,
-        widget.chapters,
-        scrollOffset: restoreOffset,
-      );
+      await NovelHistory.save(widget.novel, index, restoreFraction, widget.chapters, scrollOffset: restoreOffset);
 
       _restoreScrollPosition(gen, restoreFraction, restoreOffset);
 
+      // the next chapter, fetched ahead so turning to it never waits
       if (index + 1 < widget.chapters.length) {
-        unawaited(
-          NovelPlugins.chapterHtml(widget.source, widget.chapters[index + 1]).catchError((Object _) => ''),
-        );
+        unawaited(NovelPlugins.chapterHtml(widget.source, widget.chapters[index + 1]).catchError((Object _) => ''));
       }
 
       unawaited(_maybeRestoreOrAutoTranslate(gen, index, parsedBlocks));
     } catch (e) {
       if (!mounted || gen != _loadGen) return;
       setState(() {
-        _error = '$e';
+        _error = '$e'.replaceFirst('Exception: ', '').replaceFirst('Bad state: ', '');
         _loading = false;
       });
     }
   }
+
+  // ───────── translation ─────────
 
   Future<void> _maybeRestoreOrAutoTranslate(int loadGen, int chapterIdx, List<NovelBlockItem> blocks) async {
     await AiTranslationSettings.reloadIfNeeded();
@@ -349,9 +422,7 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
       setState(() {
         _translatedBlocks = results;
         _translatedTitle = titleOut;
-        if (_viewMode == NovelTranslationViewMode.original) {
-          _viewMode = NovelTranslationViewMode.translated;
-        }
+        if (_viewMode == NovelTranslationViewMode.original) _viewMode = NovelTranslationViewMode.translated;
         _translating = false;
       });
     } catch (e) {
@@ -361,249 +432,68 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
         _translating = false;
         _transError = msg;
       });
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(msg),
-          action: msg.contains('API key')
-              ? SnackBarAction(
-                  label: 'Settings',
-                  onPressed: () => Navigator.of(context).push(ShellRoute(child: const ProfilePage(translation: true))),
-                )
-              : null,
-        ),
+      showToast(
+        context,
+        Text(msg.contains('API key') ? '$msg Tap to open AI Translation settings.' : msg),
+        icon: Icons.translate_rounded,
+        onTap: msg.contains('API key') ? _openAiSettings : null,
       );
     }
   }
 
-  Future<void> _openQuickTranslateDialog(String text) async {
+  void _openAiSettings() => Navigator.of(context).push(ShellRoute(child: const ProfilePage(translation: true)));
+
+  /// A paragraph held down: it translated on its own, with a way to pin a term to the glossary.
+  Future<void> _quickTranslate(String text) async {
     final clean = text.trim();
     if (clean.isEmpty) return;
-    String? translated;
-    String? err;
-    var loading = true;
-
     await showModalBottomSheet<void>(
       context: context,
-      backgroundColor: VyseColors.surfaceHi,
-      showDragHandle: true,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setSheet) {
-          if (loading && translated == null && err == null) {
-            AiTranslationService.instance.translateQuick(clean).then((res) {
-              if (ctx.mounted) {
-                setSheet(() {
-                  translated = res;
-                  loading = false;
-                });
-              }
-            }).catchError((Object e) {
-              if (ctx.mounted) {
-                setSheet(() {
-                  err = '$e'.replaceFirst('Exception: ', '').replaceFirst('Bad state: ', '');
-                  loading = false;
-                });
-              }
-            });
-          }
-          return SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(18, 4, 18, 22),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      const Icon(Icons.translate_rounded, size: 18),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          'Quick Translate · ${languageNameForCode(AiTranslationSettings.targetLanguage.value)}',
-                          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
-                        ),
-                      ),
-                      TextButton.icon(
-                        onPressed: () async {
-                          final termCtrl = TextEditingController(text: clean.length > 48 ? '' : clean);
-                          final mapCtrl = TextEditingController(text: translated ?? '');
-                          final ok = await showDialog<bool>(
-                            context: ctx,
-                            builder: (d) => AlertDialog(
-                              backgroundColor: VyseColors.surfaceHi,
-                              title: const Text('Pin to Glossary'),
-                              content: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  TextField(controller: termCtrl, decoration: const InputDecoration(labelText: 'Source Term')),
-                                  const SizedBox(height: 8),
-                                  TextField(controller: mapCtrl, decoration: const InputDecoration(labelText: 'Translation')),
-                                ],
-                              ),
-                              actions: [
-                                TextButton(onPressed: () => Navigator.of(d).pop(false), child: const Text('Cancel')),
-                                FilledButton(onPressed: () => Navigator.of(d).pop(true), child: const Text('Save')),
-                              ],
-                            ),
-                          );
-                          if (ok == true) {
-                            await AiTranslationSettings.addGlossaryEntry(termCtrl.text, mapCtrl.text);
-                          }
-                          termCtrl.dispose();
-                          mapCtrl.dispose();
-                        },
-                        icon: const Icon(Icons.bookmark_add_outlined, size: 16),
-                        label: const Text('Glossary'),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  ConstrainedBox(
-                    constraints: const BoxConstraints(maxHeight: 110),
-                    child: SingleChildScrollView(
-                      child: SelectableText(clean, style: TextStyle(fontSize: 12.5, color: VyseColors.textDim)),
-                    ),
-                  ),
-                  const Divider(height: 18),
-                  if (loading)
-                    const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 14),
-                      child: Row(children: [SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2)), SizedBox(width: 10), Text('Translating…')]),
-                    )
-                  else if (err != null)
-                    Text(err!, style: const TextStyle(color: Color(0xFFFF7A7A), fontSize: 13))
-                  else
-                    ConstrainedBox(
-                      constraints: const BoxConstraints(maxHeight: 160),
-                      child: SingleChildScrollView(
-                        child: SelectableText(translated ?? '', style: const TextStyle(fontSize: 14.5, height: 1.45)),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          );
-        },
-      ),
+      backgroundColor: VyseColors.surface,
+      isScrollControlled: true,
+      builder: (_) => _QuickTranslateSheet(text: clean),
     );
   }
 
-  void _openTranslationSheet() {
-    showModalBottomSheet<void>(
+  // ───────── the sheets ─────────
+
+  Future<void> _openTranslationSheet() => showModalBottomSheet<void>(
+    context: context,
+    backgroundColor: VyseColors.surface,
+    isScrollControlled: true,
+    builder: (_) => _TranslationSheet(
+      viewMode: _viewMode,
+      translating: _translating,
+      translated: _translatedBlocks != null,
+      progress: (_transDone, _transTotal),
+      error: _transError,
+      onViewMode: (m) {
+        setState(() => _viewMode = m);
+        unawaited(AiTranslationSettings.setNovelViewMode(m));
+      },
+      onTranslate: () => _translateChapter(forceRefresh: _translatedBlocks != null),
+      onSettings: _openAiSettings,
+    ),
+  );
+
+  Future<void> _openChapterSheet() async {
+    final picked = await showModalBottomSheet<int>(
       context: context,
-      backgroundColor: VyseColors.surfaceHi,
-      showDragHandle: true,
-      builder: (ctx) => ListenableBuilder(
-        listenable: Listenable.merge([
-          AiTranslationSettings.provider,
-          AiTranslationSettings.targetLanguage,
-          AiTranslationSettings.configRevision,
-        ]),
-        builder: (ctx, _) => StatefulBuilder(
-          builder: (ctx, setSheet) => SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(18, 4, 18, 20),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      const Icon(Icons.translate_rounded, size: 20),
-                      const SizedBox(width: 8),
-                      const Expanded(
-                        child: Text('AI Chapter Translation', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
-                      ),
-                      TextButton.icon(
-                        onPressed: () {
-                          Navigator.of(ctx).pop();
-                          Navigator.of(context).push(ShellRoute(child: const ProfilePage(translation: true)));
-                        },
-                        icon: const Icon(Icons.settings_outlined, size: 17),
-                        label: const Text('AI Settings'),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: DropdownButtonFormField<TranslationProvider>(
-                          initialValue: AiTranslationSettings.provider.value,
-                          decoration: const InputDecoration(labelText: 'Engine', isDense: true),
-                          dropdownColor: VyseColors.surfaceHi,
-                          items: [
-                            for (final p in TranslationProvider.values)
-                              DropdownMenuItem(value: p, child: Text(p.label, overflow: TextOverflow.ellipsis)),
-                          ],
-                          onChanged: (p) async {
-                            if (p != null) await AiTranslationSettings.setProvider(p);
-                          },
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: DropdownButtonFormField<String>(
-                          initialValue: AiTranslationSettings.targetLanguage.value,
-                          decoration: const InputDecoration(labelText: 'Target Language', isDense: true),
-                          dropdownColor: VyseColors.surfaceHi,
-                          items: [
-                            for (final l in kTranslationLanguages)
-                              DropdownMenuItem(value: l.code, child: Text(l.name, overflow: TextOverflow.ellipsis)),
-                          ],
-                          onChanged: (code) async {
-                            if (code != null) await AiTranslationSettings.setTargetLanguage(code);
-                          },
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 14),
-                  const Text('Display Mode', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
-                  const SizedBox(height: 6),
-                  SegmentedButton<NovelTranslationViewMode>(
-                    segments: [
-                      for (final m in NovelTranslationViewMode.values)
-                        ButtonSegment(value: m, label: Text(m.label)),
-                    ],
-                    selected: {_viewMode},
-                    onSelectionChanged: (sel) {
-                      final next = sel.first;
-                      setState(() => _viewMode = next);
-                      setSheet(() {});
-                      AiTranslationSettings.setNovelViewMode(next);
-                    },
-                  ),
-                  if (_transError != null) ...[
-                    const SizedBox(height: 10),
-                    Text(_transError!, style: const TextStyle(color: Color(0xFFFF7A7A), fontSize: 12.5)),
-                  ],
-                  const SizedBox(height: 14),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: FilledButton.icon(
-                          onPressed: _translating
-                              ? null
-                              : () {
-                                  Navigator.of(ctx).pop();
-                                  _translateChapter(forceRefresh: _translatedBlocks != null);
-                                },
-                          icon: Icon(_translatedBlocks != null ? Icons.refresh_rounded : Icons.auto_awesome_rounded, size: 18),
-                          label: Text(_translating
-                              ? 'Translating ($_transDone/$_transTotal)…'
-                              : (_translatedBlocks != null ? 'Re-translate Chapter' : 'Translate Chapter')),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
+      backgroundColor: VyseColors.surface,
+      isScrollControlled: true,
+      builder: (_) => _ChapterSheet(chapters: widget.chapters, current: _chapterIndex),
     );
+    if (picked != null && mounted && picked != _chapterIndex) _goChapter(picked);
   }
+
+  Future<void> _openSettingsSheet() => showModalBottomSheet<void>(
+    context: context,
+    backgroundColor: VyseColors.surface,
+    isScrollControlled: true,
+    builder: (_) => const _ReaderSettingsSheet(),
+  );
+
+  // ───────── keys ─────────
 
   void _stepPage(double dir) {
     if (!_scroll.hasClients) return;
@@ -616,598 +506,926 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
     }
   }
 
-  KeyEventResult _handleKey(FocusNode _, KeyEvent event) {
-    if (event is! KeyDownEvent) return KeyEventResult.ignored;
-    final k = event.logicalKey;
+  void _fontStep(double by) {
     final s = NovelReaderSettings.current.value;
-    final turnByVol = s.volumeKeyTurn;
-    if (k == LogicalKeyboardKey.escape || k == LogicalKeyboardKey.goBack) {
-      Navigator.of(context).pop();
-      return KeyEventResult.handled;
-    }
-    if (k == LogicalKeyboardKey.arrowDown || k == LogicalKeyboardKey.pageDown || (turnByVol && k == LogicalKeyboardKey.audioVolumeDown)) {
-      _stepPage(1);
-      return KeyEventResult.handled;
-    }
-    if (k == LogicalKeyboardKey.arrowUp || k == LogicalKeyboardKey.pageUp || (turnByVol && k == LogicalKeyboardKey.audioVolumeUp)) {
-      _stepPage(-1);
-      return KeyEventResult.handled;
-    }
-    if (k == LogicalKeyboardKey.arrowRight && _chapterIndex + 1 < widget.chapters.length) {
-      _stopAutoScroll();
-      _loadChapter(_chapterIndex + 1);
-      return KeyEventResult.handled;
-    }
-    if (k == LogicalKeyboardKey.arrowLeft && _chapterIndex > 0) {
-      _stopAutoScroll();
-      _loadChapter(_chapterIndex - 1);
-      return KeyEventResult.handled;
-    }
-    if (k == LogicalKeyboardKey.keyA) {
-      _toggleAutoScroll();
-      return KeyEventResult.handled;
-    }
-    if (k == LogicalKeyboardKey.bracketLeft) {
-      NovelReaderSettings.save(s.copyWith(fontSize: s.fontSize - 1));
-      return KeyEventResult.handled;
-    }
-    if (k == LogicalKeyboardKey.bracketRight) {
-      NovelReaderSettings.save(s.copyWith(fontSize: s.fontSize + 1));
-      return KeyEventResult.handled;
-    }
-    if (k == LogicalKeyboardKey.select || k == LogicalKeyboardKey.enter || k == LogicalKeyboardKey.space) {
-      setState(() => _showHud = !_showHud);
-      return KeyEventResult.handled;
-    }
-    return KeyEventResult.ignored;
+    NovelReaderSettings.save(s.copyWith(fontSize: s.fontSize + by));
   }
 
-  void _openChapterSheet() {
-    showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: VyseColors.surface,
-      isScrollControlled: true,
-      builder: (ctx) => DraggableScrollableSheet(
-        expand: false,
-        initialChildSize: 0.65,
-        minChildSize: 0.35,
-        maxChildSize: 0.9,
-        builder: (_, sc) => Column(children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
-            child: Row(children: [
-              Expanded(child: Text('Chapters (${widget.chapters.length})', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16))),
-              IconButton(onPressed: () => Navigator.pop(ctx), icon: const Icon(Icons.close_rounded)),
-            ]),
+  Map<ShortcutActivator, VoidCallback> _bindings(NovelReaderSettings s) => {
+    // Back: Escape, a remote's Back, a controller's B. Held, it is still one Back.
+    ...backBindings(_backKey),
+    const SingleActivator(LogicalKeyboardKey.pageDown): () => _stepPage(1),
+    const SingleActivator(LogicalKeyboardKey.pageUp): () => _stepPage(-1),
+    // With focus on the page the arrows read; on the bars they move between the buttons.
+    if (_picture.onPicture) ...{
+      const SingleActivator(LogicalKeyboardKey.arrowDown): () => _stepPage(1),
+      const SingleActivator(LogicalKeyboardKey.arrowUp): () => _stepPage(-1),
+      const SingleActivator(LogicalKeyboardKey.space): () => _stepPage(1),
+      // (a held key never runs through chapter after chapter)
+      const SingleActivator(LogicalKeyboardKey.arrowRight, includeRepeats: false): () => _goChapter(_chapterIndex + 1),
+      const SingleActivator(LogicalKeyboardKey.arrowLeft, includeRepeats: false): () => _goChapter(_chapterIndex - 1),
+      // (OK: _earlyKey)
+      const SingleActivator(LogicalKeyboardKey.keyA, includeRepeats: false): _toggleAutoScroll,
+      const SingleActivator(LogicalKeyboardKey.bracketLeft): () => _fontStep(-1),
+      const SingleActivator(LogicalKeyboardKey.bracketRight): () => _fontStep(1),
+      if (s.volumeKeyTurn) ...{
+        const SingleActivator(LogicalKeyboardKey.audioVolumeDown): () => _stepPage(1),
+        const SingleActivator(LogicalKeyboardKey.audioVolumeUp): () => _stepPage(-1),
+      },
+    },
+  };
+
+  // ───────── build ─────────
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<NovelReaderSettings>(
+    valueListenable: NovelReaderSettings.current,
+    builder: (context, settings, _) => PopScope(
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) unawaited(_persistProgressNow());
+      },
+      child: CallbackShortcuts(
+        bindings: _bindings(settings),
+        child: Focus(
+          focusNode: _picture.node,
+          autofocus: true,
+          child: Scaffold(
+            backgroundColor: settings.backgroundColor,
+            body: _body(settings),
           ),
-          const Divider(height: 1),
-          Expanded(
-            child: ListView.builder(
-              controller: sc,
-              itemCount: widget.chapters.length,
-              itemBuilder: (_, i) {
-                final active = i == _chapterIndex;
-                return ListTile(
-                  dense: true,
-                  selected: active,
-                  selectedTileColor: VyseColors.accent.withValues(alpha: .12),
-                  title: Text(
-                    widget.chapters[i].name,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontWeight: active ? FontWeight.w700 : FontWeight.w500,
-                      color: active ? VyseColors.accent : Colors.white,
-                    ),
-                  ),
-                  subtitle: widget.chapters[i].releaseTime.isEmpty
-                      ? null
-                      : Text(widget.chapters[i].releaseTime, style: TextStyle(fontSize: 11.5, color: VyseColors.textFaint)),
-                  onTap: () {
-                    Navigator.pop(ctx);
-                    _loadChapter(i);
-                  },
-                );
-              },
+        ),
+      ),
+    ),
+  );
+
+  Widget _body(NovelReaderSettings settings) {
+    final top = Layout.windowChrome(context);
+    final bottom = MediaQuery.paddingOf(context).bottom;
+    return LayoutBuilder(
+      builder: (context, constraints) => GestureDetector(
+        behavior: HitTestBehavior.translucent,
+        onTapUp: (d) {
+          if (settings.tapToScroll && !_loading && _error == null && constraints.maxWidth > 0) {
+            final x = d.localPosition.dx / constraints.maxWidth;
+            if (x < 0.25) return _stepPage(-1);
+            if (x > 0.75) return _stepPage(1);
+          }
+          _setHud(!_showHud);
+        },
+        child: Stack(children: [
+          if (_loading)
+            Center(
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                SizedBox.square(dimension: 26, child: CircularProgressIndicator(strokeWidth: 2.4, color: VyseColors.accent)),
+                const SizedBox(height: 14),
+                Text('Loading ${_chapter.name}…', textAlign: TextAlign.center, style: TextStyle(color: settings.mutedColor, fontSize: 13)),
+              ]),
+            )
+          else if (_error != null)
+            _failed(settings)
+          else
+            Center(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: settings.maxWidth),
+                child: SingleChildScrollView(
+                  controller: _scroll,
+                  padding: EdgeInsets.fromLTRB(settings.horizontalPadding, top + 78, settings.horizontalPadding, bottom + 120),
+                  // (the keys read the page; the buttons at its end are for a pointer)
+                  child: ExcludeFocus(child: _chapterText(settings)),
+                ),
+              ),
             ),
-          ),
+          if (_showHud) Positioned(top: 0, left: 0, right: 0, child: _topBar(settings, top))
+          else if (settings.showProgressBar && !_loading && _error == null)
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: LinearProgressIndicator(
+                value: _lastFraction.clamp(0.0, 1.0),
+                minHeight: 2,
+                backgroundColor: Colors.transparent,
+                valueColor: AlwaysStoppedAnimation(VyseColors.accent.withValues(alpha: .7)),
+              ),
+            ),
+          if (_showHud) Positioned(left: 0, right: 0, bottom: 0, child: _bottomBar(settings, bottom)),
+          if (settings.brightness < 0.99)
+            Positioned.fill(
+              child: IgnorePointer(
+                child: ColoredBox(color: Colors.black.withValues(alpha: (1.0 - settings.brightness).clamp(0.0, 0.65))),
+              ),
+            ),
+          if (isDesktopNative) Positioned(top: 0, left: 0, right: 0, child: DpadRegion(node: _picture.windowBar, child: const WindowBar())),
         ]),
       ),
     );
   }
 
-  void _openSettingsSheet() {
-    var tab = 0; // 0: Appearance, 1: Controls
-    showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: VyseColors.surface,
-      isScrollControlled: true,
-      builder: (_) => StatefulBuilder(
-        builder: (ctx, setSheet) => ValueListenableBuilder<NovelReaderSettings>(
-          valueListenable: NovelReaderSettings.current,
-          builder: (context, s, _) => SafeArea(
-            child: ConstrainedBox(
-              constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.78),
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(18, 14, 18, 28),
-                child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Row(children: [
-                    const Expanded(child: Text('WebNovel Reader Settings', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16))),
-                    TextButton.icon(
-                      onPressed: () => NovelReaderSettings.reset(),
-                      icon: const Icon(Icons.restart_alt_rounded, size: 17),
-                      label: const Text('Reset'),
-                    ),
-                  ]),
-                  const SizedBox(height: 8),
-                  SegmentedButton<int>(
-                    segments: const [
-                      ButtonSegment(value: 0, icon: Icon(Icons.text_fields_rounded, size: 17), label: Text('Appearance')),
-                      ButtonSegment(value: 1, icon: Icon(Icons.tune_rounded, size: 17), label: Text('Controls')),
-                    ],
-                    selected: {tab},
-                    onSelectionChanged: (sel) => setSheet(() => tab = sel.first),
-                  ),
-                  const SizedBox(height: 16),
-                  if (tab == 0) ...[
-                    const Text('Theme', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
-                    const SizedBox(height: 8),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        for (final t in NovelReaderTheme.values)
-                          ChoiceChip(
-                            avatar: Container(
-                              width: 14,
-                              height: 14,
-                              decoration: BoxDecoration(
-                                color: s.copyWith(theme: t).backgroundColor,
-                                shape: BoxShape.circle,
-                                border: Border.all(color: VyseColors.stroke),
-                              ),
-                            ),
-                            label: Text(t.label),
-                            selected: s.theme == t,
-                            onSelected: (_) => NovelReaderSettings.save(s.copyWith(theme: t)),
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: 14),
-                    const Text('Font Style', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
-                    const SizedBox(height: 6),
-                    SegmentedButton<NovelFontFamily>(
-                      segments: [
-                        for (final f in NovelFontFamily.values)
-                          ButtonSegment(value: f, label: Text(f.label)),
-                      ],
-                      selected: {s.fontFamily},
-                      onSelectionChanged: (sel) => NovelReaderSettings.save(s.copyWith(fontFamily: sel.first)),
-                    ),
-                    const SizedBox(height: 12),
-                    _sliderRow('Brightness', '${(s.brightness * 100).round()}%', s.brightness, 0.35, 1.0, 13, (v) => NovelReaderSettings.save(s.copyWith(brightness: v))),
-                    _sliderRow('Font size', '${s.fontSize.round()}', s.fontSize, 13, 30, 17, (v) => NovelReaderSettings.save(s.copyWith(fontSize: v))),
-                    _sliderRow('Line height', s.lineHeight.toStringAsFixed(2), s.lineHeight, 1.25, 2.25, 20, (v) => NovelReaderSettings.save(s.copyWith(lineHeight: v))),
-                    _sliderRow('Paragraph gap', '${s.paragraphSpacing.round()}', s.paragraphSpacing, 6, 32, 13, (v) => NovelReaderSettings.save(s.copyWith(paragraphSpacing: v))),
-                    _sliderRow('Side margins', '${s.horizontalPadding.round()}', s.horizontalPadding, 12, 64, 26, (v) => NovelReaderSettings.save(s.copyWith(horizontalPadding: v))),
-                    _sliderRow('Column width', '${s.maxWidth.round()}', s.maxWidth, 540, 1080, 18, (v) => NovelReaderSettings.save(s.copyWith(maxWidth: v))),
-                    SwitchListTile(
-                      dense: true,
-                      contentPadding: EdgeInsets.zero,
-                      title: const Text('Justify paragraphs', style: TextStyle(fontSize: 13.5)),
-                      value: s.justifyText,
-                      onChanged: (v) => NovelReaderSettings.save(s.copyWith(justifyText: v)),
-                    ),
-                  ] else ...[
-                    SwitchListTile(
-                      dense: true,
-                      contentPadding: EdgeInsets.zero,
-                      title: const Text('Tap edges to scroll', style: TextStyle(fontSize: 13.5)),
-                      subtitle: Text('Left edge scrolls up, right edge scrolls down, center toggles controls', style: TextStyle(fontSize: 11.5, color: VyseColors.textDim)),
-                      value: s.tapToScroll,
-                      onChanged: (v) => NovelReaderSettings.save(s.copyWith(tapToScroll: v)),
-                    ),
-                    SwitchListTile(
-                      dense: true,
-                      contentPadding: EdgeInsets.zero,
-                      title: const Text('Smooth page scroll', style: TextStyle(fontSize: 13.5)),
-                      subtitle: Text('Animate page turns instead of jumping immediately', style: TextStyle(fontSize: 11.5, color: VyseColors.textDim)),
-                      value: s.pageTurnAnimation,
-                      onChanged: (v) => NovelReaderSettings.save(s.copyWith(pageTurnAnimation: v)),
-                    ),
-                    SwitchListTile(
-                      dense: true,
-                      contentPadding: EdgeInsets.zero,
-                      title: const Text('Volume keys turn pages', style: TextStyle(fontSize: 13.5)),
-                      subtitle: Text('Use hardware volume up/down to scroll by page', style: TextStyle(fontSize: 11.5, color: VyseColors.textDim)),
-                      value: s.volumeKeyTurn,
-                      onChanged: (v) => NovelReaderSettings.save(s.copyWith(volumeKeyTurn: v)),
-                    ),
-                    SwitchListTile(
-                      dense: true,
-                      contentPadding: EdgeInsets.zero,
-                      title: const Text('Keep screen awake', style: TextStyle(fontSize: 13.5)),
-                      subtitle: Text('Prevent display sleep while reading chapters', style: TextStyle(fontSize: 11.5, color: VyseColors.textDim)),
-                      value: s.keepScreenAwake,
-                      onChanged: (v) => NovelReaderSettings.save(s.copyWith(keepScreenAwake: v)),
-                    ),
-                    SwitchListTile(
-                      dense: true,
-                      contentPadding: EdgeInsets.zero,
-                      title: const Text('Show bottom progress bar', style: TextStyle(fontSize: 13.5)),
-                      subtitle: Text('Display thin reading progress strip when controls are hidden', style: TextStyle(fontSize: 11.5, color: VyseColors.textDim)),
-                      value: s.showProgressBar,
-                      onChanged: (v) => NovelReaderSettings.save(s.copyWith(showProgressBar: v)),
-                    ),
-                    const SizedBox(height: 6),
-                    _sliderRow('Auto-scroll', '${s.autoScrollSpeed.round()} px/s', s.autoScrollSpeed, 10, 120, 22, (v) => NovelReaderSettings.save(s.copyWith(autoScrollSpeed: v))),
-                  ],
-                ]),
+  Widget _failed(NovelReaderSettings settings) => Center(
+    child: Padding(
+      padding: const EdgeInsets.all(24),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 520),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Icon(Icons.wifi_off_rounded, size: 32, color: settings.mutedColor),
+          const SizedBox(height: 12),
+          Text("Couldn't load this chapter", style: TextStyle(color: settings.textColor, fontWeight: FontWeight.w800, fontSize: 17)),
+          const SizedBox(height: 6),
+          Text(_error!, textAlign: TextAlign.center, maxLines: 4, overflow: TextOverflow.ellipsis, style: TextStyle(color: settings.mutedColor, fontSize: 13)),
+          const SizedBox(height: 18),
+          PillButton(label: 'Try again', icon: Icons.refresh_rounded, primary: true, onTap: () => _loadChapter(_chapterIndex, refresh: true)),
+        ]),
+      ),
+    ),
+  );
+
+  Widget _chapterText(NovelReaderSettings settings) {
+    final title = _translatedBlocks != null && _viewMode != NovelTranslationViewMode.original && (_translatedTitle?.isNotEmpty ?? false)
+        ? _translatedTitle!
+        : _chapter.name;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Text(widget.novel.title, style: TextStyle(color: settings.mutedColor, fontSize: 12.5, fontWeight: FontWeight.w600)),
+      const SizedBox(height: 4),
+      Text(title, style: TextStyle(color: settings.textColor, fontSize: settings.fontSize + 5, fontWeight: FontWeight.w800, height: 1.25)),
+      if (_translating) ...[
+        const SizedBox(height: 10),
+        LinearProgressIndicator(
+          value: _transTotal > 0 ? (_transDone / _transTotal).clamp(0.0, 1.0) : null,
+          minHeight: 3,
+          color: VyseColors.accent,
+          backgroundColor: settings.mutedColor.withValues(alpha: .2),
+          borderRadius: BorderRadius.circular(999),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          'Translating $_transDone of $_transTotal passages (${AiTranslationSettings.provider.value.label})…',
+          style: TextStyle(color: settings.mutedColor, fontSize: 11.5),
+        ),
+      ],
+      const SizedBox(height: 18),
+      Divider(color: settings.mutedColor.withValues(alpha: .25), height: 1),
+      const SizedBox(height: 20),
+      ..._NovelBlockRenderer.buildWidgets(
+        _blocks,
+        translated: _translatedBlocks,
+        viewMode: _viewMode,
+        settings: settings,
+        onLongPressBlock: _quickTranslate,
+      ),
+      const SizedBox(height: 32),
+      Divider(color: settings.mutedColor.withValues(alpha: .25), height: 1),
+      const SizedBox(height: 22),
+      Wrap(alignment: WrapAlignment.center, spacing: 10, runSpacing: 10, children: [
+        if (_hasPrev) PillButton(label: 'Previous chapter', icon: Icons.chevron_left_rounded, onTap: () => _goChapter(_chapterIndex - 1)),
+        if (_hasNext)
+          PillButton(label: 'Next chapter', icon: Icons.chevron_right_rounded, primary: true, onTap: () => _goChapter(_chapterIndex + 1))
+        else
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            child: Text("You're all caught up.", style: TextStyle(color: settings.mutedColor, fontSize: 13.5, fontWeight: FontWeight.w600)),
+          ),
+      ]),
+    ]);
+  }
+
+  Widget _topBar(NovelReaderSettings s, double top) => Container(
+    padding: EdgeInsets.fromLTRB(10, top + 6, 10, 6),
+    decoration: BoxDecoration(
+      color: s.backgroundColor.withValues(alpha: .96),
+      border: Border(bottom: BorderSide(color: s.mutedColor.withValues(alpha: .16))),
+    ),
+    child: DpadRail(
+      onEdge: _picture.toWindowBar,
+      child: Row(children: [
+        _HudButton(icon: Icons.arrow_back_rounded, label: 'Back', color: s.textColor, onTap: () => Navigator.of(context).maybePop()),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+            Text(_chapter.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: s.textColor, fontWeight: FontWeight.w700, fontSize: 14)),
+            Text(
+              '${widget.novel.title} · ${_chapterIndex + 1} of ${widget.chapters.length}',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(color: s.mutedColor, fontSize: 11.5),
+            ),
+          ]),
+        ),
+        const SizedBox(width: 8),
+        _HudButton(
+          icon: Icons.translate_rounded,
+          label: 'AI translation',
+          color: s.textColor,
+          lit: _translatedBlocks != null && _viewMode != NovelTranslationViewMode.original,
+          busy: _translating,
+          onTap: _openTranslationSheet,
+        ),
+        _HudButton(icon: Icons.refresh_rounded, label: 'Load the chapter again', color: s.textColor, onTap: () => _loadChapter(_chapterIndex, refresh: true)),
+        _HudButton(icon: Icons.format_list_bulleted_rounded, label: 'Chapters', color: s.textColor, focusNode: _chaptersButton, onTap: _openChapterSheet),
+        _HudButton(icon: Icons.text_fields_rounded, label: 'Reader settings', color: s.textColor, onTap: _openSettingsSheet),
+      ]),
+    ),
+  );
+
+  Widget _bottomBar(NovelReaderSettings s, double bottom) => Container(
+    padding: EdgeInsets.fromLTRB(10, 4, 10, bottom + 8),
+    decoration: BoxDecoration(
+      color: s.backgroundColor.withValues(alpha: .96),
+      border: Border(top: BorderSide(color: s.mutedColor.withValues(alpha: .16))),
+    ),
+    child: Column(mainAxisSize: MainAxisSize.min, children: [
+      if (!_loading && _error == null)
+        Row(children: [
+          const SizedBox(width: 6),
+          SizedBox(
+            width: 40,
+            child: Text('${(_lastFraction * 100).round()}%', style: TextStyle(color: s.mutedColor, fontSize: 11.5, fontWeight: FontWeight.w700)),
+          ),
+          Expanded(
+            // (for a pointer: a D-pad scrolls with Up and Down)
+            child: ExcludeFocus(
+              child: SliderTheme(
+                data: SliderTheme.of(context).copyWith(
+                  trackHeight: 3,
+                  activeTrackColor: VyseColors.accent,
+                  inactiveTrackColor: s.mutedColor.withValues(alpha: .25),
+                  thumbColor: VyseColors.accent,
+                  thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6),
+                  overlayShape: const RoundSliderOverlayShape(overlayRadius: 12),
+                ),
+                child: Slider(
+                  value: _lastFraction.clamp(0.0, 1.0),
+                  onChanged: (v) {
+                    if (!_scroll.hasClients) return;
+                    final max = _scroll.position.maxScrollExtent;
+                    if (max <= 0) return;
+                    final target = (max * v).clamp(0.0, max);
+                    _restoringScroll = true;
+                    _scroll.jumpTo(target);
+                    _restoringScroll = false;
+                    setState(() {
+                      _lastFraction = v;
+                      _lastOffset = target;
+                    });
+                  },
+                  onChangeEnd: (_) => unawaited(_persistProgressNow()),
+                ),
               ),
             ),
           ),
-        ),
+          const SizedBox(width: 6),
+        ]),
+      DpadRail(
+        child: Row(children: [
+          _HudButton(icon: Icons.skip_previous_rounded, label: 'Previous chapter', color: s.textColor, onTap: _hasPrev ? () => _goChapter(_chapterIndex - 1) : null),
+          Expanded(
+            child: Text(
+              'Chapter ${_chapterIndex + 1} of ${widget.chapters.length}',
+              textAlign: TextAlign.center,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(color: s.mutedColor, fontSize: 12.5, fontWeight: FontWeight.w600),
+            ),
+          ),
+          if (_autoScrolling) ...[
+            _HudButton(
+              icon: Icons.remove_rounded,
+              label: 'Slower',
+              color: s.textColor,
+              onTap: () => NovelReaderSettings.save(s.copyWith(autoScrollSpeed: s.autoScrollSpeed - 8)),
+            ),
+            SizedBox(
+              width: 34,
+              child: Text('${s.autoScrollSpeed.round()}', textAlign: TextAlign.center, style: TextStyle(color: VyseColors.accent, fontSize: 12, fontWeight: FontWeight.w700)),
+            ),
+            _HudButton(
+              icon: Icons.add_rounded,
+              label: 'Faster',
+              color: s.textColor,
+              onTap: () => NovelReaderSettings.save(s.copyWith(autoScrollSpeed: s.autoScrollSpeed + 8)),
+            ),
+          ],
+          _HudButton(
+            icon: _autoScrolling ? Icons.pause_rounded : Icons.play_arrow_rounded,
+            label: _autoScrolling ? 'Stop scrolling' : 'Scroll by itself (A)',
+            color: s.textColor,
+            lit: _autoScrolling,
+            onTap: _toggleAutoScroll,
+          ),
+          _HudButton(icon: Icons.skip_next_rounded, label: 'Next chapter', color: s.textColor, onTap: _hasNext ? () => _goChapter(_chapterIndex + 1) : null),
+        ]),
       ),
-    );
-  }
-
-  Widget _sliderRow(String label, String val, double current, double min, double max, int divisions, ValueChanged<double> onChanged) => Row(
-    children: [
-      SizedBox(width: 118, child: Text('$label ($val)', style: const TextStyle(fontSize: 13))),
-      Expanded(
-        child: Slider(
-          value: current.clamp(min, max),
-          min: min,
-          max: max,
-          divisions: divisions,
-          onChanged: onChanged,
-        ),
-      ),
-    ],
+    ]),
   );
+}
+
+/// A round button of the reader's bars, in the reading theme's colours. Without [onTap] it is
+/// dimmed and a D-pad passes over it.
+class _HudButton extends StatelessWidget {
+  const _HudButton({required this.icon, required this.label, required this.color, required this.onTap, this.lit = false, this.busy = false, this.focusNode});
+  final IconData icon;
+  final String label;
+  final Color color;
+  final VoidCallback? onTap;
+  final bool lit;
+  final bool busy;
+  final FocusNode? focusNode;
 
   @override
-  Widget build(BuildContext context) {
-    final hasPrev = _chapterIndex > 0;
-    final hasNext = _chapterIndex + 1 < widget.chapters.length;
+  Widget build(BuildContext context) => Pressable(
+    tooltip: label,
+    onTap: onTap,
+    focusNode: focusNode,
+    builder: (context, hovered, pressed) => AnimatedContainer(
+      duration: const Duration(milliseconds: 150),
+      width: 42,
+      height: 42,
+      decoration: BoxDecoration(shape: BoxShape.circle, color: color.withValues(alpha: hovered ? .16 : (lit ? .08 : 0))),
+      child: Center(
+        child: busy
+            ? SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2, color: VyseColors.accent))
+            : Icon(icon, size: 21, color: onTap == null ? color.withValues(alpha: .3) : (lit ? VyseColors.accent : color)),
+      ),
+    ),
+  );
+}
 
-    return ValueListenableBuilder<NovelReaderSettings>(
-      valueListenable: NovelReaderSettings.current,
-      builder: (context, settings, _) => PopScope(
-        onPopInvokedWithResult: (didPop, _) {
-          if (didPop) unawaited(_persistProgressNow());
-        },
-        child: Focus(
-          focusNode: _focus,
-          autofocus: true,
-          onKeyEvent: _handleKey,
-          child: Scaffold(
-          backgroundColor: settings.backgroundColor,
-          body: LayoutBuilder(
-            builder: (context, constraints) => GestureDetector(
-              behavior: HitTestBehavior.translucent,
-              onTapUp: (d) {
-                if (settings.tapToScroll && !_loading && _error == null && constraints.maxWidth > 0) {
-                  final x = d.localPosition.dx / constraints.maxWidth;
-                  if (x < 0.25) {
-                    _stepPage(-1);
-                    return;
-                  }
-                  if (x > 0.75) {
-                    _stepPage(1);
-                    return;
-                  }
-                }
-                setState(() {
-                  _showHud = !_showHud;
-                  _downScrollAccum = 0.0;
-                });
-              },
-              child: Stack(children: [
-                if (_loading)
-                  Center(
-                    child: Column(mainAxisSize: MainAxisSize.min, children: [
-                      const CircularProgressIndicator(strokeWidth: 2),
-                      const SizedBox(height: 12),
-                      Text('Loading ${_chapter.name}…', style: TextStyle(color: settings.mutedColor, fontSize: 13)),
-                    ]),
-                  )
-                else if (_error != null)
-                  Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(24),
-                      child: Column(mainAxisSize: MainAxisSize.min, children: [
-                        const Icon(Icons.error_outline_rounded, size: 36, color: Color(0xFFFF7A7A)),
-                        const SizedBox(height: 12),
-                        Text('Failed to load chapter', style: TextStyle(color: settings.textColor, fontWeight: FontWeight.w700, fontSize: 16)),
-                        const SizedBox(height: 6),
-                        Text(_error!, textAlign: TextAlign.center, style: TextStyle(color: settings.mutedColor, fontSize: 13)),
-                        const SizedBox(height: 16),
-                        FilledButton.icon(
-                          onPressed: () => _loadChapter(_chapterIndex, refresh: true),
-                          icon: const Icon(Icons.refresh_rounded),
-                          label: const Text('Retry'),
-                        ),
-                      ]),
-                    ),
-                  )
-                else
-                  Center(
-                    child: ConstrainedBox(
-                      constraints: BoxConstraints(maxWidth: settings.maxWidth),
-                      child: SingleChildScrollView(
-                      controller: _scroll,
-                      padding: EdgeInsets.fromLTRB(
-                        settings.horizontalPadding,
-                        MediaQuery.paddingOf(context).top + 74,
-                        settings.horizontalPadding,
-                        110,
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                        Text(
-                          widget.novel.title,
-                          style: TextStyle(color: settings.mutedColor, fontSize: 12.5, fontWeight: FontWeight.w600),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          (_translatedBlocks != null &&
-                                  _viewMode != NovelTranslationViewMode.original &&
-                                  (_translatedTitle?.isNotEmpty ?? false))
-                              ? _translatedTitle!
-                              : _chapter.name,
-                          style: TextStyle(
-                            color: settings.textColor,
-                            fontSize: settings.fontSize + 5,
-                            fontWeight: FontWeight.w800,
-                            height: 1.25,
-                          ),
-                        ),
-                        if (_translating) ...[
-                          const SizedBox(height: 10),
-                          LinearProgressIndicator(
-                            value: _transTotal > 0 ? (_transDone / _transTotal).clamp(0.0, 1.0) : null,
-                            minHeight: 3,
-                            borderRadius: BorderRadius.circular(999),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            'Translating $_transDone / $_transTotal segments (${AiTranslationSettings.provider.value.label})…',
-                            style: TextStyle(color: settings.mutedColor, fontSize: 11.5),
-                          ),
-                        ],
-                        const SizedBox(height: 18),
-                        Divider(color: settings.mutedColor.withValues(alpha: .25), height: 1),
-                        const SizedBox(height: 20),
-                        ..._NovelBlockRenderer.buildWidgets(
-                          _blocks,
-                          translated: _translatedBlocks,
-                          viewMode: _viewMode,
-                          settings: settings,
-                          onLongPressBlock: _openQuickTranslateDialog,
-                        ),
-                        const SizedBox(height: 32),
-                        Divider(color: settings.mutedColor.withValues(alpha: .25), height: 1),
-                        const SizedBox(height: 20),
-                        Row(children: [
-                          Expanded(
-                            child: OutlinedButton.icon(
-                              onPressed: hasPrev ? () => _loadChapter(_chapterIndex - 1) : null,
-                              icon: const Icon(Icons.arrow_back_rounded),
-                              label: const Text('Previous'),
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: FilledButton.icon(
-                              onPressed: hasNext ? () => _loadChapter(_chapterIndex + 1) : null,
-                              icon: const Icon(Icons.arrow_forward_rounded),
-                              label: Text(hasNext ? 'Next Chapter' : 'Latest Chapter'),
-                            ),
-                          ),
-                        ]),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
+/// The top of a sheet: its title, and what goes beside it.
+class _SheetHead extends StatelessWidget {
+  const _SheetHead({required this.title, this.trailing});
+  final String title;
+  final Widget? trailing;
 
-              if (_showHud)
-                Positioned(
-                  top: 0,
-                  left: 0,
-                  right: 0,
-                  child: Container(
-                    padding: EdgeInsets.fromLTRB(8, MediaQuery.paddingOf(context).top + 4, 8, 8),
-                    decoration: BoxDecoration(
-                      color: settings.backgroundColor.withValues(alpha: .94),
-                      border: Border(bottom: BorderSide(color: settings.mutedColor.withValues(alpha: .16))),
-                    ),
-                    child: Row(children: [
-                      IconButton(
-                        icon: Icon(Icons.arrow_back_rounded, color: settings.textColor),
-                        onPressed: () => Navigator.of(context).pop(),
-                      ),
-                      Expanded(
-                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                          Text(
-                            _chapter.name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(color: settings.textColor, fontWeight: FontWeight.w700, fontSize: 14),
-                          ),
-                          Text(
-                            '${widget.novel.title} · ${_chapterIndex + 1}/${widget.chapters.length}',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(color: settings.mutedColor, fontSize: 11.5),
-                          ),
-                        ]),
-                      ),
-                      IconButton(
-                        tooltip: 'AI Translation',
-                        icon: _translating
-                            ? SizedBox.square(
-                                dimension: 18,
-                                child: CircularProgressIndicator(strokeWidth: 2, color: VyseColors.accent),
-                              )
-                            : Icon(
-                                Icons.translate_rounded,
-                                color: _translatedBlocks != null && _viewMode != NovelTranslationViewMode.original
-                                    ? VyseColors.accent
-                                    : settings.textColor,
-                              ),
-                        onPressed: _openTranslationSheet,
-                      ),
-                      IconButton(
-                        tooltip: 'Reload chapter',
-                        icon: Icon(Icons.refresh_rounded, color: settings.textColor),
-                        onPressed: () => _loadChapter(_chapterIndex, refresh: true),
-                      ),
-                      IconButton(
-                        tooltip: 'Chapters',
-                        icon: Icon(Icons.format_list_bulleted_rounded, color: settings.textColor),
-                        onPressed: _openChapterSheet,
-                      ),
-                      IconButton(
-                        tooltip: 'Reader settings',
-                        icon: Icon(Icons.tune_rounded, color: settings.textColor),
-                        onPressed: _openSettingsSheet,
-                      ),
-                    ]),
-                  ),
-                ),
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: EdgeInsets.fromLTRB(_sheetPad(context), 18, _sheetPad(context), 12),
+    child: Row(children: [
+      Expanded(child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800))),
+      ?trailing,
+    ]),
+  );
+}
 
-              if (_showHud)
-                Positioned(
-                  bottom: 0,
-                  left: 0,
-                  right: 0,
-                  child: Container(
-                    padding: EdgeInsets.fromLTRB(14, 6, 14, MediaQuery.paddingOf(context).bottom + 10),
-                    decoration: BoxDecoration(
-                      color: settings.backgroundColor.withValues(alpha: .94),
-                      border: Border(top: BorderSide(color: settings.mutedColor.withValues(alpha: .16))),
-                    ),
-                    child: Column(mainAxisSize: MainAxisSize.min, children: [
-                      if (!_loading && _error == null)
-                        Row(children: [
-                          SizedBox(
-                            width: 42,
-                            child: Text(
-                              '${(_lastFraction * 100).round()}%',
-                              style: TextStyle(color: settings.mutedColor, fontSize: 11.5, fontWeight: FontWeight.w700),
-                            ),
-                          ),
-                          Expanded(
-                            child: SliderTheme(
-                              data: SliderTheme.of(context).copyWith(
-                                trackHeight: 3,
-                                thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6),
-                                overlayShape: const RoundSliderOverlayShape(overlayRadius: 12),
-                              ),
-                              child: Slider(
-                                value: _lastFraction.clamp(0.0, 1.0),
-                                onChanged: (v) {
-                                  if (!_scroll.hasClients) return;
-                                  final max = _scroll.position.maxScrollExtent;
-                                  if (max <= 0) return;
-                                  _restoringScroll = true;
-                                  final target = (max * v).clamp(0.0, max);
-                                  _scroll.jumpTo(target);
-                                  _restoringScroll = false;
-                                  setState(() {
-                                    _lastFraction = v;
-                                    _lastOffset = target;
-                                  });
-                                },
-                                onChangeEnd: (_) => unawaited(_persistProgressNow()),
-                              ),
-                            ),
-                          ),
-                          if (_autoScrolling) ...[
-                            IconButton(
-                              tooltip: 'Slower auto-scroll',
-                              visualDensity: VisualDensity.compact,
-                              icon: Icon(Icons.remove_circle_outline_rounded, size: 18, color: settings.mutedColor),
-                              onPressed: () => NovelReaderSettings.save(settings.copyWith(autoScrollSpeed: settings.autoScrollSpeed - 8)),
-                            ),
-                            Text('${settings.autoScrollSpeed.round()}', style: TextStyle(color: VyseColors.accent, fontSize: 11.5, fontWeight: FontWeight.w700)),
-                            IconButton(
-                              tooltip: 'Faster auto-scroll',
-                              visualDensity: VisualDensity.compact,
-                              icon: Icon(Icons.add_circle_outline_rounded, size: 18, color: settings.mutedColor),
-                              onPressed: () => NovelReaderSettings.save(settings.copyWith(autoScrollSpeed: settings.autoScrollSpeed + 8)),
-                            ),
-                          ],
-                        ]),
-                      Row(children: [
-                        IconButton(
-                          tooltip: 'Previous chapter',
-                          onPressed: hasPrev
-                              ? () {
-                                  _stopAutoScroll();
-                                  _loadChapter(_chapterIndex - 1);
-                                }
-                              : null,
-                          icon: Icon(Icons.chevron_left_rounded, color: hasPrev ? settings.textColor : settings.mutedColor),
+double _sheetPad(BuildContext context) => Layout.isPhone(context) ? 18 : 26;
+
+/// A sheet's own words over a group of its settings.
+Widget _label(String text) => Padding(
+  padding: const EdgeInsets.only(bottom: 8),
+  child: Text(text, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: VyseColors.textSoft)),
+);
+
+/// Every chapter, the one you are on lit and in view; one picked is handed back.
+class _ChapterSheet extends StatefulWidget {
+  const _ChapterSheet({required this.chapters, required this.current});
+  final List<NovelChapter> chapters;
+  final int current;
+
+  @override
+  State<_ChapterSheet> createState() => _ChapterSheetState();
+}
+
+class _ChapterSheetState extends State<_ChapterSheet> {
+  static const _rowH = 54.0;
+  late final _list = ScrollController(initialScrollOffset: (widget.current - 2).clamp(0, widget.chapters.length) * _rowH);
+
+  @override
+  void dispose() {
+    _list.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => SafeArea(
+    child: SizedBox(
+      height: MediaQuery.sizeOf(context).height * .72,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        _SheetHead(title: 'Chapters · ${widget.chapters.length}'),
+        Divider(height: 1, color: VyseColors.stroke),
+        Expanded(
+          child: DpadRail(
+            axis: Axis.vertical,
+            child: ListView.builder(
+              controller: _list,
+              itemExtent: _rowH,
+              padding: EdgeInsets.symmetric(horizontal: _sheetPad(context) - 8, vertical: 8),
+              itemCount: widget.chapters.length,
+              itemBuilder: (context, i) {
+                final c = widget.chapters[i];
+                final here = i == widget.current;
+                return Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 2),
+                  child: Pressable(
+                    // with a D-pad the list opens on the chapter you are on
+                    autofocus: here,
+                    focusRadius: 10,
+                    onTap: () => Navigator.of(context).pop(i),
+                    builder: (context, hovered, _) => AnimatedContainer(
+                      duration: const Duration(milliseconds: 140),
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(10),
+                        color: here ? VyseColors.accent.withValues(alpha: .14) : VyseColors.ink.withValues(alpha: hovered ? .08 : 0),
+                      ),
+                      child: Row(children: [
+                        SizedBox(
+                          width: 44,
+                          child: Text('${i + 1}', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: here ? VyseColors.accent : VyseColors.textFaint)),
                         ),
                         Expanded(
-                          child: Text(
-                            'Ch. ${_chapterIndex + 1} / ${widget.chapters.length}',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(color: settings.mutedColor, fontSize: 12.5, fontWeight: FontWeight.w600),
-                          ),
+                          child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            Text(
+                              c.name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(fontSize: 13.5, fontWeight: here ? FontWeight.w800 : FontWeight.w600, color: here ? VyseColors.accent : VyseColors.text),
+                            ),
+                            if (c.releaseTime.isNotEmpty)
+                              Text(c.releaseTime, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11, color: VyseColors.textFaint)),
+                          ]),
                         ),
-                        IconButton(
-                          tooltip: _autoScrolling ? 'Pause auto-scroll' : 'Auto-scroll',
-                          onPressed: _toggleAutoScroll,
-                          icon: Icon(
-                            _autoScrolling ? Icons.pause_circle_rounded : Icons.play_circle_outline_rounded,
-                            color: _autoScrolling ? VyseColors.accent : settings.textColor,
-                          ),
-                        ),
-                        IconButton(
-                          tooltip: 'Next chapter',
-                          onPressed: hasNext
-                              ? () {
-                                  _stopAutoScroll();
-                                  _loadChapter(_chapterIndex + 1);
-                                }
-                              : null,
-                          icon: Icon(Icons.chevron_right_rounded, color: hasNext ? settings.textColor : settings.mutedColor),
-                        ),
+                        if (here) Icon(Icons.auto_stories_rounded, size: 16, color: VyseColors.accent),
                       ]),
-                    ]),
+                    ),
                   ),
-                )
-              else if (settings.showProgressBar && !_loading && _error == null)
-                Positioned(
-                  left: 0,
-                  right: 0,
-                  bottom: 0,
-                  child: LinearProgressIndicator(
-                    value: _lastFraction.clamp(0.0, 1.0),
-                    minHeight: 2,
-                    backgroundColor: Colors.transparent,
-                    valueColor: AlwaysStoppedAnimation(VyseColors.accent.withValues(alpha: .7)),
-                  ),
-                ),
-              if (settings.brightness < 0.99)
-                Positioned.fill(
-                  child: IgnorePointer(
-                    child: ColoredBox(color: Colors.black.withValues(alpha: (1.0 - settings.brightness).clamp(0.0, 0.65))),
-                  ),
-                ),
-            ]),
+                );
+              },
             ),
           ),
         ),
+      ]),
+    ),
+  );
+}
+
+/// The reader's look (theme, type, spacing) and its controls, each a stepper, chip or switch
+/// a remote can work.
+class _ReaderSettingsSheet extends StatefulWidget {
+  const _ReaderSettingsSheet();
+
+  @override
+  State<_ReaderSettingsSheet> createState() => _ReaderSettingsSheetState();
+}
+
+class _ReaderSettingsSheetState extends State<_ReaderSettingsSheet> {
+  bool _controls = false;
+
+  void _save(NovelReaderSettings s) => unawaited(NovelReaderSettings.save(s));
+
+  @override
+  Widget build(BuildContext context) => SafeArea(
+    child: ConstrainedBox(
+      constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * .85),
+      child: ValueListenableBuilder<NovelReaderSettings>(
+        valueListenable: NovelReaderSettings.current,
+        builder: (context, s, _) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          _SheetHead(
+            title: 'Reader settings',
+            trailing: PillButton(label: 'Reset', icon: Icons.restart_alt_rounded, onTap: () => unawaited(NovelReaderSettings.reset())),
+          ),
+          Padding(
+            padding: EdgeInsets.fromLTRB(_sheetPad(context), 0, _sheetPad(context), 12),
+            child: DpadRail(
+              child: Row(children: [
+                FilterChipPill(label: 'Look', icon: Icons.text_fields_rounded, selected: !_controls, tab: true, onTap: () => setState(() => _controls = false)),
+                const SizedBox(width: 8),
+                FilterChipPill(label: 'Controls', icon: Icons.tune_rounded, selected: _controls, tab: true, onTap: () => setState(() => _controls = true)),
+              ]),
+            ),
+          ),
+          Divider(height: 1, color: VyseColors.stroke),
+          Flexible(
+            child: SingleChildScrollView(
+              padding: EdgeInsets.fromLTRB(_sheetPad(context), 16, _sheetPad(context), 24),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: _controls ? _controlsPart(s) : _lookPart(s)),
+            ),
+          ),
+        ]),
+      ),
+    ),
+  );
+
+  List<Widget> _lookPart(NovelReaderSettings s) => [
+    _label('Theme'),
+    Wrap(spacing: 8, runSpacing: 8, children: [
+      for (final t in NovelReaderTheme.values) _ThemeSwatch(settings: s.copyWith(theme: t), label: t.label, selected: s.theme == t, onTap: () => _save(s.copyWith(theme: t))),
+    ]),
+    const SizedBox(height: 18),
+    _label('Type'),
+    Wrap(spacing: 8, runSpacing: 8, children: [
+      for (final f in NovelFontFamily.values) FilterChipPill(label: f.label, selected: s.fontFamily == f, onTap: () => _save(s.copyWith(fontFamily: f))),
+    ]),
+    const SizedBox(height: 10),
+    _Stepper(label: 'Text size', value: '${s.fontSize.round()}', onLess: () => _save(s.copyWith(fontSize: s.fontSize - 1)), onMore: () => _save(s.copyWith(fontSize: s.fontSize + 1))),
+    _Stepper(
+      label: 'Line spacing',
+      value: s.lineHeight.toStringAsFixed(2),
+      onLess: () => _save(s.copyWith(lineHeight: s.lineHeight - .05)),
+      onMore: () => _save(s.copyWith(lineHeight: s.lineHeight + .05)),
+    ),
+    _Stepper(
+      label: 'Space between paragraphs',
+      value: '${s.paragraphSpacing.round()}',
+      onLess: () => _save(s.copyWith(paragraphSpacing: s.paragraphSpacing - 2)),
+      onMore: () => _save(s.copyWith(paragraphSpacing: s.paragraphSpacing + 2)),
+    ),
+    _Stepper(
+      label: 'Side margins',
+      value: '${s.horizontalPadding.round()}',
+      onLess: () => _save(s.copyWith(horizontalPadding: s.horizontalPadding - 4)),
+      onMore: () => _save(s.copyWith(horizontalPadding: s.horizontalPadding + 4)),
+    ),
+    _Stepper(
+      label: 'Column width',
+      value: '${s.maxWidth.round()}',
+      onLess: () => _save(s.copyWith(maxWidth: s.maxWidth - 40)),
+      onMore: () => _save(s.copyWith(maxWidth: s.maxWidth + 40)),
+    ),
+    _Stepper(
+      label: 'Brightness',
+      value: '${(s.brightness * 100).round()}%',
+      onLess: () => _save(s.copyWith(brightness: s.brightness - .05)),
+      onMore: () => _save(s.copyWith(brightness: s.brightness + .05)),
+    ),
+    _SwitchRow(title: 'Justify paragraphs', subtitle: 'Both edges of each line even', value: s.justifyText, onChanged: (v) => _save(s.copyWith(justifyText: v))),
+  ];
+
+  List<Widget> _controlsPart(NovelReaderSettings s) => [
+    _SwitchRow(
+      title: 'Tap the edges to scroll',
+      subtitle: 'The left quarter scrolls up, the right quarter down, the middle shows the bars',
+      value: s.tapToScroll,
+      onChanged: (v) => _save(s.copyWith(tapToScroll: v)),
+    ),
+    _SwitchRow(title: 'Smooth scrolling', subtitle: 'A screenful glides instead of jumping', value: s.pageTurnAnimation, onChanged: (v) => _save(s.copyWith(pageTurnAnimation: v))),
+    _SwitchRow(
+      title: 'Volume keys scroll',
+      subtitle: 'Volume up and down move a screenful',
+      value: s.volumeKeyTurn,
+      onChanged: (v) => _save(s.copyWith(volumeKeyTurn: v)),
+    ),
+    _SwitchRow(title: 'Keep the screen on', subtitle: 'While a chapter is open', value: s.keepScreenAwake, onChanged: (v) => _save(s.copyWith(keepScreenAwake: v))),
+    _SwitchRow(
+      title: 'Progress line',
+      subtitle: 'A thin line at the foot of the screen while the bars are hidden',
+      value: s.showProgressBar,
+      onChanged: (v) => _save(s.copyWith(showProgressBar: v)),
+    ),
+    _Stepper(
+      label: 'Auto-scroll speed',
+      value: '${s.autoScrollSpeed.round()}',
+      onLess: () => _save(s.copyWith(autoScrollSpeed: s.autoScrollSpeed - 8)),
+      onMore: () => _save(s.copyWith(autoScrollSpeed: s.autoScrollSpeed + 8)),
+    ),
+  ];
+}
+
+/// A reading theme: its page colour with a line of its text on it.
+class _ThemeSwatch extends StatelessWidget {
+  const _ThemeSwatch({required this.settings, required this.label, required this.selected, required this.onTap});
+  final NovelReaderSettings settings;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Pressable(
+    onTap: onTap,
+    focusRadius: 12,
+    builder: (context, hovered, _) => AnimatedContainer(
+      duration: const Duration(milliseconds: 150),
+      width: 96,
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      decoration: BoxDecoration(
+        color: settings.backgroundColor,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: selected ? VyseColors.accent : (hovered ? VyseColors.strokeHi : VyseColors.stroke), width: selected ? 2 : 1),
+      ),
+      child: Column(children: [
+        Text('Aa', style: TextStyle(color: settings.textColor, fontSize: 17, fontWeight: FontWeight.w700)),
+        const SizedBox(height: 2),
+        Text(label, style: TextStyle(color: settings.mutedColor, fontSize: 11.5, fontWeight: FontWeight.w600)),
+      ]),
+    ),
+  );
+}
+
+/// A number setting: its name, then − value +.
+class _Stepper extends StatelessWidget {
+  const _Stepper({required this.label, required this.value, required this.onLess, required this.onMore});
+  final String label;
+  final String value;
+  final VoidCallback onLess;
+  final VoidCallback onMore;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 6),
+    child: Row(children: [
+      Expanded(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600))),
+      DpadRail(
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          _RoundStep(icon: Icons.remove_rounded, label: 'Less', onTap: onLess),
+          SizedBox(
+            width: 64,
+            child: Text(value, textAlign: TextAlign.center, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, fontFeatures: [FontFeature.tabularFigures()])),
+          ),
+          _RoundStep(icon: Icons.add_rounded, label: 'More', onTap: onMore),
+        ]),
+      ),
+    ]),
+  );
+}
+
+class _RoundStep extends StatelessWidget {
+  const _RoundStep({required this.icon, required this.label, required this.onTap});
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Pressable(
+    tooltip: label,
+    onTap: onTap,
+    builder: (context, hovered, pressed) => AnimatedContainer(
+      duration: const Duration(milliseconds: 140),
+      width: 38,
+      height: 38,
+      decoration: BoxDecoration(shape: BoxShape.circle, color: VyseColors.ink.withValues(alpha: hovered ? .18 : .08)),
+      child: Icon(icon, size: 18, color: VyseColors.text),
+    ),
+  );
+}
+
+/// A switch setting: the whole row is what is pressed.
+class _SwitchRow extends StatelessWidget {
+  const _SwitchRow({required this.title, required this.subtitle, required this.value, required this.onChanged});
+  final String title;
+  final String subtitle;
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 3),
+    child: Pressable(
+      onTap: () => onChanged(!value),
+      focusRadius: 10,
+      builder: (context, hovered, _) => AnimatedContainer(
+        duration: const Duration(milliseconds: 140),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+        decoration: BoxDecoration(borderRadius: BorderRadius.circular(10), color: VyseColors.ink.withValues(alpha: hovered ? .06 : 0)),
+        child: Row(children: [
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(title, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+              const SizedBox(height: 2),
+              Text(subtitle, style: TextStyle(fontSize: 12, color: VyseColors.textDim, height: 1.3)),
+            ]),
+          ),
+          const SizedBox(width: 14),
+          AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            width: 46,
+            height: 26,
+            padding: const EdgeInsets.all(3),
+            alignment: value ? Alignment.centerRight : Alignment.centerLeft,
+            decoration: BoxDecoration(borderRadius: BorderRadius.circular(13), color: value ? VyseColors.accent : VyseColors.ink.withValues(alpha: .14)),
+            child: Container(width: 20, height: 20, decoration: BoxDecoration(shape: BoxShape.circle, color: value ? VyseColors.onAccent : Colors.white)),
+          ),
+        ]),
+      ),
+    ),
+  );
+}
+
+/// AI translation of the chapter: which engine, into what, how it is shown, and Translate.
+class _TranslationSheet extends StatefulWidget {
+  const _TranslationSheet({
+    required this.viewMode,
+    required this.translating,
+    required this.translated,
+    required this.progress,
+    required this.error,
+    required this.onViewMode,
+    required this.onTranslate,
+    required this.onSettings,
+  });
+
+  final NovelTranslationViewMode viewMode;
+  final bool translating;
+  final bool translated;
+  final (int, int) progress;
+  final String? error;
+  final ValueChanged<NovelTranslationViewMode> onViewMode;
+  final VoidCallback onTranslate;
+  final VoidCallback onSettings;
+
+  @override
+  State<_TranslationSheet> createState() => _TranslationSheetState();
+}
+
+class _TranslationSheetState extends State<_TranslationSheet> {
+  late var _mode = widget.viewMode;
+
+  Future<void> _pickLanguage(BuildContext anchor) async {
+    final box = anchor.findRenderObject() as RenderBox?;
+    final overlay = Overlay.of(anchor).context.findRenderObject() as RenderBox?;
+    if (box == null || overlay == null) return;
+    final at = box.localToGlobal(Offset.zero, ancestor: overlay) & box.size;
+    final code = await showMenu<String>(
+      context: anchor,
+      color: VyseColors.surfaceHi,
+      position: RelativeRect.fromRect(at, Offset.zero & overlay.size),
+      initialValue: AiTranslationSettings.targetLanguage.value,
+      items: [for (final l in kTranslationLanguages) PopupMenuItem(value: l.code, height: 40, child: Text(l.name))],
+    );
+    if (code != null) await AiTranslationSettings.setTargetLanguage(code);
+  }
+
+  @override
+  Widget build(BuildContext context) => SafeArea(
+    child: ConstrainedBox(
+      constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * .85),
+      child: ListenableBuilder(
+        listenable: Listenable.merge([AiTranslationSettings.provider, AiTranslationSettings.targetLanguage, AiTranslationSettings.configRevision]),
+        builder: (context, _) {
+          final provider = AiTranslationSettings.provider.value;
+          final lang = AiTranslationSettings.targetLanguage.value;
+          final (done, total) = widget.progress;
+          return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            _SheetHead(
+              title: 'AI translation',
+              trailing: PillButton(
+                label: 'AI settings',
+                icon: Icons.settings_outlined,
+                onTap: () {
+                  Navigator.of(context).pop();
+                  widget.onSettings();
+                },
+              ),
+            ),
+            Divider(height: 1, color: VyseColors.stroke),
+            Flexible(
+              child: SingleChildScrollView(
+                padding: EdgeInsets.fromLTRB(_sheetPad(context), 16, _sheetPad(context), 22),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  _label('Engine'),
+                  Wrap(spacing: 6, runSpacing: 6, children: [
+                    for (final p in TranslationProvider.values)
+                      // (a long name made smaller on a narrow screen, not run past its edge)
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: FilterChipPill(label: p.label, selected: p == provider, onTap: () => unawaited(AiTranslationSettings.setProvider(p))),
+                      ),
+                  ]),
+                  const SizedBox(height: 18),
+                  _label('Into'),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Builder(
+                      builder: (anchor) => Pressable(
+                        onTap: () => _pickLanguage(anchor),
+                        builder: (context, hovered, _) => AnimatedContainer(
+                          duration: const Duration(milliseconds: 150),
+                          padding: const EdgeInsets.fromLTRB(16, 10, 10, 10),
+                          decoration: BoxDecoration(color: VyseColors.ink.withValues(alpha: hovered ? .14 : .07), borderRadius: BorderRadius.circular(10)),
+                          child: Row(mainAxisSize: MainAxisSize.min, children: [
+                            Text(languageNameForCode(lang), style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700)),
+                            const SizedBox(width: 6),
+                            Icon(Icons.expand_more_rounded, size: 18, color: VyseColors.textDim),
+                          ]),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+                  _label('Show'),
+                  Wrap(spacing: 6, runSpacing: 6, children: [
+                    for (final m in NovelTranslationViewMode.values)
+                      FilterChipPill(
+                        label: m.label,
+                        selected: m == _mode,
+                        onTap: () {
+                          setState(() => _mode = m);
+                          widget.onViewMode(m);
+                        },
+                      ),
+                  ]),
+                  if (widget.error != null) ...[
+                    const SizedBox(height: 14),
+                    Text(widget.error!, style: TextStyle(color: VyseColors.alert, fontSize: 12.5)),
+                  ],
+                  const SizedBox(height: 20),
+                  PillButton(
+                    label: widget.translating
+                        ? 'Translating ($done of $total)…'
+                        : widget.translated
+                        ? 'Translate this chapter again'
+                        : 'Translate this chapter',
+                    icon: widget.translated ? Icons.refresh_rounded : Icons.auto_awesome_rounded,
+                    primary: true,
+                    expand: true,
+                    onTap: widget.translating
+                        ? () {}
+                        : () {
+                            Navigator.of(context).pop();
+                            widget.onTranslate();
+                          },
+                  ),
+                ]),
+              ),
+            ),
+          ]);
+        },
+      ),
+    ),
+  );
+}
+
+/// A paragraph translated on its own (it was held down), and pinning a term of it to the
+/// glossary so every chapter translates it the same way.
+class _QuickTranslateSheet extends StatefulWidget {
+  const _QuickTranslateSheet({required this.text});
+  final String text;
+
+  @override
+  State<_QuickTranslateSheet> createState() => _QuickTranslateSheetState();
+}
+
+class _QuickTranslateSheetState extends State<_QuickTranslateSheet> {
+  late final Future<String> _out = AiTranslationService.instance.translateQuick(widget.text);
+
+  Future<void> _pin(String? translated) async {
+    final term = TextEditingController(text: widget.text.length > 48 ? '' : widget.text);
+    final means = TextEditingController(text: translated ?? '');
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (d) => AlertDialog(
+        backgroundColor: VyseColors.surface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: const Text('Pin to the glossary', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+        content: SizedBox(
+          width: 360,
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            TextField(controller: term, decoration: const InputDecoration(labelText: 'Term')),
+            const SizedBox(height: 8),
+            TextField(controller: means, decoration: const InputDecoration(labelText: 'Always translated as')),
+          ]),
         ),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(d).pop(false), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.of(d).pop(true), child: const Text('Pin')),
+        ],
       ),
     );
+    if (ok == true) await AiTranslationSettings.addGlossaryEntry(term.text, means.text);
+    term.dispose();
+    means.dispose();
   }
+
+  @override
+  Widget build(BuildContext context) => SafeArea(
+    child: FutureBuilder<String>(
+      future: _out,
+      builder: (context, snap) => Padding(
+        padding: EdgeInsets.fromLTRB(_sheetPad(context), 0, _sheetPad(context), 20),
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Padding(
+            padding: const EdgeInsets.only(top: 18, bottom: 10),
+            child: Row(children: [
+              Expanded(
+                child: Text(
+                  'Translated into ${languageNameForCode(AiTranslationSettings.targetLanguage.value)}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+                ),
+              ),
+              PillButton(label: 'Glossary', icon: Icons.bookmark_add_outlined, onTap: () => _pin(snap.data)),
+            ]),
+          ),
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxHeight: 110),
+            child: SingleChildScrollView(child: SelectableText(widget.text, style: TextStyle(fontSize: 12.5, color: VyseColors.textDim))),
+          ),
+          Divider(height: 22, color: VyseColors.stroke),
+          if (snap.connectionState != ConnectionState.done)
+            Row(children: [
+              SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2, color: VyseColors.accent)),
+              const SizedBox(width: 10),
+              Text('Translating…', style: TextStyle(color: VyseColors.textDim)),
+            ])
+          else if (snap.hasError)
+            Text('${snap.error}'.replaceFirst('Exception: ', '').replaceFirst('Bad state: ', ''), style: TextStyle(color: VyseColors.alert, fontSize: 13))
+          else
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxHeight: 180),
+              child: SingleChildScrollView(child: SelectableText(snap.data ?? '', style: const TextStyle(fontSize: 14.5, height: 1.45))),
+            ),
+        ]),
+      ),
+    ),
+  );
 }
 
 /// Renders parsed [NovelBlockItem]s with Original, Translated, or Bilingual layout

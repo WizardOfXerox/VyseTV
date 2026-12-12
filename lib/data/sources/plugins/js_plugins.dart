@@ -643,6 +643,14 @@ Future<String> composeVegaPlugin(String distUrl, String version, Future<String> 
     throw const FormatException('Not a supported plugin list.');
   }
   if (j is Map && j['plugins'] is! List && j['scrapers'] is List) return _parseScraperList(j, repoUrl);
+  // a "plugins" list written as a scraper list (each entry a `filename`, no `url`), as
+  // WizardOfXerox's VyseTV-Extensions writes its All Scrapers bundle: read as the scraper list it is
+  if (j is Map && j['plugins'] is List) {
+    final entries = (j['plugins'] as List).whereType<Map<Object?, Object?>>();
+    if (entries.isNotEmpty && entries.every((p) => p['url'] is! String && p['filename'] is String)) {
+      return _parseScraperList({...j, 'scrapers': j['plugins']}, repoUrl);
+    }
+  }
   final rawList = j is Map
       ? (j['plugins'] is List
             ? j['plugins'] as List
@@ -1910,6 +1918,7 @@ Future<Map<String, Object?>> _request(String url, Map<String, dynamic> opts) asy
     if (opts['headers'] is Map)
       for (final e in (opts['headers'] as Map).entries) '${e.key}': '${e.value}',
   };
+  headers.putIfAbsent('User-Agent', () => sdkUA);
   String? reqReferer;
   for (final e in headers.entries) {
     if (e.key.toLowerCase() == 'referer' && e.value.isNotEmpty) {

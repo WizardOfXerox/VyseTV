@@ -8,7 +8,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vyse_tv/data/music/music_player.dart';
 import 'package:vyse_tv/data/music/yt_audio.dart';
-import 'package:vyse_tv/models/music/music_track.dart';
 
 import 'harness.dart';
 

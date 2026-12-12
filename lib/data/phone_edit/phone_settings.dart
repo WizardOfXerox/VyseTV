@@ -987,7 +987,7 @@ List<PhoneItem> _usenetItems() {
       'usenet.profile',
       'Your own sorting profile',
       sub: custom == null
-          ? 'Paste a profile copied from VyseTV (Settings > Usenet > Your own sorting profile > Copy) to use it on the TV.'
+          ? 'Paste a profile copied from VyseTV (Settings > Sources > Usenet > Your own sorting profile > Copy) to use it on the TV.'
           : 'The one saved now is in the box, to copy. Paste another over it to use that one instead.',
       placeholder: 'Paste a sorting profile here',
       max: 11000,
@@ -1049,6 +1049,8 @@ List<PhoneSection> phoneSections({required List<SubtitleFontChoice> fonts}) {
           kind: 'select', sub: 'The quality a video starts in when its source has several. Automatic: where each source plays best'),
       _Choice<String>(AppSettings.audioLanguage, 'Audio language', [('', "The video's own"), for (final l in subtitleLanguages) (l, l)],
           kind: 'select', sub: 'The sound a video starts in when it has several'),
+      _Toggle(AppSettings.audioServers, 'Servers in that language first',
+          "With an audio language picked and a title that isn't in it already, the servers that say they're in it are tried before the rest"),
       _Toggle(AppSettings.autoNext, 'Auto next episode', 'Play the next episode when one ends'),
       _Choice<int>(AppSettings.autoNextSeconds, 'Next episode countdown', [for (final s in const [5, 10, 15, 30, 60]) (s, '${s}s')],
           sub: 'How long the Next episode card counts down before it plays'),
@@ -1139,8 +1141,10 @@ List<PhoneSection> phoneSections({required List<SubtitleFontChoice> fonts}) {
       _Choice<String>(AppSettings.homeCardSize, 'Card size', [for (final s in HomeCardSize.values) (s.name, s.label)]),
       _Toggle(AppSettings.homeHero, 'Hero carousel', 'The big slideshow at the top. Off: Home is only rows'),
       _Toggle(AppSettings.homeCategories, 'Genre and collection cards', "Explore genres, and each addon's More from cards"),
+      _Toggle(AppSettings.homeAddonRows, 'Addon rows', "Your Stremio addons' catalogs as rows on Home. Off: only in Discover"),
+      _Toggle(AppSettings.homePluginRows, 'Plugin rows', "Your plugin repositories' catalogs as rows on Home. Off: only in Discover"),
       _Choice<bool>(AppSettings.homeLogos, 'On backdrop cards', const [(true, 'Logo'), (false, 'Name')], sub: "The title's logo art, or its name in plain letters"),
-      _Toggle(AppSettings.homeNames, 'Names under posters', 'The title and its year under each poster'),
+      _Toggle(AppSettings.homeNames, 'Names under posters', "The title and its year under every poster: Home, Discover, Anime, My List and a title's rows"),
       _Choice<String>(AppSettings.unreleased, 'Unreleased titles', [for (final m in UnreleasedMode.values) (m.name, m.label)],
           sub: 'Where films and shows not out yet show. Coming soon always lists them'),
       _Group('Title pages and the player'),

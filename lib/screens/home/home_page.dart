@@ -13,11 +13,13 @@ import '../../core/tv_theme.dart';
 import '../../data/app_settings.dart';
 import '../../data/catalog/meta_addons.dart';
 import '../../data/catalog/tmdb.dart';
+import '../../data/catalog/tmdb_reach.dart';
 import '../../data/sources/addons.dart';
 import '../../dpad/dpad_navigator.dart';
 import '../../dpad/dpad_reveal.dart';
 import '../../dpad/dpad_traversal.dart' show DpadStart;
 import '../../widgets/common.dart';
+import '../../widgets/dialogs/tmdb_help.dart' show installTmdbHelp;
 import '../../widgets/hero_carousel.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 
@@ -56,7 +58,8 @@ class _HomePageState extends State<HomePage> {
           for (final r in MetaAddons.catalogs)
             if (r.catalog.board && AddonHome.isAllowedOnHome(r.addon, r.catalog)) r.key,
         ].take(3).join(',');
-  Future<List<Media>> _loadHero() => Addons.tmdbOn ? _feed.hero() : AddonHome.hero();
+  // (asked once more if TMDB became worth asking again while it was on its way: tmdb_reach.dart)
+  Future<List<Media>> _loadHero() => TmdbReach.again(() => Addons.tmdbOn ? _feed.hero() : AddonHome.hero());
 
   /// What Home shows of your addons: TMDB on or off, which addons give rows and in what order, the
   /// rows and cards each gives (its catalogs turned off left out) and their names, and where the
@@ -108,7 +111,11 @@ class _HomePageState extends State<HomePage> {
 
   /// True while Home is the visible tab and not covered by a pushed route (e.g. Profile/Details).
   bool get _pageActive =>
-      mounted && TickerMode.valuesOf(context).enabled && (ModalRoute.of(context)?.isCurrent ?? true);
+      mounted &&
+      // (TickerMode.of, not the newer valuesOf: LG webOS builds on Flutter 3.38, which has only this)
+      // ignore: deprecated_member_use
+      TickerMode.of(context) &&
+      (ModalRoute.of(context)?.isCurrent ?? true);
 
   @override
   void didChangeDependencies() {
@@ -147,9 +154,21 @@ class _HomePageState extends State<HomePage> {
     setState(() => _hero = _loadHero());
   }
 
+  /// The hero failed, and TMDB can be reached again (VyseTV turned Encrypted DNS on, or a key of
+  /// your own was added: data/catalog/tmdb_reach.dart): it asks again by itself, as the rows do.
+  bool _heroFailed = false;
+  void _onReach() {
+    if (!mounted || !_heroFailed) return;
+    // (its failure is the builder's to show, even when it fails before the builder is told of it)
+    setState(() => _hero = _loadHero()..ignore());
+  }
+
   @override
   void initState() {
     super.initState();
+    // "Couldn't reach TMDB": Encrypted DNS turned on by itself, then a key of your own offered
+    installTmdbHelp();
+    TmdbReach.retry.addListener(_onReach);
     _scroll.addListener(_onScroll);
     _shownAddons = _addonsShown;
     Addons.list.addListener(_onAddons);
@@ -160,6 +179,7 @@ class _HomePageState extends State<HomePage> {
 
   @override
   void dispose() {
+    TmdbReach.retry.removeListener(_onReach);
     AppSettings.unreleased.removeListener(_onUnreleased);
     HomeLook.changes.removeListener(_onLook);
     AppSettings.showAdultHomeCatalogs.removeListener(_onAddons);
@@ -309,13 +329,14 @@ class _HomePageState extends State<HomePage> {
   }
 
   /// TMDB and your metadata addons with catalogs, as Home lays out their rows: in your order,
-  /// those that are on (TMDB first when the list isn't read yet).
+  /// those that are on (TMDB first when the list isn't read yet), without the addons' or the
+  /// plugins' rows when Settings > Appearance > Home leaves them out.
   List<Addon> get _order {
     final l = Addons.list.value;
     return [
       if (!l.any((a) => a.manifestUrl == Addon.tmdb.manifestUrl)) Addon.tmdb,
       for (final a in l)
-        if (a.enabled && (a.manifestUrl == Addon.tmdb.manifestUrl || (!a.builtIn && a.catalogs.isNotEmpty))) a,
+        if (a.enabled && (a.manifestUrl == Addon.tmdb.manifestUrl || (!a.builtIn && a.catalogs.isNotEmpty)) && HomeLook.rowsOf(a)) a,
     ];
   }
 
@@ -482,6 +503,7 @@ class _HomePageState extends State<HomePage> {
                 FutureBuilder<List<Media>>(
                   future: _hero,
                   builder: (context, snap) {
+                    _heroFailed = snap.hasError;
                     if (snap.hasError) {
                       return _HeroError(
                         from: Addons.tmdbOn ? 'TMDB' : 'your addons',
@@ -685,9 +707,14 @@ class _HeroError extends StatelessWidget {
             color: VyseColors.textFaint,
           ),
           const SizedBox(height: 12),
-          Text(
-            "Couldn't reach $from. Check your connection.",
-            style: TextStyle(color: VyseColors.textDim),
+          // (with no network at all it says so: nothing VyseTV changes would help)
+          ValueListenableBuilder<bool>(
+            valueListenable: TmdbReach.offline,
+            builder: (context, offline, _) => Text(
+              offline ? "You're offline. Connect to the internet and try again." : "Couldn't reach $from. Check your connection.",
+              textAlign: TextAlign.center,
+              style: TextStyle(color: VyseColors.textDim),
+            ),
           ),
           const SizedBox(height: 14),
           TextButton(onPressed: onRetry, child: const Text('Try again')),

@@ -20,6 +20,10 @@ bool get hasCustomWindowButtons => isDesktopNative && !isMacNative;
 /// got there: the green button, or a player's full screen button.
 final macFullScreen = ValueNotifier<bool>(false);
 
+/// Whether the app's window fills the screen, on any computer (main.dart): the window bar that
+/// pages without their own get steps aside.
+final windowFullScreen = ValueNotifier<bool>(false);
+
 /// Sits above every page so they follow [macFullScreen]: in full screen a Mac takes its traffic
 /// lights away, and the strip kept free for them at the top goes with them.
 class MacFullScreenScope extends InheritedNotifier<ValueNotifier<bool>> {

@@ -15,7 +15,7 @@ import '../../data/playback/watch_progress.dart';
 import '../../dpad/dpad_traversal.dart' show DpadStart;
 import '../../widgets/common.dart';
 import '../../widgets/voice_search.dart';
-import '../../widgets/media_rows.dart' show coverWidth, decodeWidth;
+import '../../widgets/media_rows.dart' show CardName, PosterGridDelegate, PosterNames, coverWidth, decodeWidth;
 import '../../widgets/page_scrollbar.dart';
 import '../../widgets/section_chrome.dart' show NetImage;
 import '../../data/trackers/tracker_hub.dart';
@@ -245,32 +245,40 @@ class _MyListPageState extends State<MyListPage> {
               SliverPadding(
                 padding: EdgeInsets.fromLTRB(side, 0, right, 0),
                 sliver: _grid
-                    ? SliverGrid(
-                        gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
-                          maxCrossAxisExtent: posterMax,
-                          childAspectRatio: 2 / 3,
-                          mainAxisSpacing: 14,
-                          crossAxisSpacing: 12,
-                        ),
-                        delegate: SliverChildBuilderDelegate(
-                          (context, i) {
-                            final s = shown[i];
-                            return FadeSlideIn(
-                              key: ValueKey('g/${s.media.key}'),
-                              delay: Duration(milliseconds: 18 * (i % 14)),
-                              offset: 8,
-                              child: _PosterTile(
-                                item: s,
-                                progress: progress[s.media.key],
-                                selecting: _selecting,
-                                selected: _selected.contains(s.media.key),
-                                onTap: () => _selecting ? _toggleSelect(s.media.key) : openDetails(context, s.media, heroTag: 'mylist/${s.media.key}'),
-                                onLongPress: () => _selecting ? _toggleSelect(s.media.key) : _startSelect(s.media.key),
-                              ),
-                            );
-                          },
-                          childCount: shown.length,
-                        ),
+                    // (names under posters: Settings > Appearance > Home, followed at once)
+                    ? ValueListenableBuilder<bool>(
+                        valueListenable: PosterNames.changes,
+                        builder: (context, _, _) {
+                          final named = PosterNames.on;
+                          return SliverGrid(
+                            gridDelegate: PosterGridDelegate(
+                              maxCrossAxisExtent: posterMax,
+                              extra: named ? CardName.heightOf(context) : 0,
+                              mainAxisSpacing: 14,
+                              crossAxisSpacing: 12,
+                            ),
+                            delegate: SliverChildBuilderDelegate(
+                              (context, i) {
+                                final s = shown[i];
+                                return FadeSlideIn(
+                                  key: ValueKey('g/${s.media.key}'),
+                                  delay: Duration(milliseconds: 18 * (i % 14)),
+                                  offset: 8,
+                                  child: _PosterTile(
+                                    item: s,
+                                    progress: progress[s.media.key],
+                                    selecting: _selecting,
+                                    selected: _selected.contains(s.media.key),
+                                    named: named,
+                                    onTap: () => _selecting ? _toggleSelect(s.media.key) : openDetails(context, s.media, heroTag: 'mylist/${s.media.key}'),
+                                    onLongPress: () => _selecting ? _toggleSelect(s.media.key) : _startSelect(s.media.key),
+                                  ),
+                                );
+                              },
+                              childCount: shown.length,
+                            ),
+                          );
+                        },
                       )
                     : SliverGrid(
                         gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
@@ -805,6 +813,7 @@ class _PosterTile extends StatelessWidget {
     required this.selected,
     required this.onTap,
     required this.onLongPress,
+    this.named = false,
   });
   final SavedTitle item;
   final WatchEntry? progress;
@@ -812,6 +821,9 @@ class _PosterTile extends StatelessWidget {
   final bool selected;
   final VoidCallback onTap;
   final VoidCallback onLongPress;
+
+  /// Its name and year under the poster ([PosterNames]); the ring stays round the poster.
+  final bool named;
 
   @override
   Widget build(BuildContext context) {
@@ -821,7 +833,19 @@ class _PosterTile extends StatelessWidget {
       onLongPress: onLongPress,
       child: Pressable(
         onTap: onTap,
-        builder: (context, hovered, pressed) => AnimatedScale(
+        focusInset: named ? EdgeInsets.only(bottom: CardName.heightOf(context)) : EdgeInsets.zero,
+        builder: (context, hovered, pressed) => named
+            ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Expanded(child: _poster(m, p, hovered, pressed)),
+                CardName(title: m.title, detail: m.year ?? m.kind),
+              ])
+            : _poster(m, p, hovered, pressed),
+      ),
+    );
+  }
+
+  Widget _poster(Media m, WatchEntry? p, bool hovered, bool pressed) => Builder(
+        builder: (context) => AnimatedScale(
           scale: pressed ? .97 : (selecting && !selected ? .96 : 1),
           duration: const Duration(milliseconds: 150),
           child: AnimatedContainer(
@@ -884,9 +908,7 @@ class _PosterTile extends StatelessWidget {
             ]),
           ),
         ),
-      ),
-    );
-  }
+      );
 }
 
 class _TileAction extends StatelessWidget {

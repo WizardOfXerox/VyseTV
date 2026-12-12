@@ -628,6 +628,12 @@ class _AppShellState extends State<AppShell> {
     }
   }
 
+  /// The now-playing bar, out of the way of the Radio page's own card while it shows.
+  Widget _nowPlaying() => ValueListenableBuilder<int>(
+    valueListenable: RadioMiniBar.pagesOpen,
+    builder: (context, open, _) => ActiveMiniPlayer(radioOnScreen: _current == 'radio' || open > 0),
+  );
+
   @override
   Widget build(BuildContext context) {
     final phone = Layout.isPhone(context);
@@ -753,7 +759,7 @@ class _AppShellState extends State<AppShell> {
         // not would size the whole Stack to itself.)
         if (!PlatformDetector.isTV()) ...[
           if (phone)
-            Positioned(left: 8, right: 8, bottom: 68 + MediaQuery.paddingOf(context).bottom, child: DpadRegion(node: _nowRegion, child: const ActiveMiniPlayer()))
+            Positioned(left: 8, right: 8, bottom: 68 + MediaQuery.paddingOf(context).bottom, child: DpadRegion(node: _nowRegion, child: _nowPlaying()))
           // Music on a desktop has its own player bar along the bottom
           else if (!(_current == 'music' && Layout.of(context) == FormFactor.desktop))
             Positioned(
@@ -763,7 +769,7 @@ class _AppShellState extends State<AppShell> {
               child: Center(
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 560),
-                  child: DpadRegion(node: _nowRegion, child: const ActiveMiniPlayer()),
+                  child: DpadRegion(node: _nowRegion, child: _nowPlaying()),
                 ),
               ),
             ),
@@ -1776,8 +1782,37 @@ class _BottomItem extends StatelessWidget {
 
 // ───────────────────────── Desktop window chrome ─────────────────────────
 
-class WindowBar extends StatelessWidget {
-  const WindowBar({super.key});
+/// The window's bar: a strip to drag the window by and, on Windows and Linux, its buttons. A page
+/// that places one itself (the shell, the players, the readers) owns its route's bar from then
+/// on, shown or not (a player in full screen); every other page over the whole window gets
+/// [WindowBarLayer]'s.
+class WindowBar extends StatefulWidget {
+  const WindowBar({super.key}) : _layer = false;
+  const WindowBar._layer() : _layer = true;
+  final bool _layer;
+
+  @override
+  State<WindowBar> createState() => _WindowBarState();
+}
+
+class _WindowBarState extends State<WindowBar> {
+  Route<dynamic>? _route;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (widget._layer) return;
+    _route = ModalRoute.of(context);
+    WindowBarLayer._own(_route);
+  }
+
+  @override
+  void dispose() {
+    // (its page gone: let go of it; a page that only put its bar away, in full screen, keeps it)
+    final route = _route;
+    if (route != null && !route.isActive) WindowBarLayer._owners.remove(route);
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) => SizedBox(
@@ -1796,6 +1831,113 @@ class WindowBar extends StatelessWidget {
           ],
         ]),
       );
+}
+
+/// Over the app's pages on Windows and Linux (never a Mac): the window's bar for the page on top when that page has
+/// none of its own (2026-12-11, the user: "why do some pages not have a title bar": Sources,
+/// Profiles and others pushed over the whole window had no way to move, shrink or close it).
+/// Not in full screen, and not over a dialog's page that has its own.
+class WindowBarLayer extends StatefulWidget {
+  const WindowBarLayer({super.key, required this.child});
+  final Widget child;
+
+  /// On the app's navigator: the pages in it, the top one last (dialogs, sheets and menus left out).
+  static final pages = _WindowPages();
+
+  /// The pages that place their own [WindowBar].
+  static final _owners = <Route<dynamic>>{};
+
+  static void _own(Route<dynamic>? route) {
+    if (route != null && _owners.add(route)) pages._changed();
+  }
+
+  @override
+  State<WindowBarLayer> createState() => _WindowBarLayerState();
+}
+
+class _WindowPages extends NavigatorObserver with ChangeNotifier {
+  final _list = <Route<dynamic>>[];
+
+  Route<dynamic>? get top => _list.isEmpty ? null : _list.last;
+
+  void _changed() => notifyListeners();
+
+  void _add(Route<dynamic>? route) {
+    if (route == null || route is PopupRoute) return;
+    _list.add(route);
+    notifyListeners();
+  }
+
+  void _drop(Route<dynamic>? route) {
+    if (route == null) return;
+    WindowBarLayer._owners.remove(route);
+    if (_list.remove(route)) notifyListeners();
+  }
+
+  @override
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) => _add(route);
+
+  @override
+  void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) => _drop(route);
+
+  @override
+  void didRemove(Route<dynamic> route, Route<dynamic>? previousRoute) => _drop(route);
+
+  @override
+  void didReplace({Route<dynamic>? newRoute, Route<dynamic>? oldRoute}) {
+    final at = oldRoute == null ? -1 : _list.indexOf(oldRoute);
+    if (at >= 0 && newRoute != null && newRoute is! PopupRoute) {
+      WindowBarLayer._owners.remove(oldRoute);
+      _list[at] = newRoute;
+      notifyListeners();
+    } else {
+      _drop(oldRoute);
+      _add(newRoute);
+    }
+  }
+}
+
+class _WindowBarLayerState extends State<WindowBarLayer> {
+  @override
+  void initState() {
+    super.initState();
+    if (!hasCustomWindowButtons) return;
+    WindowBarLayer.pages.addListener(_update);
+    windowFullScreen.addListener(_update);
+  }
+
+  @override
+  void dispose() {
+    WindowBarLayer.pages.removeListener(_update);
+    windowFullScreen.removeListener(_update);
+    super.dispose();
+  }
+
+  // (the navigator tells of its pages while it builds: the bar follows once that frame is done)
+  void _update() {
+    if (!mounted) return;
+    if (SchedulerBinding.instance.schedulerPhase == SchedulerPhase.persistentCallbacks) {
+      SchedulerBinding.instance.addPostFrameCallback((_) {
+        if (mounted) setState(() {});
+      });
+    } else {
+      setState(() {});
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // (a Mac: its own title bar and traffic lights, as they were)
+    if (!hasCustomWindowButtons) return widget.child;
+    final top = WindowBarLayer.pages.top;
+    final show = top != null && !WindowBarLayer._owners.contains(top) && !windowFullScreen.value;
+    return Stack(fit: StackFit.expand, children: [
+      widget.child,
+      // (for the mouse: a remote's focus stays in the page's own route, and those pages had no
+      // bar to reach before either)
+      if (show) const Positioned(top: 0, left: 0, right: 0, child: ExcludeFocus(child: WindowBar._layer())),
+    ]);
+  }
 }
 
 class _WinButton extends StatelessWidget {

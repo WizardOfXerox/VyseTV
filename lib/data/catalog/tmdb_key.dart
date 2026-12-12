@@ -5,6 +5,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 
 import '../net.dart';
+import 'tmdb_reach.dart';
 
 /// VyseTV's own TMDB key, used when you haven't added yours. Override it at build time with
 /// --dart-define=TMDB_API_KEY=...
@@ -66,14 +67,26 @@ class TmdbKey {
 
   /// TMDB's v3 API at [path] ('/movie/5') with [query], asked with [current]. When TMDB refuses
   /// your key, the same is asked again with VyseTV's, and [stale] is set.
+  ///
+  /// A request that gets no answer at all, and VyseTV's key refused, are told to [TmdbReach]
+  /// (which may turn Encrypted DNS on, or offer a key of your own: tmdb_reach.dart).
   static Future<http.Response> get(String path, {Map<String, String> query = const {}, Duration timeout = const Duration(seconds: 15)}) async {
     final uri = Uri.https(_host, '/3$path', query.isEmpty ? null : query);
     final key = current;
-    final res = await _send(uri, key, timeout);
+    final started = DateTime.now();
+    final http.Response res;
+    try {
+      res = await _send(uri, key, timeout);
+    } catch (e) {
+      TmdbReach.failed(e, started);
+      rethrow;
+    }
+    TmdbReach.answered();
     if (key == _own && key != builtInTmdbKey && _refused(res)) {
       stale.value = true;
       return _send(uri, builtInTmdbKey, timeout);
     }
+    if (key == builtInTmdbKey && _refused(res)) TmdbReach.keyRefused();
     return res;
   }
 
@@ -110,6 +123,8 @@ class TmdbKey {
     } catch (_) {}
     stale.value = false;
     own.value = true;
+    // (what failed asks again, with it)
+    TmdbReach.retry.value++;
     return true;
   }
 

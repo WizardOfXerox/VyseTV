@@ -589,6 +589,29 @@ bool MpvPlayer::Initialize(HWND view) {
       mpv_ = nullptr;
       return false;
     }
+    // Black where mpv's own window hasn't covered the host yet (before the first frame, and at
+    // the edges while the window is resized): a STATIC paints itself in the dialog colour, which
+    // flashed light grey (2026-12-11).
+    ::SetWindowSubclass(
+        hwnd_,
+        [](HWND h, UINT m, WPARAM w, LPARAM l, UINT_PTR, DWORD_PTR) -> LRESULT {
+          auto* black = static_cast<HBRUSH>(::GetStockObject(BLACK_BRUSH));
+          if (m == WM_ERASEBKGND) {
+            RECT r;
+            ::GetClientRect(h, &r);
+            ::FillRect(reinterpret_cast<HDC>(w), &r, black);
+            return 1;
+          }
+          if (m == WM_PAINT) {
+            PAINTSTRUCT ps;
+            HDC dc = ::BeginPaint(h, &ps);
+            ::FillRect(dc, &ps.rcPaint, black);
+            ::EndPaint(h, &ps);
+            return 0;
+          }
+          return ::DefSubclassProc(h, m, w, l);
+        },
+        0x56484F53 /* 'VHOS' */, 0);
     forward_target_view_ = view;
 
     // Set the wid option to embed mpv in our window.

@@ -130,7 +130,7 @@ void main() {
   });
 
   test('Edit on your phone: the TMDB key is a secret in Addons, checked with TMDB, and never sent back', () async {
-    final item = phoneSections(fonts: const []).firstWhere((s) => s.id == 'addons').items.first;
+    final item = phoneSections(fonts: const []).firstWhere((s) => s.id == 'addons').items.firstWhere((i) => i.id == 'tmdb.key');
     expect((item.id, item.kind, item.toJson()['value'], item.toJson()['href']), ('tmdb.key', 'secret', '', 'https://www.themoviedb.org/settings/api'));
 
     final bad = await item.take({'id': 'tmdb.key', 'v': _wrong});
