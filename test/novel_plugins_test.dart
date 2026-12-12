@@ -558,4 +558,75 @@ exports.default = {
       'https://novelbuddy.com',
     ));
   });
+
+  testWidgets('NovelsPage hides Back button on hub and lists all sources plus working shelves beyond first 6', (t) async {
+    SharedPreferences.setMockInitialValues({});
+    await NovelFavorites.reload();
+    await NovelSourcesPrefs.reload();
+
+    final prevSources = NovelPlugins.debugSources;
+    final prevAsk = NovelPlugins.debugAsk;
+    final sources = [
+      for (var i = 1; i <= 8; i++)
+        NovelSource(
+          repoUrl: 'https://example.com/plugins.min.json',
+          pluginId: 'src-$i',
+          name: 'Source $i',
+          lang: 'English',
+          site: 'https://s$i.example',
+        ),
+    ];
+    NovelPlugins.debugSources = sources;
+    NovelPlugins.debugAsk = (source, call, args) async {
+      if (call != '__novelPopular') return {'items': const []};
+      // Simulate the first 6 sources failing/empty while 7 and 8 succeed.
+      final n = int.parse(source.pluginId.split('-').last);
+      if (n <= 6) throw Exception('Cloudflare');
+      return {
+        'items': [
+          {'name': 'Book $n', 'path': '/book-$n', 'cover': ''},
+        ],
+      };
+    };
+    addTearDown(() {
+      NovelPlugins.debugSources = prevSources;
+      NovelPlugins.debugAsk = prevAsk;
+    });
+
+    t.view.physicalSize = const Size(1280, 720);
+    t.view.devicePixelRatio = 1.0;
+    addTearDown(t.view.reset);
+
+    await t.pumpWidget(
+      MaterialApp(
+        theme: ThemeData.dark(),
+        home: Builder(
+          builder: (ctx) => Scaffold(
+            body: Center(
+              child: ElevatedButton(
+                onPressed: () => Navigator.of(ctx).push(MaterialPageRoute<void>(builder: (_) => const Scaffold(body: NovelsPage()))),
+                child: const Text('Go'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await t.tap(find.text('Go'));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 700));
+    await t.pump(const Duration(milliseconds: 200));
+
+    // Hub never shows a Back button even when Navigator.canPop() is true.
+    expect(find.text('Back'), findsNothing);
+    // Selection strip is rendered so every enabled source can be picked directly on the tab.
+    expect(find.byKey(const ValueKey('novel-sources-strip')), findsOneWidget);
+    expect(find.textContaining('Source 1'), findsOneWidget);
+    // Probing keeps scanning past 6 failed/empty sources and loads shelves 7 and 8.
+    expect(find.text('Source 7 · Popular'), findsOneWidget);
+    await t.drag(find.byType(CustomScrollView), const Offset(0, -450));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 200));
+    expect(find.text('Source 8 · Popular'), findsOneWidget);
+  });
 }

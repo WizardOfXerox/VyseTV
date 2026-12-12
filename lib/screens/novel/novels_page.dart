@@ -110,9 +110,15 @@ class _NovelsPageState extends State<NovelsPage> {
 
   List<NovelSource> _sources = const [];
   bool _sourcesLoading = true;
+  final Map<String, List<Novel>> _loadedRows = {};
+  List<NovelSource> _shelfSources = const [];
+  int _probeGen = 0;
+  bool _probing = false;
 
   void _onPrefsChanged() {
-    if (mounted) setState(() {});
+    if (!mounted) return;
+    setState(() {});
+    _startHubProbe();
   }
 
   Future<void> _refreshSources() async {
@@ -122,30 +128,102 @@ class _NovelsPageState extends State<NovelsPage> {
       _sources = list;
       _sourcesLoading = false;
     });
+    _startHubProbe();
     if (_query.isNotEmpty) _searchAll();
   }
 
-  /// The sources with a slider: the pinned ones, else up to six in English (in the language
-  /// picked in Sources, when one is).
-  List<NovelSource> _featured() {
+  /// Every enabled novel source in the selected language, pinned first, then English, then all others.
+  List<NovelSource> _filteredPool() {
     final pinned = NovelSourcesPrefs.pinned.value;
     final lang = NovelSourcesPrefs.selectedLang.value;
     final inLang = [for (final s in _sources) if (lang == 'All' || s.lang.trim() == lang) s];
     final pool = inLang.isNotEmpty ? inLang : _sources;
+    return [
+      for (final s in pool) if (pinned.contains(s.key)) s,
+      for (final s in pool) if (!pinned.contains(s.key) && s.lang.toLowerCase().contains('en')) s,
+      for (final s in pool) if (!pinned.contains(s.key) && !s.lang.toLowerCase().contains('en')) s,
+    ];
+  }
+
+  List<NovelSource> _probeCandidates() {
+    final pinned = NovelSourcesPrefs.pinned.value;
+    final pool = _filteredPool();
     final starred = [for (final s in pool) if (pinned.contains(s.key)) s];
     if (starred.isNotEmpty) return starred;
-    final english = [for (final s in pool) if (s.lang.toLowerCase().contains('en')) s];
-    return (english.isNotEmpty ? english : pool).take(6).toList();
+    return [
+      for (final s in pool) if (_loadedRows.containsKey(s.key)) s,
+      for (final s in pool) if (!_loadedRows.containsKey(s.key)) s,
+    ].take(60).toList();
+  }
+
+  void _startHubProbe() {
+    if (!_hub) return;
+    final candidates = _probeCandidates();
+    final pool = _filteredPool();
+    final pinnedActive = NovelSourcesPrefs.pinned.value.any((k) => pool.any((s) => s.key == k));
+    final targetCount = pinnedActive ? candidates.length : 12;
+    final g = ++_probeGen;
+    final ready = [
+      for (final s in candidates)
+        if (_loadedRows[s.key]?.isNotEmpty == true) s,
+    ];
+    final todo = [
+      for (final s in candidates)
+        if (!_loadedRows.containsKey(s.key)) s,
+    ];
+    if (todo.isEmpty || (!pinnedActive && ready.length >= targetCount)) {
+      setState(() {
+        _shelfSources = pinnedActive ? ready : ready.take(targetCount).toList();
+        _probing = false;
+      });
+      return;
+    }
+
+    setState(() {
+      _shelfSources = pinnedActive ? ready : ready.take(targetCount).toList();
+      _probing = true;
+    });
+
+    var next = 0;
+    Future<void> worker() async {
+      while (mounted && g == _probeGen && next < todo.length) {
+        if (!pinnedActive && _shelfSources.length >= targetCount) break;
+        final s = todo[next++];
+        try {
+          final items = await NovelPlugins.popular(s, page: 1).timeout(const Duration(seconds: 20));
+          if (!mounted || g != _probeGen) return;
+          _loadedRows[s.key] = items;
+          if (items.isNotEmpty) {
+            final updated = [
+              for (final c in candidates)
+                if (_loadedRows[c.key]?.isNotEmpty == true) c,
+            ];
+            setState(() {
+              _shelfSources = pinnedActive ? updated : updated.take(targetCount).toList();
+            });
+          }
+        } catch (_) {
+          _loadedRows[s.key] = const [];
+        }
+      }
+    }
+
+    final workers = todo.length < 4 ? todo.length : 4;
+    Future.wait([for (var i = 0; i < workers; i++) worker()]).whenComplete(() {
+      if (mounted && g == _probeGen && _probing) {
+        setState(() => _probing = false);
+      }
+    });
   }
 
   final _found = <({NovelSource source, List<Novel> items})>[];
   int _waiting = 0, _asked = 0, _searchGen = 0;
 
-  /// Searches the featured sources (eight at most), a slider for each one's finds as they come.
+  /// Searches active/candidate sources (eight at most), a slider for each one's finds as they come.
   Future<void> _searchAll() async {
     final gen = ++_searchGen;
     final q = _query;
-    final asked = _featured().take(8).toList();
+    final asked = <NovelSource>{..._shelfSources, ..._probeCandidates()}.take(8).toList();
     setState(() {
       _found.clear();
       _waiting = _asked = asked.length;
@@ -395,6 +473,7 @@ class _NovelsPageState extends State<NovelsPage> {
       return SectionHeader(
         title: 'Novels',
         subtitle: 'Read web and light novels, one chapter at a time',
+        showBack: false,
         trailing: PillButton(label: 'Sources', icon: Icons.travel_explore_rounded, onTap: () => openNovelSources(context)),
       );
     }
@@ -450,7 +529,7 @@ class _NovelsPageState extends State<NovelsPage> {
         SliverToBoxAdapter(child: SizedBox(height: pageBottom(context))),
       ];
     }
-    final featured = _featured();
+    final pool = _filteredPool();
     return [
       SliverToBoxAdapter(child: _ContinueShelf(coverW: coverW)),
       SliverToBoxAdapter(child: _FavoritesShelf(coverW: coverW)),
@@ -461,7 +540,7 @@ class _NovelsPageState extends State<NovelsPage> {
             child: Center(child: SizedBox.square(dimension: 22, child: CircularProgressIndicator(strokeWidth: 2, color: VyseColors.accent))),
           ),
         )
-      else if (featured.isEmpty)
+      else if (pool.isEmpty)
         SliverToBoxAdapter(
           child: Column(children: [
             const EmptyState(
@@ -472,9 +551,38 @@ class _NovelsPageState extends State<NovelsPage> {
             PillButton(label: 'Open Sources', icon: Icons.travel_explore_rounded, primary: true, onTap: () => openNovelSources(context)),
           ]),
         )
-      else
-        // every featured source's list, one slider each, built as you reach it
-        SliverList.builder(itemCount: featured.length, itemBuilder: (context, i) => _sourceShelf(context, featured[i], coverW)),
+      else ...[
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.only(bottom: 20),
+            child: _SourcesStrip(
+              sources: pool,
+              inset: Layout.inset(context),
+              right: pageRight(context),
+              onOpen: (src) => Navigator.of(context).push(ShellRoute(child: NovelsPage(source: src))),
+            ),
+          ),
+        ),
+        // every loaded working source shelf, built as you reach it
+        SliverList.builder(itemCount: _shelfSources.length, itemBuilder: (context, i) => _sourceShelf(context, _shelfSources[i], coverW)),
+        if (_probing)
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Center(child: SizedBox.square(dimension: 22, child: CircularProgressIndicator(strokeWidth: 2, color: VyseColors.accent))),
+            ),
+          )
+        else if (_shelfSources.isEmpty)
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(Layout.inset(context), 8, pageRight(context), 24),
+              child: Text(
+                'No source shelves loaded automatically — pick any source above to browse.',
+                style: TextStyle(color: VyseColors.textDim, fontSize: 13),
+              ),
+            ),
+          ),
+      ],
       SliverToBoxAdapter(child: SizedBox(height: pageBottom(context))),
     ];
   }
@@ -485,7 +593,7 @@ class _NovelsPageState extends State<NovelsPage> {
     title: found == null ? '${s.name} · Popular' : 'Results from ${s.name}',
     hideOnError: true,
     load: () async {
-      final l = found ?? await NovelPlugins.popular(s);
+      final l = found ?? _loadedRows[s.key] ?? await NovelPlugins.popular(s);
       return l.isEmpty ? const <Object>[] : <Object>[...l.take(19), s];
     },
     itemWidth: coverW,
@@ -898,6 +1006,46 @@ class _FiltersSheetState extends State<_FiltersSheet> {
             ),
           ),
         ]),
+      ),
+    );
+  }
+}
+
+/// Horizontal strip listing every enabled novel source in the selected language for direct picking.
+class _SourcesStrip extends StatelessWidget {
+  const _SourcesStrip({
+    required this.sources,
+    required this.inset,
+    required this.right,
+    required this.onOpen,
+  });
+
+  final List<NovelSource> sources;
+  final double inset;
+  final double right;
+  final ValueChanged<NovelSource> onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 36,
+      child: DpadRail(
+        child: ListView.separated(
+          key: const ValueKey('novel-sources-strip'),
+          scrollDirection: Axis.horizontal,
+          padding: EdgeInsets.fromLTRB(inset, 0, right, 0),
+          itemCount: sources.length,
+          separatorBuilder: (_, _) => const SizedBox(width: 8),
+          itemBuilder: (_, i) {
+            final s = sources[i];
+            final label = s.lang.trim().isEmpty ? s.name : '${s.name} · ${s.lang.trim()}';
+            return FilterChipPill(
+              label: label,
+              selected: false,
+              onTap: () => onOpen(s),
+            );
+          },
+        ),
       ),
     );
   }

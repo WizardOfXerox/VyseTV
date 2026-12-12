@@ -54,15 +54,16 @@ class PageGlow extends StatelessWidget {
 }
 
 class SectionHeader extends StatelessWidget {
-  const SectionHeader({super.key, required this.title, required this.subtitle, this.trailing});
+  const SectionHeader({super.key, required this.title, required this.subtitle, this.trailing, this.showBack = true});
   final String title;
   final String subtitle;
   final Widget? trailing;
+  final bool showBack;
 
   @override
   Widget build(BuildContext context) {
     final phone = Layout.isPhone(context);
-    final canPop = Navigator.of(context).canPop();
+    final canPop = showBack && Navigator.of(context).canPop();
     final header = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       if (canPop) ...[
         Transform.translate(offset: const Offset(-8, 0), child: BackLink(onTap: () => Navigator.of(context).maybePop())),
