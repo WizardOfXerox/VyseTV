@@ -12,7 +12,10 @@ import 'package:vyse_tv/data/manga/sites/site_list.dart';
 import 'package:vyse_tv/data/music/music_player.dart';
 import 'package:vyse_tv/data/music/yt_music.dart';
 import 'package:vyse_tv/data/radio/radio_player.dart';
+import 'package:vyse_tv/data/sources/film_sources/common.dart';
+import 'package:vyse_tv/data/sources/film_sources/film_sources.dart';
 import 'package:vyse_tv/models/radio/radio_station.dart';
+import 'package:vyse_tv/screens/player/player_menus.dart';
 import 'package:vyse_tv/screens/radio/radio_page.dart';
 
 class _TestXoxoComic extends XoxoComic {
@@ -570,6 +573,106 @@ void main() {
       expect(res.shelves.firstWhere((s) => s.title == 'Songs').items.first.id, 'songVid1');
       expect(res.shelves.firstWhere((s) => s.title == 'Artists').items.first.id, 'UCweeknd');
       expect(res.shelves.firstWhere((s) => s.title == 'Videos').items.first.id, 'vidClip1');
+    });
+  });
+
+  group('Server speed / ping badge and FilmSession latency tracking', () {
+    test('ServerPingBadge formats latency and picks color/icon thresholds', () {
+      expect(ServerPingBadge.formatPing(420), '420ms');
+      expect(ServerPingBadge.formatPing(1200), '1.2s');
+      expect(ServerPingBadge.formatPing(3000), '3.0s');
+
+      expect(ServerPingBadge.colorFor(420), const Color(0xFF34D399));
+      expect(ServerPingBadge.colorFor(1200), const Color(0xFFFBBF24));
+      expect(ServerPingBadge.colorFor(3000), const Color(0xFFF87171));
+
+      expect(ServerPingBadge.iconFor(420), Icons.signal_cellular_alt_rounded);
+      expect(ServerPingBadge.iconFor(1200), Icons.signal_cellular_alt_2_bar_rounded);
+      expect(ServerPingBadge.iconFor(3000), Icons.signal_cellular_alt_1_bar_rounded);
+    });
+
+    testWidgets('SourcesPane renders ping badge only for ready sources', (tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: SourcesPane(
+              sources: [
+                MenuSource(name: 'AniZone', note: 'Subbed', pingMs: 420, state: SourceState.ready, current: true),
+                MenuSource(name: 'WatchOut', note: 'Checking', pingMs: 900, state: SourceState.loading),
+                MenuSource(name: 'DeadSrv', note: 'Failed', pingMs: 1500, state: SourceState.dead),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      expect(find.byType(ServerPingBadge), findsOneWidget);
+      expect(find.text('420ms'), findsOneWidget);
+      expect(find.text('900ms'), findsNothing);
+      expect(find.text('1.5s'), findsNothing);
+    });
+
+    testWidgets('FilmSourcesPane shows ping badges on ready sources and links', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: FilmSourcesPane(
+              sources: [
+                MenuFilmSource(
+                  id: 'cinejoy',
+                  name: 'Cinejoy',
+                  note: 'Fast CDN',
+                  state: SourceState.ready,
+                  pingMs: 650,
+                  links: [
+                    MenuLink(name: 'Link 1', quality: '1080p', format: 'HLS', pingMs: 1200, state: SourceState.ready, current: true),
+                    MenuLink(name: 'Link 2', quality: '720p', format: 'MP4', pingMs: 3000, state: SourceState.ready),
+                    MenuLink(name: 'Link 3', pingMs: 500, state: SourceState.dead),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      expect(find.text('650ms'), findsOneWidget);
+
+      await tester.tap(find.text('Cinejoy'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+
+      expect(find.text('1.2s'), findsOneWidget);
+      expect(find.text('3.0s'), findsOneWidget);
+      expect(find.text('500ms'), findsNothing);
+    });
+
+    test('FilmSession.scrape records pingMs on hit and keeps null on dead scrape', () async {
+      final fast = FilmSource(
+        id: 'fast',
+        name: 'Fast',
+        note: 'Synthetic hit',
+        scraper: (_) async => const [FoundStream(url: 'https://example.com/master.m3u8', type: 'hls')],
+      );
+      final dead = FilmSource(
+        id: 'dead',
+        name: 'Dead',
+        note: 'Synthetic miss',
+        scraper: (_) async => const [],
+      );
+      final session = FilmSession(tmdbId: 550, isTv: false, order: [fast, dead]);
+
+      await session.scrape(session.sources[0]);
+      await session.scrape(session.sources[1]);
+
+      expect(session.sources[0].state, FilmState.ready);
+      expect(session.sources[0].pingMs, isNotNull);
+      expect(session.sources[0].pingMs!, greaterThanOrEqualTo(1));
+
+      expect(session.sources[1].state, FilmState.dead);
+      expect(session.sources[1].pingMs, isNull);
     });
   });
 }

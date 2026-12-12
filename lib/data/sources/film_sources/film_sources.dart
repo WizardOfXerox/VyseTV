@@ -65,6 +65,9 @@ class FilmLink {
 
   FilmState state = FilmState.untried;
 
+  /// Response time in milliseconds when this link answered ([FilmSession.open]).
+  int? pingMs;
+
   /// What plays, once it answered.
   StreamSource? stream;
 
@@ -119,6 +122,7 @@ class FilmSourceState {
 
   /// Its own lookup. Movy's servers are known from the start, so it's ready at once.
   FilmState state = FilmState.untried;
+  int? pingMs;
   List<FilmLink> links = const [];
 
   bool get isMovy => source.scraper == null;
@@ -165,13 +169,21 @@ class FilmSession {
     if (scraper == null || s.state == FilmState.ready) return Future.value();
     return _scraping[s] ??= () async {
       s.state = FilmState.trying;
+      s.pingMs = null;
       _changed();
+      final sw = Stopwatch()..start();
       try {
         final found = await scraper(_query).timeout(const Duration(seconds: 30));
+        sw.stop();
         final seen = <String>{};
         final unique = [for (final f in found) if (f.url.startsWith('http') && seen.add(f.url)) f];
         s.links = [for (var i = 0; i < unique.length; i++) FilmLink._(s.source, 'Link ${i + 1}', audio: unique[i].audio, found: unique[i])];
+        if (s.links.isNotEmpty) {
+          final ms = sw.elapsedMilliseconds;
+          s.pingMs = ms < 1 ? 1 : ms;
+        }
       } catch (_) {
+        sw.stop();
         s.links = const [];
       }
       s.state = s.links.isEmpty ? FilmState.dead : FilmState.ready;
@@ -186,7 +198,9 @@ class FilmSession {
     if (l.stream != null) return Future.value(l.stream);
     return _opening[l] ??= () async {
       l.state = FilmState.trying;
+      l.pingMs = null;
       _changed();
+      final sw = Stopwatch()..start();
       StreamSource? got;
       try {
         final m = l._movy, f = l._found;
@@ -205,6 +219,16 @@ class FilmSession {
           }
         }
       } catch (_) {}
+      sw.stop();
+      if (got != null) {
+        final ms = sw.elapsedMilliseconds;
+        l.pingMs = ms < 1 ? 1 : ms;
+        for (final s in sources) {
+          if (s.source == l.source && s.isMovy && (s.pingMs == null || l.pingMs! < s.pingMs!)) {
+            s.pingMs = l.pingMs;
+          }
+        }
+      }
       l.stream = got;
       l.state = got == null ? FilmState.dead : FilmState.ready;
       _opening.remove(l);

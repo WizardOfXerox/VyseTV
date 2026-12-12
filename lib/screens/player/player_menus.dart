@@ -801,13 +801,63 @@ class _Onward extends StatelessWidget {
 enum SourceState { loading, ready, dead }
 
 class MenuSource {
-  const MenuSource({required this.name, this.note, this.quality, this.state = SourceState.ready, this.current = false, this.onTap});
+  const MenuSource({required this.name, this.note, this.quality, this.pingMs, this.state = SourceState.ready, this.current = false, this.onTap});
   final String name;
   final String? note;
   final String? quality;
+  final int? pingMs;
   final SourceState state;
   final bool current;
   final VoidCallback? onTap;
+}
+
+/// Compact color-coded signal icon + latency readout for a checked server or link.
+class ServerPingBadge extends StatelessWidget {
+  const ServerPingBadge({super.key, required this.pingMs});
+  final int pingMs;
+
+  static String formatPing(int ms) => ms < 1000 ? '${ms}ms' : '${(ms / 1000).toStringAsFixed(1)}s';
+
+  static Color colorFor(int ms) => ms < 800
+      ? const Color(0xFF34D399)
+      : ms < 2500
+      ? const Color(0xFFFBBF24)
+      : const Color(0xFFF87171);
+
+  static IconData iconFor(int ms) => ms < 800
+      ? Icons.signal_cellular_alt_rounded
+      : ms < 2500
+      ? Icons.signal_cellular_alt_2_bar_rounded
+      : Icons.signal_cellular_alt_1_bar_rounded;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = colorFor(pingMs);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      decoration: BoxDecoration(
+        color: c.withValues(alpha: .14),
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(color: c.withValues(alpha: .32), width: .8),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(iconFor(pingMs), size: 12, color: c),
+          const SizedBox(width: 3),
+          Text(
+            formatPing(pingMs),
+            style: TextStyle(
+              fontSize: 10.5,
+              fontWeight: FontWeight.w700,
+              color: c,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class SourcesPane extends StatelessWidget {
@@ -836,6 +886,7 @@ class SourcesPane extends StatelessWidget {
                 SourceState.ready => s.note,
               },
               value: s.quality,
+              trailing: s.state == SourceState.ready && s.pingMs != null ? ServerPingBadge(pingMs: s.pingMs!) : null,
               quiet: s.state == SourceState.dead,
               selected: s.current,
               live: true,
@@ -888,7 +939,7 @@ class _Dot extends StatelessWidget {
 
 /// One way to play from a film source: a Movy server, or one of a source's links.
 class MenuLink {
-  const MenuLink({required this.name, this.quality, this.format, this.audio, this.state, this.current = false, this.unsupported = false, this.onTap});
+  const MenuLink({required this.name, this.quality, this.format, this.audio, this.pingMs, this.state, this.current = false, this.unsupported = false, this.onTap});
   final String name;
 
   /// This player can't play this kind of link (DASH in the Linux build): trying again won't help.
@@ -896,6 +947,7 @@ class MenuLink {
   final String? quality; // '1080p', '4K'… when it's known
   final String? format; // 'HLS', 'MP4', 'MKV'…
   final String? audio; // dubbed into this language
+  final int? pingMs; // server response latency in ms
   final SourceState? state; // null: not tried yet
   final bool current;
   final VoidCallback? onTap;
@@ -908,6 +960,7 @@ class MenuFilmSource {
     required this.note,
     this.servers = false,
     this.state,
+    this.pingMs,
     this.links = const [],
     this.regions = const [],
     this.onOpen,
@@ -920,6 +973,7 @@ class MenuFilmSource {
   final List<String> regions;
   final bool servers; // its links are servers, each asked when it's tried (Movy)
   final SourceState? state; // its own lookup; null: not looked up yet
+  final int? pingMs; // response latency in ms
   final List<MenuLink> links;
   final VoidCallback? onOpen; // look it up (again)
 }
@@ -1043,6 +1097,7 @@ class _FilmSourcesPaneState extends State<FilmSourcesPane> {
       title: s.name,
       detail: detail,
       value: now?.quality,
+      trailing: !dead && s.pingMs != null ? ServerPingBadge(pingMs: s.pingMs!) : null,
       selected: now != null,
       start: start,
       entry: entry,
@@ -1142,6 +1197,7 @@ class _FilmSourcesPaneState extends State<FilmSourcesPane> {
           ? (l.unsupported ? 'This player can’t play ${l.format ?? 'these'} links' : 'Didn’t play · try again')
           : null,
       value: l.quality ?? (l.format == 'HLS' ? 'Auto' : null),
+      trailing: !dead && !trying && l.pingMs != null ? ServerPingBadge(pingMs: l.pingMs!) : null,
       tags: [
         if (l.audio != null) MenuTag(audioTag(l.audio!), strong: true),
         if (l.format != null) MenuTag(l.format!),

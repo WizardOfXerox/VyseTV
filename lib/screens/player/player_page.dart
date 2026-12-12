@@ -672,6 +672,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
   bool _hostOrder = false; // a party guest, asking the host's sources in the host's order
   bool _allAtOnce = false; // every source asked together (Settings > Sources; never as a party guest)
   final _serverState = <String, _Srv>{}; // per server name; missing = not asked yet
+  final _serverPing = <String, int>{}; // per server name; response latency in ms
   bool _userPicked = false; // a server was chosen by hand, so the start-up fallback stops
   // playing a source picked from your addons (in a watch party: the one the host shared)
   late AddonPick? _pick = widget.pick ?? (widget.party ? WatchParty.sourcePick(WatchParty.state.value) : null);
@@ -2466,6 +2467,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
       _segNow = null;
       _segDismissed.clear();
       _serverState.clear();
+      _serverPing.clear();
       _userPicked = false;
       _chapters = const [];
       _buffered.value = Duration.zero;
@@ -3789,13 +3791,19 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     final have = _sources.where((s) => s.server == server.name).firstOrNull;
     if (have != null) return have;
     setState(() => _serverState[server.name] = _Srv.loading);
+    final sw = Stopwatch()..start();
     final found = await server.fetch(widget.anime!.anime, _ep?.number ?? 1);
+    sw.stop();
     if (!mounted || id != _loadId) return null;
     setState(() {
       _serverState[server.name] = found == null ? _Srv.dead : _Srv.ready;
       if (found != null) {
+        final ms = sw.elapsedMilliseconds;
+        _serverPing[server.name] = ms < 1 ? 1 : ms;
         _sources.add(found.source);
         _animeStreams[server.name] = found;
+      } else {
+        _serverPing.remove(server.name);
       }
     });
     // a newly resolved source may carry subtitles the playing source doesn't — refresh the
@@ -7542,6 +7550,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
             note: s.source.note,
             servers: s.isMovy,
             state: s.isMovy ? SourceState.ready : shown(s.state),
+            pingMs: s.pingMs,
             // (what its links are in, once it has looked: Movy's servers say from the start)
             regions: s.isMovy || s.state == FilmState.ready
                 ? regionsOf([for (final l in s.links) if (l.state != FilmState.dead) l.audio], original: _ownLanguage)
@@ -7556,6 +7565,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
                   },
                   format: l.format,
                   audio: l.audio,
+                  pingMs: l.pingMs,
                   state: shown(l.state),
                   current: l == _playingLink,
                   unsupported: l.format == 'DASH' && !(_session?.dash ?? true),
@@ -7597,6 +7607,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
               name: s.name,
               note: s.note,
               quality: i < 0 ? null : switch (current ? _nowQuality : _sources[i].quality) { '' => null, final q => q },
+              pingMs: _serverPing[s.name],
               state: _serverState[s.name] ?? _Srv.ready,
               current: current,
               onTap: () => current ? null : _pickNamed(s.name),
