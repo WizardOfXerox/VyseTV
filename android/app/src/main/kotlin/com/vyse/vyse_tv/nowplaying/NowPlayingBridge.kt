@@ -1,13 +1,18 @@
 package com.vyse.vyse_tv.nowplaying
 
+import android.Manifest
+import android.app.Activity
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
 import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.MethodChannel
+import java.lang.ref.WeakReference
 
 /**
  * VyseTV: music and audiobooks on a phone or tablet, as Android shows them outside the app: the
@@ -55,6 +60,8 @@ object NowPlayingBridge {
 
   private var channel: MethodChannel? = null
   private var appContext: Context? = null
+  private var activityRef: WeakReference<Activity>? = null
+  private var askedNotificationPermission = false
 
   /** The service, while it runs. */
   @Volatile var service: NowPlayingService? = null
@@ -62,6 +69,7 @@ object NowPlayingBridge {
   /** The engine of the app's Dart was handed this one to talk on (MainActivity). */
   fun attach(messenger: BinaryMessenger, context: Context) {
     appContext = context.applicationContext
+    activityRef = if (context is Activity) WeakReference(context) else null
     channel = MethodChannel(messenger, CHANNEL).also { ch ->
       ch.setMethodCallHandler { call, result ->
         when (call.method) {
@@ -148,6 +156,7 @@ object NowPlayingBridge {
 
   private fun start() {
     val context = appContext ?: return
+    maybeRequestNotificationPermission(context)
     try {
       // A plain start, never startForegroundService: that promises Android a notification within
       // seconds, which Media3 only posts once it sees the session playing, so a song still loading
@@ -158,6 +167,19 @@ object NowPlayingBridge {
       // (Android lets an app start a service from the foreground only: from the background it
       // is started by the system when one of its buttons is pressed)
       Log.w(TAG, "the media service could not start now: ${e.message}")
+    }
+  }
+
+  private fun maybeRequestNotificationPermission(context: Context) {
+    if (askedNotificationPermission || Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+    if (context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) return
+    val activity = activityRef?.get() ?: return
+    if (activity.isFinishing || activity.isDestroyed) return
+    askedNotificationPermission = true
+    try {
+      activity.requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 9401)
+    } catch (e: Exception) {
+      Log.w(TAG, "notification permission request skipped: ${e.message}")
     }
   }
 

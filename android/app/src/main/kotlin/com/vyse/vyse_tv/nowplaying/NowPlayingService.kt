@@ -49,13 +49,6 @@ class NowPlayingService : MediaSessionService() {
 
   override fun onCreate() {
     super.onCreate()
-    val p = NowPlayingPlayer(Looper.getMainLooper())
-    player = p
-    val builder = MediaSession.Builder(this, p)
-      .setId("vyse-now-playing")
-      .setCallback(Callback())
-    openApp()?.let { builder.setSessionActivity(it) }
-    session = builder.build()
     setMediaNotificationProvider(
       DefaultMediaNotificationProvider.Builder(this)
         .setChannelId(CHANNEL_ID)
@@ -63,6 +56,16 @@ class NowPlayingService : MediaSessionService() {
         .build()
         .also { it.setSmallIcon(R.drawable.ic_notification) },
     )
+    setShowNotificationForIdlePlayer(SHOW_NOTIFICATION_FOR_IDLE_PLAYER_ALWAYS)
+    val p = NowPlayingPlayer(Looper.getMainLooper())
+    player = p
+    val builder = MediaSession.Builder(this, p)
+      .setId("vyse-now-playing")
+      .setCallback(Callback())
+    openApp()?.let { builder.setSessionActivity(it) }
+    val s = builder.build()
+    session = s
+    addSession(s)
     NowPlayingBridge.service = this
     refresh()
   }
@@ -83,6 +86,9 @@ class NowPlayingService : MediaSessionService() {
     val s = NowPlayingBridge.state
     player?.changed()
     showButtons(s)
+    if (session != null && s != null && s.items.isNotEmpty()) {
+      triggerNotificationUpdate()
+    }
     val playing = s != null && s.playing
     val active = s != null && (s.playing || s.buffering)
     if (playing) holdFocus(s!!)

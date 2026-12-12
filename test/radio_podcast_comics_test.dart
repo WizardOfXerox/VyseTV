@@ -393,6 +393,12 @@ void main() {
           </div>
           <div id="nt_listchapter" class="list-chapter"><ul>
             <li><div class="chapter"><a href="https://xoxocomic.com/comic/batman-2016/issue-1">Batman (2016) Issue #1</a></div></li>
+          </ul>
+          <ul class="pagination"><li><a href="https://xoxocomic.com/comic/batman-2016?page=2">2</a></li></ul>
+          </div>''',
+        'https://xoxocomic.com/comic/batman-2016?page=2': '''
+          <div id="nt_listchapter" class="list-chapter"><ul>
+            <li><div class="chapter"><a href="https://xoxocomic.com/comic/batman-2016/issue-0">Batman (2016) Issue #0</a></div></li>
           </ul></div>''',
         'https://xoxocomic.com/comic/batman-2016/issue-1/all': '''
           <div class="reading-detail box_doc">
@@ -407,7 +413,7 @@ void main() {
 
       final details = await site.series(items.first);
       expect(details.manga.author, 'Tom King');
-      expect(details.chapters, hasLength(1));
+      expect(details.chapters.map((c) => c.number).toList(), [1.0, 0.0]);
 
       final pages = await site.pages(details.chapters.first.url);
       expect(pages, [

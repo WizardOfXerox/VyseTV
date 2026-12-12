@@ -160,7 +160,7 @@ Document parseHtml(String s) => html.parse(s);
 String clean(String? s) => (s ?? '').replaceAll(RegExp(r'\s+'), ' ').trim();
 
 final _numberWords = RegExp(
-    r'(?:chapter|chapitre|cap[ií]tulo|capitolo|cap|ch|chap|episode|ep|bölüm|bolum|глава|розділ|chương|ตอน(?:ที่)?|第|rozdział|kapitel|hoofdstuk)\.?\s*[#:\-]?\s*(\d+(?:[.,]\d+)?)',
+    r'(?:chapter|chapitre|cap[ií]tulo|capitolo|cap|ch|chap|episode|ep|issue|tpb|bölüm|bolum|глава|розділ|chương|ตอน(?:ที่)?|第|rozdział|kapitel|hoofdstuk)\.?\s*[#:\-_\s]*(\d+(?:[.,]\d+)?)',
     caseSensitive: false);
 final _anyNumber = RegExp(r'\d+(?:\.\d+)?');
 
