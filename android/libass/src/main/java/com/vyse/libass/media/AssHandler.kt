@@ -110,6 +110,9 @@ class AssHandler(
   /** mpv's sub-ass-force-margins: anchor non-positioned events to the visible frame. */
   private var useMargins = false
 
+  /** Font scale applied to every ASS render instance created for this handler. */
+  private var fontScale = 1f
+
   /**
    * Per-video-frame callback. Fired by ExoPlayer just before MediaCodec releases the frame
    * to the output surface. Carries the exact PTS of the frame and the System.nanoTime()
@@ -230,6 +233,7 @@ class AssHandler(
     }
     margins?.let { m -> render.setMargins(scaledForRender(m[0]), scaledForRender(m[1]), scaledForRender(m[2]), scaledForRender(m[3])) }
     render.setUseMargins(useMargins)
+    render.setFontScale(fontScale)
   }
 
   /**
@@ -278,6 +282,12 @@ class AssHandler(
   fun setUseMargins(use: Boolean) {
     useMargins = use
     render?.setUseMargins(use)
+  }
+
+  /** Sets ASS font scale for current and future render instances. */
+  fun setFontScale(scale: Float) {
+    fontScale = scale
+    render?.setFontScale(scale)
   }
 
   override fun onVideoSizeChanged(videoSize: VideoSize) {

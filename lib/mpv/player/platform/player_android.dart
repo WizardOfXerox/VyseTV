@@ -21,6 +21,7 @@ class PlayerAndroid extends PlayerBase {
   bool _downmixEnabled = false;
   int _downmixCenterBoostDb = 0;
   bool _downmixNormalize = true;
+  Map<String, Object?>? _subtitleStyleArgs;
 
   /// Server-reported frame rate for the next item, or null when unknown.
   ///
@@ -201,6 +202,9 @@ class PlayerAndroid extends PlayerBase {
       });
       if (_requestedRate != 1.0) {
         await invoke('setRate', {'rate': _requestedRate});
+      }
+      if (_subtitleStyleArgs != null) {
+        await invoke('setSubtitleStyle', _subtitleStyleArgs);
       }
       if (disposed) throw StateError('Player was disposed during initialization');
 
@@ -569,8 +573,8 @@ class PlayerAndroid extends PlayerBase {
     bool italic = false,
     bool anchorToScreen = false,
   }) async {
-    if (disposed || !initialized) return;
-    await invoke('setSubtitleStyle', {
+    if (disposed) return;
+    final args = <String, Object?>{
       'fontSize': fontSize,
       'textColor': textColor,
       'borderSize': borderSize,
@@ -581,7 +585,9 @@ class PlayerAndroid extends PlayerBase {
       'bold': bold,
       'italic': italic,
       'anchorToScreen': anchorToScreen,
-    });
+    };
+    _subtitleStyleArgs = args;
+    await _applyWhenInitialized(() => invoke('setSubtitleStyle', args), () => identical(_subtitleStyleArgs, args));
   }
 
   /// Apply the box-fit mode to the native ExoPlayer layer.

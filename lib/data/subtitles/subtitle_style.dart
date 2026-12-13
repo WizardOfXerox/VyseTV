@@ -291,7 +291,7 @@ abstract final class SubtitleStyle {
       ('sub-border-color', _hex(AppSettings.subtitleOutlineColor.value)),
       ('sub-shadow-offset', box ? '0' : _tenths(AppSettings.subtitleShadow.value)),
       ('sub-shadow-color', _hex(AppSettings.subtitleShadowColor.value)),
-      ('sub-blur', _tenths(AppSettings.subtitleBlur.value)),
+      ('sub-blur', box ? '0' : _tenths(AppSettings.subtitleBlur.value)),
       ('sub-spacing', _tenths(AppSettings.subtitleSpacing.value)),
       ('sub-align-y', AppSettings.subtitleTop.value ? 'top' : 'bottom'),
       ('sub-pos', basePosition.round().toString()),

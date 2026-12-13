@@ -6,8 +6,10 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme.dart';
 import '../../core/lean.dart';
+import '../../core/platform/tizen_tv.dart' show LinuxTv;
 import '../../data/anime/anime_sources.dart' show animeServers;
 import '../../data/app_settings.dart';
+import '../../data/playback/player_engine.dart';
 import '../../data/sources/regions.dart' show regionsLabel;
 import '../../data/subtitles/subtitle_style.dart';
 import '../../data/subtitles/subtitles.dart' as sub;
@@ -2031,66 +2033,106 @@ class _SubtitleStyle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: Listenable.merge([
-      AppSettings.subtitleSize,
-      AppSettings.subtitleColor,
-      AppSettings.subtitleBackground,
-      AppSettings.subtitleBold,
-      AppSettings.subtitleItalic,
-      AppSettings.subtitleOutline,
-      AppSettings.subtitleTop,
-      AppSettings.subtitleLift,
-    ]),
+    listenable: Listenable.merge([...SubtitleStyle.settings, PlayerEngine.changes]),
     builder: (context, _) {
+      final m3 = PlayerEngine.isMedia3;
+      final tvPlayer = LinuxTv.isTv;
       final size = AppSettings.subtitleSize.value;
       final color = AppSettings.subtitleColor.value;
       final back = AppSettings.subtitleBackground.value;
+      final backColor = AppSettings.subtitleBackColor.value;
       final bold = AppSettings.subtitleBold.value;
       final italic = AppSettings.subtitleItalic.value;
       final outline = AppSettings.subtitleOutline.value;
+      final outlineColor = AppSettings.subtitleOutlineColor.value;
+      final shadow = AppSettings.subtitleShadow.value;
+      final shadowColor = AppSettings.subtitleShadowColor.value;
+      final blur = AppSettings.subtitleBlur.value;
+      final spacing = AppSettings.subtitleSpacing.value;
+      final top = AppSettings.subtitleTop.value;
       final lift = AppSettings.subtitleLift.value;
+      final font = AppSettings.subtitleFont.value;
       // a box strength from the old Soft preset (40) lights the nearest of today's steps
       final box = captionBoxLevels.reduce((a, b) => (a - back).abs() <= (b - back).abs() ? a : b);
-      final preview = Padding(
-            padding: const EdgeInsets.fromLTRB(12, 4, 12, 6),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(12),
-              child: SizedBox(
-                height: 92,
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    if (art != null)
-                      CachedNetworkImage(imageUrl: art!, fit: BoxFit.cover, memCacheWidth: 520, fadeInDuration: const Duration(milliseconds: 220))
-                    else
-                      const ColoredBox(color: Color(0xFF14151D)),
-                    const ColoredBox(color: Color(0x40000000)),
-                    Align(
-                      alignment: const Alignment(0, .72),
-                      child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 200),
-                        curve: MenuInk.ease,
-                        padding: EdgeInsets.symmetric(horizontal: size * .26, vertical: size * .05),
-                        decoration: BoxDecoration(color: Colors.black.withValues(alpha: back / 100), borderRadius: BorderRadius.circular(size * .14)),
-                        child: Text(
-                          'Subtitle preview',
-                          maxLines: 1,
-                          style: TextStyle(
-                            fontSize: size * .52,
-                            height: 1.25,
-                            fontWeight: bold ? FontWeight.w700 : FontWeight.w500,
-                            fontStyle: italic ? FontStyle.italic : FontStyle.normal,
-                            color: Color(color),
-                            shadows: back == 0 ? const [Shadow(blurRadius: 3, color: Colors.black), Shadow(offset: Offset(1, 1), blurRadius: 2, color: Colors.black)] : null,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
+      final previewHasBox = back > 0;
+      final previewOutline = previewHasBox ? 0.0 : (m3 ? (outline > 0 ? 1.4 : 0.0) : outline / 10 * 1.1);
+      final previewShadow = previewHasBox || m3 ? 0.0 : shadow / 10 * 1.1;
+      final previewBlur = m3 ? 0.0 : blur / 10 * 1.3;
+      final previewEdge = 6 + lift.clamp(0, 45) / 100 * 64;
+      final previewStyle = TextStyle(
+        fontFamily: m3 ? null : SubtitleStyle.choiceFor(font).preview,
+        fontFamilyFallback: const [SubtitleStyle.defaultFamily],
+        fontSize: size * .52,
+        height: 1.25,
+        fontWeight: bold ? FontWeight.w700 : FontWeight.w400,
+        fontStyle: italic ? FontStyle.italic : FontStyle.normal,
+        letterSpacing: m3 ? 0 : spacing / 10 * 1.0,
+      );
+      Widget previewText = Stack(
+        alignment: Alignment.center,
+        children: [
+          if (previewOutline > 0)
+            Text(
+              'Subtitle preview',
+              maxLines: 1,
+              style: previewStyle.copyWith(
+                foreground: Paint()
+                  ..style = PaintingStyle.stroke
+                  ..strokeWidth = previewOutline * 2
+                  ..strokeJoin = StrokeJoin.round
+                  ..color = Color(outlineColor)
+                  ..maskFilter = previewBlur > 0 ? MaskFilter.blur(BlurStyle.normal, previewBlur) : null,
               ),
             ),
-          );
+          Text(
+            'Subtitle preview',
+            maxLines: 1,
+            style: previewStyle.copyWith(
+              color: Color(color),
+              shadows: previewShadow > 0 ? [Shadow(offset: Offset(previewShadow, previewShadow), blurRadius: previewBlur, color: Color(shadowColor))] : null,
+            ),
+          ),
+        ],
+      );
+      final preview = Padding(
+        padding: const EdgeInsets.fromLTRB(12, 4, 12, 6),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(12),
+          child: SizedBox(
+            height: 92,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                if (art != null)
+                  CachedNetworkImage(imageUrl: art!, fit: BoxFit.cover, memCacheWidth: 520, fadeInDuration: const Duration(milliseconds: 220))
+                else
+                  const ColoredBox(color: Color(0xFF14151D)),
+                const ColoredBox(color: Color(0x40000000)),
+                AnimatedAlign(
+                  duration: const Duration(milliseconds: 200),
+                  curve: MenuInk.ease,
+                  alignment: top ? Alignment.topCenter : Alignment.bottomCenter,
+                  child: AnimatedPadding(
+                    duration: const Duration(milliseconds: 200),
+                    curve: MenuInk.ease,
+                    padding: EdgeInsets.only(top: top ? previewEdge : 0, bottom: top ? 0 : previewEdge, left: 10, right: 10),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 200),
+                      curve: MenuInk.ease,
+                      padding: EdgeInsets.symmetric(horizontal: size * .26, vertical: size * .05),
+                      decoration: BoxDecoration(
+                        color: previewHasBox ? Color(backColor).withValues(alpha: back / 100) : Colors.transparent,
+                        borderRadius: BorderRadius.circular(size * .14),
+                      ),
+                      child: previewText,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
       final controls = <Widget>[
           MenuStepper(
             title: 'Text size',
@@ -2119,6 +2161,15 @@ class _SubtitleStyle extends StatelessWidget {
           ),
           MenuToggle(title: 'Bold', value: bold, onChanged: AppSettings.subtitleBold.set),
           MenuToggle(title: 'Italic', value: italic, onChanged: AppSettings.subtitleItalic.set),
+          if (!m3)
+            MenuStepper(
+              title: 'Letter spacing',
+              label: spacing == 0 ? 'Normal' : _tenths(spacing),
+              changed: spacing != AppSettings.subtitleSpacing.fallback,
+              onMinus: () => spacing > -20 ? AppSettings.subtitleSpacing.set(spacing - 5) : null,
+              onPlus: () => spacing < 50 ? AppSettings.subtitleSpacing.set(spacing + 5) : null,
+              onReset: () => AppSettings.subtitleSpacing.set(AppSettings.subtitleSpacing.fallback),
+            ),
           MenuChoice<int>(
             title: 'Box',
             detail: 'Behind the text',
@@ -2126,19 +2177,82 @@ class _SubtitleStyle extends StatelessWidget {
             options: [for (final v in captionBoxLevels) (v, v == 0 ? 'None' : '$v%')],
             onChanged: AppSettings.subtitleBackground.set,
           ),
+          if (back > 0)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(13, 4, 8, 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Text('Box colour', style: _label),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    runSpacing: 8,
+                    children: [
+                      for (final c in captionBoxColors) _Swatch(color: Color(c), selected: backColor == c, onTap: () => AppSettings.subtitleBackColor.set(c)),
+                    ],
+                  ),
+                ],
+              ),
+            ),
           // the outline only shows without a box, as in Settings
-          if (back == 0)
+          if (back == 0) ...[
             MenuStepper(
               title: 'Outline',
-              label: outline == 0 ? 'None' : _tenths(outline),
+              detail: m3 ? 'On or off on Media3' : null,
+              label: outline == 0 ? 'None' : (m3 ? 'On' : _tenths(outline)),
               changed: outline != AppSettings.subtitleOutline.fallback,
               onMinus: () => outline > 0 ? AppSettings.subtitleOutline.set(outline - 5) : null,
               onPlus: () => outline < 80 ? AppSettings.subtitleOutline.set(outline + 5) : null,
               onReset: () => AppSettings.subtitleOutline.set(AppSettings.subtitleOutline.fallback),
             ),
+            if (outline > 0)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(13, 4, 8, 8),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Text('Outline colour', style: _label),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      runSpacing: 8,
+                      children: [
+                        for (final c in captionOutlineColors) _Swatch(color: Color(c), selected: outlineColor == c, onTap: () => AppSettings.subtitleOutlineColor.set(c)),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            if (!m3) ...[
+              MenuStepper(
+                title: 'Shadow',
+                label: shadow == 0 ? 'None' : _tenths(shadow),
+                changed: shadow != AppSettings.subtitleShadow.fallback,
+                onMinus: () => shadow > 0 ? AppSettings.subtitleShadow.set(shadow - 5) : null,
+                onPlus: () => shadow < 60 ? AppSettings.subtitleShadow.set(shadow + 5) : null,
+                onReset: () => AppSettings.subtitleShadow.set(AppSettings.subtitleShadow.fallback),
+              ),
+              if (shadow > 0)
+                MenuChoice<int>(
+                  title: 'Shadow strength',
+                  value: shadowColor,
+                  options: const [(0x60000000, 'Soft'), (0xA0000000, 'Medium'), (0xFF000000, 'Strong')],
+                  onChanged: AppSettings.subtitleShadowColor.set,
+                ),
+              MenuStepper(
+                title: 'Soft edges',
+                label: blur == 0 ? 'Off' : _tenths(blur),
+                changed: blur != AppSettings.subtitleBlur.fallback,
+                onMinus: () => blur > 0 ? AppSettings.subtitleBlur.set(blur - 5) : null,
+                onPlus: () => blur < 30 ? AppSettings.subtitleBlur.set(blur + 5) : null,
+                onReset: () => AppSettings.subtitleBlur.set(AppSettings.subtitleBlur.fallback),
+              ),
+            ],
+          ],
           MenuChoice<bool>(
             title: 'Place at',
-            value: AppSettings.subtitleTop.value,
+            value: top,
             options: const [(false, 'Bottom'), (true, 'Top')],
             onChanged: AppSettings.subtitleTop.set,
           ),
@@ -2150,6 +2264,24 @@ class _SubtitleStyle extends StatelessWidget {
             onPlus: () => lift < 45 ? AppSettings.subtitleLift.set(lift + 1) : null,
             onReset: () => AppSettings.subtitleLift.set(AppSettings.subtitleLift.fallback),
           ),
+          MenuToggle(
+            title: 'Keep on the picture',
+            detail: 'Never in black bars',
+            value: AppSettings.subtitleOnPicture.value,
+            onChanged: AppSettings.subtitleOnPicture.set,
+          ),
+          if (!m3 && !tvPlayer)
+            MenuChoice<String>(
+              title: 'Styled subtitles',
+              detail: switch (AppSettings.subtitleAss.value) {
+                'force' => 'Use my style on ASS/SSA',
+                'strip' => 'Plain text in my style',
+                _ => 'Keep ASS/SSA styling (scale only)',
+              },
+              value: AppSettings.subtitleAss.value,
+              options: const [('scale', 'As made'), ('force', 'My style'), ('strip', 'Plain')],
+              onChanged: AppSettings.subtitleAss.set,
+            ),
       ];
       if (tv) {
         return TvRail(

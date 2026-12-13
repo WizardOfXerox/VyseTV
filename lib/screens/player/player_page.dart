@@ -2003,7 +2003,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
   double _subPos = 100;
 
   void _syncSubPos(double pos) {
-    final p = pos.clamp(40.0, 100.0).roundToDouble();
+    final p = pos.clamp(0.0, 100.0).roundToDouble();
     if (p == _subPos) return;
     _subPos = p;
     WidgetsBinding.instance.addPostFrameCallback((_) {

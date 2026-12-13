@@ -804,6 +804,7 @@ class ExoPlayerCore(private val activity: Activity) :
       // the built-in CanvasSubtitleOutput for non-ASS text cues; the ASS overlay
       // is screen-sized and tracks the video rect via libass margins.
       subtitleView = SubtitleView(activity).apply {
+        setApplyEmbeddedFontSizes(false)
         layoutParams = FrameLayout.LayoutParams(
           FrameLayout.LayoutParams.MATCH_PARENT,
           FrameLayout.LayoutParams.MATCH_PARENT
@@ -4440,23 +4441,18 @@ class ExoPlayerCore(private val activity: Activity) :
         }
       }
 
-      // Cue-level positioning handles default VTT/SRT placement, whose line
-      // numbers bypass SubtitleView bottom padding. Authored VTT line positions
-      // are preserved in applySubtitlePosition().
-      if (clampedPosition > 66) {
-        val bottomFraction = (100 - clampedPosition) / 100f
-        subtitleView?.setBottomPaddingFraction(bottomFraction)
-      } else {
-        subtitleView?.setBottomPaddingFraction(0f)
-      }
+      // Cue-level positioning (SubtitleCueLayout) handles vertical placement;
+      // keeping bottomPaddingFraction at 0 avoids double-shifting and text-size jumps.
+      subtitleView?.setBottomPaddingFraction(0f)
       if (lastSubtitleCues.isNotEmpty()) renderSubtitleCues(lastSubtitleCues)
 
-      // 2. ASS subtitles: font scale via libass
+      // 2. ASS subtitles: font scale via libass (persisted across track/render creation)
       // MPV default sub-font-size is 38
       val defaultSize = 38f
       val scale = fontSize / defaultSize
       try {
-        assHandler?.render?.setFontScale(scale)
+        assHandler?.setFontScale(scale)
+        assSubtitleView?.invalidateSubtitles()
       } catch (e: Exception) {
         Log.w(TAG, "Failed to set ASS font scale: ${e.message}")
       }
