@@ -106,7 +106,6 @@ class DiscoverCatalogGroup {
       }
     }
 
-    final distinctRepos = {for (final k in order) buckets[k]!.addon.manifestUrl}.length;
     final out = <DiscoverCatalogGroup>[];
     for (final key in order) {
       final b = buckets[key]!;
@@ -127,16 +126,13 @@ class DiscoverCatalogGroup {
           ),
       ]..sort((a, c) => a.rank != c.rank ? a.rank.compareTo(c.rank) : a.index.compareTo(c.index));
 
-      final showNote = distinctRepos > 1 &&
-          b.addon.plugins &&
-          !b.addon.name.toLowerCase().contains(b.label.toLowerCase());
       out.add(
         DiscoverCatalogGroup(
           key: key,
           label: b.label,
           addon: b.addon,
           feeds: [for (final e in indexed) (ref: e.ref, label: e.label)],
-          note: showNote ? b.addon.name : null,
+          note: null,
         ),
       );
     }
@@ -1196,22 +1192,40 @@ class CatalogBar extends StatelessWidget {
     required this.selectedGroup,
     required this.onPickGroup,
     this.defaultLabel = 'TMDB',
+    this.includeAll = false,
+    this.allSelected = false,
+    this.onPickAll,
   });
   final List<DiscoverCatalogGroup> groups;
   final bool includeDefault;
   final DiscoverCatalogGroup? selectedGroup;
   final ValueChanged<DiscoverCatalogGroup?> onPickGroup;
   final String defaultLabel;
+  final bool includeAll;
+  final bool allSelected;
+  final VoidCallback? onPickAll;
 
   @override
-  Widget build(BuildContext context) => _PillRow(
-        options: [
-          if (includeDefault) (key: 'default', label: defaultLabel, note: null),
-          for (final g in groups) (key: g.key, label: g.label, note: g.note),
-        ],
-        selected: selectedGroup?.key ?? 'default',
-        onPick: (k) => onPickGroup(k == 'default' ? null : groups.firstWhere((g) => g.key == k)),
-      );
+  Widget build(BuildContext context) {
+    final selectedKey = allSelected && includeAll
+        ? 'all'
+        : (selectedGroup?.key ?? (includeDefault ? 'default' : (includeAll ? 'all' : 'default')));
+    return _PillRow(
+      options: [
+        if (includeAll) (key: 'all', label: 'All', note: null),
+        if (includeDefault) (key: 'default', label: defaultLabel, note: null),
+        for (final g in groups) (key: g.key, label: g.label, note: g.note),
+      ],
+      selected: selectedKey,
+      onPick: (k) {
+        if (k == 'all') {
+          onPickAll?.call();
+          return;
+        }
+        onPickGroup(k == 'default' ? null : groups.firstWhere((g) => g.key == k));
+      },
+    );
+  }
 }
 
 /// An extension's feeds (e.g., Popular, Latest, Recently Uploaded) shown in the same spot as

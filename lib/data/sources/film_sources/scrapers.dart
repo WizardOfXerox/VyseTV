@@ -33,6 +33,7 @@ const portedSources = [
   FilmSource(id: 'vidup', name: 'VidUp', note: 'Films and shows, up to 4K', scraper: vidup), // vidup.js
   FilmSource(id: '111477', name: '111477', note: 'Films and shows, as very large files (often 4K remuxes)', scraper: s111477), // 111477.js
   FilmSource(id: 'vidlink', name: 'VidLink', note: 'Films and shows, as video files up to 4K', scraper: vidlink), // vidlink.js
+  FilmSource(id: 'loklok', name: 'LokLok', note: 'Films, shows and anime, up to 1080p, with subtitles', scraper: loklok), // Tadami Loklok.kt
   FilmSource(id: 'vidbolt', name: 'VidBolt', note: 'Films and shows', scraper: vidbolt), // vidbolt.js
   FilmSource(id: 'rivestream', name: 'RiveStream', note: 'Films and shows, with many mirrors', scraper: rivestream), // rivestream.js
   FilmSource(id: '3eyedraven', name: '3EyedRaven', note: 'Films and shows, 1080p', scraper: threeEyedRaven), // 3eyedraven.js

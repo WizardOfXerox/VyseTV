@@ -1082,10 +1082,14 @@ class AddonStream {
   late final String? release = filename ??
       text.split('\n').skip(1).map((l) => l.trim()).where((l) => RegExp(r'\S+[.\s]\S+').hasMatch(l) && l.length > 12 && !l.contains('👤')).firstOrNull;
 
-  /// The playable source for the player: the addon's own name as the server.
+  /// Display label for this stream's source: the plugin name when it came from a bundled
+  /// plugin repository, otherwise the addon's name.
+  String get sourceName => (addon.plugins && name.trim().isNotEmpty) ? name.trim() : addon.name;
+
+  /// The playable source for the player: the source's own name as the server.
   StreamSource toSource() => StreamSource(
     url: url,
-    server: addon.name,
+    server: sourceName,
     quality: quality,
     referrer: headers['Referer'] ?? headers['referer'] ?? '',
     userAgent: headers['User-Agent'] ?? headers['user-agent'] ?? _ua,
@@ -1330,21 +1334,25 @@ class Addons {
     if (!force && now - AppSettings.addonsRefreshed.value < const Duration(days: 1).inMilliseconds) return;
     AppSettings.addonsRefreshed.set(now);
     final fresh = <String, Addon>{};
-    await Future.wait([
-      for (final a in list.value)
-        if (!a.builtIn)
-          () async {
-            try {
-              // a plugin repository: its plugins whose version changed are downloaded again
-              fresh[a.manifestUrl] = a.plugins
-                  ? Addon.ofPlugins(await PluginRepos.install(a.manifestUrl), browse: a.browse, comicsOff: a.comicsOff, novelsOff: a.novelsOff, pluginsOff: a.pluginsOff)
-                  : Addon.fromManifest(a.manifestUrl, await _manifest(a.manifestUrl));
-              _setHealth(a.manifestUrl, AddonHealth.ok);
-            } catch (_) {
-              _setHealth(a.manifestUrl, AddonHealth.unreachable);
-            }
-          }(),
-    ]);
+    final todo = [for (final a in list.value) if (!a.builtIn) a];
+    var next = 0;
+    Future<void> worker() async {
+      while (next < todo.length) {
+        final a = todo[next++];
+        try {
+          // a plugin repository: its plugins whose version changed are downloaded again
+          fresh[a.manifestUrl] = a.plugins
+              ? Addon.ofPlugins(await PluginRepos.install(a.manifestUrl), browse: a.browse, comicsOff: a.comicsOff, novelsOff: a.novelsOff, pluginsOff: a.pluginsOff)
+              : Addon.fromManifest(a.manifestUrl, await _manifest(a.manifestUrl));
+          _setHealth(a.manifestUrl, AddonHealth.ok);
+        } catch (_) {
+          _setHealth(a.manifestUrl, AddonHealth.unreachable);
+        }
+      }
+    }
+
+    final workers = todo.length < 3 ? todo.length : 3;
+    if (workers > 0) await Future.wait([for (var w = 0; w < workers; w++) worker()]);
     if (fresh.isEmpty) return;
     _save([for (final a in list.value) fresh[a.manifestUrl]?.copyWith(enabled: a.enabled, catalogsOff: a.catalogsOff) ?? a]);
   }
@@ -1621,7 +1629,16 @@ class Addons {
     if (m.isAddon && anime == null) return MetaAddons.target(m, season: season, episode: episode);
     if (anime != null) {
       final x = await AnimeExtras.of(anime.id);
-      return AddonTarget(type: anime.isMovie ? 'movie' : 'series', imdb: x.imdbId, kitsu: x.kitsuId, episode: episode, anime: true);
+      return AddonTarget(
+        type: anime.isMovie ? 'movie' : 'series',
+        imdb: x.imdbId,
+        kitsu: x.kitsuId,
+        season: anime.isMovie ? null : 1,
+        episode: episode,
+        title: anime.title,
+        year: anime.year,
+        anime: true,
+      );
     }
     final imdb = await (_imdb[m.key] ??= Tmdb.get('/${m.isTv ? 'tv' : 'movie'}/${m.id}/external_ids').then(
       (j) => (j['imdb_id'] as String?)?.let((s) => s.startsWith('tt') ? s : null),
@@ -1646,8 +1663,16 @@ class Addons {
   /// title; throws on failure.
   /// [onSome]: a plugin repository's streams so far, each time one of its plugins finds some (it
   /// asks many sites, some slow); other addons answer all at once.
-  static Future<({List<AddonStream> streams, int torrents})?> streams(Addon a, AddonTarget t, {void Function(List<AddonStream> soFar)? onSome}) async {
-    if (a.plugins) return _pluginStreams(a, t, onSome);
+  /// When [crossPlugins] is true and [t] belongs to one plugin in a repository, other enabled
+  /// plugins in the same repository are also queried by title so sources from other extensions
+  /// appear alongside the origin plugin.
+  static Future<({List<AddonStream> streams, int torrents})?> streams(
+    Addon a,
+    AddonTarget t, {
+    void Function(List<AddonStream> soFar)? onSome,
+    bool crossPlugins = false,
+  }) async {
+    if (a.plugins) return _pluginStreams(a, t, onSome, crossPlugins: crossPlugins);
     if (a.manifestUrl == Addon.usenet.manifestUrl) return _usenetStreams(a, t, onSome);
     if (a.builtIn) return _builtInStreams(a, t);
     final id = t.idFor(a.streamPrefixes);
@@ -1700,23 +1725,69 @@ class Addons {
 
   /// What a plugin repository's plugins found for [t]. They look titles up by name (and TMDB and
   /// IMDb ids), so a title needs one; a show, a season and an episode. Null when not covered.
-  static Future<({List<AddonStream> streams, int torrents})?> _pluginStreams(Addon a, AddonTarget t, void Function(List<AddonStream>)? onSome) async {
+  static Future<({List<AddonStream> streams, int torrents})?> _pluginStreams(
+    Addon a,
+    AddonTarget t,
+    void Function(List<AddonStream>)? onSome, {
+    bool crossPlugins = false,
+  }) async {
     if (!t.typeOk(a.streamTypes)) return null;
     final ask = await _pluginAsk(a.manifestUrl, t);
     if (ask == null) return null;
     List<AddonStream> streams(List<PluginHit> hits) => [
       for (final h in hits) pluginStream(a, h),
     ];
-    // one of its plugins' own titles: that plugin alone, asked for it by its own id
-    if (ask.plugin != null && a.pluginsOff.contains(ask.plugin)) return (streams: const <AddonStream>[], torrents: 0);
-    final hits = ask.plugin != null
-        ? await PluginRepos.findFor(a.manifestUrl, ask.query, only: ask.plugin)
-        : await PluginRepos.find(
-            a.manifestUrl,
-            ask.query,
-            disabled: a.pluginsOff.toSet(),
-            onSome: onSome == null ? null : (l) => onSome(streams(l)),
-          );
+    // One of its plugins' own titles: ask that plugin by its own id; when [crossPlugins] is on,
+    // also ask other enabled plugins in the repo by title so streams aren't trapped in one site.
+    if (ask.plugin != null) {
+      final ownEnabled = !a.pluginsOff.contains(ask.plugin);
+      if (!crossPlugins) {
+        if (!ownEnabled) return (streams: const <AddonStream>[], torrents: 0);
+        final hits = await PluginRepos.findFor(a.manifestUrl, ask.query, only: ask.plugin);
+        return (streams: streams(hits), torrents: 0);
+      }
+      final otherQuery = await _pluginQuery(t);
+      if (otherQuery == null) {
+        if (!ownEnabled) return (streams: const <AddonStream>[], torrents: 0);
+        final hits = await PluginRepos.findFor(a.manifestUrl, ask.query, only: ask.plugin);
+        return (streams: streams(hits), torrents: 0);
+      }
+      var ownHits = const <PluginHit>[];
+      var otherHits = const <PluginHit>[];
+      void publish() {
+        if (onSome == null) return;
+        final merged = streams([...ownHits, ...otherHits]);
+        if (merged.isNotEmpty) onSome(merged);
+      }
+
+      final disabledOthers = {...a.pluginsOff, ask.plugin!};
+      await Future.wait([
+        if (ownEnabled)
+          PluginRepos.findFor(a.manifestUrl, ask.query, only: ask.plugin).then((l) {
+            ownHits = l;
+            publish();
+          }),
+        PluginRepos.find(
+          a.manifestUrl,
+          otherQuery,
+          disabled: disabledOthers,
+          onSome: (l) {
+            otherHits = l;
+            publish();
+          },
+        ).then((l) {
+          otherHits = l;
+          publish();
+        }),
+      ]);
+      return (streams: streams([...ownHits, ...otherHits]), torrents: 0);
+    }
+    final hits = await PluginRepos.find(
+      a.manifestUrl,
+      ask.query,
+      disabled: a.pluginsOff.toSet(),
+      onSome: onSome == null ? null : (l) => onSome(streams(l)),
+    );
     return (streams: streams(hits), torrents: 0);
   }
 
@@ -1888,10 +1959,15 @@ class Addons {
       unawaited(() async {
         try {
           // (a plugin repository's streams count as they come: a slow plugin can't hold up autoplay)
-          got[i] = (await streams(a, t, onSome: (l) {
-                got[i] = l;
-                check();
-              }))?.streams ??
+          got[i] = (await streams(
+                a,
+                t,
+                crossPlugins: true,
+                onSome: (l) {
+                  got[i] = l;
+                  check();
+                },
+              ))?.streams ??
               const [];
         } catch (_) {}
         left--;

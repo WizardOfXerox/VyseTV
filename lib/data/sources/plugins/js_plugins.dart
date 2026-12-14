@@ -61,38 +61,38 @@ bool get _onTv => PlatformDetector.isTV() || LinuxTv.isTv;
 /// What a script may hold in memory here.
 int get _memoryHere => _onTv ? _tvMemoryLimit : _memoryLimit;
 
-/// Plugins of a repository asked at once: each is an engine of its own, so as many as the device
-/// has cores, 3 to 8; on a TV, which has few cores and little memory, [_tvEngines].
-int get _atOnce => _onTv ? _tvEngines : math.max(3, math.min(8, Platform.numberOfProcessors));
+/// Global cap on concurrent QuickJS engines across all repos, searches, and catalogs so having
+/// many addons/plugins installed never floods memory or OS threads on phones, desktops, or TVs.
+int get _maxEngines => _onTv ? _tvEngines : math.max(2, math.min(4, Platform.numberOfProcessors ~/ 2));
 
-/// On a TV, no more than [_tvEngines] plugin engines at once, whatever asks for them: streams
-/// looked for, a plugin catalog's row or cards on Home, a catalog on Discover, a title's details.
-/// Each is a QuickJS engine of its own with the plugin runtime (some 330 KB of JavaScript) parsed
-/// afresh; one repository's section on Home asked for eleven at once. The rest wait their turn.
-/// Phones and computers start every engine when it is asked for.
+/// Plugins of a repository asked at once: bounded cleanly by [_maxEngines].
+int get _atOnce => _maxEngines;
+
+/// Limits concurrent QuickJS plugin engines across all callers (streams, Home rows, Discover,
+/// search, and details). Each is a QuickJS engine of its own with the plugin runtime parsed afresh;
+/// queueing past [_maxEngines] prevents device lag and OOM spikes when many addons are installed.
 abstract final class _Engines {
   static var _running = 0;
   static final _waiting = Queue<Completer<void>>();
 
-  /// [start]s an engine once one may start, and gives its answer [limit] from then on (the wait
-  /// for a turn doesn't count). Its place goes to the next one waiting when it has finished, not
-  /// when its answer was given up on: it is still running then.
+  /// [start]s an engine once a slot is available, and gives its answer [limit] from then on (the
+  /// wait for a turn doesn't count). Its place goes to the next one waiting when it has finished,
+  /// not when its answer was given up on: it is still running then.
   static Future<T> run<T>(Future<T> Function() start, Duration limit) async {
-    final tv = _onTv;
-    if (tv) await _take();
+    await _take();
     final Future<T> engine;
     try {
       engine = start();
     } catch (_) {
-      if (tv) _give();
+      _give();
       rethrow;
     }
-    if (tv) unawaited(engine.then<void>((_) {}, onError: (Object _) {}).whenComplete(_give));
+    unawaited(engine.then<void>((_) {}, onError: (Object _) {}).whenComplete(_give));
     return engine.timeout(limit);
   }
 
   static Future<void> _take() async {
-    if (_running < _tvEngines) {
+    if (_running < _maxEngines) {
       _running++;
       return;
     }
@@ -353,8 +353,8 @@ List<String> _types(Object? v) {
       switch ('$raw'.trim().toLowerCase()) {
         'movie' || 'movies' => 'movie',
         'shorts' || 'short' => 'shorts',
-        'anime' => 'anime',
-        'tv' || 'series' => 'tv',
+        'tv' || 'series' || 'tvseries' || 'kdrama' => 'tv',
+        'anime' || 'animemovie' || 'animeova' || 'ova' => 'anime',
         'novel' || 'lightnovel' || 'light_novel' || 'webnovel' => 'novel',
         _ => '',
       },
@@ -397,10 +397,25 @@ String normalizeRepoUrl(String input) {
 /// Whether [j] (a JSON file just read) is a plugin repository: a `repo.json` with a "plugins"
 /// list, a scraper list (a "scrapers" list), a Vega manifest, or an LNReader novel plugin index.
 bool isPluginRepo(Object? j) =>
-    (j is Map && (j['plugins'] is List || j['scrapers'] is List || j['sources'] is List || j['items'] is List)) ||
-    (j is List && j.isNotEmpty && (_isVegaManifest(j) || _isNovelRepoList(j)));
+    (j is Map && (j['plugins'] is List || j['scrapers'] is List || j['sources'] is List || j['items'] is List || j['pluginLists'] is List)) ||
+    (j is List && j.isNotEmpty && (_isVegaManifest(j) || _isNovelRepoList(j) || _isCloudstreamPluginList(j)));
 
 bool _isVegaManifest(List<Object?> l) => l.every((p) => p is Map && p['value'] is String);
+
+bool _isCloudstreamPluginList(List<Object?> l) => l.any(
+      (p) =>
+          p is Map &&
+          _pluginUrlRaw(p) != null &&
+          (p['internalName'] is String || p['tvTypes'] is List || p['apiVersion'] != null),
+    );
+
+const _cs3UnsupportedMessage =
+    'Cloudstream .cs3 plugins are compiled Android Kotlin/DEX binaries and cannot run in VyseTV\'s cross-platform JavaScript runtime. Use a JS repo.json, scraper manifest, Vega, LNReader, or Stremio addon link instead.';
+
+bool _isBinaryPluginArchive(Uri url) {
+  final p = url.path.toLowerCase();
+  return p.endsWith('.cs3') || p.endsWith('.apk');
+}
 
 String? _pluginUrlRaw(Map<Object?, Object?> p) {
   for (final k in const ['url', 'pluginUrl', 'sourceUrl']) {
@@ -645,6 +660,7 @@ Future<String> composeVegaPlugin(String distUrl, String version, Future<String> 
   if (j is List) {
     if (_isVegaManifest(j)) return _parseVegaManifest(j, repoUrl);
     if (_isNovelRepoList(j)) return _parseNovelRepoList(j, repoUrl);
+    if (_isCloudstreamPluginList(j)) return _parsePluginEntries(j, repoUrl, '');
     throw const FormatException('Not a supported plugin list.');
   }
   if (j is Map && j['plugins'] is! List && j['scrapers'] is List) return _parseScraperList(j, repoUrl);
@@ -664,9 +680,14 @@ Future<String> composeVegaPlugin(String distUrl, String version, Future<String> 
                   : (j['items'] is List ? j['items'] as List : null)))
       : null;
   if (j is! Map || rawList == null) throw const FormatException('Not a plugin repository: it has no "plugins" list.');
+  return _parsePluginEntries(rawList, repoUrl, '${j['name'] ?? ''}'.trim());
+}
+
+({String name, List<PluginEntry> plugins}) _parsePluginEntries(List<Object?> rawList, String repoUrl, String repoName) {
   final base = Uri.parse(repoUrl);
   final out = <PluginEntry>[];
   final seen = <String>{};
+  var skippedCs3 = 0;
   for (final p in rawList) {
     if (p is! Map) continue;
     final rawUrl = _pluginUrlRaw(p);
@@ -680,10 +701,14 @@ Future<String> composeVegaPlugin(String distUrl, String version, Future<String> 
     if (isNovel && (p['pkg'] != null || p['apk'] != null)) continue;
     final url = base.resolve(rawUrl);
     if (url.scheme != 'https' && url.scheme != 'http') continue;
-    if (isNovel && url.path.toLowerCase().endsWith('.apk')) continue;
-    final id = _sanitizePluginId('${p['id'] ?? ''}', url);
+    if (_isBinaryPluginArchive(url)) {
+      if (url.path.toLowerCase().endsWith('.cs3')) skippedCs3++;
+      continue;
+    }
+    final rawId = '${p['id'] ?? p['internalName'] ?? ''}'.trim();
+    final id = _sanitizePluginId(rawId, url);
     if (id.isEmpty || !seen.add(id)) continue;
-    final lang = '${p['lang'] ?? ''}'.trim();
+    final lang = '${p['lang'] ?? p['language'] ?? ''}'.trim();
     final site = '${p['site'] ?? ''}'.trim();
     final iconRaw = '${p['iconUrl'] ?? p['icon'] ?? ''}'.trim();
     final iconUrl = iconRaw.isEmpty ? '' : '${base.resolve(iconRaw)}';
@@ -693,7 +718,7 @@ Future<String> composeVegaPlugin(String distUrl, String version, Future<String> 
       url: '$url',
       version: '${p['version'] ?? ''}'.trim(),
       note: '${p['note'] ?? ''}',
-      types: isNovel ? const ['novel'] : _types(p['types'] ?? p['type']),
+      types: isNovel ? const ['novel'] : _types(p['types'] ?? p['tvTypes'] ?? p['type']),
       novel: isNovel,
       adult: p['adult'] == true || p['nsfw'] == true,
       lang: lang,
@@ -702,7 +727,10 @@ Future<String> composeVegaPlugin(String distUrl, String version, Future<String> 
     ));
     if (out.length >= _maxPlugins) break;
   }
-  return (name: '${j['name'] ?? ''}'.trim(), plugins: out);
+  if (out.isEmpty && skippedCs3 > 0) {
+    throw const FormatException(_cs3UnsupportedMessage);
+  }
+  return (name: repoName, plugins: out);
 }
 
 /// What the plugins said on their runs (their console.log lines, errors, timeouts), newest last:
@@ -940,6 +968,45 @@ abstract final class PluginRepos {
     }
   }();
 
+  static Future<({String name, List<PluginEntry> plugins})> _parseRepoOrPluginLists(String text, String repoUrl) async {
+    Object? decoded;
+    try {
+      decoded = jsonDecode(text);
+    } catch (_) {
+      throw const FormatException('That link is not a JSON file.');
+    }
+    if (decoded is Map &&
+        decoded['pluginLists'] is List &&
+        decoded['plugins'] is! List &&
+        decoded['scrapers'] is! List &&
+        decoded['sources'] is! List &&
+        decoded['items'] is! List) {
+      final base = Uri.parse(repoUrl);
+      final combined = <PluginEntry>[];
+      final seen = <String>{};
+      var sawCs3Only = false;
+      for (final raw in (decoded['pluginLists'] as List).take(12)) {
+        if (raw is! String || raw.trim().isEmpty) continue;
+        final subUri = base.resolve(raw.trim());
+        if (subUri.scheme != 'https' && subUri.scheme != 'http') continue;
+        try {
+          final subText = await _readSourceText('$subUri');
+          final subParsed = parseRepoFile(subText, '$subUri');
+          for (final entry in subParsed.plugins) {
+            if (seen.add(entry.id)) combined.add(entry);
+          }
+        } on FormatException catch (e) {
+          if (e.message == _cs3UnsupportedMessage) sawCs3Only = true;
+        } catch (_) {}
+      }
+      if (combined.isEmpty && sawCs3Only) {
+        throw const FormatException(_cs3UnsupportedMessage);
+      }
+      return (name: '${decoded['name'] ?? ''}'.trim(), plugins: combined);
+    }
+    return parseRepoFile(text, repoUrl);
+  }
+
   static Future<PluginRepoInfo> _install(String url, String? text) async {
     final uri = Uri.tryParse(url);
     if (uri == null || !(uri.scheme == 'https' || uri.scheme == 'http') || uri.host.isEmpty) {
@@ -953,7 +1020,7 @@ abstract final class PluginRepos {
         throw FormatException('Could not open that link ($e).');
       }
     }
-    final parsed = parseRepoFile(text, url);
+    final parsed = await _parseRepoOrPluginLists(text, url);
     if (parsed.plugins.isEmpty) throw const FormatException('That repository lists no plugins.');
     final old = await local(url);
     final plan = planUpdate(old?.plugins ?? const [], parsed.plugins);

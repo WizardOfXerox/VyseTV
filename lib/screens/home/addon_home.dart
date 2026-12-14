@@ -86,18 +86,23 @@ class CatalogTitle extends StatelessWidget {
   final CatalogRef ref;
 
   @override
-  Widget build(BuildContext context) => Row(
-    children: [
-      Flexible(child: Text(ref.title, maxLines: 1, softWrap: false, overflow: TextOverflow.ellipsis)),
-      const SizedBox(width: 10),
-      Text(
-        ref.addon.name,
-        maxLines: 1,
-        softWrap: false,
-        style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, letterSpacing: 0, color: VyseColors.textFaint),
-      ),
-    ],
-  );
+  Widget build(BuildContext context) {
+    final bundledPlugin = ref.addon.plugins && ref.catalog.id.contains('/');
+    return Row(
+      children: [
+        Flexible(child: Text(ref.title, maxLines: 1, softWrap: false, overflow: TextOverflow.ellipsis)),
+        if (!bundledPlugin) ...[
+          const SizedBox(width: 10),
+          Text(
+            ref.addon.name,
+            maxLines: 1,
+            softWrap: false,
+            style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, letterSpacing: 0, color: VyseColors.textFaint),
+          ),
+        ],
+      ],
+    );
+  }
 }
 
 /// The end of a catalog's row: the whole catalog on Discover.
@@ -115,12 +120,25 @@ class _SeeAll {
 
 /// One catalog as a row of cards in its pictures' shape, ending in a card that opens all of it.
 class CatalogShelf extends StatefulWidget {
-  const CatalogShelf({super.key, required this.ref, required this.posterWidth, this.look = const ShelfLook()});
+  const CatalogShelf({
+    super.key,
+    required this.ref,
+    required this.posterWidth,
+    this.look = const ShelfLook(),
+    this.search,
+    this.titleOverride,
+  });
   final CatalogRef ref;
   final double posterWidth;
 
   /// How Settings > Appearance > Home draws it (out of the box: as the catalog's pictures are).
   final ShelfLook look;
+
+  /// Optional search query passed to [MetaAddons.page] (e.g. Anime "All" tab search shelves).
+  final String? search;
+
+  /// Optional custom shelf title used instead of [CatalogTitle] (e.g. "AnimeXin · Search").
+  final String? titleOverride;
 
   @override
   State<CatalogShelf> createState() => _CatalogShelfState();
@@ -156,20 +174,22 @@ class _CatalogShelfState extends State<CatalogShelf> {
     if (named) h += CardName.height;
     final textH = tv ? TvCard.textHeight(context, subtitle: wide) : 0.0;
     h += textH;
+    final q = widget.search?.trim();
+    final hasSearch = q != null && q.isNotEmpty;
     return Shelf<Object>(
-      title: ref.title,
-      titleWidget: CatalogTitle(ref: ref),
+      title: widget.titleOverride ?? ref.title,
+      titleWidget: widget.titleOverride != null ? null : CatalogTitle(ref: ref),
       hideOnError: true,
       load: () async {
         // (titles not out yet left out as Settings > Appearance > Unreleased titles says)
-        final l = Unreleased.browsing(await MetaAddons.page(ref.addon, ref.catalog));
+        final l = Unreleased.browsing(await MetaAddons.page(ref.addon, ref.catalog, search: hasSearch ? q : null));
         final shape = MetaAddons.shapeOf(ref);
         if (shape != _shape) {
           WidgetsBinding.instance.addPostFrameCallback((_) {
             if (mounted) setState(() => _shape = shape);
           });
         }
-        return l.isEmpty ? const <Object>[] : <Object>[...l.take(19), const _SeeAll()];
+        return l.isEmpty ? const <Object>[] : <Object>[...l.take(19), if (!hasSearch) const _SeeAll()];
       },
       itemWidth: w,
       itemHeight: h,
@@ -223,28 +243,36 @@ class AddonSection extends StatelessWidget {
   /// The collection cards after the rows ("More from …"). Off in Settings > Appearance > Home.
   final bool collections;
 
-  /// Its rows, then its collection cards, each keyed by what it shows: on Home each is a child of
-  /// the page's list of its own, so that only those near the screen are built (and fetch and
-  /// decode their pictures).
-  List<Widget> pieces(BuildContext context) {
+  /// Lazy builders for its rows and collection cards so off-screen addon sections on Home are
+  /// not even allocated until scrolled near the viewport.
+  List<({Key key, WidgetBuilder build})> pieceBuilders(BuildContext context) {
     final (rows, more) = AddonHome.split(addon);
-    final cards = collections ? more.take(FanGrid.columns(context) * 2) : const <CatalogRef>[];
+    final cards = collections ? more.take(FanGrid.columns(context) * 2).toList() : const <CatalogRef>[];
     return [
       for (var i = 0; i < rows.length; i++)
-        CatalogShelf(
+        (
           key: ValueKey('catalog/${rows[i].key}'),
-          ref: rows[i],
-          posterWidth: posterWidth,
-          look: i < looks.length ? looks[i] : const ShelfLook(),
+          build: (_) => CatalogShelf(
+            key: ValueKey('catalog/${rows[i].key}'),
+            ref: rows[i],
+            posterWidth: posterWidth,
+            look: i < looks.length ? looks[i] : const ShelfLook(),
+          ),
         ),
       if (cards.isNotEmpty)
-        FanGrid(
+        (
           key: ValueKey('collections/${addon.manifestUrl}'),
-          title: 'More from ${addon.name}',
-          tiles: [for (final r in cards) CollectionTile(key: ValueKey(r.key), ref: r)],
+          build: (_) => FanGrid(
+            key: ValueKey('collections/${addon.manifestUrl}'),
+            title: 'More from ${addon.name}',
+            tiles: [for (final r in cards) CollectionTile(key: ValueKey(r.key), ref: r)],
+          ),
         ),
     ];
   }
+
+  /// Its rows, then its collection cards, each keyed by what it shows.
+  List<Widget> pieces(BuildContext context) => [for (final p in pieceBuilders(context)) p.build(context)];
 
   @override
   Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: pieces(context));

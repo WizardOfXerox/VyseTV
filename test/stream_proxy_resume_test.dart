@@ -272,4 +272,26 @@ void main() {
       expect([for (final v in await DecodeCheck.playable(const [v4k, v1080])) v.url], ['a', 'b']);
     });
   });
+
+  test('useHeaders custom Referer does not inject spoofed vidy.st Origin alongside it', () async {
+    String? seenReferer;
+    String? seenOrigin;
+    final customSrv = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    customSrv.listen((req) async {
+      seenReferer = req.headers.value(HttpHeaders.refererHeader);
+      seenOrigin = req.headers.value('origin');
+      req.response.write('#EXTM3U\n#EXTINF:6,\nseg.ts\n#EXT-X-ENDLIST\n');
+      await req.response.close();
+    });
+    try {
+      final url = 'http://localhost:${customSrv.port}/list.m3u8';
+      StreamProxy.instance.useHeaders(url, const {'Referer': 'https://thirdparty.test/embed'});
+      final text = await StreamProxy.instance.fetchText(url);
+      expect(text, contains('seg.ts'));
+      expect(seenReferer, 'https://thirdparty.test/embed');
+      expect(seenOrigin, isNull, reason: 'custom-header hosts must not receive vidy.st Origin');
+    } finally {
+      await customSrv.close(force: true);
+    }
+  });
 }

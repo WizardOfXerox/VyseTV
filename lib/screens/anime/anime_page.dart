@@ -52,6 +52,7 @@ class _AnimePageState extends State<AnimePage> {
   final _search = TextEditingController();
   final _searchFocus = FocusNode();
   DiscoverController? _ext;
+  late bool _allTab = widget.initial.activeFilters == 0 && widget.initial.search.trim().isEmpty;
 
   @override
   void initState() {
@@ -94,7 +95,7 @@ class _AnimePageState extends State<AnimePage> {
   void _addonsChanged() {
     if (!mounted || afterBuild(_addonsChanged)) return;
     if (_ext?.catalog != null && !_animeCatalogs.contains(_ext!.catalog)) {
-      _browseExtension(null);
+      _browseExtension(null, all: _animeCatalogs.isNotEmpty);
       return;
     }
     setState(() {});
@@ -105,12 +106,21 @@ class _AnimePageState extends State<AnimePage> {
       if (r.catalog.browsable && Addons.isAnimeCatalog(r.addon, r.catalog)) r,
   ];
 
-  List<CatalogRef> get _shelfCatalogs {
-    final allowAdult = AppSettings.animeAdult.value;
-    return [
-      for (final r in _animeCatalogs)
-        if (allowAdult || (!r.catalog.isAdult && (r.addon.plugins || !r.addon.isAdult))) r,
-    ];
+  bool _allowedOnAllShelf(CatalogRef r) =>
+      AppSettings.animeAdult.value || (!r.catalog.isAdult && (r.addon.plugins || !r.addon.isAdult));
+
+  List<CatalogRef> get _shelfCatalogs => [
+    for (final r in _animeCatalogs)
+      if (_allowedOnAllShelf(r)) r,
+  ];
+
+  List<({String label, CatalogRef ref})> _searchShelves(List<DiscoverCatalogGroup> groups) {
+    final out = <({String label, CatalogRef ref})>[];
+    for (final g in groups) {
+      final hit = g.feeds.where((f) => f.ref.catalog.search && _allowedOnAllShelf(f.ref)).firstOrNull;
+      if (hit != null) out.add((label: g.label, ref: hit.ref));
+    }
+    return out;
   }
 
   DiscoverCatalogGroup? _extGroupFor(CatalogRef? cat, List<DiscoverCatalogGroup> groups) {
@@ -125,8 +135,9 @@ class _AnimePageState extends State<AnimePage> {
     if (mounted) setState(() {});
   }
 
-  void _browseExtension(CatalogRef? ref) {
+  void _browseExtension(CatalogRef? ref, {bool all = false}) {
     if (ref == null) {
+      _allTab = all;
       _ext?.removeListener(_onExtChanged);
       _ext?.dispose();
       _ext = null;
@@ -134,6 +145,7 @@ class _AnimePageState extends State<AnimePage> {
       if (mounted) setState(() {});
       return;
     }
+    _allTab = false;
     _search.clear();
     final genre = ref.catalog.genreRequired ? ref.catalog.genres.firstOrNull : null;
     if (_ext == null) {
@@ -409,10 +421,16 @@ class _AnimePageState extends State<AnimePage> {
     final ext = _ext;
     final extCat = ext?.catalog;
     final extGroup = _extGroupFor(extCat, groups);
+    final allActive = extCat == null && _allTab && groups.isNotEmpty;
+    final trimmedSearch = _q.search.trim();
+    final browseAllShelves = allActive && trimmedSearch.isEmpty && _q.activeFilters == 0 ? _shelfCatalogs : const <CatalogRef>[];
+    final searchAllShelves = allActive && trimmedSearch.isNotEmpty ? _searchShelves(groups) : const <({String label, CatalogRef ref})>[];
     final extFeeds = extGroup?.feeds ?? (extCat == null ? const <({CatalogRef ref, String label})>[] : [(ref: extCat, label: extCat.catalog.name)]);
     final subtitle = extCat != null
         ? 'From ${extGroup?.label ?? extCat.addon.name}${(ext?.total ?? 0) > 0 ? '  ·  ${_countLabel(ext!.total)}' : ''}'
-        : (_total > 0 ? 'From AniList  ·  ${_countLabel(_total)}' : 'From AniList');
+        : allActive
+            ? (_total > 0 ? 'From All sources  ·  ${_countLabel(_total)}' : 'From All sources')
+            : (_total > 0 ? 'From AniList  ·  ${_countLabel(_total)}' : 'From AniList');
 
     return ColoredBox(
       color: VyseColors.bg,
@@ -483,6 +501,9 @@ class _AnimePageState extends State<AnimePage> {
                     defaultLabel: 'AniList',
                     groups: groups,
                     includeDefault: true,
+                    includeAll: true,
+                    allSelected: allActive,
+                    onPickAll: () => _browseExtension(null, all: true),
                     selectedGroup: extGroup,
                     onPickGroup: (g) => _browseExtension(g?.defaultCatalog),
                   ),
@@ -543,8 +564,8 @@ class _AnimePageState extends State<AnimePage> {
               ]),
             ),
           ),
-          if (extCat == null && _q.search.trim().isEmpty && _q.activeFilters == 0)
-            for (final r in _shelfCatalogs)
+          if (browseAllShelves.isNotEmpty)
+            for (final r in browseAllShelves)
               SliverToBoxAdapter(
                 child: CatalogShelf(
                   key: ValueKey('anime-ext/${r.key}'),
@@ -552,6 +573,24 @@ class _AnimePageState extends State<AnimePage> {
                   posterWidth: (maxExtent * .85).clamp(112.0, 165.0),
                 ),
               ),
+          if (searchAllShelves.isNotEmpty)
+            for (final s in searchAllShelves)
+              SliverToBoxAdapter(
+                child: CatalogShelf(
+                  key: ValueKey('anime-all-search/${s.ref.key}/$trimmedSearch'),
+                  ref: s.ref,
+                  posterWidth: (maxExtent * .85).clamp(112.0, 165.0),
+                  search: trimmedSearch,
+                  titleOverride: '${s.label} · Search',
+                ),
+              ),
+          if (browseAllShelves.isNotEmpty || searchAllShelves.isNotEmpty)
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: EdgeInsets.only(bottom: phone ? 6 : 10),
+                child: const ShelfHeader(title: 'AniList Catalog'),
+              ),
+            ),
           SliverPadding(
             padding: EdgeInsets.fromLTRB(side, 0, right, 0),
             // (names under covers: Settings > Appearance > Home, followed at once)

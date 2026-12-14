@@ -235,6 +235,18 @@ void main() {
       final again = (await t.runAsync(() => Addons.pluginAgain(copy)))!;
       expect(again.first.stream.url, 'https://cdn.test/own/turk%3Ashow1%3A1%3A2.mp4');
       expect([for (final q in asked) '${q['plugin']} ${q['ownId']}'], ['turk turk:show1:1:2'], reason: "the host's plugin alone, for the same episode");
+
+      // when crossPlugins is enabled (Player / SourcesPage), other enabled plugins in the repo are also queried by title
+      PluginRepos.debugReset();
+      asked.clear();
+      final cross = (await t.runAsync(() => Addons.streams(a, target, crossPlugins: true)))!;
+      expect([for (final s in cross.streams) s.url], ['https://cdn.test/own/turk%3Ashow1%3A1%3A2.mp4']);
+      expect(asked.any((q) => q['plugin'] == 'turk' && q['ownId'] == 'turk:show1:1:2'), isTrue);
+      expect(asked.any((q) => q['plugin'] == 'plain' && q['title'] == 'Dizi Bir' && q['season'] == 1 && q['episode'] == 2), isTrue);
+
+      // catalogs hidden from Home via catalogsOff still participate in global Search
+      Addons.setCatalogsOff(a, [Addon.catalogKey(a.catalogs[1])]);
+      expect(MetaAddons.searchCatalogs.any((r) => r.addon.manifestUrl == _list && r.catalog.id == 'turk/shows'), isTrue);
     }, variant: desktop);
 
     testWidgets('one added before catalogs were read gets them on its next update: its plugins read again once, its catalogs on', (t) async {

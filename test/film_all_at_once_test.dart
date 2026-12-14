@@ -2,9 +2,15 @@
 // Made-up sources whose links point at a server on this machine; no site is asked.
 //   flutter test test/film_all_at_once_test.dart
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:vyse_tv/data/catalog/meta_addons.dart';
+import 'package:vyse_tv/data/catalog/tmdb.dart';
+import 'package:vyse_tv/data/sources/addons.dart';
 import 'package:vyse_tv/data/sources/film_sources/common.dart';
 import 'package:vyse_tv/data/sources/film_sources/film_sources.dart';
 
@@ -74,13 +80,17 @@ void main() {
     // the others were all asked at the same time, and the slowest is still looking
     final later = s.sources.firstWhere((x) => x.source.id == 'later');
     expect(later.state, FilmState.trying);
-    expect(s.sources.firstWhere((x) => x.source.id == 'broken').state, FilmState.dead);
+    // (the one that failed waits to be asked again once the rush is over: still looking)
+    final broken = s.sources.firstWhere((x) => x.source.id == 'broken');
+    expect(broken.state, FilmState.trying);
     // ...and carries on in the background: its links come in without anyone asking again
     await Future<void>.delayed(const Duration(milliseconds: 2400));
     expect(later.state, FilmState.ready);
     expect(later.links.single.name, 'Link 1');
     // no more links are tried once one plays
     expect(later.links.single.state, FilmState.untried);
+    // asked again after the rush, failed again: nothing for this one
+    expect(broken.state, FilmState.dead);
   });
 
   test("a link that doesn't play is passed over, and so is a given-up one", () async {
@@ -263,5 +273,193 @@ void main() {
     expect(byId['dub'], [(lang: 'hi', name: 'Hindi'), (lang: 'en', name: 'English')]);
     expect(byId['111477'], isNull, reason: 'never asked');
     expect(byId['file'], isEmpty, reason: 'an MP4 is not read');
+  });
+
+  test('firstHit(after:) wraps around to earlier sources in the order', () async {
+    final s = session([
+      source('top', const Duration(milliseconds: 10), ['/top.mp4']),
+      source('middle', const Duration(milliseconds: 10), ['/mid.mp4']),
+      source('tailDead', const Duration(milliseconds: 10), ['/dead.mp4']),
+    ]);
+    await s.scrape(s.sources[1]);
+    final after = s.sources[1].links.single;
+    final hit = await s.firstHit(after: after, stop: () => false);
+    expect(hit?.source.id, 'top', reason: 'wrapped around after tailDead failed');
+  });
+
+  test('bestHitAll bounds concurrent scrapers instead of launching all sources at once', () async {
+    var active = 0;
+    var peak = 0;
+    final many = [
+      for (var i = 0; i < 30; i++)
+        FilmSource(
+          id: 'src$i',
+          name: 'src$i',
+          note: '',
+          scraper: (_) async {
+            active++;
+            if (active > peak) peak = active;
+            await Future<void>.delayed(Duration(milliseconds: i == 0 ? 20 : 120));
+            active--;
+            return [FoundStream(url: '$base/s$i.mp4', server: 'src$i', quality: i == 0 ? '1080p' : '720p', type: 'mp4', headers: const {})];
+          },
+        ),
+    ];
+    final s = session(many);
+    final hit = await s.bestHitAll(stop: () => false, enough: 2, wait: const Duration(milliseconds: 300));
+    expect(hit, isNotNull);
+    expect(peak, lessThanOrEqualTo(12));
+  });
+
+  test('MetaAddons.search bounds concurrent catalog queries when many addons exist', () async {
+    var active = 0;
+    var peak = 0;
+    final srv = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    srv.listen((req) async {
+      active++;
+      if (active > peak) peak = active;
+      await Future<void>.delayed(const Duration(milliseconds: 60));
+      active--;
+      req.response
+        ..headers.contentType = ContentType.json
+        ..write(jsonEncode({'metas': []}));
+      await req.response.close();
+    });
+    final prev = Addons.list.value;
+    MetaAddons.debugReset();
+    try {
+      Addons.list.value = [
+        for (var i = 0; i < 14; i++)
+          Addon(
+            manifestUrl: 'http://127.0.0.1:${srv.port}/a$i/manifest.json',
+            id: 'a.$i',
+            name: 'Addon $i',
+            catalogs: [const AddonCatalog(type: 'movie', id: 'cat', name: 'Movies', search: true)],
+          ),
+      ];
+      final res = await MetaAddons.search('matrix');
+      expect(res, isEmpty);
+      expect(peak, inInclusiveRange(1, 6));
+    } finally {
+      Addons.list.value = prev;
+      MetaAddons.debugReset();
+      await srv.close(force: true);
+    }
+  });
+
+  group('asked again after the rush', () {
+    FilmSource shySource(String id, List<String> paths, List<DateTime> asked, {int shy = 1, bool throws = false}) => FilmSource(
+      id: id,
+      name: id,
+      note: '',
+      scraper: (q) async {
+        asked.add(DateTime.now());
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+        if (asked.length <= shy) {
+          if (throws) throw const SocketException('turned away');
+          return const [];
+        }
+        return [for (final p in paths) FoundStream(url: '$base$p', server: id, quality: '1080p', type: 'mp4', headers: const {})];
+      },
+    );
+
+    test('it is asked once more when the rush is over, still looking meanwhile, and its links come in', () async {
+      final asked = <DateTime>[];
+      final s = session([
+        source('quick', const Duration(milliseconds: 30), ['/quick.mp4']),
+        shySource('shy', ['/shy.mp4'], asked),
+        source('slow', const Duration(milliseconds: 600), ['/slow.mp4']),
+      ]);
+      final started = DateTime.now();
+      final hit = await s.firstHitAll(stop: () => false);
+      expect(hit?.source.id, 'quick');
+      final shy = s.sources.firstWhere((x) => x.source.id == 'shy');
+      expect(shy.state, FilmState.trying);
+      await Future<void>.delayed(const Duration(milliseconds: 1000));
+      expect(asked.length, 2);
+      expect(asked[1].difference(started), greaterThanOrEqualTo(const Duration(milliseconds: 550)));
+      expect(shy.state, FilmState.ready);
+      expect(shy.links.single.name, 'Link 1');
+    });
+
+    test('a source turned away (an error, not an empty answer) is asked again too', () async {
+      final asked = <DateTime>[];
+      final s = session([shySource('shy', ['/shy.mp4'], asked, throws: true), source('other', const Duration(milliseconds: 100), ['/dead.mp4'])]);
+      final hit = await s.firstHitAll(stop: () => false);
+      expect(hit?.source.id, 'shy');
+      expect(asked.length, 2);
+    });
+
+    test('once only: still nothing on the second ask, nothing for this one', () async {
+      final asked = <DateTime>[];
+      final s = session([shySource('never', const [], asked, shy: 99), source('a', const Duration(milliseconds: 50), ['/a.mp4'])]);
+      expect((await s.firstHitAll(stop: () => false))?.source.id, 'a');
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      expect(asked.length, 2);
+      expect(s.sources.firstWhere((x) => x.source.id == 'never').state, FilmState.dead);
+    });
+
+    test('the best of the first seconds asks again the same way', () async {
+      final asked = <DateTime>[];
+      final s = session([shySource('shy', ['/shy.mp4'], asked), source('slow', const Duration(milliseconds: 300), ['/slow.mp4'])]);
+      final hit = await s.bestHitAll(stop: () => false, wait: const Duration(milliseconds: 200));
+      expect(hit?.source.id, 'slow');
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      expect(asked.length, 2);
+      expect(s.sources.firstWhere((x) => x.source.id == 'shy').state, FilmState.ready);
+    });
+
+    test('no second ask once told to stop', () async {
+      final asked = <DateTime>[];
+      var stopped = false;
+      final s = session([shySource('shy', ['/shy.mp4'], asked), source('slow', const Duration(milliseconds: 200), ['/dead.mp4'])]);
+      Timer(const Duration(milliseconds: 60), () => stopped = true);
+      expect(await s.firstHitAll(stop: () => stopped), isNull);
+      await Future<void>.delayed(const Duration(milliseconds: 500));
+      expect(asked.length, 1);
+      expect(s.sources.firstWhere((x) => x.source.id == 'shy').state, FilmState.dead);
+    });
+
+    test('one source at a time: asked once, as before', () async {
+      final asked = <DateTime>[];
+      final s = session([shySource('shy', ['/shy.mp4'], asked), source('b', const Duration(milliseconds: 20), ['/b.mp4'])]);
+      expect((await s.firstHit(stop: () => false))?.source.id, 'b');
+      expect(asked.length, 1);
+      expect(s.sources.first.state, FilmState.dead);
+    });
+
+    test('no more than four second asks out at once', () async {
+      var out = 0, most = 0;
+      final calls = <String, int>{};
+      FilmSource busy(String id) => FilmSource(
+        id: id,
+        name: id,
+        note: '',
+        scraper: (q) async {
+          final n = calls[id] = (calls[id] ?? 0) + 1;
+          if (n == 1) return const [];
+          most = math.max(most, ++out);
+          await Future<void>.delayed(const Duration(milliseconds: 60));
+          out--;
+          return const [];
+        },
+      );
+      final s = session([for (var i = 0; i < 10; i++) busy('s$i')]);
+      expect(await s.firstHitAll(stop: () => false), isNull);
+      expect(calls.values.every((n) => n == 2), isTrue, reason: '$calls');
+      expect(most, 4);
+    });
+  });
+
+  test('MyList.bump moves a saved show to the top of My List', () async {
+    SharedPreferences.setMockInitialValues({});
+    await MyList.reload();
+    const showA = Media(id: 101, title: 'Show A', isTv: true);
+    const showB = Media(id: 202, title: 'Show B', isTv: true);
+    MyList.toggle(showA);
+    MyList.toggle(showB);
+    expect(MyList.items.value.first.media.id, 202);
+    expect(MyList.bump(showA), isTrue);
+    expect(MyList.items.value.first.media.id, 101);
   });
 }

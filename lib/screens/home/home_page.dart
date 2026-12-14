@@ -452,6 +452,153 @@ class _HomePageState extends State<HomePage> {
         child: _FadeAway(hidden: _immersive, child: KeyedSubtree(key: unreleased, child: child)),
       ),
     );
+    final items = <Widget Function()>[
+      if (!showHero)
+        () => SizedBox(height: Layout.topChrome(context) + (phone ? 12 : 26))
+      else
+        () => FutureBuilder<List<Media>>(
+          future: _hero,
+          builder: (context, snap) {
+            _heroFailed = snap.hasError;
+            if (snap.hasError) {
+              return _HeroError(
+                from: Addons.tmdbOn ? 'TMDB' : 'your addons',
+                onRetry: () => setState(() => _hero = _loadHero()),
+              );
+            }
+            final heroItems = (snap.data ?? const <Media>[])
+                .where((m) => m.backdropPath != null)
+                .take(8)
+                .toList();
+            if (heroItems.isEmpty && snap.connectionState == ConnectionState.done && !Addons.tmdbOn) {
+              return SizedBox(height: Layout.topChrome(context) + 12);
+            }
+            if (heroItems.isEmpty) {
+              return SizedBox(
+                height: tv ? size.height : heroH,
+                child: Shimmer(
+                  child: ColoredBox(
+                    color: VyseColors.surface,
+                    child: SizedBox.expand(),
+                  ),
+                ),
+              );
+            }
+            return DpadRevealBlock(
+              child: HeroCarousel(
+                key: _heroKey,
+                items: heroItems,
+                scroll: _scroll,
+                immersive: _immersive,
+                height: _immersive ? size.height : heroH,
+              ),
+            );
+          },
+        ),
+      () => row(const ValueKey('top'), SizedBox(height: phone ? 8 : 4)),
+      () => ValueListenableBuilder<List<LanPlaybackPresence>>(
+        valueListenable: LanHandoffService.instance.remotePresences,
+        builder: (context, list, _) {
+          if (list.isEmpty) return const SizedBox.shrink();
+          final p = list.first;
+          return Padding(
+            padding: EdgeInsets.fromLTRB(Layout.inset(context), 4, pageRight(context), 10),
+            child: Pressable(
+              onTap: () => unawaited(LanHandoffService.instance.pullFromPeer(p.peer)),
+              builder: (context, hovered, _) => Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                decoration: BoxDecoration(
+                  color: hovered ? VyseColors.surfaceHi : VyseColors.surface,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: hovered ? VyseColors.accent : VyseColors.stroke),
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      switch (p.kind) {
+                        'music' => Icons.music_note_rounded,
+                        'audiobook' => Icons.headphones_rounded,
+                        'radio' => Icons.radio_rounded,
+                        'live_tv' => Icons.live_tv_rounded,
+                        _ => Icons.cast_connected_rounded,
+                      },
+                      size: 18,
+                      color: VyseColors.accent,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        p.subtitle.isNotEmpty
+                            ? 'Playing on ${p.peer.deviceName}: ${p.title} · ${p.subtitle}'
+                            : 'Playing on ${p.peer.deviceName}: ${p.title}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Text('Take over', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: VyseColors.accent)),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+      () => row(
+        const ValueKey('continue'),
+        ContinueWatchingRow(
+          posterWidth: cards == HomeCards.posters ? posterW : null,
+          scale: scale,
+          logos: logos,
+          names: names,
+        ),
+      ),
+      for (final a in _order)
+        if (a.manifestUrl == Addon.tmdb.manifestUrl) ...[
+          () => row(const ValueKey('tmdb/hot'), titles('Hot right now', _feed.hero, CardShape.backdrop)),
+          () => row(
+            const ValueKey('tmdb/because'),
+            _BecauseRow(
+              hero: _hero,
+              feed: _feed,
+              posterWidth: posterW,
+              shape: shapes.next(CardShape.poster),
+              landscapeWidth: landW,
+              logos: logos,
+              names: names,
+              standIns: standIns,
+            ),
+          ),
+          () => row(const ValueKey('tmdb/top-films'), top10("Today's top 10 films", _feed.topMoviesToday)),
+          () => row(const ValueKey('tmdb/series'), titles('Series everyone is watching', _feed.popularTv, CardShape.poster)),
+          () => row(
+            const ValueKey('tmdb/services'),
+            Shelf<WatchProvider>(
+              title: 'Streaming services',
+              load: _feed.providers,
+              itemWidth: (phone ? 120 : (tv ? 150 : 172)) * scale,
+              itemHeight: (phone ? 92 : (tv ? 100 : 118)) * scale,
+              maxItems: 40,
+              itemBuilder: (_, p, _) => PlatformTile(provider: p),
+            ),
+          ),
+          () => row(const ValueKey('tmdb/cinemas'), titles('In cinemas now', _feed.nowPlaying, CardShape.backdrop)),
+          () => row(const ValueKey('tmdb/anime'), titles('Anime picks', _feed.anime, CardShape.poster)),
+          () => row(const ValueKey('tmdb/top-series'), top10("Today's top 10 series", _feed.topTvToday)),
+          if (categories) () => row(const ValueKey('tmdb/genres'), const GenreGrid()),
+          () => row(const ValueKey('tmdb/greats'), titles('All-time greats', _feed.topRated, CardShape.poster)),
+          () => row(const ValueKey('tmdb/soon'), titles('Coming soon', _feed.upcoming, CardShape.backdrop)),
+        ] else
+          for (final piece in AddonSection(addon: a, posterWidth: posterW, looks: addonLooks(a), collections: categories).pieceBuilders(context))
+            () => row(piece.key, piece.build(context)),
+      if (!Addons.tmdbOn)
+        if (!Addons.catalogAddons.any((a) => AddonHome.isAllowedOnHome(a)))
+          () => row(const ValueKey('no-metadata'), const NoMetadata())
+        else if (categories)
+          () => row(const ValueKey('addon-genres'), const AddonGenreGrid()),
+      () => row(const ValueKey('footer'), const _Footer()),
+    ];
 
     // Not a focus stop itself: it only listens to the keys of what is focused inside it.
     return Focus(
@@ -483,175 +630,16 @@ class _HomePageState extends State<HomePage> {
                 : null,
             onVerticalDragEnd: _immersive ? (_) => _immersiveDragDy = 0 : null,
             onVerticalDragCancel: _immersive ? () => _immersiveDragDy = 0 : null,
-            child: ListView(
+            child: ListView.builder(
               controller: _scroll,
-              // a screen's worth of rows built past each edge: the row a D-pad moves to next is
-              // always there to move to (and the hero is built again before it is back in sight).
-              // In pixels: the webOS build's Flutter has no ScrollCacheExtent.viewport.
               // ignore: deprecated_member_use
-              cacheExtent: size.height,
+              cacheExtent: size.height * .65,
               padding: EdgeInsets.only(
                 bottom: phone ? 90 + MediaQuery.paddingOf(context).bottom : 40,
               ),
               physics: _immersive ? const NeverScrollableScrollPhysics() : null,
-              children: [
-                // turned off in Settings > Appearance > Home: rows only, from the top (where a
-                // browsing page starts)
-                if (!showHero)
-                  SizedBox(height: Layout.topChrome(context) + (phone ? 12 : 26))
-                else
-                FutureBuilder<List<Media>>(
-                  future: _hero,
-                  builder: (context, snap) {
-                    _heroFailed = snap.hasError;
-                    if (snap.hasError) {
-                      return _HeroError(
-                        from: Addons.tmdbOn ? 'TMDB' : 'your addons',
-                        onRetry: () => setState(() => _hero = _loadHero()),
-                      );
-                    }
-                    final items = (snap.data ?? const <Media>[])
-                        .where((m) => m.backdropPath != null)
-                        .take(8)
-                        .toList();
-                    // your addons gave nothing with a backdrop: no hero, the rows start at the top
-                    if (items.isEmpty && snap.connectionState == ConnectionState.done && !Addons.tmdbOn) {
-                      return SizedBox(height: Layout.topChrome(context) + 12);
-                    }
-                    if (items.isEmpty) {
-                      return SizedBox(
-                        // (a TV: the whole screen while it loads, so a remote's first focus waits
-                        // for the hero's Play instead of taking the row that peeks under the
-                        // shorter hero, and the page scrolling down after it)
-                        height: tv ? size.height : heroH,
-                        child: Shimmer(
-                          child: ColoredBox(
-                            color: VyseColors.surface,
-                            child: SizedBox.expand(),
-                          ),
-                        ),
-                      );
-                    }
-                    // one block for a D-pad: with focus on its buttons the whole hero is in
-                    // view (the page rests at its top), not just the button
-                    return DpadRevealBlock(
-                      child: HeroCarousel(
-                        key: _heroKey,
-                        items: items,
-                        scroll: _scroll,
-                        immersive: _immersive,
-                        height: _immersive ? size.height : heroH,
-                      ),
-                    );
-                  },
-                ),
-                row(const ValueKey('top'), SizedBox(height: phone ? 8 : 4)),
-                ValueListenableBuilder<List<LanPlaybackPresence>>(
-                  valueListenable: LanHandoffService.instance.remotePresences,
-                  builder: (context, list, _) {
-                    if (list.isEmpty) return const SizedBox.shrink();
-                    final p = list.first;
-                    return Padding(
-                      padding: EdgeInsets.fromLTRB(Layout.inset(context), 4, pageRight(context), 10),
-                      child: Pressable(
-                        onTap: () => unawaited(LanHandoffService.instance.pullFromPeer(p.peer)),
-                        builder: (context, hovered, _) => Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                          decoration: BoxDecoration(
-                            color: hovered ? VyseColors.surfaceHi : VyseColors.surface,
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: hovered ? VyseColors.accent : VyseColors.stroke),
-                          ),
-                          child: Row(
-                            children: [
-                              Icon(
-                                switch (p.kind) {
-                                  'music' => Icons.music_note_rounded,
-                                  'audiobook' => Icons.headphones_rounded,
-                                  'radio' => Icons.radio_rounded,
-                                  'live_tv' => Icons.live_tv_rounded,
-                                  _ => Icons.cast_connected_rounded,
-                                },
-                                size: 18,
-                                color: VyseColors.accent,
-                              ),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: Text(
-                                  p.subtitle.isNotEmpty
-                                      ? 'Playing on ${p.peer.deviceName}: ${p.title} · ${p.subtitle}'
-                                      : 'Playing on ${p.peer.deviceName}: ${p.title}',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700),
-                                ),
-                              ),
-                              const SizedBox(width: 10),
-                              Text('Take over', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: VyseColors.accent)),
-                            ],
-                          ),
-                        ),
-                      ),
-                    );
-                  },
-                ),
-                row(
-                  const ValueKey('continue'),
-                  ContinueWatchingRow(
-                    posterWidth: cards == HomeCards.posters ? posterW : null,
-                    scale: scale,
-                    logos: logos,
-                    names: names,
-                  ),
-                ),
-                // TMDB's rows and each metadata addon's, in your order (Settings > Addons)
-                for (final a in _order)
-                  if (a.manifestUrl == Addon.tmdb.manifestUrl) ...[
-                    row(const ValueKey('tmdb/hot'), titles('Hot right now', _feed.hero, CardShape.backdrop)),
-                    row(
-                      const ValueKey('tmdb/because'),
-                      _BecauseRow(
-                        hero: _hero,
-                        feed: _feed,
-                        posterWidth: posterW,
-                        shape: shapes.next(CardShape.poster),
-                        landscapeWidth: landW,
-                        logos: logos,
-                        names: names,
-                        standIns: standIns,
-                      ),
-                    ),
-                    row(const ValueKey('tmdb/top-films'), top10("Today's top 10 films", _feed.topMoviesToday)),
-                    row(const ValueKey('tmdb/series'), titles('Series everyone is watching', _feed.popularTv, CardShape.poster)),
-                    row(
-                      const ValueKey('tmdb/services'),
-                      Shelf<WatchProvider>(
-                        title: 'Streaming services',
-                        load: _feed.providers,
-                        itemWidth: (phone ? 120 : (tv ? 150 : 172)) * scale,
-                        itemHeight: (phone ? 92 : (tv ? 100 : 118)) * scale,
-                        maxItems: 40,
-                        itemBuilder: (_, p, _) => PlatformTile(provider: p),
-                      ),
-                    ),
-                    row(const ValueKey('tmdb/cinemas'), titles('In cinemas now', _feed.nowPlaying, CardShape.backdrop)),
-                    row(const ValueKey('tmdb/anime'), titles('Anime picks', _feed.anime, CardShape.poster)),
-                    row(const ValueKey('tmdb/top-series'), top10("Today's top 10 series", _feed.topTvToday)),
-                    if (categories) row(const ValueKey('tmdb/genres'), const GenreGrid()),
-                    row(const ValueKey('tmdb/greats'), titles('All-time greats', _feed.topRated, CardShape.poster)),
-                    row(const ValueKey('tmdb/soon'), titles('Coming soon', _feed.upcoming, CardShape.backdrop)),
-                  ] else
-                    // (each of its rows and its collection cards a child of their own too)
-                    for (final piece in AddonSection(addon: a, posterWidth: posterW, looks: addonLooks(a), collections: categories).pieces(context))
-                      row(piece.key!, piece),
-                // TMDB off: genre cards from your addons, or where to turn one on
-                if (!Addons.tmdbOn)
-                  if (!Addons.catalogAddons.any((a) => AddonHome.isAllowedOnHome(a)))
-                    row(const ValueKey('no-metadata'), const NoMetadata())
-                  else if (categories)
-                    row(const ValueKey('addon-genres'), const AddonGenreGrid()),
-                row(const ValueKey('footer'), const _Footer()),
-              ],
+              itemCount: items.length,
+              itemBuilder: (_, i) => items[i](),
             ),
           ),
         ),

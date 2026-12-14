@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
@@ -50,8 +51,11 @@ class _NovelDetailsPageState extends State<NovelDetailsPage> {
   NovelProgress? _progress;
   int _loadedPage = 1;
   int? _totalPages;
+  int? _uiPage = 0;
+  int _gen = 0;
   bool _loading = true;
   bool _loadingMore = false;
+  bool _loadingAllPages = false;
   bool _newestFirst = false;
   bool _synopsisOpen = false;
   String _chapterQuery = '';
@@ -109,18 +113,20 @@ class _NovelDetailsPageState extends State<NovelDetailsPage> {
   }
 
   Future<void> _load({bool allowAutoFallback = true}) async {
+    final gen = ++_gen;
     setState(() {
       _loading = true;
+      _loadingAllPages = false;
       _error = null;
     });
     try {
       final src = await NovelPlugins.sourceFor(_active);
       if (src == null) throw StateError('The plugin for ${_active.sourceName.isEmpty ? 'this novel' : _active.sourceName} is not installed.');
       final results = await Future.wait([NovelPlugins.details(src, _active), NovelHistory.forNovel(_canonical)]);
-      if (!mounted) return;
+      if (!mounted || gen != _gen) return;
       _apply(src, results[0] as NovelDetails, results[1] as NovelProgress?);
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || gen != _gen) return;
       // its own source failed: the linked mirrors, in turn
       if (allowAutoFallback && _active.id == _canonical.id) {
         for (final m in MergedNovelLinks.linksFor(_canonical.id)) {
@@ -129,13 +135,13 @@ class _NovelDetailsPageState extends State<NovelDetailsPage> {
             if (src == null) continue;
             final details = await NovelPlugins.details(src, m);
             final prog = await NovelHistory.forNovel(_canonical);
-            if (!mounted) return;
+            if (!mounted || gen != _gen) return;
             _apply(src, details, prog);
             return;
           } catch (_) {}
         }
       }
-      if (!mounted) return;
+      if (!mounted || gen != _gen) return;
       setState(() {
         _error = '$e'.replaceFirst('Bad state: ', '').replaceFirst('Exception: ', '');
         _loading = false;
@@ -155,6 +161,7 @@ class _NovelDetailsPageState extends State<NovelDetailsPage> {
       _totalPages = details.totalPages;
       _progress = prog;
       _loadedPage = 1;
+      _uiPage = 0;
       _loading = false;
       _error = null;
     });
@@ -169,23 +176,43 @@ class _NovelDetailsPageState extends State<NovelDetailsPage> {
     _load(allowAutoFallback: false);
   }
 
-  Future<void> _loadNextChaptersPage() async {
+  Future<bool> _loadNextChaptersPage() async {
     final src = _source;
-    if (src == null || _loadingMore || _loading) return;
-    if (_totalPages == null || _loadedPage >= _totalPages!) return;
+    final gen = _gen;
+    if (src == null || _loadingMore || _loading) return false;
+    if (_totalPages == null || _loadedPage >= _totalPages!) return false;
     setState(() => _loadingMore = true);
     try {
       final next = _loadedPage + 1;
       final more = await NovelPlugins.chaptersPage(src, _active, next);
-      if (!mounted) return;
+      if (!mounted || gen != _gen) return false;
       final seen = {for (final c in _chapters) c.path};
       setState(() {
         _chapters = [..._chapters, ...more.where((c) => seen.add(c.path))];
         _loadedPage = next;
         _loadingMore = false;
       });
+      return true;
     } catch (_) {
-      if (mounted) setState(() => _loadingMore = false);
+      if (mounted && gen == _gen) setState(() => _loadingMore = false);
+      return false;
+    }
+  }
+
+  Future<void> _loadAllChaptersPages() async {
+    if (_loadingAllPages) {
+      setState(() => _loadingAllPages = false);
+      return;
+    }
+    final gen = _gen;
+    setState(() => _loadingAllPages = true);
+    try {
+      while (mounted && gen == _gen && _loadingAllPages && _totalPages != null && _loadedPage < _totalPages!) {
+        final ok = await _loadNextChaptersPage();
+        if (!ok) break;
+      }
+    } finally {
+      if (mounted && gen == _gen) setState(() => _loadingAllPages = false);
     }
   }
 
@@ -440,30 +467,86 @@ class _NovelDetailsPageState extends State<NovelDetailsPage> {
     }
     final current = _progress == null ? null : _resumeAt;
     final order = [for (var i = 0; i < _chapters.length; i++) _newestFirst ? _chapters.length - 1 - i : i];
-    final shown = _chapterQuery.isEmpty ? order : [for (final i in order) if (_chapters[i].name.toLowerCase().contains(_chapterQuery)) i];
+    final filtered = _chapterQuery.isEmpty ? order : [for (final i in order) if (novelChapterMatches(_chapters[i], i, _chapterQuery)) i];
     final more = _totalPages != null && _loadedPage < _totalPages!;
+    final paged = _chapterQuery.isEmpty && (filtered.length > novelChapterPageSize || more);
+    final pageCount = math.max(1, (filtered.length + novelChapterPageSize - 1) ~/ novelChapterPageSize);
+    final safePage = _uiPage != null ? _uiPage!.clamp(0, pageCount - 1) : 0;
+    final shown = paged && _uiPage != null
+        ? filtered.sublist(safePage * novelChapterPageSize, math.min(filtered.length, (safePage + 1) * novelChapterPageSize))
+        : filtered;
+    Widget pageBar() => ChapterPageBar(
+          page: safePage,
+          pageCount: pageCount,
+          showAll: _uiPage == null,
+          hasMoreRemote: more,
+          loadingRemote: _loadingMore,
+          onLoadNextRemote: () {
+            unawaited(_loadNextChaptersPage().then((ok) {
+              if (!mounted || !ok) return;
+              final nextPages = math.max(1, (_chapters.length + novelChapterPageSize - 1) ~/ novelChapterPageSize);
+              if (safePage + 1 < nextPages) setState(() => _uiPage = safePage + 1);
+            }));
+          },
+          onPickPage: (p) => setState(() => _uiPage = p),
+          onToggleAll: () => setState(() => _uiPage = _uiPage == null ? 0 : null),
+        );
+
     return [
-      SliverToBoxAdapter(child: ShelfHeader(title: more ? '${_chapters.length}+ chapters' : '${_chapters.length} chapters')),
+      SliverToBoxAdapter(
+        child: ShelfHeader(
+          title: more ? '${_chapters.length}+ chapters · Page $_loadedPage/$_totalPages' : '${_chapters.length} chapters',
+        ),
+      ),
       SliverPadding(
         padding: EdgeInsets.fromLTRB(inset, 0, right, 14),
         sliver: SliverToBoxAdapter(
-          child: Wrap(spacing: 10, runSpacing: 10, crossAxisAlignment: WrapCrossAlignment.center, children: [
-            DpadRail(
-              child: Wrap(spacing: 6, runSpacing: 6, children: [
-                FilterChipPill(label: 'Oldest first', selected: !_newestFirst, onTap: () => setState(() => _newestFirst = false)),
-                FilterChipPill(label: 'Newest first', selected: _newestFirst, onTap: () => setState(() => _newestFirst = true)),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Wrap(spacing: 10, runSpacing: 10, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                DpadRail(
+                  child: Wrap(spacing: 6, runSpacing: 6, children: [
+                    FilterChipPill(
+                      label: 'Oldest first',
+                      selected: !_newestFirst,
+                      onTap: () => setState(() {
+                        _newestFirst = false;
+                        if (_uiPage != null) _uiPage = 0;
+                      }),
+                    ),
+                    FilterChipPill(
+                      label: 'Newest first',
+                      selected: _newestFirst,
+                      onTap: () => setState(() {
+                        _newestFirst = true;
+                        if (_uiPage != null) _uiPage = 0;
+                      }),
+                    ),
+                    if (more)
+                      FilterChipPill(
+                        label: _loadingAllPages ? 'Stop ($_loadedPage/$_totalPages)…' : 'Load all ($_loadedPage/$_totalPages)',
+                        icon: _loadingAllPages ? Icons.stop_rounded : Icons.download_for_offline_outlined,
+                        selected: _loadingAllPages,
+                        onTap: _loadAllChaptersPages,
+                      ),
+                  ]),
+                ),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 360),
+                  child: VyseSearchField(controller: _filter, hint: 'Search chapter name or #', height: 40),
+                ),
               ]),
-            ),
-            if (_chapters.length > 30)
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 360),
-                child: VyseSearchField(controller: _filter, hint: 'Find a chapter', height: 40),
-              ),
-          ]),
+              if (paged) ...[
+                const SizedBox(height: 10),
+                pageBar(),
+              ],
+            ],
+          ),
         ),
       ),
       if (shown.isEmpty)
-        SliverToBoxAdapter(child: EmptyState(icon: Icons.search_off_rounded, title: 'No chapter called "$_chapterQuery"', body: 'Try a number or another word.'))
+        SliverToBoxAdapter(child: EmptyState(icon: Icons.search_off_rounded, title: 'No chapter called "$_chapterQuery"', body: 'Try a chapter number, title, or Load all pages above.'))
       else
         SliverPadding(
           padding: EdgeInsets.fromLTRB(inset, 0, right, 0),
@@ -482,6 +565,11 @@ class _NovelDetailsPageState extends State<NovelDetailsPage> {
               );
             },
           ),
+        ),
+      if (paged && shown.length > 20)
+        SliverPadding(
+          padding: EdgeInsets.fromLTRB(inset, 14, right, 0),
+          sliver: SliverToBoxAdapter(child: pageBar()),
         ),
       if (_loadingMore)
         SliverToBoxAdapter(

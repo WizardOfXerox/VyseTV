@@ -20,7 +20,7 @@ import '../../dpad/dpad_traversal.dart';
 import '../../models/novel/novel.dart';
 import '../../models/translation/translation_models.dart';
 import '../../widgets/common.dart';
-import '../../widgets/section_chrome.dart' show FilterChipPill, NetImage;
+import '../../widgets/section_chrome.dart' show FilterChipPill, NetImage, VyseSearchField;
 import '../profile/profile_page.dart';
 import '../shell/shell.dart' show WindowBar;
 
@@ -874,6 +874,107 @@ Widget _label(String text) => Padding(
 );
 
 /// Every chapter, the one you are on lit and in view; one picked is handed back.
+const int novelChapterPageSize = 100;
+
+/// Whether chapter [c] at zero-based list index [index] matches a user search [query]
+/// (by title substring, 1-based index, or chapter number).
+bool novelChapterMatches(NovelChapter c, int index, String query) {
+  final q = query.trim().toLowerCase();
+  if (q.isEmpty) return true;
+  if (c.name.toLowerCase().contains(q)) return true;
+  if ('${index + 1}'.contains(q)) return true;
+  final numStr = c.chapterNumber == null ? '' : '${c.chapterNumber}'.replaceFirst(RegExp(r'\.0$'), '');
+  return numStr.isNotEmpty && numStr.contains(q);
+}
+
+/// Compact pagination bar (`< Prev`, windowed page numbers, `Next >`, and `All`).
+class ChapterPageBar extends StatelessWidget {
+  const ChapterPageBar({
+    super.key,
+    required this.page,
+    required this.pageCount,
+    required this.showAll,
+    required this.onPickPage,
+    required this.onToggleAll,
+    this.hasMoreRemote = false,
+    this.loadingRemote = false,
+    this.onLoadNextRemote,
+  });
+
+  final int page;
+  final int pageCount;
+  final bool showAll;
+  final ValueChanged<int> onPickPage;
+  final VoidCallback onToggleAll;
+  final bool hasMoreRemote;
+  final bool loadingRemote;
+  final VoidCallback? onLoadNextRemote;
+
+  List<int> _visiblePages() {
+    if (pageCount <= 7) return [for (var i = 0; i < pageCount; i++) i];
+    final set = <int>{0, pageCount - 1, page};
+    if (page > 0) set.add(page - 1);
+    if (page + 1 < pageCount) set.add(page + 1);
+    final sorted = set.toList()..sort();
+    return sorted;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final visible = _visiblePages();
+    final canPrev = !showAll && page > 0;
+    final canNextLocal = !showAll && page + 1 < pageCount;
+    final canNextRemote = !showAll && page + 1 >= pageCount && hasMoreRemote && !loadingRemote && onLoadNextRemote != null;
+
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: DpadRail(
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            FilterChipPill(
+              label: 'Prev',
+              icon: Icons.chevron_left_rounded,
+              selected: false,
+              onTap: canPrev ? () => onPickPage(page - 1) : () {},
+            ),
+            const SizedBox(width: 6),
+            for (var idx = 0; idx < visible.length; idx++) ...[
+              if (idx > 0 && visible[idx] - visible[idx - 1] > 1)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  child: Text('…', style: TextStyle(color: VyseColors.textFaint, fontWeight: FontWeight.w700)),
+                ),
+              Padding(
+                padding: const EdgeInsets.only(right: 6),
+                child: FilterChipPill(
+                  label: '${visible[idx] + 1}',
+                  selected: !showAll && visible[idx] == page,
+                  onTap: () => onPickPage(visible[idx]),
+                ),
+              ),
+            ],
+            FilterChipPill(
+              label: loadingRemote ? 'Loading…' : (canNextRemote ? 'More' : 'Next'),
+              icon: Icons.chevron_right_rounded,
+              selected: false,
+              onTap: canNextLocal
+                  ? () => onPickPage(page + 1)
+                  : (canNextRemote ? onLoadNextRemote! : () {}),
+            ),
+            const SizedBox(width: 6),
+            FilterChipPill(
+              label: 'All',
+              selected: showAll,
+              onTap: onToggleAll,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _ChapterSheet extends StatefulWidget {
   const _ChapterSheet({required this.chapters, required this.current});
   final List<NovelChapter> chapters;
@@ -885,75 +986,155 @@ class _ChapterSheet extends StatefulWidget {
 
 class _ChapterSheetState extends State<_ChapterSheet> {
   static const _rowH = 54.0;
-  late final _list = ScrollController(initialScrollOffset: (widget.current - 2).clamp(0, widget.chapters.length) * _rowH);
+  final _filter = TextEditingController();
+  late int? _uiPage = widget.chapters.length > novelChapterPageSize
+      ? (widget.current ~/ novelChapterPageSize).clamp(0, (widget.chapters.length - 1) ~/ novelChapterPageSize)
+      : null;
+  bool _newestFirst = false;
+  String _query = '';
+  late final ScrollController _list;
+
+  @override
+  void initState() {
+    super.initState();
+    final localIdx = _uiPage == null ? widget.current : widget.current - (_uiPage! * novelChapterPageSize);
+    _list = ScrollController(initialScrollOffset: (localIdx - 2).clamp(0, novelChapterPageSize) * _rowH);
+    _filter.addListener(() {
+      final next = _filter.text.trim().toLowerCase();
+      if (next != _query && mounted) setState(() => _query = next);
+    });
+  }
 
   @override
   void dispose() {
+    _filter.dispose();
     _list.dispose();
     super.dispose();
   }
 
   @override
-  Widget build(BuildContext context) => SafeArea(
-    child: SizedBox(
-      height: MediaQuery.sizeOf(context).height * .72,
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        _SheetHead(title: 'Chapters · ${widget.chapters.length}'),
-        Divider(height: 1, color: VyseColors.stroke),
-        Expanded(
-          child: DpadRail(
-            axis: Axis.vertical,
-            child: ListView.builder(
-              controller: _list,
-              itemExtent: _rowH,
-              padding: EdgeInsets.symmetric(horizontal: _sheetPad(context) - 8, vertical: 8),
-              itemCount: widget.chapters.length,
-              itemBuilder: (context, i) {
-                final c = widget.chapters[i];
-                final here = i == widget.current;
-                return Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 2),
-                  child: Pressable(
-                    // with a D-pad the list opens on the chapter you are on
-                    autofocus: here,
-                    focusRadius: 10,
-                    onTap: () => Navigator.of(context).pop(i),
-                    builder: (context, hovered, _) => AnimatedContainer(
-                      duration: const Duration(milliseconds: 140),
-                      padding: const EdgeInsets.symmetric(horizontal: 12),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(10),
-                        color: here ? VyseColors.accent.withValues(alpha: .14) : VyseColors.ink.withValues(alpha: hovered ? .08 : 0),
-                      ),
-                      child: Row(children: [
-                        SizedBox(
-                          width: 44,
-                          child: Text('${i + 1}', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: here ? VyseColors.accent : VyseColors.textFaint)),
-                        ),
-                        Expanded(
-                          child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            Text(
-                              c.name,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(fontSize: 13.5, fontWeight: here ? FontWeight.w800 : FontWeight.w600, color: here ? VyseColors.accent : VyseColors.text),
-                            ),
-                            if (c.releaseTime.isNotEmpty)
-                              Text(c.releaseTime, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11, color: VyseColors.textFaint)),
-                          ]),
-                        ),
-                        if (here) Icon(Icons.auto_stories_rounded, size: 16, color: VyseColors.accent),
-                      ]),
+  Widget build(BuildContext context) {
+    final total = widget.chapters.length;
+    final order = [for (var i = 0; i < total; i++) _newestFirst ? total - 1 - i : i];
+    final filtered = _query.isEmpty ? order : [for (final i in order) if (novelChapterMatches(widget.chapters[i], i, _query)) i];
+    final paged = _query.isEmpty && filtered.length > novelChapterPageSize;
+    final pageCount = paged ? (filtered.length + novelChapterPageSize - 1) ~/ novelChapterPageSize : 1;
+    final safePage = paged && _uiPage != null ? _uiPage!.clamp(0, pageCount - 1) : 0;
+    final shown = paged && _uiPage != null
+        ? filtered.sublist(safePage * novelChapterPageSize, (safePage + 1) * novelChapterPageSize > filtered.length ? filtered.length : (safePage + 1) * novelChapterPageSize)
+        : filtered;
+    final pad = _sheetPad(context);
+
+    return SafeArea(
+      child: SizedBox(
+        height: MediaQuery.sizeOf(context).height * .76,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          _SheetHead(title: 'Chapters · $total'),
+          if (total > 5)
+            Padding(
+              padding: EdgeInsets.fromLTRB(pad, 0, pad, 10),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Row(children: [
+                  Expanded(
+                    child: VyseSearchField(
+                      controller: _filter,
+                      hint: 'Search chapter name or #',
+                      height: 38,
                     ),
                   ),
-                );
-              },
+                  const SizedBox(width: 8),
+                  FilterChipPill(
+                    label: _newestFirst ? 'Newest' : 'Oldest',
+                    icon: Icons.swap_vert_rounded,
+                    selected: _newestFirst,
+                    onTap: () => setState(() {
+                      _newestFirst = !_newestFirst;
+                      if (_uiPage != null) _uiPage = 0;
+                    }),
+                  ),
+                ]),
+                if (paged) ...[
+                  const SizedBox(height: 8),
+                  ChapterPageBar(
+                    page: safePage,
+                    pageCount: pageCount,
+                    showAll: _uiPage == null,
+                    onPickPage: (p) {
+                      setState(() => _uiPage = p);
+                      if (_list.hasClients) _list.jumpTo(0);
+                    },
+                    onToggleAll: () {
+                      setState(() => _uiPage = _uiPage == null ? 0 : null);
+                      if (_list.hasClients) _list.jumpTo(0);
+                    },
+                  ),
+                ],
+              ]),
             ),
+          Divider(height: 1, color: VyseColors.stroke),
+          Expanded(
+            child: shown.isEmpty
+                ? Center(
+                    child: Text(
+                      'No chapter matching "$_query"',
+                      style: TextStyle(fontSize: 13, color: VyseColors.textDim),
+                    ),
+                  )
+                : DpadRail(
+                    axis: Axis.vertical,
+                    child: ListView.builder(
+                      controller: _list,
+                      itemExtent: _rowH,
+                      padding: EdgeInsets.symmetric(horizontal: pad - 8, vertical: 8),
+                      itemCount: shown.length,
+                      itemBuilder: (context, rowIdx) {
+                        final i = shown[rowIdx];
+                        final c = widget.chapters[i];
+                        final here = i == widget.current;
+                        return Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 2),
+                          child: Pressable(
+                            // with a D-pad the list opens on the chapter you are on
+                            autofocus: here,
+                            focusRadius: 10,
+                            onTap: () => Navigator.of(context).pop(i),
+                            builder: (context, hovered, _) => AnimatedContainer(
+                              duration: const Duration(milliseconds: 140),
+                              padding: const EdgeInsets.symmetric(horizontal: 12),
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(10),
+                                color: here ? VyseColors.accent.withValues(alpha: .14) : VyseColors.ink.withValues(alpha: hovered ? .08 : 0),
+                              ),
+                              child: Row(children: [
+                                SizedBox(
+                                  width: 44,
+                                  child: Text('${i + 1}', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: here ? VyseColors.accent : VyseColors.textFaint)),
+                                ),
+                                Expanded(
+                                  child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                    Text(
+                                      c.name,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(fontSize: 13.5, fontWeight: here ? FontWeight.w800 : FontWeight.w600, color: here ? VyseColors.accent : VyseColors.text),
+                                    ),
+                                    if (c.releaseTime.isNotEmpty)
+                                      Text(c.releaseTime, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11, color: VyseColors.textFaint)),
+                                  ]),
+                                ),
+                                if (here) Icon(Icons.auto_stories_rounded, size: 16, color: VyseColors.accent),
+                              ]),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
           ),
-        ),
-      ]),
-    ),
-  );
+        ]),
+      ),
+    );
+  }
 }
 
 /// The reader's look (theme, type, spacing) and its controls, each a stepper, chip or switch

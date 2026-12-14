@@ -1136,6 +1136,7 @@ class StreamProxy {
   Future<HttpClientResponse> _get(String url, {String? range}) async {
     _lastGet = DateTime.now();
     final uri = Uri.parse(url);
+    final custom = _hosts[uri.host];
     final (referer, origin) = _spoof(uri.host);
     try {
       final rq = await _client.getUrl(uri);
@@ -1143,12 +1144,12 @@ class StreamProxy {
         ..removeAll(HttpHeaders.acceptEncodingHeader)
         ..set(HttpHeaders.userAgentHeader, _ua)
         ..set(HttpHeaders.acceptHeader, '*/*');
-      if (referer.isNotEmpty && !_exact.contains(uri.host)) {
+      if ((custom == null || custom.isEmpty) && referer.isNotEmpty && !_exact.contains(uri.host)) {
         rq.headers
           ..set(HttpHeaders.refererHeader, referer)
           ..set('Origin', origin);
       }
-      _hosts[uri.host]?.forEach(rq.headers.set);
+      custom?.forEach(rq.headers.set);
       if (range != null) rq.headers.set(HttpHeaders.rangeHeader, range);
       return await rq.close().timeout(const Duration(seconds: 20));
     } catch (e) {

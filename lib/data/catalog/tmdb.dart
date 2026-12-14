@@ -699,6 +699,16 @@ class MyList {
 
   static void removeAll(Set<String> keys) => _set(items.value.where((s) => !keys.contains(s.media.key)).toList());
 
+  /// Moves [m] to the first position in My List when already saved (e.g. when a new episode airs).
+  static bool bump(Media m) {
+    final list = items.value;
+    final idx = list.indexWhere((s) => s.media.key == m.key);
+    if (idx <= 0) return false;
+    final hit = list[idx];
+    _set([SavedTitle(hit.media, DateTime.now()), ...list.where((s) => s.media.key != m.key)]);
+    return true;
+  }
+
   /// Titles brought in from another service, each dated when it was listed there. Ones already
   /// saved stay as they are.
   static void addAll(Iterable<SavedTitle> titles) {

@@ -40,7 +40,7 @@ class FilmSource {
   final bool Function()? ready;
 }
 
-const movySource = FilmSource(id: 'movy', name: 'Movy', note: '17 servers, some in other languages');
+const movySource = FilmSource(id: 'movy', name: 'Movy', note: '18 servers, some in other languages');
 
 /// Every source, in the default order: Movy first.
 final List<FilmSource> filmSources = [movySource, ...portedSources];
@@ -163,33 +163,107 @@ class FilmSession {
 
   void warmUp() => movy.warmUp();
 
-  /// Looks up what [s] has: once, or again after it found nothing.
-  Future<void> scrape(FilmSourceState s) {
+  /// Looks up what [s] has: once, or again after it found nothing in a rush.
+  Future<void> scrape(FilmSourceState s, {bool Function()? rush}) {
     final scraper = s.source.scraper;
     if (scraper == null || s.state == FilmState.ready) return Future.value();
     return _scraping[s] ??= () async {
       s.state = FilmState.trying;
       s.pingMs = null;
       _changed();
-      final sw = Stopwatch()..start();
-      try {
-        final found = await scraper(_query).timeout(const Duration(seconds: 30));
-        sw.stop();
-        final seen = <String>{};
-        final unique = [for (final f in found) if (f.url.startsWith('http') && seen.add(f.url)) f];
-        s.links = [for (var i = 0; i < unique.length; i++) FilmLink._(s.source, 'Link ${i + 1}', audio: unique[i].audio, found: unique[i])];
-        if (s.links.isNotEmpty) {
-          final ms = sw.elapsedMilliseconds;
-          s.pingMs = ms < 1 ? 1 : ms;
+      List<FilmLink> links;
+      if (rush == null) {
+        links = await _lookUp(s, scraper, const Duration(seconds: 30));
+      } else {
+        _rushing++;
+        try {
+          links = await _lookUp(s, scraper, _rushLimit);
+        } finally {
+          if (--_rushing == 0) _rushOver();
         }
-      } catch (_) {
-        sw.stop();
-        s.links = const [];
+        if (links.isEmpty && !rush()) {
+          await _afterRush();
+          if (!rush()) {
+            await _againTurn();
+            try {
+              links = await _lookUp(s, scraper, const Duration(seconds: 30));
+            } finally {
+              _againDone();
+            }
+          }
+        }
       }
-      s.state = s.links.isEmpty ? FilmState.dead : FilmState.ready;
+      s.links = links;
+      s.state = links.isEmpty ? FilmState.dead : FilmState.ready;
       _scraping.remove(s);
       _changed();
     }();
+  }
+
+  /// One lookup of [s]: its links, none when it fails or takes longer than [limit].
+  Future<List<FilmLink>> _lookUp(FilmSourceState s, Scraper scraper, Duration limit) async {
+    final sw = Stopwatch()..start();
+    try {
+      final found = await scraper(_query).timeout(limit);
+      sw.stop();
+      final seen = <String>{};
+      final unique = [for (final f in found) if (f.url.startsWith('http') && seen.add(f.url)) f];
+      final links = [for (var i = 0; i < unique.length; i++) FilmLink._(s.source, 'Link ${i + 1}', audio: unique[i].audio, found: unique[i])];
+      if (links.isNotEmpty) {
+        final ms = sw.elapsedMilliseconds;
+        s.pingMs = ms < 1 ? 1 : ms;
+      }
+      return links;
+    } catch (_) {
+      sw.stop();
+      return const [];
+    }
+  }
+
+  static const _rushLimit = Duration(seconds: 40);
+  static const _rushWait = Duration(seconds: 10);
+  static const _againAtOnce = 4;
+
+  int _rushing = 0;
+  Completer<void>? _rushEnd;
+  int _againOut = 0;
+  final _againQueue = <Completer<void>>[];
+
+  void _rushOver() {
+    final end = _rushEnd;
+    _rushEnd = null;
+    if (end != null && !end.isCompleted) end.complete();
+  }
+
+  Future<void> _afterRush() {
+    if (_rushing == 0) return Future.value();
+    final waited = Completer<void>();
+    final clock = Timer(_rushWait, () {
+      if (!waited.isCompleted) waited.complete();
+    });
+    (_rushEnd ??= Completer<void>()).future.then((_) {
+      clock.cancel();
+      if (!waited.isCompleted) waited.complete();
+    });
+    return waited.future;
+  }
+
+  Future<void> _againTurn() {
+    if (_againOut < _againAtOnce) {
+      _againOut++;
+      return Future.value();
+    }
+    final turn = Completer<void>();
+    _againQueue.add(turn);
+    return turn.future;
+  }
+
+  void _againDone() {
+    if (_againQueue.isNotEmpty) {
+      _againQueue.removeAt(0).complete();
+    } else {
+      _againOut--;
+    }
   }
 
   /// Gets [l] ready to play: asks Movy's server, or checks the stream really serves video
@@ -257,21 +331,39 @@ class FilmSession {
   /// [first] (a party host's [FilmLink.partyKey]) is tried before the rest; [after] carries on
   /// from a link that didn't work out. Movy's dubbed servers wait until they're picked; another
   /// source's links are tried in its own order, whatever language each says it's in.
+  static const int _concurrentScrapers = 12;
+
+  void _runPool(bool Function() shouldStop, Future<void> Function(FilmSourceState s) lane, void Function() onDone) {
+    final todo = [for (final s in sources) if (s.state != FilmState.dead) s];
+    if (todo.isEmpty) {
+      onDone();
+      return;
+    }
+    var next = 0;
+    Future<void> worker() async {
+      while (!shouldStop() && next < todo.length) {
+        await lane(todo[next++]);
+      }
+    }
+
+    final count = todo.length < _concurrentScrapers ? todo.length : _concurrentScrapers;
+    final workers = [for (var i = 0; i < count; i++) worker()];
+    unawaited(Future.wait(workers).then((_) => onDone(), onError: (Object _) => onDone()));
+  }
+
   Future<FilmLink?> firstHit({String? first, FilmLink? after, required bool Function() stop}) async {
     if (first != null && after == null) {
       final hit = await _tryKey(first, stop);
       if (hit != null || stop()) return hit;
     }
-    var started = after == null;
-    for (final s in sources) {
-      if (!started && s.source != after!.source) continue;
-      if (s.state == FilmState.dead && started) continue;
+    Future<FilmLink?> tryLinks(FilmSourceState s, {FilmLink? startAfter}) async {
       await scrape(s);
       if (stop()) return null;
+      var started = startAfter == null;
       var tried = 0;
       for (final l in s.links) {
         if (!started) {
-          started = l == after;
+          started = l == startAfter;
           continue;
         }
         if ((s.isMovy && l.audio != null) || l.state == FilmState.dead) continue;
@@ -280,7 +372,37 @@ class FilmSession {
         if (stop()) return null;
         if (got != null) return l;
       }
-      started = true;
+      return null;
+    }
+
+    if (after == null) {
+      for (final s in sources) {
+        if (s.state == FilmState.dead) continue;
+        final hit = await tryLinks(s);
+        if (hit != null || stop()) return hit;
+      }
+      return null;
+    }
+
+    final at = sources.indexWhere((s) => s.source == after.source);
+    if (at < 0) {
+      for (final s in sources) {
+        if (s.state == FilmState.dead) continue;
+        final hit = await tryLinks(s);
+        if (hit != null || stop()) return hit;
+      }
+      return null;
+    }
+
+    if (sources[at].state != FilmState.dead) {
+      final hit = await tryLinks(sources[at], startAfter: after);
+      if (hit != null || stop()) return hit;
+    }
+    // Wrap around so top priority sources before the failed one are still tried.
+    for (final s in [...sources.skip(at + 1), ...sources.take(at)]) {
+      if (s.state == FilmState.dead) continue;
+      final hit = await tryLinks(s);
+      if (hit != null || stop()) return hit;
     }
     return null;
   }
@@ -299,7 +421,7 @@ class FilmSession {
     }
 
     Future<void> lane(FilmSourceState s) async {
-      await scrape(s);
+      await scrape(s, rush: stop);
       if (won.isCompleted || stop()) return finish(null);
       var tried = 0;
       for (final l in s.links) {
@@ -311,8 +433,7 @@ class FilmSession {
       }
     }
 
-    final lanes = [for (final s in sources) if (s.state != FilmState.dead) lane(s)];
-    unawaited(Future.wait(lanes).then((_) => finish(null), onError: (Object _) => finish(null)));
+    _runPool(() => won.isCompleted || stop(), lane, () => finish(null));
     return won.future;
   }
 
@@ -361,7 +482,7 @@ class FilmSession {
     }
 
     Future<void> lane(FilmSourceState s) async {
-      await scrape(s);
+      await scrape(s, rush: stop);
       if (won.isCompleted || stop()) return finish(null);
       final own = [for (final l in s.links) if (!(s.isMovy && l.audio != null) && l.state != FilmState.dead) l];
       // (the size each says it is; a sort that keeps the source's own order among equals)
@@ -382,8 +503,7 @@ class FilmSession {
       }
     }
 
-    final lanes = [for (final s in sources) if (s.state != FilmState.dead) lane(s)];
-    unawaited(Future.wait(lanes).then((_) => finish(best()), onError: (Object _) => finish(best())));
+    _runPool(() => won.isCompleted || stop(), lane, () => finish(best()));
     return won.future;
   }
 

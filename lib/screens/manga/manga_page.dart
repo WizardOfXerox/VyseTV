@@ -723,20 +723,142 @@ class _FavoritesShelf extends StatelessWidget {
         valueListenable: MangaFavorites.items,
         builder: (context, favs, _) {
           if (favs.isEmpty) return const SizedBox.shrink();
-          return Shelf<Manga>(
+          return Shelf<Object>(
             key: ValueKey('favs/${favs.length}/${favs.first.id}'),
             title: 'Favorites',
-            load: () async => favs,
+            load: () async => <Object>[...favs.take(19), const _FavoritesSeeAll()],
             itemWidth: coverW,
             itemHeight: coverW * 1.5 + 38,
-            maxItems: 60,
-            itemBuilder: (context, m, _) {
-              final tag = 'manga/favs/${m.id}';
-              return MangaCard(manga: m, heroTag: tag, onTap: () => openManga(context, m, heroTag: tag));
+            maxItems: 20,
+            itemBuilder: (context, item, _) => switch (item) {
+              final Manga m => MangaCard(
+                manga: m,
+                heroTag: 'manga/favs/${m.id}',
+                onTap: () => openManga(context, m, heroTag: 'manga/favs/${m.id}'),
+              ),
+              _ => _SeeAll(open: () => const _AllMangaFavoritesPage(), width: coverW, height: coverW * 1.5),
             },
           );
         },
       );
+}
+
+class _FavoritesSeeAll {
+  const _FavoritesSeeAll();
+}
+
+/// Full grid view of all saved manga favorites with instant filtering.
+class _AllMangaFavoritesPage extends StatefulWidget {
+  const _AllMangaFavoritesPage();
+
+  @override
+  State<_AllMangaFavoritesPage> createState() => _AllMangaFavoritesPageState();
+}
+
+class _AllMangaFavoritesPageState extends State<_AllMangaFavoritesPage> {
+  final _scroll = ScrollController();
+  final _search = TextEditingController();
+  String _query = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _search.addListener(() {
+      final q = _search.text.trim().toLowerCase();
+      if (q != _query && mounted) setState(() => _query = q);
+    });
+  }
+
+  @override
+  void dispose() {
+    _search.dispose();
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ff = Layout.of(context);
+    final phone = ff == FormFactor.phone;
+    final inset = Layout.inset(context);
+    final right = pageRight(context);
+    final top = Layout.topChrome(context) + (phone ? 12 : 34);
+    final coverW = switch (ff) {
+      FormFactor.phone => 112.0,
+      FormFactor.tablet => 140.0,
+      FormFactor.desktop => (MediaQuery.sizeOf(context).width * .1).clamp(150.0, 190.0),
+    };
+    return ColoredBox(
+      color: VyseColors.bg,
+      child: PageScrollbar(
+        controller: _scroll,
+        child: ValueListenableBuilder<List<Manga>>(
+          valueListenable: MangaFavorites.items,
+          builder: (context, favs, _) {
+            final shown = _query.isEmpty
+                ? favs
+                : [for (final m in favs) if (m.title.toLowerCase().contains(_query)) m];
+            return CustomScrollView(
+              controller: _scroll,
+              slivers: [
+                SliverPadding(
+                  padding: EdgeInsets.fromLTRB(inset, top, right, 18),
+                  sliver: SliverToBoxAdapter(
+                    child: SectionHeader(
+                      title: 'Manga Favorites',
+                      subtitle: '${favs.length} saved',
+                    ),
+                  ),
+                ),
+                if (favs.isNotEmpty)
+                  SliverPadding(
+                    padding: EdgeInsets.fromLTRB(inset, 0, right, 16),
+                    sliver: SliverToBoxAdapter(
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 420),
+                          child: VyseSearchField(controller: _search, hint: 'Search favorites', height: 42),
+                        ),
+                      ),
+                    ),
+                  ),
+                if (shown.isEmpty)
+                  SliverToBoxAdapter(
+                    child: EmptyState(
+                      icon: Icons.bookmark_border_rounded,
+                      title: _query.isEmpty ? 'No favorites yet' : 'No favorite matching "$_query"',
+                      body: _query.isEmpty ? 'Bookmark a manga to keep it here.' : 'Try another title.',
+                    ),
+                  )
+                else
+                  SliverPadding(
+                    padding: EdgeInsets.fromLTRB(inset, 0, right, 0),
+                    sliver: captionedGrid(
+                      maxWidth: coverW,
+                      aspect: 1.5,
+                      caption: 40,
+                      itemCount: shown.length,
+                      itemBuilder: (context, i) {
+                        final m = shown[i];
+                        final tag = 'manga/allfavs/${m.id}';
+                        return MangaCard(
+                          manga: m,
+                          heroTag: tag,
+                          caption: mangaSourceName(m),
+                          onTap: () => openManga(context, m, heroTag: tag),
+                        );
+                      },
+                    ),
+                  ),
+                SliverToBoxAdapter(child: SizedBox(height: pageBottom(context))),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
 }
 
 /// Your comic plugins on the Manga page: a shelf of each one's first list, ending in a card that

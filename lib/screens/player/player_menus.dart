@@ -984,12 +984,13 @@ class MenuFilmSource {
 /// and format, the way a subtitle language opens to its files. Nothing is looked up until it's
 /// reached in the search, or opened here.
 class FilmSourcesPane extends StatefulWidget {
-  const FilmSourcesPane({super.key, required this.sources, this.hostOrder = false, this.allAtOnce = false});
+  const FilmSourcesPane({super.key, required this.sources, this.hostOrder = false, this.allAtOnce = false, this.onMore});
   final List<MenuFilmSource> sources;
   final bool hostOrder; // a party guest: the host's list and order
 
   /// Every source was asked at once (Settings > Sources): one still looking is still extracting.
   final bool allAtOnce;
+  final VoidCallback? onMore;
   @override
   State<FilmSourcesPane> createState() => _FilmSourcesPaneState();
 }
@@ -1026,6 +1027,8 @@ class _FilmSourcesPaneState extends State<FilmSourcesPane> {
             // the menu opens on the source that is playing (its link does nothing when pressed, so
             // the ring does not stop on it); with nothing playing, on the first source
             _source(n + 1, sources[n], start: playing == null ? n == 0 : identical(sources[n], playing), entry: open == null ? n == 0 : identical(sources[n], open)),
+          if (widget.onMore != null)
+            _Onward(title: 'Extensions & addons', detail: 'Find streams across installed extensions', onTap: widget.onMore!),
           TvNote(widget.hostOrder ? 'The host’s Settings > Sources > Built-in sources sets this list' : 'Change the order in Settings > Sources > Built-in sources'),
         ],
       ),
@@ -1065,6 +1068,11 @@ class _FilmSourcesPaneState extends State<FilmSourcesPane> {
             style: const TextStyle(fontSize: 11.5, color: MenuInk.faint),
           ),
         ),
+        if (widget.onMore != null)
+          Rise(
+            index: i++,
+            child: _Onward(title: 'Extensions & addons', detail: 'Find streams across installed extensions', onTap: widget.onMore!),
+          ),
       ],
     );
   }

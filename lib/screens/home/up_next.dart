@@ -1,3 +1,4 @@
+import 'dart:async' show unawaited;
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
@@ -5,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../data/anime/anilist.dart';
 import '../../data/catalog/tmdb.dart';
+import '../../data/party/alerts.dart';
 import '../../data/playback/watch_progress.dart';
 import '../player/player_episodes.dart';
 import '../player/player_page.dart' show PlayerEpisode;
@@ -142,8 +144,22 @@ abstract final class UpNext {
         final item = _item(e);
         _inFlight = (key, item);
         try {
-          final a = await _ask(e, now);
+          final prev = _answers[key];
+          var a = await _ask(e, now);
           if (round != _round) return;
+          if (a.next != null && a.out == null && prev != null && prev.after == a.after && (prev.next == null || prev.out != null)) {
+            final epId = '${a.next!.season}:${a.next!.number}';
+            if (prev.notified != epId) {
+              MyList.bump(e.media);
+              if (MyList.has(e.media)) {
+                final lbl = a.next!.season > 0 ? 'S${a.next!.season} · E${a.next!.number}' : 'E${a.next!.number}';
+                unawaited(PartyAlerts.notifyEpisode(e.media.key, e.media.title, lbl, episodeTitle: a.next!.name));
+              }
+              a = a.withNotified(epId);
+            }
+          } else if (prev?.notified != null && a.notified == null) {
+            a = a.withNotified(prev!.notified);
+          }
           _answers[key] = a;
           _failed.remove(key);
           _save();
@@ -222,7 +238,7 @@ abstract final class UpNext {
 
 /// What was found after one finished episode of a show.
 class _Answer {
-  const _Answer({required this.after, required this.asked, this.next, this.out, this.over = false});
+  const _Answer({required this.after, required this.asked, this.next, this.out, this.over = false, this.notified});
 
   /// The finished episode this follows ("S1E3").
   final String after;
@@ -236,6 +252,11 @@ class _Answer {
 
   /// With no [next]: the show has ended.
   final bool over;
+
+  /// Latest episode tag (`season:episode`) that already triggered a My List bump/notification.
+  final String? notified;
+
+  _Answer withNotified(String? tag) => _Answer(after: after, asked: asked, next: next, out: out, over: over, notified: tag);
 
   /// Whether it still holds: an episode that's out stays the one after; one not out yet is asked
   /// about again once it's due (dates move), and "nothing after it" after a few days.
@@ -252,6 +273,7 @@ class _Answer {
     if (next case final n?) 'n': {'s': n.season, 'e': n.number, 'name': ?n.name, 'r': ?n.runtime},
     if (out case final o?) 'o': o.millisecondsSinceEpoch,
     if (over) 'x': true,
+    'nt': ?notified,
   };
 
   static _Answer? fromJson(Map j) {
@@ -263,6 +285,7 @@ class _Answer {
         next: n == null ? null : PlayerEpisode(season: n['s'] as int, number: n['e'] as int, name: n['name'] as String?, runtime: n['r'] as int?),
         out: j['o'] == null ? null : DateTime.fromMillisecondsSinceEpoch(j['o'] as int),
         over: j['x'] == true,
+        notified: j['nt'] as String?,
       );
     } catch (_) {
       return null;

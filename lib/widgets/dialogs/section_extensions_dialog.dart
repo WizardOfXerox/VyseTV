@@ -271,7 +271,6 @@ class _SectionExtensionsDialogState extends State<_SectionExtensionsDialog> {
                             : 'Movies · TV';
     final parts = <String>[
       cat,
-      if (parent.name.isNotEmpty) parent.name,
       if (p.isAdult) '18+',
       if (p.version.isNotEmpty) 'v${p.version}',
     ];

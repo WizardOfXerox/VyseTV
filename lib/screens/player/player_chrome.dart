@@ -60,6 +60,7 @@ class NowPlaying extends StatelessWidget {
     required this.onSource,
     this.episode,
     this.addon,
+    this.addonLabel,
     this.badges = const [],
     this.phone = false,
   });
@@ -68,6 +69,7 @@ class NowPlaying extends StatelessWidget {
   final String? episode; // "S2:E13  Dark Clouds"
   final String source; // "1080p · Torrentio"
   final Addon? addon;
+  final String? addonLabel;
   final List<SourceBadge> badges;
   final VoidCallback onSource;
   final bool phone;
@@ -120,7 +122,7 @@ class NowPlaying extends StatelessWidget {
               Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  if (addon != null) ...[AddonLogo(addon: addon!, size: 18), const SizedBox(width: 7)],
+                  if (addon != null) ...[AddonLogo(addon: addon!, label: addonLabel, size: 18), const SizedBox(width: 7)],
                   Text(
                     source,
                     style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: hovered ? Colors.white : const Color(0xB3FFFFFF)),

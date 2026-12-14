@@ -275,7 +275,7 @@ class _PluginComicRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = source;
     final about = [
-      'Extension · ${s.addon.name}',
+      'Extension',
       '${s.shelves.length} list${s.shelves.length == 1 ? '' : 's'}',
       if (s.plugin.isAdult || s.addon.isAdult) '18+',
     ].join(' · ');

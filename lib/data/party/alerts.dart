@@ -215,6 +215,13 @@ class PartyAlerts {
     _flash();
   }
 
+  /// Sends a local notification when a saved/watched show gets a newly aired episode.
+  static Future<void> notifyEpisode(String mediaKey, String mediaTitle, String episodeLabel, {String? episodeTitle}) async {
+    final id = 'ep:$mediaKey:$episodeLabel'.hashCode & 0x7fffffff;
+    final suffix = episodeTitle != null && episodeTitle.trim().isNotEmpty ? ' · ${episodeTitle.trim()}' : '';
+    await _notify(id, '$mediaTitle · $episodeLabel', 'New episode available$suffix', 'media:$mediaKey');
+  }
+
   static Future<void> _initNotifications() async {
     // (a TV app can put up no notification: the in-app pop-up is all there is)
     if (LinuxTv.isTv || AppleTv.isTv) return;

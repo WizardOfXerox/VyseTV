@@ -62,6 +62,7 @@ const _headers = {
   'Referer': 'https://www.movy.sx/',
   'Origin': 'https://www.movy.sx',
   'Accept': '*/*',
+  'Accept-Language': 'en-US,en;q=0.9',
 };
 
 const _m32 = 0xFFFFFFFF;
@@ -157,6 +158,7 @@ const List<_Shard> _shards = [
   (shard: 'atlanta', name: 'Atlanta', key: 'Juniper', audio: null, extra: {}, altTitle: false, germanTitle: false),
   (shard: 'portland', name: 'Portland', key: 'Kestrel', audio: null, extra: {}, altTitle: false, germanTitle: false),
   (shard: 'austin', name: 'Austin', key: 'Lumen', audio: null, extra: {}, altTitle: false, germanTitle: false),
+  (shard: 'dallas', name: 'Dallas', key: 'Dallas', audio: null, extra: {}, altTitle: false, germanTitle: false),
   (shard: 'munich', name: 'Munich', key: 'Meridian', audio: 'German', extra: {'language': 'german'}, altTitle: false, germanTitle: false),
   (shard: 'berlin', name: 'Berlin', key: 'Nova', audio: 'German', extra: {}, altTitle: false, germanTitle: true),
   (shard: 'paris', name: 'Paris', key: 'Orbit', audio: 'French', extra: {}, altTitle: false, germanTitle: false),

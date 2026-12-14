@@ -330,6 +330,7 @@ class _SourcesPageState extends State<SourcesPage> {
         Addons.streams(
           a,
           t,
+          crossPlugins: true,
           // a plugin repository's streams as each plugin finds them (it is still looking)
           onSome: (l) {
             if (!mounted) return;
@@ -408,9 +409,26 @@ class _SourcesPageState extends State<SourcesPage> {
 
   List<AddonStream> get _everything => [for (final a in _addons) ..._results[a.manifestUrl]!.streams];
 
+  static const _pluginTabPrefix = 'plugin:';
+
   Iterable<AddonStream> get _fromAddon sync* {
+    final sel = _addon;
+    if (sel != null && sel.startsWith(_pluginTabPrefix)) {
+      final rest = sel.substring(_pluginTabPrefix.length);
+      final sep = rest.indexOf('|');
+      if (sep > 0) {
+        final repo = rest.substring(0, sep);
+        final pluginName = rest.substring(sep + 1);
+        for (final a in _addons) {
+          if (a.manifestUrl == repo) {
+            yield* _results[a.manifestUrl]!.streams.where((s) => s.sourceName == pluginName);
+          }
+        }
+        return;
+      }
+    }
     for (final a in _addons) {
-      if (_addon == null || _addon == a.manifestUrl) yield* _results[a.manifestUrl]!.streams;
+      if (sel == null || sel == a.manifestUrl) yield* _results[a.manifestUrl]!.streams;
     }
   }
 
@@ -931,15 +949,51 @@ class _SourcesPageState extends State<SourcesPage> {
             children: [
               _Tab(label: 'All', count: all.length, loading: _loading, selected: _addon == null, onTap: () => setState(() => _addon = null)),
               for (final a in _addons)
-                if (_results[a.manifestUrl]!.covered)
-                  _Tab(
-                    label: a.name,
-                    count: _results[a.manifestUrl]!.streams.length,
-                    loading: _results[a.manifestUrl]!.loading,
-                    failed: _results[a.manifestUrl]!.error != null,
-                    selected: _addon == a.manifestUrl,
-                    onTap: () => setState(() => _addon = a.manifestUrl),
-                  ),
+                if (_results[a.manifestUrl]!.covered) ...() {
+                  final res = _results[a.manifestUrl]!;
+                  if (!a.plugins) {
+                    return [
+                      _Tab(
+                        label: a.name,
+                        count: res.streams.length,
+                        loading: res.loading,
+                        failed: res.error != null,
+                        selected: _addon == a.manifestUrl,
+                        onTap: () => setState(() => _addon = a.manifestUrl),
+                      ),
+                    ];
+                  }
+                  final counts = <String, int>{};
+                  for (final s in res.streams) {
+                    counts[s.sourceName] = (counts[s.sourceName] ?? 0) + 1;
+                  }
+                  if (counts.isEmpty) {
+                    return [
+                      _Tab(
+                        label: a.name,
+                        count: 0,
+                        loading: res.loading,
+                        failed: res.error != null,
+                        selected: _addon == a.manifestUrl,
+                        onTap: () => setState(() => _addon = a.manifestUrl),
+                      ),
+                    ];
+                  }
+                  return [
+                    for (final e in counts.entries)
+                      () {
+                        final key = '$_pluginTabPrefix${a.manifestUrl}|${e.key}';
+                        return _Tab(
+                          label: e.key,
+                          count: e.value,
+                          loading: false,
+                          failed: false,
+                          selected: _addon == key,
+                          onTap: () => setState(() => _addon = key),
+                        );
+                      }(),
+                  ];
+                }(),
             ],
           )),
         ),
@@ -1454,8 +1508,11 @@ class _SourceRow extends StatelessWidget {
       if (s.usenet) for (final b in UsenetSearch.badgesOf(s)) _usenetBadge(b),
       ...s.badges,
     ];
-    // the built-in Usenet source's results lead with what the release is ("4K WEB-DL • DV • HEVC")
-    final headline = s.usenet && s.addon.manifestUrl == Addon.usenet.manifestUrl && s.name.trim().isNotEmpty ? s.name.trim() : null;
+    // The built-in Usenet source and bundled plugin streams lead with their individual source name.
+    final headline = (s.usenet && s.addon.manifestUrl == Addon.usenet.manifestUrl && s.name.trim().isNotEmpty) ||
+            (s.addon.plugins && s.name.trim().isNotEmpty)
+        ? s.sourceName
+        : null;
     // a torrent starts fetching its file list as soon as you point at it or press it
     void prepare() {
       if (s.torrent && !Debrid.active) Torrents.prepare(s.infoHash!, trackers: s.trackers, title: s.release);
@@ -1485,7 +1542,7 @@ class _SourceRow extends StatelessWidget {
                         Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            AddonLogo(addon: s.addon, size: 34),
+                            AddonLogo(addon: s.addon, size: 34, label: s.sourceName),
                             const SizedBox(width: 12),
                             Expanded(
                               child: Column(
@@ -1508,7 +1565,7 @@ class _SourceRow extends StatelessWidget {
                   : Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        AddonLogo(addon: s.addon, size: 44),
+                        AddonLogo(addon: s.addon, size: 44, label: s.sourceName),
                         const SizedBox(width: 16),
                         Expanded(
                           child: Column(
@@ -1617,30 +1674,32 @@ class _CopyMagnet extends StatelessWidget {
   );
 }
 
-/// The addon's own logo (its first letter when it has none), named in a tooltip.
+/// The addon's own logo (or its source's first letter when it has none), named in a tooltip.
 class AddonLogo extends StatelessWidget {
-  const AddonLogo({super.key, required this.addon, required this.size});
+  const AddonLogo({super.key, required this.addon, required this.size, this.label});
   final Addon addon;
   final double size;
+  final String? label;
 
   @override
   Widget build(BuildContext context) {
+    final display = (label != null && label!.trim().isNotEmpty) ? label!.trim() : addon.name;
     final letter = Container(
       color: const Color(0x1FFFFFFF),
       alignment: Alignment.center,
       child: Text(
-        addon.name.isEmpty ? '?' : addon.name.characters.first.toUpperCase(),
+        display.isEmpty ? '?' : display.characters.first.toUpperCase(),
         style: TextStyle(fontSize: size * .42, fontWeight: FontWeight.w800, color: VyseDark.textDim),
       ),
     );
     return Tooltip(
-      message: addon.name,
+      message: display,
       waitDuration: tooltipWait(const Duration(milliseconds: 400)),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(size * .24),
         child: SizedBox.square(
           dimension: size,
-          child: addon.logo == null
+          child: (addon.plugins || addon.logo == null)
               ? letter
               : CachedNetworkImage(
                   imageUrl: addon.logo!,

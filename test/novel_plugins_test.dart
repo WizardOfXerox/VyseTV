@@ -10,6 +10,8 @@ import 'package:vyse_tv/data/profiles/profiles.dart';
 import 'package:vyse_tv/data/sources/addons.dart';
 import 'package:vyse_tv/data/sources/plugins/js_plugins.dart';
 import 'package:vyse_tv/models/novel/novel.dart';
+import 'package:vyse_tv/screens/novel/novel_details_page.dart';
+import 'package:vyse_tv/screens/novel/novel_reader_page.dart';
 import 'package:vyse_tv/screens/novel/novels_page.dart';
 
 void main() {
@@ -688,5 +690,83 @@ exports = { default: { default: new Demo() } };
     await t.pump();
     await t.pump(const Duration(milliseconds: 200));
     expect(find.text('Source 8 · Popular'), findsOneWidget);
+  });
+
+  test('novelChapterMatches filters by title substring, 1-based index, and chapter number', () {
+    const ch = NovelChapter(name: 'Prologue: Into the Dark', path: '/ch/42', chapterNumber: 42);
+    expect(novelChapterMatches(ch, 41, 'dark'), isTrue);
+    expect(novelChapterMatches(ch, 41, '42'), isTrue);
+    expect(novelChapterMatches(ch, 41, '999'), isFalse);
+  });
+
+  testWidgets('NovelDetailsPage supports chapter search and multi-page pagination', (t) async {
+    SharedPreferences.setMockInitialValues({});
+    NovelHistory.reload();
+
+    const source = NovelSource(
+      repoUrl: 'https://example.com/plugins.min.json',
+      pluginId: 'paged-source',
+      name: 'Paged Source',
+      lang: 'English',
+      site: 'https://paged.example',
+    );
+    const novel = Novel(
+      id: 'nl:test:paged-source:/book/epic',
+      title: 'Long Epic Novel',
+      path: '/book/epic',
+      sourceRepo: 'https://example.com/plugins.min.json',
+      sourcePluginId: 'paged-source',
+      sourceName: 'Paged Source',
+    );
+
+    final prevSources = NovelPlugins.debugSources;
+    final prevAsk = NovelPlugins.debugAsk;
+    NovelPlugins.debugSources = [source];
+    NovelPlugins.debugAsk = (s, fn, args) async {
+      if (fn == '__novelDetails') {
+        return {
+          'name': 'Long Epic Novel',
+          'totalPages': 2,
+          'chapters': [
+            for (var i = 1; i <= 110; i++) {'name': 'Chapter $i: Part $i', 'path': '/ch/$i', 'chapterNumber': i},
+          ],
+        };
+      }
+      if (fn == '__novelPage' && args['page'] == 2) {
+        return {
+          'chapters': [
+            for (var i = 111; i <= 130; i++) {'name': 'Chapter $i: Finale $i', 'path': '/ch/$i', 'chapterNumber': i},
+          ],
+        };
+      }
+      return {};
+    };
+    addTearDown(() {
+      NovelPlugins.debugSources = prevSources;
+      NovelPlugins.debugAsk = prevAsk;
+    });
+
+    t.view.physicalSize = const Size(1280, 900);
+    t.view.devicePixelRatio = 1.0;
+    addTearDown(t.view.reset);
+
+    await t.pumpWidget(const MaterialApp(home: Scaffold(body: NovelDetailsPage(novel: novel))));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 200));
+
+    expect(find.byType(ChapterPageBar), findsAtLeastNWidgets(1));
+    expect(find.text('Load all (1/2)'), findsOneWidget);
+
+    await t.tap(find.text('Load all (1/2)'));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 200));
+
+    expect(find.text('130 chapters'), findsOneWidget);
+
+    await t.enterText(find.byType(TextField).first, 'Finale 125');
+    await t.pump();
+
+    expect(find.text('Chapter 125: Finale 125'), findsOneWidget);
+    expect(find.text('Chapter 1: Part 1'), findsNothing);
   });
 }

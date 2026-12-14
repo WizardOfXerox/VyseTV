@@ -156,4 +156,12 @@ void main() {
       expect(r.engineLine, "mpv, after Media3 found the picture too big for this TV's decoder");
     });
   });
+
+  test('LokLok is registered in filmSources after the top five', () {
+    final ids = [for (final s in filmSources) s.id];
+    expect(ids, contains('loklok'));
+    final iLok = ids.indexOf('loklok');
+    final iLink = ids.indexOf('vidlink');
+    expect(iLok, greaterThan(iLink));
+  });
 }

@@ -104,7 +104,6 @@ Widget _tabRoot(NavItem item) => switch (item.id) {
       'history' => const HistoryPage(),
       'servers' => const ServersPage(),
       'manga' => const MangaPage(),
-      'comics' => const MangaPage(medium: MangaMedium.comics),
       'novels' => const NovelsPage(),
       'music' => const MusicShell(),
       'audiobooks' => const AudiobooksPage(),

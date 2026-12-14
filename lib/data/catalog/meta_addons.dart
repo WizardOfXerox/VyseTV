@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import '../app_settings.dart';
 import '../net.dart';
 import '../sources/addons.dart';
 import '../sources/plugins/plugin_catalogs.dart';
@@ -376,17 +377,37 @@ abstract final class MetaAddons {
     });
   }
 
-  /// Whether any catalog that is on takes a search.
-  static bool get searchable => catalogs.any((r) => r.catalog.search);
+  /// Searchable catalogs across all enabled metadata/plugin addons (including catalogs hidden
+  /// from Home rows via `catalogsOff`, as long as the addon/plugin itself is enabled).
+  static List<CatalogRef> get searchCatalogs => [
+    for (final a in Addons.catalogAddons)
+      for (final c in a.catalogs)
+        if (c.search && (AppSettings.showAdultHomeCatalogs.value || (!a.isAdult && !c.isAdult))) CatalogRef(a, c),
+  ];
 
-  /// Every catalog that is on and takes a search, asked for [q] together: each title with the
-  /// kind of catalog that found it (movie, series, anime…). Titles in more than one come once (in
-  /// the first to list them); an addon that fails is left out.
+  /// Whether any catalog of an enabled addon takes a search.
+  static bool get searchable => searchCatalogs.isNotEmpty;
+
+  /// Searchable catalogs asked for [q] in bounded waves (so many installed addons/plugins never
+  /// flood network or CPU on Search): each title with the kind of catalog that found it.
   static Future<List<(String, Media)>> search(String q) async {
-    final refs = [for (final r in catalogs) if (r.catalog.search) r];
-    final lists = await Future.wait([
-      for (final r in refs) page(r.addon, r.catalog, search: q.trim()).catchError((Object _) => <Media>[]),
-    ]);
+    final refs = searchCatalogs;
+    if (refs.isEmpty) return const [];
+    final lists = List<List<Media>>.filled(refs.length, const []);
+    final query = q.trim();
+    var next = 0;
+    Future<void> worker() async {
+      while (next < refs.length) {
+        final i = next++;
+        final r = refs[i];
+        lists[i] = await page(r.addon, r.catalog, search: query)
+            .timeout(const Duration(seconds: 7), onTimeout: () => const <Media>[])
+            .catchError((Object _) => const <Media>[]);
+      }
+    }
+
+    final workers = refs.length < 6 ? refs.length : 6;
+    await Future.wait([for (var w = 0; w < workers; w++) worker()]);
     final seen = <String>{};
     // (titles not out yet left out when Settings > Appearance > Unreleased titles says so)
     return [

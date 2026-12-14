@@ -216,10 +216,11 @@ class AppSettings {
   static final sourceOrder = Setting<String>('sources.order', '');
   static final sourcesOff = Setting<String>('sources.off', '');
   // Ask every source at once (Settings > Sources > Built-in sources, TVs too): a play asks
-  // all of them together, the best link of the first seconds plays (or the first, with the
-  // quality on Automatic), and the rest keep looking. This device's own, never synced. On unless
-  // switched off (the user, 2026-12-12: "default ask every source at once ON"; it was off)
-  static final sourcesAllAtOnce = Setting<bool>('device.sourcesAllAtOnce', true);
+  // bounded waves of sources together, the best link of the first seconds plays (or the first,
+  // with the quality on Automatic), and the rest keep looking. This device's own, never synced.
+  // Off by default so playback starts cleanly from the ordered sources first (v1.0.9 behavior)
+  // without flooding connections.
+  static final sourcesAllAtOnce = Setting<bool>('device.sourcesAllAtOnce', false);
 
   // Anime lists: episodes you finish here update AniList (once connected)
   static final trackAniList = Setting<bool>('trackers.anilist', true);

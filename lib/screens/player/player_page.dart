@@ -1037,9 +1037,12 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
           return;
         }
         if (done && _sleepMinutes == -1) _sleepNow();
-        // (the position stops moving at the end: the card for the end is looked for here)
+        // (the position stops moving at the end: mark finished automatically and offer Up next)
         _atEnd = done;
-        if (done) _checkUpNext(_position.value);
+        if (done) {
+          _markCurrentFinished();
+          _checkUpNext(_position.value);
+        }
       }))
       ..add(_player.streams.buffer.listen((b) => _buffered.value = b + _offsetDur))
       ..add(_player.streams.tracks.listen((t) {
@@ -1420,6 +1423,27 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     _position.value = t;
   }
 
+  /// Timestamp to resume from when switching or retrying a source: prefers the explicit
+  /// [candidate], then live playback position, then the session's last resume point, and finally
+  /// saved WatchProgress for the same episode.
+  Duration? _resumeTimestamp({Duration? candidate}) {
+    if (candidate != null && candidate > const Duration(seconds: 5)) return candidate;
+    final pos = _position.value;
+    if (pos > const Duration(seconds: 5)) return pos;
+    final r = _resumeAt;
+    if (r != null && r > const Duration(seconds: 5)) return r;
+    final ep = _ep;
+    final saved = widget.server != null ? null : WatchProgress.find(widget.media);
+    if (saved != null &&
+        saved.season == ep?.season &&
+        saved.episode == ep?.number &&
+        saved.fraction < WatchProgress.finishedAt &&
+        saved.position > const Duration(seconds: 5)) {
+      return saved.position;
+    }
+    return null;
+  }
+
   /// Seeking from the controls, keys or panels. In a watch party, the host or a member the owner
   /// gave control (the host's player does it for everyone).
   void _seek(Duration to) {
@@ -1441,6 +1465,9 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     if (end <= Duration.zero || _sources.isEmpty) return;
     final cap = end > const Duration(seconds: 5) ? end - const Duration(seconds: 2) : end;
     final t = to < Duration.zero ? Duration.zero : (to > cap ? cap : to);
+    if (_started) {
+      _resumeAt = t > const Duration(seconds: 5) ? t : null;
+    }
     _holdAt(t);
     _poke();
     _seekBurst.request(t);
@@ -1801,11 +1828,12 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     await _reopenAt(at);
   }
 
-  void _pickSource(int i) {
+  void _pickSource(int i, {Duration? at}) {
     if (i == _source) return;
-    final at = _position.value;
+    final resume = _resumeTimestamp(candidate: at);
+    if (resume != null) _resumeAt = resume;
     _switch('Switching to ${_sources[i].server}', () => _source = i);
-    _playSource(_sources[i], at: at);
+    _playSource(_sources[i], at: resume);
     if (widget.anime != null) _useAnimeExtras(_sources[i], _loadId); // skip times from this stream, subs from all
   }
 
@@ -2440,6 +2468,12 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     _resumeAt = _resumeOverride ??
         (saved != null && saved.season == ep?.season && saved.episode == ep?.number && saved.fraction < WatchProgress.finishedAt ? saved.position : null);
     _resumeOverride = null;
+    if (_resumeAt != null && _resumeAt! > const Duration(seconds: 5)) {
+      _holdAt(_resumeAt!);
+    } else {
+      _seekTarget = null;
+      _position.value = Duration.zero;
+    }
     // carrying on with this film or episode: the subtitle and timing you had beat Settings
     final sameEp = saved != null && saved.season == ep?.season && saved.episode == ep?.number;
     _restoreSub = sameEp && !_follower ? saved.subtitle : null;
@@ -2569,7 +2603,17 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
           _handoffFallbackTried = true;
           return _loadServer(id, widget.handoffFallback);
         }
+        if (!_follower && Addons.streamAddons.isNotEmpty) {
+          setState(() => _loadNote = 'Checking installed extensions…');
+          final foundExt = await _findBest(ep);
+          if (!mounted || id != _loadId || _userPicked) return;
+          if (foundExt.isNotEmpty) {
+            _useBest(foundExt);
+            return _loadPicked(id);
+          }
+        }
         setState(() {
+          _loadNote = null;
           _loadingSources = false;
           _error = 'No sources found';
         });
@@ -3012,12 +3056,14 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     setState(() => _sourcesOverlay = false);
     final now = _pick?.stream;
     if (now != null && p.stream.sameAs(now)) return;
-    _resumeOverride = _position.value > const Duration(seconds: 5) ? _position.value : null;
+    final wantedAt = _resumeTimestamp();
+    if (wantedAt != null) _resumeAt = wantedAt;
+    _resumeOverride = wantedAt;
     _pick = p;
     // picked by hand: the next episodes follow this one, not the best
     _bestPicked = false;
     _bestRest = const [];
-    _switch('Switching to ${p.stream.addon.name}', () {});
+    _switch('Switching to ${p.stream.sourceName}', () {});
     _loadAndPlay();
   }
 
@@ -3082,7 +3128,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     showToast(
       context,
       Text(
-        'Best source: ${[if (s.quality != 'SD') s.quality, ?s.audio, ?s.channels, s.addon.name].join(' · ')}',
+        'Best source: ${[if (s.quality != 'SD') s.quality, ?s.audio, ?s.channels, s.sourceName].join(' · ')}',
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
         style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
@@ -3182,15 +3228,16 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
         bool same(AddonStream a, AddonStream b) => a.url == b.url && a.infoHash == b.infoHash && a.fileIdx == b.fileIdx && a.addon.id == b.addon.id;
         _bestRest = [for (final p in found) if (!same(p.stream, pick.stream)) p];
       }
-      final at = _position.value;
+      final wantedAt = _resumeTimestamp();
       if (!_nextBest(id, like: like)) return false;
-      _resumeOverride = stalled && at > const Duration(seconds: 5) ? at : null;
+      if (wantedAt != null) _resumeAt = wantedAt;
+      _resumeOverride = wantedAt;
       say();
       return true;
     }
     final session = _session, l = _playingLink, seq = _openSeq;
     if (!_films || session == null || l == null || _sources.isEmpty || _source >= _sources.length || l.stream != _sources[_source]) return false;
-    final at = _position.value;
+    final wantedAt = _resumeTimestamp();
     session.giveUp(l, wholeSource: stalled);
     say();
     setState(() {
@@ -3209,9 +3256,10 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
       });
       return false;
     }
-    _resumeOverride = stalled && at > const Duration(seconds: 5) ? at : null;
+    if (wantedAt != null) _resumeAt = wantedAt;
+    _resumeOverride = wantedAt;
     setState(() => _loadNote = null);
-    await _playLink(next);
+    await _playLink(next, at: wantedAt);
     return true;
   }
 
@@ -3221,7 +3269,9 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     final currentPick = _pick;
     if (currentPick != null) {
       ReportedBadStreams.report(currentPick.stream);
-      _resumeOverride = _position.value > const Duration(seconds: 5) ? _position.value : null;
+      final wantedAt = _resumeTimestamp();
+      if (wantedAt != null) _resumeAt = wantedAt;
+      _resumeOverride = wantedAt;
       if (_nextBest(id)) {
         showToast(context, const Text('Flagged bad source · switching to next…', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.flag_rounded);
         return;
@@ -3382,7 +3432,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
         if (!mounted || id != _loadId) return;
         unawaited(Torrents.forgetPrepared());
         _loadNote = null;
-        src = StreamSource(url: f.downloadUrl, server: st.addon.name, quality: st.quality, referrer: '', userAgent: '', hls: false);
+        src = StreamSource(url: f.downloadUrl, server: st.sourceName, quality: st.quality, referrer: '', userAgent: '', hls: false);
       } catch (e) {
         if (!mounted || id != _loadId) return;
         if (_nextBest(id)) return;
@@ -3415,7 +3465,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
         if (!mounted || id != _loadId) return;
         unawaited(_torrentSubtitles(st.infoHash!, id));
         unawaited(Torrents.forgetPrepared()); // ones only pointed at on the sources list go
-        src = StreamSource(url: url, server: st.addon.name, quality: st.quality, referrer: '', userAgent: '', hls: false);
+        src = StreamSource(url: url, server: st.sourceName, quality: st.quality, referrer: '', userAgent: '', hls: false);
       } catch (e) {
         if (!mounted || id != _loadId) return;
         if (_nextBest(id)) return;
@@ -3496,7 +3546,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
           ..mark('prepare');
         _pick = pick;
         unawaited(_usenetSubtitles(session, id));
-        return StreamSource(url: session.url, server: st.addon.name, quality: st.quality, referrer: '', userAgent: '', hls: false);
+        return StreamSource(url: session.url, server: st.sourceName, quality: st.quality, referrer: '', userAgent: '', hls: false);
       } catch (e) {
         if (!mounted || id != _loadId) return null;
         fb.failed(st, e, clock.elapsed);
@@ -3628,7 +3678,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
       : _pick != null
       ? [
           (
-            name: _pick!.stream.addon.name,
+            name: _pick!.stream.sourceName,
             audio: null,
             note: [?_pick!.stream.source, ?_pick!.stream.hdr, ?_pick!.stream.sizeLabel, if (_pick!.stream.cached) 'cached'].join(' · '),
           ),
@@ -3772,7 +3822,17 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
         _handoffFallbackTried = true;
         return _loadServer(id, widget.handoffFallback);
       }
+      if (!_follower && Addons.streamAddons.isNotEmpty) {
+        setState(() => _loadNote = 'Checking installed extensions…');
+        final foundExt = await _findBest(_ep);
+        if (!mounted || id != _loadId || _userPicked) return;
+        if (foundExt.isNotEmpty) {
+          _useBest(foundExt);
+          return _loadPicked(id);
+        }
+      }
       setState(() {
+        _loadNote = null;
         _loadingSources = false;
         _subsLoading = false;
         _error = 'No sources found';
@@ -3865,6 +3925,8 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
   Future<void> _pickAnime(AnimeServer server) async {
     if (_serverState[server.name] == _Srv.loading) return;
     final id = _loadId;
+    final wantedAt = _resumeTimestamp();
+    if (wantedAt != null) _resumeAt = wantedAt;
     _userPicked = true;
     AppSettings.animeAudio.set(server.audio ?? ''); // the next episode starts in the same language
     final found = await _resolveAnime(server, id);
@@ -3884,10 +3946,10 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
         _error = null;
         _source = i;
       });
-      await _playSource(found, at: _resumeAt);
+      await _playSource(found, at: wantedAt);
       _useAnimeExtras(found, id);
     } else {
-      _pickSource(i);
+      _pickSource(i, at: wantedAt);
     }
   }
 
@@ -3930,6 +3992,9 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
   Future<void> _playLink(FilmLink l, {Duration? at}) async {
     final src = l.stream;
     if (src == null || !mounted) return;
+    final wantedAt = _resumeTimestamp(candidate: at ?? _resumeOverride);
+    _resumeOverride = null;
+    if (wantedAt != null) _resumeAt = wantedAt;
     var i = _sources.indexOf(src);
     if (i < 0) {
       _sources.add(src);
@@ -3943,9 +4008,9 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
         _error = null;
         _source = i;
       });
-      await _playSource(src, at: at ?? _resumeAt);
+      await _playSource(src, at: wantedAt);
     } else {
-      _pickSource(i);
+      _pickSource(i, at: wantedAt);
     }
     _partyReport();
   }
@@ -3956,6 +4021,8 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     final session = _session;
     if (session == null || l == _playingLink) return;
     final id = _loadId;
+    final wantedAt = _resumeTimestamp();
+    if (wantedAt != null) _resumeAt = wantedAt;
     _userPicked = true;
     _startTimer?.cancel();
     _wanted = l;
@@ -3968,7 +4035,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
       showToast(context, Text(msg, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.error_outline_rounded);
       return;
     }
-    await _playLink(l);
+    await _playLink(l, at: wantedAt);
   }
 
   int _subsPicked = -1; // the load whose subtitle was picked automatically
@@ -5459,8 +5526,9 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     session.giveUp(l, wholeSource: busy);
     // (the search is on again: it stops for a pick of yours, and that pick is the one given up)
     _userPicked = false;
-    // where the film was, when it had been playing from another link
-    final at = _started ? _position.value : null;
+    // where the film was, when it had been playing or resumed before this failure
+    final at = _resumeTimestamp();
+    if (at != null) _resumeAt = at;
     setState(() {
       _error = null;
       _failure = null;
@@ -5548,7 +5616,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
   /// A new report, for [src] being opened now.
   void _beginReport(StreamSource src) {
     final l = _films ? _playingLink : null;
-    final addon = _pick?.stream.addon.name;
+    final addon = _pick?.stream.sourceName;
     final ep = _ep;
     _reportClock
       ..reset()
@@ -5673,11 +5741,14 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
       _failure = null;
     });
     _beginReport(src);
-    final resume = at != null && at > const Duration(seconds: 5) ? at : null;
+    final resume = _resumeTimestamp(candidate: at);
     // (a run of skips on the video before is over)
     _seekBurst.cancel();
     _frozen.stop();
-    if (resume != null) _holdAt(resume);
+    if (resume != null) {
+      _resumeAt = resume;
+      _holdAt(resume);
+    }
     _reopenTimer?.cancel();
     final seq = ++_openSeq;
     _watchStart(src, seq);
@@ -5774,6 +5845,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     _timeline = tl;
     _fragmented = frag && tl == null;
     if (tl != null) {
+      if (resume != null) _holdAt(resume);
       await _prepOpen();
       await _open(pz.Media(tl, start: resume));
       _watchTimeline(tl, seq);
@@ -5782,6 +5854,8 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
       final secs = resume.inMilliseconds / 1000;
       final start = await proxy.fragmentedStart(url0, secs) ?? 0;
       final url = await proxy.wrap(url0, from: secs);
+      if (!mounted || _playUrl != url0 || seq != _openSeq) return;
+      _holdAt(resume);
       _reopens++;
       setState(() => _veil = true);
       _offset = start;
@@ -5793,6 +5867,8 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
       }
     } else {
       final url = await proxy.wrap(url0);
+      if (!mounted || _playUrl != url0 || seq != _openSeq) return;
+      if (resume != null) _holdAt(resume);
       await _prepOpen();
       await _open(pz.Media(url, start: resume));
     }
@@ -5965,12 +6041,29 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     _partyReport(position: Duration.zero);
   }
 
+  /// Marks the active film or episode finished and notifies connected trackers.
+  void _markCurrentFinished({bool movingOut = false}) {
+    final d = _duration.value;
+    if (!_started || d <= Duration.zero || _follower) return;
+    final server = widget.server;
+    final ep = _ep;
+    if (server != null) {
+      server.progress(d, d, paused: true);
+      return;
+    }
+    if (ep == null) {
+      if (!movingOut) {
+        TrackerHub.markFilm(widget.media, watched: true, runtime: widget.runtime ?? d.inMinutes);
+      }
+      return;
+    }
+    TrackerHub.markEpisodes(widget.media, [(season: ep.season, number: ep.number, name: ep.name, runtime: ep.runtime)], watched: true);
+    final anime = widget.anime;
+    if (anime != null) TrackerHub.animeEpisodeFinished(anime.anime, ep.number);
+  }
+
   /// Moving on to the next episode from this one's credits (the Up next card, OK on the
-  /// picture, Next): this one counts as watched, as if it had played to the end. It used to be
-  /// saved where it was, short of the 95% that counts as finished, so it stayed unwatched and
-  /// Continue watching kept it (a tester's Android TV, 2026-12-10). Skipped before its credits,
-  /// it is left as it is. Trakt and Simkl hear from the playback itself (it counts from 80%);
-  /// AniList hears here, since it is only told at the finish.
+  /// picture, Next): this one counts as watched, as if it had played to the end.
   void _finishedOnMoving() {
     final ep = _ep, d = _duration.value, p = _position.value;
     if (ep == null || !_started || d <= Duration.zero || _follower) return;
@@ -5978,14 +6071,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     final credits = _segments.where((s) => s.kind == SegmentKind.credits && s.start > d * .5).lastOrNull;
     final inCredits = _upNext != null || p >= (credits?.start ?? d - lead) || p.inMilliseconds >= d.inMilliseconds * 0.88;
     if (!inCredits) return;
-    final server = widget.server;
-    if (server != null) {
-      server.progress(d, d, paused: true); // (your server marks it played at the end)
-      return;
-    }
-    WatchProgress.markEpisodes(widget.media, [(season: ep.season, number: ep.number, name: ep.name, runtime: ep.runtime)], watched: true);
-    final anime = widget.anime;
-    if (anime != null) TrackerHub.animeEpisodeFinished(anime.anime, ep.number);
+    _markCurrentFinished(movingOut: true);
   }
 
   Future<void> _playNext() async {
@@ -7133,6 +7219,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
                                 episode: _ep == null ? null : '${episodeLabel(_ep!.season, _ep!.number)}${_ep!.name == null ? '' : '  ·  ${_ep!.name}'}',
                                 source: _value(_Tab.sources),
                                 addon: _pick?.stream.addon,
+                                addonLabel: _pick?.stream.sourceName,
                                 badges: _nowBadges,
                                 phone: phone,
                                 onSource: () => _openPanel(_Tab.sources),
@@ -7575,6 +7662,12 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
             onOpen: s.isMovy ? null : () => session.scrape(s),
           ),
       ],
+      onMore: !widget.embedded && Addons.streamAddons.isNotEmpty
+          ? () => setState(() {
+              _panel = false;
+              _sourcesOverlay = true;
+            })
+          : null,
     );
   }
 
@@ -7588,11 +7681,11 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
           ? null
           : MenuNow(
               title: _value(_Tab.sources),
-              leading: AddonLogo(addon: _pick!.stream.addon, size: 30),
+              leading: AddonLogo(addon: _pick!.stream.addon, size: 30, label: _pick!.stream.sourceName),
               badges: _nowBadges.isEmpty ? null : BadgeRow(badges: _nowBadges, height: 14),
             ),
       onReportBad: (_pick != null || (_films && _session != null)) && !_follower ? _reportBadCurrentSource : null,
-      onMore: _pick == null || widget.embedded
+      onMore: widget.embedded || (_pick == null && Addons.streamAddons.isEmpty)
           ? null
           : () => setState(() {
               _panel = false;

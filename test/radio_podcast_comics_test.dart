@@ -5,16 +5,21 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vyse_tv/core/nav_sections.dart';
 import 'package:vyse_tv/core/platform/desktop_window_layout.dart';
+import 'package:vyse_tv/data/anime/anilist.dart';
 import 'package:vyse_tv/data/app_settings.dart';
 import 'package:vyse_tv/data/audiobooks/audiobook_player.dart';
+import 'package:vyse_tv/data/catalog/meta_addons.dart';
+import 'package:vyse_tv/data/catalog/tmdb.dart';
 import 'package:vyse_tv/data/manga/sites/custom_sites.dart';
 import 'package:vyse_tv/data/manga/sites/site_list.dart';
 import 'package:vyse_tv/data/music/music_player.dart';
 import 'package:vyse_tv/data/music/yt_music.dart';
 import 'package:vyse_tv/data/radio/radio_player.dart';
+import 'package:vyse_tv/data/sources/addons.dart';
 import 'package:vyse_tv/data/sources/film_sources/common.dart';
 import 'package:vyse_tv/data/sources/film_sources/film_sources.dart';
 import 'package:vyse_tv/models/radio/radio_station.dart';
+import 'package:vyse_tv/screens/discover/discover_page.dart';
 import 'package:vyse_tv/screens/player/player_menus.dart';
 import 'package:vyse_tv/screens/radio/radio_page.dart';
 
@@ -359,7 +364,7 @@ void main() {
   });
 
   group('Comics sources & navigation', () {
-    test('MangaSites registers XoxoComic and MangaDex Comics, and NavLayout includes comics after manga', () {
+    test('MangaSites registers XoxoComic and MangaDex Comics, and NavLayout keeps comics inside Manga', () {
       final xoxo = MangaSites.byId('xoxocomic.com');
       expect(xoxo, isNotNull);
       expect(xoxo!.comic, isTrue);
@@ -373,9 +378,8 @@ void main() {
       expect(mdManga!.comic, isFalse);
 
       final ids = NavLayout.all.map((n) => n.id).toList();
-      final mangaIdx = ids.indexOf('manga');
-      expect(mangaIdx, greaterThanOrEqualTo(0));
-      expect(ids[mangaIdx + 1], 'comics');
+      expect(ids, contains('manga'));
+      expect(ids, isNot(contains('comics')));
     });
 
     test('XoxoComic parses list cards, series chapters, and /all pages cleanly', () async {
@@ -673,6 +677,83 @@ void main() {
 
       expect(session.sources[1].state, FilmState.dead);
       expect(session.sources[1].pingMs, isNull);
+    });
+  });
+
+  group('Bundled extension labels & anime targets', () {
+    test('AddonStream.sourceName and toSource().server prefer plugin name over bundle name', () {
+      const bundle = Addon(
+        manifestUrl: 'https://example.com/repo.json',
+        id: 'plugins.vysetv',
+        name: 'VyseTV Extension (All Scrapers)',
+        streams: true,
+        plugins: true,
+      );
+      final pluginStream = AddonStream(
+        addon: bundle,
+        url: 'https://cdn.example/video.m3u8',
+        text: 'KissAsian\n1080p',
+        name: 'KissAsian',
+      );
+      expect(pluginStream.sourceName, 'KissAsian');
+      expect(pluginStream.toSource().server, 'KissAsian');
+
+      const stremio = Addon(
+        manifestUrl: 'https://torrentio.example/manifest.json',
+        id: 'com.torrentio',
+        name: 'Torrentio',
+        streams: true,
+      );
+      final addonStream = AddonStream(
+        addon: stremio,
+        url: 'https://cdn.example/video.mp4',
+        text: '1080p',
+        name: 'Torrentio 1080p',
+      );
+      expect(addonStream.sourceName, 'Torrentio');
+      expect(addonStream.toSource().server, 'Torrentio');
+    });
+
+    test('DiscoverCatalogGroup omits long bundle repo note on plugin pills', () {
+      const bundleA = Addon(
+        manifestUrl: 'https://example.com/repoA.json',
+        id: 'plugins.a',
+        name: 'VyseTV Extension (All Scrapers)',
+        plugins: true,
+        catalogs: [
+          AddonCatalog(type: 'series', id: 'kissasian/popular', name: 'KissAsian · Popular'),
+        ],
+      );
+      const bundleB = Addon(
+        manifestUrl: 'https://example.com/repoB.json',
+        id: 'plugins.b',
+        name: 'Another Giant Bundle Name',
+        plugins: true,
+        catalogs: [
+          AddonCatalog(type: 'movie', id: 'kisskh/latest', name: 'KissKH · Latest'),
+        ],
+      );
+      final groups = DiscoverCatalogGroup.group([
+        CatalogRef(bundleA, bundleA.catalogs.single),
+        CatalogRef(bundleB, bundleB.catalogs.single),
+      ]);
+      expect(groups, hasLength(2));
+      expect(groups[0].label, 'KissAsian');
+      expect(groups[0].note, isNull);
+      expect(groups[1].label, 'KissKH');
+      expect(groups[1].note, isNull);
+    });
+
+    test('Addons.target keeps title, season, episode, and year for AniList anime', () async {
+      const anime = Anime(id: 999999, romaji: 'Sousou no Frieren', year: 2023, format: 'TV');
+      const media = Media(id: 999999, title: 'Sousou no Frieren', isTv: true, anime: true, year: '2023');
+      final target = await Addons.target(media, anime: anime, episode: 5);
+      expect(target.anime, isTrue);
+      expect(target.type, 'series');
+      expect(target.season, 1);
+      expect(target.episode, 5);
+      expect(target.title, 'Sousou no Frieren');
+      expect(target.year, 2023);
     });
   });
 }

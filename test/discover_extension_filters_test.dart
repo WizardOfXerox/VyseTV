@@ -319,10 +319,21 @@ void main() {
     );
     await tester.pump();
 
+    expect(find.text('All'), findsOneWidget);
     expect(find.text('AniList'), findsOneWidget);
     expect(find.text('AnimeXin'), findsOneWidget);
     expect(find.text('HStream'), findsOneWidget);
-    expect(find.text('HStream · Popular'), findsNothing);
+    expect(find.text('From All sources'), findsOneWidget);
+    expect(find.text('AniList Catalog'), findsOneWidget);
+    expect(find.text('AnimeXin · Ongoing Donghua · Series'), findsOneWidget);
+    expect(find.text('HStream · Popular · Series'), findsNothing);
+
+    await tester.tap(find.text('AniList'));
+    await tester.pump();
+
+    expect(find.text('From AniList'), findsOneWidget);
+    expect(find.text('AnimeXin · Ongoing Donghua · Series'), findsNothing);
+    expect(find.text('AniList Catalog'), findsNothing);
 
     await tester.tap(find.text('AnimeXin'));
     await tester.pump();
@@ -334,6 +345,11 @@ void main() {
     await tester.pump();
     expect(find.text('All genres'), findsOneWidget);
     expect(find.text('Action'), findsOneWidget);
+
+    await tester.tap(find.text('All'));
+    await tester.pump();
+    expect(find.text('From All sources'), findsOneWidget);
+    expect(find.text('AniList Catalog'), findsOneWidget);
   });
 
   test('Addon.ofPlugins keeps mixed SFW+18+ bundle non-adult overall while gating adult plugin catalogs', () {

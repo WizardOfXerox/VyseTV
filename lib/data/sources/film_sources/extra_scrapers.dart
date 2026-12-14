@@ -866,3 +866,251 @@ Future<List<FoundStream>> insertunit(FilmQuery q) async {
   if (ep == null) return const [];
   return streams(str(dig(ep, ['hls'])), str(dig(ep, ['dash'])), dig(ep, ['cc']));
 }
+
+// ---------------------------------------------------------------------------------------------
+// loklok — ported from Tadami-Extensions (`Loklok.kt`, ga-mobile-api.loklok.tv)
+
+const _loklokApi = 'https://ga-mobile-api.loklok.tv/cms/app';
+const _loklokUa = 'Dalvik/2.1.0 (Linux; U; Android 12)';
+const _loklokProfiles = [
+  ('android_tem5', '37'),
+  ('android_tem4', '37'),
+  ('android_tem5', '36'),
+  ('android_tem4', '36'),
+];
+var _loklokProfileAt = 0;
+
+Map<String, String> _loklokHeaders((String, String) profile) => {
+  'Accept': 'application/json',
+  'lang': 'en',
+  'clienttype': profile.$1,
+  'versioncode': profile.$2,
+  'deviceid': '60A3305FDAAC489AAF4C7DD33B1483B4',
+  'X-Forwarded-For': '120.28.0.1',
+  'X-Real-IP': '120.28.0.1',
+  'clientip': '120.28.0.1',
+  'User-Agent': _loklokUa,
+};
+
+Future<Map<String, dynamic>?> _loklokCall(String path, {String method = 'GET', String? body}) async {
+  final start = _loklokProfileAt;
+  for (var attempt = 0; attempt < _loklokProfiles.length; attempt++) {
+    final idx = (start + attempt) % _loklokProfiles.length;
+    final hdrs = {
+      ..._loklokHeaders(_loklokProfiles[idx]),
+      if (body != null) 'Content-Type': 'application/json; charset=utf-8',
+    };
+    try {
+      final res = await fetchRaw('$_loklokApi$path', method: method, headers: hdrs, body: body, timeout: const Duration(seconds: 10));
+      if (res.statusCode == 429 || res.statusCode >= 500 || res.statusCode == 403) return null;
+      if (res.statusCode < 200 || res.statusCode >= 300) return null;
+      final trimmed = res.body.trimLeft();
+      if (trimmed.isEmpty || trimmed.startsWith('<')) return null;
+      final decoded = json.decode(trimmed);
+      if (decoded is! Map<String, dynamic>) return null;
+      final code = '${decoded['code'] ?? ''}';
+      if (code == 'A0001' || code == 'A0800') continue;
+      _loklokProfileAt = idx;
+      return decoded;
+    } catch (_) {
+      return null;
+    }
+  }
+  return null;
+}
+
+String _loklokNorm(String s) {
+  final stripped = s.replaceAll(RegExp(r'\b(season|series|part)\s*\d+\b.*$', caseSensitive: false), '');
+  return cleanTitle(stripped.isNotEmpty ? stripped : s);
+}
+
+String _loklokQualityLabel(String code, String desc) {
+  final s = '$code $desc'.toUpperCase();
+  if (s.contains('1080') || code == 'GROOT_HD') return '1080p';
+  if (s.contains('720') || code == 'GROOT_SD') return '720p';
+  if (s.contains('540') || code == 'GROOT_LD') return '540p';
+  if (s.contains('480')) return '480p';
+  if (s.contains('360') || code == 'GROOT_FD') return '360p';
+  return 'Auto';
+}
+
+int _loklokQualityRank(String label) => switch (label) { '1080p' => 4, '720p' => 3, '540p' => 2, '480p' => 2, '360p' => 1, _ => 0 };
+
+/// Loklok mobile API (`ga-mobile-api.loklok.tv`): searches by TMDB title, resolves seasons via
+/// `refList` for TV shows/anime, pulls `subtitlingList` SRT tracks and `media/previewInfo` HLS
+/// URLs using clean Dalvik headers so Akamai edge nodes serve segments without 403.
+Future<List<FoundStream>> loklok(FilmQuery q) async {
+  final meta = await getTmdbMetadata(q.id, q.isTv);
+  if (meta.title.isEmpty) return const [];
+
+  final searchRes = await _loklokCall(
+    '/search/v1/searchWithKeyWord',
+    method: 'POST',
+    body: json.encode({'searchKeyWord': meta.title, 'size': 15, 'sort': '', 'searchType': '', 'page': 0}),
+  );
+  final rawList = dig(searchRes, ['data', 'searchResults']);
+  if (rawList is! List || rawList.isEmpty) return const [];
+
+  final targets = [for (final t in meta.titles) cleanTitle(t)].where((t) => t.isNotEmpty).toSet();
+  if (targets.isEmpty) targets.add(cleanTitle(meta.title));
+
+  Map<String, dynamic>? bestItem;
+  var bestScore = -1;
+  for (final raw in rawList) {
+    if (raw is! Map) continue;
+    final name = '${raw['name'] ?? raw['title'] ?? ''}'.trim();
+    if (name.isEmpty) continue;
+    final cleanFull = cleanTitle(name);
+    final cleanBase = _loklokNorm(name);
+    var score = 0;
+    if (targets.contains(cleanFull)) {
+      score += 120;
+    } else if (targets.contains(cleanBase)) {
+      score += 95;
+    } else if (q.hasEpisode && targets.any((t) => t.length >= 4 && cleanFull.startsWith(t))) {
+      score += 55;
+    } else {
+      continue;
+    }
+    final cat = str(raw['category'] ?? raw['domainType']) ?? '';
+    if (q.hasEpisode) {
+      if (cat == '1') score += 30;
+      if (RegExp('\\bseason\\s*${q.season}\\b', caseSensitive: false).hasMatch(name)) score += 45;
+    } else {
+      if (cat == '0') score += 30;
+      final yr = int.tryParse('${raw['releaseTime'] ?? ''}'.split('-').first);
+      if (meta.year != null && yr != null) {
+        score += (yr - meta.year!).abs() <= 1 ? 25 : -40;
+      }
+    }
+    if (score > bestScore) {
+      bestScore = score;
+      bestItem = Map<String, dynamic>.from(raw);
+    }
+  }
+  if (bestItem == null || bestScore < 50) return const [];
+
+  var contentId = '${bestItem['id'] ?? ''}'.trim();
+  if (contentId.isEmpty) return const [];
+  var category = str(bestItem['category'] ?? bestItem['domainType']) ?? (q.hasEpisode ? '1' : '0');
+
+  Future<(Map<String, dynamic>?, String)> loadDetail(String id, String cat) async {
+    var d = await _loklokCall('/movieDrama/get?id=$id&category=$cat');
+    if (d == null || dig(d, ['data']) is! Map || '${d['code'] ?? ''}' == 'B0300') {
+      final alt = cat == '0' ? '1' : '0';
+      final retry = await _loklokCall('/movieDrama/get?id=$id&category=$alt');
+      if (retry != null && dig(retry, ['data']) is Map && '${retry['code'] ?? ''}' == '00000') {
+        return (Map<String, dynamic>.from(dig(retry, ['data']) as Map), alt);
+      }
+      return (null, cat);
+    }
+    return (Map<String, dynamic>.from(dig(d, ['data']) as Map), cat);
+  }
+
+  var (detail, resolvedCat) = await loadDetail(contentId, category);
+  if (detail == null) return const [];
+  category = resolvedCat;
+
+  if (q.hasEpisode && q.season != null) {
+    final curSeason = int.tryParse('${detail['seriesNo'] ?? ''}');
+    if (curSeason != null && curSeason != q.season) {
+      final refs = detail['refList'];
+      Map? matchRef;
+      if (refs is List) {
+        for (final r in refs) {
+          if (r is! Map) continue;
+          final rSeason = int.tryParse('${r['seriesNo'] ?? ''}');
+          if (rSeason == q.season || RegExp('\\bseason\\s*${q.season}\\b', caseSensitive: false).hasMatch('${r['seriesName'] ?? r['name'] ?? ''}')) {
+            matchRef = r;
+            break;
+          }
+        }
+      }
+      if (matchRef == null) return const [];
+      contentId = '${matchRef['id'] ?? ''}'.trim();
+      final refCat = str(matchRef['category']) ?? category;
+      final next = await loadDetail(contentId, refCat);
+      if (next.$1 == null) return const [];
+      detail = next.$1!;
+      category = next.$2;
+    }
+  }
+
+  final rawEp = detail['episodeVo'];
+  final episodes = rawEp is List ? rawEp.whereType<Map>().toList() : (rawEp is Map ? [rawEp] : const <Map>[]);
+  if (episodes.isEmpty) return const [];
+
+  Map? picked;
+  if (!q.hasEpisode) {
+    picked = episodes.first;
+  } else {
+    picked = episodes.where((e) => int.tryParse('${e['seriesNo'] ?? ''}') == q.episode).firstOrNull;
+    if (picked == null && q.episode! >= 1 && q.episode! <= episodes.length) {
+      picked = episodes[q.episode! - 1];
+    }
+  }
+  if (picked == null) return const [];
+
+  final episodeId = '${picked['id'] ?? ''}'.trim();
+  if (episodeId.isEmpty) return const [];
+
+  final subs = <SubtitleTrack>[];
+  final rawSubs = picked['subtitlingList'];
+  if (rawSubs is List) {
+    for (final s in rawSubs) {
+      if (s is! Map) continue;
+      final subUrl = '${s['subtitlingUrl'] ?? ''}'.trim();
+      if (!subUrl.startsWith('http')) continue;
+      final langName = '${s['language'] ?? 'Unknown'}'.trim();
+      final abbr = '${s['languageAbbr'] ?? ''}'.trim().split('_').first;
+      subs.add(streamSubtitle(subs.length + 1, 'LokLok', abbr.isNotEmpty ? abbr : langName, subUrl, format: subUrl.toLowerCase().contains('.vtt') ? 'vtt' : 'srt', release: langName));
+    }
+  }
+
+  final defs = <({String code, String label})>[];
+  final rawDefs = picked['definitionList'];
+  if (rawDefs is List) {
+    for (final d in rawDefs) {
+      if (d is! Map) continue;
+      final code = '${d['code'] ?? ''}'.trim();
+      if (code.isEmpty) continue;
+      final desc = '${d['description'] ?? d['fullDescription'] ?? ''}'.trim();
+      defs.add((code: code, label: _loklokQualityLabel(code, desc)));
+    }
+  }
+  if (defs.isEmpty) {
+    defs.addAll(const [(code: 'GROOT_HD', label: '1080p'), (code: 'GROOT_SD', label: '720p')]);
+  } else {
+    defs.sort((a, b) => _loklokQualityRank(b.label) - _loklokQualityRank(a.label));
+  }
+
+  final urls = <({String label, String url})>[];
+  for (var i = 0; i < defs.length; i++) {
+    if (urls.length >= 2) break;
+    if (i > 0) await Future<void>.delayed(const Duration(milliseconds: 350));
+    final prev = await _loklokCall('/media/previewInfo?category=$category&contentId=$contentId&episodeId=$episodeId&definition=${defs[i].code}');
+    final mediaUrl = '${dig(prev, ['data', 'mediaUrl']) ?? ''}'.trim();
+    if (!mediaUrl.startsWith('http')) {
+      if (urls.isNotEmpty) break;
+      continue;
+    }
+    if (urls.every((u) => u.label != defs[i].label)) {
+      urls.add((label: defs[i].label, url: mediaUrl));
+    }
+  }
+  if (urls.isEmpty) return const [];
+
+  final top = urls.first;
+  return [
+    FoundStream(
+      url: top.url,
+      server: 'LokLok',
+      quality: top.label,
+      type: top.url.contains('.m3u8') ? 'hls' : 'mp4',
+      // Clean Dalvik UA without Referer/Origin avoids Akamai 403 on chunk requests.
+      headers: const {'User-Agent': _loklokUa},
+      qualities: urls.length > 1 ? urls : const [],
+      subtitles: subs,
+    ),
+  ];
+}

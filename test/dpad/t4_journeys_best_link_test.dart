@@ -28,8 +28,8 @@ void main() {
   late FakeRoute route;
 
   setUp(() {
-    // (the defaults, whatever a test before left)
-    AppSettings.sourcesAllAtOnce.set(AppSettings.sourcesAllAtOnce.fallback);
+    // Enable all-at-once mode for these best-link journeys (off by default for sequential reliability).
+    AppSettings.sourcesAllAtOnce.set(true);
     AppSettings.preferredQuality.set(AppSettings.preferredQuality.fallback);
     AppSettings.autoSourceSwap.set(true);
     // in your order: the smallest first, the 4K one in the middle
@@ -62,10 +62,10 @@ void main() {
     await Bed.settle(t, rounds: 5);
   }
 
-  test('the defaults: every source asked at once, and the best quality there is', () {
-    expect(AppSettings.sourcesAllAtOnce.fallback, isTrue);
+  test('the defaults: ordered sequential by default, best quality there is, and ask-all toggles on', () {
+    expect(AppSettings.sourcesAllAtOnce.fallback, isFalse);
     expect(AppSettings.preferredQuality.fallback, 'best');
-    expect(askAllSourcesAtOnce, isTrue, reason: 'on a computer');
+    expect(askAllSourcesAtOnce, isTrue, reason: 'when turned on in setUp');
   });
 
   testWidgets('the best link plays, not the first in the order', (t) async {
