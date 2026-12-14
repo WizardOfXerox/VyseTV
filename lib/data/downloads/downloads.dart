@@ -29,7 +29,8 @@ import '../manga/sites/manga_site.dart' show siteUA;
 import '../app_settings.dart';
 import '../net.dart';
 import '../playback/stream_proxy.dart';
-import '../subtitles/subtitles.dart' show exactLanguage;
+import '../subtitles/subtitles.dart'
+    show SubtitleTrack, exactLanguage, fetchSubtitleContent, fetchSubtitlesFor, inLanguage, preferredLang;
 import '../sources/torrents.dart';
 
 enum DownloadKind { file, hls, torrent, manga, music }
@@ -755,6 +756,8 @@ class Downloads extends ChangeNotifier {
         }
       }
       if (job.stopped) return;
+      await _maybeSaveSidecarSubtitle(d, job);
+      if (job.stopped) return;
       d
         ..state = DownloadState.done
         ..speed = 0;
@@ -773,6 +776,41 @@ class Downloads extends ChangeNotifier {
         _pump();
       }
     }
+  }
+
+  static Future<List<SubtitleTrack>> Function(int tmdbId, {required bool tv, int? season, int? episode})?
+      subtitleLookupHook;
+
+  static Future<String> Function(SubtitleTrack track)? subtitleContentHook;
+
+  Future<void> _maybeSaveSidecarSubtitle(DownloadItem d, _Job job) async {
+    if (d.kind == DownloadKind.manga || d.kind == DownloadKind.music) return;
+    if (d.subtitles.isNotEmpty) return;
+    final lk = d.subtitleLookup;
+    if (lk == null) return;
+    final rawWant = (d.subtitleLanguage ?? '').trim();
+    final lowerWant = rawWant.toLowerCase();
+    final hasExplicit = rawWant.isNotEmpty && lowerWant != 'off' && lowerWant != 'none';
+    if (!hasExplicit && !AppSettings.subtitlesEnabled) return;
+    final tmdbId = (lk['tmdb'] as num?)?.toInt();
+    if (tmdbId == null) return;
+    try {
+      final pool = await (subtitleLookupHook ?? fetchSubtitlesFor)(
+        tmdbId,
+        tv: lk['tv'] == true,
+        season: (lk['season'] as num?)?.toInt(),
+        episode: (lk['episode'] as num?)?.toInt(),
+      ).timeout(const Duration(seconds: 8), onTimeout: () => const []);
+      if (job.stopped || pool.isEmpty || d.subtitles.isNotEmpty) return;
+      final wantCode = hasExplicit ? (exactLanguage(rawWant) ?? lowerWant) : preferredLang();
+      final mine = inLanguage(pool, wantCode).where((t) => t.provider != 'Built in').toList();
+      final pick = mine.where((t) => !t.translated).firstOrNull ?? mine.firstOrNull;
+      if (pick == null) return;
+      final content = await (subtitleContentHook ?? fetchSubtitleContent)(pick)
+          .timeout(const Duration(seconds: 8), onTimeout: () => '');
+      if (job.stopped || content.trim().isEmpty || d.subtitles.isNotEmpty) return;
+      await saveSubtitle(d, content, lang: pick.lang, language: pick.language);
+    } catch (_) {}
   }
 
   static String _reason(Object e) => switch (e) {

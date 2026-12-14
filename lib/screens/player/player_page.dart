@@ -2352,7 +2352,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
           headers: src.headers,
           exactHeaders: widget.server is DirectPlayback,
           audioLanguage: _audioNow?.language,
-          subtitleLanguage: AppSettings.subtitleLanguage.value,
+          subtitleLanguage: AppSettings.subtitlesEnabled ? AppSettings.subtitleLanguage.value : null,
           meta: meta,
         );
       }
@@ -6950,10 +6950,14 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     final size = MediaQuery.sizeOf(context);
     // Phone controls apply only to mobile/touch viewports, never narrow desktop windows.
     final phone = PlatformDetector.isMobile(context) && (Layout.isPhone(context) || (_touch && size.shortestSide < 600));
+    final safe = MediaQuery.paddingOf(context);
     // embedded in the room there's no window chrome over it (full screen on desktop when expanded)
-    final top = _fullscreen || (widget.embedded && (!widget.expanded || isDesktopNative)) ? 0.0 : Layout.windowChrome(context);
-    final bottomInset = MediaQuery.paddingOf(context).bottom;
+    final rawTop = _fullscreen || (widget.embedded && (!widget.expanded || isDesktopNative)) ? 0.0 : Layout.windowChrome(context);
+    final top = widget.embedded && !widget.expanded ? rawTop : math.max(rawTop, safe.top);
+    final bottomInset = safe.bottom;
     final side = phone ? 16.0 : 32.0;
+    final leftInset = widget.embedded && !widget.expanded ? side : side + safe.left;
+    final rightInset = widget.embedded && !widget.expanded ? side : side + safe.right;
     // the rail and the dock; and with what's playing above them
     final showInfo = !widget.embedded || widget.expanded;
     final dockH = (phone ? 112.0 : 118.0) + bottomInset;
@@ -7101,8 +7105,8 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
                   Positioned(
                     top: 0,
                     bottom: 0,
-                    left: _tapSkip < 0 ? side + 24 : null,
-                    right: _tapSkip > 0 ? side + 24 : null,
+                    left: _tapSkip < 0 ? leftInset + 24 : null,
+                    right: _tapSkip > 0 ? rightInset + 24 : null,
                     child: Center(child: _SkipBadge(forward: _tapSkip > 0, seconds: _tapSkips * AppSettings.seekSeconds.value)),
                   ),
                 if (_held) Positioned(top: top + 18, left: 0, right: 0, child: const Center(child: _FastBadge())),
@@ -7110,7 +7114,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
                 // when the controls come and go (it used to drop down as they came up)
                 if (_warning case final w?)
                   Positioned(
-                    left: side + 12 + MediaQuery.paddingOf(context).left,
+                    left: leftInset + 12,
                     top: top + (phone ? 70 : 104),
                     child: AnimatedOpacity(
                       opacity: _warningUp && !_panel && !_episodes && !_sync ? 1 : 0,
@@ -7172,7 +7176,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
                   Align(
                     alignment: Alignment.topCenter,
                     child: Padding(
-                      padding: EdgeInsets.fromLTRB(side - 10, top + (phone ? 10 : 18), side - 10, 0),
+                      padding: EdgeInsets.fromLTRB(math.max(0.0, leftInset - 10), top + (phone ? 10 : 18), math.max(0.0, rightInset - 10), 0),
                       child: DpadRail(onEdge: _picture.toWindowBar, child: Row(children: [
                         if (!widget.embedded || widget.expanded) ...[
                           _IconBtn(icon: Icons.arrow_back_rounded, tooltip: widget.embedded ? 'Back to the room (Esc)' : 'Back (Esc)', onTap: _back),
@@ -7205,7 +7209,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
                   Align(
                     alignment: Alignment.bottomCenter,
                     child: Padding(
-                      padding: EdgeInsets.fromLTRB(side, 0, side, (phone ? 8 : 12) + bottomInset),
+                      padding: EdgeInsets.fromLTRB(leftInset, 0, rightInset, (phone ? 8 : 12) + bottomInset),
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -7336,7 +7340,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
                       child: PlayerPanel(
                         open: _panel,
                         tab: _tab,
-                        side: side,
+                        side: math.max(leftInset, rightInset),
                         top: top,
                         dockH: dockH,
                         onTab: (t) => setState(() => _tab = t),
@@ -7439,7 +7443,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
                 // The room: who's in the call, its chat, and a talk button on phones.
                 if (widget.party && (!widget.embedded || widget.expanded))
                   Positioned(
-                    left: side + MediaQuery.paddingOf(context).left,
+                    left: leftInset,
                     top: top + (phone ? 104 : 124),
                     child: Offstage(
                       offstage: size.width < 640 && (_sync || _episodes || _panel), // they fill a narrow screen
@@ -7450,7 +7454,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
                 AnimatedPositioned(
                   duration: const Duration(milliseconds: 320),
                   curve: Curves.easeOutCubic,
-                  right: side,
+                  right: rightInset,
                   bottom: _chrome && !_locked ? dockH + 10 : 24 + bottomInset,
                   child: AnimatedSwitcher(
                     duration: const Duration(milliseconds: 260),
@@ -7474,8 +7478,8 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
                 AnimatedPositioned(
                   duration: const Duration(milliseconds: 320),
                   curve: Curves.easeOutCubic,
-                  right: side,
-                  left: phone ? side : null,
+                  right: rightInset,
+                  left: phone ? leftInset : null,
                   width: phone ? null : 440,
                   bottom: _chrome ? dockH + 10 : 24 + bottomInset,
                   child: AnimatedSwitcher(

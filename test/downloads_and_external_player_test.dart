@@ -7,6 +7,8 @@ import 'package:vyse_tv/data/app_settings.dart';
 import 'package:vyse_tv/data/catalog/tmdb.dart';
 import 'package:vyse_tv/data/downloads/downloads.dart';
 import 'package:vyse_tv/data/downloads/episode_batch.dart';
+import 'package:vyse_tv/data/music/music_player.dart' show musicEqFilter, musicEqLabel;
+import 'package:vyse_tv/data/subtitles/subtitles.dart';
 import 'package:vyse_tv/screens/details/episode_explorer.dart';
 
 void main() {
@@ -109,5 +111,86 @@ void main() {
     // List mode (`widget.show == null`) hides season batch dialog while TV `EpisodeExplorer(show: ...)` enables it.
     expect(find.text('Download episodes…'), findsNothing);
     expect(find.text('Mark all watched'), findsOneWidget);
+  });
+
+  test('Completed file download auto-fetches preferred sidecar subtitle via lookup metadata', () async {
+    final prevHttp = HttpOverrides.current;
+    HttpOverrides.global = null;
+    SharedPreferences.setMockInitialValues({});
+    await AppSettings.initialize();
+    AppSettings.autoSubtitles.set(true);
+    AppSettings.subtitleLanguage.set('English');
+
+    final dir = await Directory.systemTemp.createTemp('vyse_dl_sub_');
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    server.listen((req) {
+      req.response
+        ..statusCode = HttpStatus.ok
+        ..headers.contentType = ContentType('video', 'mp4')
+        ..contentLength = 4
+        ..add(const [0, 0, 0, 24])
+        ..close();
+    });
+    Downloads.instance.useFolder(dir);
+    Downloads.subtitleLookupHook = (tmdbId, {required bool tv, int? season, int? episode}) async => [
+          const SubtitleTrack(
+            id: 'sub-1',
+            provider: 'OpenSubtitles',
+            lang: 'en',
+            language: 'English',
+            release: 'Show.S01E01.WEB',
+            url: 'https://example.com/sub.srt',
+          ),
+        ];
+    Downloads.subtitleContentHook = (_) async => '1\n00:00:01,000 --> 00:00:03,000\nHello world\n';
+    addTearDown(() async {
+      HttpOverrides.global = prevHttp;
+      Downloads.subtitleLookupHook = null;
+      Downloads.subtitleContentHook = null;
+      await server.close(force: true);
+      for (final d in [...Downloads.instance.items]) {
+        await Downloads.instance.remove(d);
+      }
+      if (dir.existsSync()) dir.deleteSync(recursive: true);
+    });
+
+    final item = await Downloads.instance.add(
+      DownloadRequest(
+        title: 'Sidecar Show',
+        detail: 'S01E01',
+        kind: DownloadKind.file,
+        url: 'http://${server.address.address}:${server.port}/ep1.mp4',
+        subtitleLanguage: 'English',
+        meta: const {
+          'lookup': {'tmdb': 999, 'tv': true, 'season': 1, 'episode': 1},
+        },
+      ),
+    );
+
+    final sw = Stopwatch()..start();
+    while (item.state != DownloadState.done && sw.elapsed < const Duration(seconds: 5)) {
+      await Future<void>.delayed(const Duration(milliseconds: 25));
+    }
+    expect(item.state, DownloadState.done);
+    expect(item.subtitles, isNotEmpty);
+    final savedSub = File(item.subtitles.first['path']!);
+    expect(savedSub.existsSync(), isTrue);
+    expect(savedSub.readAsStringSync(), contains('Hello world'));
+  });
+
+  test('keepAwakeIdle & musicEqPreset persist and resolve valid mpv EQ filter', () async {
+    SharedPreferences.setMockInitialValues({});
+    await AppSettings.initialize();
+
+    expect(AppSettings.keepAwakeIdle.value, isFalse);
+    AppSettings.keepAwakeIdle.set(true);
+    expect(AppSettings.keepAwakeIdle.value, isTrue);
+
+    expect(AppSettings.musicEqPreset.value, 'off');
+    expect(musicEqFilter('off'), isEmpty);
+    expect(musicEqFilter('bass'), contains('equalizer='));
+    expect(musicEqLabel('vocal'), 'Vocal');
+    AppSettings.musicEqPreset.set('bass');
+    expect(AppSettings.musicEqPreset.value, 'bass');
   });
 }

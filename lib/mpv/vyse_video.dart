@@ -27,6 +27,7 @@ import 'package:wakelock_plus/wakelock_plus.dart';
 
 import '../core/platform/apple_tv.dart';
 import '../core/platform/tizen_tv.dart';
+import '../data/app_settings.dart';
 import 'player/platform/player_linux.dart';
 import 'player/player.dart';
 import 'video.dart';
@@ -68,6 +69,7 @@ class _VyseVideoState extends State<VyseVideo> {
   @override
   void initState() {
     super.initState();
+    AppSettings.keepAwakeIdle.addListener(_wake);
     _listen();
   }
 
@@ -109,7 +111,7 @@ class _VyseVideoState extends State<VyseVideo> {
   /// ended, failed).
   void _wake() {
     final s = widget.player.state;
-    if (s.playing || s.buffering) {
+    if (s.playing || s.buffering || AppSettings.keepAwakeIdle.value) {
       _sleep?.cancel();
       _sleep = null;
       _setAwake(true);
@@ -134,6 +136,7 @@ class _VyseVideoState extends State<VyseVideo> {
 
   @override
   void dispose() {
+    AppSettings.keepAwakeIdle.removeListener(_wake);
     _playing?.cancel();
     _buffering?.cancel();
     _sleep?.cancel();
@@ -141,7 +144,7 @@ class _VyseVideoState extends State<VyseVideo> {
     _restart?.cancel();
     _started?.cancel();
     _firstFrame.dispose();
-    _setAwake(false);
+    if (!AppSettings.keepAwakeIdle.value) _setAwake(false);
     super.dispose();
   }
 

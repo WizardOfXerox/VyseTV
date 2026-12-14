@@ -11,6 +11,7 @@ import '../../core/layout.dart';
 import '../../core/platform/platform_detector.dart';
 import '../../core/theme.dart';
 import '../../core/lean.dart';
+import '../../data/app_settings.dart';
 import '../../data/lan_sync/lan_handoff_router.dart' show LanHandoffRouter;
 import '../../data/music/music_player.dart';
 import '../../data/party/rooms.dart';
@@ -516,12 +517,51 @@ class _Info extends StatelessWidget {
           onPressed: () => MusicPlayer.instance.startRadio(track),
           icon: const Icon(Icons.sensors_rounded),
         ),
+        ValueListenableBuilder<String>(
+          valueListenable: AppSettings.musicEqPreset,
+          builder: (context, preset, _) {
+            final active = preset != 'off';
+            return IconButton(
+              tooltip: 'Equalizer (${musicEqLabel(preset)})',
+              iconSize: 21,
+              color: active ? accentOf(context) : VyseDark.textDim,
+              onPressed: () => _pickEqPreset(context, preset),
+              icon: const Icon(Icons.graphic_eq_rounded),
+            );
+          },
+        ),
       ]),
       if (p.error != null) ...[
         const SizedBox(height: 6),
         Text(p.error!, style: TextStyle(fontSize: 12, color: accentHotOf(context))),
       ],
     ]);
+  }
+
+  void _pickEqPreset(BuildContext context, String current) {
+    showDialog<void>(
+      context: context,
+      builder: (dctx) => AlertDialog(
+        backgroundColor: VyseColors.surface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: const Text('Equalizer preset', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final (id, label, _) in musicEqPresets)
+              ListTile(
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                title: Text(label, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+                trailing: id == current ? Icon(Icons.check_rounded, color: accentOf(dctx)) : null,
+                onTap: () {
+                  Navigator.pop(dctx);
+                  unawaited(MusicPlayer.instance.setEqPreset(id));
+                },
+              ),
+          ],
+        ),
+      ),
+    );
   }
 }
 

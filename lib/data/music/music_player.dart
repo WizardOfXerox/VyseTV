@@ -16,6 +16,20 @@ import 'yt_music.dart';
 
 enum LoopMode { off, all, one }
 
+const musicEqPresets = <(String id, String label, String af)>[
+  ('off', 'Flat (Off)', ''),
+  ('bass', 'Bass Boost', 'equalizer=f=60:t=q:w=1.2:g=6,equalizer=f=150:t=q:w=1.2:g=4'),
+  ('vocal', 'Vocal', 'equalizer=f=1000:t=q:w=1.0:g=4,equalizer=f=3000:t=q:w=1.2:g=3,equalizer=f=120:t=q:w=1.0:g=-2'),
+  ('warm', 'Warm', 'equalizer=f=100:t=q:w=1.0:g=3,equalizer=f=350:t=q:w=1.2:g=2,equalizer=f=8000:t=q:w=1.0:g=-2'),
+  ('treble', 'Treble', 'equalizer=f=4000:t=q:w=1.2:g=4,equalizer=f=10000:t=q:w=1.2:g=5'),
+];
+
+String musicEqLabel(String id) =>
+    musicEqPresets.firstWhere((e) => e.$1 == id, orElse: () => musicEqPresets.first).$2;
+
+String musicEqFilter(String id) =>
+    musicEqPresets.firstWhere((e) => e.$1 == id, orElse: () => musicEqPresets.first).$3;
+
 /// The app-wide music queue and player. Listen for queue / play state; [position] ticks separately
 /// so the whole UI doesn't rebuild several times a second.
 /// A song's address, and the client name it must be fetched with when the lookup gives one.
@@ -77,7 +91,9 @@ class MusicPlayer extends ChangeNotifier {
         buffering = false;
         notifyListeners();
       }
+      unawaited(applyEq());
     });
+    unawaited(applyEq());
     if (MusicLog.enabled) {
       MusicLog.line('──────── VyseTV started, music log on ────────');
       // what mpv and ffmpeg say about the address: refusals (403), unknown formats, dead links
@@ -318,6 +334,19 @@ class MusicPlayer extends ChangeNotifier {
     volume = v.clamp(0, 100);
     notifyListeners();
     await _player.setVolume(volume);
+  }
+
+  Future<void> setEqPreset(String id) async {
+    final valid = musicEqPresets.any((e) => e.$1 == id) ? id : 'off';
+    AppSettings.musicEqPreset.set(valid);
+    notifyListeners();
+    await applyEq();
+  }
+
+  Future<void> applyEq() async {
+    try {
+      await _player.setProperty('af', musicEqFilter(AppSettings.musicEqPreset.value));
+    } catch (_) {}
   }
 
   void toggleShuffle() {

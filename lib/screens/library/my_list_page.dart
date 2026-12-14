@@ -37,7 +37,8 @@ enum _Sort {
   added('Recently added', Icons.schedule_rounded),
   title('Title A–Z', Icons.sort_by_alpha_rounded),
   year('Release year', Icons.calendar_today_rounded),
-  rating('Rating', Icons.star_rounded);
+  rating('Rating', Icons.star_rounded),
+  lastWatched('Last watched', Icons.history_rounded);
 
   const _Sort(this.label, this.icon);
   final String label;
@@ -102,7 +103,7 @@ class _MyListPageState extends State<MyListPage> {
     super.dispose();
   }
 
-  List<SavedTitle> _visible(List<SavedTitle> all, Map<String, WatchEntry> progress) {
+  List<SavedTitle> _visible(List<SavedTitle> all, Map<String, WatchEntry> progress, Map<String, WatchEntry> watchedByKey) {
     final q = _search.text.trim().toLowerCase();
     final list = all.where((s) {
       final m = s.media;
@@ -125,6 +126,15 @@ class _MyListPageState extends State<MyListPage> {
         list.sort((a, b) => (b.media.year ?? '').compareTo(a.media.year ?? ''));
       case _Sort.rating:
         list.sort((a, b) => b.media.rating.compareTo(a.media.rating));
+      case _Sort.lastWatched:
+        list.sort((a, b) {
+          final wa = watchedByKey[a.media.key];
+          final wb = watchedByKey[b.media.key];
+          if (wa != null && wb != null) return wb.updated.compareTo(wa.updated);
+          if (wa != null) return -1;
+          if (wb != null) return 1;
+          return b.added.compareTo(a.added);
+        });
     }
     return list;
   }
@@ -157,8 +167,14 @@ class _MyListPageState extends State<MyListPage> {
       builder: (context, _) {
         final all = MyList.items.value;
         // unfinished only: finished titles count as "not started" again here
-        final progress = {for (final e in WatchProgress.entries.value) if (!e.finished && e.position > Duration.zero) e.media.key: e};
-        final shown = _visible(all, progress);
+        final progress = <String, WatchEntry>{};
+        final watchedByKey = <String, WatchEntry>{};
+        for (final e in WatchProgress.entries.value) {
+          final prev = watchedByKey[e.media.key];
+          if (prev == null || e.updated.isAfter(prev.updated)) watchedByKey[e.media.key] = e;
+          if (!e.finished && e.position > Duration.zero) progress[e.media.key] = e;
+        }
+        final shown = _visible(all, progress, watchedByKey);
         _selected.removeWhere((k) => !all.any((s) => s.media.key == k));
 
         final posterMax = switch (ff) {

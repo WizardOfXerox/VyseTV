@@ -119,6 +119,13 @@ Future<void> main() async {
   NetImage.headersFor = MangaSites.headersFor;
   NetImage.localFile = LocalEpubs.fileFor; // (pictures of an EPUB of your own)
   runApp(const VyseApp());
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    _safely(LocalEpubs.initialize);
+    _safely(NovelReaderSettings.reload);
+    _safely(AiTranslationSettings.reload);
+    _safely(LocalModelManager.instance.refresh);
+    _safely(Usenet.initialize);
+  });
   // game controllers, as the remote's keys (Settings can turn them off)
   Gamepad.instance.start();
   // (an LG TV: the remote's Back key is asked for again once the first page is up)
@@ -194,19 +201,13 @@ Future<void> _prepare() async {
     MyList.initialize(),
     MusicLibrary.initialize(),
     NovelFavorites.reload(),
-    LocalEpubs.initialize(), // (EPUB books of your own, for Novels)
     NovelSourcesPrefs.reload(),
-    NovelReaderSettings.reload(),
     MergedNovelLinks.reload(),
     MergedMangaLinks.reload(),
     RadioLibrary.reload(),
-    AiTranslationSettings.reload(),
-    LocalModelManager.instance.refresh(),
     Debrid.initialize(),
     FebBox.initialize(), // (its token, from the keychain: the FebBox source is asked with one)
     TmdbKey.initialize(), // (your own TMDB key, from the keychain: TMDB is asked with it)
-    // Usenet: your providers and indexers (keychain), what releases did; no engine unless kept warm
-    Usenet.initialize(),
     Account.initialize(),
     ])
       step.timeout(const Duration(seconds: 4), onTimeout: () => null).then<void>((_) {}, onError: _startFailed),

@@ -96,6 +96,32 @@ const discoverLanguages = <(String?, String)>[
 String languageName(String? code) =>
     discoverLanguages.firstWhere((l) => l.$1 == code, orElse: () => (code, code?.toUpperCase() ?? '')).$2;
 
+const discoverCountries = <(String, String)>[
+  ('US', 'United States'),
+  ('GB', 'United Kingdom'),
+  ('CA', 'Canada'),
+  ('JP', 'Japan'),
+  ('KR', 'South Korea'),
+  ('CN', 'China'),
+  ('IN', 'India'),
+  ('FR', 'France'),
+  ('DE', 'Germany'),
+  ('ES', 'Spain'),
+  ('IT', 'Italy'),
+  ('TR', 'Turkey'),
+  ('TH', 'Thailand'),
+  ('BR', 'Brazil'),
+  ('MX', 'Mexico'),
+  ('AU', 'Australia'),
+  ('SE', 'Sweden'),
+  ('DK', 'Denmark'),
+  ('PH', 'Philippines'),
+  ('ID', 'Indonesia'),
+];
+
+String countryName(String code) =>
+    discoverCountries.firstWhere((c) => c.$1 == code, orElse: () => (code, code.toUpperCase())).$2;
+
 const _keep = Object();
 
 @immutable
@@ -113,6 +139,7 @@ class DiscoverQuery {
     this.maxRating = 10,
     this.minVotes,
     this.language,
+    this.countries = const {},
     this.providers = const {},
     this.companies = const {},
     this.networks = const {},
@@ -136,6 +163,7 @@ class DiscoverQuery {
   /// null = pick a sensible floor for the sort (see [_autoVotes]).
   final int? minVotes;
   final String? language;
+  final Set<String> countries;
   final Set<int> providers;
 
   /// Page identity for studio / network pages: not user filters, so [cleared] keeps them.
@@ -155,6 +183,7 @@ class DiscoverQuery {
     double? maxRating,
     Object? minVotes = _keep,
     Object? language = _keep,
+    Set<String>? countries,
     Set<int>? providers,
   }) =>
       DiscoverQuery(
@@ -170,6 +199,7 @@ class DiscoverQuery {
         maxRating: maxRating ?? this.maxRating,
         minVotes: identical(minVotes, _keep) ? this.minVotes : minVotes as int?,
         language: identical(language, _keep) ? this.language : language as String?,
+        countries: countries ?? this.countries,
         providers: providers ?? this.providers,
         companies: companies,
         networks: networks,
@@ -223,6 +253,7 @@ class DiscoverQuery {
       (hasRating ? 1 : 0) +
       (minVotes != null ? 1 : 0) +
       (language != null ? 1 : 0) +
+      countries.length +
       providers.length;
 
   /// Genres the current type can actually filter by.
@@ -343,6 +374,7 @@ class DiscoverQuery {
       'with_genres': ?withGenres,
       if (without.isNotEmpty) 'without_genres': without.join(','),
       'with_original_language': ?language,
+      if (countries.isNotEmpty) 'with_origin_country': countries.join('|'),
       if (providers.isNotEmpty) ...{'with_watch_providers': providers.join('|'), 'watch_region': 'US'},
       if (companies.isNotEmpty) 'with_companies': companies.join('|'),
       if (networks.isNotEmpty) 'with_networks': networks.join('|'),
@@ -374,6 +406,7 @@ class DiscoverQuery {
       other.maxRating == maxRating &&
       other.minVotes == minVotes &&
       other.language == language &&
+      setEquals(other.countries, countries) &&
       setEquals(other.providers, providers) &&
       setEquals(other.companies, companies) &&
       setEquals(other.networks, networks);
@@ -381,7 +414,7 @@ class DiscoverQuery {
   @override
   int get hashCode => Object.hash(type, sort, Object.hashAllUnordered(genres), Object.hashAllUnordered(genresAnd),
       Object.hashAllUnordered(genresNot), yearFrom, yearTo, upcoming, minRating, maxRating, minVotes, language,
-      Object.hashAllUnordered(providers), Object.hashAllUnordered(companies), Object.hashAllUnordered(networks));
+      Object.hashAllUnordered(countries), Object.hashAllUnordered(providers), Object.hashAllUnordered(companies), Object.hashAllUnordered(networks));
 }
 
 String _two(int n) => n.toString().padLeft(2, '0');

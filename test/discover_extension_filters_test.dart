@@ -76,9 +76,9 @@ void main() {
     // HentaiMama: Latest ranks ahead of Uncensored.
     expect(groups[1].feeds.map((f) => f.label), equals(['Latest', 'Uncensored']));
 
-    // KissAsian: Duplicate feed names across Movie/Series are disambiguated, distinct repo note kept.
+    // KissAsian: Duplicate feed names across Movie/Series are disambiguated; long repo note stays hidden.
     expect(groups[2].feeds.map((f) => f.label), equals(['Popular · Movies', 'Popular · Series']));
-    expect(groups[2].note, equals('CineRepo'));
+    expect(groups[2].note, isNull);
   });
 
   testWidgets('Discover shows one pill per extension, feeds in sort bar, and genres inside Filters', (tester) async {
@@ -429,5 +429,22 @@ void main() {
     await tester.tap(find.text('Open'));
     await tester.pump();
     expect(opened?.catalog.id, equals('popular'));
+  });
+
+  test('DiscoverQuery serializes countries, tracks activeFilters, and clears cleanly', () {
+    const base = DiscoverQuery(type: MediaType.movie);
+    expect(base.countries, isEmpty);
+    expect(base.activeFilters, equals(0));
+    expect(base.params(tv: false, page: 1).containsKey('with_origin_country'), isFalse);
+
+    final withCountries = base.copyWith(countries: {'KR', 'JP'});
+    expect(withCountries.activeFilters, equals(2));
+    expect(withCountries.params(tv: false, page: 1)['with_origin_country'], anyOf('KR|JP', 'JP|KR'));
+    expect(withCountries == base, isFalse);
+
+    final cleared = withCountries.cleared();
+    expect(cleared.countries, isEmpty);
+    expect(cleared.activeFilters, equals(0));
+    expect(countryName('KR'), equals('South Korea'));
   });
 }

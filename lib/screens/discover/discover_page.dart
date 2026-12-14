@@ -185,7 +185,13 @@ class _DiscoverPageState extends State<DiscoverPage> {
   List<CatalogRef> _fitting() {
     final q = widget.initial;
     final opened = widget.catalog;
-    final tmdbOnly = opened == null && (widget.logo != null || q.providers.isNotEmpty || q.companies.isNotEmpty || q.networks.isNotEmpty || q.hasGenres);
+    final tmdbOnly = opened == null &&
+        (widget.logo != null ||
+            q.countries.isNotEmpty ||
+            q.providers.isNotEmpty ||
+            q.companies.isNotEmpty ||
+            q.networks.isNotEmpty ||
+            q.hasGenres);
     if (tmdbOnly && Addons.tmdbOn) return const <CatalogRef>[];
     bool fits(AddonCatalog c, Addon addon) {
       if (opened != null) {
@@ -1451,6 +1457,7 @@ class _ActiveFilters extends StatelessWidget {
       if (q.hasRating) (_ratingLabel(q.minRating, q.maxRating), q.copyWith(minRating: 0, maxRating: 10), GenreMode.off),
       if (q.minVotes != null) ('${_short(q.minVotes!)}+ ratings', q.copyWith(minVotes: null), GenreMode.off),
       if (q.language != null) (languageName(q.language), q.copyWith(language: null), GenreMode.off),
+      for (final c in q.countries) (countryName(c), q.copyWith(countries: {...q.countries}..remove(c)), GenreMode.off),
       for (final p in q.providers) (_providerNames[p] ?? 'Provider', q.copyWith(providers: {...q.providers}..remove(p)), GenreMode.off),
     ];
 
@@ -1805,6 +1812,19 @@ class _FilterPanel extends StatelessWidget {
         options: discoverLanguages,
         onSelected: (code) => onChanged(q.copyWith(language: code)),
       ),
+      const _Label('Country'),
+      Wrap(spacing: 6, runSpacing: 6, children: [
+        for (final (code, name) in discoverCountries)
+          _Chip(
+            label: name,
+            selected: q.countries.contains(code),
+            onTap: () {
+              final set = {...q.countries};
+              if (!set.remove(code)) set.add(code);
+              onChanged(q.copyWith(countries: set));
+            },
+          ),
+      ]),
       const _Label('Streaming on'),
       _ProviderPicker(
         selected: q.providers,

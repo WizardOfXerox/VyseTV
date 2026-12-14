@@ -41,7 +41,7 @@ Future<DownloadRequest?> resolveEpisodeDownload(
               poster: show.poster(),
               kind: file.downloadUrl.toLowerCase().contains('.m3u8') ? DownloadKind.hls : DownloadKind.file,
               url: file.downloadUrl,
-              subtitleLanguage: AppSettings.subtitleLanguage.value,
+              subtitleLanguage: AppSettings.subtitlesEnabled ? AppSettings.subtitleLanguage.value : null,
               meta: meta,
             );
           }
@@ -58,7 +58,7 @@ Future<DownloadRequest?> resolveEpisodeDownload(
           kind: hls ? DownloadKind.hls : DownloadKind.file,
           url: s.url,
           headers: s.headers,
-          subtitleLanguage: AppSettings.subtitleLanguage.value,
+          subtitleLanguage: AppSettings.subtitlesEnabled ? AppSettings.subtitleLanguage.value : null,
           meta: meta,
         );
       }
@@ -98,7 +98,7 @@ Future<DownloadRequest?> resolveEpisodeDownload(
         url: targetUrl,
         headers: src.headers,
         audioLanguage: AppSettings.audioLanguage.value.isEmpty ? null : AppSettings.audioLanguage.value,
-        subtitleLanguage: AppSettings.subtitleLanguage.value,
+        subtitleLanguage: AppSettings.subtitlesEnabled ? AppSettings.subtitleLanguage.value : null,
         meta: meta,
       );
     }

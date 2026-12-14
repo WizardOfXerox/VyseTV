@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
+import 'package:wakelock_plus/wakelock_plus.dart';
 import 'package:window_manager/window_manager.dart';
 
 import '../../core/baked_gradient.dart';
@@ -261,6 +262,18 @@ class _AppShellState extends State<AppShell> {
 
   /// The section on screen, for the tab navigators: the one fading out gives up focus at once.
   late final _section = ValueNotifier<String>(_current);
+  AppLifecycleListener? _lifecycle;
+  bool _appForeground = true;
+
+  void _syncKeepAwake() {
+    final on = AppSettings.keepAwakeIdle.value && _appForeground;
+    if (LinuxTv.isTv) return;
+    if (AppleTv.isTv) {
+      unawaited(AppleTv.keepAwake(on));
+      return;
+    }
+    unawaited((on ? WakelockPlus.enable() : WakelockPlus.disable()).catchError((Object _) {}));
+  }
 
   bool get _phone => Layout.isPhone(context);
   bool get _dpad => InputModeTracker.currentMode == InputMode.keyboard;
@@ -321,6 +334,26 @@ class _AppShellState extends State<AppShell> {
   void initState() {
     super.initState();
     _live = this;
+    AppSettings.keepAwakeIdle.addListener(_syncKeepAwake);
+    _lifecycle = AppLifecycleListener(
+      onResume: () {
+        _appForeground = true;
+        _syncKeepAwake();
+      },
+      onInactive: () {
+        _appForeground = true;
+        _syncKeepAwake();
+      },
+      onHide: () {
+        _appForeground = false;
+        _syncKeepAwake();
+      },
+      onPause: () {
+        _appForeground = false;
+        _syncKeepAwake();
+      },
+    );
+    _syncKeepAwake();
     DiscordStatus.section.value = _current; // ("Browsing Home" on a computer's Discord status)
     // the minimized player and the floating chat live over every page from here on
     WidgetsBinding.instance.addPostFrameCallback((_) => FloatingLayer.attach());
@@ -420,6 +453,9 @@ class _AppShellState extends State<AppShell> {
   @override
   void dispose() {
     if (_live == this) _live = null;
+    AppSettings.keepAwakeIdle.removeListener(_syncKeepAwake);
+    _lifecycle?.dispose();
+    _lifecycle = null;
     FloatingLayer.onLeave = null;
     FloatingLayer.detach();
     WatchParty.state.removeListener(_watchChanged);
