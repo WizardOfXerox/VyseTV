@@ -23,10 +23,8 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
-import 'package:wakelock_plus/wakelock_plus.dart';
 
-import '../core/platform/apple_tv.dart';
-import '../core/platform/tizen_tv.dart';
+import '../core/platform/app_wakelock.dart';
 import '../data/app_settings.dart';
 import 'player/platform/player_linux.dart';
 import 'player/player.dart';
@@ -126,12 +124,7 @@ class _VyseVideoState extends State<VyseVideo> {
   void _setAwake(bool on) {
     if (on == _awake) return;
     _awake = on;
-    // (not on an LG or a Samsung TV: it stays awake by itself while its own player shows a
-    // video, and the wakelock's Linux side asks a desktop's session bus, which a TV does not have)
-    if (LinuxTv.isTv) return;
-    // (an Apple TV: wakelock_plus has no tvOS side; the app's own does the same)
-    if (AppleTv.isTv) return unawaited(AppleTv.keepAwake(on));
-    unawaited((on ? WakelockPlus.enable() : WakelockPlus.disable()).catchError((Object _) {}));
+    AppWakelock.set('video:$identityHashCode(this)', on);
   }
 
   @override
@@ -144,7 +137,7 @@ class _VyseVideoState extends State<VyseVideo> {
     _restart?.cancel();
     _started?.cancel();
     _firstFrame.dispose();
-    if (!AppSettings.keepAwakeIdle.value) _setAwake(false);
+    _setAwake(false);
     super.dispose();
   }
 

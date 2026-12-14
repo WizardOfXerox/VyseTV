@@ -207,7 +207,16 @@ class _MusicPlayerPageState extends State<MusicPlayerPage> {
     );
   }
 
-  Widget _page(bool phone, double top) => Scaffold(
+  Widget _page(bool phone, double top) {
+    final dark = ThemeData(
+      brightness: Brightness.dark,
+      colorScheme: schemeFor(Brightness.dark),
+      scaffoldBackgroundColor: VyseDark.bg,
+      useMaterial3: true,
+    );
+    return Theme(
+      data: dark,
+      child: Scaffold(
         backgroundColor: VyseDark.bg,
         body: ListenableBuilder(
           listenable: _p,
@@ -236,7 +245,9 @@ class _MusicPlayerPageState extends State<MusicPlayerPage> {
             ]);
           },
         ),
-      );
+      ),
+    );
+  }
 
   Widget _topBar(MusicTrack t) => DpadRail(onEdge: _picture.toWindowBar, child: Row(children: [
         GlassIconButton(icon: Icons.keyboard_arrow_down_rounded, label: 'Close (Esc)', size: 40, onTap: _close),
@@ -542,16 +553,16 @@ class _Info extends StatelessWidget {
     showDialog<void>(
       context: context,
       builder: (dctx) => AlertDialog(
-        backgroundColor: VyseColors.surface,
+        backgroundColor: VyseDark.surfaceHi,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Text('Equalizer preset', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+        title: const Text('Equalizer preset', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: VyseDark.text)),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             for (final (id, label, _) in musicEqPresets)
               ListTile(
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                title: Text(label, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+                title: Text(label, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: VyseDark.text)),
                 trailing: id == current ? Icon(Icons.check_rounded, color: accentOf(dctx)) : null,
                 onTap: () {
                   Navigator.pop(dctx);

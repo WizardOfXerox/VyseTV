@@ -820,7 +820,10 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
   late final _display = pz.DisplayMatch(_player);
   int _zoom = 100; // %, this session only
   bool _loop = false;
-  int _audioDelayMs = 0;
+  StreamSubscription<pz.PlayerError>? _timelineSub;
+  Timer? _timelineTimer;
+  StreamSubscription<void>? _sharedSub;
+  Timer? _sharedTimer;
 
   // ── the picture's shape (picture_shape.dart) and, on a phone, which way the screen is turned ──
 
@@ -1267,6 +1270,10 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     _sourcesRegion.dispose();
     _lockTimer?.cancel();
     _hudTimer?.cancel();
+    _timelineTimer?.cancel();
+    _timelineSub?.cancel();
+    _sharedTimer?.cancel();
+    _sharedSub?.cancel();
     // give the screen its own brightness back
     if (_brightnessChanged) ScreenBrightness.instance.resetApplicationScreenBrightness().catchError((Object _) {});
     for (final s in _subs) {
@@ -1595,18 +1602,20 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
   /// If mpv can't play the segment timeline (no length after a while, or an error before it
   /// starts), go back to reopening trimmed playlists.
   void _watchTimeline(String tl, int seq) {
-    late final StreamSubscription<pz.PlayerError> errors;
-    late final Timer timer;
+    _timelineTimer?.cancel();
+    _timelineSub?.cancel();
     void check() {
-      timer.cancel();
-      errors.cancel();
+      _timelineTimer?.cancel();
+      _timelineTimer = null;
+      _timelineSub?.cancel();
+      _timelineSub = null;
       if (!mounted || seq != _openSeq || _timeline != tl || _player.state.duration > Duration.zero) return;
       _timeline = null;
       _fragmented = true;
       _reopenAt(_position.value);
     }
-    timer = Timer(const Duration(seconds: 12), check);
-    errors = _player.streams.error.listen((_) => check());
+    _timelineTimer = Timer(const Duration(seconds: 12), check);
+    _timelineSub = _player.streams.error.listen((_) => check());
   }
 
   int _openSeq = 0; // the newest load; an older one that finishes late is ignored
@@ -1692,8 +1701,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
   }
   void _setAudioDelay(int ms) {
     final clamped = ms.clamp(-5000, 5000);
-    setState(() => _audioDelayMs = clamped);
-    unawaited(_player.setProperty('audio-delay', (clamped / 1000.0).toStringAsFixed(3)).catchError((Object _) {}));
+    AppSettings.audioDelayMs.set(clamped);
     final sign = clamped > 0 ? '+' : '';
     _switch(clamped == 0 ? 'Audio sync: 0 ms' : 'Audio sync: $sign$clamped ms', () {});
   }
@@ -2485,6 +2493,8 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
         _autoOffset = _subOffset;
         _autoOffsetFor = _restoreSub!['url'] as String?;
       }
+    } else {
+      _subOffset = 0;
     }
     _player.stop();
     _subPath = null;
@@ -2718,9 +2728,13 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
   /// whose video is refused never ends in an error, it just waits). The whole room waits while a
   /// guest loads, so this mustn't hang on.
   void _watchShared(String url, int id) {
-    StreamSubscription<void>? failed;
+    _sharedTimer?.cancel();
+    _sharedSub?.cancel();
     void give() {
-      failed?.cancel();
+      _sharedTimer?.cancel();
+      _sharedTimer = null;
+      _sharedSub?.cancel();
+      _sharedSub = null;
       if (!mounted || id != _loadId || _sharedUrl != url || _started) return;
       _sharedSkip = url;
       _sharedUrl = null;
@@ -2728,8 +2742,8 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
       _loadAndPlay();
     }
 
-    failed = _player.streams.fileLoadFailed.listen((_) => give());
-    Timer(const Duration(seconds: 20), give);
+    _sharedSub = _player.streams.fileLoadFailed.listen((_) => give());
+    _sharedTimer = Timer(const Duration(seconds: 20), give);
   }
 
   /// The stream playing here, for the room's guests to play too (see [_playShared]). `own`: it
@@ -4692,8 +4706,8 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
       picked = await showDialog<String>(
         context: context,
         builder: (ctx) => AlertDialog(
-          backgroundColor: VyseColors.surfaceHi,
-          title: const Text('Load local subtitle', style: TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w700)),
+          backgroundColor: VyseDark.surfaceHi,
+          title: const Text('Load local subtitle', style: TextStyle(color: VyseDark.text, fontSize: 17, fontWeight: FontWeight.w700)),
           content: SizedBox(
             width: 400,
             child: Column(
@@ -4702,10 +4716,10 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
               children: [
                 TextField(
                   controller: ctl,
-                  style: const TextStyle(color: Colors.white, fontSize: 14),
+                  style: const TextStyle(color: VyseDark.text, fontSize: 14),
                   decoration: const InputDecoration(
                     labelText: 'Subtitle file path (.srt, .vtt, .ass)',
-                    labelStyle: TextStyle(color: Colors.white70),
+                    labelStyle: TextStyle(color: VyseDark.textDim),
                   ),
                 ),
                 if (canBrowse) ...[
@@ -6180,6 +6194,11 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
       _locked = locked;
       _chrome = !locked;
       _panel = false;
+      if (locked) {
+        _sync = false;
+        _episodes = false;
+        _sourcesOverlay = false;
+      }
     });
     if (locked) {
       _flashUnlock();
@@ -6637,9 +6656,14 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
           if (mounted) setState(() => _subOffset = cmd.numValue ?? 0);
           _applySubDelay();
         case LanRemoteCommandType.setRate:
+          if (_follower) {
+            _hostOnly();
+            break;
+          }
           final next = (cmd.numValue ?? 1.0).clamp(0.25, 8.0);
           if (mounted) setState(() => _speed = next);
           await _player.setRate(next);
+          _partyReport();
         case LanRemoteCommandType.nextEpisode:
           if (_store != null || widget.anime != null) _playNext();
         case LanRemoteCommandType.previousEpisode:
@@ -6903,7 +6927,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
   /// Held down on the picture: 2x until let go (playing, and not in a watch party, where the
   /// room keeps everyone at one speed).
   void _holdStart() {
-    if (!_canSwipe || _locked || widget.party || !_playing) return;
+    if (!_canSwipe || _locked || widget.party || !_playing || _speed >= 2.0) return;
     HapticFeedback.lightImpact();
     _player.setRate(2);
     setState(() => _held = true);
@@ -6993,7 +7017,13 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
       // while typing (e.g. the sync panel's search), letters, space and arrows go to the text
       bindings: _typing
           ? {const SingleActivator(LogicalKeyboardKey.escape): _keys.requestFocus}
-          : {
+          : _locked
+              ? {
+                  const SingleActivator(LogicalKeyboardKey.keyL): () => _setLocked(false),
+                  const SingleActivator(LogicalKeyboardKey.escape, includeRepeats: false): _flashUnlock,
+                  const SingleActivator(LogicalKeyboardKey.goBack, includeRepeats: false): _flashUnlock,
+                }
+              : {
         // Back: Escape, a remote's Back, a controller's B. Held, it is still one Back. (With
         // a D-pad on a room's tile, Back is the room's: the tile does nothing with it.)
         if (!(_tile && dpadNow)) ...{
@@ -7559,7 +7589,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
                 ),
                 if (_locked)
                   Positioned(
-                    left: side,
+                    left: leftInset,
                     top: 0,
                     bottom: 0,
                     child: Center(
@@ -7910,10 +7940,10 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
           MenuStepper(
             title: 'Audio sync',
             detail: 'Shift audio forward/back for Bluetooth speakers or headphones',
-            label: _audioDelayMs == 0 ? '0 ms' : '${_audioDelayMs > 0 ? '+' : ''}$_audioDelayMs ms',
-            changed: _audioDelayMs != 0,
-            onMinus: () => _setAudioDelay(_audioDelayMs - 50),
-            onPlus: () => _setAudioDelay(_audioDelayMs + 50),
+            label: _delayLabel,
+            changed: AppSettings.audioDelayMs.value != 0,
+            onMinus: () => _setAudioDelay(AppSettings.audioDelayMs.value - 50),
+            onPlus: () => _setAudioDelay(AppSettings.audioDelayMs.value + 50),
             onReset: () => _setAudioDelay(0),
           ),
           if (!_notMpv)

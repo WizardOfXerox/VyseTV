@@ -142,11 +142,13 @@ class _AnimePageState extends State<AnimePage> {
       _ext?.dispose();
       _ext = null;
       if (_searching) _search.clear();
+      if (_q.search.isNotEmpty) _q = _q.copyWith(search: '');
       if (mounted) setState(() {});
       return;
     }
     _allTab = false;
     _search.clear();
+    if (_q.search.isNotEmpty) _q = _q.copyWith(search: '');
     final genre = ref.catalog.genreRequired ? ref.catalog.genres.firstOrNull : null;
     if (_ext == null) {
       _ext = DiscoverController(const DiscoverQuery(), ref, genre)..addListener(_onExtChanged);

@@ -107,8 +107,15 @@ class _AudiobookPlayerPageState extends State<AudiobookPlayerPage> {
       child: Focus(
         focusNode: _picture.node,
         autofocus: true,
-        child: Scaffold(
-          backgroundColor: VyseDark.bg,
+        child: Theme(
+          data: ThemeData(
+            brightness: Brightness.dark,
+            colorScheme: schemeFor(Brightness.dark),
+            scaffoldBackgroundColor: VyseDark.bg,
+            useMaterial3: true,
+          ),
+          child: Scaffold(
+            backgroundColor: VyseDark.bg,
           body: ListenableBuilder(
             listenable: _p,
             builder: (context, _) {
@@ -258,6 +265,7 @@ class _AudiobookPlayerPageState extends State<AudiobookPlayerPage> {
               ]);
             },
           ),
+        ),
         ),
       ),
     );

@@ -163,6 +163,8 @@ class WatchProgress {
   static const finishedAt = .95;
   static SharedPreferences? _prefs;
 
+  static bool get isReady => _prefs != null;
+
   static Future<void> initialize() async {
     final p = _prefs = await SharedPreferences.getInstance();
     try {

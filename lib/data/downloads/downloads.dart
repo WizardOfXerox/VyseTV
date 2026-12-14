@@ -275,11 +275,22 @@ class DownloadRefused implements Exception {
 class _Job {
   bool stopped = false;
   HttpClient? client;
+  final subs = <StreamSubscription<Object?>>[];
+  final done = Completer<void>();
+
+  void finish() {
+    if (!done.isCompleted) done.complete();
+  }
+
   void stop() {
     stopped = true;
     try {
       client?.close(force: true);
     } catch (_) {}
+    for (final s in [...subs]) {
+      unawaited(s.cancel().catchError((Object _) {}));
+    }
+    subs.clear();
   }
 }
 
@@ -297,9 +308,11 @@ class Downloads extends ChangeNotifier {
 
   final List<DownloadItem> _items = [];
   final _jobs = <String, _Job>{};
+  final _finishing = <String, Future<void>>{};
   Directory? _root;
   File? _index;
   bool _loaded = false;
+  Future<void>? _initFuture;
   Timer? _tick;
   DateTime _saved = DateTime.fromMillisecondsSinceEpoch(0);
 
@@ -377,12 +390,16 @@ class Downloads extends ChangeNotifier {
     _pinned = true;
     _index = File('${dir.path}${Platform.pathSeparator}downloads.json');
     _loaded = true;
+    _initFuture = Future<void>.value();
   }
 
-  /// Reads the saved list. Safe to call more than once.
-  Future<void> initialize() async {
-    if (_loaded) return;
-    _loaded = true;
+  /// Reads the saved list. Safe to call more than once concurrently.
+  Future<void> initialize() {
+    if (_loaded) return Future<void>.value();
+    return _initFuture ??= _doInitialize();
+  }
+
+  Future<void> _doInitialize() async {
     try {
       final dir = await getApplicationSupportDirectory();
       _index = File('${dir.path}${Platform.pathSeparator}downloads.json');
@@ -403,6 +420,13 @@ class Downloads extends ChangeNotifier {
       };
       if (!there) _items.remove(d);
     }
+    // Reset stale byte counts if an incomplete .part file disappeared outside the app.
+    for (final d in _items) {
+      if (d.state != DownloadState.done && !d.isFolder && !await File('${d.path}.part').exists()) {
+        d.received = 0;
+      }
+    }
+    _loaded = true;
     notifyListeners();
   }
 
@@ -610,7 +634,11 @@ class Downloads extends ChangeNotifier {
 
   void pause(DownloadItem d) {
     if (d.state != DownloadState.running && d.state != DownloadState.queued) return;
-    _jobs.remove(d.id)?.stop();
+    final prev = _jobs.remove(d.id);
+    if (prev != null) {
+      _finishing[d.id] = prev.done.future;
+      prev.stop();
+    }
     d
       ..state = DownloadState.paused
       ..speed = 0;
@@ -651,6 +679,14 @@ class Downloads extends ChangeNotifier {
     } catch (_) {
       return;
     }
+    for (final s in d.subtitles) {
+      if (s['lang'] == tag && s['path'] != null && s['path'] != path) {
+        try {
+          final stale = File(s['path']!);
+          if (await stale.exists()) await stale.delete();
+        } catch (_) {}
+      }
+    }
     d.subtitles = [
       for (final s in d.subtitles)
         if (s['lang'] != tag && s['path'] != path) s,
@@ -660,13 +696,18 @@ class Downloads extends ChangeNotifier {
   }
 
   Future<void> remove(DownloadItem d) async {
-    _jobs.remove(d.id)?.stop();
+    final prev = _jobs.remove(d.id);
+    final waitFor = prev?.done.future ?? _finishing[d.id];
+    prev?.stop();
     _items.remove(d);
     _release(d);
     _changed(save: true);
     _pump();
-    // the writer may still be letting go of the file
-    await Future<void>.delayed(const Duration(milliseconds: 300));
+    if (waitFor != null) {
+      await waitFor.timeout(const Duration(seconds: 3), onTimeout: () {});
+    } else {
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    }
     try {
       if (d.isFolder) {
         final dir = Directory(d.path);
@@ -725,6 +766,11 @@ class Downloads extends ChangeNotifier {
   }
 
   Future<void> _start(DownloadItem d) async {
+    final prev = _finishing[d.id];
+    if (prev != null) {
+      await prev.timeout(const Duration(seconds: 3), onTimeout: () {});
+      if (d.state != DownloadState.queued) return;
+    }
     final job = _Job();
     _jobs[d.id] = job;
     d
@@ -756,6 +802,9 @@ class Downloads extends ChangeNotifier {
         }
       }
       if (job.stopped) return;
+      // Release the queue slot before optional sidecar subtitle fetch so slow providers don't block other downloads.
+      if (identical(_jobs[d.id], job)) _jobs.remove(d.id);
+      _pump();
       await _maybeSaveSidecarSubtitle(d, job);
       if (job.stopped) return;
       d
@@ -769,6 +818,8 @@ class Downloads extends ChangeNotifier {
         ..error = _reason(e);
     } finally {
       if (identical(_jobs[d.id], job)) _jobs.remove(d.id);
+      job.finish();
+      _finishing.remove(d.id);
       _last.remove(d.id);
       if (!job.stopped) {
         _release(d);
@@ -790,7 +841,8 @@ class Downloads extends ChangeNotifier {
     if (lk == null) return;
     final rawWant = (d.subtitleLanguage ?? '').trim();
     final lowerWant = rawWant.toLowerCase();
-    final hasExplicit = rawWant.isNotEmpty && lowerWant != 'off' && lowerWant != 'none';
+    if (lowerWant == 'off' || lowerWant == 'none') return;
+    final hasExplicit = rawWant.isNotEmpty;
     if (!hasExplicit && !AppSettings.subtitlesEnabled) return;
     final tmdbId = (lk['tmdb'] as num?)?.toInt();
     if (tmdbId == null) return;
@@ -800,14 +852,14 @@ class Downloads extends ChangeNotifier {
         tv: lk['tv'] == true,
         season: (lk['season'] as num?)?.toInt(),
         episode: (lk['episode'] as num?)?.toInt(),
-      ).timeout(const Duration(seconds: 8), onTimeout: () => const []);
+      ).timeout(const Duration(seconds: 4), onTimeout: () => const []);
       if (job.stopped || pool.isEmpty || d.subtitles.isNotEmpty) return;
       final wantCode = hasExplicit ? (exactLanguage(rawWant) ?? lowerWant) : preferredLang();
       final mine = inLanguage(pool, wantCode).where((t) => t.provider != 'Built in').toList();
       final pick = mine.where((t) => !t.translated).firstOrNull ?? mine.firstOrNull;
       if (pick == null) return;
       final content = await (subtitleContentHook ?? fetchSubtitleContent)(pick)
-          .timeout(const Duration(seconds: 8), onTimeout: () => '');
+          .timeout(const Duration(seconds: 4), onTimeout: () => '');
       if (job.stopped || content.trim().isEmpty || d.subtitles.isNotEmpty) return;
       await saveSubtitle(d, content, lang: pick.lang, language: pick.language);
     } catch (_) {}
@@ -865,6 +917,9 @@ class Downloads extends ChangeNotifier {
         have = 0;
         final again = await client.getUrl(Uri.parse(url));
         reqHeaders.forEach(again.headers.set);
+        if (!torrent && !reqHeaders.keys.any((k) => k.toLowerCase() == 'user-agent')) {
+          again.headers.set(HttpHeaders.userAgentHeader, 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36');
+        }
         again.headers.removeAll(HttpHeaders.acceptEncodingHeader);
         res = await again.close().timeout(Duration(seconds: torrent ? 120 : 30));
       }
@@ -922,7 +977,10 @@ class Downloads extends ChangeNotifier {
     await dir.create(recursive: true);
     final pages = await pagesOf(MangaChapter(id: d.url, rawName: d.detail, url: ''));
     if (pages.isEmpty) throw const DownloadRefused('This chapter has no pages to download (it may be locked on its site).');
-    d.parts = pages.length;
+    d
+      ..parts = pages.length
+      ..partsDone = 0
+      ..received = 0;
     final have = <String, String>{};
     await for (final f in dir.list()) {
       if (f is! File) continue;
@@ -938,11 +996,14 @@ class Downloads extends ChangeNotifier {
         final kept = have[base];
         if (kept != null) {
           names[i] = kept;
-          d.partsDone = ++got;
+          d
+            ..received += await File('${d.path}$sep$kept').length()
+            ..partsDone = ++got;
           continue;
         }
         final url = pages[i];
         final r = await netClient.get(Uri.parse(url), headers: {'User-Agent': siteUA, ...?pictureHeaders(url)}).timeout(const Duration(seconds: 45));
+        if (job.stopped) return;
         if (r.statusCode != 200 || r.bodyBytes.length < 64) throw HttpException('page ${i + 1} answered ${r.statusCode}');
         var bytes = r.bodyBytes;
         var ext = _pictureEnding(bytes);
@@ -983,50 +1044,63 @@ class Downloads extends ChangeNotifier {
     final dir = Directory(d.path);
     await dir.create(recursive: true);
     final planFile = File('${dir.path}${Platform.pathSeparator}plan.json');
-    List<List<String>> plan;
-    if (await planFile.exists()) {
-      plan = [for (final p in json.decode(await planFile.readAsString()) as List) [for (final s in p as List) '$s']];
-    } else {
+    Future<List<List<String>>> loadPlan({bool rebuild = false}) async {
+      if (!rebuild && await planFile.exists()) {
+        return [for (final p in json.decode(await planFile.readAsString()) as List) [for (final s in p as List) '$s']];
+      }
       final b = _HlsPlan(proxy, dir, audio: d.audioLanguage, subtitles: d.subtitleLanguage);
       await b.build(d.url);
-      plan = b.pieces;
-      await planFile.writeAsString(json.encode(plan));
-    }
-    if (job.stopped) return;
-    d
-      ..parts = plan.length
-      ..partsDone = 0
-      ..received = 0;
-    final waiting = <List<String>>[];
-    for (final p in plan) {
-      final f = File('${dir.path}${Platform.pathSeparator}${p[1].replaceAll('/', Platform.pathSeparator)}');
-      if (await f.exists()) {
-        d
-          ..partsDone += 1
-          ..received += await f.length();
-      } else {
-        waiting.add(p);
-      }
-    }
-    notifyListeners();
-    var next = 0;
-    Object? failure;
-    Future<void> worker() async {
-      while (!job.stopped && failure == null) {
-        if (next >= waiting.length) return;
-        final p = waiting[next++];
-        try {
-          await _piece(proxy, dir, p[0], p[1], d, job);
-          d.partsDone += 1;
-        } catch (e) {
-          failure ??= e;
-        }
-      }
+      await planFile.writeAsString(json.encode(b.pieces));
+      return b.pieces;
     }
 
-    await Future.wait([for (var i = 0; i < 4; i++) worker()]);
-    if (job.stopped) return;
-    if (failure != null) throw failure!;
+    var usedCachedPlan = await planFile.exists();
+    var plan = await loadPlan();
+    for (var rebuilt = false; ; rebuilt = true) {
+      if (job.stopped) return;
+      d
+        ..parts = plan.length
+        ..partsDone = 0
+        ..received = 0;
+      final waiting = <List<String>>[];
+      for (final p in plan) {
+        final f = File('${dir.path}${Platform.pathSeparator}${p[1].replaceAll('/', Platform.pathSeparator)}');
+        if (await f.exists()) {
+          d
+            ..partsDone += 1
+            ..received += await f.length();
+        } else {
+          waiting.add(p);
+        }
+      }
+      notifyListeners();
+      var next = 0;
+      Object? failure;
+      Future<void> worker() async {
+        while (!job.stopped && failure == null) {
+          if (next >= waiting.length) return;
+          final p = waiting[next++];
+          try {
+            await _piece(proxy, dir, p[0], p[1], d, job);
+            d.partsDone += 1;
+          } catch (e) {
+            failure ??= e;
+          }
+        }
+      }
+
+      await Future.wait([for (var i = 0; i < 4; i++) worker()]);
+      if (job.stopped) return;
+      if (failure == null) break;
+      // Cached signed CDN URLs in plan.json can expire between pause and resume; rebuild once from master URL.
+      if (!rebuilt && usedCachedPlan && failure is HttpException) {
+        usedCachedPlan = false;
+        await planFile.delete().catchError((Object _) => planFile);
+        plan = await loadPlan(rebuild: true);
+        continue;
+      }
+      throw failure!;
+    }
     d.total = d.received;
   }
 
@@ -1035,8 +1109,13 @@ class Downloads extends ChangeNotifier {
     final part = File('${file.path}.part');
     for (var attempt = 1; ; attempt++) {
       var got = 0;
+      StreamSubscription<List<int>>? sub;
       try {
         final res = await proxy.fetch(url);
+        if (job.stopped) {
+          await res.drain<void>().catchError((Object _) {});
+          return;
+        }
         if (res.statusCode != HttpStatus.ok && res.statusCode != HttpStatus.partialContent) {
           await res.drain<void>().catchError((Object _) {});
           throw HttpException('HTTP ${res.statusCode}');
@@ -1044,13 +1123,33 @@ class Downloads extends ChangeNotifier {
         final gz = (res.headers.value(HttpHeaders.contentEncodingHeader) ?? '').contains('gzip');
         final sink = part.openWrite();
         try {
-          await for (final chunk in (gz ? res.cast<List<int>>().transform(gzip.decoder) : res).timeout(const Duration(seconds: 45))) {
-            if (job.stopped) break;
-            sink.add(chunk);
-            got += chunk.length;
-            d.received += chunk.length;
-          }
+          final done = Completer<void>();
+          final stream = (gz ? res.cast<List<int>>().transform(gzip.decoder) : res).timeout(const Duration(seconds: 45));
+          sub = stream.listen(
+            (chunk) {
+              if (job.stopped) {
+                if (!done.isCompleted) done.complete();
+                return;
+              }
+              sink.add(chunk);
+              got += chunk.length;
+              d.received += chunk.length;
+            },
+            onError: (Object e, StackTrace st) {
+              if (!done.isCompleted) done.completeError(e, st);
+            },
+            onDone: () {
+              if (!done.isCompleted) done.complete();
+            },
+            cancelOnError: true,
+          );
+          job.subs.add(sub);
+          await done.future;
         } finally {
+          if (sub != null) {
+            job.subs.remove(sub);
+            await sub.cancel().catchError((Object _) {});
+          }
           await sink.flush().catchError((Object _) {});
           await sink.close().catchError((Object _) {});
         }
@@ -1162,7 +1261,9 @@ class _HlsPlan {
       out.writeln(line);
     }
     var inf = pick.inf;
-    if (keepSubs.isEmpty) inf = inf.replaceFirst(RegExp(r',?SUBTITLES="[^"]*"'), '');
+    if (keepSubs.isEmpty) {
+      inf = inf.replaceFirst(RegExp(r',SUBTITLES="[^"]*"|SUBTITLES="[^"]*",?'), '');
+    }
     out
       ..writeln(inf)
       ..writeln('v/index.m3u8');

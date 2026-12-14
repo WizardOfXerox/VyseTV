@@ -337,7 +337,14 @@ class Addon {
   /// Every built-in addon, in the order a fresh install lists them (after your own).
   static const builtIns = [tmdb, knaben, usenet];
 
-  Addon copyWith({bool? enabled, List<String>? catalogsOff}) => Addon(
+  Addon copyWith({
+    bool? enabled,
+    List<String>? catalogsOff,
+    List<String>? browse,
+    List<String>? comicsOff,
+    List<String>? novelsOff,
+    List<String>? pluginsOff,
+  }) => Addon(
     manifestUrl: manifestUrl,
     id: id,
     name: name,
@@ -360,11 +367,11 @@ class Addon {
     addonCatalogs: addonCatalogs,
     needsSetup: needsSetup,
     plugins: plugins,
-    browse: browse,
+    browse: browse ?? this.browse,
     catalogsOff: catalogsOff ?? this.catalogsOff,
-    comicsOff: comicsOff,
-    novelsOff: novelsOff,
-    pluginsOff: pluginsOff,
+    comicsOff: comicsOff ?? this.comicsOff,
+    novelsOff: novelsOff ?? this.novelsOff,
+    pluginsOff: pluginsOff ?? this.pluginsOff,
     adult: adult,
   );
 
@@ -1340,9 +1347,17 @@ class Addons {
       while (next < todo.length) {
         final a = todo[next++];
         try {
+          // Read latest flags right before refreshing so user toggles during the fetch aren't lost.
+          final cur = list.value.where((x) => x.manifestUrl == a.manifestUrl).firstOrNull ?? a;
           // a plugin repository: its plugins whose version changed are downloaded again
           fresh[a.manifestUrl] = a.plugins
-              ? Addon.ofPlugins(await PluginRepos.install(a.manifestUrl), browse: a.browse, comicsOff: a.comicsOff, novelsOff: a.novelsOff, pluginsOff: a.pluginsOff)
+              ? Addon.ofPlugins(
+                  await PluginRepos.install(a.manifestUrl),
+                  browse: cur.browse,
+                  comicsOff: cur.comicsOff,
+                  novelsOff: cur.novelsOff,
+                  pluginsOff: cur.pluginsOff,
+                )
               : Addon.fromManifest(a.manifestUrl, await _manifest(a.manifestUrl));
           _setHealth(a.manifestUrl, AddonHealth.ok);
         } catch (_) {
@@ -1354,7 +1369,18 @@ class Addons {
     final workers = todo.length < 3 ? todo.length : 3;
     if (workers > 0) await Future.wait([for (var w = 0; w < workers; w++) worker()]);
     if (fresh.isEmpty) return;
-    _save([for (final a in list.value) fresh[a.manifestUrl]?.copyWith(enabled: a.enabled, catalogsOff: a.catalogsOff) ?? a]);
+    _save([
+      for (final a in list.value)
+        fresh[a.manifestUrl]?.copyWith(
+              enabled: a.enabled,
+              browse: a.browse,
+              catalogsOff: a.catalogsOff,
+              comicsOff: a.comicsOff,
+              novelsOff: a.novelsOff,
+              pluginsOff: a.pluginsOff,
+            ) ??
+            a,
+    ]);
   }
 
   static void _load() {
@@ -1484,6 +1510,7 @@ class Addons {
 
   static Future<Addon> install(String input) async {
     final given = normalizeRepoUrl(input);
+    Object? prefetchedJson;
     // a .json link is read as it is: a plugin repository, or a Stremio manifest
     if (given.startsWith('http') && RegExp(r'\.json(\?|#|$)').hasMatch(given)) {
       Object? j;
@@ -1491,6 +1518,7 @@ class Addons {
       try {
         text = await fetchText(given, timeout: const Duration(seconds: 20));
         j = json.decode(text);
+        prefetchedJson = j;
       } catch (e) {
         if (!given.endsWith('/manifest.json')) {
           throw e is HttpError && (e.status == 404 || e.status == 410)
@@ -1503,7 +1531,9 @@ class Addons {
     final url = normalize(input);
     final Map<String, dynamic> j;
     try {
-      j = await _manifest(url);
+      j = (url == given && prefetchedJson is Map)
+          ? Map<String, dynamic>.from(prefetchedJson)
+          : await _manifest(url);
     } catch (_) {
       throw "Couldn't read that addon. Check the link (it ends in manifest.json).";
     }

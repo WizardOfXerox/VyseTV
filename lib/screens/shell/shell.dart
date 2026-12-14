@@ -5,7 +5,6 @@ import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
-import 'package:wakelock_plus/wakelock_plus.dart';
 import 'package:window_manager/window_manager.dart';
 
 import '../../core/baked_gradient.dart';
@@ -36,6 +35,7 @@ import '../../dpad/dpad_traversal.dart';
 import '../../dpad/input_mode_tracker.dart';
 import '../../dpad/key_event_utils.dart';
 import '../../core/platform/apple_tv.dart';
+import '../../core/platform/app_wakelock.dart';
 import '../../core/platform/platform_detector.dart' show PlatformDetector;
 import '../../core/platform/tizen_tv.dart' show LinuxTv;
 import '../../widgets/dialogs/update_dialog.dart';
@@ -266,13 +266,7 @@ class _AppShellState extends State<AppShell> {
   bool _appForeground = true;
 
   void _syncKeepAwake() {
-    final on = AppSettings.keepAwakeIdle.value && _appForeground;
-    if (LinuxTv.isTv) return;
-    if (AppleTv.isTv) {
-      unawaited(AppleTv.keepAwake(on));
-      return;
-    }
-    unawaited((on ? WakelockPlus.enable() : WakelockPlus.disable()).catchError((Object _) {}));
+    AppWakelock.set('idle', AppSettings.keepAwakeIdle.value && _appForeground);
   }
 
   bool get _phone => Layout.isPhone(context);
@@ -454,6 +448,7 @@ class _AppShellState extends State<AppShell> {
   void dispose() {
     if (_live == this) _live = null;
     AppSettings.keepAwakeIdle.removeListener(_syncKeepAwake);
+    AppWakelock.set('idle', false);
     _lifecycle?.dispose();
     _lifecycle = null;
     FloatingLayer.onLeave = null;

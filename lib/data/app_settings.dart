@@ -45,6 +45,16 @@ class Setting<T> extends ValueNotifier<T> {
     value = v;
     AppSettings._save(key, v);
   }
+
+  void readFrom(SharedPreferences p) {
+    final v = p.get(key);
+    if (v != null) value = v is T ? v as T : fallback;
+  }
+
+  void reloadFrom(SharedPreferences p) {
+    final v = p.get(key);
+    value = v != null && v is T ? v as T : fallback;
+  }
 }
 
 /// Everything on the Profile page, kept on this device until accounts land.
@@ -425,8 +435,7 @@ class AppSettings {
   static Future<void> initialize() async {
     final p = _prefs = await SharedPreferences.getInstance();
     for (final s in _all) {
-      final v = p.get(s.key);
-      if (v != null && (s.fallback == null || v.runtimeType == s.fallback.runtimeType)) s.value = v;
+      s.readFrom(p);
     }
   }
 
@@ -436,8 +445,7 @@ class AppSettings {
     final p = _prefs;
     if (p == null) return;
     for (final s in _all) {
-      final v = p.get(s.key);
-      s.value = v != null && (s.fallback == null || v.runtimeType == s.fallback.runtimeType) ? v : s.fallback;
+      s.reloadFrom(p);
     }
   }
 

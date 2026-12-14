@@ -142,9 +142,14 @@ class Account {
     if (avatar.isNotEmpty) {
       AppSettings.avatarUrl.set(avatar);
       AppSettings.avatarLabel.set(label.isEmpty ? null : label);
+    } else {
+      AppSettings.avatarUrl.set(null);
+      AppSettings.avatarLabel.set(label.isEmpty ? null : label);
     }
     _pulling = false;
   }
+
+  static int _pushFailures = 0;
 
   /// Profile edits made in the app go up to the account.
   static void _schedulePush() {
@@ -159,8 +164,13 @@ class Account {
           'avatarUrl': AppSettings.avatarUrl.value ?? '',
           'avatarLabel': AppSettings.avatarLabel.value ?? '',
         });
+        _pushFailures = 0;
         pb.authStore.save(pb.authStore.token, r);
-      } catch (_) {}
+      } catch (_) {
+        if (++_pushFailures <= 3) {
+          _pushTimer = Timer(Duration(seconds: 3 * _pushFailures), _schedulePush);
+        }
+      }
     });
   }
 

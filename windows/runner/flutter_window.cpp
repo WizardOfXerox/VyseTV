@@ -343,14 +343,8 @@ bool FlutterWindow::OnCreate() {
         result->Success();
       });
 
-  flutter_controller_->engine()->SetNextFrameCallback([&]() {
-    if (HWND hwnd = this->GetHandle()) ::KillTimer(hwnd, kShowAnywayTimerId);
-    this->Show();
-  });
-
-  // Flutter can complete the first frame before the "show window" callback is
-  // registered. The following call ensures a frame is pending to ensure the
-  // window is shown. It is a no-op if the first frame hasn't completed yet.
+  // Let window_manager (DesktopWindowLayout.initialize) apply saved bounds and hidden title bar
+  // before revealing the window; kShowAnywayTimerId acts as a fallback if Dart hangs.
   flutter_controller_->ForceRedraw();
 
   // A start that never draws a frame must not leave VyseTV running with no window: nothing to
@@ -466,7 +460,9 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
       mpv::DisplayModeManager::RecoverIfNeeded();
       break;
     case WM_FONTCHANGE:
-      flutter_controller_->engine()->ReloadSystemFonts();
+      if (flutter_controller_ && flutter_controller_->engine()) {
+        flutter_controller_->engine()->ReloadSystemFonts();
+      }
       break;
     case WM_DWMCOLORIZATIONCOLORCHANGED: {
       // (Windows' own light or dark setting changed: the frame stays the app's)

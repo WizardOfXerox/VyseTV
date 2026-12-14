@@ -175,7 +175,7 @@ class _MangaPageState extends State<MangaPage> {
   }
 
   void _pickTag(String? tag) {
-    if (tag == _tag) return;
+    if (_query.isEmpty && tag == _tag) return;
     _tag = tag;
     _genre = null;
     if (_query.isNotEmpty) _text.clear();
@@ -190,7 +190,7 @@ class _MangaPageState extends State<MangaPage> {
   }
 
   void _pickGenre(String? genre) {
-    if (genre == _genre) return;
+    if (_query.isEmpty && genre == _genre) return;
     _genre = genre;
     if (_query.isNotEmpty) _text.clear();
     _query = '';
@@ -237,7 +237,7 @@ class _MangaPageState extends State<MangaPage> {
         final fresh = batch.where((m) => _ids.add(m.id)).toList();
         _items.addAll(fresh);
         _page++;
-        _done = fresh.isEmpty;
+        _done = batch.isEmpty;
         _loading = false;
       });
     } catch (e) {

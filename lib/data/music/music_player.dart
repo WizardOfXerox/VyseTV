@@ -91,9 +91,8 @@ class MusicPlayer extends ChangeNotifier {
         buffering = false;
         notifyListeners();
       }
-      unawaited(applyEq());
+      if (AppSettings.musicEqPreset.value != 'off') unawaited(applyEq());
     });
-    unawaited(applyEq());
     if (MusicLog.enabled) {
       MusicLog.line('──────── VyseTV started, music log on ────────');
       // what mpv and ffmpeg say about the address: refusals (403), unknown formats, dead links
@@ -345,7 +344,7 @@ class MusicPlayer extends ChangeNotifier {
 
   Future<void> applyEq() async {
     try {
-      await _player.setProperty('af', musicEqFilter(AppSettings.musicEqPreset.value));
+      await _player.setAudioEqualizer(musicEqFilter(AppSettings.musicEqPreset.value));
     } catch (_) {}
   }
 
@@ -409,6 +408,8 @@ class MusicPlayer extends ChangeNotifier {
 
   Future<void> partyStop() async {
     _generation++;
+    resolving = false;
+    _pendingTrouble = null;
     _ahead.clear();
     await _player.stop();
     queue = [];
@@ -681,7 +682,8 @@ class MusicPlayer extends ChangeNotifier {
         _expires = null;
         _openCalled = true;
         MusicLog.line('  offline $localPath');
-        await _player.open(Media(localPath, start: resume));
+        final shouldPlay = !_userPaused && identical(AudioFocus.owner.value, this);
+        await _player.open(Media(localPath, start: resume), play: shouldPlay);
         if (gen == _generation && !again) {
           MusicLibrary.recordPlay(t);
           unawaited(_extend());
@@ -703,7 +705,8 @@ class MusicPlayer extends ChangeNotifier {
       final ua = stream?.userAgent;
       _expires = _expiryOf(url);
       _openCalled = true;
-      await _player.open(Media(url, headers: ua == null ? null : {'User-Agent': ua}, start: resume));
+      final shouldPlay = !_userPaused && identical(AudioFocus.owner.value, this);
+      await _player.open(Media(url, headers: ua == null ? null : {'User-Agent': ua}, start: resume), play: shouldPlay);
       if (MusicLog.enabled) {
         MusicLog.line('  opened  ${_logClock.elapsedMilliseconds}ms');
         _logSound = false;

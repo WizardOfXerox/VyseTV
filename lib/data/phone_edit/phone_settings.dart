@@ -12,6 +12,7 @@ import '../../mpv/mpv.dart' show Upscaler;
 import '../app_settings.dart';
 import '../catalog/unreleased.dart' show UnreleasedMode;
 import '../catalog/tmdb_key.dart' show TmdbKey;
+import '../music/music_player.dart' show musicEqPresets;
 import '../net.dart' show EncryptedDns;
 import '../../core/lean.dart';
 import '../../screens/home/home_look.dart' show HomeCardSize, HomeCards;
@@ -1056,6 +1057,10 @@ List<PhoneSection> phoneSections({required List<SubtitleFontChoice> fonts}) {
           sub: 'How long the Next episode card counts down before it plays'),
       _Toggle(AppSettings.autoSubtitles, 'Auto-enable subtitles', 'Turn on captions in your language when a video starts'),
       _Toggle(AppSettings.keepAwakeIdle, 'Keep awake while paused / idle', 'Prevent the screen from sleeping while playback is paused or browsing'),
+      _Toggle(AppSettings.autoPip, 'Automatic Picture-in-Picture', 'Keep playing in a small window when leaving the app'),
+      _Toggle(AppSettings.playSideways, 'Open player sideways', 'Turn a phone to landscape automatically when a video opens'),
+      _Choice<int>(AppSettings.videoBrightness, 'Brightness', [for (final b in const [70, 85, 100, 115, 130, 160, 200]) (b, '$b%')],
+          sub: 'Picture brightness on this device'),
       _Toggle(AppSettings.gamepad, 'Game controllers', 'Navigate and control the player with an Xbox, PlayStation or other controller'),
       _Choice<int>(AppSettings.seekSeconds, 'Seek amount', [for (final s in const [5, 10, 15, 30]) (s, '${s}s')], sub: 'Per skip, with left and right in the player'),
       _Group('Skip buttons the player offers'),
@@ -1085,6 +1090,9 @@ List<PhoneSection> phoneSections({required List<SubtitleFontChoice> fonts}) {
       if (m3)
         _Choice<String>(AppSettings.videoDecoding, 'Video decoding', [for (final d in PlayerEngine.decodings) (d, PlayerEngine.decodingLabel(d))],
             sub: "Automatic: the TV's decoders, and the app's for what they can't play, up to 1080p. Software: every video in the app, slow at 4K"),
+      _Toggle(AppSettings.avoidSoftwareAv1, 'Prefer H.264 over software AV1', 'Automatically skips CPU-heavy AV1 streams without hardware decoding'),
+      _Choice<int>(AppSettings.defaultVolume, 'Default volume', [for (final v in const [50, 75, 80, 100]) (v, '$v%')],
+          sub: 'Starting playback volume level'),
       _Stepper(AppSettings.audioDelayMs, 'Audio sync', min: -5000, max: 5000, step: 50, fmt: 'delay', zero: 'In sync', sub: 'Fixes lip-sync. + plays the sound later'),
       _Choice<String>(AppSettings.audioChannels, 'Channels', [const ('original', 'Original'), if (!m3) const ('surround51', '5.1'), const ('stereo', 'Stereo')], sub: 'Stereo folds surround down for headphones and TV speakers',
           // (Media3 has no 5.1 limit: it plays that choice as Original)
@@ -1131,9 +1139,11 @@ List<PhoneSection> phoneSections({required List<SubtitleFontChoice> fonts}) {
       _Action('subs.reset', 'Caption style', sub: 'Back to how VyseTV draws subtitles out of the box', button: 'Reset', confirm: 'Reset the caption style on the TV?', run: SubtitleStyle.resetCaption),
     ]),
     PhoneSection('appearance', 'Appearance', 'The light behind every page, how Home looks, and what the navbar shows.', [
+      _Choice<String>(AppSettings.themeMode, 'Brightness', const [('dark', 'Dark'), ('light', 'Light'), ('system', 'System')]),
       _Choice<String>(AppSettings.themeStyle, 'Style', const [('glow', 'VyseTV'), ('solid', 'Solid')],
           sub: "VyseTV: deep navy, your theme in the accents and glowing behind the pages. Solid: the whole app in your theme's colours"),
       _Choice<String>(AppSettings.themeId, 'Look', [for (final t in appThemes) (t.id, t.name)], colors: {for (final t in appThemes) t.id: t.swatch.toARGB32()}),
+      _Toggle(AppSettings.smoothMotion, 'Smooth motion', 'Use the display’s highest refresh rate (90 or 120 Hz) when supported'),
       _Choice<int>(AppSettings.uiScale, 'Interface size', [for (final s in InterfaceScale.steps) (s, '$s%')],
           sub: 'Everything bigger or smaller on the TV. Smaller fits more on the screen; bigger reads better from across the room'),
       _Group('Home'),
@@ -1182,6 +1192,7 @@ List<PhoneSection> phoneSections({required List<SubtitleFontChoice> fonts}) {
       ),
     ]),
     PhoneSection('sources', 'Sources', 'Where films and shows play from, and in what order.', [
+      _Toggle(AppSettings.sourcesAllAtOnce, 'Ask every source at once', 'Gathers streams in parallel before picking the best quality'),
       _FebBoxToken(),
       _Order<FilmSource>(
         'sources',
@@ -1201,6 +1212,8 @@ List<PhoneSection> phoneSections({required List<SubtitleFontChoice> fonts}) {
       ),
     ]),
     PhoneSection('addons', 'Addons', 'Stremio addons for sources and subtitles.', [
+      _Toggle(AppSettings.userSourcesOnly, 'User sources only', 'Hides built-in scrapers so only installed plugins, addons, IPTV and local media run'),
+      _Toggle(AppSettings.showAdultHomeCatalogs, 'Show 18+ catalogs on Home', 'Display enabled adult plugin catalogs in Home rows'),
       _Toggle(AppSettings.addonsAutoUpdate, 'Auto-update addons on launch', 'Checks installed addon manifests and repos automatically'),
       _TmdbKey(),
       _Addons(),
@@ -1243,6 +1256,8 @@ List<PhoneSection> phoneSections({required List<SubtitleFontChoice> fonts}) {
       _Toggle(AppSettings.disableLiveTvSources, 'Hide Live TV tab & sources', 'Removes Live TV from navigation'),
       _Toggle(AppSettings.partyLibrary, 'Show my library', 'Your Party profile shows your My List, liked songs, public playlists and the artists you follow'),
       _Toggle(AppSettings.musicAutoplay, 'Music autoplay', 'When your queue runs out, keep playing songs like the last one.'),
+      _Choice<String>(AppSettings.musicEqPreset, 'Music equalizer', [for (final (id, label, _) in musicEqPresets) (id, label)],
+          sub: 'Built-in mpv audio equalizer preset for music playback'),
       _Toggle(AppSettings.partySounds, 'Party sounds', 'For people coming and going, and for messages'),
       _Toggle(AppSettings.updateAuto, 'Check for updates automatically', 'Looks for a new version when VyseTV starts, and tells you'),
     ]),

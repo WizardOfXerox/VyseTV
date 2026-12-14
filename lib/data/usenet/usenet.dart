@@ -19,14 +19,30 @@ class Usenet {
   Usenet._();
 
   static bool _started = false;
+  static Future<void>? _loading;
 
   /// At start, before anything is searched or played. Nothing starts the engine unless
   /// "Pre-warm Usenet Engine" is on.
   static Future<void> initialize() async {
     if (_started) return;
-    _started = true;
+    if (_loading != null) return _loading!;
+    final future = _doInitialize();
+    _loading = future;
+    try {
+      await future;
+    } finally {
+      if (identical(_loading, future)) _loading = null;
+    }
+  }
+
+  static Future<void> _doInitialize() async {
     // (a keychain that doesn't answer never holds the app up: Usenet is then off until it does)
-    await UsenetSourcesStore.load().timeout(const Duration(seconds: 5), onTimeout: () {});
+    var timedOut = false;
+    await UsenetSourcesStore.load().timeout(const Duration(seconds: 5), onTimeout: () {
+      timedOut = true;
+    });
+    if (timedOut) return;
+    _started = true;
     await UsenetReleases.load();
     unawaited(Newznab.instance.load()); // (what indexers said last: pauses, limits, for Settings)
     _connectStatistics();

@@ -54,6 +54,9 @@ abstract class PlayerBase with PlayerStreamControllersMixin, VyseExtrasMixin imp
   StreamSubscription? _eventSubscription;
   StreamSubscription? _logSubscription;
   bool _disposed = false;
+  bool _eofNotified = false;
+  bool _normFilterEnabled = false;
+  String _eqFilter = '';
   late final Future<void>? _nativeOwnershipReady;
   final Completer<void> _nativeRelease = Completer<void>();
   final _throttleSw = Stopwatch()..start();
@@ -385,6 +388,10 @@ abstract class PlayerBase with PlayerStreamControllersMixin, VyseExtrasMixin imp
           appLogger.i(
             '[$logPrefix] eof-reached at ${_state.position.inMilliseconds}ms/${_state.duration.inMilliseconds}ms',
           );
+          if (_eofNotified) break;
+          _eofNotified = true;
+        } else {
+          _eofNotified = false;
         }
         _state = _state.copyWith(completed: completed);
         completedController.add(completed);
@@ -627,6 +634,7 @@ abstract class PlayerBase with PlayerStreamControllersMixin, VyseExtrasMixin imp
         _primaryMediaLoadStarted = true;
         _primaryMediaReadyEmitted = false;
         _primaryFileLoaded = false;
+        _eofNotified = false;
         _lastDemuxerReaderSample = null;
         _lastErrorLogText = null;
         _state = _state.copyWith(hasRenderedFrame: false);
@@ -657,8 +665,11 @@ abstract class PlayerBase with PlayerStreamControllersMixin, VyseExtrasMixin imp
           '${rawCause is String ? ' cause=$rawCause' : ''}',
         );
         if (reason == 'eof') {
-          _state = _state.copyWith(completed: true);
-          completedController.add(true);
+          if (!_eofNotified) {
+            _eofNotified = true;
+            _state = _state.copyWith(completed: true);
+            completedController.add(true);
+          }
         } else if (reason == 'error') {
           fileLoadFailedController.add(null);
           final rawMessage = data?['message'];
@@ -1453,8 +1464,23 @@ abstract class PlayerBase with PlayerStreamControllersMixin, VyseExtrasMixin imp
 
   @override
   Future<void> setAudioNormalization(bool enabled) async {
-    final filter = Platform.isAndroid ? _androidNormalizationFilter : _loudnormFilter;
-    await setProperty('af', enabled ? filter : '');
+    _normFilterEnabled = enabled;
+    await _syncAudioFilters();
+  }
+
+  @override
+  Future<void> setAudioEqualizer(String filter) async {
+    _eqFilter = filter.trim();
+    await _syncAudioFilters();
+  }
+
+  Future<void> _syncAudioFilters() async {
+    final norm = Platform.isAndroid ? _androidNormalizationFilter : _loudnormFilter;
+    final parts = <String>[
+      if (_normFilterEnabled) norm,
+      if (_eqFilter.isNotEmpty) _eqFilter,
+    ];
+    await setProperty('af', parts.join(','));
   }
 
   /// mpv's `audio-channels` for each limit. The 5.1 limit is a list so stereo

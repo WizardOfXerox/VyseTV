@@ -101,8 +101,13 @@ class FilmLink {
     return best > _topLines ? best : _topLines;
   }
 
-  /// '4K' is 2160, '1080p' is 1080; anything else that says no size, 0.
-  static int linesOf(String quality) => quality == '4K' ? 2160 : (int.tryParse(quality.replaceAll('p', '')) ?? 0);
+  /// '4K' is 2160, '1080p' is 1080, '720p60' is 720; anything else that says no size, 0.
+  static int linesOf(String quality) {
+    final q = quality.trim().toUpperCase();
+    if (q == '4K' || q == '2160' || q.startsWith('2160P')) return 2160;
+    final m = RegExp(r'^(\d{3,4})(?:P|$)').firstMatch(q);
+    return m == null ? 0 : (int.tryParse(m[1]!) ?? 0);
+  }
 
   /// 'HLS', 'MP4', 'MKV'… once it's known.
   String? get format {

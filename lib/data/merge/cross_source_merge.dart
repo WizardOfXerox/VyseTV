@@ -176,6 +176,8 @@ abstract final class MergedNovelLinks {
   static const _key = 'novel.merged';
   static final revision = ValueNotifier(0);
   static Map<String, List<Novel>> _map = {};
+  static bool _loaded = false;
+  static bool get isReady => _loaded;
 
   static List<Novel> linksFor(String primaryId) => List.unmodifiable(_map[primaryId] ?? const []);
 
@@ -184,6 +186,7 @@ abstract final class MergedNovelLinks {
     final raw = prefs.getString(_key);
     if (raw == null || raw.isEmpty) {
       _map = {};
+      _loaded = true;
       revision.value++;
       return;
     }
@@ -203,6 +206,7 @@ abstract final class MergedNovelLinks {
     } catch (_) {
       _map = {};
     }
+    _loaded = true;
     revision.value++;
   }
 
@@ -313,6 +317,8 @@ abstract final class MergedMangaLinks {
   static const _key = 'manga.merged';
   static final revision = ValueNotifier(0);
   static Map<String, List<Manga>> _map = {};
+  static bool _loaded = false;
+  static bool get isReady => _loaded;
 
   static List<Manga> linksFor(String primaryId) => List.unmodifiable(_map[primaryId] ?? const []);
 
@@ -321,6 +327,7 @@ abstract final class MergedMangaLinks {
     final raw = prefs.getString(_key);
     if (raw == null || raw.isEmpty) {
       _map = {};
+      _loaded = true;
       revision.value++;
       return;
     }
@@ -343,6 +350,7 @@ abstract final class MergedMangaLinks {
     } catch (_) {
       _map = {};
     }
+    _loaded = true;
     revision.value++;
   }
 

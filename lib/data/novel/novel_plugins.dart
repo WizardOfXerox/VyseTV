@@ -287,11 +287,14 @@ abstract final class NovelPlugins {
     try {
       final root = await getApplicationSupportDirectory();
       final bytes = utf8.encode(cacheKey);
-      var h = 2166136261;
+      var h1 = 0x811c9dc5;
+      var h2 = 0x01000193;
       for (final b in bytes) {
-        h = ((h ^ b) * 16777619) & 0x7FFFFFFF;
+        h1 = ((h1 ^ b) * 16777619) & 0xFFFFFFFF;
+        h2 = ((h2 + b) * 33) & 0xFFFFFFFF;
       }
-      return File('${root.path}${Platform.pathSeparator}novel_cache${Platform.pathSeparator}$h.html');
+      final name = '${h1.toRadixString(16)}_${h2.toRadixString(16)}.html';
+      return File('${root.path}${Platform.pathSeparator}novel_cache${Platform.pathSeparator}$name');
     } catch (_) {
       return null;
     }
@@ -311,6 +314,16 @@ abstract final class NovelPlugins {
       if (f == null) return;
       f.parent.createSync(recursive: true);
       await f.writeAsString(html);
+      // Bound disk cache to most recent 150 chapter files.
+      final files = f.parent.listSync().whereType<File>().toList();
+      if (files.length > 150) {
+        files.sort((a, b) => a.lastModifiedSync().compareTo(b.lastModifiedSync()));
+        for (final old in files.take(files.length - 150)) {
+          try {
+            old.deleteSync();
+          } catch (_) {}
+        }
+      }
     } catch (_) {}
   }
 

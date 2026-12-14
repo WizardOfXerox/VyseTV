@@ -176,6 +176,7 @@ class _MyListPageState extends State<MyListPage> {
         }
         final shown = _visible(all, progress, watchedByKey);
         _selected.removeWhere((k) => !all.any((s) => s.media.key == k));
+        if (_selecting && _selected.isEmpty) _selecting = false;
 
         final posterMax = switch (ff) {
           FormFactor.phone => 120.0,
@@ -551,7 +552,7 @@ class _Toolbar extends StatelessWidget {
       scrollDirection: Axis.horizontal,
       child: Row(children: [
         for (final f in _Filter.values)
-          if (f == _Filter.all || (counts[f] ?? 0) > 0)
+          if (f == _Filter.all || f == filter || (counts[f] ?? 0) > 0)
             Padding(
               padding: const EdgeInsets.only(right: 8),
               child: _Chip(label: f.label, count: counts[f] ?? 0, selected: f == filter, onTap: () => onFilter(f)),

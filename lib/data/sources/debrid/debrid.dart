@@ -1,4 +1,7 @@
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../addons.dart' show AddonStream;
 import '../../app_settings.dart';
@@ -40,12 +43,35 @@ class Debrid {
   static final keyed = ValueNotifier<Set<DebridProvider>>(const {});
   static final syncRevision = ValueNotifier<int>(0);
   static final Map<String, int> _updatedAt = {};
+  static bool _loaded = false;
+  static bool get isReady => _loaded;
+  static const _updatedAtKey = 'debrid.updatedAt';
 
   static Future<void> initialize() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(_updatedAtKey);
+      if (raw != null && raw.isNotEmpty) {
+        final decoded = jsonDecode(raw);
+        if (decoded is Map) {
+          for (final e in decoded.entries) {
+            if (e.value is num) _updatedAt['${e.key}'] = (e.value as num).toInt();
+          }
+        }
+      }
+    } catch (_) {}
     // (the five keychain reads asked at once, not each after the last came back: the app's
     // first frame waits for this)
     final have = await Future.wait([for (final p in DebridProvider.values) _hasKey(p).then((yes) => yes ? p : null)]);
     keyed.value = {for (final p in have) ?p};
+    _loaded = true;
+  }
+
+  static Future<void> _saveUpdatedAt() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_updatedAtKey, jsonEncode(_updatedAt));
+    } catch (_) {}
   }
 
   static DebridProvider? get provider => DebridProvider.byId(AppSettings.debridProvider.value);
@@ -85,7 +111,7 @@ class Debrid {
   };
 
   /// Saves [key] for [p] (empty: forgets it).
-  static Future<void> saveKey(DebridProvider p, String key, {bool syncNotify = true}) async {
+  static Future<void> saveKey(DebridProvider p, String key, {bool syncNotify = true, int? updatedAtMs}) async {
     switch (p) {
       case DebridProvider.realDebrid:
         await _rd.saveToken(key);
@@ -101,7 +127,8 @@ class Debrid {
     final have = {...keyed.value};
     key.trim().isEmpty ? have.remove(p) : have.add(p);
     keyed.value = have;
-    _updatedAt[p.id] = DateTime.now().millisecondsSinceEpoch;
+    _updatedAt[p.id] = updatedAtMs ?? DateTime.now().millisecondsSinceEpoch;
+    await _saveUpdatedAt();
     if (syncNotify && AppSettings.syncDebridKeys.value) syncRevision.value++;
   }
 
@@ -109,11 +136,10 @@ class Debrid {
   static Future<Map<String, Map<String, dynamic>>> syncSnapshot() async {
     if (!AppSettings.syncDebridKeys.value) return const {};
     final out = <String, Map<String, dynamic>>{};
-    final now = DateTime.now().millisecondsSinceEpoch;
     for (final p in DebridProvider.values) {
       final k = (await keyOf(p))?.trim() ?? '';
       if (k.isNotEmpty) {
-        out[p.id] = {'k': k, 'u': _updatedAt[p.id] ?? now};
+        out[p.id] = {'k': k, 'u': _updatedAt[p.id] ?? 0};
       }
     }
     return out;
@@ -125,9 +151,13 @@ class Debrid {
     final p = DebridProvider.byId(key);
     if (p == null) return;
     final k = data == null ? '' : '${data['k'] ?? ''}'.trim();
+    final remoteTs = (data?['u'] as num?)?.toInt();
     final existing = (await keyOf(p))?.trim() ?? '';
     if (existing != k) {
-      await saveKey(p, k, syncNotify: false);
+      await saveKey(p, k, syncNotify: false, updatedAtMs: remoteTs);
+    } else if (remoteTs != null && (_updatedAt[p.id] ?? 0) < remoteTs) {
+      _updatedAt[p.id] = remoteTs;
+      await _saveUpdatedAt();
     }
   }
 

@@ -324,11 +324,16 @@ class AnimeExtras {
 
   static final _cache = <int, Future<AnimeExtras>>{};
 
-  static Future<AnimeExtras> of(int anilistId) => _cache[anilistId] ??= () async {
+  static Future<AnimeExtras> of(int anilistId) {
+    final had = _cache[anilistId];
+    if (had != null) return had;
+    if (_cache.length >= 80) _cache.remove(_cache.keys.first);
+    return _cache[anilistId] = () async {
         try {
           final r = await netClient.get(Uri.parse('https://api.ani.zip/mappings?anilist_id=$anilistId')).timeout(const Duration(seconds: 20));
-          final j = r.statusCode == 200 ? json.decode(r.body) : null;
-          if (j is! Map) return const AnimeExtras();
+          if (r.statusCode != 200) throw StateError('HTTP ${r.statusCode}');
+          final j = json.decode(r.body);
+          if (j is! Map) throw const FormatException('invalid ani.zip payload');
           final now = DateTime.now();
           final episodes = <int, AnimeEpisode>{};
           for (final e in ((j['episodes'] as Map?) ?? const {}).entries) {
@@ -372,6 +377,7 @@ class AnimeExtras {
           return const AnimeExtras();
         }
       }();
+  }
 
   /// Every episode of [a] (One Piece: all of them, not just what a streaming service lists),
   /// numbered from 1; AniList's own episode titles fill in where the databases have none.

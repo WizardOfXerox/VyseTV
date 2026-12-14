@@ -193,4 +193,67 @@ void main() {
     AppSettings.musicEqPreset.set('bass');
     expect(AppSettings.musicEqPreset.value, 'bass');
   });
+
+  test('AppSettings ignores wrong-typed stored values even for nullable settings', () async {
+    SharedPreferences.setMockInitialValues({'profile.avatar': 123, 'play.keepAwakeIdle': 'not-a-bool'});
+    await AppSettings.initialize();
+    expect(AppSettings.avatarUrl.value, isNull);
+    expect(AppSettings.keepAwakeIdle.value, isFalse);
+  });
+
+  test('Completed file download honors explicit subtitleLanguage Off even when autoSubtitles is on', () async {
+    final prevHttp = HttpOverrides.current;
+    HttpOverrides.global = null;
+    SharedPreferences.setMockInitialValues({});
+    await AppSettings.initialize();
+    AppSettings.autoSubtitles.set(true);
+    AppSettings.subtitleLanguage.set('English');
+
+    final dir = await Directory.systemTemp.createTemp('vyse_dl_sub_off_');
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    var lookupCalled = false;
+    server.listen((req) {
+      req.response
+        ..statusCode = HttpStatus.ok
+        ..headers.contentType = ContentType('video', 'mp4')
+        ..contentLength = 4
+        ..add(const [0, 0, 0, 24])
+        ..close();
+    });
+    Downloads.instance.useFolder(dir);
+    Downloads.subtitleLookupHook = (tmdbId, {required bool tv, int? season, int? episode}) async {
+      lookupCalled = true;
+      return const [];
+    };
+    addTearDown(() async {
+      HttpOverrides.global = prevHttp;
+      Downloads.subtitleLookupHook = null;
+      await server.close(force: true);
+      for (final d in [...Downloads.instance.items]) {
+        await Downloads.instance.remove(d);
+      }
+      if (dir.existsSync()) dir.deleteSync(recursive: true);
+    });
+
+    final item = await Downloads.instance.add(
+      DownloadRequest(
+        title: 'Muted Subs Show',
+        detail: 'S01E02',
+        kind: DownloadKind.file,
+        url: 'http://${server.address.address}:${server.port}/ep2.mp4',
+        subtitleLanguage: 'Off',
+        meta: const {
+          'lookup': {'tmdb': 999, 'tv': true, 'season': 1, 'episode': 2},
+        },
+      ),
+    );
+
+    final sw = Stopwatch()..start();
+    while (item.state != DownloadState.done && sw.elapsed < const Duration(seconds: 5)) {
+      await Future<void>.delayed(const Duration(milliseconds: 25));
+    }
+    expect(item.state, DownloadState.done);
+    expect(lookupCalled, isFalse);
+    expect(item.subtitles, isEmpty);
+  });
 }

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
@@ -491,8 +493,8 @@ class _SubtitleSyncPanelState extends State<SubtitleSyncPanel> {
           onTap: () {}, // taps in the panel shouldn't reach the player behind
           child: Padding(
             padding: compact
-                ? EdgeInsets.fromLTRB(full ? 12 + safe.left : 30, top + 8, 12 + safe.right, 4 + safe.bottom)
-                : EdgeInsets.fromLTRB(56, top + 18, 22, 18 + safe.bottom),
+                ? EdgeInsets.fromLTRB(full ? 12 + safe.left : 30, math.max(top, safe.top) + 8, 12 + safe.right, 4 + safe.bottom)
+                : EdgeInsets.fromLTRB(56, math.max(top, safe.top) + 18, 22 + safe.right, 18 + safe.bottom),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: compact ? _phone(cues, shown, narrow: box.maxWidth < 420) : _roomy(cues, shown)),
           ),
         ),

@@ -201,6 +201,7 @@ class _Store {
     apply: (key, data) async => data == null ? remove(key) : put(key, data),
     changes: items,
     timeOf: (d) => (d['u'] as num?)?.toInt(),
+    isReady: () => _prefs != null,
   );
 }
 
@@ -258,6 +259,7 @@ class MusicLibrary {
       await prefs.setString('music.history', json.encode([for (final h in capped) {'t': h.track.toJson(), 'a': h.added.millisecondsSinceEpoch}]));
     },
     changes: history,
+    isReady: () => _prefs != null,
     timeOf: (d) => (d['a'] as num?)?.toInt(),
   );
 

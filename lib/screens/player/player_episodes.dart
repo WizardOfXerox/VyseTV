@@ -347,7 +347,7 @@ class _EpisodesPanelState extends State<EpisodesPanel> {
           behavior: HitTestBehavior.opaque,
           onTap: () {},
           child: Padding(
-            padding: EdgeInsets.fromLTRB(full ? 14 + safe.left : (short ? 30 : (compact ? 40 : 56)), top + (short ? 8 : (compact ? 12 : 20)), (compact ? 12 : 22) + safe.right, 0),
+            padding: EdgeInsets.fromLTRB(full ? 14 + safe.left : (short ? 30 : (compact ? 40 : 56)), math.max(top, safe.top) + (short ? 8 : (compact ? 12 : 20)), (compact ? 12 : 22) + safe.right, 0),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [

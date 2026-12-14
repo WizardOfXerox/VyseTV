@@ -87,7 +87,14 @@ abstract final class _Engines {
       _give();
       rethrow;
     }
-    unawaited(engine.then<void>((_) {}, onError: (Object _) {}).whenComplete(_give));
+    var gave = false;
+    void giveOnce() {
+      if (gave) return;
+      gave = true;
+      _give();
+    }
+
+    unawaited(engine.timeout(limit + const Duration(seconds: 25)).then<void>((_) {}, onError: (Object _) {}).whenComplete(giveOnce));
     return engine.timeout(limit);
   }
 
@@ -457,7 +464,12 @@ String composeNovelPlugin(String id, String version, String code) =>
     if (rawUrl == null) continue;
     // Skip Kotlin APK rows if a combined index includes legacy Android APK descriptors.
     if (p['isNovel'] == true && (p['pkg'] != null || p['apk'] != null)) continue;
-    final url = base.resolve(rawUrl);
+    Uri? url;
+    try {
+      url = base.resolve(rawUrl);
+    } catch (_) {
+      continue;
+    }
     if (url.scheme != 'https' && url.scheme != 'http') continue;
     if (url.path.toLowerCase().endsWith('.apk')) continue;
     final id = _sanitizePluginId('${p['id'] ?? ''}', url);
@@ -465,7 +477,12 @@ String composeNovelPlugin(String id, String version, String code) =>
     final lang = '${p['lang'] ?? ''}'.trim();
     final site = '${p['site'] ?? ''}'.trim();
     final iconRaw = '${p['iconUrl'] ?? p['icon'] ?? ''}'.trim();
-    final iconUrl = iconRaw.isEmpty ? '' : '${base.resolve(iconRaw)}';
+    var iconUrl = '';
+    if (iconRaw.isNotEmpty) {
+      try {
+        iconUrl = '${base.resolve(iconRaw)}';
+      } catch (_) {}
+    }
     out.add(PluginEntry(
       id: id,
       name: '${p['name'] ?? id}'.trim().isEmpty ? id : '${p['name']}'.trim(),
@@ -504,7 +521,12 @@ const scraperMarker = '// @scraper ';
         ? (p['filename'] as String).trim()
         : _pluginUrlRaw(p);
     if (rawPath == null) continue;
-    final url = base.resolve(rawPath);
+    Uri? url;
+    try {
+      url = base.resolve(rawPath);
+    } catch (_) {
+      continue;
+    }
     if (url.scheme != 'https' && url.scheme != 'http') continue;
     final id = _sanitizePluginId('${p['id'] ?? ''}', url);
     if (id.isEmpty || !seen.add(id)) continue;
@@ -524,7 +546,12 @@ const scraperMarker = '// @scraper ';
         : (langs.isNotEmpty ? langs.join(' · ') : '');
     final site = '${p['site'] ?? ''}'.trim();
     final iconRaw = '${p['iconUrl'] ?? p['icon'] ?? ''}'.trim();
-    final iconUrl = iconRaw.isEmpty ? '' : '${base.resolve(iconRaw)}';
+    var iconUrl = '';
+    if (iconRaw.isNotEmpty) {
+      try {
+        iconUrl = '${base.resolve(iconRaw)}';
+      } catch (_) {}
+    }
     out.add(PluginEntry(
       id: id,
       name: '${p['name'] ?? id}',
@@ -699,7 +726,12 @@ Future<String> composeVegaPlugin(String distUrl, String version, Future<String> 
         _hasNovelType(p['type']) ||
         _hasNovelType(p['category']);
     if (isNovel && (p['pkg'] != null || p['apk'] != null)) continue;
-    final url = base.resolve(rawUrl);
+    Uri? url;
+    try {
+      url = base.resolve(rawUrl);
+    } catch (_) {
+      continue;
+    }
     if (url.scheme != 'https' && url.scheme != 'http') continue;
     if (_isBinaryPluginArchive(url)) {
       if (url.path.toLowerCase().endsWith('.cs3')) skippedCs3++;
@@ -711,7 +743,12 @@ Future<String> composeVegaPlugin(String distUrl, String version, Future<String> 
     final lang = '${p['lang'] ?? p['language'] ?? ''}'.trim();
     final site = '${p['site'] ?? ''}'.trim();
     final iconRaw = '${p['iconUrl'] ?? p['icon'] ?? ''}'.trim();
-    final iconUrl = iconRaw.isEmpty ? '' : '${base.resolve(iconRaw)}';
+    var iconUrl = '';
+    if (iconRaw.isNotEmpty) {
+      try {
+        iconUrl = '${base.resolve(iconRaw)}';
+      } catch (_) {}
+    }
     out.add(PluginEntry(
       id: id,
       name: '${p['name'] ?? id}'.trim().isEmpty ? id : '${p['name']}'.trim(),
@@ -985,9 +1022,15 @@ abstract final class PluginRepos {
       final combined = <PluginEntry>[];
       final seen = <String>{};
       var sawCs3Only = false;
+      Object? lastErr;
       for (final raw in (decoded['pluginLists'] as List).take(12)) {
         if (raw is! String || raw.trim().isEmpty) continue;
-        final subUri = base.resolve(raw.trim());
+        Uri subUri;
+        try {
+          subUri = base.resolve(raw.trim());
+        } catch (_) {
+          continue;
+        }
         if (subUri.scheme != 'https' && subUri.scheme != 'http') continue;
         try {
           final subText = await _readSourceText('$subUri');
@@ -996,11 +1039,20 @@ abstract final class PluginRepos {
             if (seen.add(entry.id)) combined.add(entry);
           }
         } on FormatException catch (e) {
-          if (e.message == _cs3UnsupportedMessage) sawCs3Only = true;
-        } catch (_) {}
+          if (e.message == _cs3UnsupportedMessage) {
+            sawCs3Only = true;
+          } else {
+            lastErr = e;
+          }
+        } catch (e) {
+          lastErr = e;
+        }
       }
       if (combined.isEmpty && sawCs3Only) {
         throw const FormatException(_cs3UnsupportedMessage);
+      }
+      if (combined.isEmpty && lastErr != null) {
+        throw FormatException('Could not read plugin sub-lists ($lastErr).');
       }
       return (name: '${decoded['name'] ?? ''}'.trim(), plugins: combined);
     }
@@ -1140,7 +1192,11 @@ abstract final class PluginRepos {
     return File('${d.path}${Platform.pathSeparator}${id}_storage.json');
   }
 
+  static final _storageQueues = <String, Future<void>>{};
+
   static Future<Map<String, String>> _readStorage(String url, String id) async {
+    final pending = _storageQueues['$url#$id'];
+    if (pending != null) await pending.catchError((Object _) {});
     try {
       final f = await _storageFile(url, id);
       if (!f.existsSync()) return {};
@@ -1152,12 +1208,19 @@ abstract final class PluginRepos {
     }
   }
 
-  static Future<void> _writeStorage(String url, String id, Map<String, String> data) async {
-    try {
-      final f = await _storageFile(url, id);
-      f.parent.createSync(recursive: true);
-      await f.writeAsString(jsonEncode(data));
-    } catch (_) {}
+  static Future<void> _writeStorage(String url, String id, Map<String, String> data) {
+    final k = '$url#$id';
+    final next = (_storageQueues[k] ?? Future<void>.value()).then((_) async {
+      try {
+        final f = await _storageFile(url, id);
+        f.parent.createSync(recursive: true);
+        await f.writeAsString(jsonEncode(data));
+      } catch (_) {}
+    });
+    _storageQueues[k] = next;
+    return next.whenComplete(() {
+      if (identical(_storageQueues[k], next)) _storageQueues.remove(k);
+    });
   }
 
   /// Plugin [id] of the repository at [url] asked [entry] ([args]: a page of one of its catalogs, a
@@ -1282,9 +1345,14 @@ abstract final class PluginRepos {
   );
 
   static Future<List<PluginHit>> _cached(String key, Future<List<PluginHit>> Function(ValueNotifier<List<PluginHit>> soFar) start, void Function(List<PluginHit> soFar)? onSome) async {
+    final now = DateTime.now();
+    _found.removeWhere((_, v) => now.difference(v.at) >= const Duration(minutes: 10));
+    if (_found.length >= 64 && !_found.containsKey(key)) {
+      _found.remove(_found.keys.first);
+    }
     final had = _found[key];
     final _Run run;
-    if (had != null && DateTime.now().difference(had.at) < const Duration(minutes: 10)) {
+    if (had != null && now.difference(had.at) < const Duration(minutes: 10)) {
       run = had;
     } else {
       run = _found[key] = _Run();
@@ -2060,7 +2128,14 @@ Future<Map<String, Object?>> _request(String url, Map<String, dynamic> opts) asy
     res = http.Response.bytes(bytes.takeBytes(), streamed.statusCode, headers: streamed.headers, request: rq);
     final loc = res.headers['location'];
     if (res.statusCode >= 300 && res.statusCode < 400 && loc != null) {
-      u = u.resolve(loc);
+      final next = u.resolve(loc);
+      if (next.host.toLowerCase() != u.host.toLowerCase() || next.scheme != u.scheme || next.port != u.port) {
+        headers.removeWhere((k, _) {
+          final l = k.toLowerCase();
+          return l == 'authorization' || l == 'cookie' || l == 'cookie2';
+        });
+      }
+      u = next;
       continue;
     }
     break;

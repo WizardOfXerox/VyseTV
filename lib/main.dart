@@ -237,6 +237,7 @@ Future<void> _prepare() async {
       changes: WatchProgress.entries,
       timeOf: (d) => (d['u'] as num?)?.toInt(),
       merge: WatchProgress.syncMerge,
+      isReady: () => WatchProgress.isReady,
     ),
     SyncSource(
       kind: 'mylist',
@@ -244,6 +245,7 @@ Future<void> _prepare() async {
       apply: MyList.syncApply,
       changes: MyList.items,
       timeOf: (d) => (d['a'] as num?)?.toInt(),
+      isReady: () => MyList.isReady,
     ),
     SyncSource(
       kind: 'settings',
@@ -295,8 +297,20 @@ Future<void> _prepare() async {
     SyncSource(kind: 'radio_fav', snapshot: RadioLibrary.syncSnapshot, apply: RadioLibrary.syncApply, changes: RadioLibrary.favorites),
     SyncSource(kind: 'radio_custom', snapshot: RadioLibrary.syncCustomSnapshot, apply: RadioLibrary.syncCustomApply, changes: RadioLibrary.custom),
     SyncSource(kind: 'radio_recents', snapshot: RadioLibrary.syncRecentsSnapshot, apply: RadioLibrary.syncRecentsApply, changes: RadioLibrary.recents),
-    SyncSource(kind: 'novel_merged', snapshot: MergedNovelLinks.syncSnapshot, apply: MergedNovelLinks.syncApply, changes: MergedNovelLinks.revision),
-    SyncSource(kind: 'manga_merged', snapshot: MergedMangaLinks.syncSnapshot, apply: MergedMangaLinks.syncApply, changes: MergedMangaLinks.revision),
+    SyncSource(
+      kind: 'novel_merged',
+      snapshot: MergedNovelLinks.syncSnapshot,
+      apply: MergedNovelLinks.syncApply,
+      changes: MergedNovelLinks.revision,
+      isReady: () => MergedNovelLinks.isReady,
+    ),
+    SyncSource(
+      kind: 'manga_merged',
+      snapshot: MergedMangaLinks.syncSnapshot,
+      apply: MergedMangaLinks.syncApply,
+      changes: MergedMangaLinks.revision,
+      isReady: () => MergedMangaLinks.isReady,
+    ),
     SyncSource(
       kind: 'audiobooks',
       snapshot: AudiobookPlayer.syncSnapshot,
@@ -309,6 +323,7 @@ Future<void> _prepare() async {
       apply: Debrid.syncApply,
       changes: Debrid.syncRevision,
       timeOf: (d) => (d['u'] as num?)?.toInt(),
+      isReady: () => Debrid.isReady,
     ),
     ...MusicLibrary.syncSources,
   ];

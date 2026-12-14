@@ -4985,7 +4985,7 @@ class _PluginEnableListState extends State<_PluginEnableList> {
                 hintText: 'Search ${all.length} plugins…',
                 prefixIcon: const Icon(Icons.search_rounded, size: 18),
                 filled: true,
-                fillColor: Colors.white.withValues(alpha: .06),
+                fillColor: VyseColors.text.withValues(alpha: .06),
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
                 contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
               ),
@@ -5030,7 +5030,7 @@ class _PluginEnableRow extends StatelessWidget {
       duration: const Duration(milliseconds: 160),
       margin: const EdgeInsets.only(bottom: 6),
       padding: const EdgeInsets.fromLTRB(14, 11, 12, 11),
-      decoration: BoxDecoration(borderRadius: BorderRadius.circular(10), color: Colors.white.withValues(alpha: hovered ? .08 : .04)),
+      decoration: BoxDecoration(borderRadius: BorderRadius.circular(10), color: VyseColors.text.withValues(alpha: hovered ? .08 : .04)),
       child: Row(
         children: [
           Expanded(
@@ -5188,7 +5188,7 @@ class _PluginBrowseRow extends StatelessWidget {
         duration: const Duration(milliseconds: 160),
         margin: const EdgeInsets.only(bottom: 6),
         padding: const EdgeInsets.fromLTRB(14, 11, 12, 11),
-        decoration: BoxDecoration(borderRadius: BorderRadius.circular(10), color: Colors.white.withValues(alpha: hovered ? .08 : .04)),
+        decoration: BoxDecoration(borderRadius: BorderRadius.circular(10), color: VyseColors.text.withValues(alpha: hovered ? .08 : .04)),
         child: Row(
           children: [
             Expanded(
@@ -5309,7 +5309,7 @@ class _CatalogSwitchRow extends StatelessWidget {
       duration: const Duration(milliseconds: 160),
       margin: const EdgeInsets.only(bottom: 6),
       padding: const EdgeInsets.fromLTRB(14, 11, 12, 11),
-      decoration: BoxDecoration(borderRadius: BorderRadius.circular(10), color: Colors.white.withValues(alpha: hovered ? .08 : .04)),
+      decoration: BoxDecoration(borderRadius: BorderRadius.circular(10), color: VyseColors.text.withValues(alpha: hovered ? .08 : .04)),
       child: Row(
         children: [
           Expanded(
@@ -5603,7 +5603,7 @@ class _SourcesTab extends StatelessWidget {
               color: Colors.transparent,
               child: DecoratedBox(
                 decoration: BoxDecoration(
-                  color: const Color(0xFF151826),
+                  color: VyseColors.surfaceHi,
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(color: VyseColors.accent.withValues(alpha: .35)),
                   boxShadow: const [BoxShadow(color: Color(0x66000000), blurRadius: 18, offset: Offset(0, 6))],

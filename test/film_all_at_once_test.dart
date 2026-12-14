@@ -462,4 +462,13 @@ void main() {
     expect(MyList.bump(showA), isTrue);
     expect(MyList.items.value.first.media.id, 101);
   });
+
+  test('FilmLink.linesOf parses 720p60 cleanly without outranking 4K', () {
+    expect(FilmLink.linesOf('4K'), 2160);
+    expect(FilmLink.linesOf('2160p'), 2160);
+    expect(FilmLink.linesOf('1080p'), 1080);
+    expect(FilmLink.linesOf('720p60'), 720);
+    expect(FilmLink.linesOf('480p'), 480);
+    expect(FilmLink.linesOf('Auto'), 0);
+  });
 }

@@ -57,8 +57,12 @@ abstract final class LocalEpubs {
     return _root = Directory(p.join(base.path, 'epubs'));
   }
 
+  static Future<void>? _initFuture;
+
   /// Reads the list of books (main.dart, as the app starts).
-  static Future<void> initialize() async {
+  static Future<void> initialize() => _initFuture ??= _doInitialize();
+
+  static Future<void> _doInitialize() async {
     await _folder();
     try {
       final prefs = await SharedPreferences.getInstance();
@@ -100,6 +104,7 @@ abstract final class LocalEpubs {
   /// [items]. The same file added again is the same book. Throws an [EpubException] with words
   /// for the person when it isn't an EPUB that can be read.
   static Future<Novel> add(String path) async {
+    await initialize();
     final picked = File(path);
     if (!picked.existsSync()) throw const EpubException("That file isn't there any more.");
     final size = picked.lengthSync();
@@ -145,6 +150,7 @@ abstract final class LocalEpubs {
   /// Takes [n] off the device: its file, its pictures, its place in [items].
   static Future<void> remove(Novel n) async {
     if (!owns(n) || !_plain(n.path)) return;
+    await initialize();
     final root = await _folder();
     _forget(Directory(p.join(root.path, n.path)));
     items.value = [...items.value.where((e) => e.id != n.id)];

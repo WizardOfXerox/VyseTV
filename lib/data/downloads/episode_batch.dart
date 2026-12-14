@@ -48,6 +48,20 @@ Future<DownloadRequest?> resolveEpisodeDownload(
         } catch (_) {
           continue;
         }
+      } else if (s.torrent && allowP2p && (s.infoHash?.isNotEmpty ?? false)) {
+        return DownloadRequest(
+          title: show.title,
+          detail: detail,
+          poster: show.poster(),
+          kind: DownloadKind.torrent,
+          url: Torrents.magnet(s.infoHash!, trackers: s.trackers, title: s.release ?? s.filename),
+          torrentHash: s.infoHash,
+          torrentFile: s.fileIdx ?? 0,
+          trackers: s.trackers,
+          torrentTitle: s.release ?? s.filename,
+          subtitleLanguage: AppSettings.subtitlesEnabled ? AppSettings.subtitleLanguage.value : null,
+          meta: meta,
+        );
       } else if (!s.torrent && s.url.startsWith('http')) {
         final hls = s.hls ?? s.url.toLowerCase().contains('.m3u8');
         if (!hls && RegExp(r'\.mpd($|\?)', caseSensitive: false).hasMatch(s.url)) continue;
@@ -85,10 +99,9 @@ Future<DownloadRequest?> resolveEpisodeDownload(
       final uri = Uri.tryParse(src.url);
       final host = uri?.host ?? '';
       if (host == '127.0.0.1' || host == 'localhost' || host == '::1') continue;
-      var targetUrl = src.url;
-      if (src.hls) {
-        final variants = await StreamProxy.instance.variants(src.url).catchError((Object _) => const <StreamVariant>[]);
-        if (variants.isNotEmpty) targetUrl = variants.first.url;
+      final targetUrl = src.url;
+      if (src.hls && src.headers.isNotEmpty) {
+        StreamProxy.instance.useHeaders(src.url, src.headers);
       }
       return DownloadRequest(
         title: show.title,

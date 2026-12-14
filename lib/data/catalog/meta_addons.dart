@@ -193,10 +193,19 @@ abstract final class MetaAddons {
   /// Every answer, shared while it is on its way and kept for the run; a failed one is
   /// forgotten so the next call asks again.
   static final _cache = <String, Future<Object?>>{};
+  static bool _listeningAddons = false;
+
+  static void _ensureAddonResetHook() {
+    if (_listeningAddons) return;
+    _listeningAddons = true;
+    Addons.list.addListener(debugReset);
+  }
 
   static Future<T> _memo<T>(String key, Future<T> Function() fetch) {
+    _ensureAddonResetHook();
     final had = _cache[key];
     if (had != null) return had.then((v) => v as T);
+    if (_cache.length >= 160) _cache.remove(_cache.keys.first);
     final f = fetch();
     _cache[key] = f;
     f.then((_) {}, onError: (Object _) {

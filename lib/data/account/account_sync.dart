@@ -18,6 +18,7 @@ class SyncSource {
     this.timeOf,
     this.remoteWinsFirst = false,
     this.merge,
+    this.isReady,
   });
 
   /// "progress", "mylist", "settings", …
@@ -43,6 +44,9 @@ class SyncSource {
   /// combines in [apply] too, and an account copy older than the device's is combined rather
   /// than ignored; whatever the device ends up with that the account lacks goes up.
   final Map<String, dynamic> Function(Map<String, dynamic> mine, Map<String, dynamic> theirs)? merge;
+
+  /// False when this store hasn't finished loading yet, so sync won't push false deletions.
+  final bool Function()? isReady;
 }
 
 class _Known {
@@ -188,6 +192,7 @@ class AccountSync {
       final ups = <(String, String, Map<String, dynamic>?, int)>[];
       final now = DateTime.now().millisecondsSinceEpoch;
       for (final src in _sources.values) {
+        if (src.isReady != null && !src.isReady!()) continue;
         final local = await src.snapshot();
         final known = _known[src.kind] ??= {};
         final first = known.isEmpty;
@@ -253,12 +258,19 @@ class AccountSync {
 
   static Future<void> _applyRemote(SyncSource src, String key, _Remote r) async {
     final known = _known[src.kind] ??= {};
+    final prev = known[key];
     // record it first, so the change this causes isn't sent straight back
     known[key] = _Known(r.deleted ? 0 : _hash(r.data), r.time, r.deleted);
     try {
       await src.apply(key, r.deleted ? null : r.data);
-    } catch (_) {}
-    _saveKnown();
+      _saveKnown();
+    } catch (_) {
+      if (prev != null) {
+        known[key] = prev;
+      } else {
+        known.remove(key);
+      }
+    }
   }
 
   // ── live updates from other devices ──

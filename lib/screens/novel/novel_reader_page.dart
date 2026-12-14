@@ -2,12 +2,10 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:wakelock_plus/wakelock_plus.dart';
 
 import '../../core/layout.dart';
 import '../../core/nav.dart';
-import '../../core/platform/apple_tv.dart';
-import '../../core/platform/tizen_tv.dart' show LinuxTv;
+import '../../core/platform/app_wakelock.dart';
 import '../../core/theme.dart';
 import '../../data/novel/novel_library.dart';
 import '../../data/novel/novel_plugins.dart';
@@ -106,9 +104,7 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
   void _syncWakelock(bool on) {
     if (on == _awake) return;
     _awake = on;
-    if (LinuxTv.isTv) return;
-    if (AppleTv.isTv) return unawaited(AppleTv.keepAwake(on));
-    unawaited((on ? WakelockPlus.enable() : WakelockPlus.disable()).catchError((Object _) {}));
+    AppWakelock.set('novel:$identityHashCode(this)', on);
   }
 
   void _onSettingsChanged() => _syncWakelock(NovelReaderSettings.current.value.keepScreenAwake);

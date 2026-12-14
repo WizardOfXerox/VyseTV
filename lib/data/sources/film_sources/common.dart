@@ -239,11 +239,19 @@ class TmdbMeta {
 final _metaCache = <String, Future<TmdbMeta>>{};
 
 /// helpers.js getTmdbMetadata.
-Future<TmdbMeta> getTmdbMetadata(String id, bool isTv) => _metaCache.putIfAbsent('$id-$isTv', () async {
+Future<TmdbMeta> getTmdbMetadata(String id, bool isTv) {
+  final key = '$id-$isTv';
+  final had = _metaCache[key];
+  if (had != null) return had;
+  if (_metaCache.length >= 120) _metaCache.remove(_metaCache.keys.first);
+  return _metaCache[key] = () async {
       final type = isTv ? 'tv' : 'movie';
       try {
         final r = await TmdbKey.get('/$type/$id', query: {'append_to_response': 'external_ids,alternative_titles'}, timeout: const Duration(seconds: 6));
-        if (r.statusCode != 200) return const TmdbMeta();
+        if (r.statusCode != 200) {
+          _metaCache.remove(key);
+          return const TmdbMeta();
+        }
         final data = json.decode(r.body) as Map<String, dynamic>;
         final title = (firstTruthy([data['name'], data['title']]) ?? '') as String;
         final originalTitle = (firstTruthy([data['original_name'], data['original_title']]) ?? '') as String;
@@ -274,9 +282,11 @@ Future<TmdbMeta> getTmdbMetadata(String id, bool isTv) => _metaCache.putIfAbsent
           seasons: (data['seasons'] as List?) ?? const [],
         );
       } catch (_) {
+        _metaCache.remove(key);
         return const TmdbMeta();
       }
-    });
+    }();
+}
 
 /// helpers.js resolveImdbId.
 Future<String> resolveImdbId(String id, bool isTv) async {

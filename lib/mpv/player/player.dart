@@ -262,6 +262,9 @@ abstract class Player {
   /// the effects can process the stream.
   Future<void> setAudioNormalization(bool enabled);
 
+  /// Apply or clear an FFmpeg/mpv equalizer filter chain (`af`), composed alongside normalization.
+  Future<void> setAudioEqualizer(String filter);
+
   /// Cap how many channels decoded audio reaches the output with.
   ///
   /// [AudioChannelLimit.stereo] folds everything to two channels with a

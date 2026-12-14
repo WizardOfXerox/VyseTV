@@ -497,6 +497,10 @@ Future<DiscoverResult> _fetchDiscoverSearch(DiscoverQuery q, String needle, int 
       final genreIds = ((raw['genre_ids'] as List?) ?? const []).whereType<num>().map((n) => n.toInt());
       if (!q.genresMatchOn(genreIds, tv: r.tv)) continue;
       if (q.language != null && raw['original_language'] != q.language) continue;
+      if (q.countries.isNotEmpty && raw['origin_country'] is List) {
+        final origin = (raw['origin_country'] as List).map((c) => '$c'.toUpperCase());
+        if (!origin.any(q.countries.contains)) continue;
+      }
       final media = Media.fromJson(raw, tv: r.tv);
       if (media.rating < q.minRating || media.rating > q.maxRating) continue;
       if (q.minVotes != null && media.voteCount < q.minVotes!) continue;
@@ -651,6 +655,9 @@ class DiscoverController extends ChangeNotifier {
       }
       for (final m in r.items) {
         if (_seen.add(m.key)) items.add(m);
+      }
+      if (!reset && _search.trim().isNotEmpty && _query.sort != SortBy.popular) {
+        items.sort(_query.compare);
       }
       total = r.total;
       _pages = r.pages;

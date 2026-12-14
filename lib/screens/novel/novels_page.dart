@@ -71,8 +71,9 @@ class _NovelsPageState extends State<NovelsPage> {
       NovelSourcesPrefs.changes.addListener(_onPrefsChanged);
       _refreshSources();
     } else {
-      _loadFilters();
-      _loadMore();
+      unawaited(_loadFilters().whenComplete(() {
+        if (mounted && _items.isEmpty && !_loading) _loadMore();
+      }));
     }
   }
 
