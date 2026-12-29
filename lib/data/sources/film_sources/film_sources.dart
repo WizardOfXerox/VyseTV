@@ -11,8 +11,8 @@ import '../../subtitles/mkv_subtitle_index.dart';
 import 'common.dart';
 import 'scrapers.dart';
 
-/// Where films and shows play from (Settings → Sources): Movy, and the sources ported from the
-/// Vyla SDK that passed VyseTV's checks (a real title found, played through the relay, and a
+/// Where films and shows play from (Settings → Sources): Movy, and the ported sources
+/// that passed VyseTV's checks (a real title found, played through the relay, and a
 /// seek far into it). They're asked in the order Settings gives; the first to answer plays.
 ///
 /// Each goes by the site's own name.
@@ -612,8 +612,12 @@ Future<bool> _hlsAnswers(String url, Map<String, String> h, {void Function(int l
     if (r.statusCode >= 300 || !r.body.contains('#EXTM3U')) return false;
   }
   final piece = _firstUri(r.body);
-  return piece != null && await _answers('${base.resolve(piece)}', h);
+  return piece != null && await _answers('${base.resolve(piece)}', h, atLeast: _smallestPiece);
 }
+
+/// The smallest a piece of video can be: one packet of a transport stream. A server that has
+/// nothing (or won't say so) answers with a tiny picture in place of every piece.
+const _smallestPiece = 188;
 
 /// The first bytes of [url] come back. A server that says it is busy (429, "too many requests")
 /// counts as one that answers: the file is there, and the player waits as long as it asks (on
@@ -622,10 +626,12 @@ Future<bool> _hlsAnswers(String url, Map<String, String> h, {void Function(int l
 ///
 /// The answer is read to its end, at most [_probeBytes] of it, rather than dropped unread: a
 /// request cut off in the middle can leave a server that counts open downloads counting it.
-Future<bool> _answers(String url, Map<String, String> h) async {
+/// [atLeast]: fewer bytes than this is no video.
+Future<bool> _answers(String url, Map<String, String> h, {int atLeast = 0}) async {
   final rq = http.Request('GET', Uri.parse(url))..headers.addAll({...h, 'Range': 'bytes=0-1023'});
   final res = await netClient.send(rq).timeout(_probeTimeout);
-  await _drain(res.stream);
+  final got = await _drain(res.stream);
+  if (got < atLeast && res.statusCode < 300) return false;
   return res.statusCode == 200 || res.statusCode == 206 || res.statusCode == 429;
 }
 
@@ -634,7 +640,8 @@ Future<bool> _answers(String url, Map<String, String> h) async {
 const _probeBytes = 64 * 1024;
 
 /// Reads [body] to its end, or until [_probeBytes] or the probe's time is up, then lets it go.
-Future<void> _drain(Stream<List<int>> body) async {
+/// How many bytes came.
+Future<int> _drain(Stream<List<int>> body) async {
   final done = Completer<void>();
   var got = 0;
   late final StreamSubscription<List<int>> sub;
@@ -658,7 +665,9 @@ Future<void> _drain(Stream<List<int>> body) async {
     await done.future.timeout(_probeTimeout);
   } on TimeoutException {
     unawaited(sub.cancel());
+    return _probeBytes; // (slow, not empty: nothing is held against it)
   }
+  return got;
 }
 
 Map<String, String> _withAgent(Map<String, String> h) =>

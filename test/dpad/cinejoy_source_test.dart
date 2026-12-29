@@ -1,4 +1,4 @@
-// Cinejoy (cinejoy.pk), ported from the Vyla SDK's cinejoy.js as a film source of its own, listed
+// Cinejoy (cinejoy.pk), a film source of its own, listed
 // right under Movy (2026-11-23). Here a made-up Cinejoy answers: which of its servers are asked
 // and with what, the links that come back, and where it sits in Settings > Sources, reached with
 // the remote. Played and seeked against the real site with VyseTV's relay and libmpv, outside the

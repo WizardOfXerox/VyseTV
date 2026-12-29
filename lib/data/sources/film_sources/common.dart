@@ -7,7 +7,7 @@ import '../../catalog/tmdb_key.dart';
 import '../../net.dart';
 import '../../subtitles/subtitles.dart' show SubtitleTrack;
 
-/// Shared pieces of the film/TV scrapers ported from the Vyla SDK (`src/utils/helpers.js`).
+/// Shared pieces of the film/TV scrapers.
 /// Each scraper keeps its JS logic; these are the helpers they lean on.
 
 const uaList = [
@@ -226,6 +226,7 @@ class TmdbMeta {
     this.isAnime = false,
     this.runtime = 0,
     this.seasons = const [],
+    this.originalLanguage = 'en',
   });
   final String title, originalTitle, releaseDate;
   final List<String> titles;
@@ -234,6 +235,9 @@ class TmdbMeta {
   final bool isAnime;
   final int runtime;
   final List<dynamic> seasons;
+
+  /// The language it was made in, as TMDB has it ('en', 'ja').
+  final String originalLanguage;
 }
 
 final _metaCache = <String, Future<TmdbMeta>>{};
@@ -272,6 +276,7 @@ Future<TmdbMeta> getTmdbMetadata(String id, bool isTv) => _metaCache.putIfAbsent
           isAnime: isAnime,
           runtime: runtime,
           seasons: (data['seasons'] as List?) ?? const [],
+          originalLanguage: (firstTruthy([data['original_language']]) ?? 'en') as String,
         );
       } catch (_) {
         return const TmdbMeta();

@@ -17,7 +17,8 @@ import 'common.dart';
 import 'extra_scrapers.dart';
 import 'febbox.dart';
 import 'film_sources.dart' show FilmSource;
-/// The film and TV scrapers ported from the Vyla SDK (`src/sources/*.js`) that passed VyseTV's
+
+/// The film and TV scrapers ported from JavaScript that passed VyseTV's
 /// checks: each found a stream for a real title, played it through the relay (or straight, for
 /// files) and kept playing after a seek far into it. Each keeps its JS logic: requests, headers,
 /// decoding and extraction. Which failed, and why, is in SOURCES_REPORT.md at the project root.
@@ -76,11 +77,10 @@ const portedSources = [
   FilmSource(id: 'iqsmart', name: 'IQSmart', note: 'Films and shows, with subtitles', scraper: iqsmart),
   FilmSource(id: 'fireflix', name: 'Fireflix', note: 'Films and shows', scraper: fireflix),
   FilmSource(id: 'netmirror', name: 'NetMirror', note: 'Films and shows, as video files up to 1080p', scraper: netmirror),
-  FilmSource(id: 'shegu', name: 'Shegu', note: 'Films and shows, as video files up to 1080p', scraper: shegu),
   FilmSource(id: 'moflix', name: 'MoFlix', note: 'Films and shows, German audio', scraper: moflix),
   FilmSource(id: 'filmpalast', name: 'FilmPalast', note: 'Films and shows, German audio', scraper: filmpalast),
   FilmSource(id: 'insertunit', name: 'InsertUnit', note: 'Films and shows, Russian audio', scraper: insertunit),
-  // (added from the Vyla SDK, Dec 2026: 17 ported sources)
+  // (added 11 Dec 2026)
   FilmSource(id: 'bikiniflix', name: 'BikiniFlix', note: 'Films and shows', scraper: bikiniflix),
   FilmSource(id: '4movies', name: '4Movies', note: 'Films and shows', scraper: fourMovies),
   FilmSource(id: 'hdhub', name: 'HDHub', note: 'Films and shows, as video files', scraper: hdhub),
@@ -98,6 +98,17 @@ const portedSources = [
   FilmSource(id: 'vegamovies', name: 'Vegamovies', note: 'Films and shows, as video files up to 4K', scraper: vegamovies),
   FilmSource(id: 'subsl', name: 'SubSL', note: 'Films and shows, as video files', scraper: subSL),
   FilmSource(id: 'tattooin', name: 'Tattooin', note: 'Films and shows, Russian audio, as video files', scraper: tattooin),
+  // (added 29 Dec 2026, in extra_scrapers.dart)
+  FilmSource(id: 'vidrift', name: 'ViDrift', note: 'Films and shows, 1080p', scraper: vidrift),
+  FilmSource(id: 'cinevu', name: 'Cinevu', note: 'Films and shows, up to 4K', scraper: cinevu),
+  FilmSource(id: 'radicalmovies', name: 'RadicalMovies', note: 'Films and shows, as 1080p video files', scraper: radicalmovies),
+  FilmSource(id: 'vidora', name: 'Vidora', note: 'Films and shows', scraper: vidora),
+  FilmSource(id: 'stardusty', name: 'Stardusty', note: 'Films and shows', scraper: stardusty),
+  FilmSource(id: 'yesmovies', name: 'YesMovies', note: 'Films and shows', scraper: yesmovies),
+  FilmSource(id: 'spacedom', name: 'Spacedom', note: 'Films and shows', scraper: spacedom),
+  FilmSource(id: 'vidprime', name: 'VidPrime', note: 'Films and shows', scraper: vidprime),
+  FilmSource(id: 'anixo', name: 'Anixo', note: 'Anime only: titles TMDB lists as Japanese animation', scraper: anixo),
+  FilmSource(id: 'vidcloud', name: 'VidCloud', note: 'Anime only: titles TMDB lists as Japanese animation', scraper: vidcloud),
   // (not from the SDK: it plays from your own FebBox account, and is only asked once its token
   // is on this device; Settings then switches it on and puts it first)
   FilmSource(id: 'febbox', name: 'FebBox', note: 'Films and shows from your own FebBox account, up to 4K', scraper: febbox, ready: febboxReady), // febbox.js
@@ -532,26 +543,47 @@ Future<List<FoundStream>> vidly(FilmQuery q) async {
   const base = 'https://vidly.pro';
   const headers = {
     'User-Agent': sdkUA,
-    'Referer': '$base/',
-    'Origin': base,
     'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
     'Accept-Language': 'en-US,en;q=0.9',
   };
   const playback = {'User-Agent': sdkUA, 'Referer': '$base/', 'Origin': base};
   bool invalid(String? u) => u == null || u.isEmpty || RegExp(r'tiles|thumbs?|sprite', caseSensitive: false).hasMatch(u);
-  final target = q.hasEpisode ? '$base/tv/${q.id}/${q.season}/${q.episode}?preview=1' : '$base/movie/${q.id}?preview=1';
+  final target = '$base/${sePath(q, 'tv', 'movie')}';
   try {
     final html = await fetchText(target, headers: headers, timeout: const Duration(seconds: 10));
     final out = <FoundStream>[];
     final seen = <String>{};
     final sealed = RegExp(r'v1\.[a-zA-Z0-9_-]{100,}').firstMatch(html)?[0];
-    if (sealed != null) {
-      final data = vidlyDecrypt(sealed);
+    // (29 Dec 2026: when the page holds no answer, its token asks for one, server by server)
+    final token = RegExp(r'\\?"token\\?"\s*:\s*\\?"([a-z0-9]+\.[A-Za-z0-9_-]{16,})', caseSensitive: false).firstMatch(html)?[1];
+    Future<dynamic> ask(String provider) async {
+      if (token == null) return null;
+      final query = Uri(queryParameters: {'kind': q.hasEpisode ? 'tv' : 'movie', 'provider': provider, 't': token, 'tmdb': q.id, if (q.hasEpisode) 's': '${q.season}', if (q.hasEpisode) 'e': '${q.episode}'}).query;
+      try {
+        for (final wait in const [0, 1500, 3000]) {
+          if (wait > 0) await Future<void>.delayed(Duration(milliseconds: wait)); // (503: still looking)
+          final r = await fetchRaw('$base/api/sources?$query', headers: {...headers, 'Accept': '*/*', 'Referer': target}, timeout: const Duration(seconds: 8));
+          if (r.statusCode != 503) return r.statusCode < 300 ? vidlyDecrypt(r.body.trim()) : null;
+        }
+      } catch (_) {}
+      return null;
+    }
+
+    final firstAnswer = sealed != null ? vidlyDecrypt(sealed) : await ask('');
+    final tried = {dig(firstAnswer, ['provider', 'id']), for (final f in (dig(firstAnswer, ['failed']) as List?) ?? const []) dig(f, ['id'])};
+    final answers = [
+      firstAnswer,
+      ...await Future.wait([
+        for (final srv in (dig(firstAnswer, ['servers']) as List?) ?? const [])
+          if (truthy(dig(srv, ['id'])) && !tried.contains(srv['id'])) ask('${srv['id']}'),
+      ]),
+    ];
+    for (final data in answers) {
       if (dig(data, ['streams']) is List) {
         final label = '${firstTruthy([dig(data, ['provider', 'label'])]) ?? 'Vidly'}';
         for (final stream in data['streams'] as List) {
           final u = dig(stream, ['url']);
-          if (u is! String || !u.startsWith('http') || invalid(u)) continue;
+          if (u is! String || !u.startsWith('http') || invalid(u) || u.contains('hakunaymatata.com')) continue; // (MovieBox's files: that host turns this one away)
           if (u.contains('.m3u8')) {
             final vs = await _variants(u, playback, const Duration(seconds: 6), bandwidth: true, skip: invalid);
             if (vs != null && vs.isNotEmpty) {
@@ -1579,54 +1611,89 @@ Future<List<FoundStream>> cinebros(FilmQuery q) async {
 }
 
 /// thugtv.js
+///
+/// (29 Dec 2026: a new address, and its servers' names are read from the site's own scripts, kept
+/// for half an hour, on top of the ones its list names.)
 Future<List<FoundStream>> thugtv(FilmQuery q) async {
-  const base = 'https://thugtv.online';
-  const apiBase = 'https://api.thugtv.online/api';
-  final path = q.hasEpisode ? '/stream/tv/${q.id}/${q.season}/${q.episode}' : '/stream/movie/${q.id}';
-  const headers = {
-    'Accept': 'application/json',
-    'Referer': '$base/',
-    'Origin': base,
-    'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/137.0.0.0 Safari/537.36',
-  };
-  const play = {'Referer': '$base/', 'Origin': base};
-  final res = await fetchJson('$apiBase$path', headers: headers).catchError((Object _) => null);
-  final sources = dig(res, ['sources']);
-  if (sources is! List || sources.isEmpty) return const [];
-  final out = <FoundStream>[];
-  for (final src in sources) {
-    if (src is! Map || src['type'] == 'embed') continue;
-    final u = src['url'];
-    if (u is String && u.startsWith('http')) {
-      out.add(FoundStream(
-        url: u,
-        server: 'ThugTV - ${firstTruthy([src['name'], src['label']]) ?? 'Direct'} (${firstTruthy([src['quality']]) ?? 'Auto'})',
-        quality: '${firstTruthy([src['quality']]) ?? 'Auto'}',
-        type: u.contains('.m3u8') ? 'hls' : 'mp4',
-        headers: play,
-      ));
-      continue;
-    }
-    final rp = src['resolvePath'];
-    if (rp is String && rp.isNotEmpty) {
-      final clean = rp.startsWith('/') ? rp : '/$rp';
-      try {
-        final resolved = await fetchJson('$base/api$clean', headers: headers);
-        final direct = dig(resolved, ['source', 'url']);
-        if (direct is String && direct.startsWith('http')) {
-          final s = resolved['source'];
-          out.add(FoundStream(
-            url: direct,
-            server: 'ThugTV - ${firstTruthy([s['name'], s['label'], src['name']]) ?? 'Direct'}',
-            quality: '${firstTruthy([s['quality'], src['quality']]) ?? 'Auto'}',
-            type: direct.contains('.m3u8') ? 'hls' : 'mp4',
-            headers: play,
-          ));
-        }
-      } catch (_) {}
+  const base = 'https://thugtv.st';
+  const headers = {'User-Agent': sdkUA, 'Accept': 'application/json, text/plain, */*', 'Referer': '$base/', 'Origin': base};
+  const play = {'User-Agent': sdkUA, 'Referer': '$base/', 'Origin': base};
+  final path = sePath(q, 'tv', 'movie');
+  final got = await Future.wait([
+    fetchJson('$base/api/stream/$path', headers: headers, timeout: const Duration(seconds: 10)).catchError((Object _) => null),
+    _thugServers().catchError((Object _) => const <String>{}),
+  ]);
+  final listed = [
+    for (final s in (dig(got[0], ['sources']) as List?) ?? const [])
+      if (s is Map && s['type'] != 'embed') s,
+  ];
+  final servers = {...got[1] as Set<String>};
+  final paths = <(Map<dynamic, dynamic>, String)>[];
+  for (final s in listed) {
+    final rp = s['resolvePath'];
+    if (truthy(s['url']) || rp is! String || rp.isEmpty) continue;
+    final name = RegExp(r'/stream/direct/([^/]+)/').firstMatch(rp)?[1];
+    if (name != null) {
+      servers.add(name);
+    } else {
+      paths.add((s, rp));
     }
   }
+  final out = <FoundStream>[];
+  final seen = <String>{};
+  void add(dynamic src, [Map<dynamic, dynamic>? of]) {
+    if (src is! Map) return;
+    void one(dynamic u, dynamic quality) {
+      if (u is! String || !u.startsWith('http') || !seen.add(u)) return;
+      final t = '${src['type'] ?? of?['type'] ?? ''}'.toLowerCase();
+      final size = _qWeight('${quality ?? ''}');
+      out.add(FoundStream(
+        url: u,
+        server: 'ThugTV - ${firstTruthy([src['name'], src['label'], of?['name']]) ?? 'Direct'}',
+        quality: size > 0 ? '${size}p' : 'Auto',
+        type: t == 'dash' || t == 'mpd' || u.contains('.mpd') ? 'dash' : (t == 'mp4' || u.contains('.mp4') ? 'mp4' : 'hls'),
+        headers: play,
+      ));
+    }
+
+    for (final v in (src['qualityVariants'] as List?) ?? const []) {
+      one(dig(v, ['url']), dig(v, ['label']) ?? src['quality']);
+    }
+    one(src['url'], src['quality'] ?? of?['quality']);
+  }
+
+  final answers = await Future.wait([
+    for (final s in servers)
+      fetchJson('$base/api/stream/direct/$s/$path', headers: headers, timeout: const Duration(seconds: 18)).catchError((Object _) => null),
+    for (final (_, p) in paths) fetchJson('$base/api${p.startsWith('/') ? '' : '/'}$p', headers: headers, timeout: const Duration(seconds: 8)).catchError((Object _) => null),
+  ]);
+  for (final (i, d) in answers.indexed) {
+    if (dig(d, ['status']) != 'unavailable') add(dig(d, ['source']), i >= servers.length ? paths[i - servers.length].$1 : null);
+  }
+  listed.forEach(add);
   return out;
+}
+
+Set<String> _thugNames = const {};
+DateTime _thugAt = DateTime(0);
+
+Future<Set<String>> _thugServers() async {
+  const base = 'https://thugtv.st';
+  if (_thugNames.isNotEmpty && DateTime.now().difference(_thugAt) < const Duration(minutes: 30)) return _thugNames;
+  const headers = {'User-Agent': sdkUA, 'Referer': '$base/'};
+  final html = await fetchText('$base/', headers: headers, timeout: const Duration(seconds: 8));
+  final scripts = {for (final m in RegExp(r'''(?:src|href)=["']([^"']+\.js)["']''').allMatches(html)) '${Uri.parse(base).resolve(m[1]!)}'}.where((u) => u.startsWith(base));
+  final names = <String>{};
+  await Future.wait([
+    for (final u in scripts)
+      fetchText(u, headers: headers, timeout: const Duration(seconds: 8)).then((js) {
+        for (final m in RegExp(r'/stream/direct/(?:\$\{[^}]+\}/)?([a-z0-9][a-z0-9_-]*)/', caseSensitive: false).allMatches(js)) {
+          names.add(m[1]!);
+        }
+      }).catchError((Object _) {}),
+  ]);
+  _thugAt = DateTime.now();
+  return _thugNames = names;
 }
 
 /// lmscript.js (films only)
@@ -2162,23 +2229,23 @@ dynamic _json(String body) {
 /// braflix.js
 Future<List<FoundStream>> braflix(FilmQuery q) async {
   const base = 'https://braflix.dev';
-  const ua = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/137.0.0.0 Safari/537.36';
-  const headers = {'Origin': base, 'Referer': '$base/', 'User-Agent': ua, 'Accept': 'application/json, text/plain, */*'};
-  const playback = {'Origin': base, 'Referer': '$base/'};
-  final path = q.hasEpisode ? '/api/play/tv/${q.tmdbId}/${q.season}/${q.episode}' : '/api/play/movie/${q.tmdbId}';
+  const playback = {'User-Agent': sdkUA, 'Origin': base, 'Referer': '$base/'};
+  final path = sePath(q, 'tv', 'movie');
   try {
-    final res = await fetchRaw('$base$path', headers: headers, timeout: const Duration(seconds: 10));
+    // (29 Dec 2026: async=1&wait=1, or it answers that it is still looking)
+    final res = await fetchRaw('$base/api/play/$path?async=1&wait=1',
+        headers: {'Origin': base, 'Referer': '$base/embed/$path', 'User-Agent': sdkUA, 'Accept': 'application/json, text/plain, */*'}, timeout: const Duration(seconds: 20));
     if (res.statusCode >= 300) return const [];
     final data = _json(res.body);
-    final raw = dig(data, ['result', 'file', 'stream']);
-    if (dig(data, ['status']) != 'ready' || raw is! String || raw.isEmpty) return const [];
-    final full = raw.startsWith('http') ? raw : '$base$raw';
-    final qualityRaw = '${firstTruthy([dig(data, ['result', 'source', 'quality'])]) ?? '1080,720,480'}';
-    final parts = qualityRaw.split(',').map((x) => x.trim()).where((x) => x.isNotEmpty).toList();
-    final maxQ = parts.fold<int>(0, (acc, c) => (int.tryParse(RegExp(r'^\d+').stringMatch(c) ?? '') ?? 0) > acc ? int.parse(RegExp(r'^\d+').stringMatch(c)!) : acc);
-    final summary = parts.isNotEmpty ? parts.map((x) => '${x}p').join('/') : 'DASH';
-    final type = full.contains('.mpd') ? 'dash' : (full.contains('.m3u8') ? 'hls' : 'dash');
-    return [FoundStream(url: full, server: 'Braflix - DASH ($summary)', quality: maxQ > 0 ? '${maxQ}p' : 'Auto', type: type, headers: playback)];
+    final payload = firstTruthy([dig(data, ['result']), data]);
+    final raw = firstTruthy([dig(payload, ['file', 'stream']), dig(payload, ['file', 'playlist'])]);
+    if (raw is! String) return const [];
+    final full = '${Uri.parse('$base/').resolve(raw)}';
+    final sizes = RegExp(r'\d+').allMatches('${firstTruthy([dig(payload, ['source', 'quality'])]) ?? ''}').map((m) => int.parse(m[0]!));
+    final top = sizes.fold<int>(0, max);
+    final says = '${dig(payload, ['file', 'playback'])} ${dig(payload, ['file', 'mime'])} $full'.toLowerCase();
+    final type = says.contains('hls') || says.contains('mpegurl') || says.contains('.m3u8') ? 'hls' : (says.contains('dash') || says.contains('.mpd') ? 'dash' : (says.contains('mp4') ? 'mp4' : 'hls'));
+    return [FoundStream(url: full, server: 'Braflix', quality: top > 0 ? '${top}p' : 'Auto', type: type, headers: playback)];
   } catch (_) {
     return const [];
   }
@@ -3416,7 +3483,7 @@ List<SubtitleTrack> cinejoyCaptions(dynamic item, String server) {
 }
 
 // ════════════════════════════════════════════════════════════════════════════
-// Vyla SDK batch 2 — 17 new sources ported from JS, Dec 2026.
+// 17 more sources, Dec 2026.
 // ════════════════════════════════════════════════════════════════════════════
 
 // ── shared HTML helpers (used by the HTML-scraping sources below) ──
@@ -3456,20 +3523,32 @@ List<({String href, String text})> _extractAnchors(String html, [String? baseUrl
 
 // ── bikiniflix.js ──
 
+/// (29 Dec 2026: five servers instead of one)
 Future<List<FoundStream>> bikiniflix(FilmQuery q) async {
-  const base = 'https://media.bikiniflix.xyz';
-  const headers = {'Referer': 'https://bikiniflix.gg/', 'Origin': 'https://bikiniflix.gg'};
-  final path = q.hasEpisode
-      ? 'source4/tv/${q.id}/${q.season}/${q.episode}'
-      : 'source4/movie/${q.id}';
-  try {
-    final data = await fetchJson('$base/$path', headers: headers);
-    final url = dig(data, ['url']) as String?;
-    if (url == null || url.isEmpty) return const [];
-    return [FoundStream(url: url, server: 'BikiniFlix', quality: 'Auto', type: url.contains('.m3u8') ? 'hls' : 'mp4', headers: headers)];
-  } catch (_) {
-    return const [];
+  const site = 'https://bikiniflix.xyz', base = 'https://media.bikiniflix.xyz';
+  const headers = {'User-Agent': sdkUA, 'Referer': '$site/', 'Origin': site};
+  final meta = await getTmdbMetadata(q.id, q.isTv);
+  final path = sePath(q, 'tv', 'movie');
+  Future<FoundStream?> server(int n, {bool png = false}) async {
+    try {
+      final params = n != 1 ? '' : '?${Uri(queryParameters: {if (png) 'format': 'png', 'title': meta.title, if (meta.year != null) 'year': '${meta.year}', if (meta.imdbId != null) 'imdb': meta.imdbId!}).query}';
+      final d = await fetchJson('$base/source$n/$path$params', headers: {...headers, 'Accept': '*/*'}, timeout: const Duration(seconds: 12));
+      final u = dig(d, ['url']);
+      if (u is! String || u.isEmpty) return null;
+      final sealed = dig(d, ['encoded']);
+      if (truthy(sealed) && sealed != 'none') return png ? await server(n) : null; // (its pieces hidden in pictures: asked for plain ones)
+      final quality = '${firstTruthy([dig(d, ['quality'])]) ?? 'Auto'}';
+      return FoundStream(url: '${Uri.parse(base).resolve(u)}', server: 'BikiniFlix - Bikini $n', quality: quality, type: 'hls', headers: headers, subtitles: [
+        for (final (i, c) in ((dig(d, ['captions']) as List?) ?? const []).indexed)
+          if (dig(c, ['url']) is String && (c['url'] as String).isNotEmpty)
+            streamSubtitle(i, 'BikiniFlix', '${firstTruthy([dig(c, ['language']), dig(c, ['label'])]) ?? 'en'}', '${Uri.parse(base).resolve(c['url'] as String)}', headers: headers),
+      ]);
+    } catch (_) {
+      return null;
+    }
   }
+
+  return [...(await Future.wait([for (var n = 1; n <= 5; n++) server(n, png: n == 1)])).whereType<FoundStream>()];
 }
 
 // ── 4movies.js ──
@@ -3589,72 +3668,53 @@ Future<List<FoundStream>> cinezo(FilmQuery q) async {
 
 // ── cyneva.js ──
 
+/// (29 Dec 2026: asked in the title's own language too, and its proxy's addresses opened wherever
+/// in them the real one is. The SDK asks in seven languages; two are enough here.)
 Future<List<FoundStream>> cyneva(FilmQuery q) async {
-  const apiBase = 'https://api.cyneva.space';
-  const origin = 'https://cyneva.space';
+  const api = 'https://api.cyneva.space', origin = 'https://cyneva.space';
   const ua = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/137.0.0.0 Safari/537.36';
-  final sseUrl = q.hasEpisode
-      ? '$apiBase/api/v1/streams/tv/${q.id}/sse?season=${q.season}&episode=${q.episode}&lang=en&mode=balanced&hevc=1'
-      : '$apiBase/api/v1/streams/movie/${q.id}/sse?lang=en&mode=balanced&hevc=1';
-  try {
-    final res = await fetchRaw(sseUrl, headers: {'User-Agent': ua, 'Accept': 'text/event-stream', 'Origin': origin, 'Referer': '$origin/'}, timeout: const Duration(seconds: 20));
-    if (res.statusCode >= 300) return const [];
-    final body = res.body;
-    List<dynamic> latestSources = [];
-    var currentEvent = '';
-    for (final line in body.split('\n')) {
-      final trimmed = line.trim();
-      if (trimmed.isEmpty) { currentEvent = ''; continue; }
-      if (trimmed.startsWith('event:')) { currentEvent = trimmed.substring(6).trim(); continue; }
-      if (trimmed.startsWith('data:')) {
-        final jsonStr = trimmed.substring(5).trim();
-        if (jsonStr.isEmpty) continue;
-        try {
-          final data = json.decode(jsonStr);
-          if (data is Map && data['sources'] is List && (data['sources'] as List).isNotEmpty) {
-            latestSources = data['sources'] as List;
-          }
-        } catch (_) {}
-        if (currentEvent == 'complete') break;
+  final own = (await getTmdbMetadata(q.id, q.isTv)).originalLanguage;
+  final out = <FoundStream>[];
+  final seen = <String>{};
+  final path = q.hasEpisode ? 'tv/${q.id}/sse?season=${q.season}&episode=${q.episode}&' : 'movie/${q.id}/sse?';
+  final bodies = await Future.wait([
+    for (final lang in {'en', own})
+      fetchText('$api/api/v1/streams/${path}lang=$lang&ol=$own&mode=balanced&hevc=1',
+          headers: const {'User-Agent': ua, 'Accept': 'text/event-stream', 'Origin': origin, 'Referer': '$origin/'}, timeout: const Duration(seconds: 18)).catchError((Object _) => ''),
+  ]);
+  for (final line in bodies.expand(const LineSplitter().convert)) {
+    if (!line.startsWith('data:')) continue;
+    final data = _json(line.substring(5).trim());
+    for (final src in [...(dig(data, ['sources']) as List?) ?? const [], dig(data, ['bestSource'])]) {
+      final raw = dig(src, ['url']);
+      if (raw is! String || raw.isEmpty) continue;
+      var url = '${Uri.parse(api).resolve(raw)}';
+      var headers = <String, String>{'User-Agent': ua, 'Referer': '$origin/', 'Origin': origin};
+      if (url.contains('/api/v1/proxy/')) {
+        for (final part in (Uri.parse(url).queryParameters['token'] ?? '').split('.')) {
+          try {
+            final inner = json.decode(utf8.decode(base64Url.decode(base64Url.normalize(part))));
+            if (dig(inner, ['u']) is! String || !(inner['u'] as String).startsWith('http')) continue;
+            url = inner['u'] as String;
+            if (inner['h'] is Map) headers = {'User-Agent': ua, for (final e in (inner['h'] as Map).entries) '${e.key}': '${e.value}'};
+            break;
+          } catch (_) {}
+        }
       }
+      if (!seen.add(url)) continue;
+      final kind = '${dig(src, ['kind'])}';
+      final name = '${firstTruthy([dig(src, ['serverName']), dig(src, ['providerLabel']), dig(src, ['providerId'])]) ?? 'Direct'}';
+      out.add(FoundStream(
+        url: url,
+        server: 'Cyneva - $name',
+        label: name,
+        quality: '${firstTruthy([dig(src, ['quality'])]) ?? (truthy(dig(src, ['resolution'])) ? '${src['resolution']}p' : 'Auto')}',
+        type: kind == 'mp4' ? 'mp4' : (kind == 'dash' || url.contains('.mpd') ? 'dash' : (url.contains('.mp4') ? 'mp4' : 'hls')),
+        headers: headers,
+      ));
     }
-    if (latestSources.isEmpty) return const [];
-    final out = <FoundStream>[];
-    final seen = <String>{};
-    for (final src in latestSources) {
-      var rawUrl = src?['url'] as String?;
-      if (rawUrl == null) continue;
-      Map<String, String> headers = {'User-Agent': ua, 'Referer': '$origin/', 'Origin': origin};
-      // unwrap JWT tokens in relative URLs
-      if (!rawUrl.startsWith('http')) {
-        try {
-          final full = Uri.parse(apiBase).resolve(rawUrl);
-          final token = full.queryParameters['token'];
-          if (token != null && token.contains('.')) {
-            final parts = token.split('.');
-            if (parts.length > 1) {
-              final payload = json.decode(utf8.decode(base64Url.decode(base64Url.normalize(parts[1]))));
-              if (payload is Map && payload['u'] is String && (payload['u'] as String).startsWith('http')) {
-                rawUrl = payload['u'] as String;
-                if (payload['h'] is Map) {
-                  headers = {'User-Agent': ua, ...Map.from(payload['h']).map((k, v) => MapEntry('$k', '$v'))};
-                }
-              }
-            }
-          }
-          if (!rawUrl.startsWith('http')) rawUrl = full.toString();
-        } catch (_) { continue; }
-      }
-      if (!seen.add(rawUrl)) continue;
-      final quality = src['quality']?.toString() ?? (src['resolution'] != null ? '${src['resolution']}p' : 'Auto');
-      final kind = src['kind']?.toString();
-      final t = kind == 'mp4' ? 'mp4' : (kind == 'dash' || rawUrl.contains('.mpd') ? 'dash' : (rawUrl.contains('.mp4') ? 'mp4' : 'hls'));
-      out.add(FoundStream(url: rawUrl, server: 'Cyneva - ${src['serverName'] ?? src['providerLabel'] ?? src['providerId'] ?? 'Direct'}', quality: quality, type: t, headers: headers));
-    }
-    return out;
-  } catch (_) {
-    return const [];
   }
+  return out;
 }
 
 // ── streamlyfun.js ──
@@ -4404,7 +4464,7 @@ Future<List<FoundStream>> fourKHDHub(FilmQuery q) async {
 // ── vegamovies.js ──
 
 Future<List<FoundStream>> vegamovies(FilmQuery q) async {
-  const seeds = ['https://vegamovies.latino', 'https://new1.vegamovies.lease', 'https://new2.vegamovies.futbol', 'https://vegamovies.im'];
+  const seeds = ['https://vegamoviez.cv', 'https://1vegamovies.fit', 'https://vegamovies.im'];
   const ua = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/137.0.0.0 Safari/537.36';
   try {
     final meta = await getTmdbMetadata(q.id, q.isTv);
@@ -4462,21 +4522,31 @@ Future<List<FoundStream>> vegamovies(FilmQuery q) async {
 // ── subsl.js ──
 
 String? _subSLApiBase;
+DateTime _subSLAt = DateTime(0);
+const _subSLHeaders = {'User-Agent': sdkUA, 'Accept': '*/*', 'Origin': 'https://subsl.top', 'Referer': 'https://subsl.top/'};
 
 Future<List<FoundStream>> subSL(FilmQuery q) async {
   const site = 'https://subsl.top';
   try {
-    if (_subSLApiBase == null) {
-      final siteHtml = await fetchText(site, timeout: const Duration(seconds: 8));
-      final chunks = RegExp(r'/_next/static/chunks/[^"' r"'" r']+\.js').allMatches(siteHtml).map((m) => m[0]!).toSet();
-      for (final ch in chunks) {
-        try {
-          final js = await fetchText('$site$ch', timeout: const Duration(seconds: 5));
-          final m1 = RegExp(r'let r="(https://[^"]+)",a=\{getTrendingMovies').firstMatch(js);
-          if (m1 != null) { _subSLApiBase = m1[1]!.replaceAll(RegExp(r'/$'), ''); break; }
-          final m2 = RegExp(r'https://[a-z0-9-]+\.trycloudflare\.com').firstMatch(js);
-          if (m2 != null) { _subSLApiBase = m2[0]!.replaceAll(RegExp(r'/$'), ''); break; }
-        } catch (_) {}
+    // (29 Dec 2026: any of its pages may name the address, which moves often)
+    if (_subSLApiBase == null || DateTime.now().difference(_subSLAt) > const Duration(minutes: 10)) {
+      _subSLApiBase = null;
+      String? named(String js) =>
+          RegExp(r'https://[a-z0-9-]+\.trycloudflare\.com', caseSensitive: false).stringMatch(js) ?? RegExp(r'''["'](https://[^"']+)["'][^;]{0,80}getTrendingMovies''').firstMatch(js)?[1];
+      final looked = <String>{};
+      for (final page in const ['/search', '', '/movies']) {
+        final html = await fetchText('$site$page', timeout: const Duration(seconds: 8)).catchError((Object _) => '');
+        var found = named(html);
+        final chunks = [for (final m in RegExp(r'static/chunks/[A-Za-z0-9_/%.()-]+\.js').allMatches(html)) if (looked.add(m[0]!)) m[0]!];
+        if (found == null) {
+          final scripts = await Future.wait([for (final c in chunks) fetchText('$site/_next/$c', timeout: const Duration(seconds: 6)).catchError((Object _) => '')]);
+          found = scripts.map(named).nonNulls.firstOrNull;
+        }
+        if (found != null) {
+          _subSLApiBase = found.replaceAll(RegExp(r'/$'), '');
+          _subSLAt = DateTime.now();
+          break;
+        }
       }
     }
     final api = _subSLApiBase;
@@ -4485,7 +4555,7 @@ Future<List<FoundStream>> subSL(FilmQuery q) async {
     final imdb = await resolveImdbId(q.id, q.isTv);
     final wt = cleanTitle(meta.title);
     if (!q.isTv) {
-      final data = await fetchJson('$api/movies/search/?title=${Uri.encodeComponent(meta.title)}', timeout: const Duration(seconds: 8));
+      final data = await fetchJson('$api/movies/search/?title=${Uri.encodeComponent(meta.title)}&genre=all&skip=0&limit=10', headers: _subSLHeaders, timeout: const Duration(seconds: 8));
       final movies = (data?['movies'] as List?) ?? [];
       Map<String, dynamic>? movie;
       for (final m in movies) {
@@ -4501,7 +4571,7 @@ Future<List<FoundStream>> subSL(FilmQuery q) async {
       }
       return out;
     }
-    final data = await fetchJson('$api/tvshows/search/?title=${Uri.encodeComponent(meta.title)}', timeout: const Duration(seconds: 8));
+    final data = await fetchJson('$api/tvshows/search/?title=${Uri.encodeComponent(meta.title)}&genre=all&skip=0&limit=10', headers: _subSLHeaders, timeout: const Duration(seconds: 8));
     final shows = (data?['tv_shows'] as List?) ?? [];
     Map<String, dynamic>? show;
     for (final sh in shows) {
@@ -4513,7 +4583,7 @@ Future<List<FoundStream>> subSL(FilmQuery q) async {
     var seasons = show['seasons'] as List? ?? [];
     if (seasons.isEmpty && show['id'] != null) {
       try {
-        final d2 = await fetchJson('$api/tvshows/${show['id']}', timeout: const Duration(seconds: 8));
+        final d2 = await fetchJson('$api/tvshows/${show['id']}', headers: _subSLHeaders, timeout: const Duration(seconds: 8));
         seasons = d2?['seasons'] as List? ?? [];
       } catch (_) {}
     }

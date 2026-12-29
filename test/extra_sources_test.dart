@@ -46,7 +46,7 @@ void main() {
 
   group('live (VYSE_LIVE_SOURCES=1)', () {
     final live = Platform.environment['VYSE_LIVE_SOURCES'] == '1';
-    const added = ['streamrip', 'rivo', 'vidrock', 'movenerds', 'iqsmart', 'fireflix', 'netmirror', 'shegu', 'moflix', 'filmpalast', 'insertunit'];
+    const added = ['streamrip', 'rivo', 'vidrock', 'movenerds', 'iqsmart', 'fireflix', 'netmirror', 'moflix', 'filmpalast', 'insertunit'];
 
     // (VYSE_ONLY=rivo,vidrock: just those)
     final only = Platform.environment['VYSE_ONLY']?.split(',');
