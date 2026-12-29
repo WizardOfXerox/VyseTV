@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
+import '../../core/lang.dart';
 import '../../models/iptv/iptv_models.dart';
 import '../../models/iptv/m3u_models.dart';
 import '../../services/iptv/iptv_controller.dart';
@@ -77,7 +78,7 @@ class LiveItem {
       );
 
   factory LiveItem.episode(VerifiedPortal p, IptvStream series, IptvEpisode e) => LiveItem(
-        title: e.title.isNotEmpty ? e.title : 'Episode ${e.episode}',
+        title: e.title.isNotEmpty ? e.title : tr('Episode {episode}', {'episode': e.episode}),
         subtitle: '${series.name}  ·  S${e.season} E${e.episode}',
         logo: e.image.isNotEmpty ? e.image : series.icon,
         url: '${_base(p)}/series/${p.portal.username}/${p.portal.password}/${e.id}.${e.containerExt.isEmpty ? 'mp4' : e.containerExt}',
@@ -307,7 +308,7 @@ class SpeedCheck extends ChangeNotifier {
 
   /// [url]'s speed, in about 10 s at most.
   static Future<SpeedResult> measureOne(String url, {http.Client? client}) async {
-    const dead = (speed: StreamSpeed.dead, score: 0.0, label: 'No answer');
+    final dead = (speed: StreamSpeed.dead, score: 0.0, label: tr('No answer'));
     final c = client ?? http.Client();
     try {
       final res = await c.send(http.Request('GET', Uri.parse(url))).timeout(const Duration(seconds: 6));
@@ -336,7 +337,7 @@ class SpeedCheck extends ChangeNotifier {
       if (secs <= 0) return dead;
       final mbps = bytes * 8 / secs / 1e6;
       final speed = mbps >= 4 ? StreamSpeed.fast : (mbps >= 1.5 ? StreamSpeed.ok : StreamSpeed.slow);
-      return (speed: speed, score: mbps / 2, label: '${mbps.toStringAsFixed(1)} Mbps');
+      return (speed: speed, score: mbps / 2, label: tr('{mbps} Mbps', {'mbps': mbps.toStringAsFixed(1)}));
     } catch (_) {
       return dead;
     } finally {
@@ -346,7 +347,7 @@ class SpeedCheck extends ChangeNotifier {
 
   /// A playlist: a master's first variant, then a recent piece of the media playlist, timed.
   static Future<SpeedResult> _hls(http.Client c, Uri base, String text, {int depth = 0}) async {
-    const dead = (speed: StreamSpeed.dead, score: 0.0, label: 'No answer');
+    final dead = (speed: StreamSpeed.dead, score: 0.0, label: tr('No answer'));
     final lines = const LineSplitter().convert(text).map((l) => l.trim()).toList();
     if (lines.any((l) => l.startsWith('#EXT-X-STREAM-INF')) && depth == 0) {
       final i = lines.indexWhere((l) => l.startsWith('#EXT-X-STREAM-INF'));
@@ -372,7 +373,7 @@ class SpeedCheck extends ChangeNotifier {
     if (r.statusCode != 200 || r.bodyBytes.isEmpty) return dead;
     final times = length / (secs <= 0 ? .001 : secs);
     final speed = times >= 2 ? StreamSpeed.fast : (times >= 1.1 ? StreamSpeed.ok : StreamSpeed.slow);
-    return (speed: speed, score: times, label: '${times.toStringAsFixed(1)}× real time');
+    return (speed: speed, score: times, label: tr('{times}× real time', {'times': times.toStringAsFixed(1)}));
   }
 
   /// [items] with the fastest first: fast, ok, not measured yet, slow, then dead (each by score;

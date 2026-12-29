@@ -9,6 +9,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart' show ValueNotifier;
 
+import '../core/lang.dart';
 import '../data/playback/intro_db.dart' show Segment, SegmentKind;
 import '../data/playback/outside_play.dart';
 import '../data/sources/sources.dart' show StreamSource;
@@ -55,7 +56,7 @@ class ServerPlayback implements OutsidePlayback {
   String get label => '${server.product} · ${server.name}';
 
   @override
-  String get note => 'Straight from your server';
+  String get note => tr('Straight from your server');
 
   /// The show's or film's clear logo, when the server has one.
   @override
@@ -75,7 +76,7 @@ class ServerPlayback implements OutsidePlayback {
       target = eps.where((e) => !e.isWatched).firstOrNull ?? eps.firstOrNull ?? item;
     }
     if (target.kind != MediaKind.movie && target.kind != MediaKind.episode && target.kind != MediaKind.clip) {
-      throw StateError('Nothing to play here yet');
+      throw StateError(tr('Nothing to play here yet'));
     }
     final isEp = target.kind == MediaKind.episode;
     String? img(String? path, {int w = 780}) => path == null || path.isEmpty ? null : client.thumbnailUrl(path, width: w);
@@ -142,11 +143,11 @@ class ServerPlayback implements OutsidePlayback {
   Future<ServerStream> open(PlayerEpisode? ep) async {
     stopped();
     final MediaItem? base = ep == null || episodes == null ? _movie : await episodes!.item(ep);
-    if (base == null) throw StateError("This episode isn't on the server");
+    if (base == null) throw StateError(tr("This episode isn't on the server"));
     final item = await client.fetchItem(base.id).catchError((Object _) => null) ?? base;
     final result = await client.getPlaybackInitialization(PlaybackInitializationOptions(metadata: item, selectedMediaIndex: 0));
     final url = result.videoUrl;
-    if (url == null || url.isEmpty) throw StateError("The server didn't give a way to play this");
+    if (url == null || url.isEmpty) throw StateError(tr("The server didn't give a way to play this"));
     _item = item;
     _result = result;
     _reportedStart = false;

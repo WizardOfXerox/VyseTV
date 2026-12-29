@@ -21,6 +21,7 @@ import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../core/lang.dart';
 import '../app_settings.dart';
 import '../trackers/token_store.dart';
 import '../trackers/tracker.dart';
@@ -36,7 +37,7 @@ class Profile {
   Map<String, Object?> toJson() => {'id': id, 'name': name, 'color': color};
   static Profile? fromJson(Object? j) {
     if (j is! Map || j['id'] is! String) return null;
-    return Profile(id: j['id'] as String, name: '${j['name'] ?? 'Profile'}', color: (j['color'] as num?)?.toInt() ?? 0);
+    return Profile(id: j['id'] as String, name: '${j['name'] ?? tr('Profile')}', color: (j['color'] as num?)?.toInt() ?? 0);
   }
 
   Profile copyWith({String? name, int? color}) => Profile(id: id, name: name ?? this.name, color: color ?? this.color);
@@ -147,16 +148,16 @@ abstract final class Profiles {
   /// A new profile named [name]. With [copySettings], it starts with the settings and addons of
   /// the profile in use (none of its history, lists or sign-ins). The first one made also makes
   /// a profile of what is here now, named [youName].
-  static Future<Profile?> add(String name, {int color = 1, bool copySettings = true, Set<String> settingKeys = const {}, String youName = 'You'}) async {
+  static Future<Profile?> add(String name, {int color = 1, bool copySettings = true, Set<String> settingKeys = const {}, String? youName}) async {
     if (list.value.length >= most) return null;
     final prefs = await SharedPreferences.getInstance();
     var l = [...list.value];
     if (l.isEmpty) {
-      final me = Profile(id: _newId(), name: youName, color: 0);
+      final me = Profile(id: _newId(), name: youName ?? tr('You'), color: 0);
       l = [me];
       active.value = me.id;
     }
-    final p = Profile(id: _newId(), name: name.trim().isEmpty ? 'Profile ${l.length + 1}' : name.trim(), color: color);
+    final p = Profile(id: _newId(), name: name.trim().isEmpty ? tr('Profile {n}', {'n': l.length + 1}) : name.trim(), color: color);
     // its data to start with
     final prefsOut = <String, Object?>{};
     if (copySettings) {

@@ -145,7 +145,7 @@ class FocusableWrapper extends StatefulWidget {
 
   /// VyseTV: how far inside the control's edges the ring sits. Negative draws it outside, for
   /// a control with no room of its own.
-  final EdgeInsets focusInset;
+  final EdgeInsetsGeometry focusInset;
 
   /// Whether descendants can receive focus.
   /// Set to false when the child widget has its own Focus (e.g. buttons)
@@ -576,7 +576,7 @@ class _FocusableWrapperState extends State<FocusableWrapper> with SingleTickerPr
         shape: _shape,
         scale: widget.disableScale ? 1 : widget.focusScale,
         width: widget.focusBorderWidth ?? TvTheme.maybeOf(context)?.borderWidth ?? FocusTheme.focusBorderWidth,
-        inset: widget.focusInset,
+        inset: widget.focusInset.resolve(Directionality.maybeOf(context) ?? TextDirection.ltr),
         fill: widget.useBackgroundFocus,
         link: _glowInserted ? _glowLink : null,
         child: widget.child,

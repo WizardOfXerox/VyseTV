@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'dart:math' as math;
 
+import '../../core/lang.dart';
 import '../../core/theme.dart';
 import '../../dpad/dpad_traversal.dart';
 import '../../widgets/common.dart' show EdgeFade;
@@ -52,7 +53,7 @@ class TvMenuShade extends StatelessWidget {
   Widget build(BuildContext context) => const DecoratedBox(
     decoration: BoxDecoration(
       gradient: LinearGradient(
-        colors: [Color(0xEB000000), Color(0xD1000000), Color(0xA8000000), Color(0x6B000000)],
+        begin: AlignmentDirectional.centerStart, end: AlignmentDirectional.centerEnd, colors: [Color(0xEB000000), Color(0xD1000000), Color(0xA8000000), Color(0x6B000000)],
         stops: [0, .3, .62, 1],
       ),
     ),
@@ -99,24 +100,24 @@ class TvMenuFrame extends StatelessWidget {
     return Padding(
       padding: edge + MediaQuery.paddingOf(context),
       child: Align(
-        alignment: Alignment.bottomLeft,
+        alignment: AlignmentDirectional.bottomStart,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Padding(
-              padding: const EdgeInsets.only(left: 13, bottom: 12),
+              padding: const EdgeInsetsDirectional.only(start: 13, bottom: 12),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.baseline,
                 textBaseline: TextBaseline.alphabetic,
                 children: [
-                  Text(title, style: const TextStyle(fontSize: 26, height: 1.1, fontWeight: FontWeight.w800, letterSpacing: -.6, color: MenuInk.title)),
+                  ownText(title, style: TextStyle(fontSize: 26, height: leading(1.1), fontWeight: FontWeight.w800, letterSpacing: tracking(-.6), color: MenuInk.title)),
                   if (detail.isNotEmpty) ...[
                     const SizedBox(width: 14),
                     ConstrainedBox(
                       constraints: const BoxConstraints(maxWidth: 420),
-                      child: Text(detail, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: MenuInk.dim)),
+                      child: ownText(detail, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: MenuInk.dim)),
                     ),
                   ],
                 ],
@@ -195,11 +196,11 @@ class TvRail extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(13, 0, 12, 6),
+          padding: const EdgeInsetsDirectional.fromSTEB(13, 0, 12, 6),
           child: Row(
             children: [
               Flexible(
-                child: Text(
+                child: ownText(
                   title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -280,7 +281,7 @@ class TvCount extends StatelessWidget {
       color: lit ? VyseColors.accent.withValues(alpha: .22) : const Color(0x1FFFFFFF),
       borderRadius: BorderRadius.circular(99),
     ),
-    child: Text(
+    child: ownText(
       '$count',
       style: TextStyle(fontSize: 10.5, height: 1.35, fontWeight: FontWeight.w700, color: lit ? VyseColors.accent : MenuInk.dim, fontFeatures: const [FontFeature.tabularFigures()]),
     ),
@@ -297,14 +298,14 @@ class TvNote extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(13, 8, 12, 10),
+    padding: const EdgeInsetsDirectional.fromSTEB(13, 8, 12, 10),
     child: Row(
       children: [
         if (busy) ...[
           const SizedBox.square(dimension: 13, child: CircularProgressIndicator(strokeWidth: 1.6, color: MenuInk.body)),
           const SizedBox(width: 11),
         ],
-        Expanded(child: Text(text, style: const TextStyle(fontSize: 12.5, height: 1.35, color: MenuInk.dim))),
+        Expanded(child: ownText(text, style: const TextStyle(fontSize: 12.5, height: 1.35, color: MenuInk.dim))),
       ],
     ),
   );

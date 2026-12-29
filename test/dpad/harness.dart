@@ -23,6 +23,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:vyse_tv/core/lang.dart' show tr;
 import 'package:vyse_tv/core/nav.dart';
 import 'package:vyse_tv/core/nav_sections.dart';
 import 'package:vyse_tv/data/anime/anilist.dart';
@@ -512,6 +513,11 @@ abstract final class Bed {
       app.addFont(Future.value(ByteData.sublistView(File('assets/fonts/Inter-$w.ttf').readAsBytesSync())));
     }
     await app.load();
+    final arabic = FontLoader('IBM Plex Sans Arabic');
+    for (final w in ['Regular', 'Medium', 'SemiBold', 'Bold']) {
+      arabic.addFont(Future.value(ByteData.sublistView(File('assets/fonts/IBMPlexSansArabic-$w.ttf').readAsBytesSync())));
+    }
+    await arabic.load();
     final icons = FontLoader('MaterialIcons')..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'));
     await icons.load();
     // (Roboto from the Flutter SDK's own copy, Apache 2.0: test/dpad/fonts/roboto_license.txt)
@@ -618,7 +624,7 @@ abstract final class Bed {
   }
 
   /// Servers and its Jellyfin box show "Looking for servers on your network" while they look.
-  static bool get lookedForServers => find.textContaining('Looking for servers').evaluate().isEmpty;
+  static bool get lookedForServers => [tr('Looking for servers on your network…')].every((s) => find.text(s).evaluate().isEmpty);
 
   static Future<void> openSection(WidgetTester t, String id) async {
     final Finder item;

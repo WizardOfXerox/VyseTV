@@ -17,6 +17,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
+import '../../core/lang.dart';
 import '../../core/platform/platform_detector.dart';
 import '../../core/platform/tizen_tv.dart';
 import '../../models/music/music_track.dart';
@@ -236,7 +237,7 @@ abstract final class NowPlaying {
             'id': st.id,
             'title': st.name,
             'artist': artist,
-            'album': 'Live Radio',
+            'album': tr('Live Radio'),
             'art': st.displayArt,
             'durationMs': 0,
           },

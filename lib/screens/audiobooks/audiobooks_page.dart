@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import '../../core/lang.dart';
 import '../../core/layout.dart';
 import '../../core/nav.dart';
 import '../../data/audiobooks/audiobook_player.dart';
@@ -96,23 +97,23 @@ class _AudiobooksPageState extends State<AudiobooksPage> {
     return ColoredBox(
       color: Ambient.base(context),
       child: Stack(children: [
-        const Positioned(top: -220, right: -160, child: PageGlow()),
+        const PositionedDirectional(top: -220, end: -160, child: PageGlow()),
         PageScrollbar(
           controller: _scroll,
           child: CustomScrollView(controller: _scroll, slivers: [
             SliverPadding(
-              padding: EdgeInsets.fromLTRB(inset, top, right, 18),
-              sliver: const SliverToBoxAdapter(
-                child: SectionHeader(title: 'Audiobooks', subtitle: 'Thousands of books, read aloud'),
+              padding: EdgeInsetsDirectional.fromSTEB(inset, top, right, 18),
+              sliver: SliverToBoxAdapter(
+                child: SectionHeader(title: tr('Audiobooks'), subtitle: tr('Thousands of books, read aloud')),
               ),
             ),
             // on a TV, the book playing (no bar floats over the pages there)
-            SliverPadding(padding: EdgeInsets.fromLTRB(inset, 0, right, 0), sliver: const SliverToBoxAdapter(child: TvNowPlaying(books: true))),
+            SliverPadding(padding: EdgeInsetsDirectional.fromSTEB(inset, 0, right, 0), sliver: const SliverToBoxAdapter(child: TvNowPlaying(books: true))),
             SliverPadding(
-              padding: EdgeInsets.fromLTRB(inset, 0, right, 26),
+              padding: EdgeInsetsDirectional.fromSTEB(inset, 0, right, 26),
               sliver: SliverToBoxAdapter(
                 child: Align(
-                  alignment: Alignment.centerLeft,
+                  alignment: AlignmentDirectional.centerStart,
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 620),
                     child: FadeSlideIn(
@@ -122,7 +123,7 @@ class _AudiobooksPageState extends State<AudiobooksPage> {
                         future: _results,
                         builder: (context, snap) => VyseSearchField(
                           controller: _text,
-                          hint: 'Titles and authors',
+                          hint: tr('Titles and authors'),
                           autofocus: true,
                           busy: _results != null && snap.connectionState == ConnectionState.waiting,
                           onSubmit: _search,
@@ -143,7 +144,7 @@ class _AudiobooksPageState extends State<AudiobooksPage> {
                       ? _idle()
                       : Padding(
                           key: ValueKey('q/$_query'),
-                          padding: EdgeInsets.fromLTRB(inset, 0, right, 0),
+                          padding: EdgeInsetsDirectional.fromSTEB(inset, 0, right, 0),
                           child: _ResultList(query: _query, future: _results!),
                         ),
                 ),
@@ -175,9 +176,9 @@ class _AudiobooksPageState extends State<AudiobooksPage> {
                     id: r.book.uuid,
                     title: r.book.title,
                     cover: r.book.coverImage,
-                    kicker: 'Continue listening',
-                    meta: r.chapterTitle ?? 'Chapter ${r.chapter + 1}',
-                    action: 'Listen on',
+                    kicker: tr('Continue listening'),
+                    meta: r.chapterTitle ?? tr('Chapter {n}', {'n': r.chapter + 1}),
+                    action: tr('Listen on'),
                     fallback: Icons.headphones_rounded,
                     onOpen: () => openAudiobook(context, r.book),
                   ),
@@ -187,9 +188,9 @@ class _AudiobooksPageState extends State<AudiobooksPage> {
                     id: b.uuid,
                     title: b.title,
                     cover: b.coverImage,
-                    kicker: 'Popular right now',
+                    kicker: tr('Popular right now'),
                     meta: b.author,
-                    action: 'Listen',
+                    action: tr('Listen'),
                     icon: Icons.headphones_rounded,
                     fallback: Icons.headphones_rounded,
                     onOpen: () => openAudiobook(context, b),
@@ -198,7 +199,7 @@ class _AudiobooksPageState extends State<AudiobooksPage> {
             final waiting = snap.connectionState == ConnectionState.waiting;
             if (items.length < 2 && !waiting) return const SizedBox(width: double.infinity);
             return Padding(
-              padding: EdgeInsets.fromLTRB(inset, 0, right, Layout.isPhone(context) ? 26 : 36),
+              padding: EdgeInsetsDirectional.fromSTEB(inset, 0, right, Layout.isPhone(context) ? 26 : 36),
               child: CoverDeck(items: items, aspect: 1),
             );
           },
@@ -207,7 +208,7 @@ class _AudiobooksPageState extends State<AudiobooksPage> {
       Padding(
         padding: const EdgeInsets.only(bottom: 30),
         child: QuickPicks(
-          padding: EdgeInsets.only(left: inset, right: right),
+          padding: EdgeInsetsDirectional.only(start: inset, end: right),
           options: _ideas,
           isOn: (_) => false,
           onPick: (o) {
@@ -223,7 +224,7 @@ class _AudiobooksPageState extends State<AudiobooksPage> {
             ? const SizedBox(width: double.infinity)
             : Shelf<BookProgress>(
                 key: ValueKey('recents/${recents.length}/${recents.first.book.uuid}'),
-                title: 'Continue listening',
+                title: tr('Continue listening'),
                 // there in the first frame: a book removed with the remote hands the ring to the
                 // one beside it, not to whatever was there while the row was being built again
                 load: () => SynchronousFuture(recents),
@@ -239,7 +240,7 @@ class _AudiobooksPageState extends State<AudiobooksPage> {
       ),
       for (final (title, q) in _shelves)
         Shelf<Audiobook>(
-          title: title,
+          title: tr(title),
           load: () => _shelf(q),
           itemWidth: w,
           itemHeight: h,
@@ -275,7 +276,7 @@ class _ResultList extends StatelessWidget {
         future: future,
         builder: (context, snap) {
           if (snap.hasError) {
-            return const EmptyState(icon: Icons.wifi_off_rounded, title: "Couldn't search right now", body: 'Check your connection and try again.');
+            return EmptyState(icon: Icons.wifi_off_rounded, title: tr("Couldn't search right now"), body: tr('Check your connection and try again.'));
           }
           final books = snap.data;
           if (books == null) {
@@ -284,10 +285,10 @@ class _ResultList extends StatelessWidget {
             );
           }
           if (books.isEmpty) {
-            return EmptyState(icon: Icons.search_off_rounded, title: 'No audiobooks for "$query"', body: 'Try the author, or fewer words.');
+            return EmptyState(icon: Icons.search_off_rounded, title: tr('No audiobooks for "{query}"', {'query': query}), body: tr('Try the author, or fewer words.'));
           }
           return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            ShelfHeaderText('${books.length} results'),
+            ShelfHeaderText(trn(books.length, '{n} results', '{n} results')),
             _BookGrid(children: [
               for (final (i, b) in books.indexed)
                 FadeSlideIn(
@@ -308,6 +309,6 @@ class ShelfHeaderText extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(bottom: 12),
-        child: Text(text, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, letterSpacing: -.2)),
+        child: ownText(text, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, letterSpacing: -.2)),
       );
 }

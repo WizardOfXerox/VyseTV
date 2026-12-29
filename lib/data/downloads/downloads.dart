@@ -23,6 +23,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../../core/lang.dart';
 import '../../models/manga/manga_chapter.dart';
 import '../manga/plugin_comics.dart' show pagesOf, pictureHeaders;
 import '../manga/sites/fixed_picture.dart' show SitePictures, untangledPng;
@@ -386,6 +387,16 @@ class Downloads extends ChangeNotifier {
     _loaded = true;
   }
 
+  /// For tests: these are what there is, and nothing of them is looked for or fetched.
+  @visibleForTesting
+  void debugSet(List<DownloadItem> items) {
+    _loaded = true;
+    _items
+      ..clear()
+      ..addAll(items);
+    notifyListeners();
+  }
+
   /// Reads the saved list. Safe to call more than once.
   Future<void> initialize() async {
     if (_loaded) return;
@@ -438,17 +449,17 @@ class Downloads extends ChangeNotifier {
     if (r.kind == DownloadKind.music) return _addMusic(r);
     if (r.kind == DownloadKind.audiobook) return _addBookChapter(r);
     if (r.kind != DownloadKind.torrent && (uri == null || (uri.scheme != 'http' && uri.scheme != 'https'))) {
-      throw const DownloadRefused("This source can't be downloaded. Pick another one from Sources and try again.");
+      throw DownloadRefused(tr("This source can't be downloaded. Pick another one from Sources and try again."));
     }
     if (r.kind == DownloadKind.file && RegExp(r'\.mpd($|\?)', caseSensitive: false).hasMatch(r.url)) {
-      throw const DownloadRefused("This source can't be downloaded. Pick another one from Sources and try again.");
+      throw DownloadRefused(tr("This source can't be downloaded. Pick another one from Sources and try again."));
     }
     if (r.kind == DownloadKind.torrent && (r.torrentHash == null || r.torrentFile == null)) {
-      throw const DownloadRefused("This torrent can't be downloaded from here.");
+      throw DownloadRefused(tr("This torrent can't be downloaded from here."));
     }
     final same = _items.where((d) => d.title == r.title && d.detail == r.detail && d.state != DownloadState.failed).firstOrNull;
     if (same != null) {
-      throw DownloadRefused(same.state == DownloadState.done ? "It's already in Downloads." : "It's already downloading.");
+      throw DownloadRefused(same.state == DownloadState.done ? tr("It's already in Downloads.") : tr("It's already downloading."));
     }
     final dir = await root();
     final name = _safeName([r.title, if (r.detail.isNotEmpty) r.detail.split(' · ').first].join(' '));
@@ -836,23 +847,23 @@ class Downloads extends ChangeNotifier {
 
   static String _reason(Object e) => switch (e) {
     DownloadRefused(:final message) => message,
-    FileSystemException(:final osError) when osError?.errorCode == 28 || osError?.errorCode == 112 => "There's no room left on this device.",
-    FileSystemException() => "Couldn't write the file to this device.",
-    TimeoutException() => 'It stopped answering. Try again.',
-    SocketException() || HandshakeException() || HttpException() => "Couldn't reach it. The link may have run out: download it again from the player.",
+    FileSystemException(:final osError) when osError?.errorCode == 28 || osError?.errorCode == 112 => tr("There's no room left on this device."),
+    FileSystemException() => tr("Couldn't write the file to this device."),
+    TimeoutException() => tr('It stopped answering. Try again.'),
+    SocketException() || HandshakeException() || HttpException() => tr("Couldn't reach it. The link may have run out: download it again from the player."),
     StateError(:final message) => message,
-    _ => "It couldn't be downloaded. Try again, or pick another source.",
+    _ => tr("It couldn't be downloaded. Try again, or pick another source."),
   };
 
   // ── a file, or a torrent's file read through the engine ──
 
   Future<void> _music(DownloadItem d, _Job job) async {
     final resolver = resolveMusic;
-    if (resolver == null) throw const DownloadRefused('Music downloads are not initialized yet.');
+    if (resolver == null) throw DownloadRefused(tr('Music downloads are not initialized yet.'));
     final resolved = await resolver(d);
     if (job.stopped) return;
     if (resolved == null || resolved.url.isEmpty) {
-      throw const DownloadRefused("Couldn't find a downloadable audio stream for this song.");
+      throw DownloadRefused(tr("Couldn't find a downloadable audio stream for this song."));
     }
     await _file(d, job, overrideUrl: resolved.url, overrideHeaders: resolved.headers);
   }
@@ -908,7 +919,7 @@ class Downloads extends ChangeNotifier {
       final type = (res.headers.contentType?.mimeType ?? '').toLowerCase();
       if (type == 'text/html') {
         await res.drain<void>().catchError((Object _) {});
-        throw DownloadRefused(d.kind == DownloadKind.audiobook ? "This chapter's file isn't there any more. Try another result for this book." : "This link isn't a video file. Pick another source and try again.");
+        throw DownloadRefused(d.kind == DownloadKind.audiobook ? tr("This chapter's file isn't there any more. Try another result for this book.") : tr("This link isn't a video file. Pick another source and try again."));
       }
       // a stream's playlist at an address that doesn't say so (some addons' hardsub links):
       // known by its type, or by what it starts with
@@ -991,7 +1002,7 @@ class Downloads extends ChangeNotifier {
     final dir = Directory(d.path);
     await dir.create(recursive: true);
     final pages = await pagesOf(MangaChapter(id: d.url, rawName: d.detail, url: ''));
-    if (pages.isEmpty) throw const DownloadRefused('This chapter has no pages to download (it may be locked on its site).');
+    if (pages.isEmpty) throw DownloadRefused(tr('This chapter has no pages to download (it may be locked on its site).'));
     d.parts = pages.length;
     final have = <String, String>{};
     await for (final f in dir.list()) {
@@ -1162,7 +1173,7 @@ class _HlsPlan {
     final only = url.contains('#only=') ? Uri.decodeComponent(url.substring(url.indexOf('#only=') + 6)) : null;
     final source = url.split('#').first;
     final text = await _proxy.fetchText(source);
-    if (!text.contains('#EXTM3U')) throw const DownloadRefused("This source can't be downloaded. Pick another one from Sources and try again.");
+    if (!text.contains('#EXTM3U')) throw DownloadRefused(tr("This source can't be downloaded. Pick another one from Sources and try again."));
     if (!text.contains('#EXT-X-STREAM-INF')) {
       await _media(source, text, '', 'index.m3u8');
       return;
@@ -1187,7 +1198,7 @@ class _HlsPlan {
         pick = v;
       }
     }
-    if (pick == null) throw const DownloadRefused("This source can't be downloaded. Pick another one from Sources and try again.");
+    if (pick == null) throw DownloadRefused(tr("This source can't be downloaded. Pick another one from Sources and try again."));
     final audioGroup = _attr(pick.inf, 'AUDIO'), subGroup = _attr(pick.inf, 'SUBTITLES');
     final media = [for (final l in lines) if (l.startsWith('#EXT-X-MEDIA:')) l];
     List<String> ofGroup(String type, String? group) =>
@@ -1243,8 +1254,8 @@ class _HlsPlan {
   /// One quality's (or one language's) playlist: its pieces go on the list, and it's written
   /// to [file] with each piece named as it will be on disk, beside it in [folder].
   Future<void> _media(String url, String text, String folder, String file) async {
-    if (!text.contains('#EXTM3U')) throw const DownloadRefused("This source can't be downloaded. Pick another one from Sources and try again.");
-    if (!text.contains('#EXT-X-ENDLIST')) throw const DownloadRefused("Live streams can't be downloaded.");
+    if (!text.contains('#EXTM3U')) throw DownloadRefused(tr("This source can't be downloaded. Pick another one from Sources and try again."));
+    if (!text.contains('#EXT-X-ENDLIST')) throw DownloadRefused(tr("Live streams can't be downloaded."));
     final base = Uri.parse(url);
     final fragmented = text.contains('#EXT-X-MAP');
     final names = <String, String>{}; // address → name on disk, so a piece listed twice is fetched once

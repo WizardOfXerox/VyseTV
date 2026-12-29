@@ -16,6 +16,7 @@ import 'package:flutter/foundation.dart';
 import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../core/lang.dart';
 import '../app_settings.dart';
 import 'usenet_engine.dart';
 import 'usenet_sources.dart';
@@ -26,9 +27,10 @@ enum StatsPeriod {
   last30('LAST_30_DAYS', 'Last 30 days'),
   allTime('ALL_TIME', 'All time');
 
-  const StatsPeriod(this.stored, this.label);
+  const StatsPeriod(this.stored, this._label);
   final String stored;
-  final String label;
+  final String _label;
+  String get label => tr(_label);
 }
 
 /// The searches and playback the statistics count.
@@ -37,9 +39,10 @@ enum StatsContent {
   movies('MOVIES', 'Movies'),
   shows('SHOWS', 'Shows');
 
-  const StatsContent(this.stored, this.label);
+  const StatsContent(this.stored, this._label);
   final String stored;
-  final String label;
+  final String _label;
+  String get label => tr(_label);
 }
 
 /// An indexer's counts over a period.
@@ -707,24 +710,24 @@ class UsenetStats {
 abstract final class UsenetStatRows {
   static String _date(DateTime? t) => t == null ? '—' : DateFormat.yMMMd().format(t);
 
-  static String _withToday(int n, int today) => today > 0 ? '$n · $today today' : '$n';
+  static String _withToday(int n, int today) => today > 0 ? tr('{n} · {today} today', {'n': n, 'today': today}) : '$n';
 
   /// An indexer's card: empty when there is nothing for the filters ("No data yet").
   static List<(String, String)> indexer(IndexerCounts c, IndexerCounts today, StatsPeriod period, DateTime? since) {
     if (c.isEmpty) return const [];
-    final parts = [if (c.failedSearches > 0) '${c.failedSearches} failed', if (c.pausedSearches > 0) '${c.pausedSearches} paused'];
+    final parts = [if (c.failedSearches > 0) tr('{failedSearches} failed', {'failedSearches': c.failedSearches}), if (c.pausedSearches > 0) tr('{pausedSearches} paused', {'pausedSearches': c.pausedSearches})];
     final percent = c.resultsPercent;
     final avg = c.averageResponseMs;
     return [
-      ('Searches', parts.isEmpty ? '${c.searches}' : '${c.searches} (${parts.join(', ')})'),
-      if (percent != null) ('Searches with results', '$percent% · ${c.averageReleases} ${c.averageReleases == 1 ? 'release' : 'releases'} on average'),
+      (tr('Searches'), parts.isEmpty ? '${c.searches}' : '${c.searches} (${parts.join(', ')})'),
+      if (percent != null) (tr('Searches with results'), trn(c.averageReleases, '{percent}% · {n} release on average', '{percent}% · {n} releases on average', {'percent': percent})),
       ('API requests', _withToday(c.requests, today.requests)),
-      if (avg != null) ('Average response', '$avg ms'),
-      ('Limit answers', '${c.limitedRequests}'),
-      ('Failed requests', '${c.failedRequests}'),
+      if (avg != null) (tr('Average response'), tr('{avg} ms', {'avg': avg})),
+      (tr('Limit answers'), '${c.limitedRequests}'),
+      (tr('Failed requests'), '${c.failedRequests}'),
       ('NZB downloads', _withToday(c.grabs, today.grabs)),
-      ('Played / unavailable', '${c.played} / ${c.unavailable}'),
-      if (period == StatsPeriod.allTime) ('Since', _date(since)),
+      (tr('Played / unavailable'), '${c.played} / ${c.unavailable}'),
+      if (period == StatsPeriod.allTime) (tr('Since'), _date(since)),
     ];
   }
 
@@ -734,13 +737,13 @@ abstract final class UsenetStatRows {
     final completion = c.completion;
     final firstByte = c.firstByteMs;
     return [
-      ('Articles served', '${c.articles}'),
-      if (completion != null) ('Completion', '${completion.toStringAsFixed(1)}% (${c.missing} missing)'),
-      ('Errors', '${c.errors}'),
-      ('Downloaded', '${c.gib.toStringAsFixed(2)} GiB'),
-      if (firstByte != null) ('First byte', '$firstByte ms'),
-      ('Sessions', c.failedOpens > 0 ? '${c.sessions} (${c.failedOpens} failed to open)' : '${c.sessions}'),
-      if (period == StatsPeriod.allTime) ('Since', _date(since)),
+      (tr('Articles served'), '${c.articles}'),
+      if (completion != null) (tr('Completion'), tr('{completion}% ({missing} missing)', {'completion': completion.toStringAsFixed(1), 'missing': c.missing})),
+      (tr('Errors'), '${c.errors}'),
+      (tr('Downloaded'), tr('{gib} GiB', {'gib': c.gib.toStringAsFixed(2)})),
+      if (firstByte != null) (tr('First byte'), tr('{firstByte} ms', {'firstByte': firstByte})),
+      (tr('Sessions'), c.failedOpens > 0 ? tr('{sessions} ({failedOpens} failed to open)', {'sessions': c.sessions, 'failedOpens': c.failedOpens}) : '${c.sessions}'),
+      if (period == StatsPeriod.allTime) (tr('Since'), _date(since)),
     ];
   }
 }
@@ -890,7 +893,7 @@ class UsenetDiagnostics {
 
   static const _dash = '—';
 
-  static String _ms(Object? x) => x is num && x.isFinite && x >= 0 ? '${x.round()} ms' : _dash;
+  static String _ms(Object? x) => x is num && x.isFinite && x >= 0 ? tr('{x} ms', {'x': x.round()}) : _dash;
 
   static Map<String, double> _numbers(Object? m) => {
     if (m is Map)
@@ -901,10 +904,10 @@ class UsenetDiagnostics {
   static String _span(Map<String, double> m, String from, String to) {
     final a = m[from], b = m[to];
     if (a == null || b == null || !a.isFinite || !b.isFinite || b - a < 0) return _dash;
-    return '${(b - a).round()} ms';
+    return tr('{value} ms', {'value': (b - a).round()});
   }
 
-  static String _mib(Object? bytes) => bytes is num && bytes.isFinite ? '${(bytes / 1048576).toStringAsFixed(1)} MiB' : _dash;
+  static String _mib(Object? bytes) => bytes is num && bytes.isFinite ? tr('{n} MiB', {'n': (bytes / 1048576).toStringAsFixed(1)}) : _dash;
 
   static String _count(Object? n) => n is num && n.isFinite ? '${n.toInt()}' : _dash;
 
@@ -912,23 +915,23 @@ class UsenetDiagnostics {
   /// the summary, saying how to get one.
   static List<DiagCard> cards(UsenetStartupReport? r) {
     if (r == null) {
-      return const [DiagCard('Last Usenet startup', [], note: 'Play a Usenet stream to see its startup timings here.')];
+      return [DiagCard(tr('Last Usenet startup'), const [], note: tr('Play a Usenet stream to see its startup timings here.'))];
     }
     final m = r.marks;
     final engine = r.engine;
     final em = _numbers(engine['marksMs']);
     final ed = _numbers(engine['durationsMs']);
-    String onOff(bool b) => b ? 'On' : 'Off';
+    String onOff(bool b) => b ? tr('On') : tr('Off');
 
     final prefetch = em.containsKey('warmup_skipped_connection_limit')
-        ? 'Skipped: fewer than 3 connections'
+        ? tr('Skipped: fewer than 3 connections')
         : em.containsKey('head_article_ready') && em.containsKey('tail_article_ready')
-        ? 'Head and tail ready'
+        ? tr('Head and tail ready')
         : em.containsKey('warmup_started')
-        ? 'Started; partly ready or budget limited'
+        ? tr('Started; partly ready or budget limited')
         : !r.fastMkv
-        ? 'Off'
-        : 'Not applicable';
+        ? tr('Off')
+        : tr('Not applicable');
     double? longest;
     final ranges = engine['ranges'];
     if (ranges is List) {
@@ -944,79 +947,79 @@ class UsenetDiagnostics {
     final cache = engine['nzbCache'] is Map ? engine['nzbCache'] as Map : const {};
     final lookup = cache['lookup'];
     final lookupText = switch (lookup) {
-      'hit' => 'Hit — reused from disk',
-      'disabled' => 'Off',
+      'hit' => tr('Hit — reused from disk'),
+      'disabled' => tr('Off'),
       'miss' => switch (cache['reason']) {
-        'expired' => 'Miss — expired',
-        'invalid' => 'Miss — invalid cached file',
-        'disk_error' => 'Disk access failed',
-        _ => 'Miss — not cached',
+        'expired' => tr('Miss — expired'),
+        'invalid' => tr('Miss — invalid cached file'),
+        'disk_error' => tr('Disk access failed'),
+        _ => tr('Miss — not cached'),
       },
       _ => _dash,
     };
     final write = cache['write'];
     final writeText = switch (write) {
-      'saved' => 'Saved',
-      'oversized' => 'Skipped — exceeds 64 MiB',
-      'cancelled' => 'Not saved — cancelled',
-      'invalid' => 'Not saved — invalid NZB',
-      'disk_error' => 'Disk access failed',
-      'busy' => 'Skipped — cache busy',
+      'saved' => tr('Saved'),
+      'oversized' => tr('Skipped — exceeds 64 MiB'),
+      'cancelled' => tr('Not saved — cancelled'),
+      'invalid' => tr('Not saved — invalid NZB'),
+      'disk_error' => tr('Disk access failed'),
+      'busy' => tr('Skipped — cache busy'),
       _ => _dash,
     };
     final store = engine['store'] is Map ? engine['store'] as Map : const {};
 
     return [
-      DiagCard('Last Usenet startup', [
-        DiagRow('When', DateFormat.yMd().add_jms().format(r.recordedAt)),
-        DiagRow('Fast MKV startup', onOff(r.fastMkv)),
-        DiagRow('Fast NZB fetch', onOff(r.fastNzb)),
-        DiagRow('Resolve to first frame', _ms(m['first_frame']), highlight: true),
-        DiagRow('Engine startup / reuse', _span(m, 'resolve_lock_acquired', 'engine_ready')),
-        DiagRow('Engine already running', onOff(m.containsKey('engine_reused') || m.containsKey('prepared_session_reused'))),
-        DiagRow('Open Usenet session', _span(m, 'session_request', 'session_response')),
-        DiagRow('Player handoff', _span(m, 'resolved', 'prepare')),
-        DiagRow('Prepare to first frame', _span(m, 'prepare', 'first_frame')),
-        DiagRow('Video decoder setup', _ms(m['decoder_init_duration'])),
+      DiagCard(tr('Last Usenet startup'), [
+        DiagRow(tr('When'), DateFormat.yMd().add_jms().format(r.recordedAt)),
+        DiagRow(tr('Fast MKV startup'), onOff(r.fastMkv)),
+        DiagRow(tr('Fast NZB fetch'), onOff(r.fastNzb)),
+        DiagRow(tr('Resolve to first frame'), _ms(m['first_frame']), highlight: true),
+        DiagRow(tr('Engine startup / reuse'), _span(m, 'resolve_lock_acquired', 'engine_ready')),
+        DiagRow(tr('Engine already running'), onOff(m.containsKey('engine_reused') || m.containsKey('prepared_session_reused'))),
+        DiagRow(tr('Open Usenet session'), _span(m, 'session_request', 'session_response')),
+        DiagRow(tr('Player handoff'), _span(m, 'resolved', 'prepare')),
+        DiagRow(tr('Prepare to first frame'), _span(m, 'prepare', 'first_frame')),
+        DiagRow(tr('Video decoder setup'), _ms(m['decoder_init_duration'])),
       ]),
       DiagCard(
-        'Usenet startup · Engine',
+        tr('Usenet startup · Engine'),
         [
-          DiagRow('Startup prefetch', prefetch),
-          DiagRow('NZB loading (including cache)', _span(em, 'pool_created', 'nzb_loaded')),
-          DiagRow('Select and probe video', _span(em, 'nzb_loaded', 'content_selected')),
-          DiagRow('RAR continuation discovery', _ms(engine['archiveDiscoveryMs'])),
-          DiagRow('Longest request wait', _ms(longest)),
-          DiagRow('Head article ready', _span(em, 'warmup_started', 'head_article_ready')),
-          DiagRow('Tail article ready', _span(em, 'warmup_started', 'tail_article_ready')),
-          DiagRow('Session open to media bytes', _ms(em['first_media_bytes'])),
+          DiagRow(tr('Startup prefetch'), prefetch),
+          DiagRow(tr('NZB loading (including cache)'), _span(em, 'pool_created', 'nzb_loaded')),
+          DiagRow(tr('Select and probe video'), _span(em, 'nzb_loaded', 'content_selected')),
+          DiagRow(tr('RAR continuation discovery'), _ms(engine['archiveDiscoveryMs'])),
+          DiagRow(tr('Longest request wait'), _ms(longest)),
+          DiagRow(tr('Head article ready'), _span(em, 'warmup_started', 'head_article_ready')),
+          DiagRow(tr('Tail article ready'), _span(em, 'warmup_started', 'tail_article_ready')),
+          DiagRow(tr('Session open to media bytes'), _ms(em['first_media_bytes'])),
         ],
-        note: 'Some work overlaps, so these details do not add up to the total. — means not measured or not applicable.',
+        note: tr('Some work overlaps, so these details do not add up to the total. — means not measured or not applicable.'),
       ),
       DiagCard(
-        'Usenet startup · NZB stages',
+        tr('Usenet startup · NZB stages'),
         [
-          DiagRow('Provider pool setup', _span(em, 'provider_setup_started', 'pool_created')),
-          DiagRow('First NNTP metadata wait', _span(em, 'first_nntp_request', 'first_nntp_metadata')),
-          DiagRow('NZB cache lookup', _span(em, 'nzb_cache_lookup_started', 'nzb_cache_lookup_finished')),
-          DiagRow('NZB request to headers', _span(em, 'nzb_fetch_started', 'nzb_response_headers')),
-          DiagRow('NZB body read time', _ms(ed['nzb_body_read'])),
-          DiagRow('NZB parse / decompress work', _ms(ed['nzb_parse_work'])),
-          DiagRow('NZB index and write', _span(em, 'nzb_index_started', 'nzb_index_finished')),
-          DiagRow('Cache filesystem work', _ms(ed['nzb_cache_io'])),
-          DiagRow('Cache reopen', _span(em, 'nzb_index_finished', 'nzb_cache_bound')),
+          DiagRow(tr('Provider pool setup'), _span(em, 'provider_setup_started', 'pool_created')),
+          DiagRow(tr('First NNTP metadata wait'), _span(em, 'first_nntp_request', 'first_nntp_metadata')),
+          DiagRow(tr('NZB cache lookup'), _span(em, 'nzb_cache_lookup_started', 'nzb_cache_lookup_finished')),
+          DiagRow(tr('NZB request to headers'), _span(em, 'nzb_fetch_started', 'nzb_response_headers')),
+          DiagRow(tr('NZB body read time'), _ms(ed['nzb_body_read'])),
+          DiagRow(tr('NZB parse / decompress work'), _ms(ed['nzb_parse_work'])),
+          DiagRow(tr('NZB index and write'), _span(em, 'nzb_index_started', 'nzb_index_finished')),
+          DiagRow(tr('Cache filesystem work'), _ms(ed['nzb_cache_io'])),
+          DiagRow(tr('Cache reopen'), _span(em, 'nzb_index_finished', 'nzb_cache_bound')),
         ],
-        note: 'Body reads overlap downloading and parsing. Parse work leaves out the time reading the body; filesystem work is part of index and write. These are wall-clock times.',
+        note: tr('Body reads overlap downloading and parsing. Parse work leaves out the time reading the body; filesystem work is part of index and write. These are wall-clock times.'),
       ),
-      DiagCard('Usenet startup · Cache', [
-        DiagRow('NZB disk cache', lookupText),
-        DiagRow('NZB cache write', writeText),
-        DiagRow('Cached NZB size', lookup == 'hit' || write == 'saved' ? _mib(cache['bytes']) : _dash),
-        DiagRow('Article cache hits', _count(store['cacheHits'])),
-        DiagRow('Downloads shared', _count(store['sharedJoins'])),
-        DiagRow('Article downloads started', _count(store['downloads'])),
-        DiagRow('Downloads cancelled', _count(store['cancellations'])),
-        DiagRow('Article buffers allocated', _mib(engine['articleSlabsBytes'])),
+      DiagCard(tr('Usenet startup · Cache'), [
+        DiagRow(tr('NZB disk cache'), lookupText),
+        DiagRow(tr('NZB cache write'), writeText),
+        DiagRow(tr('Cached NZB size'), lookup == 'hit' || write == 'saved' ? _mib(cache['bytes']) : _dash),
+        DiagRow(tr('Article cache hits'), _count(store['cacheHits'])),
+        DiagRow(tr('Downloads shared'), _count(store['sharedJoins'])),
+        DiagRow(tr('Article downloads started'), _count(store['downloads'])),
+        DiagRow(tr('Downloads cancelled'), _count(store['cancellations'])),
+        DiagRow(tr('Article buffers allocated'), _mib(engine['articleSlabsBytes'])),
       ]),
     ];
   }

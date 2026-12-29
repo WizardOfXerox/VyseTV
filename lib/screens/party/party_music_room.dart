@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../core/lang.dart';
 import '../../core/layout.dart';
 import '../../core/theme.dart';
 import '../../data/account/account.dart';
@@ -26,22 +27,22 @@ import '../../core/look.dart';
 
 void _say(BuildContext context, String text, {IconData icon = Icons.groups_rounded}) => showToast(
   context,
-  Text(text, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+  ownText(text, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
   icon: icon,
 );
 
 /// Can you put music on for your room? Says why not when you can't.
 bool _canHost(BuildContext context) {
   if (!Account.signedIn || !Party.joined) {
-    _say(context, 'Sign in and join Party to listen together');
+    _say(context, tr('Sign in and join Party to listen together'));
     return false;
   }
   if (Rooms.mine.value == null) {
-    _say(context, 'Make or join a room in Party first: everyone in it listens with you');
+    _say(context, tr('Make or join a room in Party first: everyone in it listens with you'));
     return false;
   }
   if (!WatchParty.canControl) {
-    _say(context, "Only the room's host can put music on");
+    _say(context, tr("Only the room's host can put music on"));
     return false;
   }
   return true;
@@ -146,7 +147,7 @@ class _PartyMusicRoomState extends State<PartyMusicRoom> {
         host: host,
         listeners: [
           for (final m in room?.members ?? const <RoomMember>[])
-            PartyListener(id: m.id, name: m.isMe ? 'You' : m.name, avatarUrl: m.avatarUrl, speaking: Voice.speaking.value.contains(m.id)),
+            PartyListener(id: m.id, name: m.isMe ? tr('You') : m.name, avatarUrl: m.avatarUrl, speaking: Voice.speaking.value.contains(m.id)),
         ],
         upNext: s.upNext,
         lyrics: hearing ? _lyrics : const [],
@@ -255,7 +256,7 @@ class _PickerState extends State<_Picker> {
 
   void _queue(MusicTrack t) {
     MusicPlayer.instance.addToQueue(t);
-    _say(context, 'Added to the room: ${t.title}', icon: Icons.queue_music_rounded);
+    _say(context, tr('Added to the room: {title}', {'title': t.title}), icon: Icons.queue_music_rounded);
   }
 
   @override
@@ -264,7 +265,7 @@ class _PickerState extends State<_Picker> {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Text('Music for the room', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900, letterSpacing: -.3)),
+        Text(tr('Music for the room'), style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900, letterSpacing: -.3)),
         const SizedBox(height: 12),
         TextField(
           onTapOutside: dismissKeyboard,
@@ -274,10 +275,10 @@ class _PickerState extends State<_Picker> {
           style: const TextStyle(fontSize: 14.5),
           cursorColor: VyseColors.accent,
           decoration: InputDecoration(
-            hintText: 'Search songs and artists',
+            hintText: tr('Search songs and artists'),
             hintStyle: TextStyle(color: VyseColors.textFaint),
             prefixIcon: Icon(Icons.search_rounded, size: 20, color: VyseColors.textFaint),
-            suffixIcon: withVoiceSearch(null, controller: _text, onHeard: _changed, prompt: 'Search songs and artists'), // (a TV only)
+            suffixIcon: withVoiceSearch(null, controller: _text, onHeard: _changed, prompt: tr('Search songs and artists')), // (a TV only)
             filled: true,
             fillColor: VyseColors.ink.withValues(alpha: .06),
             contentPadding: const EdgeInsets.symmetric(vertical: 12),
@@ -287,18 +288,18 @@ class _PickerState extends State<_Picker> {
         const SizedBox(height: 8),
         Expanded(
           child: _found == null
-              ? Center(child: Text('Find something to play for everyone.', style: TextStyle(fontSize: 13, color: VyseColors.textDim)))
+              ? Center(child: Text(tr('Find something to play for everyone.'), style: TextStyle(fontSize: 13, color: VyseColors.textDim)))
               : FutureBuilder<List<MusicTrack>>(
                   future: _found,
                   builder: (context, snap) {
                     if (snap.hasError) {
-                      return Center(child: Text("Couldn't search right now.", style: TextStyle(fontSize: 13, color: VyseColors.textDim)));
+                      return Center(child: Text(tr("Couldn't search right now."), style: TextStyle(fontSize: 13, color: VyseColors.textDim)));
                     }
                     final list = snap.data;
                     if (list == null) {
                       return const Center(child: SizedBox.square(dimension: 24, child: CircularProgressIndicator(strokeWidth: 2.2, color: Colors.white)));
                     }
-                    if (list.isEmpty) return Center(child: Text('Nothing found.', style: TextStyle(fontSize: 13, color: VyseColors.textDim)));
+                    if (list.isEmpty) return Center(child: Text(tr('Nothing found.'), style: TextStyle(fontSize: 13, color: VyseColors.textDim)));
                     return ListView.builder(
                       itemCount: list.length,
                       itemBuilder: (context, i) => _Found(track: list[i], onPlay: () => _play(list[i]), onQueue: () => _queue(list[i])),
@@ -322,7 +323,7 @@ class _Found extends StatelessWidget {
     onTap: onPlay,
     builder: (context, hovered, _) => AnimatedContainer(
       duration: const Duration(milliseconds: 140),
-      padding: const EdgeInsets.fromLTRB(8, 7, 4, 7),
+      padding: const EdgeInsetsDirectional.fromSTEB(8, 7, 4, 7),
       decoration: Look.box(borderRadius: BorderRadius.circular(16), color: VyseColors.ink.withValues(alpha: hovered ? .07 : 0)),
       child: Row(
         children: [
@@ -332,14 +333,14 @@ class _Found extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(track.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, letterSpacing: -.1)),
+                ownText(track.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, letterSpacing: -.1)),
                 const SizedBox(height: 1),
-                Text(track.artist, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, color: VyseColors.textDim)),
+                ownText(track.artist, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, color: VyseColors.textDim)),
               ],
             ),
           ),
           Pressable(
-            tooltip: 'Add to the queue',
+            tooltip: tr('Add to the queue'),
             onTap: onQueue,
             builder: (context, h, _) => SizedBox.square(
               dimension: 40,

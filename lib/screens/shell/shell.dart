@@ -9,6 +9,7 @@ import 'package:window_manager/window_manager.dart';
 
 import '../../core/baked_gradient.dart';
 import '../../core/compat.dart' show tickersOn;
+import '../../core/lang.dart';
 import '../../core/layout.dart';
 import '../../core/look.dart';
 import '../../core/nav.dart';
@@ -37,6 +38,7 @@ import '../../dpad/key_event_utils.dart';
 import '../../core/platform/apple_tv.dart';
 import '../../core/platform/platform_detector.dart' show PlatformDetector;
 import '../../core/platform/tizen_tv.dart' show LinuxTv;
+import '../../widgets/dialogs/first_run_dialog.dart' show askFirstRun;
 import '../../widgets/dialogs/update_dialog.dart';
 import '../../widgets/liquid_lens.dart' show LiquidTop;
 import '../../widgets/common.dart';
@@ -76,30 +78,41 @@ import '../../core/liquid.dart';
 /// The update box is on its way up by itself (or has been) this run of the app: once per start.
 bool _updateOffered = false;
 
+/// A section's page, started over when the interface's language changes: what it worked out as it
+/// loaded (a row's heading, a card's words) is in the language it loaded in.
+class _InItsLanguage extends StatelessWidget {
+  const _InItsLanguage({required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) =>
+      ValueListenableBuilder<String>(valueListenable: Lang.code, builder: (context, code, _) => KeyedSubtree(key: ValueKey(code), child: child));
+}
+
 Widget _tabRoot(NavItem item) => switch (item.id) {
       'home' => const HomePage(),
       'discover' => const DiscoverPage(),
       'search' => const SearchPage(),
-      'movies' => const DiscoverPage(
+      'movies' => DiscoverPage(
           title: 'Movies',
           subtitle: 'Every film on TMDB',
-          initial: DiscoverQuery(type: MediaType.movie),
+          initial: const DiscoverQuery(type: MediaType.movie),
         ),
-      'tv' => const DiscoverPage(
+      'tv' => DiscoverPage(
           title: 'TV Shows',
           subtitle: 'Series from around the world',
-          initial: DiscoverQuery(type: MediaType.tv),
+          initial: const DiscoverQuery(type: MediaType.tv),
         ),
       'anime' => const AnimePage(),
-      'shorts' => const DiscoverPage(
+      'shorts' => DiscoverPage(
           title: 'Shorts',
           subtitle: 'Vertical short dramas and micro-series',
-          initial: DiscoverQuery(type: MediaType.shorts),
+          initial: const DiscoverQuery(type: MediaType.shorts),
         ),
-      'top' => const DiscoverPage(
+      'top' => DiscoverPage(
           title: 'Top Rated',
           subtitle: 'The highest-rated titles of all time',
-          initial: DiscoverQuery(sort: SortBy.topRated),
+          initial: const DiscoverQuery(sort: SortBy.topRated),
         ),
       'party' => const PartyPage(),
       'list' => const MyListPage(),
@@ -207,7 +220,7 @@ class _AppShellState extends State<AppShell> {
     showToast(
       context,
       Text(
-        'Joined LAN Bubble $bubbleId',
+        tr('Joined LAN Bubble {bubbleId}', {'bubbleId': bubbleId}),
         style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
       ),
       icon: Icons.hub_rounded,
@@ -227,8 +240,8 @@ class _AppShellState extends State<AppShell> {
     if (fresh.isEmpty) return;
     showToast(
       context,
-      Text(
-        fresh.length == 1 ? '${fresh.first.name} sent you a friend request' : '${fresh.length} new friend requests',
+      ownText(
+        fresh.length == 1 ? tr('{name} sent you a friend request', {'name': fresh.first.name}) : trn(fresh.length, '{n} new friend requests', '{n} new friend requests'),
         style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
       ),
       icon: Icons.person_add_alt_1_rounded,
@@ -243,8 +256,8 @@ class _AppShellState extends State<AppShell> {
     if (s.isMusic && (was?.isMusic == true || PartyMusic.listening.value)) return; // said once, not every song
     showToast(
       context,
-      Text(
-        s.isMusic ? 'Music is on in your room. Open the room to listen along.' : '${s.media.title} is on in your room. Open the room to watch together.',
+      ownText(
+        s.isMusic ? tr('Music is on in your room. Open the room to listen along.') : tr('{title} is on in your room. Open the room to watch together.', {'title': s.media.shown}),
         style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
       ),
       icon: Icons.groups_rounded,
@@ -272,7 +285,7 @@ class _AppShellState extends State<AppShell> {
   bool _leavePage(TraversalDirection d) {
     // the now-playing bar floats over the foot of the page: Down off the page reaches it
     if (d == TraversalDirection.down && _intoNowPlaying()) return true;
-    return d == (_phone ? TraversalDirection.down : TraversalDirection.left) && _focusNav();
+    return mirrored(d) == (_phone ? TraversalDirection.down : TraversalDirection.left) && _focusNav();
   }
 
   // The now-playing bar (a song or an audiobook going on while you browse) is a place of its
@@ -281,7 +294,7 @@ class _AppShellState extends State<AppShell> {
 
   bool _intoNowPlaying() => _nowRegion.context != null && Dpad.stopsUnder(_nowRegion).isNotEmpty && Dpad.enter(_nowRegion);
 
-  bool _leaveNowPlaying(TraversalDirection d) => switch (d) {
+  bool _leaveNowPlaying(TraversalDirection d) => switch (mirrored(d)) {
         TraversalDirection.up => _focusPage(),
         TraversalDirection.down => _phone && _focusNav(),
         TraversalDirection.left => !_phone && _focusNav(),
@@ -293,7 +306,7 @@ class _AppShellState extends State<AppShell> {
   bool _leaveNav(TraversalDirection d) {
     // (on a phone the now-playing bar sits just above the navbar: it is the first step up)
     if (_phone && d == TraversalDirection.up && _intoNowPlaying()) return true;
-    if (d == (_phone ? TraversalDirection.up : TraversalDirection.right)) return _focusPage();
+    if (mirrored(d) == (_phone ? TraversalDirection.up : TraversalDirection.right)) return _focusPage();
     if (!_phone && d == TraversalDirection.up) return Dpad.enter(_windowRegion);
     return false;
   }
@@ -327,6 +340,7 @@ class _AppShellState extends State<AppShell> {
     DiscordStatus.section.value = _current; // ("Browsing Home" on a computer's Discord status)
     // the minimized player and the floating chat live over every page from here on
     WidgetsBinding.instance.addPostFrameCallback((_) => FloatingLayer.attach());
+    unawaited(askFirstRun()); // (a first start's questions; nothing at any other)
     WatchParty.state.addListener(_watchChanged);
     // the room's host wants to play a torrent together: P2P streaming is off here, so ask
     _p2pAsks = WatchParty.p2pAsks.listen((who) async {
@@ -366,7 +380,7 @@ class _AppShellState extends State<AppShell> {
         } else if (target.startsWith('lounge:')) {
           final id = target.substring(7);
           final l = [...Lounges.mine.value, ...Lounges.official.value].where((l) => l.id == id).firstOrNull;
-          openLounge(nav, l ?? Lounge(id: id, name: 'Lounge'));
+          openLounge(nav, l ?? Lounge(id: id, name: tr('Lounge')));
         } else if (target.startsWith('dm:')) {
           final p = Dms.threads.value.where((t) => t.partner.id == target.substring(3)).firstOrNull?.partner;
           if (p != null && Dms.openWith != p.id) openDm(nav, p);
@@ -383,7 +397,7 @@ class _AppShellState extends State<AppShell> {
         context,
         Text.rich(
           TextSpan(children: [
-            TextSpan(text: '${m.name} replied in ${n.placeName}  ', style: const TextStyle(fontWeight: FontWeight.w800)),
+            TextSpan(text: tr('{name} replied in {placeName}  ', {'name': m.name, 'placeName': n.placeName}), style: const TextStyle(fontWeight: FontWeight.w800)),
             TextSpan(text: m.body.replaceAll('\n', ' '), style: TextStyle(color: VyseColors.textDim)),
           ]),
           maxLines: 2,
@@ -614,13 +628,13 @@ class _AppShellState extends State<AppShell> {
       final leave = await showVyseDialog<bool>(
         context: context,
         builder: (ctx) => VyseAlertDialog(
-          title: const Text('Leave VyseTV?', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+          title: Text(tr('Leave VyseTV?'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
           actions: [
-            TextButton(autofocus: true, onPressed: () => Navigator.pop(ctx, false), child: const Text('Stay')),
+            TextButton(autofocus: true, onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Stay'))),
             FilledButton(
               style: FilledButton.styleFrom(backgroundColor: VyseColors.accent, foregroundColor: Colors.black),
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Leave', style: TextStyle(fontWeight: FontWeight.w800)),
+              child: Text(tr('Leave'), style: const TextStyle(fontWeight: FontWeight.w800)),
             ),
           ],
         ),
@@ -716,11 +730,11 @@ class _AppShellState extends State<AppShell> {
             builder: (context, hiders, region) => DpadInsets(
               insets: full > 0
                   ? EdgeInsets.zero
-                  : EdgeInsets.only(
+                  : startToEnd(EdgeInsets.only(
                       top: Layout.windowChrome(context),
                       left: phone ? 0 : Layout.railCollapsed,
                       bottom: phone && hiders == 0 ? 88 + MediaQuery.paddingOf(context).bottom : 0,
-                    ),
+                    )),
               child: region!,
             ),
           ),
@@ -761,6 +775,8 @@ class _AppShellState extends State<AppShell> {
                     // (on a TV from a strip of itself, core/baked_gradient.dart)
                     return GradientBox(
                       gradient: LinearGradient(
+                        begin: AlignmentDirectional.centerStart,
+                        end: AlignmentDirectional.centerEnd,
                         // (the glass rail is read by its own tint)
                         colors: Liquid.on
                             ? [VyseColors.bg.withValues(alpha: .5), VyseColors.bg.withValues(alpha: .35), VyseColors.bg.withValues(alpha: 0)]
@@ -773,8 +789,8 @@ class _AppShellState extends State<AppShell> {
               ),
             ),
           ),
-          Positioned(
-            left: 0,
+          PositionedDirectional(
+            start: 0,
             top: 0,
             bottom: 0,
             child: DpadRegion(
@@ -800,9 +816,9 @@ class _AppShellState extends State<AppShell> {
             Positioned(left: 12, right: 12, bottom: 84 + MediaQuery.paddingOf(context).bottom, child: DpadRegion(node: _nowRegion, child: _nowPlaying()))
           // Music on a desktop has its own player bar along the bottom
           else if (!(_current == 'music' && Layout.of(context) == FormFactor.desktop))
-            Positioned(
-              left: Layout.railCollapsed + 24,
-              right: 24,
+            PositionedDirectional(
+              start: Layout.railCollapsed + 24,
+              end: 24,
               bottom: 20,
               child: Center(
                 child: ConstrainedBox(
@@ -831,7 +847,7 @@ class _AppShellState extends State<AppShell> {
           ),
         if (isDesktopNative) Positioned(top: 0, left: 0, right: 0, child: DpadRegion(node: _windowRegion, child: const WindowBar())),
         // who's in your room's call, on every page
-        Positioned(top: Layout.windowChrome(context) + 10, right: phone ? 12 : 18, child: _VoiceDots(onTap: () => PartyAlerts.onOpen?.call('room'))),
+        PositionedDirectional(top: Layout.windowChrome(context) + 10, end: phone ? 12 : 18, child: _VoiceDots(onTap: () => PartyAlerts.onOpen?.call('room'))),
         ],
       ]),
       ),
@@ -857,7 +873,7 @@ class _VoiceDots extends StatelessWidget {
       if (Voice.state.value != VoiceState.on || people.isEmpty) return const SizedBox.shrink();
       final shown = people.take(6).toList();
       return Pressable(
-        tooltip: 'Open the room',
+        tooltip: tr('Open the room'),
         onTap: onTap,
         builder: (context, hovered, _) => Container(
           padding: const EdgeInsets.all(4),
@@ -878,7 +894,7 @@ class _VoiceDots extends StatelessWidget {
               if (people.length > shown.length)
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 6),
-                  child: Text('+${people.length - shown.length}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                  child: ownText('+${people.length - shown.length}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
                 ),
             ],
           ),
@@ -923,7 +939,7 @@ class _TabNavigatorState extends State<_TabNavigator> {
         child: Navigator(
           key: widget.navigatorKey,
           observers: [_heroes, _settings],
-          onGenerateInitialRoutes: (_, _) => [ShellRoute(child: widget.root)],
+          onGenerateInitialRoutes: (_, _) => [ShellRoute(child: _InItsLanguage(child: widget.root))],
         ),
       );
 }
@@ -1111,17 +1127,17 @@ class _SideRailState extends State<SideRail> {
                   // The visor: a slit of light at the window's edge that glides to the selected item.
                   // (in glass a drop lies under it instead)
                   if (at >= 0 && !Liquid.on)
-                  AnimatedPositioned(
+                  AnimatedPositionedDirectional(
                     duration: const Duration(milliseconds: 420),
                     curve: Curves.easeOutCubic,
-                    left: 0,
+                    start: 0,
                     top: at * itemH + (itemH - 24) / 2,
                     height: 24,
                     width: 4,
                     child: DecoratedBox(
                       decoration: BoxDecoration(
                         color: VyseColors.accent,
-                        borderRadius: const BorderRadius.horizontal(right: Radius.circular(4)),
+                        borderRadius: const BorderRadiusDirectional.horizontal(end: Radius.circular(4)),
                       ),
                     ),
                   ),
@@ -1255,10 +1271,10 @@ class _RailItem extends StatelessWidget {
                   opacity: open ? 1 : 0,
                   duration: Duration(milliseconds: open ? 240 : 100),
                   child: AnimatedSlide(
-                    offset: Offset(open ? 0 : -.2, 0),
+                    offset: Offset(open ? 0 : -.2 * onward, 0),
                     duration: const Duration(milliseconds: 280),
                     curve: Curves.easeOutCubic,
-                    child: Text(
+                    child: ownText(
                       item.label,
                       maxLines: 1,
                       softWrap: false,
@@ -1290,7 +1306,7 @@ class _RailItem extends StatelessWidget {
       focusRadius: open ? pill / 2 : 16,
       focusInset: open
           ? EdgeInsets.symmetric(horizontal: 12, vertical: (height - pill) / 2)
-          : EdgeInsets.fromLTRB((Layout.railCollapsed - 56) / 2, (height - 32) / 2, 0, (height - 32) / 2),
+          : EdgeInsetsDirectional.fromSTEB((Layout.railCollapsed - 56) / 2, (height - 32) / 2, 0, (height - 32) / 2),
       builder: (context, hovered, pressed) {
         final fg = active ? s.onSecondaryContainer : s.onSurfaceVariant;
         final layer = s.onSurface.withValues(alpha: pressed ? .10 : (hovered ? .08 : 0));
@@ -1298,10 +1314,10 @@ class _RailItem extends StatelessWidget {
         return SizedBox(
           height: height,
           child: LayoutBuilder(builder: (context, c) => Stack(children: [
-            AnimatedPositioned(
+            AnimatedPositionedDirectional(
               duration: const Duration(milliseconds: 200),
               curve: Curves.easeOutCubic,
-              left: open ? 12 : (Layout.railCollapsed - 56) / 2,
+              start: open ? 12 : (Layout.railCollapsed - 56) / 2,
               width: open ? (c.maxWidth - 24).clamp(56.0, double.infinity) : 56,
               top: (height - (open ? pill : 32)) / 2,
               height: open ? pill : 32,
@@ -1313,7 +1329,7 @@ class _RailItem extends StatelessWidget {
                 child: AnimatedOpacity(
                   opacity: open ? 1 : 0,
                   duration: Duration(milliseconds: open ? 200 : 80),
-                  child: Text(
+                  child: ownText(
                     item.label,
                     maxLines: 1,
                     softWrap: false,
@@ -1365,7 +1381,7 @@ class _RailProfile extends StatelessWidget {
                 duration: const Duration(milliseconds: 200),
                 child: ValueListenableBuilder(
                   valueListenable: AppSettings.displayName,
-                  builder: (context, name, _) => Text(name,
+                  builder: (context, name, _) => ownText(name,
                       maxLines: 1,
                       softWrap: false,
                       style: TextStyle(
@@ -1395,7 +1411,7 @@ class _RailProfile extends StatelessWidget {
                 duration: const Duration(milliseconds: 200),
                 child: ValueListenableBuilder(
                   valueListenable: AppSettings.displayName,
-                  builder: (context, name, _) => Text(name,
+                  builder: (context, name, _) => ownText(name,
                       maxLines: 1,
                       softWrap: false,
                       style: TextStyle(
@@ -1432,7 +1448,7 @@ class _RailFloating extends StatelessWidget {
             onTap: FloatingLayer.enter,
             height: 56,
             open: open,
-            label: chat ? 'Chat' : 'Mini player',
+            label: chat ? tr('Chat') : tr('Mini player'),
             icon: (color) => Icon(chat ? Icons.chat_bubble_outline_rounded : Icons.picture_in_picture_alt_rounded, size: 24, color: color),
           );
         }
@@ -1453,8 +1469,8 @@ class _RailFloating extends StatelessWidget {
                 child: AnimatedOpacity(
                   opacity: open ? 1 : 0,
                   duration: const Duration(milliseconds: 200),
-                  child: Text(
-                    chat ? 'Chat' : 'Mini player',
+                  child: ownText(
+                    chat ? tr('Chat') : tr('Mini player'),
                     maxLines: 1,
                     softWrap: false,
                     style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16, color: hovered ? VyseColors.text : VyseColors.textDim),
@@ -1482,7 +1498,7 @@ class _NavIcon extends StatelessWidget {
         ? Text(item.glyph!,
             style: TextStyle(fontSize: size * .9, height: 1, color: color, fontWeight: active ? FontWeight.w700 : FontWeight.w400))
         : Icon(active ? item.activeIcon : item.icon, size: size, color: color);
-    if (item.label != 'Party') return icon;
+    if (item.id != 'party') return icon;
     // unread messages and friend requests
     return ValueListenableBuilder<int>(
       valueListenable: Dms.badge,
@@ -1491,8 +1507,8 @@ class _NavIcon extends StatelessWidget {
           ? child!
           : Stack(clipBehavior: Clip.none, children: [
               child!,
-              Positioned(
-                right: -8,
+              PositionedDirectional(
+                end: -8,
                 top: -6,
                 child: Container(
                   constraints: const BoxConstraints(minWidth: 18),
@@ -1502,7 +1518,7 @@ class _NavIcon extends StatelessWidget {
                     borderRadius: BorderRadius.circular(13),
                     border: Border.all(color: VyseColors.bg, width: 2),
                   ),
-                  child: Text(n > 99 ? '99+' : '$n',
+                  child: ownText(n > 99 ? '99+' : '$n',
                       textAlign: TextAlign.center,
                       style: const TextStyle(fontSize: 10, height: 1.2, fontWeight: FontWeight.w800, color: Colors.white)),
                 ),
@@ -1851,7 +1867,7 @@ class _SlideItem extends StatelessWidget {
             const SizedBox(height: 6),
             _NavIcon(item: item, active: active, color: active ? VyseColors.text : Color.lerp(VyseColors.textDim, VyseColors.textFaint, .5)!, size: 21),
             const SizedBox(height: 4),
-            Text(item.label,
+            ownText(item.label,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
@@ -1882,7 +1898,7 @@ class _SlideFace extends StatelessWidget {
     return Column(mainAxisAlignment: MainAxisAlignment.center, children: [
       _NavIcon(item: item, active: true, color: color, size: 25),
       const SizedBox(height: 2),
-      Text(item.label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: color)),
+      ownText(item.label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: color)),
     ]);
   }
 }
@@ -1934,7 +1950,7 @@ class _BottomItem extends StatelessWidget {
               child: Center(child: _NavIcon(item: item, active: active, color: active ? s.onSecondaryContainer : s.onSurfaceVariant, size: 24)),
             ),
             const SizedBox(height: 4),
-            Text(item.label,
+            ownText(item.label,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: Theme.of(context).textTheme.labelMedium?.copyWith(
@@ -1985,7 +2001,8 @@ class _WindowBarState extends State<WindowBar> {
   @override
   Widget build(BuildContext context) => SizedBox(
         height: Layout.windowChrome(context),
-        child: Row(children: [
+        // (the window's own keys stay where the system has them)
+        child: LeftToRight(child: Row(children: [
           const Expanded(child: DragToMoveArea(child: SizedBox.expand())),
           if (hasCustomWindowButtons) ...[
             _WinButton(icon: Icons.remove_rounded, onTap: () => windowManager.minimize()),
@@ -1997,7 +2014,7 @@ class _WindowBarState extends State<WindowBar> {
             ),
             _WinButton(icon: Icons.close_rounded, danger: true, onTap: () => windowManager.close()),
           ],
-        ]),
+        ])),
       );
 }
 
@@ -2137,15 +2154,15 @@ class _PlaceholderPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: EdgeInsets.only(left: Layout.isPhone(context) ? 0 : Layout.railCollapsed),
+        padding: EdgeInsetsDirectional.only(start: Layout.isPhone(context) ? 0 : Layout.railCollapsed),
         child: Center(
           child: FadeSlideIn(
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               _NavIcon(item: item, active: true, color: VyseColors.textDim, size: 40),
               const SizedBox(height: 18),
-              Text(item.label, style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800, letterSpacing: -.6)),
+              ownText(item.label, style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800, letterSpacing: tracking(-.6))),
               const SizedBox(height: 6),
-              Text('Coming soon.', style: TextStyle(color: VyseColors.textDim)),
+              Text(tr('Coming soon.'), style: TextStyle(color: VyseColors.textDim)),
             ]),
           ),
         ),

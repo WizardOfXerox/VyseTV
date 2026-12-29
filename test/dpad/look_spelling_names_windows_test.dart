@@ -83,7 +83,7 @@ void main() {
         final cards = [for (final e in names.evaluate()) e.findAncestorStateOfType<State<Pressable>>()!];
         for (final card in cards) {
           expect(card.context.size!.height, cards.first.context.size!.height);
-          expect(card.widget.focusInset.bottom, CardName.height);
+          expect(card.widget.focusInset.resolve(TextDirection.ltr).bottom, CardName.height);
         }
         await Bed.picture(t, 'names/$name');
         await Bed.dpadMode(t);

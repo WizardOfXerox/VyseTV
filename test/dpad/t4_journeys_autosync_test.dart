@@ -20,6 +20,8 @@ import 'package:vyse_tv/data/subtitles/opening_line.dart';
 import 'package:vyse_tv/mpv/support/subtitle_cues.dart';
 import 'package:vyse_tv/data/subtitles/sound_sync.dart';
 import 'package:vyse_tv/data/subtitles/voice_activity.dart';
+import 'package:vyse_tv/data/subtitles/whisper_sync.dart';
+import 'package:vyse_tv/data/subtitles/word_sync.dart' show SpokenWord;
 import 'package:vyse_tv/mpv/mpv.dart' show Player;
 import 'package:vyse_tv/screens/player/player_menus.dart' show MenuRow;
 import 'package:vyse_tv/widgets/common.dart' show Pressable;
@@ -783,7 +785,95 @@ void main() {
       t.takeException(); // (Continue watching hears the progress saved as the player closes)
       await t.pump(const Duration(seconds: 31));
     }, variant: desktop);
+
+    testWidgets('by the words: the first quarter minute of talk that is clear moves the file, one more stretch checks it, and nothing else is listened to', (t) async {
+      // (every line its own words; the file is 2.4 s early)
+      String said(int i) => ['wand', 'berg', 'holt', 'mira', 'quen'].map((w) => '$w${String.fromCharCodes([97 + i % 26, 97 + i ~/ 26 % 26, 97 + i ~/ 676])}').join(' ');
+      String two(num v) => '$v'.padLeft(2, '0');
+      String clock(double s) => '${two(s ~/ 3600)}:${two(s ~/ 60 % 60)}:${two(s.floor() % 60)},${((s % 1) * 1000).round().clamp(0, 999).toString().padLeft(3, '0')}';
+      file = [
+        for (final (i, l) in own.indexed)
+          if (l.$1 > 3) '${i + 1}\n${clock(l.$1 - 2.4)} --> ${clock(l.$2 - 2.4)}\n${said(i)}\n',
+      ].join('\n');
+      final engine = WhisperEngine.debugEngine = _Words([for (final (i, l) in own.indexed) (l.$1, l.$2, said(i))]);
+      addTearDown(() => WhisperEngine.debugEngine = null);
+      final film = Bed.freshTitle();
+      WatchProgress.record(
+        film,
+        position: const Duration(seconds: 4),
+        duration: const Duration(minutes: 100),
+        subtitle: const {'id': 'fr-4', 'provider': 'OpenSubtitles', 'lang': 'fr', 'language': 'French', 'release': '', 'url': 'http://subs.test/words.fr.srt', 'format': 'srt'},
+      );
+      Bed.videoCalls.clear();
+      Bed.audioCalls.clear();
+      await Bed.openPlayer(t, media: film);
+      bool added() => Bed.videoCalls.any((c) => c.startsWith('command') && c.contains('sub-add'));
+      for (var i = 0; i < 40 && !added(); i++) {
+        await Bed.settle(t, rounds: 2);
+        await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+      }
+      expect(added(), isTrue);
+      await Bed.videoProperty(t, 'duration', 1800.0);
+      await Bed.videoProperty(t, 'pause', false);
+      await Bed.videoProperty(t, 'paused-for-cache', false);
+      await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 260)));
+      await Bed.videoProperty(t, 'time-pos', 30.0);
+      final answered = <String>[];
+      int? movedAfter;
+      for (var i = 0; i < 80 && !Bed.audioCalls.any((c) => c.startsWith('mpv_audio_listener dispose')); i++) {
+        await t.pump(const Duration(seconds: 1));
+        await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 60)));
+        if (delays(Bed.videoCalls, 'setProperty').any((d) => d != 0)) movedAfter ??= engine.heard;
+        final calls = Bed.audioCalls;
+        final asked = calls.lastIndexWhere((c) => c.startsWith('mpv_audio_listener setProperty {name: ao-pcm-file,'));
+        if (asked < 0) continue;
+        final path = RegExp(r'value: (.*)\}$').firstMatch(calls[asked])![1]!;
+        final opened = calls.skip(asked).any((c) => c.startsWith('mpv_audio_listener command') && c.contains('loadfile'));
+        if (answered.contains(path) || !opened) continue;
+        final end = double.parse(RegExp(r'value: ([\d.]+)').firstMatch(calls.lastWhere((c) => c.startsWith('mpv_audio_listener setProperty {name: end,')))![1]!);
+        answered.add(path);
+        await t.runAsync(() => File(path).writeAsBytes(sound(own, end - 30, 30).buffer.asUint8List()));
+        await Bed.audioProperty(t, 'mpv_audio_listener', 'eof-reached', true);
+        await Bed.audioProperty(t, 'mpv_audio_listener', 'eof-reached', false);
+      }
+      expect(delays(Bed.videoCalls, 'setProperty').last, closeTo(2.4, .15), reason: '${Bed.videoCalls.where((c) => c.contains('sub-delay'))}');
+      expect(movedAfter, lessThanOrEqualTo(2), reason: 'in time from the first stretch, before the check');
+      expect(answered.length, lessThanOrEqualTo(3), reason: 'the first stretch, its check, and at most the one fetched ahead');
+      expect(engine.languages.skip(1).toSet(), {'en'}, reason: 'the language found once is not looked for again: ${engine.languages}');
+      await Bed.closePlayer(t);
+      t.takeException();
+      await t.pump(const Duration(seconds: 31));
+    }, variant: desktop);
   });
+}
+
+/// Whisper's stand-in: "hears" the words of [lines] in whatever stretch it is given.
+class _Words implements WhisperEngine {
+  _Words(this.lines);
+  final List<(double, double, String)> lines;
+  final languages = <String>[];
+  int heard = 0;
+
+  @override
+  Future<WhisperHeard?> hear(Float32List pcm, double start, {String language = 'auto'}) async {
+    heard++;
+    languages.add(language);
+    final end = start + pcm.length / 16000;
+    return WhisperHeard('en', [
+      for (final (a, b, text) in lines)
+        for (final (i, w) in text.split(' ').indexed)
+          if (a + (b - a) * i / 5 case final at when at >= start && at < end) SpokenWord(at, at + .2, w, .9),
+    ]);
+  }
+
+  @override
+  void abort() {}
+
+  @override
+  Future<void> close() async {}
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 /// The speech heard in [seconds] of a film from [start]: where [own] has a line, speech, missed

@@ -8,6 +8,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
+import '../../core/lang.dart';
 import '../../core/layout.dart';
 import '../../core/lean.dart';
 import '../../core/platform/platform_detector.dart';
@@ -101,7 +102,7 @@ class _TgSignInCardState extends State<TgSignInCard> {
                   Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     const Icon(Icons.error_outline_rounded, size: 18, color: VyseColors.alert),
                     const SizedBox(width: 8),
-                    Expanded(child: Text(problem, style: const TextStyle(fontSize: 13, color: VyseColors.alert, height: 1.35))),
+                    Expanded(child: ownText(problem, style: const TextStyle(fontSize: 13, color: VyseColors.alert, height: 1.35))),
                   ]),
                 ],
               ]),
@@ -111,7 +112,7 @@ class _TgSignInCardState extends State<TgSignInCard> {
       );
 
   Widget _body(BuildContext context, TgAuth a) => switch (a.step) {
-        TgStep.starting => _waiting('Connecting to Telegram…'),
+        TgStep.starting => _waiting(tr('Connecting to Telegram…')),
         TgStep.qr => _qr(context, a.qr!),
         TgStep.phone => _phoneStep(),
         TgStep.code => _codeStep(a),
@@ -119,16 +120,16 @@ class _TgSignInCardState extends State<TgSignInCard> {
         _ => _welcome(context),
       };
 
-  Widget _title(String text) => Text(text, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, letterSpacing: -.5));
+  Widget _title(String text) => ownText(text, style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, letterSpacing: tracking(-.5)));
 
-  Widget _line(String text) => Text(text, style: TextStyle(fontSize: 13.5, color: VyseColors.textDim, height: 1.45));
+  Widget _line(String text) => ownText(text, style: TextStyle(fontSize: 13.5, color: VyseColors.textDim, height: 1.45));
 
   Widget _waiting(String text) => Padding(
         padding: const EdgeInsets.symmetric(vertical: 30),
         child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
           SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2.2, color: VyseColors.accent)),
           const SizedBox(width: 14),
-          Text(text, style: TextStyle(fontSize: 14, color: VyseColors.textDim, fontWeight: FontWeight.w600)),
+          ownText(text, style: TextStyle(fontSize: 14, color: VyseColors.textDim, fontWeight: FontWeight.w600)),
         ]),
       );
 
@@ -142,15 +143,15 @@ class _TgSignInCardState extends State<TgSignInCard> {
 
   Widget _welcome(BuildContext context) {
     final phoneFirst = _phoneFirst(context);
-    final qr = PillButton(label: 'Show a QR code', icon: Icons.qr_code_2_rounded, primary: !phoneFirst, onTap: () => unawaited(_tg.signInWithQr()));
-    final phone = PillButton(label: 'Use phone number', icon: Icons.phone_iphone_rounded, primary: phoneFirst, onTap: _tg.signInWithPhone);
+    final qr = PillButton(label: tr('Show a QR code'), icon: Icons.qr_code_2_rounded, primary: !phoneFirst, onTap: () => unawaited(_tg.signInWithQr()));
+    final phone = PillButton(label: tr('Use phone number'), icon: Icons.phone_iphone_rounded, primary: phoneFirst, onTap: _tg.signInWithPhone);
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       const TgMark(),
       const SizedBox(height: 18),
-      _title('Sign in to Telegram'),
+      _title(tr('Sign in to Telegram')),
       const SizedBox(height: 8),
-      _line('Play the videos in your chats and channels in VyseTV\'s player, with seeking and resume. '
-          'You sign in with your own Telegram account; VyseTV only reads, it never sends anything.'),
+      _line(tr('Play the videos in your chats and channels in VyseTV\'s player, with seeking and resume. '
+          'You sign in with your own Telegram account; VyseTV only reads, it never sends anything.')),
       const SizedBox(height: 20),
       _buttons(phoneFirst ? [phone, qr] : [qr, phone]),
     ]);
@@ -167,16 +168,16 @@ class _TgSignInCardState extends State<TgSignInCard> {
         errorCorrectionLevel: QrErrorCorrectLevel.M,
         padding: EdgeInsets.zero,
         backgroundColor: Colors.white,
-        semanticsLabel: 'QR code to sign in to Telegram',
+        semanticsLabel: tr('QR code to sign in to Telegram'),
       ),
     );
     final steps = Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-      _title('Scan with your phone'),
+      _title(tr('Scan with your phone')),
       const SizedBox(height: 14),
-      for (final (i, s) in const [
-        'Open Telegram on your phone',
-        'Go to Settings, then Devices',
-        'Tap Link Desktop Device and point the phone at this code',
+      for (final (i, s) in [
+        tr('Open Telegram on your phone'),
+        tr('Go to Settings, then Devices'),
+        tr('Tap Link Desktop Device and point the phone at this code'),
       ].indexed) ...[
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Container(
@@ -184,19 +185,19 @@ class _TgSignInCardState extends State<TgSignInCard> {
             height: 24,
             alignment: Alignment.center,
             decoration: BoxDecoration(shape: BoxShape.circle, color: VyseColors.accent.withValues(alpha: .16)),
-            child: Text('${i + 1}', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: VyseColors.accent)),
+            child: ownText('${i + 1}', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: VyseColors.accent)),
           ),
           const SizedBox(width: 12),
-          Expanded(child: Padding(padding: const EdgeInsets.only(top: 3), child: Text(s, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, height: 1.3)))),
+          Expanded(child: Padding(padding: const EdgeInsets.only(top: 3), child: ownText(s, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, height: 1.3)))),
         ]),
         const SizedBox(height: 12),
       ],
       const SizedBox(height: 4),
-      _line('The code changes by itself every half minute.'),
+      _line(tr('The code changes by itself every half minute.')),
       const SizedBox(height: 18),
       _buttons([
-        PillButton(label: 'Use phone number', icon: Icons.phone_iphone_rounded, onTap: _tg.signInWithPhone),
-        PillButton(label: 'Cancel', icon: Icons.close_rounded, onTap: () => unawaited(_tg.cancelSignIn())),
+        PillButton(label: tr('Use phone number'), icon: Icons.phone_iphone_rounded, onTap: _tg.signInWithPhone),
+        PillButton(label: tr('Cancel'), icon: Icons.close_rounded, onTap: () => unawaited(_tg.cancelSignIn())),
       ]),
     ]);
     return LayoutBuilder(
@@ -237,16 +238,16 @@ class _TgSignInCardState extends State<TgSignInCard> {
   }
 
   Widget _phoneStep() => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        _title('Your phone number'),
+        _title(tr('Your phone number')),
         const SizedBox(height: 8),
-        _line('The one your Telegram account uses, with its country code. Telegram sends a code to your Telegram app.'),
+        _line(tr('The one your Telegram account uses, with its country code. Telegram sends a code to your Telegram app.')),
         const SizedBox(height: 18),
         _field(_phone, hint: '+44 7700 900123', icon: Icons.phone_rounded, keyboard: TextInputType.phone, onSubmit: _sendCode),
         const SizedBox(height: 16),
         _buttons([
-          PillButton(label: 'Send code', icon: Icons.sms_rounded, primary: true, onTap: _sendCode),
-          if (!_phoneFirst(context)) PillButton(label: 'Show a QR code', icon: Icons.qr_code_2_rounded, onTap: () => unawaited(_tg.signInWithQr())),
-          PillButton(label: 'Back', icon: Icons.arrow_back_rounded, onTap: () => unawaited(_tg.cancelSignIn())),
+          PillButton(label: tr('Send code'), icon: Icons.sms_rounded, primary: true, onTap: _sendCode),
+          if (!_phoneFirst(context)) PillButton(label: tr('Show a QR code'), icon: Icons.qr_code_2_rounded, onTap: () => unawaited(_tg.signInWithQr())),
+          PillButton(label: tr('Back'), icon: Icons.arrow_back_rounded, onTap: () => unawaited(_tg.cancelSignIn())),
         ]),
       ]);
 
@@ -255,15 +256,15 @@ class _TgSignInCardState extends State<TgSignInCard> {
   }
 
   Widget _codeStep(TgAuth a) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        _title('Enter the code'),
+        _title(tr('Enter the code')),
         const SizedBox(height: 8),
-        _line('Telegram sent a code ${a.codeVia ?? ''} for ${a.phone ?? 'your number'}.'),
+        _line(tr('Telegram sent a code ${a.codeVia ?? 'to you'} for {phone}.', {'phone': a.phone ?? tr('your number')})),
         const SizedBox(height: 18),
         _field(_code, hint: '12345', icon: Icons.password_rounded, keyboard: TextInputType.number, onSubmit: _signIn),
         const SizedBox(height: 16),
         _buttons([
-          PillButton(label: 'Sign in', icon: Icons.login_rounded, primary: true, onTap: _signIn),
-          PillButton(label: 'Another number', icon: Icons.arrow_back_rounded, onTap: _tg.signInWithPhone),
+          PillButton(label: tr('Sign in'), icon: Icons.login_rounded, primary: true, onTap: _signIn),
+          PillButton(label: tr('Another number'), icon: Icons.arrow_back_rounded, onTap: _tg.signInWithPhone),
         ]),
       ]);
 
@@ -272,16 +273,17 @@ class _TgSignInCardState extends State<TgSignInCard> {
   }
 
   Widget _passwordStep(TgAuth a) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        _title('Your cloud password'),
+        _title(tr('Your cloud password')),
         const SizedBox(height: 8),
-        _line('This account has two-step verification. Enter its password${a.hint != null && a.hint!.isNotEmpty ? ' (hint: ${a.hint})' : ''}. '
-            'It goes to Telegram only, and is never kept.'),
+        _line(a.hint != null && a.hint!.isNotEmpty
+            ? tr('This account has two-step verification. Enter its password (hint: {hint}). It goes to Telegram only, and is never kept.', {'hint': a.hint})
+            : tr('This account has two-step verification. Enter its password. It goes to Telegram only, and is never kept.')),
         const SizedBox(height: 18),
-        _field(_password, hint: 'Password', icon: Icons.lock_outline_rounded, obscure: true, onSubmit: _checkPassword),
+        _field(_password, hint: tr('Password'), icon: Icons.lock_outline_rounded, obscure: true, onSubmit: _checkPassword),
         const SizedBox(height: 16),
         _buttons([
-          PillButton(label: 'Sign in', icon: Icons.login_rounded, primary: true, onTap: _checkPassword),
-          PillButton(label: 'Cancel', icon: Icons.close_rounded, onTap: () => unawaited(_tg.cancelSignIn())),
+          PillButton(label: tr('Sign in'), icon: Icons.login_rounded, primary: true, onTap: _checkPassword),
+          PillButton(label: tr('Cancel'), icon: Icons.close_rounded, onTap: () => unawaited(_tg.cancelSignIn())),
         ]),
       ]);
 }
@@ -300,19 +302,19 @@ class TgSignInFooter extends StatelessWidget {
               Icon(Icons.shield_outlined, size: 18, color: VyseColors.textDim),
               const SizedBox(width: 10),
               Expanded(
-                child: Text(
-                  proxy == null ? 'Telegram blocked where you are? Reach it through a proxy.' : 'Through ${proxy.label}',
+                child: ownText(
+                  proxy == null ? tr('Telegram blocked where you are? Reach it through a proxy.') : tr('Through {label}', {'label': proxy.label}),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(fontSize: 13, color: VyseColors.textDim),
                 ),
               ),
               const SizedBox(width: 10),
-              PillButton(label: proxy == null ? 'Add proxy' : 'Proxy', icon: Icons.vpn_lock_rounded, onTap: () => changeTelegramProxy(context)),
+              PillButton(label: proxy == null ? tr('Add proxy') : tr('Proxy'), icon: Icons.vpn_lock_rounded, onTap: () => changeTelegramProxy(context)),
             ]),
             const SizedBox(height: 14),
             Text(
-              "VyseTV isn't made by Telegram. It uses Telegram's API to play the videos in your chats; your sign-in stays on this device.",
+              tr("VyseTV isn't made by Telegram. It uses Telegram's API to play the videos in your chats; your sign-in stays on this device."),
               style: TextStyle(fontSize: 12, color: VyseColors.textFaint, height: 1.4),
             ),
           ]),

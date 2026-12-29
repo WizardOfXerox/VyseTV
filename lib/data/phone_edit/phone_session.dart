@@ -5,6 +5,7 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
+import '../../core/lang.dart';
 import '../account/account.dart' show accountServer;
 import '../app_settings.dart';
 import '../net.dart';
@@ -93,6 +94,8 @@ class PhoneSession {
     try {
       _fonts = await SubtitleStyle.available();
     } catch (_) {}
+    // the page lists the languages: sent again with their names once those are read
+    unawaited(Lang.findNames().then((_) => _dirty = true));
     code = PhoneCode.random(_random);
     _tv = String.fromCharCodes([for (var i = 0; i < 40; i++) PhoneCode.alphabet.codeUnitAt(_random.nextInt(PhoneCode.alphabet.length))]);
     _after = 0;
@@ -190,7 +193,7 @@ class PhoneSession {
     try {
       took = await item.take(change);
     } catch (_) {
-      took = const PhoneTook(null, PhoneNote("The TV couldn't do that.", bad: true));
+      took = PhoneTook(null, PhoneNote(tr("The TV couldn't do that."), bad: true));
     }
     if (took == null) return;
     if (took.what != null) lastChange.value = took.what;

@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import '../../core/lang.dart';
 import '../app_settings.dart';
 
 /// The kinds of segment TheIntroDB knows.
@@ -11,8 +12,9 @@ enum SegmentKind {
   preview('Skip preview'),
   credits('Skip credits');
 
-  const SegmentKind(this.action);
-  final String action;
+  const SegmentKind(this._action);
+  final String _action;
+  String get action => tr(_action);
 }
 
 /// Whether the player offers to skip this kind of part (Settings > Playback > Skip buttons).

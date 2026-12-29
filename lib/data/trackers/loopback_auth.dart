@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import '../../core/lang.dart';
 import 'tracker_keys.dart';
 
 /// Signing in on a computer: the browser comes back to `http://127.0.0.1:port/path` and this
@@ -27,7 +28,7 @@ class LoopbackAuth {
     try {
       server = await HttpServer.bind(InternetAddress.loopbackIPv4, TrackerKeys.loopbackPort);
     } on SocketException {
-      throw const LoopbackException("Couldn't open the sign-in window. Close other VyseTV windows and try again.");
+      throw LoopbackException(tr("Couldn't open the sign-in window. Close other VyseTV windows and try again."));
     }
     _server = server;
     final done = _waiting = Completer<Map<String, String>>();
@@ -37,7 +38,7 @@ class LoopbackAuth {
         if (p == '/$path/done' || (p == '/$path' && !fragment) || req.uri.queryParameters.containsKey('error')) {
           final q = req.uri.queryParameters;
           final error = q['error'];
-          await _page(req, error == null ? 'Signed in. You can close this tab and go back to VyseTV.' : "Sign-in didn't finish. You can close this tab.");
+          await _page(req, error == null ? tr('Signed in. You can close this tab and go back to VyseTV.') : tr("Sign-in didn't finish. You can close this tab."));
           if (!done.isCompleted) {
             error == null ? done.complete(q) : done.completeError(LoopbackException(q['error_description'] ?? error));
           }
@@ -51,7 +52,7 @@ class LoopbackAuth {
     });
     try {
       await openBrowser();
-      return await done.future.timeout(timeout, onTimeout: () => throw const LoopbackException('Sign-in timed out. Try again.'));
+      return await done.future.timeout(timeout, onTimeout: () => throw LoopbackException(tr('Sign-in timed out. Try again.')));
     } finally {
       _close(server);
     }
@@ -83,16 +84,16 @@ class LoopbackAuth {
       ..statusCode = HttpStatus.ok
       ..headers.contentType = ContentType.html
       ..write(_html(
-        'Finishing sign-in…',
+        tr('Finishing sign-in…'),
         script: 'var h=location.hash.substring(1);'
             'fetch("$to?"+h).then(function(){document.getElementById("m").textContent='
-            '"Signed in. You can close this tab and go back to VyseTV.";});',
+            '${jsonEncode(tr('Signed in. You can close this tab and go back to VyseTV.'))};});',
       ));
     await req.response.close();
   }
 
   static String _html(String message, {String script = ''}) =>
-      '<!doctype html><html><head><meta charset="utf-8"><title>VyseTV</title>'
+      '<!doctype html>${Lang.htmlTag}<head><meta charset="utf-8"><title>VyseTV</title>'
       '<meta name="viewport" content="width=device-width,initial-scale=1"></head>'
       '<body style="margin:0;height:100vh;display:flex;align-items:center;justify-content:center;'
       'background:#07080d;color:#e9e9ef;font:16px system-ui,sans-serif">'

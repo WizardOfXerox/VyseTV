@@ -7,6 +7,7 @@ import 'dart:typed_data' show BytesBuilder;
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../core/lang.dart';
 import '../../core/logs/app_logger.dart';
 import '../../media_servers/utils/udp_broadcast_sockets.dart';
 import '../account/account_sync.dart' show SyncSource;
@@ -18,6 +19,12 @@ typedef LanRouteHandler = Future<void> Function(
   List<int> bodyBytes,
   String senderDeviceId,
 );
+
+/// What the other device answered, which is in English, in the language of this one.
+String _said(String error) {
+  final left = RegExp(r'^Wrong 6-digit code \((\d+) attempts remaining\)$').firstMatch(error)?[1];
+  return left == null ? tr(error) : trn(int.parse(left), 'Wrong 6-digit code ({n} attempt remaining)', 'Wrong 6-digit code ({n} attempts remaining)');
+}
 
 /// Authentication details attached to a verified incoming LAN bubble request.
 class LanVerifiedRequest {
@@ -142,7 +149,7 @@ class LanBubbleNode {
   final activePairPin = ValueNotifier<LanPairPinSession?>(null);
   final pendingPairOffer = ValueNotifier<PendingBubbleOffer?>(null);
   final activeWebPair = ValueNotifier<WebPairSession?>(null);
-  final status = ValueNotifier<String>('Disabled');
+  final status = ValueNotifier<String>(tr('Disabled'));
   final lastSyncMs = ValueNotifier<int>(0);
   final cursorsRevision = ValueNotifier<int>(0);
 
@@ -388,11 +395,11 @@ class LanBubbleNode {
   /// - `http://<host>:<port>/pair?c=<code>`: sends our bubble invite to an unpaired TV/device
   Future<String> pairFromScannedQr(String raw) async {
     final clean = raw.trim();
-    if (clean.isEmpty) throw const FormatException('Scanned QR code is empty');
+    if (clean.isEmpty) throw FormatException(tr('Scanned QR code is empty'));
     final direct = LanPairingToken.parse(clean);
     if (direct != null) {
       await joinBubble(direct);
-      return 'Joined Bubble ${direct.bubbleId}';
+      return tr('Joined Bubble {bubbleId}', {'bubbleId': direct.bubbleId});
     }
     final uri = Uri.tryParse(clean);
     if (uri != null && (uri.scheme == 'http' || uri.scheme == 'https') && uri.host.isNotEmpty) {
@@ -400,14 +407,14 @@ class LanBubbleNode {
       final code = (uri.queryParameters['c'] ?? uri.queryParameters['code'] ?? '').replaceAll(RegExp(r'\s+'), '');
       if (uri.path == '/join' && RegExp(r'^\d{6}$').hasMatch(code)) {
         await joinWithPin(host: uri.host, port: port, pin: code);
-        return 'Joined Bubble ${config.value.bubbleId}';
+        return tr('Joined Bubble {bubbleId}', {'bubbleId': config.value.bubbleId});
       }
       if (uri.path == '/pair' && RegExp(r'^\d{6}$').hasMatch(code)) {
         if (!config.value.paired) {
-          throw StateError('Create or join a bubble on this device first before pairing a TV.');
+          throw StateError(tr('Create or join a bubble on this device first before pairing a TV.'));
         }
         final token = await buildInviteToken();
-        if (token == null) throw StateError('Invite token unavailable');
+        if (token == null) throw StateError(tr('Invite token unavailable'));
         final client = HttpClient()..connectionTimeout = const Duration(seconds: 6);
         try {
           final req = await client
@@ -418,27 +425,27 @@ class LanBubbleNode {
           final res = await req.close().timeout(const Duration(seconds: 8));
           await res.drain<void>();
           if (res.statusCode < 200 || res.statusCode >= 300) {
-            throw HttpException('Pairing rejected (${res.statusCode})');
+            throw HttpException(tr('Pairing rejected ({statusCode})', {'statusCode': res.statusCode}));
           }
-          return 'Connected ${uri.host} to Bubble ${token.bubbleId}';
+          return tr('Connected {host} to Bubble {bubbleId}', {'host': uri.host, 'bubbleId': token.bubbleId});
         } finally {
           client.close(force: true);
         }
       }
     }
-    throw const FormatException('Unrecognized VyseTV QR code');
+    throw FormatException(tr('Unrecognized VyseTV QR code'));
   }
 
   /// Opens a short-lived 6-digit PIN window so a nearby TV or phone can join without typing links.
   Future<LanPairPinSession> openPairPinWindow({Duration ttl = const Duration(minutes: 3)}) async {
     if (!config.value.paired) {
-      throw StateError('Create or join a household bubble first');
+      throw StateError(tr('Create or join a household bubble first'));
     }
     if (!config.value.enabled) {
       await setEnabled(true);
     }
     final token = await buildInviteToken();
-    if (token == null) throw StateError('Invite token unavailable');
+    if (token == null) throw StateError(tr('Invite token unavailable'));
     final session = LanPairPinSession(
       pin: LanSyncCrypto.generateDigits(6),
       token: token,
@@ -460,9 +467,9 @@ class LanBubbleNode {
   Future<void> joinWithPin({required String host, required int port, required String pin}) async {
     final cleanHost = host.trim();
     final cleanPin = pin.replaceAll(RegExp(r'\s+'), '');
-    if (cleanHost.isEmpty) throw const FormatException('Peer host is empty');
+    if (cleanHost.isEmpty) throw FormatException(tr('Peer host is empty'));
     if (!RegExp(r'^\d{6}$').hasMatch(cleanPin)) {
-      throw const FormatException('Enter the 6-digit numeric pairing code');
+      throw FormatException(tr('Enter the 6-digit numeric pairing code'));
     }
     final client = HttpClient()..connectionTimeout = const Duration(seconds: 6);
     try {
@@ -484,14 +491,14 @@ class LanBubbleNode {
       final body = await utf8.decoder.bind(res).join();
       final decoded = json.decode(body);
       if (res.statusCode != 200) {
-        final msg = decoded is Map ? '${decoded['error'] ?? 'Pairing rejected (${res.statusCode})'}' : 'Pairing failed';
+        final msg = decoded is Map ? (decoded['error'] is String ? _said(decoded['error'] as String) : tr('Pairing rejected ({statusCode})', {'statusCode': res.statusCode})) : tr('Pairing failed');
         throw HttpException(msg);
       }
       if (decoded is! Map || decoded['token'] is! String) {
-        throw const FormatException('Malformed pairing response');
+        throw FormatException(tr('Malformed pairing response'));
       }
       var parsed = LanPairingToken.parse(decoded['token'] as String);
-      if (parsed == null) throw const FormatException('Invalid invite returned by peer');
+      if (parsed == null) throw FormatException(tr('Invalid invite returned by peer'));
       if (parsed.host == null || parsed.host!.isEmpty) {
         parsed = LanPairingToken(
           bubbleId: parsed.bubbleId,
@@ -510,9 +517,9 @@ class LanBubbleNode {
 
   /// Pushes a 1-tap household bubble invite directly to an unpaired [target] TV or device on LAN.
   Future<String> sendPairOfferToDevice(UnpairedLanDevice target) async {
-    if (!config.value.paired) throw StateError('Create or join a bubble first');
+    if (!config.value.paired) throw StateError(tr('Create or join a bubble first'));
     final token = await buildInviteToken();
-    if (token == null) throw StateError('Invite token unavailable');
+    if (token == null) throw StateError(tr('Invite token unavailable'));
     final confirmCode = LanSyncCrypto.generateDigits(4);
     final client = HttpClient()..connectionTimeout = const Duration(seconds: 5);
     try {
@@ -534,7 +541,7 @@ class LanBubbleNode {
       final body = await utf8.decoder.bind(res).join();
       if (res.statusCode != 200) {
         final decoded = json.decode(body);
-        final msg = decoded is Map ? '${decoded['error'] ?? 'Invite rejected'}' : 'Invite failed (${res.statusCode})';
+        final msg = decoded is Map ? (decoded['error'] is String ? _said(decoded['error'] as String) : tr('Invite rejected')) : tr('Invite failed ({statusCode})', {'statusCode': res.statusCode});
         throw HttpException(msg);
       }
       return confirmCode;
@@ -565,7 +572,7 @@ class LanBubbleNode {
     } else if (_server == null) {
       await _syncLifecycle();
     }
-    if (_server == null) throw StateError('Local pairing listener is unavailable');
+    if (_server == null) throw StateError(tr('Local pairing listener is unavailable'));
     final host = _bindAddress.isLoopback ? _bindAddress.address : (await firstLocalIPv4() ?? '127.0.0.1');
     final code = LanSyncCrypto.generateDigits(6);
     final url = 'http://$host:${_server!.port}/pair?c=$code';
@@ -656,7 +663,7 @@ class LanBubbleNode {
 
   Future<void> addManualPeer(String hostPort) async {
     final clean = normalizeHostPort(hostPort);
-    if (clean == null) throw const FormatException('Enter host:port (for example 192.168.1.40:47832)');
+    if (clean == null) throw FormatException(tr('Enter host:port (for example 192.168.1.40:47832)'));
     final manual = [...config.value.manualPeers];
     if (!manual.contains(clean)) {
       manual.add(clean);
@@ -713,7 +720,7 @@ class LanBubbleNode {
     await _stopNetwork();
     final cfg = config.value;
     if (!cfg.enabled) {
-      status.value = 'Disabled';
+      status.value = tr('Disabled');
       return;
     }
     try {
@@ -727,7 +734,7 @@ class LanBubbleNode {
       });
     } catch (e, st) {
       appLogger.w('LanBubble HTTP bind failed', error: e, stackTrace: st);
-      status.value = 'LAN listener unavailable on this device';
+      status.value = tr('LAN listener unavailable on this device');
       return;
     }
 
@@ -741,9 +748,9 @@ class LanBubbleNode {
       if (cfg.manualPeers.isNotEmpty) {
         unawaited(_pollManualPeers());
       }
-      status.value = 'Ready on port ${_server!.port}';
+      status.value = tr('Ready on port {port}', {'port': _server!.port});
     } else {
-      status.value = 'Ready to pair on port ${_server!.port}';
+      status.value = tr('Ready to pair on port {port}', {'port': _server!.port});
     }
   }
 
@@ -1188,7 +1195,7 @@ class LanBubbleNode {
         _pairPageHtml(
           deviceName: identity.value.deviceName,
           code: '',
-          error: 'No active QR pairing session on this TV. Re-open "Pair via Phone Camera (QR)" on the TV.',
+          error: tr('No active QR pairing session on this TV. Re-open "Pair via Phone Camera (QR)" on the TV.'),
         ),
       );
       return;
@@ -1232,8 +1239,8 @@ class LanBubbleNode {
             deviceName: identity.value.deviceName,
             code: '',
             error: remaining <= 0
-                ? 'Too many incorrect codes. Re-open QR pairing on the TV.'
-                : 'Wrong 6-digit TV code ($remaining tries left).',
+                ? tr('Too many incorrect codes. Re-open QR pairing on the TV.')
+                : tr('Wrong 6-digit TV code ({remaining} tries left).', {'remaining': remaining}),
           ),
         );
         return;
@@ -1246,7 +1253,7 @@ class LanBubbleNode {
           _pairPageHtml(
             deviceName: identity.value.deviceName,
             code: cleanCode,
-            error: 'Paste the full vysetv://bubble?... invite link copied from VyseTV.',
+            error: tr('Paste the full vysetv://bubble?... invite link copied from VyseTV.'),
           ),
         );
         return;
@@ -1277,7 +1284,7 @@ class LanBubbleNode {
           bubbleId: cfg.bubbleId,
           pin: '',
           inviteUri: '',
-          error: 'No active QR invite is open on ${identity.value.deviceName}. Re-open "Code & QR" in VyseTV.',
+          error: tr('No active QR invite is open on {deviceName}. Re-open "Code & QR" in VyseTV.', {'deviceName': identity.value.deviceName}),
         ),
       );
       return;
@@ -1292,7 +1299,7 @@ class LanBubbleNode {
           bubbleId: cfg.bubbleId,
           pin: '',
           inviteUri: '',
-          error: 'Invalid or expired invite code. Scan the QR code shown inside VyseTV again.',
+          error: tr('Invalid or expired invite code. Scan the QR code shown inside VyseTV again.'),
         ),
       );
       return;
@@ -1325,28 +1332,28 @@ class LanBubbleNode {
     final safeUri = esc.convert(inviteUri);
     final safeEp = esc.convert(endpoint);
     if (error != null) {
-      return '<!doctype html><html><head><meta charset="utf-8">'
+      return '<!doctype html>${Lang.htmlTag}<head><meta charset="utf-8">'
           '<meta name="viewport" content="width=device-width,initial-scale=1">'
-          '<title>Join $safeName · VyseTV</title></head>'
+          '<title>${tr('Join {name}', {'name': safeName})} · VyseTV</title></head>'
           '<body style="margin:0;background:#0b0b0e;color:#f4f4f6;font-family:system-ui,-apple-system,sans-serif;padding:24px">'
           '<div style="max-width:440px;margin:24px auto;background:#15161c;border:1px solid #262833;border-radius:16px;padding:22px">'
-          '<h1 style="margin:0 0 10px;font-size:20px">VyseTV Bubble Invite</h1>'
+          '<h1 style="margin:0 0 10px;font-size:20px">${tr('VyseTV Bubble Invite')}</h1>'
           '<p style="color:#ff6b6b;font-weight:600;margin:0">${esc.convert(error)}</p>'
           '</div></body></html>';
     }
-    return '<!doctype html><html><head><meta charset="utf-8">'
+    return '<!doctype html>${Lang.htmlTag}<head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width,initial-scale=1">'
-        '<title>Join $safeName · VyseTV</title></head>'
+        '<title>${tr('Join {name}', {'name': safeName})} · VyseTV</title></head>'
         '<body style="margin:0;background:#0b0b0e;color:#f4f4f6;font-family:system-ui,-apple-system,sans-serif;padding:24px">'
         '<div style="max-width:440px;margin:24px auto;background:#15161c;border:1px solid #262833;border-radius:16px;padding:22px">'
-        '<h1 style="margin:0 0 8px;font-size:20px">Join $safeName\'s Bubble</h1>'
-        '<p style="margin:0 0 16px;color:#9ea3b0;font-size:14px">Tap below to open VyseTV on this phone and join Household Bubble <b>$safeBubble</b> automatically.</p>'
-        '<a href="$safeUri" style="display:block;text-align:center;text-decoration:none;width:100%;box-sizing:border-box;padding:14px 16px;border-radius:999px;background:#e50914;color:#fff;font-size:16px;font-weight:700;margin-bottom:12px">Open in VyseTV &amp; Join</a>'
-        '<button type="button" onclick="copyInvite()" style="width:100%;padding:12px 16px;border-radius:999px;border:1px solid #333746;background:#1e2029;color:#f4f4f6;font-size:14px;font-weight:600;cursor:pointer">Copy Invite Link</button>'
-        '<p id="copied" style="display:none;color:#4ade80;font-size:13px;margin:8px 0 0">Copied! Open VyseTV → Profile → LAN Bubble → Paste Link if needed.</p>'
+        '<h1 style="margin:0 0 8px;font-size:20px">${tr("Join {name}'s Bubble", {'name': safeName})}</h1>'
+        '<p style="margin:0 0 16px;color:#9ea3b0;font-size:14px">${tr('Tap below to open VyseTV on this phone and join Household Bubble {bubble} automatically.', {'bubble': '<b>$safeBubble</b>'})}</p>'
+        '<a href="$safeUri" style="display:block;text-align:center;text-decoration:none;width:100%;box-sizing:border-box;padding:14px 16px;border-radius:999px;background:#e50914;color:#fff;font-size:16px;font-weight:700;margin-bottom:12px">${tr('Open in VyseTV & Join').replaceAll('&', '&amp;')}</a>'
+        '<button type="button" onclick="copyInvite()" style="width:100%;padding:12px 16px;border-radius:999px;border:1px solid #333746;background:#1e2029;color:#f4f4f6;font-size:14px;font-weight:600;cursor:pointer">${tr('Copy Invite Link')}</button>'
+        '<p id="copied" style="display:none;color:#4ade80;font-size:13px;margin:8px 0 0">${tr('Copied! Open VyseTV → Profile → LAN Bubble → Paste Link if needed.')}</p>'
         '<div style="margin-top:16px;padding-top:14px;border-top:1px solid #262833;font-size:12.5px;color:#9ea3b0">'
-        '<div>6-Digit Code: <b style="color:#fff;letter-spacing:2px">$safePin</b></div>'
-        '<div style="margin-top:4px">Host: <code style="color:#d4d7e0">$safeEp</code></div>'
+        '<div>${tr('6-Digit Code')}: <b style="color:#fff;letter-spacing:2px">$safePin</b></div>'
+        '<div style="margin-top:4px">${tr('Host')}: <code style="color:#d4d7e0">$safeEp</code></div>'
         '</div>'
         '<textarea id="tok" readonly rows="2" style="width:100%;box-sizing:border-box;margin-top:10px;padding:8px;border-radius:8px;border:1px solid #262833;background:#0e0f14;color:#9ea3b0;font-size:11px">$safeUri</textarea>'
         '</div>'
@@ -1372,24 +1379,24 @@ class LanBubbleNode {
     final safeCode = esc.convert(code);
     final safeErr = error == null ? '' : '<p style="color:#ff6b6b;font-weight:600">${esc.convert(error)}</p>';
     final body = success
-        ? '<h2 style="color:#4ade80">TV Connected!</h2><p>Your TV has joined the household LAN bubble. You can close this tab.</p>'
+        ? '<h2 style="color:#4ade80">${tr('TV Connected!')}</h2><p>${tr('Your TV has joined the household LAN bubble. You can close this tab.')}</p>'
         : '<form method="POST" action="/pair">'
-            '<label style="display:block;font-size:13px;color:#aaa;margin-bottom:6px">TV 6-digit code</label>'
+            '<label style="display:block;font-size:13px;color:#aaa;margin-bottom:6px">${tr('TV 6-digit code')}</label>'
             '<input name="c" value="$safeCode" inputmode="numeric" required '
             'style="width:100%;box-sizing:border-box;padding:12px;border-radius:10px;border:1px solid #333;background:#111;color:#fff;font-size:18px;letter-spacing:3px;margin-bottom:14px" />'
-            '<label style="display:block;font-size:13px;color:#aaa;margin-bottom:6px">Paste VyseTV invite link (copied on this phone)</label>'
+            '<label style="display:block;font-size:13px;color:#aaa;margin-bottom:6px">${tr('Paste VyseTV invite link (copied on this phone)')}</label>'
             '<textarea name="token" rows="3" placeholder="vysetv://bubble?id=..." required '
             'style="width:100%;box-sizing:border-box;padding:12px;border-radius:10px;border:1px solid #333;background:#111;color:#fff;font-size:14px;margin-bottom:16px"></textarea>'
             '<button type="submit" '
-            'style="width:100%;padding:14px;border:none;border-radius:999px;background:#e50914;color:#fff;font-size:16px;font-weight:700">Pair $safeName</button>'
+            'style="width:100%;padding:14px;border:none;border-radius:999px;background:#e50914;color:#fff;font-size:16px;font-weight:700">${tr('Pair {name}', {'name': safeName})}</button>'
             '</form>';
-    return '<!doctype html><html><head><meta charset="utf-8">'
+    return '<!doctype html>${Lang.htmlTag}<head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width,initial-scale=1">'
-        '<title>Pair $safeName · VyseTV</title></head>'
+        '<title>${tr('Pair {name}', {'name': safeName})} · VyseTV</title></head>'
         '<body style="margin:0;background:#0b0b0e;color:#f4f4f6;font-family:system-ui,-apple-system,sans-serif;padding:24px">'
         '<div style="max-width:440px;margin:24px auto;background:#15161c;border:1px solid #262833;border-radius:16px;padding:22px">'
-        '<h1 style="margin:0 0 8px;font-size:20px">Add $safeName to Bubble</h1>'
-        '<p style="margin:0 0 18px;color:#9ea3b0;font-size:14px">Copy your bubble invite inside VyseTV on this phone, paste it below, and tap Pair — no typing on your TV remote.</p>'
+        '<h1 style="margin:0 0 8px;font-size:20px">${tr('Add {name} to Bubble', {'name': safeName})}</h1>'
+        '<p style="margin:0 0 18px;color:#9ea3b0;font-size:14px">${tr('Copy your bubble invite inside VyseTV on this phone, paste it below, and tap Pair — no typing on your TV remote.')}</p>'
         '$safeErr$body</div></body></html>';
   }
 
@@ -1572,7 +1579,7 @@ class LanBubbleNode {
       if (await syncWithPeer(p)) ok++;
     }
     if (ok == 0 && config.value.paired) {
-      status.value = 'Small bubble (offline) · waiting for peers';
+      status.value = tr('Small bubble (offline) · waiting for peers');
     }
     return ok;
   }
@@ -1590,7 +1597,7 @@ class LanBubbleNode {
 
   Future<bool> _syncWithPeerNow(LanPeerInfo peer) async {
     if (!isRunning) return false;
-    status.value = 'Syncing with ${peer.deviceName}…';
+    status.value = tr('Syncing with {deviceName}…', {'deviceName': peer.deviceName});
     try {
       await _captureLocalDiffs(currentProfileId);
       final since = _peerWatermarks[peer.deviceId] ?? 0;
@@ -1644,11 +1651,11 @@ class LanBubbleNode {
         peers.value = updatedList;
       }
       lastSyncMs.value = now;
-      status.value = 'Synced with ${peer.deviceName}';
+      status.value = tr('Synced with {deviceName}', {'deviceName': peer.deviceName});
       return true;
     } catch (e, st) {
       appLogger.w('LanBubble sync with ${peer.endpoint} failed', error: e, stackTrace: st);
-      status.value = 'Small bubble · ${peer.deviceName} unreachable';
+      status.value = tr('Small bubble · {deviceName} unreachable', {'deviceName': peer.deviceName});
       return false;
     }
   }
@@ -1661,7 +1668,7 @@ class LanBubbleNode {
     Duration timeout = const Duration(seconds: 6),
   }) async {
     final cfg = config.value;
-    if (!cfg.paired) throw StateError('Not paired with a LAN bubble');
+    if (!cfg.paired) throw StateError(tr('Not paired with a LAN bubble'));
     final bytes = utf8.encode(json.encode(body));
     final ts = DateTime.now().millisecondsSinceEpoch;
     final nonce = LanSyncCrypto.randomHex(12);

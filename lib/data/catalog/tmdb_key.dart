@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 
+import '../../core/lang.dart';
 import '../net.dart';
 import 'tmdb_reach.dart';
 
@@ -106,7 +107,7 @@ class TmdbKey {
     if (key.isEmpty) return false;
     final res = await _send(Uri.https(_host, '/3/authentication'), key, const Duration(seconds: 12));
     if (_refused(res)) return false;
-    if (res.statusCode != 200) throw http.ClientException('TMDB answered ${res.statusCode}', res.request?.url);
+    if (res.statusCode != 200) throw http.ClientException(tr('TMDB answered {statusCode}', {'statusCode': res.statusCode}), res.request?.url);
     final body = json.decode(utf8.decode(res.bodyBytes, allowMalformed: true));
     return body is Map && body['success'] == true;
   }

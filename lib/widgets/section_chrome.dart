@@ -8,6 +8,7 @@ import 'package:flutter/rendering.dart' show SliverConstraints, SliverGridLayout
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:http/http.dart' as http;
 
+import '../core/lang.dart';
 import '../core/platform/apple_tv.dart';
 import '../data/catalog/genre_mode.dart';
 import '../data/net.dart' show defaultImageUserAgent, learnHotlinkReferer, netClient;
@@ -55,7 +56,7 @@ class SectionHeader extends StatelessWidget {
     final canPop = Navigator.of(context).canPop();
     final header = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       if (canPop) ...[
-        Transform.translate(offset: const Offset(-8, 0), child: BackLink(onTap: () => Navigator.of(context).maybePop())),
+        Transform.translate(offset: Offset(-8 * onward, 0), child: BackLink(onTap: () => Navigator.of(context).maybePop())),
         const SizedBox(height: 10),
       ],
       Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
@@ -63,14 +64,14 @@ class SectionHeader extends StatelessWidget {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             FadeSlideIn(
               offset: 10,
-              child: Text(title,
+              child: ownText(title,
                   style: Look.display(phone ? 34 : 44)),
             ),
             const SizedBox(height: 10),
             FadeSlideIn(
               delay: const Duration(milliseconds: 60),
               offset: 8,
-              child: Text(subtitle, style: TextStyle(color: VyseColors.textDim, fontSize: 14, height: 1.35)),
+              child: ownText(subtitle, style: TextStyle(color: VyseColors.textDim, fontSize: 14, height: 1.35)),
             ),
           ]),
         ),
@@ -93,21 +94,21 @@ class BackLink extends StatelessWidget {
   Widget build(BuildContext context) => classicLook ? _vyse(context) : _m3(context);
 
   Widget _m3(BuildContext context) => tvLook
-      ? TvButton.outlined(icon: Icons.chevron_left_rounded, label: 'Back', onTap: onTap)
-      : M3Button(icon: Icons.arrow_back_rounded, label: 'Back', onTap: onTap, kind: M3Kind.text);
+      ? TvButton.outlined(icon: Icons.chevron_left_rounded, label: tr('Back'), onTap: onTap)
+      : M3Button(icon: Icons.arrow_back_rounded, label: tr('Back'), onTap: onTap, kind: M3Kind.text);
 
   Widget _vyse(BuildContext context) => Pressable(
         onTap: onTap,
         builder: (context, hovered, _) => AnimatedContainer(
           duration: const Duration(milliseconds: 150),
-          padding: const EdgeInsets.fromLTRB(6, 5, 12, 5),
+          padding: const EdgeInsetsDirectional.fromSTEB(6, 5, 12, 5),
           decoration: Look.box(
             borderRadius: BorderRadius.circular(Look.chip),
             color: hovered ? Look.fillHover : Colors.transparent,
           ),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             Icon(Icons.chevron_left_rounded, size: 20, color: hovered ? VyseColors.text : VyseColors.textDim),
-            Text('Back',
+            Text(tr('Back'),
                 style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: hovered ? VyseColors.text : VyseColors.textDim)),
           ]),
         ),
@@ -233,7 +234,7 @@ class _VyseSearchFieldState extends State<VyseSearchField> {
               curve: Curves.easeOutBack,
               child: Pressable(
                 onTap: _clear,
-                tooltip: 'Clear (Esc)',
+                tooltip: tr('Clear (Esc)'),
                 // scaled to nothing while the box is empty: not a stop then
                 focusable: hasText,
                 builder: (context, hovered, _) => AnimatedContainer(
@@ -285,7 +286,7 @@ class FilterChipPill extends StatelessWidget {
         return AnimatedContainer(
           duration: const Duration(milliseconds: 220),
           curve: Curves.easeOutCubic,
-          padding: EdgeInsets.fromLTRB(icon == null ? 14 : 11, 8, 14, 8),
+          padding: EdgeInsetsDirectional.fromSTEB(icon == null ? 14 : 11, 8, 14, 8),
           decoration: Look.box(
             borderRadius: BorderRadius.circular(20),
             color: selected ? Colors.white : VyseColors.ink.withValues(alpha: hovered ? .1 : 0),
@@ -293,7 +294,7 @@ class FilterChipPill extends StatelessWidget {
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             if (icon != null) ...[Icon(icon, size: 15, color: fg), const SizedBox(width: 6)],
             // (a long label ends in "…" rather than running out of the chip)
-            Flexible(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, softWrap: false, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: fg))),
+            Flexible(child: ownText(label, maxLines: 1, overflow: TextOverflow.ellipsis, softWrap: false, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: fg))),
           ]),
         );
       },
@@ -311,7 +312,7 @@ class FilterChipPill extends StatelessWidget {
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 220),
               curve: Curves.easeOutCubic,
-              padding: EdgeInsets.fromLTRB(icon == null ? 14 : 11, 8, 14, 8),
+              padding: EdgeInsetsDirectional.fromSTEB(icon == null ? 14 : 11, 8, 14, 8),
               decoration: Look.box(
                 borderRadius: BorderRadius.circular(20),
                 color: selected ? VyseColors.pill(false) : VyseColors.ink.withValues(alpha: hovered ? .1 : 0),
@@ -322,7 +323,7 @@ class FilterChipPill extends StatelessWidget {
                   child: AnimatedDefaultTextStyle(
                     duration: const Duration(milliseconds: 220),
                     style: DefaultTextStyle.of(context).style.merge(TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: fg)),
-                    child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, softWrap: false),
+                    child: ownText(label, maxLines: 1, overflow: TextOverflow.ellipsis, softWrap: false),
                   ),
                 ),
               ]),
@@ -358,10 +359,10 @@ class GenreChip extends StatelessWidget {
 
   /// The state in words, for a screen reader.
   static String words(GenreMode mode) => switch (mode) {
-        GenreMode.or => 'any of',
-        GenreMode.and => 'must have',
-        GenreMode.not => 'excluded',
-        GenreMode.off => 'off',
+        GenreMode.or => tr('any of'),
+        GenreMode.and => tr('must have'),
+        GenreMode.not => tr('excluded'),
+        GenreMode.off => tr('off'),
       };
 
   @override
@@ -379,7 +380,7 @@ class GenreChip extends StatelessWidget {
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 200),
             curve: Curves.easeOutCubic,
-            padding: EdgeInsets.fromLTRB(on ? 7 : 10, 6, 10, 6),
+            padding: EdgeInsetsDirectional.fromSTEB(on ? 7 : 10, 6, 10, 6),
             decoration: Look.box(
               borderRadius: BorderRadius.circular(Look.chip),
               color: on ? tone.withValues(alpha: hovered ? .3 : .2) : Look.fillFor(hovered),
@@ -387,7 +388,7 @@ class GenreChip extends StatelessWidget {
             child: Row(mainAxisSize: MainAxisSize.min, children: [
               if (icon != null) ...[Icon(icon, size: 14, color: tone), const SizedBox(width: 3)],
               Text(
-                label,
+                tr(label),
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
@@ -413,13 +414,13 @@ class GenreLegend extends StatelessWidget {
     Widget item(GenreMode m, String text) => Row(mainAxisSize: MainAxisSize.min, children: [
           Icon(GenreChip.mark(m), size: 13, color: GenreChip.tone(m)),
           const SizedBox(width: 2),
-          Text(text, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: GenreChip.tone(m))),
+          ownText(text, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: GenreChip.tone(m))),
         ]);
     return Wrap(spacing: 10, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
-      Text(tvLook ? 'OK on a genre:' : 'Tap a genre:', style: TextStyle(fontSize: 11, color: VyseColors.textFaint)),
-      item(GenreMode.or, 'Any (OR)'),
-      item(GenreMode.and, 'Must have (AND)'),
-      item(GenreMode.not, 'Exclude (NOT)'),
+      ownText(tvLook ? tr('OK on a genre:') : tr('Tap a genre:'), style: TextStyle(fontSize: 11, color: VyseColors.textFaint)),
+      item(GenreMode.or, tr('Any (OR)')),
+      item(GenreMode.and, tr('Must have (AND)')),
+      item(GenreMode.not, tr('Exclude (NOT)')),
     ]);
   }
 }
@@ -440,9 +441,9 @@ class EmptyState extends StatelessWidget {
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               Icon(icon, size: 34, color: VyseColors.textFaint),
               const SizedBox(height: 16),
-              Text(title, textAlign: TextAlign.center, style: Look.heading),
+              ownText(title, textAlign: TextAlign.center, style: Look.heading),
               const SizedBox(height: 6),
-              Text(body, textAlign: TextAlign.center, style: TextStyle(color: VyseColors.textDim, fontSize: 14, height: 1.45)),
+              ownText(body, textAlign: TextAlign.center, style: TextStyle(color: VyseColors.textDim, fontSize: 14, height: 1.45)),
               if (action != null) ...[
                 const SizedBox(height: 16),
                 // (the app's own button, which a remote reaches and rings like the rest)

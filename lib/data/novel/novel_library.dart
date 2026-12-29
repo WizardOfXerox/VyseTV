@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../core/lang.dart';
 import '../../models/novel/novel.dart';
 
 /// Favorite Light Novels persisted in `SharedPreferences` (synced across devices).
@@ -306,8 +307,9 @@ enum NovelReaderTheme {
   sepia('Sepia'),
   paper('Paper');
 
-  const NovelReaderTheme(this.label);
-  final String label;
+  const NovelReaderTheme(this._label);
+  final String _label;
+  String get label => tr(_label);
 }
 
 enum NovelFontFamily {
@@ -315,8 +317,9 @@ enum NovelFontFamily {
   serif('Serif', 'Georgia'),
   mono('Mono', 'monospace');
 
-  const NovelFontFamily(this.label, this.cssName);
-  final String label;
+  const NovelFontFamily(this._label, this.cssName);
+  final String _label;
+  String get label => tr(_label);
   final String? cssName;
 }
 

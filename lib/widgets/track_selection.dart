@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/accent.dart';
+import '../core/lang.dart';
 import '../core/layout.dart';
 import '../core/lean.dart';
 import '../core/theme.dart';
@@ -12,7 +13,7 @@ import '../dpad/dpad_root.dart' show DpadBackScope;
 import '../models/music/music_track.dart';
 import '../screens/music/music_detail_pages.dart' show playTracks;
 import '../core/platform/platform_detector.dart';
-import '../screens/music/music_ui.dart' show RoundAction, showAddToPlaylist, songCount;
+import '../screens/music/music_ui.dart' show RoundAction, showAddToPlaylist;
 import 'common.dart';
 import 'liquid.dart';
 import '../core/look.dart';
@@ -193,8 +194,8 @@ class _SelectionBar extends StatelessWidget {
     selection.done();
     showToast(
       context,
-      Text(
-        allLiked ? 'Removed ${songCount(n)} from Liked songs' : (n == 0 ? 'Already in Liked songs' : 'Added ${songCount(n)} to Liked songs'),
+      ownText(
+        allLiked ? trn(n, 'Removed {n} song from Liked songs', 'Removed {n} songs from Liked songs') : (n == 0 ? tr('Already in Liked songs') : trn(n, 'Added {n} song to Liked songs', 'Added {n} songs to Liked songs')),
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
       ),
@@ -227,7 +228,7 @@ class _SelectionBar extends StatelessWidget {
     }
     showToast(
       context,
-      Text(next ? 'Playing next: ${songCount(ts.length)}' : 'Added ${songCount(ts.length)} to the queue', maxLines: 1, overflow: TextOverflow.ellipsis),
+      ownText(next ? trn(ts.length, 'Playing next: {n} song', 'Playing next: {n} songs') : trn(ts.length, 'Added {n} song to the queue', 'Added {n} songs to the queue'), maxLines: 1, overflow: TextOverflow.ellipsis),
       icon: next ? Icons.playlist_play_rounded : Icons.queue_music_rounded,
     );
   }
@@ -268,11 +269,11 @@ class _SelectionBar extends StatelessWidget {
                       final allLiked = some && selection.tracks.every((t) => MusicLibrary.isLiked(t.id));
                       return Row(
                         children: [
-                          _BarButton(icon: Icons.close_rounded, tooltip: 'Done', onTap: selection.done),
+                          _BarButton(icon: Icons.close_rounded, tooltip: tr('Done'), onTap: selection.done),
                           const SizedBox(width: 8),
                           Expanded(
-                            child: Text(
-                              some ? '$n selected' : (phone ? 'Tap songs' : 'Click the songs you want'),
+                            child: ownText(
+                              some ? trn(n, '{n} selected', '{n} selected') : (phone ? tr('Tap songs') : tr('Click the songs you want')),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: some ? VyseColors.text : VyseColors.textDim),
@@ -280,23 +281,23 @@ class _SelectionBar extends StatelessWidget {
                           ),
                           _BarButton(
                             icon: selection.all ? Icons.deselect_rounded : Icons.select_all_rounded,
-                            tooltip: selection.all ? 'Select none' : 'Select all',
+                            tooltip: selection.all ? tr('Select none') : tr('Select all'),
                             onTap: selection.all ? selection.untickAll : selection.tickAll,
                           ),
-                          if (!phone) _BarButton(icon: Icons.playlist_play_rounded, tooltip: 'Play next', onTap: some ? () => _queue(context, next: true) : null),
-                          _BarButton(icon: Icons.queue_music_rounded, tooltip: 'Add to queue', onTap: some ? () => _queue(context, next: false) : null),
+                          if (!phone) _BarButton(icon: Icons.playlist_play_rounded, tooltip: tr('Play next'), onTap: some ? () => _queue(context, next: true) : null),
+                          _BarButton(icon: Icons.queue_music_rounded, tooltip: tr('Add to queue'), onTap: some ? () => _queue(context, next: false) : null),
                           _BarButton(
                             icon: Icons.playlist_add_rounded,
-                            tooltip: 'Add to playlist',
-                            label: phone ? null : 'Playlist',
+                            tooltip: tr('Add to playlist'),
+                            label: phone ? null : tr('Playlist'),
                             onTap: some ? () => _toPlaylist(context) : null,
                           ),
                           const SizedBox(width: 4),
                           _BarButton(
                             primary: true,
                             icon: allLiked ? Icons.heart_broken_rounded : Icons.favorite_rounded,
-                            tooltip: allLiked ? 'Remove from Liked songs' : 'Like them all',
-                            label: phone ? null : (allLiked ? 'Unlike' : 'Like'),
+                            tooltip: allLiked ? tr('Remove from Liked songs') : tr('Like them all'),
+                            label: phone ? null : (allLiked ? tr('Unlike') : tr('Like')),
                             onTap: some ? () => _like(context, allLiked) : null,
                           ),
                         ],
@@ -352,7 +353,7 @@ class _BarButton extends StatelessWidget {
                 Icon(icon, size: 20, color: fg),
                 if (label != null) ...[
                   const SizedBox(width: 8),
-                  Text(label!, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: fg)),
+                  ownText(label!, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: fg)),
                 ],
               ],
             ),
@@ -376,7 +377,7 @@ class SelectSongsAction extends StatelessWidget {
     final on = selection.on;
     return RoundAction(
       icon: Icons.checklist_rounded,
-      tooltip: on ? 'Done selecting' : 'Select songs',
+      tooltip: on ? tr('Done selecting') : tr('Select songs'),
       on: on,
       onTap: () => on ? selection.done() : selection.begin(tracks),
     );

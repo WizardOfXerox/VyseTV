@@ -3,6 +3,7 @@ import 'dart:io' show File, Platform;
 
 import 'package:flutter/material.dart';
 
+import '../../core/lang.dart';
 import '../../core/layout.dart';
 import '../../core/nav.dart';
 import '../../core/theme.dart';
@@ -300,19 +301,19 @@ class _NovelsPageState extends State<NovelsPage> {
     return ColoredBox(
       color: Ambient.base(context),
       child: Stack(children: [
-        const Positioned(top: -220, right: -160, child: PageGlow()),
+        const PositionedDirectional(top: -220, end: -160, child: PageGlow()),
         PageScrollbar(
           controller: _scroll,
           child: CustomScrollView(controller: _scroll, slivers: [
             SliverPadding(
-              padding: EdgeInsets.fromLTRB(inset, top, right, 18),
+              padding: EdgeInsetsDirectional.fromSTEB(inset, top, right, 18),
               sliver: SliverToBoxAdapter(child: _header(s)),
             ),
             SliverPadding(
-              padding: EdgeInsets.fromLTRB(inset, 0, right, 14),
+              padding: EdgeInsetsDirectional.fromSTEB(inset, 0, right, 14),
               sliver: SliverToBoxAdapter(
                 child: Align(
-                  alignment: Alignment.centerLeft,
+                  alignment: AlignmentDirectional.centerStart,
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 620),
                     child: FadeSlideIn(
@@ -320,7 +321,7 @@ class _NovelsPageState extends State<NovelsPage> {
                       offset: 10,
                       child: VyseSearchField(
                         controller: _text,
-                        hint: s == null ? 'Search novels' : 'Search ${s.name}',
+                        hint: s == null ? tr('Search novels') : tr('Search {name}', {'name': s.name}),
                         busy: _hub ? _waiting > 0 && _found.isEmpty : _loading && _query.isNotEmpty && _items.isEmpty,
                         onSubmit: _search,
                       ),
@@ -345,14 +346,14 @@ class _NovelsPageState extends State<NovelsPage> {
   Future<void> _addEpub() async {
     if (_adding) return;
     void say(String words) {
-      if (mounted) showToast(context, Text(words, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.error_outline_rounded);
+      if (mounted) showToast(context, ownText(words, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.error_outline_rounded);
     }
 
     String? path;
     try {
       path = await pickEpubFile();
     } catch (_) {
-      return say('This device has no file picker.');
+      return say(tr('This device has no file picker.'));
     }
     if (path == null || !mounted) return;
     setState(() => _adding = true);
@@ -364,7 +365,7 @@ class _NovelsPageState extends State<NovelsPage> {
     } on EpubException catch (e) {
       say(e.message);
     } catch (_) {
-      say("That file couldn't be read as an EPUB.");
+      say(tr("That file couldn't be read as an EPUB."));
     } finally {
       if (mounted) setState(() => _adding = false);
     }
@@ -373,20 +374,20 @@ class _NovelsPageState extends State<NovelsPage> {
   Widget _header(NovelSource? s) {
     if (s == null) {
       return SectionHeader(
-        title: 'Novels',
-        subtitle: 'Read web and light novels, one chapter at a time',
+        title: tr('Novels'),
+        subtitle: tr('Read web and light novels, one chapter at a time'),
         trailing: Row(mainAxisSize: MainAxisSize.min, children: [
           // A book of your own, where the device has a file picker. On a phone a round button:
           // two pills beside "Novels" left its line of words a column three words wide.
           // (Pressed again while a book is being added, nothing happens: _addEpub sees to it.)
           if (canPickEpub) ...[
             if (Layout.isPhone(context))
-              GlassIconButton(icon: Icons.file_open_rounded, label: 'Open an EPUB book', onTap: _addEpub, size: 46)
+              GlassIconButton(icon: Icons.file_open_rounded, label: tr('Open an EPUB book'), onTap: _addEpub, size: 46)
             else
-              PillButton(label: _adding ? 'Adding…' : 'Open EPUB', icon: Icons.file_open_rounded, onTap: _addEpub),
+              PillButton(label: _adding ? tr('Adding…') : tr('Open EPUB'), icon: Icons.file_open_rounded, onTap: _addEpub),
             const SizedBox(width: 8),
           ],
-          PillButton(label: 'Sources', icon: Icons.travel_explore_rounded, onTap: () => openNovelSources(context)),
+          PillButton(label: tr('Sources'), icon: Icons.travel_explore_rounded, onTap: () => openNovelSources(context)),
         ]),
       );
     }
@@ -394,11 +395,11 @@ class _NovelsPageState extends State<NovelsPage> {
     final about = [if (s.lang.trim().isNotEmpty) s.lang.trim(), if (host.isNotEmpty) host];
     return SectionHeader(
       title: s.name,
-      subtitle: about.isEmpty ? 'Novel source' : about.join(' · '),
+      subtitle: about.isEmpty ? tr('Novel source') : about.join(' · '),
       trailing: ValueListenableBuilder<Set<String>>(
         valueListenable: NovelSourcesPrefs.pinned,
         builder: (context, pinned, _) => PillButton(
-          label: pinned.contains(s.key) ? 'Pinned' : 'Pin',
+          label: pinned.contains(s.key) ? tr('Pinned') : tr('Pin'),
           icon: pinned.contains(s.key) ? Icons.push_pin_rounded : Icons.push_pin_outlined,
           onTap: () => NovelSourcesPrefs.togglePin(s.key),
         ),
@@ -415,14 +416,14 @@ class _NovelsPageState extends State<NovelsPage> {
       child: DpadRail(
         child: ListView(
           scrollDirection: Axis.horizontal,
-          padding: EdgeInsets.only(left: inset, right: right),
+          padding: EdgeInsetsDirectional.only(start: inset, end: right),
           children: [
-            FilterChipPill(label: 'Popular', selected: browsing && !_latest, onTap: () => _pickLatest(false)),
+            FilterChipPill(label: tr('Popular'), selected: browsing && !_latest, onTap: () => _pickLatest(false)),
             const SizedBox(width: 8),
-            FilterChipPill(label: 'Latest', selected: browsing && _latest, onTap: () => _pickLatest(true)),
+            FilterChipPill(label: tr('Latest'), selected: browsing && _latest, onTap: () => _pickLatest(true)),
             if (_filterFields.isNotEmpty) ...[
               const SizedBox(width: 16),
-              FilterChipPill(label: set > 0 ? 'Filters · $set' : 'Filters', icon: Icons.tune_rounded, selected: set > 0, onTap: _openFilters),
+              FilterChipPill(label: set > 0 ? tr('Filters · {set}', {'set': set}) : tr('Filters'), icon: Icons.tune_rounded, selected: set > 0, onTap: _openFilters),
             ],
           ],
         ),
@@ -452,7 +453,7 @@ class _NovelsPageState extends State<NovelsPage> {
             builder: (context, snap) => (snap.hasData && snap.data!.length < 2) || snap.hasError
                 ? const SizedBox(width: double.infinity)
                 : Padding(
-                    padding: EdgeInsets.fromLTRB(Layout.inset(context), 0, pageRight(context), phone ? 30 : 42),
+                    padding: EdgeInsetsDirectional.fromSTEB(Layout.inset(context), 0, pageRight(context), phone ? 30 : 42),
                     child: CoverDeck(items: snap.data ?? const []),
                   ),
           ),
@@ -470,12 +471,12 @@ class _NovelsPageState extends State<NovelsPage> {
       else if (featured.isEmpty)
         SliverToBoxAdapter(
           child: Column(children: [
-            const EmptyState(
+            EmptyState(
               icon: Icons.extension_rounded,
-              title: 'No novel sources yet',
-              body: 'Add a novel plugin repository in Sources to browse and read. Each plugin is fetched when you first open it.',
+              title: tr('No novel sources yet'),
+              body: tr('Add a novel plugin repository in Sources to browse and read. Each plugin is fetched when you first open it.'),
             ),
-            PillButton(label: 'Open Sources', icon: Icons.travel_explore_rounded, primary: true, onTap: () => openNovelSources(context)),
+            PillButton(label: tr('Open Sources'), icon: Icons.travel_explore_rounded, primary: true, onTap: () => openNovelSources(context)),
           ]),
         )
       else
@@ -506,8 +507,8 @@ class _NovelsPageState extends State<NovelsPage> {
             id: n.id,
             title: n.title,
             cover: n.cover,
-            kicker: 'Popular on ${s.name}',
-            action: 'See it',
+            kicker: tr('Popular on {name}', {'name': s.name}),
+            action: tr('See it'),
             icon: Icons.auto_stories_rounded,
             fallback: Icons.auto_stories_rounded,
             onOpen: () => openNovel(context, n),
@@ -519,7 +520,7 @@ class _NovelsPageState extends State<NovelsPage> {
   /// [s]'s slider: its popular list, or what a search [found]; ending in a card that opens it.
   Widget _sourceShelf(BuildContext context, NovelSource s, double coverW, {List<Novel>? found}) => Shelf<Object>(
     key: ValueKey('novels/${s.key}/${found == null ? '' : '$_searchGen/$_query'}'),
-    title: found == null ? '${s.name} · Popular' : 'Results from ${s.name}',
+    title: found == null ? tr('{name} · Popular', {'name': s.name}) : tr('Results from {name}', {'name': s.name}),
     hideOnError: true,
     load: () async {
       final l = found ?? await _popularOf(s);
@@ -549,7 +550,7 @@ class _NovelsPageState extends State<NovelsPage> {
     merged.sort((a, b) => b.sourceCount.compareTo(a.sourceCount));
     return Shelf<MergedGroup<Novel>>(
       key: ValueKey('novels/merged/$_searchGen/${merged.length}/${_found.length}'),
-      title: 'Found on more than one source',
+      title: tr('Found on more than one source'),
       load: () async => merged,
       itemWidth: coverW,
       itemHeight: coverW * 1.5 + 38,
@@ -559,7 +560,7 @@ class _NovelsPageState extends State<NovelsPage> {
           novel: n,
           heroTag: 'novel/merged/${n.id}/$i',
           caption: '${n.sourceName} +${grp.alternates.length}',
-          sourceBadge: '${grp.sourceCount} sources',
+          sourceBadge: trn(grp.sourceCount, '{n} sources', '{n} sources'),
           onTap: () => openNovel(context, n, heroTag: 'novel/merged/${n.id}/$i', alternates: grp.alternates),
         );
       },
@@ -574,7 +575,7 @@ class _NovelsPageState extends State<NovelsPage> {
           SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2, color: VyseColors.accent)),
           const SizedBox(width: 12),
           Flexible(
-            child: Text('Searching ${_asked - _waiting} of $_asked sources…', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: VyseColors.textDim)),
+            child: Text(tr('Searching {value} of {asked} sources…', {'value': _asked - _waiting, 'asked': _asked}), maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: VyseColors.textDim)),
           ),
         ]),
       );
@@ -582,16 +583,16 @@ class _NovelsPageState extends State<NovelsPage> {
     if (_found.isEmpty) {
       return EmptyState(
         icon: Icons.search_off_rounded,
-        title: 'No results for "$_query"',
-        body: _asked == 0 ? 'Add a novel source in Sources first.' : 'None of the $_asked sources has it. Try another title.',
+        title: tr('No results for "{query}"', {'query': _query}),
+        body: _asked == 0 ? tr('Add a novel source in Sources first.') : tr('None of the {asked} sources has it. Try another title.', {'asked': _asked}),
       );
     }
     return const SizedBox(height: 12);
   }
 
   List<Widget> _gridSlivers(double coverW, double inset, double right) => [
-    SliverToBoxAdapter(child: ShelfHeader(title: _query.isNotEmpty ? 'Results for "$_query"' : (_latest ? 'Latest' : 'Popular'))),
-    SliverPadding(padding: EdgeInsets.fromLTRB(inset, 4, right, 0), sliver: _grid(coverW)),
+    SliverToBoxAdapter(child: ShelfHeader(title: _query.isNotEmpty ? tr('Results for "{query}"', {'query': _query}) : (_latest ? tr('Latest') : tr('Popular')))),
+    SliverPadding(padding: EdgeInsetsDirectional.fromSTEB(inset, 4, right, 0), sliver: _grid(coverW)),
     SliverToBoxAdapter(child: _footer()),
     SliverToBoxAdapter(child: SizedBox(height: pageBottom(context))),
   ];
@@ -628,15 +629,15 @@ class _NovelsPageState extends State<NovelsPage> {
   Widget _footer() {
     if (_error != null) {
       return Column(children: [
-        EmptyState(icon: Icons.wifi_off_rounded, title: "Couldn't load novels", body: '${widget.source!.name} did not answer. Check your connection and try again.'),
-        PillButton(label: 'Try again', icon: Icons.refresh_rounded, onTap: _loadMore),
+        EmptyState(icon: Icons.wifi_off_rounded, title: tr("Couldn't load novels"), body: tr('{name} did not answer. Check your connection and try again.', {'name': widget.source!.name})),
+        PillButton(label: tr('Try again'), icon: Icons.refresh_rounded, onTap: _loadMore),
       ]);
     }
     if (_done && _items.isEmpty) {
       return EmptyState(
         icon: Icons.search_off_rounded,
-        title: _query.isEmpty ? 'Nothing here yet' : 'No results for "$_query"',
-        body: _query.isEmpty ? '${widget.source!.name} returned no novels for this list.' : 'Try another title.',
+        title: _query.isEmpty ? tr('Nothing here yet') : tr('No results for "{query}"', {'query': _query}),
+        body: _query.isEmpty ? tr('{name} returned no novels for this list.', {'name': widget.source!.name}) : tr('Try another title.'),
       );
     }
     if (_loading && _items.isNotEmpty) {
@@ -668,7 +669,7 @@ class _ContinueShelf extends StatelessWidget {
         final shown = Object.hashAll([for (final p in rows) '${p.novel.id}/${p.chapterIndex}/${(p.scrollFraction * 10).floor()}']);
         return Shelf<NovelProgress>(
           key: ValueKey('novels/continue/$shown'),
-          title: 'Continue reading',
+          title: tr('Continue reading'),
           load: () async => rows,
           itemWidth: coverW,
           itemHeight: coverW * 1.5 + 38,
@@ -677,7 +678,7 @@ class _ContinueShelf extends StatelessWidget {
             return _NovelCard(
               novel: p.novel,
               heroTag: tag,
-              caption: p.chapterName?.trim().isNotEmpty == true ? p.chapterName!.trim() : 'Chapter ${p.chapterIndex + 1}',
+              caption: p.chapterName?.trim().isNotEmpty == true ? p.chapterName!.trim() : tr('Chapter {n}', {'n': p.chapterIndex + 1}),
               progress: p.scrollFraction,
               onTap: () => openNovel(context, p.novel, heroTag: tag),
               onRemove: () => NovelHistory.remove(p.novel),
@@ -700,7 +701,7 @@ class _FavoritesShelf extends StatelessWidget {
       if (favs.isEmpty) return const SizedBox.shrink();
       return Shelf<Novel>(
         key: ValueKey('novels/favs/${favs.length}/${favs.first.id}'),
-        title: 'Favorites',
+        title: tr('Favorites'),
         load: () async => favs,
         itemWidth: coverW,
         itemHeight: coverW * 1.5 + 38,
@@ -726,7 +727,7 @@ class _BooksShelf extends StatelessWidget {
     await NovelHistory.remove(n);
     if (NovelFavorites.contains(n)) await NovelFavorites.toggle(n);
     if (context.mounted) {
-      showToast(context, Text('Removed from your books: ${n.title}', maxLines: 1, overflow: TextOverflow.ellipsis), icon: Icons.delete_outline_rounded);
+      showToast(context, Text(tr('Removed from your books: {title}', {'title': n.title}), maxLines: 1, overflow: TextOverflow.ellipsis), icon: Icons.delete_outline_rounded);
     }
   }
 
@@ -737,7 +738,7 @@ class _BooksShelf extends StatelessWidget {
       if (books.isEmpty) return const SizedBox.shrink();
       return Shelf<Novel>(
         key: ValueKey('novels/books/${books.length}/${books.first.id}'),
-        title: 'Your books',
+        title: tr('Your books'),
         load: () async => books,
         itemWidth: coverW,
         itemHeight: coverW * 1.5 + 38,
@@ -795,9 +796,9 @@ class _NovelCard extends StatelessWidget {
             ),
           ),
           if (NovelFavorites.contains(novel))
-            Positioned(
+            PositionedDirectional(
               top: 6,
-              right: 6,
+              end: 6,
               child: Icon(Icons.favorite_rounded, size: 16, color: VyseColors.accent, shadows: const [Shadow(blurRadius: 8)]),
             ),
           if (progress != null && progress! > .01)
@@ -808,27 +809,27 @@ class _NovelCard extends StatelessWidget {
               child: Container(
                 height: 3,
                 color: Colors.black.withValues(alpha: .55),
-                alignment: Alignment.centerLeft,
+                alignment: AlignmentDirectional.centerStart,
                 child: FractionallySizedBox(widthFactor: progress!.clamp(0.0, 1.0), child: ColoredBox(color: VyseColors.accent)),
               ),
             ),
           if (sourceBadge != null)
-            Positioned(
+            PositionedDirectional(
               bottom: 6,
-              right: 6,
+              end: 6,
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(10),
                   color: Colors.black.withValues(alpha: .78),
                 ),
-                child: Text(sourceBadge!, style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: VyseColors.accent)),
+                child: ownText(sourceBadge!, style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: VyseColors.accent)),
               ),
             ),
           if (onRemove != null)
-            Positioned(
+            PositionedDirectional(
               top: 6,
-              left: 6,
+              start: 6,
               child: AnimatedOpacity(
                 opacity: hovered || Layout.isPhone(context) ? 1 : 0,
                 duration: const Duration(milliseconds: 160),
@@ -850,10 +851,10 @@ class _NovelCard extends StatelessWidget {
       ),
     ),
     const SizedBox(height: 7),
-    Text(novel.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
+    ownText(novel.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
     const SizedBox(height: 1),
-    Text(
-      caption ?? (novel.sourceName.isEmpty ? 'Novel' : novel.sourceName),
+    ownText(
+      caption ?? (novel.sourceName.isEmpty ? tr('Novel') : novel.sourceName),
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
       style: TextStyle(fontSize: 11, color: caption != null ? VyseColors.accent : VyseColors.textFaint),
@@ -873,14 +874,14 @@ class _SeeAll extends StatelessWidget {
       width: width,
       height: height,
       child: OutlineCard(
-        label: 'See all',
+        label: tr('See all'),
         onTap: () => Navigator.of(context).push(ShellRoute(child: open())),
         builder: (hovered) => ColoredBox(
           color: hovered ? VyseColors.surfaceHi : const Color(0xFF0D0D0F),
           child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
             Icon(Icons.arrow_forward_rounded, size: 26, color: hovered ? VyseColors.text : VyseColors.textDim),
             const SizedBox(height: 8),
-            Text('See all', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: hovered ? VyseColors.text : VyseColors.textDim)),
+            Text(tr('See all'), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: hovered ? VyseColors.text : VyseColors.textDim)),
           ]),
         ),
       ),
@@ -927,12 +928,12 @@ class _FiltersSheetState extends State<_FiltersSheet> {
             padding: EdgeInsets.fromLTRB(phone ? 18 : 26, 18, phone ? 18 : 26, 12),
             child: Row(children: [
               Expanded(
-                child: Text(phone ? 'Filters' : 'Filters · ${widget.title}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+                child: ownText(phone ? tr('Filters') : tr('Filters · {title}', {'title': widget.title}), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
               ),
               const SizedBox(width: 10),
-              PillButton(label: 'Reset', icon: Icons.restart_alt_rounded, onTap: () => setState(() => _draft = _copy(widget.defaults))),
+              PillButton(label: tr('Reset'), icon: Icons.restart_alt_rounded, onTap: () => setState(() => _draft = _copy(widget.defaults))),
               const SizedBox(width: 8),
-              PillButton(label: 'Apply', icon: Icons.check_rounded, primary: true, onTap: () => Navigator.of(context).pop(_draft)),
+              PillButton(label: tr('Apply'), icon: Icons.check_rounded, primary: true, onTap: () => Navigator.of(context).pop(_draft)),
             ]),
           ),
           Divider(height: 1, color: VyseColors.stroke),
@@ -941,12 +942,12 @@ class _FiltersSheetState extends State<_FiltersSheet> {
               padding: EdgeInsets.fromLTRB(phone ? 18 : 26, 16, phone ? 18 : 26, 24),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 for (final f in widget.fields) ...[
-                  Text(f.label, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: VyseColors.textSoft)),
+                  ownText(f.label, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: VyseColors.textSoft)),
                   const SizedBox(height: 8),
                   Wrap(spacing: 6, runSpacing: 6, children: [
                     if (f.type == 'Switch')
                       FilterChipPill(
-                        label: _value(f) == true ? 'On' : 'Off',
+                        label: _value(f) == true ? tr('On') : tr('Off'),
                         icon: _value(f) == true ? Icons.check_rounded : null,
                         selected: _value(f) == true,
                         onTap: () => _set(f, _value(f) != true),

@@ -4,6 +4,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 
 import '../../core/format.dart';
+import '../../core/lang.dart';
 import '../../core/layout.dart';
 import '../../core/nav.dart';
 import '../../core/platform/platform_detector.dart';
@@ -32,7 +33,7 @@ Future<void> openGenre(BuildContext context, MusicGenre g) => Navigator.of(conte
         cover: g.pictureUrl,
         load: () async => MusicCollection(
           title: g.name,
-          subtitle: 'Popular right now',
+          subtitle: tr('Popular right now'),
           cover: g.pictureUrl,
           tracks: await MusicService.instance.fetchGenreTracks(g.id),
         ),
@@ -168,13 +169,13 @@ class _MusicCollectionPageState extends State<MusicCollectionPage> {
               controller: _scroll,
               child: CustomScrollView(controller: _scroll, slivers: [
                 SliverPadding(
-                  padding: EdgeInsets.fromLTRB(inset - 8, top, right, 12),
+                  padding: EdgeInsetsDirectional.fromSTEB(inset - 8, top, right, 12),
                   sliver: SliverToBoxAdapter(
-                    child: Align(alignment: Alignment.centerLeft, child: BackLink(onTap: () => Navigator.of(context).maybePop())),
+                    child: Align(alignment: AlignmentDirectional.centerStart, child: BackLink(onTap: () => Navigator.of(context).maybePop())),
                   ),
                 ),
                 SliverPadding(
-                  padding: EdgeInsets.fromLTRB(inset, 0, right, 28),
+                  padding: EdgeInsetsDirectional.fromSTEB(inset, 0, right, 28),
                   sliver: SliverToBoxAdapter(
                     child: Flex(
                       direction: phone ? Axis.vertical : Axis.horizontal,
@@ -197,22 +198,22 @@ class _MusicCollectionPageState extends State<MusicCollectionPage> {
                             child: Column(
                               crossAxisAlignment: phone ? CrossAxisAlignment.center : CrossAxisAlignment.start,
                               children: [
-                                Text(widget.kind,
-                                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1.2, color: VyseColors.accent)),
+                                Text(tr(widget.kind),
+                                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: tracking(1.2), color: VyseColors.accent)),
                                 const SizedBox(height: 8),
-                                Text(c?.title ?? widget.title ?? '',
+                                ownText(c?.title ?? widget.title ?? '',
                                     textAlign: phone ? TextAlign.center : TextAlign.start,
                                     maxLines: 3,
                                     overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(fontSize: phone ? 26 : 40, fontWeight: FontWeight.w800, letterSpacing: -1.2, height: 1.05)),
+                                    style: TextStyle(fontSize: phone ? 26 : 40, fontWeight: FontWeight.w800, letterSpacing: tracking(-1.2), height: leading(1.05))),
                                 if (c != null) ...[
                                   const SizedBox(height: 10),
                                   Pressable(
                                     onTap: c.artist == null ? null : () => openArtist(context, c.artist!.$1, c.artist!.$2),
-                                    builder: (context, hovered, _) => Text(
+                                    builder: (context, hovered, _) => ownText(
                                       [
                                         if (c.subtitle.isNotEmpty) c.subtitle,
-                                        '${c.tracks.length} tracks',
+                                        trn(c.tracks.length, '{n} tracks', '{n} tracks'),
                                         if (total > 0) fmtRuntime((total / 60).round()),
                                       ].join('  ·  '),
                                       maxLines: 2,
@@ -226,12 +227,12 @@ class _MusicCollectionPageState extends State<MusicCollectionPage> {
                                     PillButton(
                                       primary: true,
                                       icon: Icons.play_arrow_rounded,
-                                      label: 'Play',
+                                      label: tr('Play'),
                                       onTap: () => playTracks(c.tracks),
                                     ),
                                     PillButton(
                                       icon: Icons.shuffle_rounded,
-                                      label: 'Shuffle',
+                                      label: tr('Shuffle'),
                                       onTap: () => playTracks(c.tracks, shuffled: true),
                                     ),
                                   ]),
@@ -248,16 +249,16 @@ class _MusicCollectionPageState extends State<MusicCollectionPage> {
                   SliverToBoxAdapter(
                     child: EmptyState(
                       icon: Icons.wifi_off_rounded,
-                      title: "Couldn't load this ${widget.kind.toLowerCase()}",
-                      body: 'Check your connection and try again.',
-                      action: ('Retry', () => setState(() { _future = widget.load(); })),
+                      title: tr("Couldn't load this ${widget.kind.toLowerCase()}"),
+                      body: tr('Check your connection and try again.'),
+                      action: (tr('Retry'), () => setState(() { _future = widget.load(); })),
                     ),
                   )
                 else if (c == null)
-                  SliverPadding(padding: EdgeInsets.fromLTRB(inset, 0, right, 0), sliver: const SliverToBoxAdapter(child: _TrackSkeleton()))
+                  SliverPadding(padding: EdgeInsetsDirectional.fromSTEB(inset, 0, right, 0), sliver: const SliverToBoxAdapter(child: _TrackSkeleton()))
                 else
                   SliverPadding(
-                    padding: EdgeInsets.fromLTRB(inset - 10, 0, right - 10, 0),
+                    padding: EdgeInsetsDirectional.fromSTEB(inset - 10, 0, right - 10, 0),
                     sliver: SliverList.builder(
                       itemCount: c.tracks.length,
                       itemBuilder: (_, i) => TrackRow(
@@ -322,13 +323,13 @@ class _MusicArtistPageState extends State<MusicArtistPage> {
               controller: _scroll,
               child: CustomScrollView(controller: _scroll, slivers: [
                 SliverPadding(
-                  padding: EdgeInsets.fromLTRB(inset - 8, top, right, 12),
+                  padding: EdgeInsetsDirectional.fromSTEB(inset - 8, top, right, 12),
                   sliver: SliverToBoxAdapter(
-                    child: Align(alignment: Alignment.centerLeft, child: BackLink(onTap: () => Navigator.of(context).maybePop())),
+                    child: Align(alignment: AlignmentDirectional.centerStart, child: BackLink(onTap: () => Navigator.of(context).maybePop())),
                   ),
                 ),
                 SliverPadding(
-                  padding: EdgeInsets.fromLTRB(inset, 0, right, 26),
+                  padding: EdgeInsetsDirectional.fromSTEB(inset, 0, right, 26),
                   sliver: SliverToBoxAdapter(
                     child: Row(children: [
                       FadeSlideIn(
@@ -345,16 +346,16 @@ class _MusicArtistPageState extends State<MusicArtistPage> {
                           delay: const Duration(milliseconds: 60),
                           offset: 12,
                           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            Text('ARTIST',
-                                style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1.2, color: VyseColors.accent)),
+                            Text(tr('ARTIST'),
+                                style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: tracking(1.2), color: VyseColors.accent)),
                             const SizedBox(height: 6),
-                            Text(a?.name ?? widget.name,
+                            ownText(a?.name ?? widget.name,
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
-                                style: TextStyle(fontSize: phone ? 28 : 46, fontWeight: FontWeight.w800, letterSpacing: -1.4, height: 1.02)),
+                                style: TextStyle(fontSize: phone ? 28 : 46, fontWeight: FontWeight.w800, letterSpacing: tracking(-1.4), height: leading(1.02))),
                             if (a != null && a.fanCount > 0) ...[
                               const SizedBox(height: 8),
-                              Text('${fmtThousands(a.fanCount)} fans', style: TextStyle(fontSize: 13, color: VyseColors.textSoft)),
+                              Text(trn(a.fanCount, '{n} fans', '{n} fans', {'n': fmtThousands(a.fanCount)}), style: TextStyle(fontSize: 13, color: VyseColors.textSoft)),
                             ],
                             if (tracks.isNotEmpty) ...[
                               const SizedBox(height: 16),
@@ -362,12 +363,12 @@ class _MusicArtistPageState extends State<MusicArtistPage> {
                                 PillButton(
                                   primary: true,
                                   icon: Icons.play_arrow_rounded,
-                                  label: 'Play',
+                                  label: tr('Play'),
                                   onTap: () => playTracks(tracks),
                                 ),
                                 PillButton(
                                   icon: Icons.shuffle_rounded,
-                                  label: 'Shuffle',
+                                  label: tr('Shuffle'),
                                   onTap: () => playTracks(tracks, shuffled: true),
                                 ),
                               ]),
@@ -382,18 +383,18 @@ class _MusicArtistPageState extends State<MusicArtistPage> {
                   SliverToBoxAdapter(
                     child: EmptyState(
                       icon: Icons.wifi_off_rounded,
-                      title: "Couldn't load this artist",
-                      body: 'Check your connection and try again.',
-                      action: ('Retry', () => setState(() { _future = MusicService.instance.fetchArtistDetails(widget.id); })),
+                      title: tr("Couldn't load this artist"),
+                      body: tr('Check your connection and try again.'),
+                      action: (tr('Retry'), () => setState(() { _future = MusicService.instance.fetchArtistDetails(widget.id); })),
                     ),
                   )
                 else if (d == null)
-                  SliverPadding(padding: EdgeInsets.fromLTRB(inset, 0, right, 0), sliver: const SliverToBoxAdapter(child: _TrackSkeleton()))
+                  SliverPadding(padding: EdgeInsetsDirectional.fromSTEB(inset, 0, right, 0), sliver: const SliverToBoxAdapter(child: _TrackSkeleton()))
                 else ...[
                   if (tracks.isNotEmpty) ...[
-                    const SliverToBoxAdapter(child: ShelfHeader(title: 'Popular')),
+                    SliverToBoxAdapter(child: ShelfHeader(title: tr('Popular'))),
                     SliverPadding(
-                      padding: EdgeInsets.fromLTRB(inset - 10, 0, right - 10, 0),
+                      padding: EdgeInsetsDirectional.fromSTEB(inset - 10, 0, right - 10, 0),
                       sliver: SliverList.builder(
                         itemCount: _allTracks ? tracks.length : tracks.length.clamp(0, 5),
                         itemBuilder: (_, i) => TrackRow(track: tracks[i], queue: tracks, index: i, showNumber: true),
@@ -401,13 +402,13 @@ class _MusicArtistPageState extends State<MusicArtistPage> {
                     ),
                     if (tracks.length > 5)
                       SliverPadding(
-                        padding: EdgeInsets.fromLTRB(inset, 6, right, 0),
+                        padding: EdgeInsetsDirectional.fromSTEB(inset, 6, right, 0),
                         sliver: SliverToBoxAdapter(
                           child: Align(
-                            alignment: Alignment.centerLeft,
+                            alignment: AlignmentDirectional.centerStart,
                             child: TextButton(
                               onPressed: () => setState(() => _allTracks = !_allTracks),
-                              child: Text(_allTracks ? 'Show less' : 'Show all ${tracks.length}'),
+                              child: ownText(_allTracks ? tr('Show less') : tr('Show all {n}', {'n': tracks.length})),
                             ),
                           ),
                         ),
@@ -417,7 +418,7 @@ class _MusicArtistPageState extends State<MusicArtistPage> {
                   if (d.albums.isNotEmpty)
                     SliverToBoxAdapter(
                       child: Shelf<MusicAlbum>(
-                        title: 'Discography',
+                        title: tr('Discography'),
                         load: () async => d.albums,
                         itemWidth: tileW,
                         itemHeight: tileW + 44,
@@ -428,7 +429,7 @@ class _MusicArtistPageState extends State<MusicArtistPage> {
                   if (d.relatedArtists.isNotEmpty)
                     SliverToBoxAdapter(
                       child: Shelf<MusicArtist>(
-                        title: 'Fans also like',
+                        title: tr('Fans also like'),
                         load: () async => d.relatedArtists,
                         itemWidth: phone ? 110 : 140,
                         itemHeight: (phone ? 110 : 140) + 44,
@@ -463,7 +464,7 @@ Widget albumTile(BuildContext context, MusicAlbum a, {String? artist}) => CoverT
 
 Widget playlistTile(BuildContext context, MusicPlaylist p) => CoverTile(
       title: p.title,
-      subtitle: [if (p.creatorName.isNotEmpty) p.creatorName, '${p.trackCount} tracks'].join(' · '),
+      subtitle: [if (p.creatorName.isNotEmpty) p.creatorName, trn(p.trackCount, '{n} tracks', '{n} tracks')].join(' · '),
       cover: p.coverUrl,
       onTap: () => openPlaylist(context, p.id, title: p.title, cover: p.coverUrl),
       onPlay: () => playSongs(() async {

@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../core/lang.dart';
 import '../../core/layout.dart';
 import '../../core/theme.dart';
 import '../../data/playback/audio_focus.dart';
@@ -265,7 +266,7 @@ class _PartyLivePlayerState extends State<PartyLivePlayer> {
                         const SizedBox.square(dimension: 34, child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white)),
                         if (_lost) ...[
                           const SizedBox(height: 12),
-                          Text('Catching the stream…', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: VyseDark.textDim)),
+                          Text(tr('Catching the stream…'), style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: VyseDark.textDim)),
                         ],
                       ],
                     ),
@@ -294,10 +295,10 @@ class _PartyLivePlayerState extends State<PartyLivePlayer> {
                           if (widget.full)
                             Row(
                               children: [
-                                GlassIconButton(icon: Icons.arrow_back_rounded, label: 'Back to the room (Esc)', size: 40, onTap: widget.onExpand),
+                                GlassIconButton(icon: Icons.arrow_back_rounded, label: tr('Back to the room (Esc)'), size: 40, onTap: widget.onExpand),
                                 const SizedBox(width: 12),
                                 Expanded(
-                                  child: Text(
+                                  child: ownText(
                                     widget.title,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
@@ -309,11 +310,11 @@ class _PartyLivePlayerState extends State<PartyLivePlayer> {
                           const Spacer(),
                           Row(
                             children: [
-                              _button(_paused ? Icons.play_arrow_rounded : Icons.pause_rounded, _paused ? 'Play (Space)' : 'Pause (Space)', _togglePause, start: widget.full),
+                              _button(_paused ? Icons.play_arrow_rounded : Icons.pause_rounded, _paused ? tr('Play (Space)') : tr('Pause (Space)'), _togglePause, start: widget.full),
                               // (on a TV the remote sets the volume)
                               if (playersHaveVolume) ...[
                               const SizedBox(width: 8),
-                              _button(_volume == 0 ? Icons.volume_off_rounded : Icons.volume_up_rounded, 'Mute (M)', () => _setVolume(_volume == 0 ? 100 : 0)),
+                              _button(_volume == 0 ? Icons.volume_off_rounded : Icons.volume_up_rounded, tr('Mute (M)'), () => _setVolume(_volume == 0 ? 100 : 0)),
                               SizedBox(
                                 width: phone ? 100 : 130,
                                 // a mouse's slider; a D-pad passes it over (Mute is beside it)
@@ -336,8 +337,8 @@ class _PartyLivePlayerState extends State<PartyLivePlayer> {
                  ),
                 ),
                 if (widget.full)
-                  Positioned(
-                    left: side,
+                  PositionedDirectional(
+                    start: side,
                     top: top + 66,
                     child: PartyStrip(controlsUp: _chrome, touch: _touch, compact: phone, onDone: _keys.requestFocus),
                   ),

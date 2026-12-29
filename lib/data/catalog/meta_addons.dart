@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import '../../core/lang.dart';
 import '../net.dart';
 import '../sources/addons.dart';
 import '../sources/plugins/plugin_catalogs.dart';
@@ -329,15 +330,15 @@ abstract final class MetaAddons {
 
   /// What a catalog of [type] lists, for headings: Movies, Series, Anime, Channels…
   static String typeLabel(String type) => switch (type) {
-    'movie' => 'Movies',
-    'series' => 'Series',
-    'anime' => 'Anime',
-    'shorts' || 'short' => 'Shorts',
-    'channel' => 'Channels',
-    'tv' => 'TV channels',
-    'other' => 'Videos',
-    'collections' || 'collection' => 'Collections',
-    '' => 'Titles',
+    'movie' => tr('Movies'),
+    'series' => tr('Series'),
+    'anime' => tr('Anime'),
+    'shorts' || 'short' => tr('Shorts'),
+    'channel' => tr('Channels'),
+    'tv' => tr('TV channels'),
+    'other' => tr('Videos'),
+    'collections' || 'collection' => tr('Collections'),
+    '' => tr('Titles'),
     _ => '${type[0].toUpperCase()}${type.substring(1)}',
   };
 

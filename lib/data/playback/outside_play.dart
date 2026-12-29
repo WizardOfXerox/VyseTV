@@ -9,6 +9,7 @@ import 'dart:async';
 
 import 'package:http/http.dart' as http;
 
+import '../../core/lang.dart';
 import '../../screens/player/player_episodes.dart' show EpisodeStore;
 import '../../screens/player/player_page.dart' show PlayerEpisode;
 import 'intro_db.dart' show Segment;
@@ -70,8 +71,8 @@ class DirectPlayback implements OutsidePlayback {
     required String title,
     required this.url,
     this.headers = const {},
-    this.label = 'Link',
-    this.note = 'A link you pasted',
+    String? label,
+    String? note,
     this.hls,
     this.resumeAt,
     this.onProgress,
@@ -81,7 +82,7 @@ class DirectPlayback implements OutsidePlayback {
     this.lookup,
     String? poster,
     String? backdrop,
-  }) : media = Media(id: url.hashCode & 0x3fffffff, title: title, isTv: false, posterPath: poster, backdropPath: backdrop);
+  }) : label = label ?? tr('Link'), note = note ?? tr('A link you pasted'), media = Media(id: url.hashCode & 0x3fffffff, title: title, isTv: false, posterPath: poster, backdropPath: backdrop);
 
   /// An http(s) address, or a path on this device.
   final String url;
@@ -187,12 +188,12 @@ class DirectPlayback implements OutsidePlayback {
 /// A name for a link with nothing better to go by: its file name, or its host.
 String titleOfLink(String url) {
   final uri = Uri.tryParse(url);
-  if (uri == null) return 'Link';
+  if (uri == null) return tr('Link');
   final file = uri.pathSegments.where((s) => s.isNotEmpty).lastOrNull ?? '';
   var name = Uri.decodeComponent(file).replaceAll(RegExp(r'\.(m3u8?|mp4|mkv|webm|avi|mov|m4v|ts|mpd)$', caseSensitive: false), '');
   name = name.replaceAll(RegExp(r'[._]+'), ' ').trim();
   if (name.length < 3 || RegExp(r'^(index|master|playlist|video|stream|manifest)$', caseSensitive: false).hasMatch(name)) {
-    return uri.host.isEmpty ? 'Link' : uri.host.replaceFirst(RegExp(r'^www\.'), '');
+    return uri.host.isEmpty ? tr('Link') : uri.host.replaceFirst(RegExp(r'^www\.'), '');
   }
   return name;
 }

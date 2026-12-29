@@ -19,6 +19,7 @@ import 'dart:convert';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 
+import '../../core/lang.dart';
 import '../catalog/tmdb.dart';
 import '../net.dart';
 import '../sources/addons.dart';
@@ -337,8 +338,8 @@ class UsenetSearch {
     if (!r.seasonPack) return sizeBadges ? null : _gb(r.size);
     final share = r.episodeSize(seasonEpisodes);
     final whole = r.packSeasons.length == 1 ? 'season' : 'pack';
-    if (share != r.size && r.episodeShareKnown(seasonEpisodes)) return '${_gb(r.size)} whole $whole (~${_gb(share)} per episode)';
-    return '${_gb(r.size)} (whole $whole)';
+    if (share != r.size && r.episodeShareKnown(seasonEpisodes)) return tr('{gb} whole {whole} (~{gb2} per episode)', {'gb': _gb(r.size), 'whole': whole, 'gb2': _gb(share)});
+    return tr('{gb} (whole {whole})', {'gb': _gb(r.size), 'whole': whole});
   }
 
   /// `7.5 Mbps`, `72 Mbps` (`~` for a pack's episode), shown between 0.1 and 150 Mbps only:
@@ -843,7 +844,7 @@ class _Run {
       }
       final canSearchId = Newznab.searchUrl(i, base, caps) != null;
       final request = canSearchId ? base : await metadata;
-      if (request == null) throw StateError('Metadata unavailable');
+      if (request == null) throw StateError(tr('Metadata unavailable'));
       final limit = config.fetchFor(i);
       var found = await _clientSearch(i, request, caps, limit);
       if (series) {
@@ -857,10 +858,10 @@ class _Run {
       return _Answer(i, found, null);
     } on _Cooldown catch (e) {
       _record(i, 'paused', const []);
-      return _Answer(i, null, '${i.name}: indexer limit reached, paused until ${Newznab.clock(DateTime.fromMillisecondsSinceEpoch(e.until))}.');
+      return _Answer(i, null, tr('{name}: indexer limit reached, paused until {DateTime}.', {'name': i.name, 'DateTime': Newznab.clock(DateTime.fromMillisecondsSinceEpoch(e.until))}));
     } catch (_) {
       _record(i, 'failed', const []);
-      return _Answer(i, null, '${i.name}: indexer search failed. Check the API URL, key and limits.');
+      return _Answer(i, null, tr('{name}: indexer search failed. Check the API URL, key and limits.', {'name': i.name}));
     }
   }
 

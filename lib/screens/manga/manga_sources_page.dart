@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/lang.dart';
 import '../../core/layout.dart';
 import '../../core/nav.dart';
 import '../../core/theme.dart';
@@ -13,24 +14,24 @@ import '../../widgets/ambient.dart';
 
 /// A language code's name: en English, pt-BR Portuguese...
 String languageName(String code) => switch (code.split('-').first) {
-      'en' => 'English',
-      'es' => 'Spanish',
-      'pt' => 'Portuguese',
-      'fr' => 'French',
-      'tr' => 'Turkish',
-      'id' => 'Indonesian',
-      'ar' => 'Arabic',
-      'th' => 'Thai',
-      'it' => 'Italian',
-      'vi' => 'Vietnamese',
-      'ru' => 'Russian',
-      'ja' => 'Japanese',
-      'de' => 'German',
-      'pl' => 'Polish',
-      'he' => 'Hebrew',
-      'ko' => 'Korean',
-      'zh' => 'Chinese',
-      'el' => 'Greek',
+      'en' => tr('English'),
+      'es' => tr('Spanish'),
+      'pt' => tr('Portuguese'),
+      'fr' => tr('French'),
+      'tr' => tr('Turkish'),
+      'id' => tr('Indonesian'),
+      'ar' => tr('Arabic'),
+      'th' => tr('Thai'),
+      'it' => tr('Italian'),
+      'vi' => tr('Vietnamese'),
+      'ru' => tr('Russian'),
+      'ja' => tr('Japanese'),
+      'de' => tr('German'),
+      'pl' => tr('Polish'),
+      'he' => tr('Hebrew'),
+      'ko' => tr('Korean'),
+      'zh' => tr('Chinese'),
+      'el' => tr('Greek'),
       _ => code,
     };
 
@@ -75,7 +76,7 @@ class _MangaSourcesPageState extends State<MangaSourcesPage> {
     return ColoredBox(
       color: Ambient.base(context),
       child: Stack(children: [
-        const Positioned(top: -220, right: -160, child: PageGlow()),
+        const PositionedDirectional(top: -220, end: -160, child: PageGlow()),
         ValueListenableBuilder<bool>(
           valueListenable: MangaSites.adult,
           builder: (context, adult, _) => ValueListenableBuilder<List<String>>(
@@ -99,19 +100,19 @@ class _MangaSourcesPageState extends State<MangaSourcesPage> {
                 controller: _scroll,
                 child: CustomScrollView(controller: _scroll, slivers: [
                   SliverPadding(
-                    padding: EdgeInsets.fromLTRB(inset, top, right, 18),
+                    padding: EdgeInsetsDirectional.fromSTEB(inset, top, right, 18),
                     sliver: SliverToBoxAdapter(
-                      child: SectionHeader(title: 'Sources', subtitle: '${activeSites.where((s) => adult || !s.nsfw).length} manga sites, each a slider on the Manga page. Pin one to put it first.'),
+                      child: SectionHeader(title: tr('Sources'), subtitle: trn(activeSites.where((s) => adult || !s.nsfw).length, '{n} manga sites, each a slider on the Manga page. Pin one to put it first.', '{n} manga sites, each a slider on the Manga page. Pin one to put it first.')),
                     ),
                   ),
                   SliverPadding(
-                    padding: EdgeInsets.fromLTRB(inset, 0, right, 14),
+                    padding: EdgeInsetsDirectional.fromSTEB(inset, 0, right, 14),
                     sliver: SliverToBoxAdapter(
                       child: Align(
-                        alignment: Alignment.centerLeft,
+                        alignment: AlignmentDirectional.centerStart,
                         child: ConstrainedBox(
                           constraints: const BoxConstraints(maxWidth: 620),
-                          child: VyseSearchField(controller: _text, hint: 'Find a site'),
+                          child: VyseSearchField(controller: _text, hint: tr('Find a site')),
                         ),
                       ),
                     ),
@@ -121,11 +122,11 @@ class _MangaSourcesPageState extends State<MangaSourcesPage> {
                       height: 34,
                       child: ListView(
                         scrollDirection: Axis.horizontal,
-                        padding: EdgeInsets.only(left: inset, right: right),
+                        padding: EdgeInsetsDirectional.only(start: inset, end: right),
                         children: [
                           for (final (i, l) in [null, ...langs].indexed) ...[
                             if (i > 0) const SizedBox(width: 8),
-                            FilterChipPill(label: l == null ? 'All languages' : languageName(l), selected: _lang == l, onTap: () => setState(() => _lang = l)),
+                            FilterChipPill(label: l == null ? tr('All languages') : languageName(l), selected: _lang == l, onTap: () => setState(() => _lang = l)),
                           ],
                           const SizedBox(width: 16),
                           FilterChipPill(label: '18+', icon: adult ? Icons.check_rounded : null, selected: adult, onTap: () => MangaSites.setAdult(!adult)),
@@ -135,10 +136,10 @@ class _MangaSourcesPageState extends State<MangaSourcesPage> {
                   ),
                   const SliverToBoxAdapter(child: SizedBox(height: 18)),
                   if (shown.isEmpty)
-                    const SliverToBoxAdapter(child: EmptyState(icon: Icons.search_off_rounded, title: 'No site by that name', body: 'Try another name or language.'))
+                    SliverToBoxAdapter(child: EmptyState(icon: Icons.search_off_rounded, title: tr('No site by that name'), body: tr('Try another name or language.')))
                   else
                     SliverPadding(
-                      padding: EdgeInsets.fromLTRB(inset, 0, right, 0),
+                      padding: EdgeInsetsDirectional.fromSTEB(inset, 0, right, 0),
                       sliver: SliverList.separated(
                         itemCount: shown.length,
                         separatorBuilder: (_, _) => const SizedBox(height: 6),
@@ -163,7 +164,7 @@ class _SiteRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final about = [languageName(site.lang), site.lists.join(', '), if (!site.searchable) 'no search', if (site.nsfw) '18+'].join(' · ');
+    final about = [languageName(site.lang), site.lists.map(tr).join(', '), if (!site.searchable) tr('no search'), if (site.nsfw) '18+'].join(' · ');
     return ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 820),
       child: Row(children: [
@@ -183,9 +184,9 @@ class _SiteRow extends StatelessWidget {
                 const SizedBox(width: 14),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(site.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+                    ownText(site.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
                     const SizedBox(height: 2),
-                    Text('${site.id} · $about', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, color: VyseColors.textDim)),
+                    ownText('${site.id} · $about', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, color: VyseColors.textDim)),
                   ]),
                 ),
                 Icon(Icons.chevron_right_rounded, color: VyseColors.textFaint),
@@ -196,7 +197,7 @@ class _SiteRow extends StatelessWidget {
         const SizedBox(width: 8),
         Pressable(
           onTap: () => MangaSites.togglePin(site),
-          tooltip: pinned ? 'Unpin' : 'Put first on the Manga page',
+          tooltip: pinned ? tr('Unpin') : tr('Put first on the Manga page'),
           focusRadius: 22,
           builder: (context, hovered, pressed) => Container(
             width: 44,

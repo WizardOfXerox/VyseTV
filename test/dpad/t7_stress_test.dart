@@ -51,7 +51,7 @@ void main() {
     await Bed.down(t);
     final down = await _hold(t, LogicalKeyboardKey.arrowDown);
     expect(down, greaterThan(10), reason: 'it travelled down the page');
-    expect(Bed.focused(), contains('Discord'), reason: 'and stopped at the bottom, not somewhere odd');
+    expect(Bed.focused(), contains('_Footer'), reason: 'and stopped at the bottom, not somewhere odd');
     await Bed.up(t, times: 2);
     expect(Bed.focused(), contains('All-time greats'));
     final right = await _hold(t, LogicalKeyboardKey.arrowRight);

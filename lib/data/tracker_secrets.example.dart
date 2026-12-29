@@ -10,3 +10,8 @@ const wetrakrClientId = '';
 /// Reddit: the client id of VyseTV's own "installed app" (reddit.com/prefs/apps), for the
 /// Reddit IPTV catalog. Empty: that catalog finds nothing.
 const redditClientId = '';
+
+/// The Subtitle DB (thesubtitledb.org): the app's API key, from thesubtitledb.org/account/keys.
+/// Looking subtitles up needs none; it is sent only when a person's own hourly downloads are
+/// used up. Empty: they wait for the next hour.
+const subtitleDbKey = '';

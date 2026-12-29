@@ -10,6 +10,7 @@
 
 import 'package:flutter/foundation.dart';
 
+import '../../core/lang.dart';
 import 'usenet_names.dart';
 import 'usenet_pattern.dart';
 import 'usenet_release.dart';
@@ -112,19 +113,19 @@ class RankingCondition {
 
   /// Why it can't be saved, or null.
   String? get problem {
-    if (value.trim().isEmpty || value.length > 512) return 'Conditions need a value of at most 512 characters.';
+    if (value.trim().isEmpty || value.length > 512) return tr('Conditions need a value of at most 512 characters.');
     final numeric = _numericFields.contains(field);
     final ordered = operator == RankingOperator.atLeast || operator == RankingOperator.atMost;
     if (numeric ? !(ordered || operator == RankingOperator.equals || operator == RankingOperator.notEquals) : ordered) {
-      return 'That comparison is not available for this field.';
+      return tr('That comparison is not available for this field.');
     }
     if (numeric) {
       final n = double.tryParse(value.trim());
-      if (n == null || !n.isFinite || n < 0) return 'Enter a positive number or zero.';
+      if (n == null || !n.isFinite || n < 0) return tr('Enter a positive number or zero.');
     }
     if (operator == RankingOperator.matches) {
-      if (value.length > 256) return 'Patterns may hold at most 256 characters.';
-      if (UsenetPattern.problemOf(value) != null) return 'Invalid pattern. Use regular expressions without lookaround or backreferences.';
+      if (value.length > 256) return tr('Patterns may hold at most 256 characters.');
+      if (UsenetPattern.problemOf(value) != null) return tr('Invalid pattern. Use regular expressions without lookaround or backreferences.');
     }
     return null;
   }
@@ -163,10 +164,10 @@ class RankingRule {
   final int minimumRemaining;
 
   String? get problem {
-    if (name.trim().isEmpty || name.length > 80) return 'Each rule needs a name of at most 80 characters.';
-    if (score < -10000 || score > 10000) return 'Rule scores must be between -10000 and 10000.';
-    if (conditions.isEmpty || conditions.length > 8) return 'Each rule needs 1 to 8 conditions.';
-    if (minimumRemaining < 0 || minimumRemaining > 200) return 'Minimum remaining results must be between 0 and 200.';
+    if (name.trim().isEmpty || name.length > 80) return tr('Each rule needs a name of at most 80 characters.');
+    if (score < -10000 || score > 10000) return tr('Rule scores must be between -10000 and 10000.');
+    if (conditions.isEmpty || conditions.length > 8) return tr('Each rule needs 1 to 8 conditions.');
+    if (minimumRemaining < 0 || minimumRemaining > 200) return tr('Minimum remaining results must be between 0 and 200.');
     for (final c in conditions) {
       final p = c.problem;
       if (p != null) return p;
@@ -252,27 +253,27 @@ class RankingProfile {
 
   /// Why it can't be used, or null.
   String? get problem {
-    if (version != 1) return 'Unsupported profile version.';
-    if (name.trim().isEmpty || name.length > 80) return 'Profile name must contain 1 to 80 characters.';
-    if (tiers.length > 24) return 'Use at most 24 quality tiers.';
+    if (version != 1) return tr('Unsupported profile version.');
+    if (name.trim().isEmpty || name.length > 80) return tr('Profile name must contain 1 to 80 characters.');
+    if (tiers.length > 24) return tr('Use at most 24 quality tiers.');
     for (final t in tiers) {
-      if (t.name.trim().isEmpty || t.name.length > 80) return 'Each tier needs a short name.';
-      if (t.resolutions.length > 10 || !t.resolutions.every(_resolutions.contains)) return 'Invalid tier resolution.';
-      if (t.qualities.toSet().length != t.qualities.length) return 'A quality appears twice in a tier.';
+      if (t.name.trim().isEmpty || t.name.length > 80) return tr('Each tier needs a short name.');
+      if (t.resolutions.length > 10 || !t.resolutions.every(_resolutions.contains)) return tr('Invalid tier resolution.');
+      if (t.qualities.toSet().length != t.qualities.length) return tr('A quality appears twice in a tier.');
     }
     if (sort.isEmpty || sort.length > RankingKey.values.length || sort.map((s) => s.key).toSet().length != sort.length) {
-      return 'Choose distinct sorting priorities.';
+      return tr('Choose distinct sorting priorities.');
     }
     if (preferredLanguages.length > 24 || !preferredLanguages.every(RegExp(r'^[a-z]{2,8}$').hasMatch)) {
-      return 'Languages must use lowercase codes such as en, ja or multi.';
+      return tr('Languages must use lowercase codes such as en, ja or multi.');
     }
     bool size(double v) => v.isFinite && v >= 0 && v <= 1000;
-    if (!size(preferredMovieSizeGb) || !size(preferredEpisodeSizeGb)) return 'Preferred sizes must be between 0 and 1000 GB.';
-    if (topPerBucket < 0 || topPerBucket > 20) return 'Results per category must be between 0 and 20; 0 turns the limit off.';
-    if (rules.length > 80) return 'Use at most 80 rules.';
+    if (!size(preferredMovieSizeGb) || !size(preferredEpisodeSizeGb)) return tr('Preferred sizes must be between 0 and 1000 GB.');
+    if (topPerBucket < 0 || topPerBucket > 20) return tr('Results per category must be between 0 and 20; 0 turns the limit off.');
+    if (rules.length > 80) return tr('Use at most 80 rules.');
     for (var i = 0; i < rules.length; i++) {
       final p = rules[i].problem;
-      if (p != null) return 'Rule ${i + 1} (${rules[i].name.length > 80 ? rules[i].name.substring(0, 80) : rules[i].name}): $p';
+      if (p != null) return tr('Rule {n} ({value}): {p}', {'n': i + 1, 'value': rules[i].name.length > 80 ? rules[i].name.substring(0, 80) : rules[i].name, 'p': p});
     }
     return null;
   }

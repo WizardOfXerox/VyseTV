@@ -7,6 +7,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../core/lang.dart';
 import '../../core/layout.dart';
 import '../../core/nav.dart';
 import '../../core/platform/platform_detector.dart';
@@ -83,7 +84,7 @@ List<Widget> tgVideoGrid(BuildContext context, TgVideoFeed feed, {required Strin
   return [
     if (count > 0)
       SliverPadding(
-        padding: EdgeInsets.fromLTRB(inset, 4, right, 8),
+        padding: EdgeInsetsDirectional.fromSTEB(inset, 4, right, 8),
         sliver: captionedGrid(
           maxWidth: phone ? 200 : 300,
           aspect: 9 / 16,
@@ -103,7 +104,7 @@ List<Widget> tgVideoGrid(BuildContext context, TgVideoFeed feed, {required Strin
         ),
       ),
     if (feed.error != null)
-      SliverToBoxAdapter(child: EmptyState(icon: Icons.cloud_off_rounded, title: "Couldn't load the videos", body: feed.error!, action: ('Try again', feed.retry)))
+      SliverToBoxAdapter(child: EmptyState(icon: Icons.cloud_off_rounded, title: tr("Couldn't load the videos"), body: feed.error!, action: (tr('Try again'), feed.retry)))
     else if (!feed.loading && feed.videos.isEmpty && feed.started)
       SliverToBoxAdapter(child: EmptyState(icon: Icons.video_library_outlined, title: empty, body: emptyBody))
     else if (feed.loading && feed.videos.isNotEmpty)
@@ -111,8 +112,8 @@ List<Widget> tgVideoGrid(BuildContext context, TgVideoFeed feed, {required Strin
     else if (!feed.done && feed.videos.isNotEmpty)
       SliverToBoxAdapter(
         child: Padding(
-          padding: EdgeInsets.fromLTRB(inset, 8, right, 8),
-          child: Center(child: PillButton(label: 'More videos', icon: Icons.expand_more_rounded, onTap: () => unawaited(feed.more()))),
+          padding: EdgeInsetsDirectional.fromSTEB(inset, 8, right, 8),
+          child: Center(child: PillButton(label: tr('More videos'), icon: Icons.expand_more_rounded, onTap: () => unawaited(feed.more()))),
         ),
       ),
   ];
@@ -125,8 +126,9 @@ enum _Show {
   groups('Groups', Icons.groups_outlined),
   people('People', Icons.person_outline_rounded);
 
-  const _Show(this.label, this.icon);
-  final String label;
+  const _Show(this._label, this.icon);
+  final String _label;
+  String get label => tr(_label);
   final IconData icon;
 
   bool has(TgChat c) => switch (this) {
@@ -255,7 +257,7 @@ class _TelegramPageState extends State<TelegramPage> {
       if (!mounted) return;
       await playTelegramVideo(context, v);
     } catch (e) {
-      if (mounted) showToast(context, Text(Telegram.say(e), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.error_outline_rounded);
+      if (mounted) showToast(context, ownText(Telegram.say(e), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.error_outline_rounded);
     }
   }
 
@@ -269,19 +271,19 @@ class _TelegramPageState extends State<TelegramPage> {
     return ColoredBox(
       color: Ambient.base(context),
       child: Stack(children: [
-        const Positioned(top: -220, right: -160, child: PageGlow()),
+        const PositionedDirectional(top: -220, end: -160, child: PageGlow()),
         PageScrollbar(
           controller: _scroll,
           child: CustomScrollView(controller: _scroll, slivers: [
             SliverPadding(
-              padding: EdgeInsets.fromLTRB(inset, top, right, 18),
+              padding: EdgeInsetsDirectional.fromSTEB(inset, top, right, 18),
               sliver: SliverToBoxAdapter(
                 child: SectionHeader(
                   title: 'Telegram',
                   subtitle: signedIn
-                      ? 'Signed in as ${a.name}${a.username == null || a.username!.isEmpty ? '' : ' (@${a.username})'} · videos from your chats'
-                      : 'Videos from your chats and channels, in VyseTV\'s player',
-                  trailing: signedIn ? PillButton(label: 'Options', icon: Icons.tune_rounded, onTap: () => showTelegramOptions(context)) : null,
+                      ? tr('Signed in as {name} · videos from your chats', {'name': a.username == null || a.username!.isEmpty ? a.name : '${a.name} (@${a.username})'})
+                      : tr('Videos from your chats and channels, in VyseTV\'s player'),
+                  trailing: signedIn ? PillButton(label: tr('Options'), icon: Icons.tune_rounded, onTap: () => showTelegramOptions(context)) : null,
                 ),
               ),
             ),
@@ -301,15 +303,15 @@ class _TelegramPageState extends State<TelegramPage> {
   }
 
   Widget _padded(BuildContext context, Widget child) => SliverPadding(
-        padding: EdgeInsets.fromLTRB(Layout.inset(context), 0, pageRight(context), 0),
+        padding: EdgeInsetsDirectional.fromSTEB(Layout.inset(context), 0, pageRight(context), 0),
         sliver: SliverToBoxAdapter(child: FadeSlideIn(offset: 10, child: child)),
       );
 
   Widget _label(BuildContext context, String text, {Widget? trailing}) => SliverPadding(
-        padding: EdgeInsets.fromLTRB(Layout.inset(context), 22, pageRight(context), 12),
+        padding: EdgeInsetsDirectional.fromSTEB(Layout.inset(context), 22, pageRight(context), 12),
         sliver: SliverToBoxAdapter(
           child: Row(children: [
-            Expanded(child: Text(text, maxLines: 1, softWrap: false, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800, letterSpacing: -.3))),
+            Expanded(child: ownText(text, maxLines: 1, softWrap: false, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800, letterSpacing: -.3))),
             ?trailing,
           ]),
         ),
@@ -320,16 +322,16 @@ class _TelegramPageState extends State<TelegramPage> {
     final phone = Layout.isPhone(context);
     final out = <Widget>[
       SliverPadding(
-        padding: EdgeInsets.fromLTRB(inset, 0, right, 4),
+        padding: EdgeInsetsDirectional.fromSTEB(inset, 0, right, 4),
         sliver: SliverToBoxAdapter(
           child: Align(
-            alignment: Alignment.centerLeft,
+            alignment: AlignmentDirectional.centerStart,
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 620),
               child: FadeSlideIn(
                 delay: const Duration(milliseconds: 90),
                 offset: 10,
-                child: VyseSearchField(controller: _search, hint: 'Search videos in all your chats, or paste a t.me link', busy: _found.loading && _found.videos.isEmpty, onSubmit: _runSearch),
+                child: VyseSearchField(controller: _search, hint: tr('Search videos in all your chats, or paste a t.me link'), busy: _found.loading && _found.videos.isEmpty, onSubmit: _runSearch),
               ),
             ),
           ),
@@ -338,8 +340,8 @@ class _TelegramPageState extends State<TelegramPage> {
     ];
     if (_query.isNotEmpty) {
       out
-        ..add(_label(context, 'Videos matching "$_query"'))
-        ..addAll(tgVideoGrid(context, _found, showChat: true, empty: 'Nothing found', emptyBody: 'No video in your chats matches "$_query". Try fewer words, or look inside one chat.'));
+        ..add(_label(context, tr('Videos matching "{query}"', {'query': _query})))
+        ..addAll(tgVideoGrid(context, _found, showChat: true, empty: tr('Nothing found'), emptyBody: tr('No video in your chats matches "{query}". Try fewer words, or look inside one chat.', {'query': _query})));
       return out;
     }
 
@@ -348,14 +350,14 @@ class _TelegramPageState extends State<TelegramPage> {
     if (places.isNotEmpty) {
       final w = phone ? 220.0 : 280.0;
       out
-        ..add(_label(context, 'Continue watching'))
+        ..add(_label(context, tr('Continue watching')))
         ..add(SliverToBoxAdapter(
           child: SizedBox(
             height: w * 9 / 16 + tgCaption,
             child: DpadRail(
               child: ListView.separated(
                 scrollDirection: Axis.horizontal,
-                padding: EdgeInsets.only(left: inset, right: right),
+                padding: EdgeInsetsDirectional.only(start: inset, end: right),
                 itemCount: places.length,
                 separatorBuilder: (_, _) => const SizedBox(width: 14),
                 itemBuilder: (context, i) => SizedBox(
@@ -379,14 +381,14 @@ class _TelegramPageState extends State<TelegramPage> {
     }
 
     // your chats
-    out.add(_label(context, 'Your chats'));
+    out.add(_label(context, tr('Your chats')));
     out.add(SliverToBoxAdapter(
       child: SizedBox(
         height: 36,
         child: DpadRail(
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
-            padding: EdgeInsets.only(left: inset, right: right),
+            padding: EdgeInsetsDirectional.only(start: inset, end: right),
             itemCount: _Show.values.length,
             separatorBuilder: (_, _) => const SizedBox(width: 8),
             itemBuilder: (_, i) {
@@ -401,10 +403,10 @@ class _TelegramPageState extends State<TelegramPage> {
     final chats = _chats;
     if (chats == null) {
       if (_chatError != null) {
-        out.add(SliverToBoxAdapter(child: EmptyState(icon: Icons.cloud_off_rounded, title: "Couldn't load your chats", body: _chatError!, action: ('Try again', () => unawaited(_loadChats())))));
+        out.add(SliverToBoxAdapter(child: EmptyState(icon: Icons.cloud_off_rounded, title: tr("Couldn't load your chats"), body: _chatError!, action: (tr('Try again'), () => unawaited(_loadChats())))));
       } else {
         out.add(SliverPadding(
-          padding: EdgeInsets.fromLTRB(inset, 0, right, 0),
+          padding: EdgeInsetsDirectional.fromSTEB(inset, 0, right, 0),
           sliver: SliverGrid.builder(
             gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(maxCrossAxisExtent: 380, mainAxisExtent: 70, crossAxisSpacing: 12, mainAxisSpacing: 12),
             itemCount: 9,
@@ -419,13 +421,18 @@ class _TelegramPageState extends State<TelegramPage> {
       out.add(SliverToBoxAdapter(
         child: EmptyState(
           icon: Icons.forum_outlined,
-          title: _show == _Show.all ? 'No chats yet' : 'No ${_show.label.toLowerCase()} yet',
-          body: _show == _Show.all ? 'Join channels in Telegram and they show up here.' : 'Nothing of this kind in the chats loaded so far.',
+          title: switch (_show) {
+            _Show.all => tr('No chats yet'),
+            _Show.channels => tr('No channels yet'),
+            _Show.groups => tr('No groups yet'),
+            _Show.people => tr('No people yet'),
+          },
+          body: _show == _Show.all ? tr('Join channels in Telegram and they show up here.') : tr('Nothing of this kind in the chats loaded so far.'),
         ),
       ));
     } else {
       out.add(SliverPadding(
-        padding: EdgeInsets.fromLTRB(inset, 0, right, 0),
+        padding: EdgeInsetsDirectional.fromSTEB(inset, 0, right, 0),
         sliver: SliverGrid.builder(
           gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(maxCrossAxisExtent: 380, mainAxisExtent: 70, crossAxisSpacing: 12, mainAxisSpacing: 12),
           itemCount: shown.length,
@@ -434,14 +441,14 @@ class _TelegramPageState extends State<TelegramPage> {
       ));
     }
     if (_chatError != null) {
-      out.add(SliverToBoxAdapter(child: EmptyState(icon: Icons.cloud_off_rounded, title: "Couldn't load more chats", body: _chatError!, action: ('Try again', () => unawaited(_loadChats(more: true))))));
+      out.add(SliverToBoxAdapter(child: EmptyState(icon: Icons.cloud_off_rounded, title: tr("Couldn't load more chats"), body: _chatError!, action: (tr('Try again'), () => unawaited(_loadChats(more: true))))));
     } else if (_loadingChats) {
       out.add(const SliverToBoxAdapter(child: Padding(padding: EdgeInsets.all(20), child: Center(child: SizedBox.square(dimension: 22, child: CircularProgressIndicator(strokeWidth: 2.2))))));
     } else if (_tg.moreChats) {
       out.add(SliverToBoxAdapter(
         child: Padding(
-          padding: EdgeInsets.fromLTRB(inset, 16, right, 0),
-          child: Center(child: PillButton(label: 'More chats', icon: Icons.expand_more_rounded, onTap: () => unawaited(_loadChats(more: true)))),
+          padding: EdgeInsetsDirectional.fromSTEB(inset, 16, right, 0),
+          child: Center(child: PillButton(label: tr('More chats'), icon: Icons.expand_more_rounded, onTap: () => unawaited(_loadChats(more: true)))),
         ),
       ));
     }
@@ -463,18 +470,18 @@ class TgNoKeyCard extends StatelessWidget {
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           const TgMark(),
           const SizedBox(height: 18),
-          const Text('Telegram needs an app key', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, letterSpacing: -.5)),
+          Text(tr('Telegram needs an app key'), style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, letterSpacing: tracking(-.5))),
           const SizedBox(height: 8),
           Text(
-            'Telegram lets an app sign people in only with an app key of its own, and this build of VyseTV has none. '
+            tr('Telegram lets an app sign people in only with an app key of its own, and this build of VyseTV has none. '
             'You can use your own: sign in at my.telegram.org, open "API development tools", create an app, '
-            'then enter its api_id and api_hash here. It is free and takes a minute.',
+            'then enter its api_id and api_hash here. It is free and takes a minute.'),
             style: TextStyle(fontSize: 13.5, color: VyseColors.textDim, height: 1.45),
           ),
           const SizedBox(height: 20),
           DpadRail(
             child: Wrap(spacing: 10, runSpacing: 10, children: [
-              PillButton(label: 'Enter your app key', icon: Icons.key_rounded, primary: true, onTap: () => unawaited(changeTelegramAppKey(context))),
+              PillButton(label: tr('Enter your app key'), icon: Icons.key_rounded, primary: true, onTap: () => unawaited(changeTelegramAppKey(context))),
               PillButton(
                 label: 'my.telegram.org',
                 icon: PlatformDetector.isTV() ? Icons.qr_code_2_rounded : Icons.open_in_new_rounded,

@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../core/lang.dart';
 import '../../core/look.dart';
 import '../../widgets/common.dart';
 import 'player_menus.dart' show MenuInk, MenuSlide, PanelFit;
@@ -190,9 +191,9 @@ class _DeckFrameState extends State<DeckFrame> with SingleTickerProviderStateMix
           final v = _v.value.clamp(0.0, 1.0);
           return Stack(
             children: [
-              Positioned(
-                left: left,
-                right: right,
+              PositionedDirectional(
+                start: left,
+                end: right,
                 bottom: widget.bottom,
                 child: IgnorePointer(
                   ignoring: !widget.open,
@@ -235,8 +236,8 @@ class _Name extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final detail = this.detail?.trim() ?? '';
-    final name = Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: Look.display(size).copyWith(color: Colors.white));
-    final words = Text(
+    final name = ownText(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: Look.display(size).copyWith(color: Colors.white));
+    final words = ownText(
       detail,
       maxLines: under ? 3 : 1,
       overflow: TextOverflow.ellipsis,
@@ -245,17 +246,17 @@ class _Name extends StatelessWidget {
     final way = onBack == null
         ? null
         : Pressable(
-            tooltip: 'Back to ${back ?? 'the menu'}',
+            tooltip: back == null ? tr('Back to the menu') : tr('Back to {name}', {'name': back}),
             onTap: onBack,
             builder: (context, hovered, _) => Padding(
-              padding: const EdgeInsets.only(right: 10, top: 6, bottom: 6),
+              padding: const EdgeInsetsDirectional.only(end: 10, top: 6, bottom: 6),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Icon(Icons.arrow_back_rounded, size: under ? 18 : 22, color: hovered ? Colors.white : MenuInk.body),
                   if (under && back != null) ...[
                     const SizedBox(width: 8),
-                    Text(back!, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: hovered ? Colors.white : MenuInk.body)),
+                    ownText(back!, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: hovered ? Colors.white : MenuInk.body)),
                   ],
                 ],
               ),
@@ -267,7 +268,7 @@ class _Name extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           ?way,
-          FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: name),
+          FittedBox(fit: BoxFit.scaleDown, alignment: AlignmentDirectional.centerStart, child: name),
           if (detail.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 10), child: words),
         ],
       );
@@ -293,7 +294,7 @@ class _Close extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Pressable(
-    tooltip: 'Close menu',
+    tooltip: tr('Close menu'),
     onTap: onTap,
     focusable: false,
     builder: (context, hovered, _) => AnimatedContainer(
@@ -338,7 +339,7 @@ class DeckCard extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           crossAxisAlignment: width == null ? CrossAxisAlignment.center : CrossAxisAlignment.start,
           children: [
-            Text(
+            ownText(
               label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
@@ -346,14 +347,14 @@ class DeckCard extends StatelessWidget {
                 fontSize: size,
                 height: 1.15,
                 fontWeight: FontWeight.w700,
-                letterSpacing: -.5,
+                letterSpacing: tracking(-.5),
                 color: selected ? Colors.black : Colors.white,
                 fontFeatures: const [FontFeature.tabularFigures()],
               ),
             ),
             if (detail != null && detail!.isNotEmpty) ...[
               const SizedBox(height: 5),
-              Text(
+              ownText(
                 detail!,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,

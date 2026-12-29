@@ -21,6 +21,7 @@ import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:vyse_usenet/vyse_usenet.dart';
 
+import '../../core/lang.dart';
 import '../../core/platform/tizen_tv.dart';
 import '../app_settings.dart';
 
@@ -126,7 +127,7 @@ class UsenetEngine {
   Future<Uri> base() async {
     await (_starting ??= _start().whenComplete(() => _starting = null));
     final port = _port;
-    if (port == null) throw UsenetEngineError('Usenet engine could not start', scope: UsenetFailureScope.engine);
+    if (port == null) throw UsenetEngineError(tr('Usenet engine could not start'), scope: UsenetFailureScope.engine);
     return Uri.parse('http://127.0.0.1:$port');
   }
 
@@ -148,7 +149,7 @@ class UsenetEngine {
     _stderr.clear();
     if (TizenTv.isTv) {
       final path = TizenTv.library('libvyse_usenet.so');
-      if (path == null) throw UsenetEngineError('Usenet engine is missing for this device', scope: UsenetFailureScope.engine);
+      if (path == null) throw UsenetEngineError(tr('Usenet engine is missing for this device'), scope: UsenetFailureScope.engine);
       final lib = _library ??= UsenetLibrary(path);
       lib.stop(); // (a start while one runs keeps the first one's token: ours would be refused)
       _port = lib.start(bootstrap);
@@ -162,7 +163,7 @@ class UsenetEngine {
       try {
         p = await Process.start(path, const [], environment: const {'GODEBUG': 'madvdontneed=1'});
       } catch (_) {
-        throw UsenetEngineError('Usenet engine could not start', scope: UsenetFailureScope.engine);
+        throw UsenetEngineError(tr('Usenet engine could not start'), scope: UsenetFailureScope.engine);
       }
       _process = p;
       p.stdin.writeln(bootstrap);
@@ -193,7 +194,7 @@ class UsenetEngine {
       } catch (_) {
         p.kill();
         _process = null;
-        throw UsenetEngineError('Usenet engine could not start', scope: UsenetFailureScope.engine);
+        throw UsenetEngineError(tr('Usenet engine could not start'), scope: UsenetFailureScope.engine);
       }
     }
     _token = token;
@@ -206,7 +207,7 @@ class UsenetEngine {
   /// folder and marked as a program.
   Future<String> _runnable() async {
     final path = debugProgram ?? await UsenetProgram.path();
-    if (path == null) throw UsenetEngineError('Usenet engine is missing for this device', scope: UsenetFailureScope.engine);
+    if (path == null) throw UsenetEngineError(tr('Usenet engine is missing for this device'), scope: UsenetFailureScope.engine);
     if (Platform.isWindows || Platform.isAndroid) return path;
     final stat = await File(path).stat();
     if (stat.mode & 0x49 == 0x49) return path; // runnable by everyone already
@@ -340,7 +341,7 @@ class UsenetEngine {
         req.write(jsonEncode(body));
       }
       final res = await req.close().timeout(timeout);
-      final text = await res.transform(utf8.decoder).join().timeout(timeout, onTimeout: () => throw UsenetEngineError('Usenet engine response was interrupted'));
+      final text = await res.transform(utf8.decoder).join().timeout(timeout, onTimeout: () => throw UsenetEngineError(tr('Usenet engine response was interrupted')));
       final headers = <String, String>{};
       res.headers.forEach((k, v) => headers[k.toLowerCase()] = v.where((x) => x.trim().isNotEmpty).firstOrNull?.trim() ?? '');
       return (res.statusCode, headers, text);
@@ -349,7 +350,7 @@ class UsenetEngine {
     } on TimeoutException {
       rethrow;
     } catch (_) {
-      throw UsenetEngineError('Usenet engine connection failed', scope: UsenetFailureScope.engine);
+      throw UsenetEngineError(tr('Usenet engine connection failed'), scope: UsenetFailureScope.engine);
     }
   }
 
@@ -387,14 +388,14 @@ class UsenetEngine {
         await Future<void>.delayed(const Duration(milliseconds: 250));
         (status, headers, text) = await _call('POST', '/sessions', body: body, timeout: timeout);
       }
-      if (calledOff()) throw UsenetEngineError('Usenet stream could not be opened');
+      if (calledOff()) throw UsenetEngineError(tr('Usenet stream could not be opened'));
       if (status != 200) {
         final kind = headers['x-usenet-failure'];
         final providers = _report(headers['x-usenet-providers']);
         if (providers != null) onProviderReport?.call(servers, providers, refused: true, kind: kind, content: _contentOf(request));
         final body = text.trim();
         throw UsenetEngineError(
-          body.isEmpty ? 'Usenet engine returned HTTP $status' : (body.length > 240 ? body.substring(0, 240) : body),
+          body.isEmpty ? tr('Usenet engine returned HTTP {status}', {'status': status}) : (body.length > 240 ? body.substring(0, 240) : body),
           status: status,
           kind: kind,
           scope: kind == 'configuration' ? UsenetFailureScope.engine : (kind == 'provider' ? UsenetFailureScope.provider : UsenetFailureScope.source),
@@ -405,7 +406,7 @@ class UsenetEngine {
       final id = j is Map ? '${j['id'] ?? ''}' : '';
       final path = j is Map ? '${j['path'] ?? ''}' : '';
       if (!RegExp(r'^[0-9a-f]{48}$').hasMatch(id) || !path.startsWith('/stream/$id/') || j['filename'] is! String || j['size'] is! num) {
-        throw UsenetEngineError('Usenet stream could not be opened');
+        throw UsenetEngineError(tr('Usenet stream could not be opened'));
       }
       final b = await base();
       final session = UsenetSession(
@@ -433,7 +434,7 @@ class UsenetEngine {
     } catch (e) {
       // Called off for a pick: the pick's own open takes it from here (the engine lets go of
       // whatever this left when that one opens).
-      if (calledOff()) throw UsenetEngineError('Usenet stream could not be opened');
+      if (calledOff()) throw UsenetEngineError(tr('Usenet stream could not be opened'));
       // a failed or abandoned open leaves what played playing; with nothing else of ours, the
       // engine goes too (one opened ahead only idles: a pick may be on its way)
       if (ahead) {
@@ -444,8 +445,8 @@ class UsenetEngine {
         _maybeIdle();
       }
       if (e is UsenetEngineError) rethrow;
-      if (e is TimeoutException) throw UsenetEngineError('Usenet source preparation timed out');
-      throw UsenetEngineError('Usenet stream could not be opened');
+      if (e is TimeoutException) throw UsenetEngineError(tr('Usenet source preparation timed out'));
+      throw UsenetEngineError(tr('Usenet stream could not be opened'));
     } finally {
       if (identical(_ahead, mine)) _ahead = null;
       if (!mine.done.isCompleted) mine.done.complete();

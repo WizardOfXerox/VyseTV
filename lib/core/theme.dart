@@ -105,6 +105,10 @@ bool get classicLook => (!AppSettings.solidStyle || AppSettings.liquidGlass.valu
 /// The tooltip itself stays in the tree, so a screen reader still reads it as the control's name.
 Duration tooltipWait([Duration pointer = const Duration(milliseconds: 500)]) => PlatformDetector.isTV() ? const Duration(days: 365) : pointer;
 
+/// What draws the letters the app's own font lacks: Arabic ones (assets/fonts). A TV may have no
+/// font with them at all.
+const fallbackFonts = ['IBM Plex Sans Arabic'];
+
 /// The Solid style's font: the system's. Roboto on Android (and a TV), Segoe UI on Windows;
 /// others keep their own. VyseTV's own look keeps Inter ([_classicTheme]).
 String? get appFont => defaultTargetPlatform == TargetPlatform.windows ? 'Segoe UI' : null;
@@ -299,6 +303,7 @@ ThemeData buildVyseTheme({Brightness brightness = Brightness.dark, ColorScheme? 
     useMaterial3: true,
     colorScheme: s,
     fontFamily: appFont,
+    fontFamilyFallback: fallbackFonts,
     scaffoldBackgroundColor: s.surface,
     splashFactory: InkSparkle.splashFactory,
   );
@@ -349,6 +354,7 @@ ThemeData _classicTheme(ColorScheme s) {
     useMaterial3: true,
     // (in the app's own files, every weight of it: assets/fonts)
     fontFamily: 'Inter',
+    fontFamilyFallback: fallbackFonts,
     scaffoldBackgroundColor: s.surface,
     colorScheme: s,
     splashFactory: NoSplash.splashFactory,
@@ -430,6 +436,7 @@ ThemeData _tvTheme() {
     useMaterial3: true,
     colorScheme: scheme,
     fontFamily: AppSettings.solidStyle ? null : 'Inter',
+    fontFamilyFallback: fallbackFonts,
     // nothing lights up under a pointer parked on the screen: the remote is in charge
     hoverColor: Colors.transparent,
     splashFactory: NoSplash.splashFactory,

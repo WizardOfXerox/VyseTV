@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../core/lang.dart';
 import '../../core/platform/device_channel.dart';
 import '../../core/platform/webos.dart';
 import '../../core/platform/tizen_tv.dart';
@@ -162,7 +163,7 @@ class PlaybackReport {
   bool get onTv => _s('engine') == 'webos' || _s('engine') == 'tizen';
 
   /// The engine that played it, by name.
-  String get _engineName => onTv ? "the TV's player" : (onMedia3 ? 'Media3' : 'mpv');
+  String get _engineName => onTv ? tr("the TV's player") : (onMedia3 ? 'Media3' : 'mpv');
 
   /// What the engine said about the video under mpv's names for it: mpv's own words, or on an
   /// LG TV what its player said, renamed so every line below reads both the same way. (The
@@ -189,7 +190,7 @@ class PlaybackReport {
         _ => null,
       },
       'tvImmersive': tv['audioImmersive'],
-      'hwdec-current': "The TV's own",
+      'hwdec-current': tr("The TV's own"),
     }..removeWhere((_, v) => v == null);
   }
   bool get handedOver => _m('handOver').isNotEmpty;
@@ -208,33 +209,36 @@ class PlaybackReport {
   bool sameAs(PlaybackReport other) => _s('when') == other._s('when') && title == other.title;
 
   String get _outcomeShort {
-    if (failed) return started ? 'stopped with an error' : 'did not play';
-    if (handedOver) return _f['mpvFrameMs'] != null ? 'played on mpv, after Media3' : 'handed to mpv';
-    if (started) return 'played on $_engineName';
-    return _f['closedAfterMs'] == null ? 'starting' : 'closed before it started';
+    if (failed) return started ? tr('stopped with an error') : tr('did not play');
+    if (handedOver) return _f['mpvFrameMs'] != null ? tr('played on mpv, after Media3') : tr('handed to mpv');
+    if (started) return tr('played on {engineName}', {'engineName': _engineName});
+    return _f['closedAfterMs'] == null ? tr('starting') : tr('closed before it started');
   }
 
   /// The engine line: Media3, mpv, or mpv after a hand-over and what that was for.
   String get engineLine {
     // (a Media3 player that has given one video to mpv plays the ones after it on mpv too)
-    if (_s('engine') == 'mpv-kept') return 'mpv, since Media3 gave an earlier video up';
+    if (_s('engine') == 'mpv-kept') return tr('mpv, since Media3 gave an earlier video up');
     // (a Samsung TV: a film file the TV converter in the app hands the TV's player as HLS)
-    final through = onTv && _str(_m('tv')['converter']) != null ? ', through the TV converter' : '';
-    if (onTv && _s('tvBasic').isNotEmpty) return "The TV's basic player (${_s('tvBasic')})$through";
-    if (onTv) return "The TV's own player$through";
+    final through = onTv && _str(_m('tv')['converter']) != null;
+    if (onTv && _s('tvBasic').isNotEmpty) {
+      final why = {'why': _s('tvBasic')};
+      return through ? tr("The TV's basic player ({why}), through the TV converter", why) : tr("The TV's basic player ({why})", why);
+    }
+    if (onTv) return through ? tr("The TV's own player, through the TV converter") : tr("The TV's own player");
     if (!onMedia3) return 'mpv';
     if (!handedOver) return 'Media3';
-    return 'mpv, after Media3 ${_handOverWords(_m('handOver')['kind'] as String? ?? '')}';
+    return tr('mpv, after {what}', {'what': _handOverWords(_m('handOver')['kind'] as String? ?? '')});
   }
 
   static String _handOverWords(String kind) => switch (kind) {
-    'audio' => 'could not play the sound',
-    'video' => 'could not play the picture',
-    'video-too-big' => "found the picture too big for this TV's decoder",
-    'stream' => 'lost the stream',
-    'format' => 'could not read the file',
-    'stuck' => 'got stuck',
-    _ => 'could not play it',
+    'audio' => tr('Media3 could not play the sound'),
+    'video' => tr('Media3 could not play the picture'),
+    'video-too-big' => tr("Media3 found the picture too big for this TV's decoder"),
+    'stream' => tr('Media3 lost the stream'),
+    'format' => tr('Media3 could not read the file'),
+    'stuck' => tr('Media3 got stuck'),
+    _ => tr('Media3 could not play it'),
   };
 
   /// Whether mpv has said anything about the video yet (it says nothing until it has it open).
@@ -249,40 +253,40 @@ class PlaybackReport {
     // (after a hand-over, until mpv has the video open, the decoder Media3 used is not what plays it)
     final decoder = handedOver && !_mpvKnows ? null : _str(exo['videoDecoderName']) ?? _mpvDecoder(mpv);
     return [
-      (title: 'Source', facts: _facts([
-        ('Source', source),
-        ('Link', link),
-        ('Server', host),
+      (title: tr('Source'), facts: _facts([
+        (tr('Source'), source),
+        (tr('Link'), link),
+        (tr('Server'), host),
       ])),
-      (title: 'Player engine', facts: _facts([
-        ('Engine', engineLine),
+      (title: tr('Player engine'), facts: _facts([
+        (tr('Engine'), engineLine),
         // (a Samsung TV: what the TV converter does to the film)
         ('TV converter', _str(_m('tv')['converter']) ?? ''),
         // (FFmpeg's decoder in the app, Media3's software path: "ffmpeg<version>-<codec>")
-        ('Video decoder', decoder == null ? '' : (decoder.startsWith('ffmpeg') ? '$decoder (in the app, software)' : decoder)),
+        (tr('Video decoder'), decoder == null ? '' : (decoder.startsWith('ffmpeg') ? tr('{decoder} (in the app, software)', {'decoder': decoder}) : decoder)),
       ])),
-      (title: 'Video', facts: _facts([
-        ('Codec', _videoCodec(exo, mpv)),
-        ('Resolution', _resolution(exo, mpv)),
-        ('Bitrate', _bitrate(exo['videoBitrate'] ?? mpv['video-bitrate'])),
-        ('Frame rate', _fps(exo['videoFps'] ?? mpv['container-fps'])),
-        ('On screen', onScreen),
+      (title: tr('Video'), facts: _facts([
+        (tr('Codec'), _videoCodec(exo, mpv)),
+        (tr('Resolution'), _resolution(exo, mpv)),
+        (tr('Bitrate'), _bitrate(exo['videoBitrate'] ?? mpv['video-bitrate'])),
+        (tr('Frame rate'), _fps(exo['videoFps'] ?? mpv['container-fps'])),
+        (tr('On screen'), onScreen),
       ])),
-      (title: 'Audio', facts: _facts([
-        ('Codec', _audioCodec(exo, mpv)),
-        ('Channels', _channels(exo, mpv)),
-        ('Sample rate', _sampleRate(exo['audioSampleRate'] ?? mpv['current-tracks/audio/demux-samplerate'] ?? mpv['audio-params/samplerate'] ?? _m('audio')['sampleRate'])),
-        ('Language', _str(_m('audio')['language']) ?? ''),
-        ('Heard as', heard),
+      (title: tr('Audio'), facts: _facts([
+        (tr('Codec'), _audioCodec(exo, mpv)),
+        (tr('Channels'), _channels(exo, mpv)),
+        (tr('Sample rate'), _sampleRate(exo['audioSampleRate'] ?? mpv['current-tracks/audio/demux-samplerate'] ?? mpv['audio-params/samplerate'] ?? _m('audio')['sampleRate'])),
+        (tr('Language'), _str(_m('audio')['language']) ?? ''),
+        (tr('Heard as'), heard),
       ])),
-      (title: 'Subtitle', facts: subtitle.isEmpty
-          ? const [(label: 'Showing', value: 'Off')]
+      (title: tr('Subtitle'), facts: subtitle.isEmpty
+          ? [(label: tr('Showing'), value: tr('Off'))]
           : _facts([
-              ('Name', _str(subtitle['name']) ?? ''),
-              ('Language', _str(subtitle['language']) ?? ''),
-              ('From', _str(subtitle['origin']) ?? ''),
+              (tr('Name'), _str(subtitle['name']) ?? ''),
+              (tr('Language'), tr(_str(subtitle['language']) ?? '')),
+              (tr('From'), tr(_str(subtitle['origin']) ?? '')),
             ])),
-      if (_m('usenet').isNotEmpty) (title: 'Usenet', facts: _facts([for (final e in _m('usenet').entries) (e.key, '${e.value ?? ''}')])),
+      if (_m('usenet').isNotEmpty) (title: tr('Usenet'), facts: _facts([for (final e in _m('usenet').entries) (tr(e.key), '${e.value ?? ''}')])),
     ];
   }
 
@@ -301,63 +305,63 @@ class PlaybackReport {
     final converting = exo['dvConversionActive'] == true;
     final path = _str(exo['dvPlaybackPath']);
     return [
-      (title: 'Source and hardware', facts: _facts([
-        ('Source', [source, _s('link')].where((x) => x.isNotEmpty).join(' · ')),
-        ('Server', host),
-        ('When', _when),
-        ('Device', [_str(caps['device']) ?? '', if (_str(caps['android']) != null) 'Android ${caps['android']}', if (_str(caps['webos']) != null) 'webOS ${caps['webos']}', if (_str(caps['tizen']) != null) 'Tizen ${caps['tizen']}'].where((x) => x.isNotEmpty).join(' · ')),
-        ('Display', caps.isEmpty ? '' : (display.isEmpty ? 'No HDR' : display.join(', '))),
-        ('Dolby Vision decoders', caps.isEmpty ? '' : (decoders.isEmpty ? 'None' : decoders.join('\n'))),
+      (title: tr('Source and hardware'), facts: _facts([
+        (tr('Source'), [source, _s('link')].where((x) => x.isNotEmpty).join(' · ')),
+        (tr('Server'), host),
+        (tr('When'), _when),
+        (tr('Device'), [_str(caps['device']) ?? '', if (_str(caps['android']) != null) 'Android ${caps['android']}', if (_str(caps['webos']) != null) 'webOS ${caps['webos']}', if (_str(caps['tizen']) != null) 'Tizen ${caps['tizen']}'].where((x) => x.isNotEmpty).join(' · ')),
+        (tr('Display'), caps.isEmpty ? '' : (display.isEmpty ? tr('No HDR') : display.join(', '))),
+        (tr('Dolby Vision decoders'), caps.isEmpty ? '' : (decoders.isEmpty ? tr('None') : decoders.join('\n'))),
       ])),
-      (title: 'Decision', facts: _facts([
-        ('Engine', engineLine),
+      (title: tr('Decision'), facts: _facts([
+        (tr('Engine'), engineLine),
         ('TV converter', _str(_m('tv')['converter']) ?? ''),
-        ('Video decoder', _str(exo['videoDecoderName']) ?? _mpvDecoder(mpv) ?? ''),
-        ('Source profile', profile == null ? '' : 'Dolby Vision $profile'),
-        ('This video', path == null ? '' : _dvPath(path)),
+        (tr('Video decoder'), _str(exo['videoDecoderName']) ?? _mpvDecoder(mpv) ?? ''),
+        (tr('Source profile'), profile == null ? '' : 'Dolby Vision $profile'),
+        (tr('This video'), path == null ? '' : _dvPath(path)),
         // (why, where it is not played as it is: the plugin's own words)
-        ('Why', path == null || path.startsWith('Native DV') || path == 'DV P8 passthrough' ? '' : _str(exo['dvPlaybackReason']) ?? ''),
+        (tr('Why'), path == null || path.startsWith('Native DV') || path == 'DV P8 passthrough' ? '' : _str(exo['dvPlaybackReason']) ?? ''),
         // (what this TV does with profile 7, whatever is playing: the rule other apps call the DV mode)
-        ('Profile 7 videos', asked == null ? '' : (asked.toUpperCase() == 'AUTO' ? 'Auto: ${_dvMode(inEffect)}' : '${_dvMode(asked)}, set by hand')),
-        ('Conversion bridge', bridge == null ? '' : (converting ? 'In use' : (bridge ? 'Ready, not in use' : 'Not there'))),
+        (tr('Profile 7 videos'), asked == null ? '' : (asked.toUpperCase() == 'AUTO' ? tr('Auto: {dvMode}', {'dvMode': _dvMode(inEffect)}) : tr('{dvMode}, set by hand', {'dvMode': _dvMode(asked)}))),
+        (tr('Conversion bridge'), bridge == null ? '' : (converting ? tr('In use') : (bridge ? tr('Ready, not in use') : tr('Not there')))),
         // (how long Media3 asks a link that sends nothing before it gives the video up)
-        ('A quiet link', switch ((exo['networkPatienceMs'] as num?)?.toInt()) {
+        (tr('A quiet link'), switch ((exo['networkPatienceMs'] as num?)?.toInt()) {
           null => '',
-          0 => "Media3's own four tries, about 40 s",
-          final ms => 'Asked again for ${(ms / 1000).round()} s, as mpv is',
+          0 => tr("Media3's own four tries, about 40 s"),
+          final ms => tr('Asked again for {n} s, as mpv is', {'n': (ms / 1000).round()}),
         }),
         // (Media3's verdict on each video track, and what the decoders say of the one playing:
         // why a 4K picture did or did not play, in the TV's own words)
-        ('Video tracks', _str(exo['videoTrackSupport']) ?? ''),
-        ('Video decoders', _str(exo['videoDecoderLimit']) ?? ''),
-        ('Fetched with', switch (_str(exo['httpStack'])) {
+        (tr('Video tracks'), _str(exo['videoTrackSupport']) ?? ''),
+        (tr('Video decoders'), _str(exo['videoDecoderLimit']) ?? ''),
+        (tr('Fetched with'), switch (_str(exo['httpStack'])) {
           'Cronet' => 'Cronet (HTTP/2, QUIC)',
           final String s => s,
           null => '',
         }),
       ])),
-      (title: 'Outcome', facts: _facts([
-        ('HDR format', _hdr(exo, mpv)),
-        ('On screen', onScreen),
-        ('Heard as', heard),
-        ('First frame', firstFrameMs == null ? '' : '$firstFrameMs ms'),
-        ('Rebuffers', started ? '${(exo['rebuffers'] as num?)?.toInt() ?? (_f['rebuffers'] as num?)?.toInt() ?? 0}' : ''),
-        ('Result', result),
-        ('Left out', switch (_m('dropped')) {
-          {'part': 'audio', 'line': final String line} => 'The sound · $line',
-          {'part': 'video', 'line': final String line} => 'The picture · $line',
+      (title: tr('Outcome'), facts: _facts([
+        ('HDR format', tr(_hdr(exo, mpv))),
+        (tr('On screen'), onScreen),
+        (tr('Heard as'), heard),
+        (tr('First frame'), firstFrameMs == null ? '' : tr('{firstFrameMs} ms', {'firstFrameMs': firstFrameMs})),
+        (tr('Rebuffers'), started ? '${(exo['rebuffers'] as num?)?.toInt() ?? (_f['rebuffers'] as num?)?.toInt() ?? 0}' : ''),
+        (tr('Result'), result),
+        (tr('Left out'), switch (_m('dropped')) {
+          {'part': 'audio', 'line': final String line} => tr('The sound · {line}', {'line': line}),
+          {'part': 'video', 'line': final String line} => tr('The picture · {line}', {'line': line}),
           _ => '',
         }),
-        ('What Media3 said', _str(_m('handOver')['detail']) ?? _str(_m('handOver')['reason']) ?? ''),
-        ('Stepped down', switch (_m('stepDown')) {
+        (tr('What Media3 said'), _str(_m('handOver')['detail']) ?? _str(_m('handOver')['reason']) ?? ''),
+        (tr('Stepped down'), switch (_m('stepDown')) {
           {'from': final String from, 'to': final String to} => [
-              "$from to $to: this TV's decoder would not play $from",
+              tr("{from} to {to}: this TV's decoder would not play {from}", {'from': from, 'to': to}),
               ?_str(_m('stepDown')['why']),
             ].join('\n'),
           _ => '',
         }),
-        ('Server busy', _s('busy').isNotEmpty ? _s('busy') : (_str(exo['serverBusy']) ?? '')),
-        ('Relay on this device', _s('relay')),
+        (tr('Server busy'), _s('busy').isNotEmpty ? _s('busy') : (_str(exo['serverBusy']) ?? '')),
+        (tr('Relay on this device'), _s('relay')),
       ])),
     ];
   }
@@ -393,32 +397,32 @@ class PlaybackReport {
     final noHdr = display.isEmpty;
     if (!format.startsWith('Dolby Vision')) {
       if (format == 'SDR') return ('SDR', null);
-      return noHdr ? ('SDR, mapped by the TV', '$format shown as SDR · this screen has no HDR') : (format, null);
+      return noHdr ? (tr('SDR, mapped by the TV'), tr('{format} shown as SDR · this screen has no HDR', {'format': format})) : (format, null);
     }
-    final under = noHdr ? 'SDR, mapped by the TV from its HDR10 layer' : 'HDR10, its HDR10 layer';
-    final whyNot = dvScreen ? 'no Dolby Vision decoder here plays it' : 'this screen has no Dolby Vision';
+    final under = noHdr ? tr('SDR, mapped by the TV from its HDR10 layer') : 'HDR10, its HDR10 layer';
+    final whyNot = dvScreen ? tr('no Dolby Vision decoder here plays it') : tr('this screen has no Dolby Vision');
     // mpv says which way it took the video; Media3 which path its decoder choice came to
     if (exo.isEmpty) {
       final gamma = _str(mpv['video-params/gamma']);
       switch (_str(mpv['dvRoute'])) {
         case 'dv-decoder':
-          return dvScreen ? ('Dolby Vision', null) : ("Converted by the TV's Dolby Vision decoder", null);
+          return dvScreen ? ('Dolby Vision', null) : (tr("Converted by the TV's Dolby Vision decoder"), null);
         case 'dv-decoder-p81':
-          return ('Dolby Vision, profile 7 converted to 8.1', null);
+          return (tr('Dolby Vision, profile 7 converted to 8.1'), null);
         case 'reshaped':
-          return ('Dolby Vision colours, decoded in software by mpv', 'Dolby Vision is decoded in software here · it may stutter');
+          return (tr('Dolby Vision colours, decoded in software by mpv'), tr('Dolby Vision is decoded in software here · it may stutter'));
         case 'base-layer':
           return gamma == 'pq' || gamma == 'hlg'
-              ? (under, 'Dolby Vision shown as ${noHdr ? 'SDR' : 'HDR10'} · $whyNot')
-              : ('Its base layer, without Dolby Vision', 'Dolby Vision is not shown · $whyNot');
+              ? (under, tr('Dolby Vision shown as {as} · {why}', {'as': noHdr ? 'SDR' : 'HDR10', 'why': whyNot}))
+              : (tr('Its base layer, without Dolby Vision'), tr('Dolby Vision is not shown · {whyNot}', {'whyNot': whyNot}));
       }
       return ('', null);
     }
     final path = _str(exo['dvPlaybackPath']);
     if (path == null) return ('', null);
-    if (path == 'HDR fallback' || path == 'P7 -> HEVC') return (under, 'Dolby Vision shown as ${noHdr ? 'SDR' : 'HDR10'} · $whyNot');
-    if (path == 'P7 -> P8.1') return ('Dolby Vision, profile 7 converted to 8.1', null);
-    return dvScreen ? ('Dolby Vision', null) : ("Converted by the TV's Dolby Vision decoder", null);
+    if (path == 'HDR fallback' || path == 'P7 -> HEVC') return (under, tr('Dolby Vision shown as {as} · {why}', {'as': noHdr ? 'SDR' : 'HDR10', 'why': whyNot}));
+    if (path == 'P7 -> P8.1') return (tr('Dolby Vision, profile 7 converted to 8.1'), null);
+    return dvScreen ? ('Dolby Vision', null) : (tr("Converted by the TV's Dolby Vision decoder"), null);
   }
 
   // Android's numbers for what a sound output is given (AudioFormat.ENCODING_*).
@@ -436,11 +440,11 @@ class PlaybackReport {
 
   static String _layout(int? channels) => switch (channels) {
     null || 0 => 'PCM',
-    1 => 'mono',
-    2 => 'stereo',
+    1 => tr('mono'),
+    2 => tr('stereo'),
     6 => '5.1',
     8 => '7.1',
-    final n => '$n channels',
+    final n => trn(n, '{n} channels', '{n} channels'),
   };
 
   (String, String?) _sound() {
@@ -451,56 +455,59 @@ class PlaybackReport {
       if (mpv.isEmpty) return ('', null);
       final immersive = _str(mpv['tvImmersive']);
       final atmos = immersive != null && !const {'none', 'off', 'false', '0'}.contains(immersive.toLowerCase());
-      return ("As the TV's sound settings send it${atmos ? ' · immersive ($immersive)' : ''}", null);
+      return (atmos ? tr("As the TV's sound settings send it · immersive ({immersive})", {'immersive': immersive}) : tr("As the TV's sound settings send it"), null);
     }
     final settings = _m('sound');
     // (why a Dolby track is decoded here: the setting first, then the TV's own answer)
     final whyDecoded = settings['passthrough'] == false
-        ? 'Passthrough is off'
-        : (settings['forced'] == true ? 'levelling or Stereo is on' : "the TV's sound output does not take it");
+        ? tr('Passthrough is off')
+        : (settings['forced'] == true ? tr('levelling or Stereo is on') : tr("the TV's sound output does not take it"));
     final atmos = exo['audioMimeType'] == 'audio/eac3-joc' || (_str(mpv['current-tracks/audio/codec-profile'])?.contains('Atmos') ?? false);
     final out = (exo['audioOutputEncoding'] as num?)?.toInt();
     if (out != null) {
       if (_pcmOut.contains(out)) {
         final to = _layout((exo['audioOutputChannels'] as num?)?.toInt());
-        return ('Decoded here to $to', atmos ? 'Atmos decoded to $to · $whyDecoded' : null);
+        return (tr('Decoded here to {to}', {'to': to}), atmos ? tr('Atmos decoded to {to} · {whyDecoded}', {'to': to, 'whyDecoded': whyDecoded}) : null);
       }
       // (a TrueHD or DTS-HD stream in its carrier is still that stream)
-      final name = out == 13 ? _audioCodec(exo, mpv) : (out == 6 && atmos ? 'Dolby Digital Plus, Atmos inside' : _encodedOut[out]);
-      return (name == null || name.isEmpty ? 'Passed through to the TV or receiver' : 'Passed through as $name', null);
+      final name = out == 13 ? _audioCodec(exo, mpv) : (out == 6 && atmos ? tr('Dolby Digital Plus, Atmos inside') : _encodedOut[out]);
+      return (name == null || name.isEmpty ? tr('Passed through to the TV or receiver') : tr('Passed through as {name}', {'name': name}), null);
     }
     final format = _str(mpv['audio-params/format']);
     if (format == null) return ('', null);
     if (format.startsWith('spdif-')) {
       final codec = format.substring(6);
       final name = {'eac3': atmos ? 'Dolby Digital Plus, Atmos inside' : 'Dolby Digital Plus', 'ac3': 'Dolby Digital', 'dts-hd': 'DTS-HD'}[codec] ?? _audioNames[codec] ?? codec.toUpperCase();
-      return ('Passed through as $name', null);
+      return (tr('Passed through as {name}', {'name': name}), null);
     }
     final to = _str(mpv['audio-out-params/hr-channels']) ?? _str(mpv['audio-params/hr-channels']) ?? 'PCM';
-    return ('Decoded here to $to', atmos ? 'Atmos decoded to $to · $whyDecoded' : null);
+    return (tr('Decoded here to {to}', {'to': to}), atmos ? tr('Atmos decoded to {to} · {whyDecoded}', {'to': to, 'whyDecoded': whyDecoded}) : null);
   }
 
   /// How it went, in a line: played and on what, handed to mpv and what for, or why not.
   String get result {
     final over = _m('handOver');
     final after = (over['afterMs'] as num?)?.toInt();
+    final what = over.isEmpty ? '' : _handOverWords(over['kind'] as String? ?? '');
     final handed = over.isEmpty
         ? ''
-        : 'Media3 ${_handOverWords(over['kind'] as String? ?? '')}${after == null ? '' : ' after ${_seconds(after)}'} and handed it to mpv';
+        : (after == null
+              ? tr('{what} and handed it to mpv', {'what': what})
+              : tr('{what} after {time} and handed it to mpv', {'what': what, 'time': _seconds(after)}));
     // (an error after the picture has shown ended it; one before means it never played)
-    if (failed) return ['${started ? 'Stopped' : 'Did not play'}: ${_s('failure')}', handed].where((x) => x.isNotEmpty).join('. ');
-    if (over.isNotEmpty) return _f['mpvFrameMs'] != null ? '$handed, which played it' : '$handed, which has not shown a picture';
-    if (started) return 'Played on $_engineName';
+    if (failed) return [started ? tr('Stopped: {why}', {'why': _s('failure')}) : tr('Did not play: {why}', {'why': _s('failure')}), handed].where((x) => x.isNotEmpty).join('. ');
+    if (over.isNotEmpty) return _f['mpvFrameMs'] != null ? tr('{handed}, which played it', {'handed': handed}) : tr('{handed}, which has not shown a picture', {'handed': handed});
+    if (started) return tr('Played on {engineName}', {'engineName': _engineName});
     final closed = (_f['closedAfterMs'] as num?)?.toInt();
-    return closed == null ? 'Has not shown a picture yet' : 'Closed after ${_seconds(closed)} with no picture';
+    return closed == null ? tr('Has not shown a picture yet') : tr('Closed after {seconds} with no picture', {'seconds': _seconds(closed)});
   }
 
-  /// The whole report as text, to paste into a message.
-  String get text => [
+  /// The whole report as text, to paste into a message: in English, for whoever reads it.
+  String get text => Lang.inEnglish(() => [
     'VyseTV playback report',
     if (title.isNotEmpty) title,
     for (final s in [...stream, ...card]) ...['', s.title.toUpperCase(), for (final f in s.facts) '${f.label}: ${f.value}'],
-  ].join('\n');
+  ].join('\n'));
 
   // ── Plain words for what the engines say ──
 
@@ -531,21 +538,21 @@ class PlaybackReport {
   static String _seconds(int ms) => ms < 10000 ? '${(ms / 1000).toStringAsFixed(1)} s' : '${(ms / 1000).round()} s';
 
   static String _dvMode(String mode) => switch (mode.toUpperCase()) {
-    'AUTO' => 'Auto',
-    'DISABLED' => 'played as they are',
-    'DV81' => 'converted to profile 8.1',
-    'HEVC_STRIP' => 'played as HDR10',
-    '' => 'not known',
+    'AUTO' => tr('Auto'),
+    'DISABLED' => tr('played as they are'),
+    'DV81' => tr('converted to profile 8.1'),
+    'HEVC_STRIP' => tr('played as HDR10'),
+    '' => tr('not known'),
     _ => mode,
   };
 
   /// The plugin's name for how this video's Dolby Vision is played, in plain words.
   static String _dvPath(String path) => switch (path) {
-    'P7 -> P8.1' => 'Converted to profile 8.1',
-    'P7 -> HEVC' => 'Dolby Vision taken out, played as HDR10',
-    'HDR fallback' => 'Played as HDR10, by the HEVC decoder',
-    'DV P8 passthrough' => 'Played as it is, by the Dolby Vision decoder',
-    _ when path.startsWith('Native DV') => 'Played as it is, by the Dolby Vision decoder',
+    'P7 -> P8.1' => tr('Converted to profile 8.1'),
+    'P7 -> HEVC' => tr('Dolby Vision taken out, played as HDR10'),
+    'HDR fallback' => tr('Played as HDR10, by the HEVC decoder'),
+    'DV P8 passthrough' => tr('Played as it is, by the Dolby Vision decoder'),
+    _ when path.startsWith('Native DV') => tr('Played as it is, by the Dolby Vision decoder'),
     _ => path,
   };
 
@@ -609,7 +616,7 @@ class PlaybackReport {
     final profile = (exo['dvSourceProfile'] as num?)?.toInt() ?? (mpv['dvSourceProfile'] as num?)?.toInt() ?? _dvProfile(_str(exo['videoCodec']));
     final base = mime == 'video/dolby-vision' ? '' : (mime != null ? (_videoMimes[mime] ?? mime.replaceFirst('video/', '')) : _mpvVideoCodec(name!));
     final hdr = _hdr(exo, mpv);
-    if (hdr.startsWith('Dolby Vision')) return [if (profile == null) 'Dolby Vision' else 'Dolby Vision, profile $profile', if (base.isNotEmpty) base].join(' · ');
+    if (hdr.startsWith('Dolby Vision')) return [if (profile == null) 'Dolby Vision' else tr('Dolby Vision, profile {profile}', {'profile': profile}), if (base.isNotEmpty) base].join(' · ');
     return [base, hdr].where((x) => x.isNotEmpty).join(' · ');
   }
 
@@ -624,13 +631,13 @@ class PlaybackReport {
   static String _bitrate(Object? bps) {
     final b = _num(bps) ?? 0;
     if (b <= 0) return '';
-    return b >= 1e6 ? '${(b / 1e6).toStringAsFixed(1)} Mbps' : '${(b / 1e3).round()} kbps';
+    return b >= 1e6 ? tr('{value} Mbps', {'value': (b / 1e6).toStringAsFixed(1)}) : tr('{value} kbps', {'value': (b / 1e3).round()});
   }
 
   static String _fps(Object? fps) {
     final f = _num(fps) ?? 0;
     if (f <= 1) return '';
-    return '${f == f.roundToDouble() ? f.round() : f.toStringAsFixed(3)} fps';
+    return tr('{value} fps', {'value': f == f.roundToDouble() ? f.round() : f.toStringAsFixed(3)});
   }
 
   static const _audioNames = {
@@ -677,11 +684,11 @@ class PlaybackReport {
     final n = _num(exo['audioChannels'] ?? mpv['current-tracks/audio/demux-channel-count'] ?? _m('audio')['channels'])?.round();
     return switch (n) {
       null || 0 => _str(mpv['audio-params/hr-channels']) ?? '',
-      1 => 'Mono',
-      2 => 'Stereo',
+      1 => trAs('Mono (sound)', 'Mono'),
+      2 => tr('Stereo'),
       6 => '5.1',
       8 => '7.1',
-      _ => '$n channels',
+      _ => trn(n, '{n} channels', '{n} channels'),
     };
   }
 
@@ -689,12 +696,12 @@ class PlaybackReport {
     final r = _num(hz) ?? 0;
     if (r <= 0) return '';
     final k = r / 1000;
-    return '${k == k.roundToDouble() ? k.round() : k.toStringAsFixed(1)} kHz';
+    return tr('{value} kHz', {'value': k == k.roundToDouble() ? k.round() : k.toStringAsFixed(1)});
   }
 
   static String? _mpvDecoder(Map<String, Object?> mpv) => switch (_str(mpv['hwdec-current'])) {
     null => null,
-    'no' => 'Software',
+    'no' => tr('Software'),
     final String d => d,
   };
 

@@ -25,6 +25,7 @@ import 'track_selection.dart';
 import '../core/platform/platform_detector.dart';
 import '../dpad/input_mode_tracker.dart';
 import '../core/interface_scale.dart' show InterfaceScale;
+import '../core/lang.dart';
 import '../core/look.dart';
 import 'liquid.dart';
 
@@ -192,7 +193,7 @@ class TrackRow extends StatelessWidget {
                             ? Equalizer(active: player.playing)
                             : hovered && !selecting
                             ? const Icon(Icons.play_arrow_rounded, size: 18)
-                            : Text('${track.trackNumber ?? index + 1}', style: TextStyle(color: VyseColors.textFaint, fontSize: 13)),
+                            : ownText('${track.trackNumber ?? index + 1}', style: TextStyle(color: VyseColors.textFaint, fontSize: 13)),
                       ),
                     ),
                   if (showArt) ...[
@@ -228,7 +229,7 @@ class TrackRow extends StatelessWidget {
                       mainAxisAlignment: MainAxisAlignment.center,
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
+                        ownText(
                           track.title,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -253,7 +254,7 @@ class TrackRow extends StatelessWidget {
                               const SizedBox(width: 6),
                             ],
                             Flexible(
-                              child: Text(
+                              child: ownText(
                                 track.artist,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
@@ -267,7 +268,7 @@ class TrackRow extends StatelessWidget {
                   ),
                   if (!Layout.isPhone(context) && track.album.isNotEmpty)
                     Expanded(
-                      child: Text(
+                      child: ownText(
                         track.album,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -278,9 +279,9 @@ class TrackRow extends StatelessWidget {
                     listenable: Downloads.instance,
                     builder: (_, _) => MusicDownloads.isDownloaded(track.id)
                         ? Padding(
-                            padding: const EdgeInsets.only(right: 6),
+                            padding: const EdgeInsetsDirectional.only(end: 6),
                             child: Tooltip(
-                              message: 'Downloaded for offline',
+                              message: tr('Downloaded for offline'),
                               child: Icon(Icons.download_done_rounded, size: 15, color: accentOf(context)),
                             ),
                           )
@@ -295,14 +296,14 @@ class TrackRow extends StatelessWidget {
                     ),
                   const SizedBox(width: 6),
                   if (track.durationSeconds > 0)
-                    Text(
+                    ownText(
                       fmtClock(Duration(seconds: track.durationSeconds)),
                       style: TextStyle(fontSize: 12, color: VyseColors.textFaint, fontFeatures: [FontFeature.tabularFigures()]),
                     ),
                   const SizedBox(width: 4),
                   Builder(
                     builder: (context) => IconButton(
-                      tooltip: 'More',
+                      tooltip: tr('More'),
                       iconSize: 18,
                       color: hovered ? VyseColors.text : VyseColors.textFaint,
                       icon: const Icon(Icons.more_horiz_rounded),
@@ -333,25 +334,25 @@ Future<void> showTrackMenu(BuildContext context, MusicTrack t, Offset at, {VoidC
     ),
     position: RelativeRect.fromLTRB(InterfaceScale.inApp(at).dx, InterfaceScale.inApp(at).dy, InterfaceScale.inApp(at).dx, InterfaceScale.inApp(at).dy),
     items: [
-      if (Rooms.mine.value != null && WatchParty.canControl) _item('room', Icons.groups_rounded, 'Play in my room'),
-      _item('next', Icons.playlist_play_rounded, 'Play next'),
-      _item('queue', Icons.queue_music_rounded, 'Add to queue'),
-      _item('radio', Icons.sensors_rounded, 'Start radio'),
+      if (Rooms.mine.value != null && WatchParty.canControl) _item('room', Icons.groups_rounded, tr('Play in my room')),
+      _item('next', Icons.playlist_play_rounded, tr('Play next')),
+      _item('queue', Icons.queue_music_rounded, tr('Add to queue')),
+      _item('radio', Icons.sensors_rounded, tr('Start radio')),
       const PopupMenuDivider(height: 8),
-      _item('like', liked ? Icons.favorite_rounded : Icons.favorite_border_rounded, liked ? 'Remove from Liked songs' : 'Like'),
-      _item('playlist', Icons.playlist_add_rounded, 'Add to playlist…'),
+      _item('like', liked ? Icons.favorite_rounded : Icons.favorite_border_rounded, liked ? tr('Remove from Liked songs') : tr('Like')),
+      _item('playlist', Icons.playlist_add_rounded, tr('Add to playlist…')),
       _item(
         dlDone ? 'remove_dl' : (dlActive ? 'dl_busy' : 'download'),
         dlDone ? Icons.download_done_rounded : Icons.download_outlined,
-        dlDone ? 'Remove offline download' : (dlActive ? 'Downloading for offline…' : 'Download song'),
+        dlDone ? tr('Remove offline download') : (dlActive ? tr('Downloading for offline…') : tr('Download song')),
       ),
-      if (onRemove != null) _item('remove', Icons.playlist_remove_rounded, 'Remove from this playlist'),
+      if (onRemove != null) _item('remove', Icons.playlist_remove_rounded, tr('Remove from this playlist')),
       // (to tick this song and then others, and like or add them all together; where it was
       // always the first rows that were reached for, those stay where they were)
-      if (onSelect != null) _item('select', Icons.check_circle_outline_rounded, 'Select songs…'),
+      if (onSelect != null) _item('select', Icons.check_circle_outline_rounded, tr('Select songs…')),
       if (t.artistId.isNotEmpty || t.albumId.isNotEmpty) const PopupMenuDivider(height: 8),
-      if (t.artistId.isNotEmpty) _item('artist', Icons.person_rounded, 'Go to artist'),
-      if (t.albumId.isNotEmpty) _item('album', Icons.album_rounded, 'Go to album'),
+      if (t.artistId.isNotEmpty) _item('artist', Icons.person_rounded, tr('Go to artist')),
+      if (t.albumId.isNotEmpty) _item('album', Icons.album_rounded, tr('Go to album')),
     ],
   );
   if (!context.mounted) return;
@@ -362,29 +363,29 @@ Future<void> showTrackMenu(BuildContext context, MusicTrack t, Offset at, {VoidC
       await playInRoom(context, t);
     case 'next':
       player.addNext(t);
-      showToast(context, Text('Playing next: ${t.title}', maxLines: 1, overflow: TextOverflow.ellipsis), icon: Icons.playlist_play_rounded);
+      showToast(context, Text(tr('Playing next: {title}', {'title': t.title}), maxLines: 1, overflow: TextOverflow.ellipsis), icon: Icons.playlist_play_rounded);
     case 'queue':
       player.addToQueue(t);
-      showToast(context, Text('Added to queue: ${t.title}', maxLines: 1, overflow: TextOverflow.ellipsis), icon: Icons.queue_music_rounded);
+      showToast(context, Text(tr('Added to queue: {title}', {'title': t.title}), maxLines: 1, overflow: TextOverflow.ellipsis), icon: Icons.queue_music_rounded);
     case 'radio':
       await playSongs(() => player.startRadio(t));
     case 'like':
       MusicLibrary.setLiked(t, !liked);
-      showToast(context, Text(liked ? 'Removed from Liked songs' : 'Added to Liked songs', maxLines: 1), icon: liked ? Icons.heart_broken_rounded : Icons.favorite_rounded);
+      showToast(context, ownText(liked ? tr('Removed from Liked songs') : tr('Added to Liked songs'), maxLines: 1), icon: liked ? Icons.heart_broken_rounded : Icons.favorite_rounded);
     case 'playlist':
       await showAddToPlaylist(context, [t]);
     case 'download':
       try {
         await MusicDownloads.downloadTrack(t);
         if (context.mounted) {
-          showToast(context, Text('Downloading: ${t.title}', maxLines: 1, overflow: TextOverflow.ellipsis), icon: Icons.download_rounded);
+          showToast(context, Text(tr('Downloading: {title}', {'title': t.title}), maxLines: 1, overflow: TextOverflow.ellipsis), icon: Icons.download_rounded);
         }
       } catch (e) {
-        if (context.mounted) showToast(context, Text('$e', maxLines: 1, overflow: TextOverflow.ellipsis), icon: Icons.error_outline_rounded);
+        if (context.mounted) showToast(context, ownText('$e', maxLines: 1, overflow: TextOverflow.ellipsis), icon: Icons.error_outline_rounded);
       }
     case 'remove_dl':
       await MusicDownloads.removeTrack(t.id);
-      if (context.mounted) showToast(context, Text('Removed download: ${t.title}', maxLines: 1, overflow: TextOverflow.ellipsis), icon: Icons.delete_outline_rounded);
+      if (context.mounted) showToast(context, Text(tr('Removed download: {title}', {'title': t.title}), maxLines: 1, overflow: TextOverflow.ellipsis), icon: Icons.delete_outline_rounded);
     case 'remove':
       onRemove?.call();
     case 'artist':
@@ -401,7 +402,7 @@ PopupMenuItem<String> _item(String value, IconData icon, String label) => PopupM
     children: [
       Icon(icon, size: 18, color: VyseColors.textDim),
       const SizedBox(width: 10),
-      Text(label, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+      ownText(label, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
     ],
   ),
 );
@@ -447,9 +448,9 @@ class TrackCard extends StatelessWidget {
                         color: Colors.black.withValues(alpha: hovered ? .3 : (current ? .35 : .08)),
                       ),
                     ),
-                    if (current && !hovered) Positioned(left: 10, bottom: 10, child: Equalizer(active: player.playing, size: 16)),
-                    Positioned(
-                      right: 8,
+                    if (current && !hovered) PositionedDirectional(start: 10, bottom: 10, child: Equalizer(active: player.playing, size: 16)),
+                    PositionedDirectional(
+                      end: 8,
                       bottom: 8,
                       child: AnimatedSlide(
                         offset: Offset(0, hovered ? 0 : .3),
@@ -468,12 +469,12 @@ class TrackCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 8),
-          Text(track.title,
+          ownText(track.title,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: current ? accentOf(context) : VyseColors.text)),
           const SizedBox(height: 2),
-          Text(track.artist, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, color: VyseColors.textFaint)),
+          ownText(track.artist, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, color: VyseColors.textFaint)),
         ]);
       },
     );
@@ -506,8 +507,8 @@ class CoverTile extends StatelessWidget {
               children: [
                 NetImage(url: cover, fallback: Icons.album_rounded),
                 if (onPlay != null)
-                  Positioned(
-                    right: 8,
+                  PositionedDirectional(
+                    end: 8,
                     bottom: 8,
                     child: AnimatedSlide(
                       offset: Offset(0, hovered ? 0 : .3),
@@ -526,14 +527,14 @@ class CoverTile extends StatelessWidget {
         ),
       ),
       const SizedBox(height: 8),
-      Text(
+      ownText(
         title,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
         style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
       ),
       const SizedBox(height: 2),
-      Text(
+      ownText(
         subtitle,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
@@ -603,7 +604,7 @@ class ArtistTile extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 9),
-        Text(
+        ownText(
           artist.name,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
@@ -612,7 +613,7 @@ class ArtistTile extends StatelessWidget {
         ),
         if (artist.fanCount > 0)
           Text(
-            '${fmtCompact(artist.fanCount)} fans',
+            trn(artist.fanCount, '{n} fans', '{n} fans', {'n': fmtCompact(artist.fanCount)}),
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 10.5, color: VyseColors.textFaint),
           ),
@@ -654,7 +655,7 @@ class MiniPlayer extends StatelessWidget {
                       child: Stack(
                         children: [
                           Padding(
-                            padding: const EdgeInsets.fromLTRB(10, 10, 6, 10),
+                            padding: const EdgeInsetsDirectional.fromSTEB(10, 10, 6, 10),
                             child: Row(
                               children: [
                                 Hero(
@@ -667,13 +668,13 @@ class MiniPlayer extends StatelessWidget {
                                     mainAxisAlignment: MainAxisAlignment.center,
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
-                                      Text(
+                                      ownText(
                                         t.title,
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
                                         style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
                                       ),
-                                      Text(
+                                      ownText(
                                         p.error ?? t.artist,
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
@@ -686,8 +687,8 @@ class MiniPlayer extends StatelessWidget {
                                   ),
                                 ),
                                 LikeButton(track: t, size: 19),
-                                IconButton(
-                                  tooltip: 'Previous',
+                                LeftToRight(child: Row(mainAxisSize: MainAxisSize.min, children: [IconButton(
+                                  tooltip: tr('Previous'),
                                   onPressed: p.previous,
                                   icon: const Icon(Icons.skip_previous_rounded),
                                   iconSize: 22,
@@ -701,14 +702,14 @@ class MiniPlayer extends StatelessWidget {
                                         ),
                                       )
                                     : IconButton(
-                                        tooltip: p.playing ? 'Pause' : 'Play',
+                                        tooltip: p.playing ? tr('Pause') : tr('Play'),
                                         onPressed: p.toggle,
                                         icon: Icon(p.playing ? Icons.pause_rounded : Icons.play_arrow_rounded),
                                         iconSize: 28,
                                       ),
-                                IconButton(tooltip: 'Next', onPressed: p.next, icon: const Icon(Icons.skip_next_rounded), iconSize: 22),
+                                IconButton(tooltip: tr('Next'), onPressed: p.next, icon: const Icon(Icons.skip_next_rounded), iconSize: 22)])),
                                 IconButton(
-                                  tooltip: 'Close',
+                                  tooltip: tr('Close'),
                                   onPressed: p.stop,
                                   icon: const Icon(Icons.close_rounded),
                                   iconSize: 18,
@@ -740,7 +741,7 @@ class _ThinProgress extends StatelessWidget {
       final total = player.duration.value.inMilliseconds;
       final f = total <= 0 ? 0.0 : (pos.inMilliseconds / total).clamp(0.0, 1.0);
       return Align(
-        alignment: Alignment.centerLeft,
+        alignment: AlignmentDirectional.centerStart,
         child: FractionallySizedBox(
           widthFactor: f,
           child: Container(height: 2, color: accentOf(context)),

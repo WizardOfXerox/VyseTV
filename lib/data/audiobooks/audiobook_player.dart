@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io' show File;
 
 import 'package:flutter/foundation.dart';
+import '../../core/lang.dart';
 import '../../mpv/mpv.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -270,7 +271,7 @@ class AudiobookPlayer extends ChangeNotifier {
       _lastSaved = start ?? Duration.zero;
       _saveProgress();
     } catch (e) {
-      if (gen == _generation) error = "Couldn't play ${c.title}";
+      if (gen == _generation) error = tr("Couldn't play {title}", {'title': c.title});
     } finally {
       if (gen == _generation) {
         loading = false;

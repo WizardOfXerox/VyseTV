@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../core/lang.dart';
 import '../core/layout.dart';
 import '../core/look.dart';
 import '../core/theme.dart';
@@ -70,8 +71,8 @@ class KindWords<T> extends StatelessWidget {
             padding: EdgeInsets.symmetric(horizontal: Liquid.on ? 15 : _room),
             child: SizedBox(
               height: 42,
-              child: Liquid.on ? Center(child: Text(o.label, style: TextStyle(fontSize: 15.5, height: 1.2, letterSpacing: -.3, fontWeight: FontWeight.w700, color: on || hovered ? VyseColors.text : VyseColors.textDim))) : Column(mainAxisAlignment: MainAxisAlignment.end, children: [
-                Text(o.label, style: TextStyle(fontSize: 17, height: 1.2, letterSpacing: -.35, fontWeight: FontWeight.w700, color: on || hovered ? VyseColors.text : VyseColors.textFaint)),
+              child: Liquid.on ? Center(child: ownText(o.label, style: TextStyle(fontSize: 15.5, height: 1.2, letterSpacing: -.3, fontWeight: FontWeight.w700, color: on || hovered ? VyseColors.text : VyseColors.textDim))) : Column(mainAxisAlignment: MainAxisAlignment.end, children: [
+                ownText(o.label, style: TextStyle(fontSize: 17, height: 1.2, letterSpacing: -.35, fontWeight: FontWeight.w700, color: on || hovered ? VyseColors.text : VyseColors.textFaint)),
                 const SizedBox(height: 5),
                 Visor(on: on),
                 const SizedBox(height: 2),
@@ -162,7 +163,7 @@ class PickMenu<T> extends StatelessWidget {
       builder: (sheet) => SafeArea(
         top: false,
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Padding(padding: const EdgeInsets.fromLTRB(26, 24, 26, 8), child: Text(name, style: Look.heading)),
+          Padding(padding: const EdgeInsets.fromLTRB(26, 24, 26, 8), child: ownText(name, style: Look.heading)),
           Flexible(
             child: SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(12, 0, 12, 14),
@@ -198,11 +199,11 @@ class PickMenu<T> extends StatelessWidget {
                   ),
                   child: Row(children: [
                     Flexible(
-                      child: Text(o.label, maxLines: 1, overflow: TextOverflow.ellipsis, style: Look.label.copyWith(color: on || hovered ? VyseColors.text : VyseColors.textSoft)),
+                      child: ownText(o.label, maxLines: 1, overflow: TextOverflow.ellipsis, style: Look.label.copyWith(color: on || hovered ? VyseColors.text : VyseColors.textSoft)),
                     ),
                     if (o.note != null) ...[
                       const SizedBox(width: 7),
-                      Flexible(child: Text(o.note!, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: VyseColors.textFaint))),
+                      Flexible(child: ownText(o.note!, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: VyseColors.textFaint))),
                     ],
                   ]),
                 );
@@ -227,16 +228,16 @@ class PickMenu<T> extends StatelessWidget {
         builder: (context, hovered, _) => AnimatedContainer(
           duration: Look.quick,
           height: 42,
-          padding: EdgeInsets.only(left: Liquid.on ? 15 : _room, right: Liquid.on ? 9 : 6),
+          padding: EdgeInsetsDirectional.only(start: Liquid.on ? 15 : _room, end: Liquid.on ? 9 : 6),
           decoration: Look.box(borderRadius: BorderRadius.circular(Liquid.on ? 21 : Look.chip), color: hovered ? Look.fillHover : (Liquid.on ? Look.fill : Colors.transparent)),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             if (resting)
-              Text(name, style: Look.label.copyWith(color: hovered ? VyseColors.text : VyseColors.textSoft))
+              ownText(name, style: Look.label.copyWith(color: hovered ? VyseColors.text : VyseColors.textSoft))
             else ...[
-              if (!phone) ...[Text(name, style: Look.label.copyWith(fontWeight: FontWeight.w500, color: VyseColors.textFaint)), const SizedBox(width: 6)],
+              if (!phone) ...[ownText(name, style: Look.label.copyWith(fontWeight: FontWeight.w500, color: VyseColors.textFaint)), const SizedBox(width: 6)],
               ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 190),
-                child: Text(value, maxLines: 1, overflow: TextOverflow.ellipsis, style: Look.label.copyWith(color: VyseColors.text)),
+                child: ownText(value, maxLines: 1, overflow: TextOverflow.ellipsis, style: Look.label.copyWith(color: VyseColors.text)),
               ),
             ],
             const SizedBox(width: 2),
@@ -259,7 +260,7 @@ class FiltersButton extends StatelessWidget {
     final phone = Layout.isPhone(context);
     return Pressable(
       onTap: onTap,
-      tooltip: phone ? 'Filters' : null,
+      tooltip: phone ? tr('Filters') : null,
       focusRadius: Look.control,
       builder: (context, hovered, pressed) => Squish(
         scale: pressed ? .95 : 1,
@@ -271,10 +272,10 @@ class FiltersButton extends StatelessWidget {
           decoration: Look.box(borderRadius: BorderRadius.circular(Look.control), color: Look.fillFor(hovered)),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             Icon(Icons.tune_rounded, size: 18, color: VyseColors.text),
-            if (!phone) ...[const SizedBox(width: 8), const Text('Filters', style: Look.label)],
+            if (!phone) ...[const SizedBox(width: 8), Text(tr('Filters'), style: Look.label)],
             if (count > 0) ...[
               const SizedBox(width: 7),
-              Text('$count', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: VyseColors.accent)),
+              ownText('$count', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: VyseColors.accent)),
             ],
           ]),
         ),

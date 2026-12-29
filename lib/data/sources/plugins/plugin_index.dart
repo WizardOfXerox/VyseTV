@@ -10,6 +10,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../../../core/lang.dart';
 import '../../account/account.dart' show accountServer;
 import '../../net.dart';
 
@@ -169,7 +170,7 @@ abstract final class PluginIndex {
     } catch (_) {
       final copy = await kept();
       if (copy != null) return copy;
-      throw "Couldn't load the plugin list. Check your connection and try again.";
+      throw tr("Couldn't load the plugin list. Check your connection and try again.");
     }
   }
 }

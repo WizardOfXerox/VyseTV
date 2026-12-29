@@ -9,6 +9,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import '../core/baked_gradient.dart';
+import '../core/lang.dart';
 import '../core/look.dart';
 import '../core/platform/tizen_tv.dart';
 import '../core/theme.dart';
@@ -95,7 +96,7 @@ class Pressable extends StatefulWidget {
 
   /// How far inside the control's edges the ring sits; negative draws it outside, for a
   /// control with no room of its own (a text link).
-  final EdgeInsets focusInset;
+  final EdgeInsetsGeometry focusInset;
 
   /// A soft glow around the ring (no control of VyseTV's own has one).
   final bool focusGlow;
@@ -192,18 +193,23 @@ const discordInvite = 'https://discord.gg/4y9bnav8hx';
 Future<void> openDiscord(BuildContext context) async {
   final ok = await launchUrl(Uri.parse(discordInvite), mode: LaunchMode.externalApplication).catchError((Object _) => false);
   if (!ok && context.mounted) {
-    showToast(context, const Text("Couldn't open Discord. The invite is discord.gg/4y9bnav8hx", style: TextStyle(fontSize: 13)), icon: Icons.error_outline);
+    showToast(context, Text(tr("Couldn't open Discord. The invite is discord.gg/4y9bnav8hx"), style: const TextStyle(fontSize: 13)), icon: Icons.error_outline);
   }
+}
+
+/// The Subtitle DB's site, opened in the browser (the foot of Home).
+Future<void> openSubtitleDb(BuildContext context) async {
+  final ok = await launchUrl(Uri.parse('https://thesubtitledb.org'), mode: LaunchMode.externalApplication).catchError((Object _) => false);
+  if (!ok && context.mounted) showToast(context, Text(tr("Couldn't open the link"), style: const TextStyle(fontSize: 13)), icon: Icons.error_outline);
 }
 
 void comingSoon(BuildContext context, String what) => showToast(
       context,
       Text.rich(
-        TextSpan(children: [
-          TextSpan(text: what, style: const TextStyle(fontWeight: FontWeight.w700)),
-          TextSpan(text: '  is coming soon', style: TextStyle(color: VyseColors.textDim)),
-        ]),
-        style: TextStyle(fontSize: 13, color: VyseColors.text),
+        TextSpan(children: trSpans(tr('{what}  is coming soon'), {
+          'what': TextSpan(text: own(what), style: TextStyle(fontWeight: FontWeight.w700, color: VyseColors.text)),
+        })),
+        style: TextStyle(fontSize: 13, color: VyseColors.textDim),
       ),
     );
 
@@ -400,8 +406,8 @@ final bool lightEffects = !kIsWeb && (defaultTargetPlatform == TargetPlatform.an
 /// are just fewer of them.
 class Scrim extends StatelessWidget {
   const Scrim.left({super.key, required this.alphas, required this.stops, this.color})
-    : _from = Alignment.centerLeft,
-      _to = Alignment.centerRight;
+    : _from = AlignmentDirectional.centerStart,
+      _to = AlignmentDirectional.centerEnd;
   const Scrim.bottom({super.key, required this.alphas, required this.stops, this.color})
     : _from = Alignment.bottomCenter,
       _to = Alignment.topCenter;
@@ -418,13 +424,13 @@ class Scrim extends StatelessWidget {
 
   /// The page's colour unless given.
   final Color? color;
-  final Alignment _from, _to;
+  final AlignmentGeometry _from, _to;
 
   @override
   Widget build(BuildContext context) {
     assert(alphas.last == 0 && alphas.length == stops.length);
     final reach = stops.last;
-    final across = _from.y == 0;
+    final across = _from.resolve(TextDirection.ltr).y == 0;
     return FractionallySizedBox(
       alignment: _from,
       widthFactor: across ? reach : null,
@@ -592,13 +598,14 @@ class VyseWordmark extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Text.rich(
         TextSpan(children: [
-          TextSpan(text: 'Vyse'),
-          TextSpan(text: 'TV', style: TextStyle(color: VyseColors.accent)),
+          TextSpan(text: tr('Vyse')),
+          // (apart from a name in letters of another kind)
+          TextSpan(text: tr('Vyse') == 'Vyse' ? 'TV' : ' TV', style: TextStyle(color: VyseColors.accent)),
         ]),
         maxLines: 1,
         softWrap: false,
         overflow: TextOverflow.clip,
-        style: TextStyle(fontSize: fontSize, fontWeight: FontWeight.w900, letterSpacing: -.6),
+        style: TextStyle(fontSize: fontSize, fontWeight: FontWeight.w900, letterSpacing: tracking(-.6)),
       );
 }
 
@@ -817,7 +824,7 @@ class PillButton extends StatelessWidget {
                 children: [
                   Icon(icon, size: 20, color: fg),
                   const SizedBox(width: 8),
-                  Text(label, style: TextStyle(color: fg, fontWeight: FontWeight.w700, fontSize: 14)),
+                  ownText(label, style: TextStyle(color: fg, fontWeight: FontWeight.w700, fontSize: 14)),
                 ],
               ),
             ),

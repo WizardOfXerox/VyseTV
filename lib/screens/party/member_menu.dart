@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/lang.dart';
 import '../../core/layout.dart';
 import '../../core/theme.dart';
 import '../../data/party/rooms.dart';
@@ -100,7 +101,7 @@ class _MemberMenuState extends State<_MemberMenu> {
   Widget build(BuildContext context) {
     final m = widget.member;
     final inCall = Voice.inCall.value.containsKey(m.id);
-    final status = [if (m.owner) 'Owner', inCall ? 'In the call' : 'Not in the call', if (m.silenced) 'Muted for everyone'].join(' · ');
+    final status = [if (m.owner) tr('Owner'), inCall ? tr('In the call') : tr('Not in the call'), if (m.silenced) tr('Muted for everyone')].join(' · ');
     final muted = _volume == 0;
     return Container(
       decoration: BoxDecoration(
@@ -121,14 +122,14 @@ class _MemberMenuState extends State<_MemberMenu> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(m.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800)),
+                    ownText(m.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800)),
                     const SizedBox(height: 2),
-                    Text(status, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, color: VyseColors.textDim)),
+                    ownText(status, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, color: VyseColors.textDim)),
                   ],
                 ),
               ),
               IconButton(
-                tooltip: 'Profile',
+                tooltip: tr('Profile'),
                 onPressed: () => _then(() => showPartyProfile(context, m.id)),
                 icon: Icon(Icons.person_outline_rounded, size: 21, color: VyseColors.textDim),
               ),
@@ -137,7 +138,7 @@ class _MemberMenuState extends State<_MemberMenu> {
           const SizedBox(height: 16),
           // their volume, for you only
           Container(
-            padding: const EdgeInsets.fromLTRB(6, 6, 14, 6),
+            padding: const EdgeInsetsDirectional.fromSTEB(6, 6, 14, 6),
             decoration: Look.box(color: VyseColors.ink.withValues(alpha: .04), borderRadius: BorderRadius.circular(18)),
             child: Row(
               children: [
@@ -146,7 +147,7 @@ class _MemberMenuState extends State<_MemberMenu> {
                 ExcludeFocus(
                   excluding: InputModeTracker.isKeyboardMode(context),
                   child: IconButton(
-                    tooltip: muted ? 'Unmute for you' : 'Mute for you',
+                    tooltip: muted ? tr('Unmute for you') : tr('Mute for you'),
                     onPressed: _toggleMute,
                     icon: Icon(
                       muted ? Icons.volume_off_rounded : (_volume < .6 ? Icons.volume_down_rounded : Icons.volume_up_rounded),
@@ -178,11 +179,11 @@ class _MemberMenuState extends State<_MemberMenu> {
                   ),
                 ),
                 Pressable(
-                  tooltip: 'Back to 100%',
+                  tooltip: tr('Back to 100%'),
                   onTap: () => _set(1),
                   builder: (context, hovered, _) => SizedBox(
                     width: 44,
-                    child: Text(
+                    child: ownText(
                       '${(_volume * 100).round()}%',
                       textAlign: TextAlign.end,
                       style: TextStyle(
@@ -200,18 +201,18 @@ class _MemberMenuState extends State<_MemberMenu> {
           const SizedBox(height: 10),
           if (widget.ownerTools) ...[
             m.silenced
-                ? _Action(icon: Icons.mic_rounded, label: 'Let them talk', onTap: () => _then(() => widget.onSilence(false)))
-                : _Action(icon: Icons.mic_off_rounded, label: 'Mute for everyone', onTap: () => _then(() => widget.onSilence(true))),
+                ? _Action(icon: Icons.mic_rounded, label: tr('Let them talk'), onTap: () => _then(() => widget.onSilence(false)))
+                : _Action(icon: Icons.mic_off_rounded, label: tr('Mute for everyone'), onTap: () => _then(() => widget.onSilence(true))),
             m.controls
-                ? _Action(icon: Icons.smart_display_outlined, label: 'Take back play/pause', onTap: () => _then(() => widget.onControl(false)))
-                : _Action(icon: Icons.smart_display_rounded, label: 'Let them play/pause', onTap: () => _then(() => widget.onControl(true))),
-            _Action(icon: Icons.workspace_premium_rounded, label: 'Make owner', onTap: () => _then(widget.onOwner)),
+                ? _Action(icon: Icons.smart_display_outlined, label: tr('Take back play/pause'), onTap: () => _then(() => widget.onControl(false)))
+                : _Action(icon: Icons.smart_display_rounded, label: tr('Let them play/pause'), onTap: () => _then(() => widget.onControl(true))),
+            _Action(icon: Icons.workspace_premium_rounded, label: tr('Make owner'), onTap: () => _then(widget.onOwner)),
             Padding(padding: EdgeInsets.symmetric(vertical: 6), child: Divider(height: 1, color: VyseColors.stroke)),
-            _Action(icon: Icons.person_remove_rounded, label: 'Remove from room', danger: true, onTap: () => _then(widget.onKick)),
+            _Action(icon: Icons.person_remove_rounded, label: tr('Remove from room'), danger: true, onTap: () => _then(widget.onKick)),
           ],
           _Action(
             icon: Icons.flag_outlined,
-            label: 'Report',
+            label: tr('Report'),
             danger: true,
             onTap: () => _then(() => showReportDialog(context, userId: m.id, name: m.name, kind: 'voice', ref: Rooms.mine.value?.id)),
           ),
@@ -245,7 +246,7 @@ class _Action extends StatelessWidget {
           children: [
             Icon(icon, size: 20, color: danger ? _red : VyseColors.textDim),
             const SizedBox(width: 14),
-            Expanded(child: Text(label, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: color))),
+            Expanded(child: ownText(label, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: color))),
           ],
         ),
       ),

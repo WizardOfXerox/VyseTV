@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../core/lang.dart';
 import '../../core/layout.dart';
 import '../../core/theme.dart';
 import '../../media_servers/media_servers.dart';
@@ -157,28 +158,31 @@ class _ServerLibraryPageState extends State<ServerLibraryPage> {
     final right = pageRight(context);
     final top = Layout.topChrome(context) + (phone ? 12 : 34);
     final count = _total;
-    final kindWord = widget.library.kind == MediaKind.show ? 'shows' : (widget.library.kind == MediaKind.movie ? 'films' : 'titles');
     return ColoredBox(
       color: Ambient.base(context),
       child: Stack(children: [
-        const Positioned(top: -220, right: -160, child: PageGlow()),
+        const PositionedDirectional(top: -220, end: -160, child: PageGlow()),
         PageScrollbar(
           controller: _scroll,
           child: CustomScrollView(controller: _scroll, slivers: [
             SliverPadding(
-              padding: EdgeInsets.fromLTRB(inset, top, right, 16),
+              padding: EdgeInsetsDirectional.fromSTEB(inset, top, right, 16),
               sliver: SliverToBoxAdapter(
                 child: SectionHeader(
                   title: widget.library.title,
-                  subtitle: [widget.server.name, if (count != null && _done) '$count $kindWord'].join(' · '),
+                  subtitle: [widget.server.name, if (count != null && _done) switch (widget.library.kind) {
+                    MediaKind.show => trn(count, '{n} shows', '{n} shows'),
+                    MediaKind.movie => trn(count, '{n} films', '{n} films'),
+                    _ => trn(count, '{n} titles', '{n} titles'),
+                  }].join(' · '),
                 ),
               ),
             ),
             SliverPadding(
-              padding: EdgeInsets.fromLTRB(inset, 0, right, 22),
+              padding: EdgeInsetsDirectional.fromSTEB(inset, 0, right, 22),
               sliver: SliverToBoxAdapter(
                 child: Wrap(spacing: 8, runSpacing: 8, children: [
-                  for (final (i, s) in _sorts.indexed) FilterChipPill(label: s.label, selected: i == _sort, onTap: () => _setSort(i)),
+                  for (final (i, s) in _sorts.indexed) FilterChipPill(label: tr(s.label), selected: i == _sort, onTap: () => _setSort(i)),
                 ]),
               ),
             ),
@@ -186,10 +190,10 @@ class _ServerLibraryPageState extends State<ServerLibraryPage> {
               SliverToBoxAdapter(
                 child: EmptyState(
                   icon: Icons.cloud_off_rounded,
-                  title: "Couldn't load ${widget.library.title}",
+                  title: tr("Couldn't load {title}", {'title': widget.library.title}),
                   body: _error!,
                   action: (
-                    'Try again',
+                    tr('Try again'),
                     () {
                       setState(() => _error = null);
                       _more();
@@ -198,12 +202,12 @@ class _ServerLibraryPageState extends State<ServerLibraryPage> {
                 ),
               )
             else if (_items.isEmpty && _done)
-              const SliverToBoxAdapter(
-                child: EmptyState(icon: Icons.video_library_outlined, title: 'Empty for now', body: 'Nothing in this library yet.'),
+              SliverToBoxAdapter(
+                child: EmptyState(icon: Icons.video_library_outlined, title: tr('Empty for now'), body: tr('Nothing in this library yet.')),
               )
             else
               SliverPadding(
-                padding: EdgeInsets.fromLTRB(inset, 0, right, 0),
+                padding: EdgeInsetsDirectional.fromSTEB(inset, 0, right, 0),
                 sliver: _items.isEmpty
                     ? captionedGrid(
                         maxWidth: phone ? 120 : 170,
@@ -236,7 +240,7 @@ class _ServerLibraryPageState extends State<ServerLibraryPage> {
                       ? SizedBox.square(dimension: 22, child: CircularProgressIndicator(strokeWidth: 2.2, color: VyseColors.accent))
                       : (_error != null && _items.isNotEmpty
                           ? PillButton(
-                              label: 'Load more',
+                              label: tr('Load more'),
                               icon: Icons.refresh_rounded,
                               onTap: () {
                                 setState(() => _error = null);

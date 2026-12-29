@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../core/lang.dart';
 import '../../core/theme.dart';
 import '../../data/account/account.dart';
 import '../../data/party/friends.dart';
@@ -96,7 +97,7 @@ class _PartyStripState extends State<PartyStrip> {
       _arrived(m);
       if (mounted) _focus.requestFocus();
     } catch (e) {
-      if (mounted) showToast(context, Text(Account.describe(e), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.error_outline_rounded);
+      if (mounted) showToast(context, ownText(Account.describe(e), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.error_outline_rounded);
     } finally {
       _sending = false;
     }
@@ -147,11 +148,11 @@ class _PartyStripState extends State<PartyStrip> {
         children: [
           for (final m in Rooms.mine.value?.members ?? const <RoomMember>[])
             Padding(
-              padding: const EdgeInsets.only(right: 6),
+              padding: const EdgeInsetsDirectional.only(end: 6),
               child: _Face(member: m, size: size, speaking: Voice.speaking.value.contains(m.id), mic: Voice.inCall.value[m.id]),
             ),
           Pressable(
-            tooltip: 'Room chat',
+            tooltip: tr('Room chat'),
             onTap: _openChat,
             builder: (context, hovered, _) => AnimatedContainer(
               duration: const Duration(milliseconds: 140),
@@ -170,7 +171,7 @@ class _PartyStripState extends State<PartyStrip> {
     padding: const EdgeInsets.only(top: 8),
     child: Container(
       height: 40,
-      padding: const EdgeInsets.only(left: 14, right: 4),
+      padding: const EdgeInsetsDirectional.only(start: 14, end: 4),
       decoration: BoxDecoration(color: _glass, borderRadius: BorderRadius.circular(17)),
       child: Row(
         children: [
@@ -190,13 +191,13 @@ class _PartyStripState extends State<PartyStrip> {
                 isDense: true,
                 counterText: '',
                 border: InputBorder.none,
-                hintText: 'Message the room',
+                hintText: tr('Message the room'),
                 hintStyle: TextStyle(fontSize: 13.5, color: VyseColors.textFaint),
               ),
             ),
           ),
           Pressable(
-            tooltip: 'Send',
+            tooltip: tr('Send'),
             onTap: _send,
             builder: (context, hovered, _) => SizedBox.square(
               dimension: 34,
@@ -275,16 +276,16 @@ class _MicLeakPromptState extends State<MicLeakPrompt> {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Text('On speakers?', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800)),
+                Text(tr('On speakers?'), style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800)),
                 const SizedBox(height: 2),
-                Text('What you\'re playing can reach your mic and everyone hears it. Headphones stop that, or use push-to-talk.', style: TextStyle(fontSize: 12, height: 1.35, color: VyseColors.textDim)),
+                Text(tr('What you\'re playing can reach your mic and everyone hears it. Headphones stop that, or use push-to-talk.'), style: TextStyle(fontSize: 12, height: 1.35, color: VyseColors.textDim)),
                 const SizedBox(height: 9),
                 Wrap(
                   spacing: 6,
                   runSpacing: 6,
                   children: [
-                    _Choice(label: 'Use push-to-talk', strong: true, onTap: () => _answer(pushToTalk: true)),
-                    _Choice(label: 'I have headphones', onTap: () => _answer(pushToTalk: false)),
+                    _Choice(label: tr('Use push-to-talk'), strong: true, onTap: () => _answer(pushToTalk: true)),
+                    _Choice(label: tr('I have headphones'), onTap: () => _answer(pushToTalk: false)),
                   ],
                 ),
               ],
@@ -309,7 +310,7 @@ class _Choice extends StatelessWidget {
         borderRadius: BorderRadius.circular(14),
         color: strong ? Colors.white : VyseColors.ink.withValues(alpha: hovered ? .16 : .09),
       ),
-      child: Text(label, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: strong ? Colors.black : Colors.white)),
+      child: ownText(label, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: strong ? Colors.black : Colors.white)),
     ),
   );
 }
@@ -339,8 +340,8 @@ class _Face extends StatelessWidget {
               child: Center(child: PartyAvatar(url: member.avatarUrl, name: member.name, size: size - 4)),
             ),
             if (mic == false || member.silenced)
-              Positioned(
-                right: -1,
+              PositionedDirectional(
+                end: -1,
                 bottom: -1,
                 child: Container(
                   width: 15,
@@ -372,7 +373,7 @@ class _Bubble extends StatelessWidget {
     child: Padding(
       padding: const EdgeInsets.only(top: 6),
       child: Container(
-        padding: const EdgeInsets.fromLTRB(8, 6, 12, 7),
+        padding: const EdgeInsetsDirectional.fromSTEB(8, 6, 12, 7),
         decoration: BoxDecoration(color: _glass, borderRadius: BorderRadius.circular(17)),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -432,8 +433,8 @@ class HoldToTalk extends StatelessWidget {
             children: [
               Icon(on ? Icons.mic_rounded : Icons.mic_none_rounded, size: 20, color: on ? _green : VyseColors.text),
               const SizedBox(width: 7),
-              Text(
-                on ? 'Talking' : 'Hold to talk',
+              ownText(
+                on ? tr('Talking') : tr('Hold to talk'),
                 style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: on ? _green : VyseColors.text),
               ),
             ],

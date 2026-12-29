@@ -14,6 +14,7 @@ import 'package:flutter/services.dart';
 import 'package:screen_retriever/screen_retriever.dart';
 import 'package:window_manager/window_manager.dart';
 
+import '../../core/lang.dart';
 import '../../core/platform/tizen_tv.dart';
 import '../../data/app_settings.dart';
 
@@ -57,13 +58,13 @@ abstract final class Pip {
       final r = await _channel.invokeMapMethod<String, dynamic>('enter', {'width': width, 'height': height});
       if (r?['success'] == true) return null;
       return switch (r?['errorCode']) {
-        'permission_disabled' => 'Picture-in-picture is turned off for VyseTV in Android settings',
-        'android_version' => 'Picture-in-picture needs Android 8 or newer',
-        'not_supported' => "This device doesn't do picture-in-picture",
-        _ => "Couldn't start picture-in-picture",
+        'permission_disabled' => tr('Picture-in-picture is turned off for VyseTV in Android settings'),
+        'android_version' => tr('Picture-in-picture needs Android 8 or newer'),
+        'not_supported' => tr("This device doesn't do picture-in-picture"),
+        _ => tr("Couldn't start picture-in-picture"),
       };
     } catch (_) {
-      return "Couldn't start picture-in-picture";
+      return tr("Couldn't start picture-in-picture");
     }
   }
 
@@ -132,7 +133,7 @@ abstract final class Pip {
       return null;
     } catch (_) {
       await _exitMini();
-      return "Couldn't shrink the window";
+      return tr("Couldn't shrink the window");
     }
   }
 

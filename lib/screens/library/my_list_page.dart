@@ -4,7 +4,10 @@ import 'dart:math' as math;
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
+import '../../core/lang.dart';
+import '../../core/interface_scale.dart';
 import '../../core/layout.dart';
+import '../../core/platform/platform_detector.dart' show PlatformDetector;
 import '../../core/nav.dart';
 import '../../core/theme.dart';
 import '../../data/app_settings.dart';
@@ -22,6 +25,8 @@ import '../player/player_page.dart';
 import '../../core/look.dart';
 import '../../widgets/ambient.dart';
 import '../../widgets/liquid.dart';
+import '../../widgets/story.dart';
+import '../../widgets/in_language.dart';
 
 enum _Filter {
   all('All'),
@@ -31,8 +36,9 @@ enum _Filter {
   watching('In progress'),
   fresh('Not started');
 
-  const _Filter(this.label);
-  final String label;
+  const _Filter(this._label);
+  final String _label;
+  String get label => tr(_label);
 }
 
 enum _Sort {
@@ -41,27 +47,28 @@ enum _Sort {
   year('Release year', Icons.calendar_today_rounded),
   rating('Rating', Icons.star_rounded);
 
-  const _Sort(this.label, this.icon);
-  final String label;
+  const _Sort(this._label, this.icon);
+  final String _label;
+  String get label => tr(_label);
   final IconData icon;
 }
 
 String _ago(DateTime t) {
   final d = DateTime.now().difference(t);
-  if (d.inMinutes < 1) return 'just now';
-  if (d.inHours < 1) return '${d.inMinutes} min ago';
-  if (d.inDays < 1) return '${d.inHours} h ago';
-  if (d.inDays < 7) return '${d.inDays} d ago';
-  if (d.inDays < 60) return '${d.inDays ~/ 7} wk ago';
-  return '${d.inDays ~/ 30} mo ago';
+  if (d.inMinutes < 1) return tr('just now');
+  if (d.inHours < 1) return trn(d.inMinutes, '{n} min ago', '{n} min ago');
+  if (d.inDays < 1) return trn(d.inHours, '{n} h ago', '{n} h ago');
+  if (d.inDays < 7) return trn(d.inDays, '{n} d ago', '{n} d ago');
+  if (d.inDays < 60) return trn(d.inDays ~/ 7, '{n} wk ago', '{n} wk ago');
+  return trn(d.inDays ~/ 30, '{n} mo ago', '{n} mo ago');
 }
 
 String _left(Duration d) {
   final m = (d.inSeconds / 60).ceil();
-  if (m <= 1) return 'Almost done';
-  if (m < 60) return '$m min left';
+  if (m <= 1) return tr('Almost done');
+  if (m < 60) return trn(m, '{n} min left', '{n} min left');
   final r = m % 60;
-  return r == 0 ? '${m ~/ 60} h left' : '${m ~/ 60} h $r min left';
+  return r == 0 ? trn(m ~/ 60, '{n} h left', '{n} h left') : tr('{n} h {r} min left', {'n': m ~/ 60, 'r': r});
 }
 
 void _play(BuildContext context, Media m, WatchEntry? progress) => openPlayer(
@@ -108,7 +115,7 @@ class _MyListPageState extends State<MyListPage> {
     final q = _search.text.trim().toLowerCase();
     final list = all.where((s) {
       final m = s.media;
-      if (q.isNotEmpty && !m.title.toLowerCase().contains(q)) return false;
+      if (q.isNotEmpty && !m.title.toLowerCase().contains(q) && !m.shown.toLowerCase().contains(q)) return false;
       return switch (_filter) {
         _Filter.all => true,
         _Filter.films => !m.isTv && !m.anime,
@@ -122,7 +129,7 @@ class _MyListPageState extends State<MyListPage> {
       case _Sort.added:
         list.sort((a, b) => b.added.compareTo(a.added));
       case _Sort.title:
-        list.sort((a, b) => a.media.title.toLowerCase().compareTo(b.media.title.toLowerCase()));
+        list.sort((a, b) => a.media.shown.toLowerCase().compareTo(b.media.shown.toLowerCase()));
       case _Sort.year:
         list.sort((a, b) => (b.media.year ?? '').compareTo(a.media.year ?? ''));
       case _Sort.rating:
@@ -185,7 +192,7 @@ class _MyListPageState extends State<MyListPage> {
             if (all.isNotEmpty)
               SliverToBoxAdapter(
                 child: Padding(
-                  padding: EdgeInsets.fromLTRB(side, 4, right, 14),
+                  padding: EdgeInsetsDirectional.fromSTEB(side, 4, right, 14),
                   child: AnimatedSwitcher(
                     duration: const Duration(milliseconds: 200),
                     child: _selecting
@@ -233,19 +240,19 @@ class _MyListPageState extends State<MyListPage> {
             else if (shown.isEmpty)
               SliverToBoxAdapter(
                 child: Padding(
-                  padding: EdgeInsets.fromLTRB(side, 40, right, 40),
+                  padding: EdgeInsetsDirectional.fromSTEB(side, 40, right, 40),
                   child: Column(children: [
                     Icon(Icons.filter_alt_off_outlined, size: 34, color: VyseColors.textFaint),
                     SizedBox(height: 12),
-                    Text('Nothing here matches', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+                    Text(tr('Nothing here matches'), style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
                     SizedBox(height: 4),
-                    Text('Try another filter or search', style: TextStyle(fontSize: 13, color: VyseColors.textDim)),
+                    Text(tr('Try another filter or search'), style: TextStyle(fontSize: 13, color: VyseColors.textDim)),
                   ]),
                 ),
               )
             else
               SliverPadding(
-                padding: EdgeInsets.fromLTRB(side, 0, right, 0),
+                padding: EdgeInsetsDirectional.fromSTEB(side, 0, right, 0),
                 sliver: _grid
                     // (names under posters: Settings > Appearance > Home, followed at once)
                     ? ValueListenableBuilder<bool>(
@@ -321,7 +328,7 @@ class _MyListPageState extends State<MyListPage> {
   void _pickForMe(BuildContext context, List<SavedTitle> pool, Map<String, WatchEntry> progress) => showGeneralDialog(
     context: context,
     barrierDismissible: true,
-    barrierLabel: 'Pick for me',
+    barrierLabel: tr('Pick for me'),
     barrierColor: Colors.black.withValues(alpha: .7),
     transitionDuration: const Duration(milliseconds: 260),
     pageBuilder: (dialog, _, _) => _PickForMe(
@@ -361,17 +368,17 @@ class _Header extends StatelessWidget {
     final anime = items.where((s) => s.media.anime).length;
     final backdrop = items.map((s) => s.media.backdrop('w780')).whereType<String>().firstOrNull;
     final stats = [
-      '${items.length} ${items.length == 1 ? 'title' : 'titles'}',
-      if (films > 0) '$films ${films == 1 ? 'film' : 'films'}',
-      if (items.length - films - anime > 0) '${items.length - films - anime} series',
-      if (anime > 0) '$anime anime',
-      if (inProgress > 0) '$inProgress in progress',
+      trn(items.length, '{n} title', '{n} titles'),
+      if (films > 0) trn(films, '{n} film', '{n} films'),
+      if (items.length - films - anime > 0) trn(items.length - films - anime, '{n} series', '{n} series'),
+      if (anime > 0) trn(anime, '{n} anime', '{n} anime'),
+      if (inProgress > 0) trn(inProgress, '{n} in progress', '{n} in progress'),
     ];
     return Stack(children: [
       // the newest addition lights the page
       Positioned.fill(child: IgnorePointer(child: LitBy(art: backdrop, child: const SizedBox.expand()))),
       Padding(
-        padding: EdgeInsets.fromLTRB(side, top, right, phone ? 18 : 24),
+        padding: EdgeInsetsDirectional.fromSTEB(side, top, right, phone ? 18 : 24),
         child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -386,11 +393,11 @@ class _Header extends StatelessWidget {
                   child: Icon(Icons.bookmark_rounded, size: phone ? 20 : 24, color: Colors.black),
                 ),
                 const SizedBox(width: 12),
-                Text('My List', style: TextStyle(fontSize: phone ? 26 : 34, fontWeight: FontWeight.w900, letterSpacing: -.8)),
+                Text(tr('My List'), style: TextStyle(fontSize: phone ? 26 : 34, fontWeight: FontWeight.w900, letterSpacing: tracking(-.8))),
               ]),
               const SizedBox(height: 8),
-              Text(
-                items.isEmpty ? 'Titles you save show up here' : stats.join('  ·  '),
+              ownText(
+                items.isEmpty ? tr('Titles you save show up here') : [...stats, if (PlatformDetector.isTV()) tr('Hold OK on a title for more')].join('  ·  '),
                 style: TextStyle(fontSize: phone ? 12.5 : 14, color: VyseColors.textDim, fontWeight: FontWeight.w500),
               ),
             ]),
@@ -409,7 +416,7 @@ class _PickButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Pressable(
-    tooltip: 'Pick something from your list',
+    tooltip: tr('Pick something from your list'),
     onTap: onTap,
     builder: (context, hovered, pressed) => Squish(
       scale: pressed ? .95 : (hovered ? 1.03 : 1),
@@ -425,7 +432,7 @@ class _PickButton extends StatelessWidget {
           const Icon(Icons.casino_rounded, size: 18, color: Colors.black),
           if (!compact) ...[
             const SizedBox(width: 8),
-            const Text("Can't decide?", style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: Colors.black)),
+            Text(tr("Can't decide?"), style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: Colors.black)),
           ],
         ]),
       ),
@@ -470,7 +477,7 @@ class _Toolbar extends StatelessWidget {
         cursorColor: VyseColors.accent,
         decoration: InputDecoration(
           isDense: true,
-          hintText: 'Search your list',
+          hintText: tr('Search your list'),
           hintStyle: TextStyle(fontSize: 13.5, color: VyseColors.textFaint),
           prefixIcon: Icon(Icons.search_rounded, size: 19, color: VyseColors.textFaint),
           // (and on a TV a microphone: say what to look for)
@@ -482,7 +489,7 @@ class _Toolbar extends StatelessWidget {
                     onPressed: search.clear,
                   ),
             controller: search,
-            prompt: 'Search your list',
+            prompt: tr('Search your list'),
           ),
           contentPadding: const EdgeInsets.symmetric(vertical: 11),
           filled: true,
@@ -496,7 +503,7 @@ class _Toolbar extends StatelessWidget {
       const SizedBox(width: 6),
       _ViewToggle(grid: grid, onGrid: onGrid),
       const SizedBox(width: 6),
-      _RoundTool(icon: Icons.checklist_rounded, tooltip: 'Select', onTap: onSelect),
+      _RoundTool(icon: Icons.checklist_rounded, tooltip: tr('Select'), onTap: onSelect),
     ]);
     final chips = SingleChildScrollView(
       scrollDirection: Axis.horizontal,
@@ -504,7 +511,7 @@ class _Toolbar extends StatelessWidget {
         for (final f in _Filter.values)
           if (f == _Filter.all || (counts[f] ?? 0) > 0)
             Padding(
-              padding: const EdgeInsets.only(right: 8),
+              padding: const EdgeInsetsDirectional.only(end: 8),
               child: _Chip(label: f.label, count: counts[f] ?? 0, selected: f == filter, onTap: () => onFilter(f)),
             ),
       ]),
@@ -544,9 +551,9 @@ class _Chip extends StatelessWidget {
         color: selected ? Look.fillStrong : Look.fillFor(hovered),
       ),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
-        Text(label, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: selected ? Colors.white : VyseColors.textDim)),
+        ownText(label, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: selected ? Colors.white : VyseColors.textDim)),
         const SizedBox(width: 6),
-        Text('$count', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: selected ? VyseColors.accent : VyseColors.textFaint)),
+        ownText('$count', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: selected ? VyseColors.accent : VyseColors.textFaint)),
       ]),
     ),
   );
@@ -586,7 +593,7 @@ class _ViewToggle extends StatelessWidget {
     padding: const EdgeInsets.all(3),
     decoration: Look.box(color: VyseColors.ink.withValues(alpha: .06), borderRadius: BorderRadius.circular(26)),
     child: Row(mainAxisSize: MainAxisSize.min, children: [
-      for (final (g, icon, tip) in const [(true, Icons.grid_view_rounded, 'Posters'), (false, Icons.view_agenda_outlined, 'Rows')])
+      for (final (g, icon, tip) in [(true, Icons.grid_view_rounded, tr('Posters')), (false, Icons.view_agenda_outlined, tr('Rows'))])
         Pressable(
           tooltip: tip,
           onTap: () => onGrid(g),
@@ -631,12 +638,12 @@ class _SortMenu extends StatelessWidget {
             leadingIcon: Icon(s.icon, size: 17, color: s == sort ? VyseColors.accent : VyseColors.textDim),
             trailingIcon: s == sort ? Icon(Icons.check_rounded, size: 17, color: VyseColors.accent) : null,
             style: const ButtonStyle(minimumSize: WidgetStatePropertyAll(Size(210, 42))),
-            child: Text(s.label, style: TextStyle(fontSize: 13.5, fontWeight: s == sort ? FontWeight.w800 : FontWeight.w500)),
+            child: ownText(s.label, style: TextStyle(fontSize: 13.5, fontWeight: s == sort ? FontWeight.w800 : FontWeight.w500)),
           ),
         ),
     ],
     builder: (context, controller, _) => Pressable(
-      tooltip: 'Sort',
+      tooltip: tr('Sort'),
       onTap: () => controller.isOpen ? controller.close() : controller.open(),
       builder: (context, hovered, _) => AnimatedContainer(
         duration: const Duration(milliseconds: 150),
@@ -647,7 +654,7 @@ class _SortMenu extends StatelessWidget {
           Icon(sort.icon, size: 17),
           if (!compact) ...[
             const SizedBox(width: 7),
-            Text(sort.label, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
+            ownText(sort.label, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
             const SizedBox(width: 2),
             Icon(Icons.keyboard_arrow_down_rounded, size: 18, color: VyseColors.textDim),
           ],
@@ -674,11 +681,11 @@ class _SelectBar extends StatelessWidget {
       color: Look.fill,
     ),
     child: Row(children: [
-      _RoundTool(icon: Icons.close_rounded, tooltip: 'Done', onTap: onCancel),
+      _RoundTool(icon: Icons.close_rounded, tooltip: tr('Done'), onTap: onCancel),
       const SizedBox(width: 10),
       Expanded(
-        child: Text(
-          count == 0 ? 'Tap titles to select' : '$count selected',
+        child: ownText(
+          count == 0 ? tr('Tap titles to select') : trn(count, '{n} selected', '{n} selected'),
           style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
           overflow: TextOverflow.ellipsis,
         ),
@@ -686,7 +693,7 @@ class _SelectBar extends StatelessWidget {
       if (count < total)
         TextButton(
           onPressed: onAll,
-          child: Text('Select all', style: TextStyle(color: VyseColors.text, fontWeight: FontWeight.w700)),
+          child: Text(tr('Select all'), style: TextStyle(color: VyseColors.text, fontWeight: FontWeight.w700)),
         ),
       const SizedBox(width: 4),
       Pressable(
@@ -701,10 +708,10 @@ class _SelectBar extends StatelessWidget {
               borderRadius: BorderRadius.circular(26),
               color: const Color(0xFFFF4D4F).withValues(alpha: hovered ? .3 : .18),
             ),
-            child: const Row(mainAxisSize: MainAxisSize.min, children: [
-              Icon(Icons.delete_outline_rounded, size: 17, color: Color(0xFFFF8A8C)),
-              SizedBox(width: 6),
-              Text('Remove', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: Color(0xFFFFB3B4))),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              const Icon(Icons.delete_outline_rounded, size: 17, color: Color(0xFFFF8A8C)),
+              const SizedBox(width: 6),
+              Text(tr('Remove'), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: Color(0xFFFFB3B4))),
             ]),
           ),
         ),
@@ -767,6 +774,46 @@ class _ProgressLine extends StatelessWidget {
   ]);
 }
 
+/// Holding OK (or the Menu key) on a title: what a pointer has as buttons on its card.
+Future<void> _held(BuildContext context, Media m, WatchEntry? p, {required bool selecting, required VoidCallback onSelect}) async {
+  if (selecting) return onSelect();
+  final box = context.findRenderObject();
+  if (box is! RenderBox || !box.hasSize) return;
+  final at = InterfaceScale.inApp(box.localToGlobal(box.size.center(Offset.zero)));
+  PopupMenuItem<String> item(String value, IconData icon, String label) => PopupMenuItem(
+    value: value,
+    height: 42,
+    child: Row(children: [
+      Icon(icon, size: 18, color: VyseColors.textDim),
+      const SizedBox(width: 10),
+      ownText(label, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+    ]),
+  );
+  final choice = await showVyseMenu<String>(
+    context: context,
+    useRootNavigator: true,
+    color: VyseColors.surfaceHi,
+    position: RelativeRect.fromLTRB(at.dx, at.dy, at.dx, at.dy),
+    items: [
+      item('play', Icons.play_arrow_rounded, p == null ? tr('Play') : tr('Resume')),
+      item('details', Icons.info_outline_rounded, m.isTv ? tr('Go to show') : tr('Go to film')),
+      item('remove', Icons.bookmark_remove_outlined, tr('Remove from My List')),
+      item('select', Icons.check_circle_outline_rounded, tr('Select several')),
+    ],
+  );
+  if (!context.mounted) return;
+  switch (choice) {
+    case 'play':
+      _play(context, m, p);
+    case 'details':
+      unawaited(openDetails(context, m));
+    case 'remove':
+      TrackerHub.myListRemove({m.key});
+    case 'select':
+      onSelect();
+  }
+}
+
 class _PosterTile extends StatelessWidget {
   const _PosterTile({
     required this.item,
@@ -788,18 +835,21 @@ class _PosterTile extends StatelessWidget {
   final bool named;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => InLanguage(media: item.media, builder: _drawn);
+
+  Widget _drawn(BuildContext context) {
     final m = item.media;
     final p = progress;
     return GestureDetector(
       onLongPress: onLongPress,
       child: Pressable(
         onTap: onTap,
+        onLongPress: () => _held(context, m, p, selecting: selecting, onSelect: onLongPress),
         focusInset: named ? EdgeInsets.only(bottom: CardName.heightOf(context)) : EdgeInsets.zero,
         builder: (context, hovered, pressed) => named
             ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 Expanded(child: _poster(m, p, hovered, pressed)),
-                CardName(title: m.title, detail: m.year ?? m.kind),
+                CardName(title: m.shown, detail: m.year ?? m.kind),
               ])
             : _poster(m, p, hovered, pressed),
       ),
@@ -835,7 +885,8 @@ class _PosterTile extends StatelessWidget {
                   ),
                 ),
               ),
-              if (!selecting)
+              // (a remote opens the title, and holding OK has the rest: nothing to step over)
+              if (!selecting && !PlatformDetector.isTV())
                 Positioned(
                   left: 8,
                   right: 8,
@@ -846,9 +897,9 @@ class _PosterTile extends StatelessWidget {
                     child: IgnorePointer(
                       ignoring: !hovered,
                       child: Row(children: [
-                        _TileAction(icon: Icons.play_arrow_rounded, tooltip: p == null ? 'Play' : 'Resume', primary: true, onTap: () => _play(context, m, p)),
+                        _TileAction(icon: Icons.play_arrow_rounded, tooltip: p == null ? tr('Play') : tr('Resume'), primary: true, onTap: () => _play(context, m, p)),
                         const Spacer(),
-                        _TileAction(icon: Icons.bookmark_remove_outlined, tooltip: 'Remove from My List', onTap: () => TrackerHub.myListRemove({m.key})),
+                        _TileAction(icon: Icons.bookmark_remove_outlined, tooltip: tr('Remove from My List'), onTap: () => TrackerHub.myListRemove({m.key})),
                       ]),
                     ),
                   ),
@@ -856,24 +907,24 @@ class _PosterTile extends StatelessWidget {
               // where you are
               if (p != null) ...[
                 if (p.season != null && p.episode != null)
-                  Positioned(
+                  PositionedDirectional(
                     top: 7,
-                    left: 7,
+                    start: 7,
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
                       decoration: BoxDecoration(color: Colors.black.withValues(alpha: .7), borderRadius: BorderRadius.circular(10)),
-                      child: Text(episodeLabel(p.season, p.episode ?? 0), style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w800)),
+                      child: ownText(episodeLabel(p.season, p.episode ?? 0), style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w800)),
                     ),
                   ),
                 Positioned(left: 0, right: 0, bottom: 0, child: _ProgressLine(fraction: p.fraction)),
               ],
               if (selecting)
-                Positioned(top: 7, right: 7, child: _Check(on: selected))
+                PositionedDirectional(top: 7, end: 7, child: _Check(on: selected))
               // a film watched (here, or on Trakt, Simkl or WeTrakr)
               else if (!m.isTv && WatchProgress.isSeen(m))
-                Positioned(
+                PositionedDirectional(
                   top: 7,
-                  right: 7,
+                  end: 7,
                   child: DecoratedBox(
                     decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.black.withValues(alpha: .55)),
                     child: const WatchedTick(seen: true, size: 22),
@@ -931,19 +982,22 @@ class _RowTile extends StatelessWidget {
   final VoidCallback onLongPress;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => InLanguage(media: item.media, builder: _drawn);
+
+  Widget _drawn(BuildContext context) {
     final m = item.media;
     final p = progress;
     final meta = [
       m.kind,
       if (m.year != null) m.year!,
       if (m.rating > 0) '★ ${m.rating.toStringAsFixed(1)}',
-      'added ${_ago(item.added)}',
+      tr('added {ago}', {'ago': _ago(item.added)}),
     ].join('  ·  ');
     return GestureDetector(
       onLongPress: onLongPress,
       child: Pressable(
         onTap: onTap,
+        onLongPress: () => _held(context, m, p, selecting: selecting, onSelect: onLongPress),
         builder: (context, hovered, pressed) => Squish(
           scale: pressed ? .985 : 1,
           duration: const Duration(milliseconds: 120),
@@ -963,40 +1017,40 @@ class _RowTile extends StatelessWidget {
                   child: Stack(fit: StackFit.expand, children: [
                     _img(m.backdrop('w300') ?? m.poster()),
                     if (p != null) Positioned(left: 0, right: 0, bottom: 0, child: _ProgressLine(fraction: p.fraction)),
-                    if (selecting) Positioned(top: 6, left: 6, child: _Check(on: selected)),
+                    if (selecting) PositionedDirectional(top: 6, start: 6, child: _Check(on: selected)),
                   ]),
                 ),
               ),
               const SizedBox(width: 14),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
-                  Text(
-                    m.title,
+                  ownText(
+                    m.shown,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(fontSize: phone ? 14.5 : 16, fontWeight: FontWeight.w800, letterSpacing: -.2),
                   ),
                   const SizedBox(height: 3),
-                  Text(meta, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, color: VyseColors.textFaint)),
+                  ownText(meta, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, color: VyseColors.textFaint)),
                   if (p != null) ...[
                     const SizedBox(height: 6),
-                    Text(
+                    ownText(
                       [if (p.season != null && p.episode != null) episodeLabel(p.season, p.episode ?? 0), _left(p.left)].join('  ·  '),
                       style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: VyseColors.accent),
                     ),
                   ] else if (!phone && m.overview.isNotEmpty) ...[
                     const SizedBox(height: 6),
-                    Text(m.overview, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, height: 1.35, color: VyseColors.textDim)),
+                    Story(text: m.overview, about: m, builder: (context, plot) => ownText(plot, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, height: 1.35, color: VyseColors.textDim))),
                   ],
                 ]),
               ),
-              if (!selecting) ...[
+              if (!selecting && !PlatformDetector.isTV()) ...[
                 const SizedBox(width: 10),
                 Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                  _TileAction(icon: Icons.play_arrow_rounded, tooltip: p == null ? 'Play' : 'Resume', primary: true, onTap: () => _play(context, m, p)),
+                  _TileAction(icon: Icons.play_arrow_rounded, tooltip: p == null ? tr('Play') : tr('Resume'), primary: true, onTap: () => _play(context, m, p)),
                   if (!phone) ...[
                     const SizedBox(height: 8),
-                    _TileAction(icon: Icons.bookmark_remove_outlined, tooltip: 'Remove from My List', onTap: () => TrackerHub.myListRemove({m.key})),
+                    _TileAction(icon: Icons.bookmark_remove_outlined, tooltip: tr('Remove from My List'), onTap: () => TrackerHub.myListRemove({m.key})),
                   ],
                 ]),
                 const SizedBox(width: 4),
@@ -1018,7 +1072,7 @@ class _Empty extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: EdgeInsets.fromLTRB(side, 40, right, 40),
+    padding: EdgeInsetsDirectional.fromSTEB(side, 40, right, 40),
     child: Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 420),
@@ -1063,10 +1117,10 @@ class _Empty extends StatelessWidget {
             ]),
           ),
           const SizedBox(height: 22),
-          const Text('Your list is empty', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+          Text(tr('Your list is empty'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
           const SizedBox(height: 6),
           Text(
-            'Tap + or Save on any film or series and it lands here, ready for later.',
+            tr('Tap + or Save on any film or series and it lands here, ready for later.'),
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 13.5, height: 1.4, color: VyseColors.textDim),
           ),
@@ -1145,9 +1199,9 @@ class _PickForMeState extends State<_PickForMe> {
             borderRadius: BorderRadius.circular(30),
           ),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Text(
-              _spinning ? 'Picking…' : 'Tonight, watch',
-              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 1.4, color: VyseColors.accent),
+            ownText(
+              _spinning ? tr('Picking…') : tr('Tonight, watch'),
+              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: tracking(1.4), color: VyseColors.accent),
             ),
             const SizedBox(height: 16),
             SizedBox(
@@ -1171,9 +1225,9 @@ class _PickForMeState extends State<_PickForMe> {
               opacity: _spinning ? .35 : 1,
               duration: const Duration(milliseconds: 200),
               child: Column(children: [
-                Text(m.title, textAlign: TextAlign.center, maxLines: 2, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900, letterSpacing: -.3)),
+                ownText(m.shown, textAlign: TextAlign.center, maxLines: 2, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900, letterSpacing: -.3)),
                 const SizedBox(height: 4),
-                Text(
+                ownText(
                   [m.kind, if (m.year != null) m.year!, if (m.rating > 0) '★ ${m.rating.toStringAsFixed(1)}', if (p != null) _left(p.left)].join('  ·  '),
                   style: TextStyle(fontSize: 12.5, color: VyseColors.textDim),
                 ),
@@ -1188,16 +1242,16 @@ class _PickForMeState extends State<_PickForMe> {
                 child: Wrap(alignment: WrapAlignment.center, spacing: 8, runSpacing: 8, children: [
                   _DialogButton(
                     icon: Icons.play_arrow_rounded,
-                    label: p == null ? 'Play' : 'Resume',
+                    label: p == null ? tr('Play') : tr('Resume'),
                     primary: true,
                     onTap: () => widget.onPlay(m, p),
                   ),
                   _DialogButton(
                     icon: Icons.info_outline_rounded,
-                    label: 'Details',
+                    label: tr('Details'),
                     onTap: () => widget.onDetails(m),
                   ),
-                  if (widget.pool.length > 1) _DialogButton(icon: Icons.casino_rounded, label: 'Spin again', onTap: _spin),
+                  if (widget.pool.length > 1) _DialogButton(icon: Icons.casino_rounded, label: tr('Spin again'), onTap: _spin),
                 ]),
               ),
             ),
@@ -1231,7 +1285,7 @@ class _DialogButton extends StatelessWidget {
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           Icon(icon, size: 18, color: primary ? Colors.black : Colors.white),
           const SizedBox(width: 6),
-          Text(label, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: primary ? Colors.black : Colors.white)),
+          ownText(label, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: primary ? Colors.black : Colors.white)),
         ]),
       ),
     ),

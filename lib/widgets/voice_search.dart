@@ -10,6 +10,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../core/lang.dart';
 import '../core/theme.dart';
 import '../core/platform/platform_detector.dart';
 import 'common.dart';
@@ -70,9 +71,9 @@ class _VoiceSearchButtonState extends State<VoiceSearchButton> {
       widget.controller.value = TextEditingValue(text: heard, selection: TextSelection.collapsed(offset: heard.length));
       widget.onHeard?.call(heard);
     } on VoiceSearchUnavailable {
-      if (mounted) showToast(context, const Text("This TV has no voice search. The keyboard's microphone may work instead.", style: TextStyle(fontSize: 13)), icon: Icons.mic_off_rounded);
+      if (mounted) showToast(context, Text(tr("This TV has no voice search. The keyboard's microphone may work instead."), style: const TextStyle(fontSize: 13)), icon: Icons.mic_off_rounded);
     } catch (_) {
-      if (mounted) showToast(context, const Text("Couldn't listen just now. Try again.", style: TextStyle(fontSize: 13)), icon: Icons.mic_off_rounded);
+      if (mounted) showToast(context, Text(tr("Couldn't listen just now. Try again."), style: const TextStyle(fontSize: 13)), icon: Icons.mic_off_rounded);
     } finally {
       if (mounted) setState(() => _listening = false);
     }
@@ -84,7 +85,7 @@ class _VoiceSearchButtonState extends State<VoiceSearchButton> {
     final s = widget.size;
     return Pressable(
       onTap: _listen,
-      tooltip: 'Search by voice',
+      tooltip: tr('Search by voice'),
       builder: (context, hovered, _) => AnimatedContainer(
         duration: const Duration(milliseconds: 140),
         width: s,
@@ -105,7 +106,7 @@ class _VoiceSearchButtonState extends State<VoiceSearchButton> {
 Widget? withVoiceSearch(Widget? suffix, {required TextEditingController controller, ValueChanged<String>? onHeard, String? prompt}) {
   if (!VoiceSearch.offered) return suffix;
   return Padding(
-    padding: const EdgeInsets.only(right: 8),
+    padding: const EdgeInsetsDirectional.only(end: 8),
     child: Row(mainAxisSize: MainAxisSize.min, children: [
       ?suffix,
       VoiceSearchButton(controller: controller, onHeard: onHeard, prompt: prompt, size: 28),

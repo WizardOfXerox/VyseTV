@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart' show visibleForTesting;
 
+import '../../core/lang.dart';
 import '../net.dart';
 
 /// YouTube Music's own web API (the one music.youtube.com uses), for everything you browse:
@@ -66,7 +67,7 @@ class YtMusic {
       status = res.statusCode;
       text = utf8.decode(res.bodyBytes);
     }
-    if (status != 200) throw YtMusicError('YouTube Music answered $status');
+    if (status != 200) throw YtMusicError(tr('YouTube Music answered {status}', {'status': status}));
     final j = json.decode(text) as Map<String, dynamic>;
     _visitor ??= _s(_dig(j, ['responseContext', 'visitorData']));
     return j;
@@ -403,7 +404,9 @@ class YtMusic {
         try {
           more = await _post('browse', {'continuation': t});
         } catch (_) {
-          throw YtMusicError("Couldn't load every song (${tracks.length}${counted != null ? ' of $counted' : ''})");
+          throw YtMusicError(counted != null
+              ? tr("Couldn't load every song ({n} of {total})", {'n': tracks.length, 'total': counted})
+              : tr("Couldn't load every song ({n})", {'n': tracks.length}));
         }
       }
       final items = _dig(more, ['onResponseReceivedActions', 0, 'appendContinuationItemsAction', 'continuationItems']) ??
@@ -854,7 +857,7 @@ class YtPlaylist {
 /// A playlist YouTube won't show without signing in (private, or someone's Liked music), or one
 /// that isn't there: YouTube answers both the same way.
 class YtPlaylistUnavailable extends YtMusicError {
-  YtPlaylistUnavailable() : super("This playlist is private or doesn't exist");
+  YtPlaylistUnavailable() : super(tr("This playlist is private or doesn't exist"));
 }
 
 /// A YouTube or YouTube Music playlist named in what was typed or pasted: a link

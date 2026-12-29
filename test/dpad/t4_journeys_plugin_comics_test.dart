@@ -31,11 +31,17 @@ final _manifest = jsonEncode([
   {'value': 'inkpress', 'display_name': 'Ink Press', 'type': 'comic', 'version': '1'},
 ]);
 
+/// The same, marked 18+.
+final _adultManifest = jsonEncode([
+  {'value': 'inkpress', 'display_name': 'Ink Press', 'type': 'comic', 'version': '1', 'adult': true},
+]);
+
 void main() {
   setUpAll(() => Bed.boot(as: TargetPlatform.windows));
   final desktop = OnScreens([Screens.desktop]);
   late FakeRoute route;
   late Directory dir;
+  var manifest = _manifest;
   final calls = <String>[];
   final videoAsked = <String>[];
 
@@ -86,6 +92,7 @@ void main() {
     PluginCatalogs.debugReset();
     PluginComics.debugReset();
     calls.clear();
+    manifest = _manifest;
     videoAsked.clear();
     Addons.list.value = Addons.withBuiltIns(const []);
     debugPluginCall = call;
@@ -97,7 +104,7 @@ void main() {
     Bed.http.route = (method, uri) {
       if (uri.host != 'plugins.test') return route(method, uri);
       return switch (uri.path) {
-        '/komix/manifest.json' => FakeReply(200, utf8.encode(_manifest), type: 'application/json'),
+        '/komix/manifest.json' => FakeReply(200, utf8.encode(manifest), type: 'application/json'),
         final p when p.startsWith('/komix/dist/inkpress/') && !p.endsWith('episodes.js') => FakeReply(200, utf8.encode('/* ${p.split('/').last} */'), type: 'text/javascript'),
         _ => const FakeReply(404, []),
       };
@@ -199,6 +206,29 @@ void main() {
     }
     expect(addon().comicsOff, ['vega-inkpress']);
     expect(await t.runAsync(PluginComics.sources), isEmpty, reason: 'off: gone from Manga');
+    await Bed.back(t);
+  }, variant: OnScreens([Screens.desktop, Screens.tv]));
+
+  testWidgets('an 18+ plugin starts off, and OK on it in Catalogs to browse turns it on and off', (t) async {
+    manifest = _adultManifest;
+    await t.runAsync(() => Addons.install(_repo));
+    expect(await t.runAsync(PluginComics.sources), isEmpty, reason: 'off until turned on');
+    await openSettings(t, 'Addons');
+    await pressOn(t, find.byTooltip('Catalogs to browse'));
+    await waitFor(t, find.text('Ink Press'));
+    Future<void> okUntil(bool Function() done) async {
+      await Bed.ok(t);
+      for (var i = 0; i < 10 && !done(); i++) {
+        await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 30)));
+        await Bed.settle(t, rounds: 1);
+      }
+      expect(done(), isTrue);
+    }
+
+    await okUntil(() => addon().adultOn.contains('vega-inkpress'));
+    expect(await t.runAsync(PluginComics.sources), hasLength(1), reason: 'turned on by hand');
+    await okUntil(() => addon().adultOn.isEmpty);
+    expect(await t.runAsync(PluginComics.sources), isEmpty);
     await Bed.back(t);
   }, variant: OnScreens([Screens.desktop, Screens.tv]));
 }

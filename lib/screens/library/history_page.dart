@@ -1,6 +1,7 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
+import '../../core/lang.dart';
 import '../../core/layout.dart';
 import '../../core/nav.dart';
 import '../../core/theme.dart';
@@ -14,6 +15,7 @@ import '../../data/trackers/tracker_hub.dart';
 import '../player/player_page.dart';
 import '../../core/look.dart';
 import '../../widgets/liquid.dart';
+import '../../widgets/in_language.dart';
 
 enum _Filter {
   all('All'),
@@ -23,8 +25,9 @@ enum _Filter {
   watching('In progress'),
   finished('Finished');
 
-  const _Filter(this.label);
-  final String label;
+  const _Filter(this._label);
+  final String _label;
+  String get label => tr(_label);
 
   bool test(WatchEntry e) => switch (this) {
     _Filter.all => true,
@@ -38,12 +41,12 @@ enum _Filter {
 
 String _ago(DateTime t) {
   final d = DateTime.now().difference(t);
-  if (d.inMinutes < 1) return 'just now';
-  if (d.inHours < 1) return '${d.inMinutes}m ago';
-  if (d.inDays < 1) return '${d.inHours}h ago';
-  if (d.inDays < 7) return '${d.inDays}d ago';
-  if (d.inDays < 60) return '${d.inDays ~/ 7}w ago';
-  return '${d.inDays ~/ 30}mo ago';
+  if (d.inMinutes < 1) return tr('just now');
+  if (d.inHours < 1) return trn(d.inMinutes, '{n}m ago', '{n}m ago');
+  if (d.inDays < 1) return trn(d.inHours, '{n}h ago', '{n}h ago');
+  if (d.inDays < 7) return trn(d.inDays, '{n}d ago', '{n}d ago');
+  if (d.inDays < 60) return trn(d.inDays ~/ 7, '{n}w ago', '{n}w ago');
+  return trn(d.inDays ~/ 30, '{n}mo ago', '{n}mo ago');
 }
 
 /// "Today", "Yesterday", "This week", "This month", "Earlier".
@@ -52,11 +55,11 @@ String _bucket(DateTime t) {
   final today = DateTime(now.year, now.month, now.day);
   final day = DateTime(t.year, t.month, t.day);
   final days = today.difference(day).inDays;
-  if (days <= 0) return 'Today';
-  if (days == 1) return 'Yesterday';
-  if (days < 7) return 'This week';
-  if (days < 31) return 'This month';
-  return 'Earlier';
+  if (days <= 0) return tr('Today');
+  if (days == 1) return tr('Yesterday');
+  if (days < 7) return tr('This week');
+  if (days < 31) return tr('This month');
+  return tr('Earlier');
 }
 
 /// Everything played, newest first: progress for what's unfinished, a Finished badge for the
@@ -92,17 +95,17 @@ class _HistoryPageState extends State<HistoryPage> {
       builder: (context) => VyseAlertDialog(
         backgroundColor: VyseColors.surfaceHi,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
-        title: const Text('Clear watch history?', style: TextStyle(fontWeight: FontWeight.w800)),
+        title: Text(tr('Clear watch history?'), style: const TextStyle(fontWeight: FontWeight.w800)),
         content: Text(
-          'This removes everything here and empties Continue watching. It can\'t be undone.',
+          tr('This removes everything here and empties Continue watching. It can\'t be undone.'),
           style: TextStyle(color: VyseColors.textDim, height: 1.4),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: Text('Cancel', style: TextStyle(color: VyseColors.text))),
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(tr('Cancel'), style: TextStyle(color: VyseColors.text))),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: const Color(0xFFFF4D4F), foregroundColor: Colors.white),
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Clear all', style: TextStyle(fontWeight: FontWeight.w800)),
+            child: Text(tr('Clear all'), style: const TextStyle(fontWeight: FontWeight.w800)),
           ),
         ],
       ),
@@ -123,7 +126,7 @@ class _HistoryPageState extends State<HistoryPage> {
         // (everything in it marked unwatched: kept for the marks, not shown)
         final all = [for (final e in entries) if (!e.blank) e];
         final q = _search.text.trim().toLowerCase();
-        final shown = all.where((e) => _filter.test(e) && (q.isEmpty || e.media.title.toLowerCase().contains(q))).toList();
+        final shown = all.where((e) => _filter.test(e) && (q.isEmpty || e.media.title.toLowerCase().contains(q) || e.media.shown.toLowerCase().contains(q))).toList();
         final finished = all.where((e) => e.finished).length;
 
         // group by when it was watched, keeping newest-first order
@@ -136,7 +139,7 @@ class _HistoryPageState extends State<HistoryPage> {
           controller: _scroll,
           child: CustomScrollView(controller: _scroll, slivers: [
             SliverPadding(
-              padding: EdgeInsets.fromLTRB(side, top, right, 0),
+              padding: EdgeInsetsDirectional.fromSTEB(side, top, right, 0),
               sliver: SliverToBoxAdapter(
                 child: Center(
                   child: ConstrainedBox(
@@ -145,15 +148,15 @@ class _HistoryPageState extends State<HistoryPage> {
                       Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
                         Expanded(
                           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            Text('Watch History', style: TextStyle(fontSize: phone ? 26 : 34, fontWeight: FontWeight.w900, letterSpacing: -.8)),
+                            Text(tr('Watch History'), style: TextStyle(fontSize: phone ? 26 : 34, fontWeight: FontWeight.w900, letterSpacing: tracking(-.8))),
                             const SizedBox(height: 6),
-                            Text(
+                            ownText(
                               all.isEmpty
-                                  ? 'What you watch shows up here'
+                                  ? tr('What you watch shows up here')
                                   : [
-                                      '${all.length} ${all.length == 1 ? 'title' : 'titles'}',
-                                      if (finished > 0) '$finished finished',
-                                      if (all.length - finished > 0) '${all.length - finished} in progress',
+                                      trn(all.length, '{n} title', '{n} titles'),
+                                      if (finished > 0) trn(finished, '{n} finished', '{n} finished'),
+                                      if (all.length - finished > 0) trn(all.length - finished, '{n} in progress', '{n} in progress'),
                                     ].join('  ·  '),
                               style: TextStyle(fontSize: phone ? 12.5 : 14, color: VyseColors.textDim, fontWeight: FontWeight.w500),
                             ),
@@ -186,20 +189,20 @@ class _HistoryPageState extends State<HistoryPage> {
                   child: Column(children: [
                     Icon(Icons.manage_search_rounded, size: 34, color: VyseColors.textFaint),
                     SizedBox(height: 10),
-                    Text('Nothing here matches', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+                    Text(tr('Nothing here matches'), style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
                   ]),
                 ),
               )
             else
               for (final MapEntry(key: label, value: list) in groups.entries) ...[
                 SliverPadding(
-                  padding: EdgeInsets.fromLTRB(side, 18, right, 8),
+                  padding: EdgeInsetsDirectional.fromSTEB(side, 18, right, 8),
                   sliver: SliverToBoxAdapter(
                     child: Center(
                       child: ConstrainedBox(
                         constraints: const BoxConstraints(maxWidth: 1080),
                         child: Row(children: [
-                          Text(label, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: VyseColors.textDim, letterSpacing: .2)),
+                          ownText(label, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: VyseColors.textDim, letterSpacing: tracking(.2))),
                           const SizedBox(width: 10),
                           Expanded(child: Container(height: 1, color: VyseColors.ink.withValues(alpha: .06))),
                         ]),
@@ -208,7 +211,7 @@ class _HistoryPageState extends State<HistoryPage> {
                   ),
                 ),
                 SliverPadding(
-                  padding: EdgeInsets.fromLTRB(side, 0, right, 0),
+                  padding: EdgeInsetsDirectional.fromSTEB(side, 0, right, 0),
                   sliver: SliverList.separated(
                     itemCount: list.length,
                     separatorBuilder: (_, _) => const SizedBox(height: 10),
@@ -241,7 +244,7 @@ class _ClearButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Pressable(
-    tooltip: 'Clear watch history',
+    tooltip: tr('Clear watch history'),
     onTap: onTap,
     builder: (context, hovered, pressed) => Squish(
       scale: pressed ? .96 : 1,
@@ -257,7 +260,7 @@ class _ClearButton extends StatelessWidget {
           Icon(Icons.delete_sweep_outlined, size: 18, color: hovered ? const Color(0xFFFF8A8C) : VyseColors.text),
           if (!compact) ...[
             const SizedBox(width: 8),
-            Text('Clear all', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: hovered ? const Color(0xFFFFB3B4) : VyseColors.text)),
+            Text(tr('Clear all'), style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: hovered ? const Color(0xFFFFB3B4) : VyseColors.text)),
           ],
         ]),
       ),
@@ -294,13 +297,13 @@ class _Toolbar extends StatelessWidget {
                     color: f == filter ? VyseColors.ink.withValues(alpha: .14) : (hovered ? VyseColors.ink.withValues(alpha: .05) : Colors.transparent),
                   ),
                   child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    Text(
+                    ownText(
                       f.label,
                       style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: f == filter ? Colors.white : VyseColors.textDim),
                     ),
                     if (f != _Filter.all) ...[
                       const SizedBox(width: 6),
-                      Text(
+                      ownText(
                         '${counts[f]}',
                         style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: f == filter ? VyseColors.accent : VyseColors.textFaint),
                       ),
@@ -319,14 +322,14 @@ class _Toolbar extends StatelessWidget {
         cursorColor: VyseColors.accent,
         decoration: InputDecoration(
           isDense: true,
-          hintText: 'Search history',
+          hintText: tr('Search history'),
           hintStyle: TextStyle(fontSize: 13.5, color: VyseColors.textFaint),
           prefixIcon: Icon(Icons.search_rounded, size: 19, color: VyseColors.textFaint),
           // (and on a TV a microphone: say what to look for)
           suffixIcon: withVoiceSearch(
             search.text.isEmpty ? null : IconButton(icon: Icon(Icons.close_rounded, size: 17, color: VyseColors.textDim), onPressed: search.clear),
             controller: search,
-            prompt: 'Search history',
+            prompt: tr('Search history'),
           ),
           contentPadding: const EdgeInsets.symmetric(vertical: 12),
           filled: true,
@@ -339,7 +342,7 @@ class _Toolbar extends StatelessWidget {
       return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [searchBox, const SizedBox(height: 10), segments]);
     }
     return Row(children: [
-      Flexible(child: Align(alignment: Alignment.centerLeft, child: segments)),
+      Flexible(child: Align(alignment: AlignmentDirectional.centerStart, child: segments)),
       const SizedBox(width: 14),
       SizedBox(width: 260, child: searchBox),
     ]);
@@ -361,7 +364,9 @@ class _HistoryRow extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => InLanguage(media: entry.media, builder: _drawn);
+
+  Widget _drawn(BuildContext context) {
     final e = entry;
     final m = e.media;
     final pct = (e.fraction * 100).round();
@@ -410,8 +415,8 @@ class _HistoryRow extends StatelessWidget {
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Row(children: [
                   Flexible(
-                    child: Text(
-                      m.title,
+                    child: ownText(
+                      m.shown,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(fontSize: phone ? 14.5 : 16, fontWeight: FontWeight.w800, letterSpacing: -.2),
@@ -420,11 +425,14 @@ class _HistoryRow extends StatelessWidget {
                   if (e.finished) ...[const SizedBox(width: 8), const _FinishedBadge()],
                 ]),
                 const SizedBox(height: 4),
-                Text(meta, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: VyseColors.textFaint)),
+                ownText(meta, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: VyseColors.textFaint)),
                 if (m.isTv && watchedEps > 1) ...[
                   const SizedBox(height: 3),
-                  Text(
-                    '$watchedEps episodes watched${e.episodesFinished > 0 ? ' · ${e.episodesFinished} finished' : ''}',
+                  ownText(
+                    [
+                      trn(watchedEps, '{n} episodes watched', '{n} episodes watched'),
+                      if (e.episodesFinished > 0) trn(e.episodesFinished, '{n} finished', '{n} finished'),
+                    ].join(' · '),
                     style: TextStyle(fontSize: 11.5, color: VyseColors.textDim, fontWeight: FontWeight.w600),
                   ),
                 ],
@@ -450,9 +458,9 @@ class _HistoryRow extends StatelessWidget {
                   const SizedBox(width: 10),
                   SizedBox(
                     width: 38,
-                    child: Text(
+                    child: ownText(
                       '$pct%',
-                      textAlign: TextAlign.right,
+                      textAlign: TextAlign.end,
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
@@ -467,7 +475,7 @@ class _HistoryRow extends StatelessWidget {
             SizedBox(width: phone ? 8 : 16),
             _RowButton(
               icon: e.finished ? Icons.replay_rounded : Icons.play_arrow_rounded,
-              tooltip: e.finished ? 'Watch again' : 'Resume',
+              tooltip: e.finished ? tr('Watch again') : tr('Resume'),
               primary: hovered || phone,
               size: phone ? 36 : 42,
               onTap: () => _play(context),
@@ -475,7 +483,7 @@ class _HistoryRow extends StatelessWidget {
             SizedBox(width: phone ? 6 : 10),
             _RowButton(
               icon: Icons.delete_outline_rounded,
-              tooltip: 'Remove from history',
+              tooltip: tr('Remove from history'),
               size: phone ? 36 : 42,
               danger: true,
               onTap: () {
@@ -495,16 +503,16 @@ class _FinishedBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.fromLTRB(6, 3, 8, 3),
+    padding: const EdgeInsetsDirectional.fromSTEB(6, 3, 8, 3),
     decoration: BoxDecoration(
       borderRadius: BorderRadius.circular(14),
       color: const Color(0xFF3DDC97).withValues(alpha: .14),
       border: Border.all(color: const Color(0xFF3DDC97).withValues(alpha: .35)),
     ),
-    child: const Row(mainAxisSize: MainAxisSize.min, children: [
-      Icon(Icons.check_circle_rounded, size: 12, color: Color(0xFF3DDC97)),
-      SizedBox(width: 4),
-      Text('Finished', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: Color(0xFF3DDC97))),
+    child: Row(mainAxisSize: MainAxisSize.min, children: [
+      const Icon(Icons.check_circle_rounded, size: 12, color: Color(0xFF3DDC97)),
+      const SizedBox(width: 4),
+      Text(tr('Finished'), style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: Color(0xFF3DDC97))),
     ]),
   );
 }
@@ -550,7 +558,7 @@ class _Empty extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: 60, left: 24, right: 24),
+    padding: const EdgeInsetsDirectional.only(top: 60, start: 24, end: 24),
     child: Column(children: [
       Container(
         width: 84,
@@ -562,10 +570,10 @@ class _Empty extends StatelessWidget {
         child: Icon(Icons.history_rounded, size: 40, color: VyseColors.accent),
       ),
       const SizedBox(height: 18),
-      const Text('Nothing watched yet', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+      Text(tr('Nothing watched yet'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
       const SizedBox(height: 6),
       Text(
-        'Start anything and it shows up here, with how far you got.',
+        tr('Start anything and it shows up here, with how far you got.'),
         textAlign: TextAlign.center,
         style: TextStyle(fontSize: 13.5, color: VyseColors.textDim),
       ),

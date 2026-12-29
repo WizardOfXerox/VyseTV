@@ -4,6 +4,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import '../../core/lang.dart';
 import '../../core/theme.dart';
 import '../../core/lean.dart';
 import '../../data/anime/anime_sources.dart' show animeServers;
@@ -49,8 +50,9 @@ enum MenuTab {
   /// others; in the card it has no tab: More opens it, and More stays lit while it shows.
   info('Stream info');
 
-  const MenuTab(this.label);
-  final String label;
+  const MenuTab(this._label);
+  final String _label;
+  String get label => tr(_label);
 }
 
 /// A phone on its side, or a short window: every pixel of height counts.
@@ -204,7 +206,7 @@ class _PlayerPanelState extends State<PlayerPanel> with SingleTickerProviderStat
   @override
   Widget build(BuildContext context) => tvMenus ? _tv() : widget.deck != null ? _deck(widget.deck!) : LayoutBuilder(
     builder: (context, box) {
-      final fit = PanelFit.of(box.biggest, side: widget.side, top: widget.top, dockH: widget.dockH, safe: MediaQuery.paddingOf(context));
+      final fit = PanelFit.of(box.biggest, side: widget.side, top: widget.top, dockH: widget.dockH, safe: startToEnd(MediaQuery.paddingOf(context)));
       final tight = tightMenus(context);
       final short = shortMenus(context);
       // nothing is built, and nothing is blurred, while it's shut
@@ -258,9 +260,9 @@ class _PlayerPanelState extends State<PlayerPanel> with SingleTickerProviderStat
           );
           return Stack(
             children: [
-              Positioned(
-                left: fit.left,
-                right: fit.right,
+              PositionedDirectional(
+                start: fit.left,
+                end: fit.right,
                 width: fit.width,
                 bottom: fit.bottom,
                 child: IgnorePointer(
@@ -272,7 +274,7 @@ class _PlayerPanelState extends State<PlayerPanel> with SingleTickerProviderStat
                       offset: Offset(0, 16 * (1 - v)),
                       child: Transform.scale(
                         scale: .965 + .035 * v,
-                        alignment: Alignment.bottomRight,
+                        alignment: AlignmentDirectional.bottomEnd,
                         child: DecoratedBox(
                           decoration: BoxDecoration(
                             borderRadius: r,
@@ -295,14 +297,14 @@ class _PlayerPanelState extends State<PlayerPanel> with SingleTickerProviderStat
     final info = widget.tab == MenuTab.info;
     return DeckFrame(
       open: widget.open,
-      title: widget.tab == MenuTab.more ? 'Settings' : widget.tab.label,
+      title: widget.tab == MenuTab.more ? tr('Settings') : widget.tab.label,
       detail: widget.tab == MenuTab.speed ? null : _valueOf(widget.tab),
       index: widget.tab.index,
       side: widget.side,
       top: widget.top,
       bottom: bottom,
       onClose: widget.onClose ?? () {},
-      back: info ? 'Settings' : null,
+      back: info ? tr('Settings') : null,
       onBack: info ? () => widget.onTab(MenuTab.more) : null,
       body: widget.body,
     );
@@ -339,7 +341,7 @@ class _PlayerPanelState extends State<PlayerPanel> with SingleTickerProviderStat
               data: MediaQuery.of(context).copyWith(textScaler: const TextScaler.linear(1.1)),
               child: settings
                   ? TvMenuFrame(
-                      title: 'Settings',
+                      title: tr('Settings'),
                       // (it opens with the ring in the menu that was asked for)
                       child: TvRails([for (final t in _settings) TvMenuScope(start: t == tab, child: _pane(t, fit))]),
                     )
@@ -466,10 +468,10 @@ class MenuSegments<T> extends StatelessWidget {
           child: Stack(
             children: [
               if (at >= 0)
-                AnimatedPositioned(
+                AnimatedPositionedDirectional(
                   duration: const Duration(milliseconds: 360),
                   curve: Liquid.on ? Liquid.softSpring : MenuInk.ease,
-                  left: at * each + 3,
+                  start: at * each + 3,
                   width: each - 6,
                   top: 3,
                   bottom: 3,
@@ -500,7 +502,7 @@ class MenuSegments<T> extends StatelessWidget {
                                   color: v == value ? Colors.white : (hovered ? MenuInk.body : MenuInk.dim),
                                 ),
                               ),
-                              child: Text(label, maxLines: 1, overflow: TextOverflow.fade, softWrap: false),
+                              child: ownText(label, maxLines: 1, overflow: TextOverflow.fade, softWrap: false),
                             ),
                           ),
                         ),
@@ -520,7 +522,7 @@ class MenuSegments<T> extends StatelessWidget {
 /// as the Right key would take it (OK on a language goes on into its subtitles).
 void stepRightSoon(State state) => WidgetsBinding.instance.addPostFrameCallback((_) {
   if (!state.mounted || InputModeTracker.currentMode != InputMode.keyboard) return;
-  FocusManager.instance.primaryFocus?.focusInDirection(TraversalDirection.right);
+  FocusManager.instance.primaryFocus?.focusInDirection(mirrored(TraversalDirection.right));
 });
 
 class MenuCaption extends StatelessWidget {
@@ -530,7 +532,7 @@ class MenuCaption extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.fromLTRB(14, 14, 14, 6),
-    child: Text(text, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: MenuInk.dim)),
+    child: ownText(text, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: MenuInk.dim)),
   );
 }
 
@@ -546,9 +548,9 @@ class MenuTag extends StatelessWidget {
       color: strong ? VyseColors.accent.withValues(alpha: .17) : const Color(0x17FFFFFF),
       borderRadius: BorderRadius.circular(5),
     ),
-    child: Text(
+    child: ownText(
       text,
-      style: TextStyle(fontSize: 10.5, height: 1.35, fontWeight: FontWeight.w700, letterSpacing: .1, color: strong ? VyseColors.accent : MenuInk.dim),
+      style: TextStyle(fontSize: 10.5, height: 1.35, fontWeight: FontWeight.w700, letterSpacing: tracking(.1), color: strong ? VyseColors.accent : MenuInk.dim),
     ),
   );
 }
@@ -612,7 +614,7 @@ class MenuRow extends StatelessWidget {
           duration: const Duration(milliseconds: 220),
           curve: MenuInk.ease,
           margin: const EdgeInsets.symmetric(vertical: 1),
-          padding: EdgeInsets.fromLTRB(hovered && !selected ? 16 : 13, short ? 10 : (tight ? 9 : 11), 12, short ? 10 : (tight ? 9 : 11)),
+          padding: EdgeInsetsDirectional.fromSTEB(hovered && !selected ? 16 : 13, short ? 10 : (tight ? 9 : 11), 12, short ? 10 : (tight ? 9 : 11)),
           decoration: Look.box(
             borderRadius: BorderRadius.circular(17),
             color: selected ? Look.fillStrong : (hovered ? MenuInk.hover : const Color(0x00FFFFFF)),
@@ -650,12 +652,12 @@ class MenuRow extends StatelessWidget {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                             )
-                          : Text(title, maxLines: short ? 1 : titleLines, overflow: TextOverflow.ellipsis),
+                          : ownText(title, maxLines: short ? 1 : titleLines, overflow: TextOverflow.ellipsis),
                     ),
                     if (!inline && detail != null && detail!.isNotEmpty)
                       Padding(
                         padding: const EdgeInsets.only(top: 2),
-                        child: Text(
+                        child: ownText(
                           detail!,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -674,7 +676,7 @@ class MenuRow extends StatelessWidget {
                 const SizedBox(width: 12),
                 ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 170),
-                  child: Text(
+                  child: ownText(
                     value!,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -692,7 +694,7 @@ class MenuRow extends StatelessWidget {
                 SizedBox(
                   width: 32,
                   child: Align(
-                    alignment: Alignment.centerRight,
+                    alignment: AlignmentDirectional.centerEnd,
                     child: chevron
                         ? Icon(Icons.chevron_right_rounded, size: 21, color: selected ? VyseColors.accent : MenuInk.faint)
                         : (live ? const LiveBars() : Icon(Icons.check_rounded, size: 19, color: VyseColors.accent)),
@@ -771,7 +773,7 @@ class _Onward extends StatelessWidget {
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
         margin: EdgeInsets.symmetric(vertical: shortMenus(context) ? 2 : 3),
-        padding: shortMenus(context) ? const EdgeInsets.fromLTRB(13, 9, 12, 9) : const EdgeInsets.fromLTRB(13, 11, 12, 11),
+        padding: shortMenus(context) ? const EdgeInsetsDirectional.fromSTEB(13, 9, 12, 9) : const EdgeInsetsDirectional.fromSTEB(13, 11, 12, 11),
         decoration: Look.box(
           borderRadius: BorderRadius.circular(17),
           color: Colors.white.withValues(alpha: hovered ? .13 : .07),
@@ -783,17 +785,17 @@ class _Onward extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, height: 1.28, fontWeight: FontWeight.w700, letterSpacing: -.15, color: MenuInk.title)),
+                  ownText(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, height: 1.28, fontWeight: FontWeight.w700, letterSpacing: -.15, color: MenuInk.title)),
                   if (!shortMenus(context)) ...[
                     const SizedBox(height: 2),
-                    Text(detail, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, height: 1.3, color: MenuInk.dim)),
+                    ownText(detail, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, height: 1.3, color: MenuInk.dim)),
                   ],
                 ],
               ),
             ),
             const SizedBox(width: 10),
             AnimatedSlide(
-              offset: Offset(hovered ? .16 : 0, 0),
+              offset: Offset(hovered ? .16 * onward : 0, 0),
               duration: const Duration(milliseconds: 220),
               curve: MenuInk.ease,
               child: Icon(Icons.arrow_forward_rounded, size: 19, color: VyseColors.accent),
@@ -840,8 +842,8 @@ class SourcesPane extends StatelessWidget {
             child: MenuRow(
               title: s.name,
               detail: switch (s.state) {
-                SourceState.dead => 'Not working for this one · retry',
-                SourceState.loading => 'Checking…',
+                SourceState.dead => tr('Not working for this one · retry'),
+                SourceState.loading => tr('Checking…'),
                 SourceState.ready => s.note,
               },
               value: s.quality,
@@ -860,15 +862,15 @@ class SourcesPane extends StatelessWidget {
           Rise(
             index: i++,
             child: MenuRow(
-              title: 'Wrong title / bad file',
-              detail: 'Flag this source and switch to the next one',
+              title: tr('Wrong title / bad file'),
+              detail: tr('Flag this source and switch to the next one'),
               onTap: onReportBad!,
             ),
           ),
         if (onMore != null)
           Rise(
             index: i++,
-            child: _Onward(title: 'Choose another source', detail: 'Your addons’ list, over the video', onTap: onMore!),
+            child: _Onward(title: tr('Choose another source'), detail: tr('Your addons’ list, over the video'), onTap: onMore!),
           ),
       ],
     );
@@ -876,7 +878,7 @@ class SourcesPane extends StatelessWidget {
 
   /// One column on a TV; the card's list everywhere else.
   static Widget _column({required bool tv, required List<Widget> children}) =>
-      tv ? TvRail(title: 'Servers', width: 470, children: children) : MenuScroll(children: children);
+      tv ? TvRail(title: tr('Servers'), width: 470, children: children) : MenuScroll(children: children);
 }
 
 class _Dot extends StatelessWidget {
@@ -971,14 +973,14 @@ class _FilmSourcesPaneState extends State<FilmSourcesPane> {
     final open = sources.where((s) => s.id == _open).firstOrNull ?? playing;
     return TvRails([
       TvRail(
-        title: widget.hostOrder ? "In the host's order" : 'In your order',
+        title: widget.hostOrder ? tr("In the host's order") : tr('In your order'),
         width: 330,
         children: [
           for (var n = 0; n < sources.length; n++)
             // the menu opens on the source that is playing (its link does nothing when pressed, so
             // the ring does not stop on it); with nothing playing, on the first source
             _source(n + 1, sources[n], start: playing == null ? n == 0 : identical(sources[n], playing), entry: open == null ? n == 0 : identical(sources[n], open)),
-          TvNote(widget.hostOrder ? 'The host’s Settings > Sources > Built-in sources sets this list' : 'Change the order in Settings > Sources > Built-in sources'),
+          TvNote(widget.hostOrder ? tr('The host’s Settings > Sources > Built-in sources sets this list') : tr('Change the order in Settings > Sources > Built-in sources')),
         ],
       ),
       if (open != null)
@@ -990,8 +992,8 @@ class _FilmSourcesPaneState extends State<FilmSourcesPane> {
     if (s.state == SourceState.loading && s.links.isEmpty) return [TvNote(_lookingFor(s), busy: true)];
     if (s.state == SourceState.dead) {
       return [
-        TvNote('${s.name} has nothing for this one'),
-        if (s.onOpen != null) _Onward(title: 'Look again', detail: 'Asks ${s.name} once more', onTap: s.onOpen!),
+        TvNote(tr('{name} has nothing for this one', {'name': s.name})),
+        if (s.onOpen != null) _Onward(title: tr('Look again'), detail: tr('Asks {name} once more', {'name': s.name}), onTap: s.onOpen!),
       ];
     }
     if (s.links.isEmpty) return [TvNote(s.note)];
@@ -1004,16 +1006,16 @@ class _FilmSourcesPaneState extends State<FilmSourcesPane> {
     var i = 0;
     return MenuScroll(
       children: [
-        MenuCaption(widget.hostOrder ? "In the host's order" : (widget.allAtOnce ? 'All asked at once' : 'In your order')),
+        MenuCaption(widget.hostOrder ? tr("In the host's order") : (widget.allAtOnce ? tr('All asked at once') : tr('In your order'))),
         for (var n = 0; n < widget.sources.length; n++) Rise(index: i++, child: _source(n + 1, widget.sources[n])),
         Padding(
           padding: const EdgeInsets.fromLTRB(14, 10, 14, 2),
-          child: Text(
+          child: ownText(
             widget.hostOrder
-                ? 'The host’s Settings > Sources > Built-in sources sets this list'
+                ? tr('The host’s Settings > Sources > Built-in sources sets this list')
                 : widget.allAtOnce
-                ? 'Turn sources off in Settings > Sources > Built-in sources'
-                : 'Change the order in Settings > Sources > Built-in sources',
+                ? tr('Turn sources off in Settings > Sources > Built-in sources')
+                : tr('Change the order in Settings > Sources > Built-in sources'),
             style: const TextStyle(fontSize: 11.5, color: MenuInk.faint),
           ),
         ),
@@ -1027,24 +1029,23 @@ class _FilmSourcesPaneState extends State<FilmSourcesPane> {
     final looking = s.state == SourceState.loading || trying != null;
     final dead = s.state == SourceState.dead;
     final failed = s.links.where((l) => l.state == SourceState.dead && !l.current).length;
-    final unit = s.servers ? 'server' : 'link';
     final best = _best(s.links);
     final detail = now != null
-        ? 'Playing ${now.name}'
+        ? tr('Playing {name}', {'name': now.name})
         : s.state == SourceState.loading
-        ? (widget.allAtOnce ? 'Still extracting…' : 'Looking for links…')
+        ? (widget.allAtOnce ? tr('Still extracting…') : tr('Looking for links…'))
         : trying != null
-        ? 'Trying ${trying.name}…'
+        ? tr('Trying {name}…', {'name': trying.name})
         : dead
-        ? 'Nothing for this one · look again'
+        ? tr('Nothing for this one · look again')
         : s.servers && failed == 0 && s.regions.isNotEmpty
-        ? '${s.links.length} ${unit}s · ${regionsLabel(s.regions, most: 5)}'
+        ? '${trn(s.links.length, '{n} servers', '{n} servers')} · ${regionsLabel(s.regions, most: 5)}'
         : s.state == null || (s.servers && failed == 0)
         ? s.note
         : [
-            '${s.links.length} ${s.links.length == 1 ? unit : '${unit}s'}',
-            if (best != null && !s.servers) 'up to $best',
-            if (failed > 0) '$failed didn’t play',
+            s.servers ? trn(s.links.length, '{n} server', '{n} servers') : trn(s.links.length, '{n} link', '{n} links'),
+            if (best != null && !s.servers) tr('up to {best}', {'best': best}),
+            if (failed > 0) trn(failed, '{n} didn’t play', '{n} didn’t play'),
             if (s.regions.isNotEmpty) regionsLabel(s.regions, most: s.servers ? 5 : 3),
           ].join(' · ');
     return MenuRow(
@@ -1063,7 +1064,7 @@ class _FilmSourcesPaneState extends State<FilmSourcesPane> {
               ? const SizedBox.square(dimension: 11, child: CircularProgressIndicator(strokeWidth: 1.5, color: MenuInk.body))
               : dead
               ? const _Dot(color: Color(0xFFFF5A5F))
-              : Text(
+              : ownText(
                   '$rank',
                   style: TextStyle(
                     fontSize: 12,
@@ -1092,22 +1093,21 @@ class _FilmSourcesPaneState extends State<FilmSourcesPane> {
 
   Widget _links(MenuFilmSource s) {
     final looking = s.state == SourceState.loading || (s.state == null && !s.servers);
-    final unit = s.servers ? 'servers' : 'links';
     return MenuScroll(
       children: [
         Pressable(
           onTap: () => setState(() => _open = null),
           builder: (context, hovered, _) => Padding(
-            padding: const EdgeInsets.fromLTRB(6, 4, 12, 6),
+            padding: const EdgeInsetsDirectional.fromSTEB(6, 4, 12, 6),
             child: Row(
               children: [
                 Icon(Icons.chevron_left_rounded, size: 23, color: hovered ? Colors.white : MenuInk.dim),
                 const SizedBox(width: 3),
                 Expanded(
-                  child: Text(s.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, letterSpacing: -.15, color: MenuInk.title)),
+                  child: ownText(s.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, letterSpacing: -.15, color: MenuInk.title)),
                 ),
                 const SizedBox(width: 8),
-                if (s.links.isNotEmpty) Text('${s.links.length} $unit', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: MenuInk.faint)),
+                if (s.links.isNotEmpty) ownText(s.servers ? trn(s.links.length, '{n} servers', '{n} servers') : trn(s.links.length, '{n} links', '{n} links'), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: MenuInk.faint)),
               ],
             ),
           ),
@@ -1119,23 +1119,23 @@ class _FilmSourcesPaneState extends State<FilmSourcesPane> {
               children: [
                 const SizedBox.square(dimension: 15, child: CircularProgressIndicator(strokeWidth: 1.8, color: Colors.white)),
                 const SizedBox(width: 12),
-                Expanded(child: Text(_lookingFor(s), style: const TextStyle(fontSize: 13, color: MenuInk.body))),
+                Expanded(child: ownText(_lookingFor(s), style: const TextStyle(fontSize: 13, color: MenuInk.body))),
               ],
             ),
           )
         else if (s.state == SourceState.dead) ...[
           Padding(
             padding: const EdgeInsets.fromLTRB(14, 8, 14, 10),
-            child: Text('${s.name} has nothing for this one', style: const TextStyle(fontSize: 13, color: MenuInk.dim)),
+            child: Text(tr('{name} has nothing for this one', {'name': s.name}), style: const TextStyle(fontSize: 13, color: MenuInk.dim)),
           ),
-          if (s.onOpen != null) _Onward(title: 'Look again', detail: 'Asks ${s.name} once more', onTap: s.onOpen!),
+          if (s.onOpen != null) _Onward(title: tr('Look again'), detail: tr('Asks {name} once more', {'name': s.name}), onTap: s.onOpen!),
         ] else
           for (var i = 0; i < s.links.length; i++) Rise(index: i, child: _link(s.links[i])),
       ],
     );
   }
 
-  String _lookingFor(MenuFilmSource s) => widget.allAtOnce ? 'Still extracting links on ${s.name}…' : 'Looking for links on ${s.name}…';
+  String _lookingFor(MenuFilmSource s) => widget.allAtOnce ? tr('Still extracting links on {name}…', {'name': s.name}) : tr('Looking for links on {name}…', {'name': s.name});
 
   Widget _link(MenuLink l, {bool entry = false}) {
     final dead = !l.current && l.state == SourceState.dead;
@@ -1143,13 +1143,13 @@ class _FilmSourcesPaneState extends State<FilmSourcesPane> {
     return MenuRow(
       title: l.name,
       detail: l.current
-          ? 'Playing now'
+          ? tr('Playing now')
           : trying
-          ? 'Checking it plays…'
+          ? tr('Checking it plays…')
           : dead
-          ? (l.unsupported ? 'This player can’t play ${l.format ?? 'these'} links' : 'Didn’t play · try again')
+          ? (l.unsupported ? (l.format == null ? tr('This player can’t play these links') : tr('This player can’t play {format} links', {'format': l.format})) : tr('Didn’t play · try again'))
           : null,
-      value: l.quality ?? (l.format == 'HLS' ? 'Auto' : null),
+      value: l.quality ?? (l.format == 'HLS' ? tr('Auto') : null),
       tags: [
         if (l.audio != null) MenuTag(audioTag(l.audio!), strong: true),
         if (l.format != null) MenuTag(l.format!),
@@ -1187,7 +1187,7 @@ class MenuNow extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, letterSpacing: -.1, color: MenuInk.title)),
+              ownText(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, letterSpacing: -.1, color: MenuInk.title)),
               if (badges != null) Padding(padding: const EdgeInsets.only(top: 5), child: badges),
             ],
           ),
@@ -1245,7 +1245,7 @@ class QualityPane extends StatelessWidget {
     // On a TV it is one of Settings' columns: narrow, so a quality's size goes under its name.
     if (TvMenuScope.isIn(context)) {
       return TvRail(
-        title: 'Quality',
+        title: tr('Quality'),
         width: 240,
         children: [
           if (only != null) MenuRow(title: only!.label, detail: only!.detail, selected: true, entry: true, onTap: () {}),
@@ -1283,13 +1283,13 @@ class MenuAudio {
 String audioLabel(String audio) {
   final a = audio.trim();
   final m = RegExp(r'^(.*\S)\s+subs?$', caseSensitive: false).firstMatch(a);
-  return m == null ? a : '${m[1]} subtitles';
+  return m == null ? a : tr('{m} subtitles', {'m': tr(m[1]!)});
 }
 
 /// The same as a tag on a link: 'Hindi audio', 'English subtitles'.
 String audioTag(String audio) {
   final label = audioLabel(audio);
-  return label.endsWith(' subtitles') ? label : '$label audio';
+  return label != audio.trim() ? label : tr('{label} audio', {'label': tr(label)});
 }
 
 class AudioPane extends StatelessWidget {
@@ -1297,16 +1297,17 @@ class AudioPane extends StatelessWidget {
     super.key,
     required this.tracks,
     this.links = const [],
-    this.linksCaption = 'On another link',
+    String? linksCaption,
     this.others = const [],
     this.hostPicks = const [],
     this.follow,
     this.elsewhere = const [],
     this.sound = const [],
-  });
+  }) : _linksCaption = linksCaption;
   final List<MenuAudio> tracks;
   final List<MenuAudio> links; // languages on the playing source's other links
-  final String linksCaption;
+  final String? _linksCaption;
+  String get linksCaption => _linksCaption ?? tr('On another link');
   final List<MenuAudio> others; // languages the other sources' links offer
 
   /// A party's guest: languages on other links, which only the host can switch the room to.
@@ -1324,34 +1325,34 @@ class AudioPane extends StatelessWidget {
     if (TvMenuScope.isIn(context)) {
       return TvRails([
         TvRail(
-          title: 'Tracks',
+          title: tr('Tracks'),
           width: 400,
           count: tracks.length > 1 ? tracks.length : null,
           children: [
-            if (tracks.isEmpty) const TvNote('Loading…', busy: true),
+            if (tracks.isEmpty) TvNote(tr('Loading…'), busy: true),
             if (follow case final f?) MenuRow(title: f.title, detail: f.detail, onTap: f.onTap),
             for (final t in tracks) MenuRow(title: t.title, detail: t.detail, selected: t.current, entry: t.current, live: true, onTap: t.onTap),
-            if (hostPicks.isNotEmpty) TvNote('Also on other sources: ${hostPicks.join(', ')}. The host can switch the room to one'),
+            if (hostPicks.isNotEmpty) TvNote(tr('Also on other sources: {hostPicks}. The host can switch the room to one', {'hostPicks': hostPicks.join(', ')})),
             if (links.isNotEmpty) ...[
               MenuCaption(linksCaption),
               for (final t in links) MenuRow(title: t.title, detail: t.detail, chevron: true, onTap: t.onTap),
             ],
             if (others.isNotEmpty) ...[
-              const MenuCaption('On other sources'),
+              MenuCaption(tr('On other sources')),
               for (final t in others) MenuRow(title: t.title, detail: t.detail, chevron: true, onTap: t.onTap),
             ],
             if (elsewhere.isNotEmpty) ...[
-              const MenuCaption('On another server'),
+              MenuCaption(tr('On another server')),
               for (final t in elsewhere) MenuRow(title: t.title, detail: t.detail, chevron: true, onTap: t.onTap),
             ],
           ],
         ),
-        if (sound.isNotEmpty) TvRail(title: 'Sound', width: 430, children: sound),
+        if (sound.isNotEmpty) TvRail(title: tr('Sound'), width: 430, children: sound),
       ]);
     }
     return MenuScroll(
       children: [
-        if (tracks.isEmpty) Rise(index: i++, child: const MenuRow(title: 'Loading…')),
+        if (tracks.isEmpty) Rise(index: i++, child: MenuRow(title: tr('Loading…'))),
         if (follow case final f?) Rise(index: i++, child: MenuRow(title: f.title, detail: f.detail, onTap: f.onTap)),
         for (final t in tracks)
           Rise(
@@ -1359,8 +1360,8 @@ class AudioPane extends StatelessWidget {
             child: MenuRow(title: t.title, detail: t.detail, selected: t.current, live: true, onTap: t.onTap),
           ),
         if (hostPicks.isNotEmpty) ...[
-          const MenuCaption('On other sources'),
-          Rise(index: i++, child: MenuRow(title: hostPicks.join(', '), detail: 'The host can switch the room to one')),
+          MenuCaption(tr('On other sources')),
+          Rise(index: i++, child: MenuRow(title: hostPicks.join(', '), detail: tr('The host can switch the room to one'))),
         ],
         if (links.isNotEmpty) ...[
           MenuCaption(linksCaption),
@@ -1371,7 +1372,7 @@ class AudioPane extends StatelessWidget {
             ),
         ],
         if (others.isNotEmpty) ...[
-          const MenuCaption('On other sources'),
+          MenuCaption(tr('On other sources')),
           for (final t in others)
             Rise(
               index: i++,
@@ -1379,7 +1380,7 @@ class AudioPane extends StatelessWidget {
             ),
         ],
         if (elsewhere.isNotEmpty) ...[
-          const MenuCaption('On another server'),
+          MenuCaption(tr('On another server')),
           for (final t in elsewhere)
             Rise(
               index: i++,
@@ -1387,7 +1388,7 @@ class AudioPane extends StatelessWidget {
             ),
         ],
         if (sound.isNotEmpty) ...[
-          const MenuCaption('Sound'),
+          MenuCaption(tr('Sound')),
           for (final w in sound) Rise(index: i++, child: w),
         ],
       ],
@@ -1421,7 +1422,7 @@ class SpeedPane extends StatelessWidget {
       }
       all.sort((a, b) => a.$1.compareTo(b.$1));
       return TvRail(
-        title: 'Speed',
+        title: tr('Speed'),
         width: 190,
         children: [
           for (final (speed, label) in all) MenuRow(title: label, selected: (speed - rounded).abs() < 0.005, entry: (speed - rounded).abs() < 0.005, onTap: () => onChanged(speed)),
@@ -1443,7 +1444,7 @@ class SpeedPane extends StatelessWidget {
                     TextSpan(text: '×', style: TextStyle(fontSize: tight ? 22 : 28, fontWeight: FontWeight.w500, letterSpacing: 0, color: MenuInk.dim)),
                   ],
                 ),
-                style: TextStyle(fontSize: tight ? 38 : 50, height: 1, fontWeight: FontWeight.w800, letterSpacing: tight ? -1.4 : -2, color: MenuInk.title, fontFeatures: const [FontFeature.tabularFigures()]),
+                style: TextStyle(fontSize: tight ? 38 : 50, height: leading(1), fontWeight: FontWeight.w800, letterSpacing: tracking(tight ? -1.4 : -2), color: MenuInk.title, fontFeatures: const [FontFeature.tabularFigures()]),
               ),
               const SizedBox(width: 14),
               Expanded(
@@ -1454,13 +1455,13 @@ class SpeedPane extends StatelessWidget {
                     final real = left * (1 / value);
                     final ends = duration.value > Duration.zero ? TimeOfDay.fromDateTime(DateTime.now().add(real)).format(context) : null;
                     final saved = (left - real).inMinutes;
-                    return Text(
+                    return ownText(
                       [
-                        if (ends != null) 'Ends $ends',
-                        if (saved > 0) '$saved min sooner',
-                        if (saved < 0) '${-saved} min later',
+                        if (ends != null) tr('Ends {ends}', {'ends': ends}),
+                        if (saved > 0) trn(saved, '{n} min sooner', '{n} min sooner'),
+                        if (saved < 0) trn(-saved, '{n} min later', '{n} min later'),
                       ].join('\n'),
-                      textAlign: TextAlign.right,
+                      textAlign: TextAlign.end,
                       style: TextStyle(fontSize: tight ? 12 : 13, height: 1.35, color: MenuInk.dim),
                     );
                   },
@@ -1537,7 +1538,7 @@ class SpeedPane extends StatelessWidget {
                 width: columns ? 270 : 170,
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
-                  child: Text('$shown×', style: Look.display(columns ? 92 : 56).copyWith(color: Colors.white, fontFeatures: const [FontFeature.tabularFigures()])),
+                  child: ownText('$shown×', style: Look.display(columns ? 92 : 56).copyWith(color: Colors.white, fontFeatures: const [FontFeature.tabularFigures()])),
                 ),
               ),
               step(Icons.add_rounded, 'Faster', 0.05),
@@ -1550,11 +1551,11 @@ class SpeedPane extends StatelessWidget {
               final left = duration.value - position.value;
               final real = left * (1 / value);
               final saved = (left - real).inMinutes;
-              return Text(
+              return ownText(
                 [
-                  if (duration.value > Duration.zero) 'Ends ${TimeOfDay.fromDateTime(DateTime.now().add(real)).format(context)}',
-                  if (saved > 0) '$saved min sooner',
-                  if (saved < 0) '${-saved} min later',
+                  if (duration.value > Duration.zero) tr('Ends {TimeOfDay}', {'TimeOfDay': TimeOfDay.fromDateTime(DateTime.now().add(real)).format(context)}),
+                  if (saved > 0) trn(saved, '{n} min sooner', '{n} min sooner'),
+                  if (saved < 0) trn(-saved, '{n} min later', '{n} min later'),
                 ].join('  ·  '),
                 style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w500, color: MenuInk.dim),
               );
@@ -1591,7 +1592,7 @@ class _SpeedStepButton extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
         color: selected ? Colors.white : (hovered ? const Color(0x28FFFFFF) : const Color(0x14FFFFFF)),
       ),
-      child: Text(
+      child: ownText(
         label,
         style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: selected ? Colors.black : Colors.white),
       ),
@@ -1689,7 +1690,7 @@ class _SubtitlesPaneState extends State<SubtitlesPane> {
             value: _style,
             height: shortMenus(context) ? 30 : 32,
             fontSize: 12,
-            options: const [(false, 'Tracks'), (true, 'Appearance')],
+            options: [(false, tr('Tracks')), (true, tr('Appearance'))],
             onChanged: (v) => setState(() => _style = v),
           ),
         ),
@@ -1718,13 +1719,13 @@ class _SubtitlesPaneState extends State<SubtitlesPane> {
         if (widget.onFollowHost case final follow?)
           Rise(
             index: i++,
-            child: MenuRow(title: "Follow the host's subtitles", detail: 'Back to their file and timing', onTap: follow),
+            child: MenuRow(title: tr("Follow the host's subtitles"), detail: tr('Back to their file and timing'), onTap: follow),
           ),
         Rise(
           index: i++,
           child: _Onward(
-            title: 'Sync subtitles',
-            detail: widget.offset == 0 ? 'Line them up with the dialogue' : 'Offset ${widget.offset > 0 ? '+' : ''}${widget.offset}s',
+            title: tr('Sync subtitles'),
+            detail: widget.offset == 0 ? tr('Line them up with the dialogue') : tr('Offset {offset}s', {'offset': '${widget.offset > 0 ? '+' : ''}${widget.offset}'}),
             onTap: widget.onSync,
           ),
         ),
@@ -1732,33 +1733,33 @@ class _SubtitlesPaneState extends State<SubtitlesPane> {
         if (widget.onAutoSync case final onAutoSync?)
           Rise(
             index: i++,
-            child: MenuRow(title: 'Sync automatically', detail: widget.autoSyncNote, value: widget.autoSync ? 'On' : 'Off', onTap: () => onAutoSync(!widget.autoSync)),
+            child: MenuRow(title: tr('Sync automatically'), detail: widget.autoSyncNote, value: widget.autoSync ? tr('On') : tr('Off'), onTap: () => onAutoSync(!widget.autoSync)),
           ),
         if (widget.onSyncNow case final now?)
           Rise(
             index: i++,
-            child: MenuRow(title: 'Sync now', detail: 'Times this file again, from the start', onTap: now),
+            child: MenuRow(title: tr('Sync now'), detail: tr('Times this file again, from the start'), onTap: now),
           ),
         if (widget.onUndoSync case final undo?)
           Rise(
             index: i++,
-            child: MenuRow(title: 'Undo automatic timing', detail: 'Back to the timing it had before', onTap: undo),
+            child: MenuRow(title: tr('Undo automatic timing'), detail: tr('Back to the timing it had before'), onTap: undo),
           ),
         Rise(
           index: i++,
-          child: MenuRow(title: 'Off', selected: widget.active == null, onTap: () => widget.onTrack(null)),
+          child: MenuRow(title: tr('Off'), selected: widget.active == null, onTap: () => widget.onTrack(null)),
         ),
         if (widget.onLoadLocal case final onLoadLocal?)
           Rise(
             index: i++,
-            child: _Onward(title: 'Load local file…', detail: 'Load .srt, .vtt or .ass from this device', onTap: onLoadLocal),
+            child: _Onward(title: tr('Load local file…'), detail: tr('Load .srt, .vtt or .ass from this device'), onTap: onLoadLocal),
           ),
         if (widget.onSecondaryTrack != null && widget.tracks.isNotEmpty)
           Rise(
             index: i++,
             child: _Onward(
-              title: 'Dual subtitles',
-              detail: widget.secondaryActive == null ? 'Off · show a second language alongside' : '${widget.secondaryActive!.language} · ${_name(widget.secondaryActive!, widget.tracks)}',
+              title: tr('Dual subtitles'),
+              detail: widget.secondaryActive == null ? tr('Off · show a second language alongside') : '${tr(widget.secondaryActive!.language)} · ${_name(widget.secondaryActive!, widget.tracks)}',
               onTap: () => setState(() => _open = _dualKey),
             ),
           ),
@@ -1768,14 +1769,14 @@ class _SubtitlesPaneState extends State<SubtitlesPane> {
             child: Center(child: SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))),
           )
         else if (groups.isEmpty)
-          const Padding(
-            padding: EdgeInsets.all(14),
-            child: Text('No subtitles found for this one', style: TextStyle(fontSize: 12.5, color: MenuInk.dim)),
+          Padding(
+            padding: const EdgeInsets.all(14),
+            child: Text(tr('No subtitles found for this one'), style: const TextStyle(fontSize: 12.5, color: MenuInk.dim)),
           )
         else ...[
           for (final e in real) Rise(index: i++, child: _language(e.key, e.value)),
           if (made.isNotEmpty) ...[
-            const MenuCaption('Auto-translated'),
+            MenuCaption(tr('Auto-translated')),
             for (final e in made) Rise(index: i++, child: _language(e.key, e.value)),
           ],
         ],
@@ -1787,9 +1788,9 @@ class _SubtitlesPaneState extends State<SubtitlesPane> {
     final real = list.where((t) => !t.translated).length;
     final on = widget.active?.language == lang;
     return MenuRow(
-      title: lang,
+      title: tr(lang),
       detail: [
-        if (real > 0) '$real ${real == 1 ? 'file' : 'files'}' else 'Translated on demand',
+        if (real > 0) trn(real, '{n} file', '{n} files') else tr('Translated on demand'),
         if (on) _name(widget.active!, list),
       ].join(' · '),
       chevron: true,
@@ -1819,12 +1820,12 @@ class _SubtitlesPaneState extends State<SubtitlesPane> {
     entry: entry,
     tags: [
       // inside the video, or a file in the torrent
-      if (t.provider == 'Built in') const MenuTag('Built in', strong: true),
+      if (t.provider == 'Built in') MenuTag(tr('Built in'), strong: true),
       // anime: which of our servers it came from (they're all in the menu at once)
-      if (animeServers.any((s) => s.name == t.provider)) MenuTag('From ${t.provider}'),
-      if (t.translated) const MenuTag('Auto-translated'),
+      if (animeServers.any((s) => s.name == t.provider)) MenuTag(tr('From {provider}', {'provider': t.provider})),
+      if (t.translated) MenuTag(tr('Auto-translated')),
       if (t.hearingImpaired) const MenuTag('SDH'),
-      if (_extra(t)) const MenuTag('Maybe not this film') else if (_cam(t)) const MenuTag('Cam copy timing'),
+      if (_extra(t)) MenuTag(tr('Maybe not this film')) else if (_cam(t)) MenuTag(tr('Cam copy timing')),
       MenuTag(t.format.toUpperCase()),
     ],
     onTap: () => widget.onTrack(t),
@@ -1869,8 +1870,8 @@ class _SubtitlesPaneState extends State<SubtitlesPane> {
       return _onRing(
         () => _browse(lang),
         MenuRow(
-          title: lang,
-          detail: count == 0 ? 'Translated on demand' : null,
+          title: tr(lang),
+          detail: count == 0 ? tr('Translated on demand') : null,
           selected: using == lang,
           start: false, // (the menu opens on the subtitle in use, in the next column)
           entry: open == lang,
@@ -1885,21 +1886,21 @@ class _SubtitlesPaneState extends State<SubtitlesPane> {
 
     return TvRails([
       TvRail(
-        title: 'Languages',
+        title: tr('Languages'),
         width: 200,
         children: [
           _onRing(
             () => _browse(null),
-            MenuRow(title: 'Off', selected: active == null, entry: open == null, onTap: () => widget.onTrack(null)),
+            MenuRow(title: tr('Off'), selected: active == null, entry: open == null, onTap: () => widget.onTrack(null)),
           ),
           if (widget.onLoadLocal case final onLoadLocal?)
-            MenuRow(title: 'Load local file…', detail: '.srt / .vtt / .ass', onTap: onLoadLocal),
+            MenuRow(title: tr('Load local file…'), detail: tr('.srt / .vtt / .ass'), onTap: onLoadLocal),
           if (widget.onSecondaryTrack != null && widget.tracks.isNotEmpty)
             _onRing(
               () => _browse(_dualKey),
               MenuRow(
-                title: 'Dual subtitles',
-                detail: widget.secondaryActive?.language ?? 'Off',
+                title: tr('Dual subtitles'),
+                detail: tr(widget.secondaryActive?.language ?? 'Off'),
                 selected: widget.secondaryActive != null,
                 entry: open == _dualKey,
                 onTap: () {
@@ -1908,24 +1909,24 @@ class _SubtitlesPaneState extends State<SubtitlesPane> {
                 },
               ),
             ),
-          if (widget.loading) const TvNote('Looking…', busy: true),
+          if (widget.loading) TvNote(tr('Looking…'), busy: true),
           for (final e in real) language(e.key, e.value),
           if (made.isNotEmpty) ...[
-            const MenuCaption('Auto-translated'),
+            MenuCaption(tr('Auto-translated')),
             for (final e in made) language(e.key, e.value),
           ],
         ],
       ),
       TvRail(
-        title: open == _dualKey ? 'Dual subtitles' : (open ?? 'Subtitles'),
+        title: open == _dualKey ? tr('Dual subtitles') : (open == null ? tr('Subtitles') : tr(open)),
         width: 330,
         count: open == _dualKey ? widget.tracks.length : (files.isEmpty ? null : files.length),
         children: [
           if (open == _dualKey && widget.onSecondaryTrack != null) ...[
-            MenuRow(title: 'Off', selected: widget.secondaryActive == null, entry: widget.secondaryActive == null, onTap: () => widget.onSecondaryTrack!(null)),
+            MenuRow(title: tr('Off'), selected: widget.secondaryActive == null, entry: widget.secondaryActive == null, onTap: () => widget.onSecondaryTrack!(null)),
             for (final t in widget.tracks)
               MenuRow(
-                title: '${t.language} · ${_name(t, widget.tracks)}',
+                title: '${tr(t.language)} · ${_name(t, widget.tracks)}',
                 titleLines: 2,
                 selected: t.id == widget.secondaryActive?.id,
                 entry: t.id == widget.secondaryActive?.id,
@@ -1935,11 +1936,11 @@ class _SubtitlesPaneState extends State<SubtitlesPane> {
           ] else if (open != null && open != _dualKey)
             for (final t in files) _fileRow(t, files, entry: t.id == active?.id || identical(t, first))
           else if (widget.loading && groups.isEmpty)
-            const TvNote('Looking for subtitles…', busy: true)
+            TvNote(tr('Looking for subtitles…'), busy: true)
           else if (groups.isEmpty)
-            const TvNote('No subtitles found for this one')
+            TvNote(tr('No subtitles found for this one'))
           else
-            TvNote(active == null ? 'Subtitles are off. Pick a language to see what it has.' : 'Off turns subtitles off.'),
+            TvNote(active == null ? tr('Subtitles are off. Pick a language to see what it has.') : tr('Off turns subtitles off.')),
         ],
       ),
       _SubtitleStyle(
@@ -1964,16 +1965,16 @@ class _SubtitlesPaneState extends State<SubtitlesPane> {
         Pressable(
           onTap: () => setState(() => _open = null),
           builder: (context, hovered, _) => Padding(
-            padding: const EdgeInsets.fromLTRB(6, 4, 12, 6),
+            padding: const EdgeInsetsDirectional.fromSTEB(6, 4, 12, 6),
             child: Row(
               children: [
                 Icon(Icons.chevron_left_rounded, size: 23, color: hovered ? Colors.white : MenuInk.dim),
                 const SizedBox(width: 3),
                 Expanded(
-                  child: Text(lang, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, letterSpacing: -.15, color: MenuInk.title)),
+                  child: Text(tr(lang), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, letterSpacing: -.15, color: MenuInk.title)),
                 ),
                 const SizedBox(width: 8),
-                Text('${list.length}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: MenuInk.faint)),
+                ownText('${list.length}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: MenuInk.faint)),
               ],
             ),
           ),
@@ -1990,26 +1991,26 @@ class _SubtitlesPaneState extends State<SubtitlesPane> {
         Pressable(
           onTap: () => setState(() => _open = null),
           builder: (context, hovered, _) => Padding(
-            padding: const EdgeInsets.fromLTRB(6, 4, 12, 6),
+            padding: const EdgeInsetsDirectional.fromSTEB(6, 4, 12, 6),
             child: Row(
               children: [
                 Icon(Icons.chevron_left_rounded, size: 23, color: hovered ? Colors.white : MenuInk.dim),
                 const SizedBox(width: 3),
-                const Expanded(
-                  child: Text('Dual subtitles', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, letterSpacing: -.15, color: MenuInk.title)),
+                Expanded(
+                  child: Text(tr('Dual subtitles'), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, letterSpacing: -.15, color: MenuInk.title)),
                 ),
                 const SizedBox(width: 8),
-                Text('${list.length}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: MenuInk.faint)),
+                ownText('${list.length}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: MenuInk.faint)),
               ],
             ),
           ),
         ),
-        MenuRow(title: 'Off', selected: widget.secondaryActive == null, onTap: () => widget.onSecondaryTrack?.call(null)),
+        MenuRow(title: tr('Off'), selected: widget.secondaryActive == null, onTap: () => widget.onSecondaryTrack?.call(null)),
         for (var i = 0; i < list.length; i++)
           Rise(
             index: i,
             child: MenuRow(
-              title: '${list[i].language} · ${_name(list[i], list)}',
+              title: '${tr(list[i].language)} · ${_name(list[i], list)}',
               titleLines: 2,
               selected: list[i].id == widget.secondaryActive?.id,
               tags: [MenuTag(list[i].format.toUpperCase())],
@@ -2024,7 +2025,7 @@ class _SubtitlesPaneState extends State<SubtitlesPane> {
   static String _name(sub.SubtitleTrack t, List<sub.SubtitleTrack> list) {
     final r = t.release.replaceAll(RegExp(r'\.(srt|vtt|ass|ssa|sub)$', caseSensitive: false), '').trim();
     if (r.isNotEmpty && r.toLowerCase() != t.language.toLowerCase()) return r;
-    return '${t.language} ${list.indexOf(t) + 1}';
+    return '${tr(t.language)} ${list.indexOf(t) + 1}';
   }
 }
 
@@ -2107,7 +2108,7 @@ class _SubtitleStyle extends StatelessWidget {
                         padding: EdgeInsets.symmetric(horizontal: size * .26, vertical: size * .05),
                         decoration: BoxDecoration(color: Colors.black.withValues(alpha: back / 100), borderRadius: BorderRadius.circular(size * .14)),
                         child: Text(
-                          'Subtitle preview',
+                          tr('Subtitle preview'),
                           maxLines: 1,
                           style: TextStyle(
                             fontSize: size * .52,
@@ -2127,20 +2128,20 @@ class _SubtitleStyle extends StatelessWidget {
           );
       final controls = <Widget>[
           MenuStepper(
-            title: 'Text size',
-            label: '${size}px',
+            title: tr('Text size'),
+            label: tr('{size}px', {'size': size}),
             changed: size != AppSettings.subtitleSize.fallback,
             onMinus: () => size > captionSizeMin ? AppSettings.subtitleSize.set(size - captionSizeStep) : null,
             onPlus: () => size < captionSizeMax ? AppSettings.subtitleSize.set(size + captionSizeStep) : null,
             onReset: () => AppSettings.subtitleSize.set(AppSettings.subtitleSize.fallback),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(13, 6, 8, 8),
+            padding: const EdgeInsetsDirectional.fromSTEB(13, 6, 8, 8),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Text('Colour', style: _label),
+                Text(tr('Colour'), style: _label),
                 const SizedBox(height: 8),
                 Wrap(
                   runSpacing: 8,
@@ -2151,34 +2152,34 @@ class _SubtitleStyle extends StatelessWidget {
               ],
             ),
           ),
-          MenuToggle(title: 'Bold', value: bold, onChanged: AppSettings.subtitleBold.set),
-          MenuToggle(title: 'Italic', value: italic, onChanged: AppSettings.subtitleItalic.set),
+          MenuToggle(title: tr('Bold'), value: bold, onChanged: AppSettings.subtitleBold.set),
+          MenuToggle(title: tr('Italic'), value: italic, onChanged: AppSettings.subtitleItalic.set),
           MenuChoice<int>(
-            title: 'Box',
-            detail: 'Behind the text',
+            title: tr('Box'),
+            detail: tr('Behind the text'),
             value: box,
-            options: [for (final v in captionBoxLevels) (v, v == 0 ? 'None' : '$v%')],
+            options: [for (final v in captionBoxLevels) (v, v == 0 ? tr('None') : '$v%')],
             onChanged: AppSettings.subtitleBackground.set,
           ),
           // the outline only shows without a box, as in Settings
           if (back == 0)
             MenuStepper(
-              title: 'Outline',
-              label: outline == 0 ? 'None' : _tenths(outline),
+              title: tr('Outline'),
+              label: outline == 0 ? tr('None') : _tenths(outline),
               changed: outline != AppSettings.subtitleOutline.fallback,
               onMinus: () => outline > 0 ? AppSettings.subtitleOutline.set(outline - 5) : null,
               onPlus: () => outline < 80 ? AppSettings.subtitleOutline.set(outline + 5) : null,
               onReset: () => AppSettings.subtitleOutline.set(AppSettings.subtitleOutline.fallback),
             ),
           MenuChoice<bool>(
-            title: 'Place at',
+            title: tr('Place at'),
             value: AppSettings.subtitleTop.value,
-            options: const [(false, 'Bottom'), (true, 'Top')],
+            options: [(false, tr('Bottom')), (true, tr('Top'))],
             onChanged: AppSettings.subtitleTop.set,
           ),
           MenuStepper(
-            title: 'From the edge',
-            label: lift == 0 ? 'Edge' : '$lift%',
+            title: tr('From the edge'),
+            label: lift == 0 ? tr('Edge') : '$lift%',
             changed: lift != AppSettings.subtitleLift.fallback,
             onMinus: () => lift > 0 ? AppSettings.subtitleLift.set(lift - 1) : null,
             onPlus: () => lift < 45 ? AppSettings.subtitleLift.set(lift + 1) : null,
@@ -2187,19 +2188,19 @@ class _SubtitleStyle extends StatelessWidget {
       ];
       if (tv) {
         return TvRail(
-          title: 'Style',
+          title: tr('Style'),
           width: 300,
           children: [
-            if (onFollowHost case final follow?) _Onward(title: "Follow the host's subtitles", detail: 'Back to their file and timing', onTap: follow),
+            if (onFollowHost case final follow?) _Onward(title: tr("Follow the host's subtitles"), detail: tr('Back to their file and timing'), onTap: follow),
             if (onSync != null)
               _Onward(
-                title: 'Sync subtitles',
-                detail: offset == 0 ? 'Line them up with the dialogue' : 'Offset ${offset > 0 ? '+' : ''}${offset}s',
+                title: tr('Sync subtitles'),
+                detail: offset == 0 ? tr('Line them up with the dialogue') : tr('Offset {offset}s', {'offset': '${offset > 0 ? '+' : ''}$offset'}),
                 onTap: onSync!,
               ),
-            if (onAutoSync case final onAutoSync?) MenuToggle(title: 'Sync automatically', detail: autoSyncNote, value: autoSync, onChanged: onAutoSync),
-            if (onSyncNow case final now?) _Onward(title: 'Sync now', detail: 'Times this file again, from the start', onTap: now),
-            if (onUndoSync case final undo?) _Onward(title: 'Undo automatic timing', detail: 'Back to the timing it had before', onTap: undo),
+            if (onAutoSync case final onAutoSync?) MenuToggle(title: tr('Sync automatically'), detail: autoSyncNote, value: autoSync, onChanged: onAutoSync),
+            if (onSyncNow case final now?) _Onward(title: tr('Sync now'), detail: tr('Times this file again, from the start'), onTap: now),
+            if (onUndoSync case final undo?) _Onward(title: tr('Undo automatic timing'), detail: tr('Back to the timing it had before'), onTap: undo),
             ...controls,
           ],
         );
@@ -2217,7 +2218,7 @@ class _Swatch extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(right: 8),
+    padding: const EdgeInsetsDirectional.only(end: 8),
     child: Pressable(
       onTap: onTap,
       builder: (context, hovered, _) => AnimatedContainer(
@@ -2285,7 +2286,7 @@ class MorePane extends StatelessWidget {
         ],
     ];
     // (on a TV it is the last of Settings' columns)
-    return TvMenuScope.isIn(context) ? TvRail(title: 'More', width: 400, children: children) : MenuScroll(children: children);
+    return TvMenuScope.isIn(context) ? TvRail(title: tr('More'), width: 400, children: children) : MenuScroll(children: children);
   }
 }
 
@@ -2299,7 +2300,7 @@ class MenuToggle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) =>
-      MenuRow(title: title, detail: detail, value: value ? 'On' : 'Off', selected: value, start: false, onTap: () => onChanged(!value));
+      MenuRow(title: title, detail: detail, value: value ? tr('On') : tr('Off'), selected: value, start: false, onTap: () => onChanged(!value));
 }
 
 /// Title on the left, − value + on the right. Tapping the value resets it.
@@ -2317,7 +2318,7 @@ class MenuStepper extends StatelessWidget {
   Widget build(BuildContext context) {
     final tight = tightMenus(context);
     return Padding(
-      padding: EdgeInsets.fromLTRB(13, tight ? 6 : 8, 6, tight ? 6 : 8),
+      padding: EdgeInsetsDirectional.fromSTEB(13, tight ? 6 : 8, 6, tight ? 6 : 8),
       child: Row(
         children: [
           Expanded(child: _MenuLabel(title: title, detail: detail)),
@@ -2326,7 +2327,7 @@ class MenuStepper extends StatelessWidget {
             onTap: onReset,
             builder: (context, hovered, _) => SizedBox(
               width: tight ? 62 : 68,
-              child: Text(
+              child: ownText(
                 label,
                 textAlign: TextAlign.center,
                 maxLines: 1,
@@ -2359,7 +2360,7 @@ class MenuChoice<T> extends StatelessWidget {
   Widget build(BuildContext context) {
     final tight = tightMenus(context);
     return Padding(
-      padding: EdgeInsets.fromLTRB(13, tight ? 6 : 8, 8, tight ? 8 : 10),
+      padding: EdgeInsetsDirectional.fromSTEB(13, tight ? 6 : 8, 8, tight ? 8 : 10),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
@@ -2385,7 +2386,7 @@ class _MenuLabel extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(
+        ownText(
           title,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
@@ -2394,7 +2395,7 @@ class _MenuLabel extends StatelessWidget {
         if (detail != null && detail!.isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(top: 2),
-            child: Text(detail!, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: tight ? 11.5 : 12, height: 1.3, color: MenuInk.dim)),
+            child: ownText(detail!, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: tight ? 11.5 : 12, height: 1.3, color: MenuInk.dim)),
           ),
       ],
     );

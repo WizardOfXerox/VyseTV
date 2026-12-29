@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:http/http.dart' as http;
 
+import '../../core/lang.dart';
 import '../anime/anilist.dart' show AnimeExtras;
 import '../net.dart';
 import '../playback/watch_progress.dart' show WatchProgress;
@@ -53,9 +54,9 @@ class WeTrakrTracker {
   static Future<DeviceCode> deviceCode() async {
     final r = await _post('/oauth/device/code', {'client_id': clientId});
     final j = _json(r);
-    if (r.statusCode == 401 || r.statusCode == 423) throw const TrackerAuthException("WeTrakr isn't accepting VyseTV's app right now");
-    if (r.statusCode == 429) throw const TrackerRetryException('Too many codes were asked for. Try again in 15 minutes.');
-    if (r.statusCode != 200 || j is! Map || j['device_code'] is! String) throw TrackerRetryException("WeTrakr didn't give a code (HTTP ${r.statusCode})");
+    if (r.statusCode == 401 || r.statusCode == 423) throw TrackerAuthException(tr("WeTrakr isn't accepting VyseTV's app right now"));
+    if (r.statusCode == 429) throw TrackerRetryException(tr('Too many codes were asked for. Try again in 15 minutes.'));
+    if (r.statusCode != 200 || j is! Map || j['device_code'] is! String) throw TrackerRetryException(tr("WeTrakr didn't give a code (HTTP {statusCode})", {'statusCode': r.statusCode}));
     return DeviceCode(
       deviceCode: j['device_code'] as String,
       userCode: '${j['user_code']}',
@@ -71,7 +72,7 @@ class WeTrakrTracker {
     while (true) {
       await Future<void>.delayed(interval);
       if (cancelled()) throw const TrackerSkipException('cancelled');
-      if (DateTime.now().isAfter(c.expiresAt)) throw const TrackerRetryException('The code expired. Try again.');
+      if (DateTime.now().isAfter(c.expiresAt)) throw TrackerRetryException(tr('The code expired. Try again.'));
       final http.Response r;
       try {
         r = await _post('/oauth/device/token', {'code': c.deviceCode, 'client_id': clientId});
@@ -81,7 +82,7 @@ class WeTrakrTracker {
       final j = _json(r);
       switch (r.statusCode) {
         case 200:
-          if (j is! Map || j['access_token'] is! String) throw const TrackerRetryException("WeTrakr's answer didn't make sense. Try again.");
+          if (j is! Map || j['access_token'] is! String) throw TrackerRetryException(tr("WeTrakr's answer didn't make sense. Try again."));
           final (id, name) = await _account(_token(j, null)).catchError((Object _) => ('', ''));
           final signedIn = _token(j, null, userId: id, userName: name);
           await TokenStore.write(TrackerId.wetrakr, signedIn);
@@ -92,16 +93,16 @@ class WeTrakrTracker {
           interval += const Duration(seconds: 1); // asking too often
           continue;
         case 404:
-          throw const TrackerAuthException("That code isn't valid. Try again.");
+          throw TrackerAuthException(tr("That code isn't valid. Try again."));
         case 409:
-          throw const TrackerAuthException('That code was already used. Try again.');
+          throw TrackerAuthException(tr('That code was already used. Try again.'));
         case 410:
-          throw const TrackerRetryException('The code expired. Try again.');
+          throw TrackerRetryException(tr('The code expired. Try again.'));
         case 418:
-          throw const TrackerAuthException('WeTrakr says it was declined.');
+          throw TrackerAuthException(tr('WeTrakr says it was declined.'));
         default:
           if (r.statusCode >= 500) continue;
-          throw TrackerAuthException("WeTrakr didn't accept the sign-in (HTTP ${r.statusCode})");
+          throw TrackerAuthException(tr("WeTrakr didn't accept the sign-in (HTTP {statusCode})", {'statusCode': r.statusCode}));
       }
     }
   }
@@ -228,7 +229,7 @@ class WeTrakrTracker {
 
   // ── naming titles ──
 
-  static const _unmatched = TrackerSkipException('Not matched on WeTrakr', unmatched: true);
+  static TrackerSkipException get _unmatched => TrackerSkipException(tr('Not matched on WeTrakr'), unmatched: true);
 
   static Future<AnimeExtras> _extras(MediaRef ref) async => ref.anilist == null ? const AnimeExtras() : await AnimeExtras.of(ref.anilist!);
 
@@ -338,8 +339,8 @@ class WeTrakrTracker {
     if (added > 0) return;
     final reasons = [for (final e in rows('errored')) e is Map ? '${e['error'] ?? ''}' : ''];
     if (reasons.any((w) => w.startsWith('Already'))) return;
-    if (reasons.isNotEmpty) throw TrackerSkipException(reasons.first.isEmpty ? 'WeTrakr refused it' : 'WeTrakr refused it: ${reasons.first}');
-    if (rows('notFound').isNotEmpty) throw const TrackerSkipException('Not on WeTrakr', unmatched: true);
+    if (reasons.isNotEmpty) throw TrackerSkipException(reasons.first.isEmpty ? tr('WeTrakr refused it') : tr('WeTrakr refused it: {first}', {'first': reasons.first}));
+    if (rows('notFound').isNotEmpty) throw TrackerSkipException(tr('Not on WeTrakr'), unmatched: true);
   }
 
   // ── reading your lists ──
@@ -486,14 +487,14 @@ class WeTrakrTracker {
 
   static Future<TrackerToken> _renew(TrackerToken old) async {
     final rt = old.refresh;
-    if (rt == null) throw const TrackerAuthException('WeTrakr sign-in expired');
+    if (rt == null) throw TrackerAuthException(tr('WeTrakr sign-in expired'));
     final r = await _post('/oauth/token/refresh', {'refresh_token': rt});
     final j = _json(r);
     if (r.statusCode == 200 && j is Map && j['access_token'] is String) return _token(j, old);
     // only WeTrakr's own word ends the sign-in; a check page, a 429 or a 5xx leaves the
     // refresh token unused, so it's tried again later
-    if ((r.statusCode == 400 || r.statusCode == 401) && j is Map && !_appRefused(j)) throw const TrackerAuthException('WeTrakr sign-in expired');
-    throw TrackerRetryException("WeTrakr didn't renew the sign-in (HTTP ${r.statusCode})", after: const Duration(minutes: 5));
+    if ((r.statusCode == 400 || r.statusCode == 401) && j is Map && !_appRefused(j)) throw TrackerAuthException(tr('WeTrakr sign-in expired'));
+    throw TrackerRetryException(tr("WeTrakr didn't renew the sign-in (HTTP {statusCode})", {'statusCode': r.statusCode}), after: const Duration(minutes: 5));
   }
 
   static Future<TrackerToken>? _refreshing;
@@ -518,7 +519,7 @@ class WeTrakrTracker {
 
   static Future<TrackerToken> _current() async {
     final t = await TokenStore.read(TrackerId.wetrakr);
-    if (t == null) throw const TrackerAuthException('Not signed in to WeTrakr');
+    if (t == null) throw TrackerAuthException(tr('Not signed in to WeTrakr'));
     if (t.refresh == null || !t.expiresWithin(const Duration(days: 1))) return t;
     if (t.expiresWithin(Duration.zero)) return _refresh(t);
     // renewed a day ahead; if that fails the token still works until then, so it's used
@@ -552,7 +553,7 @@ class WeTrakrTracker {
       const {'MISSING_API_KEY', 'invalid_client'}.contains(_errorCode(j)) || (j is Map && j['message'] == 'Client not valid');
 
   /// Why WeTrakr last asked VyseTV to wait.
-  static String _waitWhy = 'WeTrakr asked VyseTV to wait';
+  static String? _waitWhy;
 
   static Never _wait(Duration d, String why) {
     gate.blockFor(d);
@@ -563,7 +564,7 @@ class WeTrakrTracker {
   /// While WeTrakr has asked VyseTV to wait, calls fail at once (to be retried when it said)
   /// instead of queuing behind the wait, which would hold up every other service's updates too.
   static void _notBlocked() {
-    if (gate.blocked) throw TrackerRetryException(_waitWhy, after: gate.blockedFor);
+    if (gate.blocked) throw TrackerRetryException(_waitWhy ?? tr('WeTrakr asked VyseTV to wait'), after: gate.blockedFor);
   }
 
   /// The OAuth endpoints.
@@ -572,7 +573,7 @@ class WeTrakrTracker {
     return gate.run(
       () => _client
           .post(Uri.parse('$_api$path'), headers: _headers(token), body: json.encode(body))
-          .timeout(const Duration(seconds: 20), onTimeout: () => throw const TrackerRetryException('WeTrakr timed out')),
+          .timeout(const Duration(seconds: 20), onTimeout: () => throw TrackerRetryException(tr('WeTrakr timed out'))),
     );
   }
 
@@ -586,46 +587,46 @@ class WeTrakrTracker {
       return _client
           .send(req)
           .then(http.Response.fromStream)
-          .timeout(const Duration(seconds: 20), onTimeout: () => throw const TrackerRetryException('WeTrakr timed out'));
+          .timeout(const Duration(seconds: 20), onTimeout: () => throw TrackerRetryException(tr('WeTrakr timed out')));
     });
     final code = r.statusCode;
     if (code >= 200 && code < 300) return r;
     final j = _json(r);
     switch (code) {
       case 401:
-        if (_appRefused(j)) _wait(const Duration(hours: 1), "WeTrakr isn't accepting VyseTV right now");
-        if (refreshed || t.refresh == null) throw const TrackerAuthException('WeTrakr sign-in expired');
+        if (_appRefused(j)) _wait(const Duration(hours: 1), tr("WeTrakr isn't accepting VyseTV right now"));
+        if (refreshed || t.refresh == null) throw TrackerAuthException(tr('WeTrakr sign-in expired'));
         return _send(method, path, body: body, token: await _refresh(t), refreshed: true);
       case 423:
-        _wait(const Duration(hours: 1), "WeTrakr isn't accepting VyseTV right now");
+        _wait(const Duration(hours: 1), tr("WeTrakr isn't accepting VyseTV right now"));
       case 403 when j == null:
         // a check page in front of the service, for this one request
-        throw const TrackerRetryException('WeTrakr is checking the connection', after: Duration(minutes: 5));
+        throw TrackerRetryException(tr('WeTrakr is checking the connection'), after: const Duration(minutes: 5));
       case 404:
-        throw const TrackerSkipException('Not on WeTrakr', unmatched: true);
+        throw TrackerSkipException(tr('Not on WeTrakr'), unmatched: true);
       case 409:
-        throw const TrackerRetryException('WeTrakr is busy', after: Duration(seconds: 10));
+        throw TrackerRetryException(tr('WeTrakr is busy'), after: const Duration(seconds: 10));
       case 420 || 426:
-        throw const TrackerSkipException('Your WeTrakr plan has reached its limit');
+        throw TrackerSkipException(tr('Your WeTrakr plan has reached its limit'));
       case 429:
         _tooMany(r, _errorCode(j));
       default:
-        if (code >= 500) throw const TrackerRetryException('WeTrakr is having trouble', after: Duration(seconds: 30));
-        throw TrackerSkipException('WeTrakr refused it (HTTP $code)');
+        if (code >= 500) throw TrackerRetryException(tr('WeTrakr is having trouble'), after: const Duration(seconds: 30));
+        throw TrackerSkipException(tr('WeTrakr refused it (HTTP {code})', {'code': code}));
     }
   }
 
   /// A 429: too many at once (a moment), in this minute, or in this day (until midnight UTC).
   static Never _tooMany(http.Response r, String error) {
     final said = int.tryParse(r.headers['retry-after'] ?? '');
-    if (error == 'CONCURRENCY_LIMIT') throw TrackerRetryException('WeTrakr is busy', after: Duration(seconds: (said ?? 1).clamp(1, 60)));
+    if (error == 'CONCURRENCY_LIMIT') throw TrackerRetryException(tr('WeTrakr is busy'), after: Duration(seconds: (said ?? 1).clamp(1, 60)));
     if (error.endsWith('QUOTA_EXCEEDED')) {
       final now = DateTime.now().toUtc();
       final midnight = DateTime.utc(now.year, now.month, now.day + 1).difference(now).inSeconds;
       final secs = said ?? int.tryParse(r.headers['x-quota-reset'] ?? '') ?? midnight;
-      _wait(Duration(seconds: secs.clamp(60, 86400)), 'Daily limit reached, resumes after midnight UTC');
+      _wait(Duration(seconds: secs.clamp(60, 86400)), tr('Daily limit reached, resumes after midnight UTC'));
     }
     final secs = said ?? int.tryParse(r.headers['ratelimit-reset'] ?? '') ?? 60;
-    _wait(Duration(seconds: secs.clamp(1, 3600)), 'WeTrakr asked to slow down');
+    _wait(Duration(seconds: secs.clamp(1, 3600)), tr('WeTrakr asked to slow down'));
   }
 }

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/lang.dart';
 import '../../core/layout.dart';
 import '../../core/look.dart';
 import '../../core/nav.dart';
@@ -55,7 +56,7 @@ class _LiveFrontState extends State<LiveFront> {
       children: [
         if (!widget.hasSources)
           Padding(
-            padding: EdgeInsets.fromLTRB(widget.inset, 0, widget.right, 28),
+            padding: EdgeInsetsDirectional.fromSTEB(widget.inset, 0, widget.right, 28),
             child: _Connect(onTap: widget.onPortals),
           ),
         // (first of all: the quick way back to them)
@@ -67,7 +68,7 @@ class _LiveFrontState extends State<LiveFront> {
             final w = phone ? 132.0 : 190.0;
             return Shelf<FavoriteChannel>(
               key: ValueKey('yours/${saved.length}/${saved.first.key}'),
-              title: 'Your channels',
+              title: tr('Your channels'),
               load: () async => saved,
               itemWidth: w,
               itemHeight: w * .62 + 26,
@@ -91,12 +92,12 @@ class _LiveFrontState extends State<LiveFront> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Padding(
-                  padding: EdgeInsets.fromLTRB(widget.inset, 0, widget.right, phone ? 30 : 42),
+                  padding: EdgeInsetsDirectional.fromSTEB(widget.inset, 0, widget.right, phone ? 30 : 42),
                   child: FadeSlideIn(offset: 14, child: _Scoreboard(match: first, onTap: () => _open(first))),
                 ),
                 if (rest.isNotEmpty)
                   Shelf<Match>(
-                    title: live.isEmpty ? 'Later today' : 'More today',
+                    title: live.isEmpty ? tr('Later today') : tr('More today'),
                     load: () async => rest,
                     itemWidth: cardW,
                     itemHeight: cardW * .58,
@@ -109,7 +110,7 @@ class _LiveFrontState extends State<LiveFront> {
         ),
         for (final e in byKind.entries)
           Shelf<HardcodedChannel>(
-            title: e.key,
+            title: tr(e.key),
             load: () async => e.value,
             itemWidth: cardW,
             itemHeight: cardW * 9 / 16,
@@ -135,7 +136,7 @@ class _Connect extends StatelessWidget {
     focusRadius: Look.panel,
     builder: (context, hovered, _) => AnimatedContainer(
       duration: Look.quick,
-      padding: const EdgeInsets.fromLTRB(20, 16, 16, 16),
+      padding: const EdgeInsetsDirectional.fromSTEB(20, 16, 16, 16),
       decoration: Look.box(borderRadius: BorderRadius.circular(Look.panel), color: Look.fillFor(hovered)),
       child: Row(
         children: [
@@ -145,9 +146,9 @@ class _Connect extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('Connect your TV', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, letterSpacing: -.3)),
+                Text(tr('Connect your TV'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, letterSpacing: -.3)),
                 const SizedBox(height: 3),
-                Text('Channels play from an IPTV portal or an M3U playlist. Add yours, or let VyseTV look for some.', style: TextStyle(fontSize: 13, height: 1.4, color: VyseColors.textDim)),
+                Text(tr('Channels play from an IPTV portal or an M3U playlist. Add yours, or let VyseTV look for some.'), style: TextStyle(fontSize: 13, height: 1.4, color: VyseColors.textDim)),
               ],
             ),
           ),
@@ -178,7 +179,7 @@ class _Scoreboard extends StatelessWidget {
       children: [
         TeamBadge(url: t.logo, size: crest),
         SizedBox(height: phone ? 10 : 16),
-        Text(t.name, maxLines: 2, textAlign: TextAlign.center, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: phone ? 15 : 22, height: 1.15, fontWeight: FontWeight.w700, letterSpacing: -.5)),
+        ownText(t.name, maxLines: 2, textAlign: TextAlign.center, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: phone ? 15 : 22, height: leading(1.15), fontWeight: FontWeight.w700, letterSpacing: tracking(-.5))),
       ],
     );
     final score = m.state == MatchState.upcoming ? hhmm(m.start) : '${m.home?.score ?? '-'}–${m.away?.score ?? '-'}';
@@ -201,7 +202,7 @@ class _Scoreboard extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     if (live) ...[LivePill(m.status), const SizedBox(width: 12)],
-                    Flexible(child: Text(live ? m.league.name : '${m.league.name}  ·  Today', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: VyseColors.textDim))),
+                    Flexible(child: ownText(live ? m.league.name : tr('{name}  ·  Today', {'name': m.league.name}), maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: VyseColors.textDim))),
                   ],
                 ),
                 SizedBox(height: phone ? 18 : 26),
@@ -213,14 +214,14 @@ class _Scoreboard extends StatelessWidget {
                         constraints: BoxConstraints(maxWidth: phone ? 110 : 320),
                         child: FittedBox(
                           fit: BoxFit.scaleDown,
-                          child: Text(score, style: Look.display(phone ? 44 : (low ? 64 : 104)).copyWith(fontFeatures: const [FontFeature.tabularFigures()])),
+                          child: ownText(score, style: Look.display(phone ? 44 : (low ? 64 : 104)).copyWith(fontFeatures: const [FontFeature.tabularFigures()])),
                         ),
                       ),
                       Expanded(child: side(m.away!)),
                     ],
                   )
                 else
-                  Text(m.name, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: Look.display(phone ? 30 : 48).copyWith(height: 1.05)),
+                  ownText(m.name, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: Look.display(phone ? 30 : 48).copyWith(height: 1.05)),
                 SizedBox(height: phone ? 18 : 24),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
@@ -228,8 +229,8 @@ class _Scoreboard extends StatelessWidget {
                     Icon(live ? Icons.play_arrow_rounded : Icons.live_tv_rounded, size: 18, color: VyseColors.accent),
                     const SizedBox(width: 8),
                     Flexible(
-                      child: Text(
-                        [for (final c in m.channels.take(3)) c.name].join('  ·  ').isEmpty ? 'See where to watch' : 'On ${[for (final c in m.channels.take(3)) c.name].join(', ')}',
+                      child: ownText(
+                        [for (final c in m.channels.take(3)) c.name].join('  ·  ').isEmpty ? tr('See where to watch') : tr('On {value}', {'value': [for (final c in m.channels.take(3)) c.name].join(', ')}),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: hovered ? VyseColors.text : VyseColors.textSoft),

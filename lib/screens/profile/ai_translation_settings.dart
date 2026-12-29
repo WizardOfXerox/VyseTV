@@ -74,7 +74,7 @@ class _AiTranslationTabState extends State<_AiTranslationTab> {
     if (!mounted) return;
     setState(() {
       _statusOk = true;
-      _statusMsg = '${p.label} settings saved.';
+      _statusMsg = tr('{label} settings saved.', {'label': p.label});
     });
   }
 
@@ -96,7 +96,7 @@ class _AiTranslationTabState extends State<_AiTranslationTab> {
       if (!mounted) return;
       setState(() {
         _statusOk = true;
-        _statusMsg = 'Connected (${p.label}): "Hello world" → "$out"';
+        _statusMsg = tr('Connected ({label}): "Hello world" → "{out}"', {'label': p.label, 'out': out});
       });
     } catch (e) {
       if (!mounted) return;
@@ -117,7 +117,7 @@ class _AiTranslationTabState extends State<_AiTranslationTab> {
       builder: (ctx) => VyseAlertDialog(
         backgroundColor: VyseColors.surfaceHi,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
-        title: const Text('Add a term', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+        title: Text(tr('Add a term'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
         content: SizedBox(
           width: 360,
           child: Column(
@@ -125,19 +125,19 @@ class _AiTranslationTabState extends State<_AiTranslationTab> {
           children: [
             TextField(
               controller: srcCtrl,
-              decoration: const InputDecoration(labelText: 'Term or name', hintText: '鬼滅の刃, Sung Jin-Woo'),
+              decoration: InputDecoration(labelText: tr('Term or name'), hintText: tr('鬼滅の刃, Sung Jin-Woo')),
               textInputAction: TextInputAction.next,
             ),
             const SizedBox(height: 10),
             TextField(
               controller: dstCtrl,
-              decoration: const InputDecoration(labelText: 'Always translated as', hintText: 'Demon Slayer'),
+              decoration: InputDecoration(labelText: tr('Always translated as'), hintText: tr('Demon Slayer')),
             ),
           ],
         ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.of(ctx).pop(), child: Text(tr('Cancel'))),
           TextButton(
             onPressed: () {
               final s = srcCtrl.text.trim();
@@ -145,7 +145,7 @@ class _AiTranslationTabState extends State<_AiTranslationTab> {
               if (s.isEmpty || d.isEmpty) return;
               Navigator.of(ctx).pop(GlossaryEntry(source: s, target: d));
             },
-            child: const Text('Add', style: TextStyle(fontWeight: FontWeight.w700)),
+            child: Text(tr('Add'), style: const TextStyle(fontWeight: FontWeight.w700)),
           ),
         ],
       ),
@@ -183,24 +183,24 @@ class _AiTranslationTabState extends State<_AiTranslationTab> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             _Section(
-              title: 'Engine',
-              subtitle: 'Google Translate is free and needs no key. Gemini, OpenAI, OpenRouter, DeepSeek, Mistral, NVIDIA or your own Ollama read whole chapters in context, and those marked Vision read manga speech bubbles.',
+              title: tr('Engine'),
+              subtitle: tr('Google Translate is free and needs no key. Gemini, OpenAI, OpenRouter, DeepSeek, Mistral, NVIDIA or your own Ollama read whole chapters in context, and those marked Vision read manga speech bubbles.'),
               children: [
                 _Row(
                   title: active.label,
-                  subtitle: active.subtitle,
+                  subtitle: tr(active.subtitle),
                   below: Wrap(
                     spacing: 8,
                     runSpacing: 8,
                     children: [
                       for (final p in TranslationProvider.values)
-                        _fitChip(FilterChipPill(label: p.supportsVision ? '${p.label} · Vision' : p.label, selected: p == active, onTap: () => _selectProvider(p))),
+                        _fitChip(FilterChipPill(label: p.supportsVision ? tr('{label} · Vision', {'label': p.label}) : p.label, selected: p == active, onTap: () => _selectProvider(p))),
                     ],
                   ),
                 ),
                 if (active == TranslationProvider.localGguf)
                   _Row(
-                    title: 'Model on this device',
+                    title: tr('Model on this device'),
                     below: _OfflineGgufSection(
                       pathCtrl: _ggufPathCtrl,
                       onStatus: (ok, msg) => setState(() {
@@ -211,8 +211,8 @@ class _AiTranslationTabState extends State<_AiTranslationTab> {
                   )
                 else if (keyed) ...[
                   _Row(
-                    title: active.requiresKey ? 'API key' : 'API key (if it needs one)',
-                    subtitle: 'Kept in this device\'s keychain',
+                    title: active.requiresKey ? tr('API key') : tr('API key (if it needs one)'),
+                    subtitle: tr('Kept in this device\'s keychain'),
                     below: Row(children: [
                       Expanded(
                         child: TextField(
@@ -221,16 +221,16 @@ class _AiTranslationTabState extends State<_AiTranslationTab> {
                           autocorrect: false,
                           enableSuggestions: false,
                           cursorColor: VyseColors.accent,
-                          decoration: InputDecoration(hintText: 'Paste the key', hintStyle: TextStyle(color: VyseColors.textFaint)),
+                          decoration: InputDecoration(hintText: tr('Paste the key'), hintStyle: TextStyle(color: VyseColors.textFaint)),
                         ),
                       ),
                       const SizedBox(width: 10),
-                      _SmallButton(label: _showKey ? 'Hide' : 'Show', onTap: () => setState(() => _showKey = !_showKey)),
+                      _SmallButton(label: _showKey ? tr('Hide') : tr('Show'), onTap: () => setState(() => _showKey = !_showKey)),
                     ]),
                   ),
                   _Row(
-                    title: 'Model',
-                    subtitle: 'Left empty: ${active.defaultModel}',
+                    title: tr('Model'),
+                    subtitle: tr('Left empty: {defaultModel}', {'defaultModel': active.defaultModel}),
                     below: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                       TextField(
                         controller: _modelCtrl,
@@ -253,8 +253,8 @@ class _AiTranslationTabState extends State<_AiTranslationTab> {
                     ]),
                   ),
                   _Row(
-                    title: 'Address',
-                    subtitle: 'Where its API answers',
+                    title: tr('Address'),
+                    subtitle: tr('Where its API answers'),
                     below: Row(children: [
                       Expanded(
                         child: TextField(
@@ -266,105 +266,105 @@ class _AiTranslationTabState extends State<_AiTranslationTab> {
                         ),
                       ),
                       const SizedBox(width: 10),
-                      _SmallButton(label: 'Default', onTap: () => setState(() => _urlCtrl.text = active.defaultBaseUrl)),
+                      _SmallButton(label: tr('Default'), onTap: () => setState(() => _urlCtrl.text = active.defaultBaseUrl)),
                     ]),
                   ),
                 ],
                 _Row(
-                  title: 'Try it',
+                  title: tr('Try it'),
                   subtitleWidget: _statusMsg == null
                       ? null
-                      : Text(
+                      : ownText(
                           _statusMsg!,
                           style: TextStyle(fontSize: 13, height: 1.35, fontWeight: FontWeight.w600, color: _statusOk ? const Color(0xFF4BE39E) : _danger),
                         ),
-                  subtitle: 'Translates "Hello world" with these settings',
+                  subtitle: tr('Translates "Hello world" with these settings'),
                   below: Wrap(
                     spacing: 10,
                     runSpacing: 8,
                     children: [
                       _SmallButton(
-                        label: _testing ? 'Testing…' : 'Test',
+                        label: _testing ? tr('Testing…') : tr('Test'),
                         icon: Icons.network_check_rounded,
                         primary: true,
                         onTap: () {
                           if (!_testing) _runTest();
                         },
                       ),
-                      if (keyed) _SmallButton(label: 'Save', icon: Icons.save_outlined, onTap: _saveProviderConfig),
+                      if (keyed) _SmallButton(label: tr('Save'), icon: Icons.save_outlined, onTap: _saveProviderConfig),
                     ],
                   ),
                 ),
               ],
             ),
             _Section(
-              title: 'Languages and style',
-              subtitle: 'For novel chapters, a paragraph you hold, manga speech bubbles and synopses.',
+              title: tr('Languages and style'),
+              subtitle: tr('For novel chapters, a paragraph you hold, manga speech bubbles and synopses.'),
               children: [
                 _Row(
-                  title: 'Translate into',
+                  title: tr('Translate into'),
                   trailing: _PickMenu<String>(
                     value: target,
                     options: [for (final l in kTranslationLanguages) l.code],
-                    label: languageNameForCode,
+                    label: (c) => tr(languageNameForCode(c)),
                     onChanged: AiTranslationSettings.setTargetLanguage,
                   ),
                 ),
                 _Row(
-                  title: 'Translate from',
-                  subtitle: 'Auto: worked out for each chapter',
+                  title: tr('Translate from'),
+                  subtitle: tr('Auto: worked out for each chapter'),
                   trailing: _PickMenu<String>(
                     value: AiTranslationSettings.sourceLanguage.value,
                     options: ['auto', for (final l in kTranslationLanguages) l.code],
-                    label: (c) => c == 'auto' ? 'Auto' : languageNameForCode(c),
+                    label: (c) => c == 'auto' ? tr('Auto') : tr(languageNameForCode(c)),
                     onChanged: AiTranslationSettings.setSourceLanguage,
                   ),
                 ),
                 _Row(
-                  title: 'Writing style',
-                  subtitle: AiTranslationSettings.stylePreset.value.summary,
+                  title: tr('Writing style'),
+                  subtitle: tr(AiTranslationSettings.stylePreset.value.summary),
                   below: Wrap(
                     spacing: 8,
                     runSpacing: 8,
                     children: [
                       for (final s in TranslationStylePreset.values)
-                        FilterChipPill(label: s.label, selected: s == AiTranslationSettings.stylePreset.value, onTap: () => AiTranslationSettings.setStylePreset(s)),
+                        FilterChipPill(label: tr(s.label), selected: s == AiTranslationSettings.stylePreset.value, onTap: () => AiTranslationSettings.setStylePreset(s)),
                     ],
                   ),
                 ),
                 _Row(
-                  title: 'Creativity',
-                  subtitle: 'Lower keeps close to the original; higher reads more freely',
+                  title: tr('Creativity'),
+                  subtitle: tr('Lower keeps close to the original; higher reads more freely'),
                   trailing: DpadRail(
                     child: Row(mainAxisSize: MainAxisSize.min, children: [
                       _SmallButton(label: '−', onTap: () => AiTranslationSettings.setTemperature(((temperature - .05) * 20).roundToDouble() / 20)),
                       SizedBox(
                         width: 58,
-                        child: Text(temperature.toStringAsFixed(2), textAlign: TextAlign.center, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
+                        child: ownText(temperature.toStringAsFixed(2), textAlign: TextAlign.center, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
                       ),
                       _SmallButton(label: '+', onTap: () => AiTranslationSettings.setTemperature(((temperature + .05) * 20).roundToDouble() / 20)),
                     ]),
                   ),
                 ),
                 _Row(
-                  title: 'Your own instructions',
-                  subtitle: 'Added to every translation, if you like',
+                  title: tr('Your own instructions'),
+                  subtitle: tr('Added to every translation, if you like'),
                   below: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                     TextField(
                       controller: _promptCtrl,
                       maxLines: 3,
                       cursorColor: VyseColors.accent,
-                      decoration: InputDecoration(hintText: 'Keep honorifics (-san, -sama). Use metric units.', hintStyle: TextStyle(color: VyseColors.textFaint)),
+                      decoration: InputDecoration(hintText: tr('Keep honorifics (-san, -sama). Use metric units.'), hintStyle: TextStyle(color: VyseColors.textFaint)),
                     ),
                     const SizedBox(height: 10),
                     Align(
-                      alignment: Alignment.centerLeft,
+                      alignment: AlignmentDirectional.centerStart,
                       child: _SmallButton(
-                        label: 'Save',
+                        label: tr('Save'),
                         icon: Icons.check_rounded,
                         onTap: () {
                           AiTranslationSettings.setCustomPrompt(_promptCtrl.text);
-                          showToast(context, const Text('Instructions saved'), icon: Icons.check_rounded);
+                          showToast(context, Text(tr('Instructions saved')), icon: Icons.check_rounded);
                         },
                       ),
                     ),
@@ -373,53 +373,53 @@ class _AiTranslationTabState extends State<_AiTranslationTab> {
               ],
             ),
             _Section(
-              title: 'Reading',
+              title: tr('Reading'),
               children: [
                 _Row(
-                  title: 'Translated novels show',
+                  title: tr('Translated novels show'),
                   below: _Choice<NovelTranslationViewMode>(
                     value: AiTranslationSettings.novelViewMode.value,
                     options: NovelTranslationViewMode.values,
-                    label: (m) => m.label,
+                    label: (m) => tr(m.label),
                     onChanged: AiTranslationSettings.setNovelViewMode,
                   ),
                 ),
                 _Row(
-                  title: 'Translate novel chapters as they open',
-                  subtitle: 'Each new chapter, by itself',
+                  title: tr('Translate novel chapters as they open'),
+                  subtitle: tr('Each new chapter, by itself'),
                   trailing: _Switch(value: AiTranslationSettings.autoTranslateNovels.value, onChanged: AiTranslationSettings.setAutoTranslateNovels),
                 ),
                 _Row(
-                  title: 'Translated bubbles over the manga page',
-                  subtitle: 'After a page is translated',
+                  title: tr('Translated bubbles over the manga page'),
+                  subtitle: tr('After a page is translated'),
                   trailing: _Switch(value: AiTranslationSettings.showMangaOverlay.value, onChanged: AiTranslationSettings.setShowMangaOverlay),
                 ),
                 _Row(
-                  title: 'Clear saved translations',
-                  subtitle: 'The novel chapters and manga bubbles kept on this device',
+                  title: tr('Clear saved translations'),
+                  subtitle: tr('The novel chapters and manga bubbles kept on this device'),
                   trailing: _SmallButton(
-                    label: 'Clear',
+                    label: tr('Clear'),
                     onTap: () async {
                       await TranslationCache.clearAll();
-                      if (context.mounted) showToast(context, const Text('Saved translations cleared'), icon: Icons.cleaning_services_rounded);
+                      if (context.mounted) showToast(context, Text(tr('Saved translations cleared')), icon: Icons.cleaning_services_rounded);
                     },
                   ),
                 ),
               ],
             ),
             _Section(
-              title: 'Glossary',
-              subtitle: 'Names, sects and skills always translated the same way, in every chapter.',
+              title: tr('Glossary'),
+              subtitle: tr('Names, sects and skills always translated the same way, in every chapter.'),
               children: [
                 _Row(
-                  title: gloss.isEmpty ? 'No terms yet' : '${gloss.length} ${gloss.length == 1 ? 'term' : 'terms'}',
-                  subtitle: 'Holding a paragraph in the reader can pin one too',
-                  trailing: _SmallButton(label: 'Add', icon: Icons.add_rounded, onTap: _addGlossaryDialog),
+                  title: gloss.isEmpty ? tr('No terms yet') : trn(gloss.length, '{n} term', '{n} terms'),
+                  subtitle: tr('Holding a paragraph in the reader can pin one too'),
+                  trailing: _SmallButton(label: tr('Add'), icon: Icons.add_rounded, onTap: _addGlossaryDialog),
                 ),
                 for (final g in gloss)
                   _Row(
                     title: '${g.source}  →  ${g.target}',
-                    trailing: _SmallButton(label: 'Remove', icon: Icons.close_rounded, onTap: () => AiTranslationSettings.removeGlossaryEntry(g.source)),
+                    trailing: _SmallButton(label: tr('Remove'), icon: Icons.close_rounded, onTap: () => AiTranslationSettings.removeGlossaryEntry(g.source)),
                   ),
               ],
             ),
@@ -432,7 +432,7 @@ class _AiTranslationTabState extends State<_AiTranslationTab> {
 
 /// A chip with a long name (an engine, a model ID) made smaller on a narrow screen rather
 /// than running past its edge.
-Widget _fitChip(Widget chip) => FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: chip);
+Widget _fitChip(Widget chip) => FittedBox(fit: BoxFit.scaleDown, alignment: AlignmentDirectional.centerStart, child: chip);
 
 /// A choice from a list, as a button that opens it (Settings' own dropdown, for a value that
 /// is not one of AppSettings').
@@ -449,12 +449,12 @@ class _PickMenu<T> extends StatelessWidget {
     color: VyseColors.surfaceHi,
     initialValue: value,
     onSelected: onChanged,
-    itemBuilder: (_) => [for (final o in options) PopupMenuItem(value: o, height: 38, child: Text(label(o)))],
+    itemBuilder: (_) => [for (final o in options) PopupMenuItem(value: o, height: 38, child: ownText(label(o)))],
     child: Container(
-      padding: const EdgeInsets.fromLTRB(16, 10, 10, 10),
+      padding: const EdgeInsetsDirectional.fromSTEB(16, 10, 10, 10),
       decoration: Look.box(color: VyseColors.ink.withValues(alpha: .07), borderRadius: BorderRadius.circular(14)),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
-        Text(label(value), style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700)),
+        ownText(label(value), style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700)),
         const SizedBox(width: 6),
         Icon(Icons.expand_more_rounded, size: 18, color: VyseColors.textDim),
       ]),
@@ -503,10 +503,10 @@ class _OfflineGgufSection extends StatelessWidget {
                       size: 16, color: runtimeOk ? const Color(0xFF3DDC97) : _danger),
                   const SizedBox(width: 8),
                   Expanded(
-                    child: Text(
+                    child: ownText(
                       runtimeOk
-                          ? 'Native llama.cpp engine loaded on-device.'
-                          : 'Native libvysetv_llama runtime not found on this OS build.',
+                          ? tr('Native llama.cpp engine loaded on-device.')
+                          : tr('Native libvysetv_llama runtime not found on this OS build.'),
                       style: TextStyle(fontSize: 12, color: runtimeOk ? const Color(0xFF9BF6CE) : _danger),
                     ),
                   ),
@@ -536,19 +536,19 @@ class _OfflineGgufSection extends StatelessWidget {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text('${m.name} · ${m.sizeLabel}', style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700)),
+                                ownText('${m.name} · ${m.sizeLabel}', style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700)),
                                 const SizedBox(height: 2),
-                                Text(m.summary, style: TextStyle(fontSize: 11.5, color: VyseColors.textDim)),
+                                ownText(m.summary, style: TextStyle(fontSize: 11.5, color: VyseColors.textDim)),
                               ],
                             ),
                           ),
                           const SizedBox(width: 8),
                           if (isDl)
-                            _SmallButton(label: 'Cancel', icon: Icons.close_rounded, onTap: mgr.cancelDownload)
+                            _SmallButton(label: tr('Cancel'), icon: Icons.close_rounded, onTap: mgr.cancelDownload)
                           else if (savedPath != null) ...[
                             if (!isSelected)
                               _SmallButton(
-                                label: 'Use',
+                                label: tr('Use'),
                                 onTap: () {
                                   mgr.setActiveModelPath(savedPath);
                                   pathCtrl.text = savedPath;
@@ -561,20 +561,20 @@ class _OfflineGgufSection extends StatelessWidget {
                                   borderRadius: BorderRadius.circular(999),
                                   color: VyseColors.accent.withValues(alpha: .2),
                                 ),
-                                child: Text('Active', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: VyseColors.accent)),
+                                child: Text(tr('Active'), style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: VyseColors.accent)),
                               ),
                             const SizedBox(width: 8),
-                            _SmallButton(label: 'Delete', icon: Icons.delete_outline_rounded, danger: true, onTap: () => mgr.deleteModel(m)),
+                            _SmallButton(label: tr('Delete'), icon: Icons.delete_outline_rounded, danger: true, onTap: () => mgr.deleteModel(m)),
                           ] else
                             _SmallButton(
-                              label: 'Download',
+                              label: tr('Download'),
                               icon: Icons.download_rounded,
                               onTap: () async {
                                 if (busyId != null) return;
                                 try {
                                   await mgr.downloadModel(m);
                                   pathCtrl.text = mgr.activePath.value;
-                                  onStatus(true, 'Downloaded & activated ${m.name}');
+                                  onStatus(true, tr('Downloaded & activated {name}', {'name': m.name}));
                                 } catch (e) {
                                   onStatus(false, '$e');
                                 }
@@ -587,7 +587,7 @@ class _OfflineGgufSection extends StatelessWidget {
                         LinearProgressIndicator(value: progress > 0 ? progress : null, minHeight: 4, borderRadius: BorderRadius.circular(999)),
                         if (statusText != null) ...[
                           const SizedBox(height: 4),
-                          Text(statusText, style: TextStyle(fontSize: 11.5, color: VyseColors.textDim)),
+                          ownText(statusText, style: TextStyle(fontSize: 11.5, color: VyseColors.textDim)),
                         ],
                       ],
                     ],
@@ -597,9 +597,9 @@ class _OfflineGgufSection extends StatelessWidget {
             const SizedBox(height: 6),
             TextField(
               controller: pathCtrl,
-              decoration: const InputDecoration(
-                labelText: 'Custom local .gguf file path',
-                hintText: '/storage/emulated/0/Download/qwen2.5.gguf',
+              decoration: InputDecoration(
+                labelText: tr('Custom local .gguf file path'),
+                hintText: tr('/storage/emulated/0/Download/qwen2.5.gguf'),
               ),
             ),
             const SizedBox(height: 8),
@@ -608,19 +608,19 @@ class _OfflineGgufSection extends StatelessWidget {
               runSpacing: 6,
               children: [
                 _SmallButton(
-                  label: 'Use Path',
+                  label: tr('Use Path'),
                   icon: Icons.folder_open_rounded,
                   onTap: () async {
                     await mgr.setActiveModelPath(pathCtrl.text);
-                    onStatus(true, 'Custom GGUF path updated');
+                    onStatus(true, tr('Custom GGUF path updated'));
                   },
                 ),
                 _SmallButton(
-                  label: 'Unload RAM',
+                  label: tr('Unload RAM'),
                   icon: Icons.eject_rounded,
                   onTap: () async {
                     await LocalLlamaEngine.instance.unload();
-                    onStatus(true, 'Unloaded offline model from RAM');
+                    onStatus(true, tr('Unloaded offline model from RAM'));
                   },
                 ),
               ],

@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../core/compat.dart';
+import '../core/lang.dart';
 import '../core/platform/platform_detector.dart' show PlatformDetector;
 import '../data/app_settings.dart';
 import '../data/playback/audio_focus.dart';
@@ -237,15 +238,15 @@ class _TrailerFrameState extends State<TrailerFrame> {
           child: AnimatedOpacity(opacity: on ? 0 : 1, duration: Duration(milliseconds: _moving ? 0 : 600), child: widget.child),
         ),
         if (on)
-          Positioned(
-            right: 14,
+          PositionedDirectional(
+            end: 14,
             bottom: 14,
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                _key(_loud ? Icons.volume_up_rounded : Icons.volume_off_rounded, _loud ? 'Sound off' : 'Sound on', _sound),
+                _key(_loud ? Icons.volume_up_rounded : Icons.volume_off_rounded, _loud ? tr('Sound off') : tr('Sound on'), _sound),
                 const SizedBox(width: 8),
-                _key(Icons.fullscreen_rounded, 'Watch the trailer', () => widget.onOpen(_id!)),
+                _key(Icons.fullscreen_rounded, tr('Watch the trailer'), () => widget.onOpen(_id!)),
               ],
             ),
           ),

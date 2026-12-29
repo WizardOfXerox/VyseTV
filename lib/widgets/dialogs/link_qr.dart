@@ -1,19 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
+import '../../core/lang.dart';
 import '../../core/theme.dart';
 import '../liquid.dart';
 
 /// A link a TV cannot open well itself (a web page: an LG or a Samsung TV's browser, where
 /// there is one, opens and closes again), shown as a QR code to open on a phone instead.
-Future<void> showLinkQr(BuildContext context, String link, {String title = 'Open it on your phone'}) {
+Future<void> showLinkQr(BuildContext context, String link, {String? title}) {
   final host = Uri.tryParse(link)?.host ?? '';
   return showVyseDialog<void>(
     context: context,
     builder: (ctx) => VyseAlertDialog(
       backgroundColor: VyseColors.surfaceHi,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
-      title: Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+      title: ownText(title ?? tr('Open it on your phone'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -27,16 +28,16 @@ Future<void> showLinkQr(BuildContext context, String link, {String title = 'Open
               errorCorrectionLevel: QrErrorCorrectLevel.M,
               padding: EdgeInsets.zero,
               backgroundColor: Colors.white,
-              semanticsLabel: 'QR code for the link',
+              semanticsLabel: tr('QR code for the link'),
             ),
           ),
           if (host.isNotEmpty) ...[
             const SizedBox(height: 12),
-            Text(host, style: TextStyle(color: VyseColors.textDim, fontSize: 13)),
+            ownText(host, style: TextStyle(color: VyseColors.textDim, fontSize: 13)),
           ],
         ],
       ),
-      actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Done'))],
+      actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('Done')))],
     ),
   );
 }

@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 
+import 'lang.dart';
 import 'liquid.dart';
 import 'theme.dart';
 
@@ -43,10 +44,10 @@ abstract final class Look {
   static Color get overlay => VyseColors.surfaceHi;
 
   // ── Type ──
-  static TextStyle display(double size) => TextStyle(fontSize: size, height: 1.0, fontWeight: FontWeight.w800, letterSpacing: -size * .038);
-  static const heading = TextStyle(fontSize: 21, height: 1.15, fontWeight: FontWeight.w700, letterSpacing: -.55);
-  static const headingSmall = TextStyle(fontSize: 18, height: 1.15, fontWeight: FontWeight.w700, letterSpacing: -.4);
-  static const label = TextStyle(fontSize: 14, height: 1.2, fontWeight: FontWeight.w600, letterSpacing: -.1);
+  static TextStyle display(double size) => TextStyle(fontSize: size, height: leading(1), fontWeight: FontWeight.w800, letterSpacing: tracking(-size * .038));
+  static TextStyle get heading => TextStyle(fontSize: 21, height: leading(1.15), fontWeight: FontWeight.w700, letterSpacing: tracking(-.55));
+  static TextStyle get headingSmall => TextStyle(fontSize: 18, height: leading(1.15), fontWeight: FontWeight.w700, letterSpacing: tracking(-.4));
+  static TextStyle get label => TextStyle(fontSize: 14, height: 1.2, fontWeight: FontWeight.w600, letterSpacing: tracking(-.1));
 
   // ── Motion ──
   static const quick = Duration(milliseconds: 140);

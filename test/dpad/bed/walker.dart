@@ -44,6 +44,9 @@ final Map<String, String> _appClasses = () {
   // nor what marks a choice for Liquid Glass's drop (lib/widgets/liquid.dart)
   found.remove('LiquidSpot');
   found.remove('LiquidTrack');
+  // nor what looks up a card's title in the interface's language
+  found.remove('InLanguage');
+  found.remove('Story');
   return found;
 }();
 

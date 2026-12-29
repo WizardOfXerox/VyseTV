@@ -24,6 +24,7 @@ import 'package:flutter/foundation.dart';
 import 'package:mtflute/mtflute.dart' hide Object;
 import 'package:package_info_plus/package_info_plus.dart';
 
+import '../../core/lang.dart';
 import '../../core/platform/apple_tv.dart';
 import '../../core/platform/platform_detector.dart';
 import '../../core/platform/tizen_tv.dart';
@@ -143,7 +144,7 @@ class TelegramService implements TelegramBackend {
   Future<MtpClient> _client() async {
     await start();
     final saved = _saved;
-    if (_key == null || saved == null) throw const TgTrouble('Sign in to Telegram first.');
+    if (_key == null || saved == null) throw TgTrouble(tr('Sign in to Telegram first.'));
     _touch();
     return _main ??= _newClient(session: saved.session, worker: true);
   }
@@ -171,7 +172,7 @@ class TelegramService implements TelegramBackend {
     await TelegramStore.forgetAccount();
     _places.value = const [];
     _forgetLearned();
-    _problem.value = 'Your Telegram sign-in ended (signed out from another device?). Sign in again.';
+    _problem.value = tr('Your Telegram sign-in ended (signed out from another device?). Sign in again.');
     _auth.value = const TgAuth(TgStep.signedOut);
   }
 
@@ -335,7 +336,7 @@ class TelegramService implements TelegramBackend {
     final flow = _flow;
     final number = phone.replaceAll(RegExp(r'[^\d+]'), '');
     if (number.replaceAll('+', '').length < 6) {
-      _problem.value = "That phone number isn't right. Put it with the country code, as +44 7700 900123.";
+      _problem.value = tr("That phone number isn't right. Put it with the country code, as +44 7700 900123.");
       return;
     }
     _busy.value = true;
@@ -361,11 +362,11 @@ class TelegramService implements TelegramBackend {
 
   static String _via(Object type) {
     final t = type.runtimeType.toString();
-    if (t.contains('App')) return 'in your Telegram app';
-    if (t.contains('Email')) return 'by email';
-    if (t.contains('Call')) return 'by a phone call';
+    if (t.contains('App')) return tr('in your Telegram app');
+    if (t.contains('Email')) return tr('by email');
+    if (t.contains('Call')) return tr('by a phone call');
     if (t.contains('Sms') || t.contains('Fragment')) return 'by SMS';
-    return 'to you';
+    return tr('to you');
   }
 
   @override
@@ -422,7 +423,7 @@ class TelegramService implements TelegramBackend {
     if (flow != _flow) return;
     if (a is AuthAuthorizationSignUpRequired) {
       _busy.value = false;
-      _problem.value = 'This phone number has no Telegram account yet. Make one in the Telegram app first.';
+      _problem.value = tr('This phone number has no Telegram account yet. Make one in the Telegram app first.');
       _auth.value = const TgAuth(TgStep.signedOut);
       await _closeLogin();
       return;
@@ -612,12 +613,12 @@ class TelegramService implements TelegramBackend {
       final key = 'u${u.id}';
       final hash = u.accessHash;
       if (hash != null && !u.min) _peers[key] = InputPeerUser(userId: u.id, accessHash: hash);
-      final name = u.deleted ? 'Deleted account' : [u.firstName, u.lastName].where((s) => s != null && s.trim().isNotEmpty).join(' ').trim();
+      final name = u.deleted ? tr('Deleted account') : [u.firstName, u.lastName].where((s) => s != null && s.trim().isNotEmpty).join(' ').trim();
       final photo = u.photo;
       _put(TgChat(
         key: key,
         kind: u.bot ? TgChatKind.bot : TgChatKind.person,
-        title: name.isEmpty ? (u.username ?? 'Telegram user') : name,
+        title: name.isEmpty ? (u.username ?? tr('Telegram user')) : name,
         username: u.username,
         preview: photo is UserProfilePhotoObj ? _stripped(photo.strippedThumb) : null,
         hasPhoto: photo is UserProfilePhotoObj,
@@ -747,7 +748,7 @@ class TelegramService implements TelegramBackend {
         // a page of files can hold no video at all (a channel of PDFs): read on a little
         for (var pages = 0; pages < 4 && !end; pages++) {
           final peer = _peers[chat.key];
-          if (peer == null) throw const TgTrouble("This chat can't be opened from here. Open it from your chat list.");
+          if (peer == null) throw TgTrouble(tr("This chat can't be opened from here. Open it from your chat list."));
           final r = await _call((c) => c.invoke(MessagesSearchRequest(
                 peer: peer,
                 q: query,
@@ -836,7 +837,7 @@ class TelegramService implements TelegramBackend {
       await _findChat(key);
       peer = _peers[key];
     }
-    if (peer == null) throw const TgTrouble("You can't open this chat: join it in Telegram first.");
+    if (peer == null) throw TgTrouble(tr("You can't open this chat: join it in Telegram first."));
     final p = peer;
     final r = await _call((c) => c.invoke(p is InputPeerChannel
         ? ChannelsGetMessagesRequest(channel: InputChannelObj(channelId: p.channelId, accessHash: p.accessHash), id: [InputMessageID(id: id)])
@@ -862,14 +863,14 @@ class TelegramService implements TelegramBackend {
       key = 'c${link.channelId}';
     } else {
       final r = await _call((c) => c.invoke(ContactsResolveUsernameRequest(username: link.username!)));
-      if (r is! ContactsResolvedPeerObj) throw const TgTrouble('No chat or channel has that name.');
+      if (r is! ContactsResolvedPeerObj) throw TgTrouble(tr('No chat or channel has that name.'));
       _learn(r.chats, r.users);
       key = _keyOf(r.peer);
     }
-    if (key == null) throw const TgTrouble('No chat or channel has that name.');
+    if (key == null) throw TgTrouble(tr('No chat or channel has that name.'));
     final m = await _message(key, link.messageId);
     final v = m == null ? null : _videoOf(m);
-    if (v == null) throw const TgTrouble("That post has no video VyseTV can play.");
+    if (v == null) throw TgTrouble(tr("That post has no video VyseTV can play."));
     return v;
   }
 
@@ -887,7 +888,7 @@ class TelegramService implements TelegramBackend {
     }
     final m = await _message(key, place.video.messageId);
     final v = m == null ? null : _videoOf(m);
-    if (v == null) throw const TgTrouble("That video isn't in its chat any more.");
+    if (v == null) throw TgTrouble(tr("That video isn't in its chat any more."));
     return v;
   }
 
@@ -930,7 +931,7 @@ class TelegramService implements TelegramBackend {
       if (known == null) {
         // signed in there once: the account's authorization, carried over
         final e = await _call((c) => c.invoke(AuthExportAuthorizationRequest(dcId: dc)));
-        if (e is! AuthExportedAuthorizationObj) throw StateError('Telegram did not hand over the sign-in');
+        if (e is! AuthExportedAuthorizationObj) throw StateError(tr('Telegram did not hand over the sign-in'));
         await s.invoke(AuthImportAuthorizationRequest(id: e.id, bytes: e.bytes));
         final k = s.authKeyBytes;
         if (k != null) {
@@ -994,7 +995,7 @@ class TelegramService implements TelegramBackend {
         await Future<void>.delayed(Duration(milliseconds: 500 * (attempt + 1)));
       }
     }
-    throw last ?? StateError('Telegram did not send this part');
+    throw last ?? StateError(tr('Telegram did not send this part'));
   }
 
   /// The file of [videoId] asked of Telegram afresh (its reference lasts hours, not days).
@@ -1003,7 +1004,7 @@ class TelegramService implements TelegramBackend {
     final key = videoId.substring(0, slash);
     final id = int.parse(videoId.substring(slash + 1));
     final m = await _message(key, id);
-    if (m == null || _videoOf(m) == null) throw const TgTrouble("That video isn't in its chat any more.");
+    if (m == null || _videoOf(m) == null) throw TgTrouble(tr("That video isn't in its chat any more."));
     return _docs[videoId]!;
   }
 

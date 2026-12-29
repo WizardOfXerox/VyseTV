@@ -3,6 +3,7 @@ import '../../core/accent.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/compat.dart' show tickersOn;
+import '../../core/lang.dart';
 import '../../core/layout.dart';
 import '../../core/nav.dart';
 import '../../core/theme.dart';
@@ -67,24 +68,24 @@ class _MusicShellState extends State<MusicShell> {
   // sidebar (which has pages of its own), the queue when it is open, and the player bar along
   // the bottom. Arrows stay inside each; at its edge they cross to the one next to it and
   // land where you last were there. Off the sidebar's left edge is the app's own navbar.
-  late final DpadRegionNode _sideRegion = DpadRegionNode(debugLabel: 'music sidebar', onExit: (d) => switch (d) {
+  late final DpadRegionNode _sideRegion = DpadRegionNode(debugLabel: 'music sidebar', onExit: (d) => switch (mirrored(d)) {
         TraversalDirection.right => _into(_pageRegion) || _into(_topRegion),
         TraversalDirection.down => _toBar(_sideRegion),
         _ => false,
       });
-  late final DpadRegionNode _topRegion = DpadRegionNode(debugLabel: 'music search', onExit: (d) => switch (d) {
+  late final DpadRegionNode _topRegion = DpadRegionNode(debugLabel: 'music search', onExit: (d) => switch (mirrored(d)) {
         TraversalDirection.down => _into(_pageRegion) || _toBar(_topRegion),
         TraversalDirection.left => _into(_sideRegion),
         TraversalDirection.right => _into(_queueRegion),
         _ => false,
       });
-  late final DpadRegionNode _pageRegion = DpadRegionNode(debugLabel: 'music page', onExit: (d) => switch (d) {
+  late final DpadRegionNode _pageRegion = DpadRegionNode(debugLabel: 'music page', onExit: (d) => switch (mirrored(d)) {
         TraversalDirection.left => _into(_sideRegion),
         TraversalDirection.up => _into(_topRegion),
         TraversalDirection.down => _toBar(_pageRegion),
         TraversalDirection.right => _into(_queueRegion),
       });
-  late final DpadRegionNode _queueRegion = DpadRegionNode(debugLabel: 'music queue', onExit: (d) => switch (d) {
+  late final DpadRegionNode _queueRegion = DpadRegionNode(debugLabel: 'music queue', onExit: (d) => switch (mirrored(d)) {
         TraversalDirection.left => _into(_pageRegion) || _into(_topRegion),
         TraversalDirection.down => _toBar(_queueRegion),
         _ => false,
@@ -243,13 +244,13 @@ class _TopBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(22, 0, 26, 8),
+    padding: const EdgeInsetsDirectional.fromSTEB(22, 0, 26, 8),
     child: Row(children: [
       AnimatedOpacity(
         opacity: canPop ? 1 : .3,
         duration: const Duration(milliseconds: 160),
         child: Pressable(
-          tooltip: 'Back',
+          tooltip: tr('Back'),
           onTap: canPop ? onBack : null,
           builder: (context, hovered, _) => Container(
             width: 38,
@@ -262,7 +263,7 @@ class _TopBar extends StatelessWidget {
       const SizedBox(width: 10),
       Expanded(
         child: Align(
-          alignment: Alignment.centerLeft,
+          alignment: AlignmentDirectional.centerStart,
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 780),
             child: _SearchPill(controller: controller, focus: focus, onChanged: onChanged, onSubmit: onSubmit),
@@ -347,7 +348,7 @@ class _SearchPillState extends State<_SearchPill> {
                       child: Row(children: [
                         Icon(Icons.search_rounded, size: 17, color: VyseColors.textFaint),
                         const SizedBox(width: 12),
-                        Expanded(child: Text(s, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14))),
+                        Expanded(child: ownText(s, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14))),
                         Icon(Icons.north_west_rounded, size: 15, color: VyseColors.textFaint),
                       ]),
                     ),
@@ -396,14 +397,14 @@ class _SearchPillState extends State<_SearchPill> {
               decoration: InputDecoration(
                 isDense: true,
                 border: InputBorder.none,
-                hintText: 'Search artists, songs, playlists, and albums, or paste a playlist link',
+                hintText: tr('Search artists, songs, playlists, and albums, or paste a playlist link'),
                 hintStyle: TextStyle(color: VyseColors.textFaint, fontSize: 14.5),
               ),
             ),
           ),
           if (widget.controller.text.isNotEmpty)
             IconButton(
-              tooltip: 'Clear',
+              tooltip: tr('Clear'),
               iconSize: 18,
               color: VyseColors.textDim,
               onPressed: () {
@@ -415,10 +416,10 @@ class _SearchPillState extends State<_SearchPill> {
             )
           else
             Container(
-              margin: const EdgeInsets.only(right: 10),
+              margin: const EdgeInsetsDirectional.only(end: 10),
               padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
               decoration: Look.box(borderRadius: BorderRadius.circular(10), color: VyseColors.ink.withValues(alpha: .08)),
-              child: Text('Ctrl Space', style: TextStyle(fontSize: 11, color: VyseColors.textDim, fontWeight: FontWeight.w600)),
+              child: Text(tr('Ctrl Space'), style: TextStyle(fontSize: 11, color: VyseColors.textDim, fontWeight: FontWeight.w600)),
             ),
         ]),
       ),
@@ -450,7 +451,7 @@ class _SidebarState extends State<_Sidebar> {
   @override
   Widget build(BuildContext context) => Container(
     width: 268,
-    margin: EdgeInsets.fromLTRB(Layout.railCollapsed + 8, widget.top + 10, 0, 10),
+    margin: EdgeInsetsDirectional.fromSTEB(Layout.railCollapsed + 8, widget.top + 10, 0, 10),
     decoration: Look.box(
       borderRadius: BorderRadius.circular(22),
       color: VyseColors.ink.withValues(alpha: .035),
@@ -463,10 +464,10 @@ class _SidebarState extends State<_Sidebar> {
         final likes = MusicLibrary.likes;
         final rows = <Widget>[
           if (!_albums) ...[
-            if (match('liked songs'))
+            if (match(tr('liked songs')) || match(tr('Liked songs').toLowerCase()))
               _SideRow(
                 art: const LikedArt(size: 44, radius: 7),
-                title: 'Liked songs',
+                title: tr('Liked songs'),
                 subtitle: songCount(likes.length),
                 onTap: () => widget.open(const LikedSongsPage()),
               ),
@@ -475,7 +476,7 @@ class _SidebarState extends State<_Sidebar> {
                 _SideRow(
                   art: PlaylistArt(covers: p.covers, cover: p.cover, size: 44, radius: 7),
                   title: p.name,
-                  subtitle: '${p.public ? 'Playlist' : 'Private'} · ${songCount(p.tracks.length)}',
+                  subtitle: '${p.public ? tr('Playlist') : tr('Private')} · ${songCount(p.tracks.length)}',
                   onTap: () => widget.open(MyPlaylistPage(id: p.id)),
                 ),
             for (final s in MusicLibrary.savedPlaylists)
@@ -483,7 +484,7 @@ class _SidebarState extends State<_Sidebar> {
                 _SideRow(
                   art: Artwork(url: sizedArt(s.thumb, 120), size: 44, radius: 7),
                   title: s.title,
-                  subtitle: s.subtitle.isEmpty ? 'Playlist' : s.subtitle,
+                  subtitle: s.subtitle.isEmpty ? tr('Playlist') : s.subtitle,
                   onTap: () => widget.open(YtPlaylistPage(id: s.id, title: s.title, art: s.thumb)),
                 ),
           ] else
@@ -517,7 +518,7 @@ class _SidebarState extends State<_Sidebar> {
                 child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                   Icon(Icons.add_circle_outline_rounded, size: 18, color: VyseColors.textDim),
                   SizedBox(width: 8),
-                  Text('New playlist', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600)),
+                  Text(tr('New playlist'), style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600)),
                 ]),
               ),
             ),
@@ -531,7 +532,7 @@ class _SidebarState extends State<_Sidebar> {
                 onChanged: (_) => setState(() {}),
                 style: const TextStyle(fontSize: 13),
                 decoration: InputDecoration(
-                  hintText: _albums ? 'Filter albums' : 'Filter playlists',
+                  hintText: _albums ? tr('Filter albums') : tr('Filter playlists'),
                   hintStyle: TextStyle(color: VyseColors.textFaint, fontSize: 13),
                   prefixIcon: Icon(Icons.search_rounded, size: 17, color: VyseColors.textFaint),
                   filled: true,
@@ -546,8 +547,8 @@ class _SidebarState extends State<_Sidebar> {
             child: rows.isEmpty
                 ? Padding(
                     padding: const EdgeInsets.all(18),
-                    child: Text(
-                      _albums ? 'Albums you save show up here.' : 'Playlists you make or save show up here.',
+                    child: ownText(
+                      _albums ? tr('Albums you save show up here.') : tr('Playlists you make or save show up here.'),
                       textAlign: TextAlign.center,
                       style: TextStyle(fontSize: 12.5, color: VyseColors.textFaint, height: 1.4),
                     ),
@@ -571,7 +572,7 @@ class _Segments extends StatelessWidget {
     padding: const EdgeInsets.all(3),
     decoration: Look.box(borderRadius: BorderRadius.circular(16), color: VyseColors.ink.withValues(alpha: .05)),
     child: Row(children: [
-      for (final (v, icon, label) in [(false, Icons.queue_music_rounded, 'Playlists'), (true, Icons.album_rounded, 'Albums')])
+      for (final (v, icon, label) in [(false, Icons.queue_music_rounded, tr('Playlists')), (true, Icons.album_rounded, tr('Albums'))])
         Expanded(
           child: Pressable(
             onTap: () => onChanged(v),
@@ -584,7 +585,7 @@ class _Segments extends StatelessWidget {
               child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                 Icon(icon, size: 16, color: albums == v ? VyseColors.text : VyseColors.textDim),
                 const SizedBox(width: 7),
-                Text(label, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: albums == v ? VyseColors.text : VyseColors.textDim)),
+                ownText(label, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: albums == v ? VyseColors.text : VyseColors.textDim)),
               ]),
             ),
           ),
@@ -612,9 +613,9 @@ class _SideRow extends StatelessWidget {
         const SizedBox(width: 12),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+            ownText(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
             const SizedBox(height: 2),
-            Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: VyseColors.textDim)),
+            ownText(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: VyseColors.textDim)),
           ]),
         ),
       ]),
@@ -645,7 +646,7 @@ class MusicBar extends StatelessWidget {
               ? const SizedBox(width: double.infinity)
               : Container(
                   height: 84,
-                  padding: EdgeInsets.fromLTRB(Layout.railCollapsed + 16, 0, 22, 0),
+                  padding: EdgeInsetsDirectional.fromSTEB(Layout.railCollapsed + 16, 0, 22, 0),
                   decoration: BoxDecoration(
                     color: VyseColors.bg,
                   ),
@@ -663,9 +664,9 @@ class MusicBar extends StatelessWidget {
                           child: Pressable(
                             onTap: () => openMusicPlayer(context),
                             builder: (context, hovered, _) => Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                              Text(t.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, decoration: hovered ? TextDecoration.underline : null)),
+                              ownText(t.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, decoration: hovered ? TextDecoration.underline : null)),
                               const SizedBox(height: 2),
-                              Text(p.error ?? t.artist, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, color: p.error != null ? accentHotOf(context) : VyseColors.textDim)),
+                              ownText(p.error ?? t.artist, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, color: p.error != null ? accentHotOf(context) : VyseColors.textDim)),
                             ]),
                           ),
                         ),
@@ -677,13 +678,13 @@ class MusicBar extends StatelessWidget {
                     Expanded(
                       flex: 4,
                       child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                        Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                          _BarIcon(icon: Icons.shuffle_rounded, tooltip: 'Shuffle', on: p.shuffle, onTap: p.toggleShuffle),
+                        LeftToRight(child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                          _BarIcon(icon: Icons.shuffle_rounded, tooltip: tr('Shuffle'), on: p.shuffle, onTap: p.toggleShuffle),
                           const SizedBox(width: 6),
-                          _BarIcon(icon: Icons.skip_previous_rounded, tooltip: 'Previous', size: 26, onTap: p.previous),
+                          _BarIcon(icon: Icons.skip_previous_rounded, tooltip: tr('Previous'), size: 26, onTap: p.previous),
                           const SizedBox(width: 10),
                           Pressable(
-                            tooltip: p.playing ? 'Pause' : 'Play',
+                            tooltip: p.playing ? tr('Pause') : tr('Play'),
                             onTap: p.toggle,
                             builder: (context, hovered, pressed) => Squish(
                               scale: pressed ? .92 : (hovered ? 1.05 : 1),
@@ -702,15 +703,15 @@ class MusicBar extends StatelessWidget {
                             ),
                           ),
                           const SizedBox(width: 10),
-                          _BarIcon(icon: Icons.skip_next_rounded, tooltip: 'Next', size: 26, onTap: p.next),
+                          _BarIcon(icon: Icons.skip_next_rounded, tooltip: tr('Next'), size: 26, onTap: p.next),
                           const SizedBox(width: 6),
                           _BarIcon(
                             icon: p.repeat == LoopMode.one ? Icons.repeat_one_rounded : Icons.repeat_rounded,
-                            tooltip: 'Repeat',
+                            tooltip: tr('Repeat'),
                             on: p.repeat != LoopMode.off,
                             onTap: p.cycleRepeat,
                           ),
-                        ]),
+                        ])),
                         const SizedBox(height: 4),
                         const _Progress(),
                       ]),
@@ -719,7 +720,7 @@ class MusicBar extends StatelessWidget {
                     Expanded(
                       flex: 3,
                       child: Row(mainAxisAlignment: MainAxisAlignment.end, children: [
-                        _BarIcon(icon: Icons.queue_music_rounded, tooltip: 'Up next', on: queueOpen, onTap: onQueue),
+                        _BarIcon(icon: Icons.queue_music_rounded, tooltip: tr('Up next'), on: queueOpen, onTap: onQueue),
                         const SizedBox(width: 4),
                         Icon(p.volume == 0 ? Icons.volume_off_rounded : Icons.volume_up_rounded, size: 19, color: VyseColors.textDim),
                         SizedBox(
@@ -743,7 +744,7 @@ class MusicBar extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(width: 6),
-                        _BarIcon(icon: Icons.open_in_full_rounded, tooltip: 'Full player', size: 19, onTap: () => openMusicPlayer(context)),
+                        _BarIcon(icon: Icons.open_in_full_rounded, tooltip: tr('Full player'), size: 19, onTap: () => openMusicPlayer(context)),
                       ]),
                     ),
                   ]),
@@ -788,7 +789,9 @@ class _ProgressState extends State<_Progress> {
   // D-pad: one focus stop. Left and Right seek five seconds (further when held), Up and Down
   // move on.
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => LeftToRight(child: Builder(builder: _build));
+
+  Widget _build(BuildContext context) {
     final p = MusicPlayer.instance;
     return DpadSeekStop(
       position: () => p.position.value,
@@ -811,7 +814,7 @@ class _ProgressState extends State<_Progress> {
           final at = _drag ?? (total <= 0 ? 0.0 : ((sentTo ?? pos).inMilliseconds / total).clamp(0.0, 1.0));
           final time = TextStyle(fontSize: 11.5, color: VyseColors.textFaint, fontFeatures: [FontFeature.tabularFigures()]);
           return Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-            SizedBox(width: 44, child: Text(fmtClock(Duration(milliseconds: (at * total).round())), textAlign: TextAlign.right, style: time)),
+            SizedBox(width: 44, child: ownText(fmtClock(Duration(milliseconds: (at * total).round())), textAlign: TextAlign.end, style: time)),
             const SizedBox(width: 10),
             ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 420),
@@ -839,7 +842,7 @@ class _ProgressState extends State<_Progress> {
               ),
             ),
             const SizedBox(width: 10),
-            SizedBox(width: 44, child: Text(fmtClock(dur), style: time)),
+            SizedBox(width: 44, child: ownText(fmtClock(dur), style: time)),
           ]);
         },
       ),
@@ -860,7 +863,7 @@ class _QueuePanel extends StatelessWidget {
     final p = MusicPlayer.instance;
     return Container(
       width: 340,
-      margin: EdgeInsets.fromLTRB(0, top + 10, 10, 10),
+      margin: EdgeInsetsDirectional.fromSTEB(0, top + 10, 10, 10),
       decoration: Look.box(borderRadius: BorderRadius.circular(22), color: VyseColors.ink.withValues(alpha: .035)),
       child: ListenableBuilder(
         listenable: p,
@@ -885,13 +888,13 @@ class _QueuePanel extends StatelessWidget {
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(t.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600)),
-                      Text(t.artist, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: VyseColors.textDim)),
+                      ownText(t.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600)),
+                      ownText(t.artist, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: VyseColors.textDim)),
                     ]),
                   ),
                   if (hovered)
                     IconButton(
-                      tooltip: 'Remove',
+                      tooltip: tr('Remove'),
                       iconSize: 16,
                       visualDensity: VisualDensity.compact,
                       color: VyseColors.textFaint,
@@ -906,33 +909,33 @@ class _QueuePanel extends StatelessWidget {
           Widget label(String text, int n) => Padding(
             padding: const EdgeInsets.fromLTRB(10, 14, 10, 6),
             child: Row(children: [
-              Expanded(child: Text(text, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1.1, color: VyseColors.textDim))),
-              Text('$n', style: TextStyle(fontSize: 11.5, color: VyseColors.textFaint)),
+              Expanded(child: ownText(text, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: tracking(1.1), color: VyseColors.textDim))),
+              ownText('$n', style: TextStyle(fontSize: 11.5, color: VyseColors.textFaint)),
             ]),
           );
 
           return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(14, 12, 8, 4),
+              padding: const EdgeInsetsDirectional.fromSTEB(14, 12, 8, 4),
               child: Row(children: [
                 Icon(Icons.queue_music_rounded, size: 20, color: VyseColors.textDim),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    const Text('Up next', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
-                    Text(songCount(up.length), style: TextStyle(fontSize: 12, color: VyseColors.textDim)),
+                    Text(tr('Up next'), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
+                    ownText(songCount(up.length), style: TextStyle(fontSize: 12, color: VyseColors.textDim)),
                   ]),
                 ),
-                _BarIcon(icon: Icons.shuffle_rounded, tooltip: 'Shuffle what’s next', on: p.shuffle, onTap: p.toggleShuffle),
+                _BarIcon(icon: Icons.shuffle_rounded, tooltip: tr('Shuffle what’s next'), on: p.shuffle, onTap: p.toggleShuffle),
                 _BarIcon(
                   icon: Icons.playlist_add_rounded,
-                  tooltip: 'More like this',
+                  tooltip: tr('More like this'),
                   onTap: () {
                     final c = p.current;
                     if (c != null) p.startRadio(c);
                   },
                 ),
-                _BarIcon(icon: Icons.close_rounded, tooltip: 'Close', onTap: onClose),
+                _BarIcon(icon: Icons.close_rounded, tooltip: tr('Close'), onTap: onClose),
               ]),
             ),
             Expanded(
@@ -954,9 +957,9 @@ class _QueuePanel extends StatelessWidget {
                       const SizedBox(width: 12),
                       Expanded(
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text('NOW PLAYING', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: 1, color: accentOf(context))),
-                          Text(now.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700)),
-                          Text(now.artist, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: VyseColors.textDim)),
+                          Text(tr('NOW PLAYING'), style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: tracking(1), color: accentOf(context))),
+                          ownText(now.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700)),
+                          ownText(now.artist, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: VyseColors.textDim)),
                         ]),
                       ),
                     ]),
@@ -964,7 +967,7 @@ class _QueuePanel extends StatelessWidget {
                 if (up.isEmpty)
                   Padding(
                     padding: EdgeInsets.all(20),
-                    child: Text('Nothing after this one. "Play next" and "Add to queue" on any song put it here.', textAlign: TextAlign.center, style: TextStyle(fontSize: 12.5, color: VyseColors.textFaint, height: 1.4)),
+                    child: Text(tr('Nothing after this one. "Play next" and "Add to queue" on any song put it here.'), textAlign: TextAlign.center, style: TextStyle(fontSize: 12.5, color: VyseColors.textFaint, height: 1.4)),
                   ),
                 if (mine.isNotEmpty) ...[label('ADDED BY YOU', mine.length), for (final i in mine) row(i)],
                 if (auto.isNotEmpty) ...[label('UP NEXT', auto.length), for (final i in auto) row(i)],

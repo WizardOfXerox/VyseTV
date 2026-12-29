@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 
+import '../../core/lang.dart';
 import '../account/account.dart';
 import '../catalog/tmdb.dart' show Media;
 import 'live_upload.dart';
@@ -13,7 +14,7 @@ export 'live_upload.dart' show LiveShareError;
 
 /// The relay couldn't get the channel: from the VPS that's what the upload is there for.
 class _ServerRefused extends LiveShareError {
-  const _ServerRefused() : super("This channel didn't send any video. Try again.");
+  _ServerRefused() : super(tr("This channel didn't send any video. Try again."));
 }
 
 /// Live TV in a watch party. Most channels allow one connection, so the relay on the VPS opens it
@@ -97,7 +98,7 @@ class PartyLive {
   /// The channel died on this device and wouldn't come back. While starting, host says so.
   static void _lost() {
     if (_starting) return;
-    problem.value = 'The channel stopped.';
+    problem.value = tr('The channel stopped.');
     unawaited(WatchParty.stop());
   }
 
@@ -115,17 +116,17 @@ class PartyLive {
       try {
         reason = '${(jsonDecode(body) as Map<String, dynamic>)['reason']}';
       } catch (_) {}
-      if (reason == 'unreachable') throw const _ServerRefused();
+      if (reason == 'unreachable') throw _ServerRefused();
       throw LiveShareError(switch (reason) {
-        'format' => "This channel's format can't be shared yet.",
-        'heavy' => 'This channel is too heavy to share.',
-        'full' => 'Live rooms are full right now. Try again soon.',
-        _ => "Couldn't share this channel. Try again.",
+        'format' => tr("This channel's format can't be shared yet."),
+        'heavy' => tr('This channel is too heavy to share.'),
+        'full' => tr('Live rooms are full right now. Try again soon.'),
+        _ => tr("Couldn't share this channel. Try again."),
       });
     } on LiveShareError {
       rethrow;
     } catch (_) {
-      throw const LiveShareError("Couldn't reach the relay. Try again.");
+      throw LiveShareError(tr("Couldn't reach the relay. Try again."));
     }
   }
 
@@ -137,7 +138,7 @@ class PartyLive {
       await r.drain<void>();
       // the channel died on the relay's side, or the 12 hours a token lasts are up
       if ((r.statusCode == HttpStatus.notFound || r.statusCode == HttpStatus.forbidden) && id == _id) {
-        problem.value = 'The channel stopped.';
+        problem.value = tr('The channel stopped.');
         unawaited(WatchParty.stop());
       }
     } catch (_) {

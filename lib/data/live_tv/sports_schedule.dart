@@ -4,6 +4,7 @@ import 'dart:io' show Platform;
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 
+import '../../core/lang.dart';
 import '../../services/iptv/hardcoded_channels.dart';
 import 'channel_catalog.dart';
 
@@ -21,8 +22,9 @@ enum SportKind {
   mma('MMA', Icons.sports_mma_rounded),
   motorsport('Motorsport', Icons.sports_motorsports_rounded);
 
-  const SportKind(this.label, this.icon);
-  final String label;
+  const SportKind(this._label, this.icon);
+  final String _label;
+  String get label => tr(_label);
   final IconData icon;
 }
 

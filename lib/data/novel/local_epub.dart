@@ -9,6 +9,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:xml/xml.dart';
 
+import '../../core/lang.dart';
 import '../../models/novel/novel.dart';
 import 'novel_plugins.dart' show NovelSource;
 
@@ -101,10 +102,10 @@ abstract final class LocalEpubs {
   /// for the person when it isn't an EPUB that can be read.
   static Future<Novel> add(String path) async {
     final picked = File(path);
-    if (!picked.existsSync()) throw const EpubException("That file isn't there any more.");
+    if (!picked.existsSync()) throw EpubException(tr("That file isn't there any more."));
     final size = picked.lengthSync();
-    if (size > maxBytes) throw const EpubException('That file is too big to be a book.');
-    if (size < 64) throw const EpubException("That file is empty, or isn't an EPUB.");
+    if (size > maxBytes) throw EpubException(tr('That file is too big to be a book.'));
+    if (size < 64) throw EpubException(tr("That file is empty, or isn't an EPUB."));
     final root = await _folder();
     final book = 'b${_hash('${p.basename(path).toLowerCase()}|$size')}';
     final dir = Directory(p.join(root.path, book))..createSync(recursive: true);
@@ -132,7 +133,7 @@ abstract final class LocalEpubs {
       rethrow;
     } catch (_) {
       _forget(dir);
-      throw const EpubException("That file couldn't be read as an EPUB.");
+      throw EpubException(tr("That file couldn't be read as an EPUB."));
     }
   }
 
@@ -160,7 +161,7 @@ abstract final class LocalEpubs {
 
   /// [n] with its chapters, as a plugin's details are.
   static Future<NovelDetails> details(Novel n) async {
-    if (!await has(n)) throw const EpubException("This book's file isn't on this device. Add the EPUB again to read it here.");
+    if (!await has(n)) throw EpubException(tr("This book's file isn't on this device. Add the EPUB again to read it here."));
     final root = await _folder();
     final read = await compute(_readBook, (file: _bookFile(root, n.path), folder: p.join(root.path, n.path), book: n.path));
     return NovelDetails(
@@ -177,12 +178,12 @@ abstract final class LocalEpubs {
   /// pictures taken out of the book and addressed where the reader can show them.
   static Future<String> chapterHtml(NovelChapter ch) async {
     final at = ch.path.indexOf('::');
-    if (at <= 0) throw const EpubException("That chapter isn't in the book.");
+    if (at <= 0) throw EpubException(tr("That chapter isn't in the book."));
     final book = ch.path.substring(0, at), file = ch.path.substring(at + 2);
-    if (!_plain(book)) throw const EpubException("That chapter isn't in the book.");
+    if (!_plain(book)) throw EpubException(tr("That chapter isn't in the book."));
     final root = await _folder();
     final epub = _bookFile(root, book);
-    if (!File(epub).existsSync()) throw const EpubException("This book's file isn't on this device. Add the EPUB again to read it here.");
+    if (!File(epub).existsSync()) throw EpubException(tr("This book's file isn't on this device. Add the EPUB again to read it here."));
     return compute(_readChapter, (file: epub, folder: p.join(root.path, book), book: book, chapter: file));
   }
 
@@ -290,14 +291,14 @@ String _plainText(String s) => html_parser.parseFragment(s).text?.replaceAll(Reg
 
 EpubBook _read(Archive zip, void Function(String name, List<int> bytes)? keepCover) {
   final container = _entry(zip, 'META-INF/container.xml');
-  if (container == null) throw const EpubException("That file isn't an EPUB.");
+  if (container == null) throw EpubException(tr("That file isn't an EPUB."));
   final rootfile = _first(XmlDocument.parse(_text(container)), 'rootfile')?.getAttribute('full-path');
   final opfFile = rootfile == null ? null : _entry(zip, rootfile);
-  if (rootfile == null || opfFile == null) throw const EpubException("That EPUB has no list of its contents.");
+  if (rootfile == null || opfFile == null) throw EpubException(tr("That EPUB has no list of its contents."));
   if (_entry(zip, 'META-INF/encryption.xml') case final lock?) {
     // (fonts scrambled by the publisher are common and harmless: only text that is locked stops it)
     if (RegExp(r'\.x?html', caseSensitive: false).hasMatch(_text(lock))) {
-      throw const EpubException('That EPUB is copy-protected (DRM), so its text can not be read.');
+      throw EpubException(tr('That EPUB is copy-protected (DRM), so its text can not be read.'));
     }
   }
   final opf = XmlDocument.parse(_text(opfFile));
@@ -318,7 +319,7 @@ EpubBook _read(Archive zip, void Function(String name, List<int> bytes)? keepCov
     for (final ref in spineElement == null ? const <XmlElement>[] : _all(spineElement, 'itemref'))
       if (manifest[ref.getAttribute('idref')] case final m? when ref.getAttribute('linear') != 'no' && _entry(zip, m.file) != null) m.file,
   ];
-  if (pages.isEmpty) throw const EpubException('That EPUB has no pages to read.');
+  if (pages.isEmpty) throw EpubException(tr('That EPUB has no pages to read.'));
 
   // the names its table of contents gives them: EPUB 3's own page of links, else EPUB 2's list
   final names = <String, String>{};
@@ -384,30 +385,30 @@ bool _isPicture(String file) => RegExp(r'\.(jpe?g|png|gif|webp|bmp)$', caseSensi
 /// ("cover", "titlepage", "copyright"), else "Part 3".
 String _pageName(String file, int n) {
   final stem = p.posix.basenameWithoutExtension(file).toLowerCase();
-  const known = {
-    'cover': 'Cover',
-    'titlepage': 'Title page',
-    'title': 'Title page',
-    'copyright': 'Copyright',
-    'dedication': 'Dedication',
-    'toc': 'Contents',
-    'nav': 'Contents',
-    'contents': 'Contents',
-    'preface': 'Preface',
-    'foreword': 'Foreword',
-    'prologue': 'Prologue',
-    'epilogue': 'Epilogue',
-    'afterword': 'Afterword',
-    'acknowledgments': 'Acknowledgments',
-    'acknowledgements': 'Acknowledgements',
-    'about': 'About the author',
+  final known = {
+    'cover': tr('Cover'),
+    'titlepage': tr('Title page'),
+    'title': tr('Title page'),
+    'copyright': tr('Copyright'),
+    'dedication': tr('Dedication'),
+    'toc': tr('Contents'),
+    'nav': tr('Contents'),
+    'contents': tr('Contents'),
+    'preface': tr('Preface'),
+    'foreword': tr('Foreword'),
+    'prologue': tr('Prologue'),
+    'epilogue': tr('Epilogue'),
+    'afterword': tr('Afterword'),
+    'acknowledgments': tr('Acknowledgments'),
+    'acknowledgements': tr('Acknowledgements'),
+    'about': tr('About the author'),
   };
-  return known[stem] ?? 'Part $n';
+  return known[stem] ?? tr('Part {n}', {'n': n});
 }
 
 String _chapter(Archive zip, String chapter, String Function(String file, List<int> bytes) keep) {
   final entry = _entry(zip, chapter);
-  if (entry == null) throw const EpubException("That chapter isn't in the book.");
+  if (entry == null) throw EpubException(tr("That chapter isn't in the book."));
   final doc = html_parser.parse(_text(entry));
   final body = doc.body;
   if (body == null) return '';

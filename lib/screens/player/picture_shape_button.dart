@@ -7,6 +7,7 @@
 
 import 'package:flutter/material.dart';
 
+import '../../core/lang.dart';
 import '../../data/app_settings.dart';
 import '../../mpv/mpv.dart';
 import '../../widgets/common.dart';
@@ -49,7 +50,7 @@ class PictureShapeButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Pressable(
     onTap: onTap,
-    tooltip: 'Aspect ratio: ${shape.label}',
+    tooltip: tr('Aspect ratio: {label}', {'label': shape.label}),
     focusRadius: 20,
     builder: (context, hovered, pressed) => AnimatedContainer(
       duration: const Duration(milliseconds: 140),
@@ -64,7 +65,7 @@ class PictureShapeButton extends StatelessWidget {
         children: [
           const Icon(Icons.aspect_ratio_rounded, size: 20, color: Colors.white),
           const SizedBox(width: 8),
-          Text(shape.label, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: Colors.white)),
+          ownText(shape.label, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: Colors.white)),
         ],
       ),
     ),

@@ -3,8 +3,10 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../core/lang.dart';
 import '../net.dart' show decodeJsonBytes;
 import '../sources/addons.dart' show Addons;
+import 'local_text.dart';
 import 'meta_addons.dart';
 import 'tmdb_key.dart';
 import 'unreleased.dart';
@@ -118,7 +120,7 @@ class Media {
     );
   }
 
-  String get kind => anime ? 'Anime' : (isAddon ? addonKind(addonType, isTv: isTv) : (isTv ? 'Series' : 'Movie'));
+  String get kind => anime ? tr('Anime') : (isAddon ? addonKind(addonType, isTv: isTv) : (isTv ? trAs('Series (one)', 'Series') : tr('Movie')));
 
   /// Stable identity across rows, lists and TMDB URLs, e.g. `tv/1399` (an addon title:
   /// `meta/tt0944947`, whichever addon it came from).
@@ -128,19 +130,25 @@ class Media {
       : isAddon
       ? (id > 0 ? 'https://www.themoviedb.org/${isTv ? 'tv' : 'movie'}/$id' : (addonId!.startsWith('tt') ? 'https://www.imdb.com/title/$addonId' : ''))
       : 'https://www.themoviedb.org/$key';
-  String? poster([String size = 'w342']) => _image(posterPath, size);
+
+  /// What to call it on screen: its name in the interface's language. [title], the English, is what
+  /// everything else goes by (sources, downloads, trackers, parties).
+  String get shown => LocalText.title(this);
+
+  /// Its poster, the one in the interface's language if there is one.
+  String? poster([String size = 'w342']) => _image(LocalText.poster(this), size);
   String? backdrop([String size = 'w1280']) => _image(backdropPath, size);
   static String? _image(String? path, String size) => path == null ? null : (path.startsWith('http') ? path : '$_imageBase/$size$path');
 }
 
 /// What a kind of addon title is called (Movie, Series, Anime, Channel, TV…).
 String addonKind(String? type, {bool isTv = false}) => switch (type) {
-  'movie' => 'Movie',
-  'series' => 'Series',
-  'anime' => 'Anime',
-  'channel' => 'Channel',
-  'tv' => 'TV',
-  null || '' => isTv ? 'Series' : 'Movie',
+  'movie' => tr('Movie'),
+  'series' => trAs('Series (one)', 'Series'),
+  'anime' => tr('Anime'),
+  'channel' => tr('Channel'),
+  'tv' => trAs('TV (a series)', 'TV'),
+  null || '' => isTv ? trAs('Series (one)', 'Series') : tr('Movie'),
   final t => '${t[0].toUpperCase()}${t.substring(1)}',
 };
 
@@ -168,7 +176,7 @@ class Tmdb {
   static Future<Map<String, dynamic>> _get(String path, [Map<String, String> query = const {}]) async {
     final res = await TmdbKey.get(path, query: {'language': 'en-US', ...query});
     if (res.statusCode != 200) {
-      throw TmdbException('TMDB returned ${res.statusCode} for $path');
+      throw TmdbException(tr('TMDB returned {statusCode} for {path}', {'statusCode': res.statusCode, 'path': path}));
     }
     // (from the bytes, and a big answer on another isolate: a title's page with its credits,
     // videos and recommendations is a few hundred KB, read during the page's own transition)
@@ -201,8 +209,12 @@ class Tmdb {
   /// Raw JSON for endpoints that need paging metadata (e.g. /discover).
   static Future<Map<String, dynamic>> get(String path, [Map<String, String> query = const {}]) => _get(path, query);
 
+  /// A page of titles at [path] (/discover, /search, a collection), with what they are called in
+  /// the interface's language learned beside it (LocalText).
+  static Future<Map<String, dynamic>> titles(String path, [Map<String, String> query = const {}]) => LocalText.list(path, query, _get(path, query));
+
   static Future<List<Media>> list(String path, {Map<String, String> query = const {}, bool? tv}) async {
-    final json = await _get(path, query);
+    final json = await titles(path, query);
     return (json['results'] as List)
         .cast<Map<String, dynamic>>()
         .where((m) => m['media_type'] != 'person')
@@ -255,13 +267,17 @@ class Tmdb {
     };
   }
 
-  /// The title's logo artwork (English or language-neutral), if TMDB has one.
-  static Future<String?> logo(Media m) async {
+  /// The title's logo artwork (English or language-neutral), if TMDB has one. With a [language]:
+  /// the one drawn in it (its [country]'s own first), null when there is none.
+  static Future<String?> logo(Media m, {String? language, String? country}) async {
     if (m.anime) return null;
-    final json = await _get('/${m.isTv ? 'tv' : 'movie'}/${m.id}/images', {'include_image_language': 'en,null'});
-    final logos = (json['logos'] as List).cast<Map<String, dynamic>>();
+    final json = await _get('/${m.isTv ? 'tv' : 'movie'}/${m.id}/images', {'include_image_language': language ?? 'en,null'});
+    var logos = (json['logos'] as List).cast<Map<String, dynamic>>();
+    if (language != null) logos = [for (final l in logos) if (l['iso_639_1'] == language) l];
     if (logos.isEmpty) return null;
-    final pick = logos.firstWhere((l) => l['iso_639_1'] == 'en', orElse: () => logos.first);
+    final pick = language != null
+        ? logos.firstWhere((l) => l['iso_3166_1'] == country, orElse: () => logos.first)
+        : logos.firstWhere((l) => l['iso_639_1'] == 'en', orElse: () => logos.first);
     return '$_imageBase/w500${pick['file_path']}';
   }
 
@@ -328,7 +344,9 @@ class HomeFeed {
   final _cache = <String, Future<Object>>{};
 
   /// Shares one request per row; a failed request is forgotten so the next call retries.
-  Future<T> _memo<T extends Object>(String key, Future<T> Function() fetch) {
+  Future<T> _memo<T extends Object>(String name, Future<T> Function() fetch) {
+    // (asked again in another language, for what its titles are called there)
+    final key = LocalText.on ? '${LocalText.tag}|$name' : name;
     final cached = _cache[key];
     if (cached != null) return cached as Future<T>;
     final f = fetch();
@@ -360,7 +378,7 @@ class HomeFeed {
   Future<List<Person>> searchPeople(String q) =>
       _memo('search/person/${q.toLowerCase()}', () => Tmdb.searchPeople(q));
 
-  Future<PersonDetails> person(int id) => _memo('person/$id', () => Tmdb.person(id));
+  Future<PersonDetails> person(int id) => LocalText.person(id, _memo('person/$id', () => Tmdb.person(id)));
   Future<Studio> network(int id) => _memo('network/$id', () => Tmdb.network(id));
 
   /// Studios from TMDB's company search, plus TV networks matched against [knownNetworks]
@@ -384,7 +402,7 @@ class HomeFeed {
       });
 
   // (an addon title's details are kept by MetaAddons, with the rest of what its addons said)
-  Future<MediaDetails> details(Media m) => m.isAddon ? MetaAddons.details(m) : _memo('details/${m.key}', () => Tmdb.details(m));
+  Future<MediaDetails> details(Media m) => LocalText.details(m, m.isAddon ? MetaAddons.details(m) : _memo('details/${m.key}', () => Tmdb.details(m)));
 
   Future<List<Media>> because(Media m) => m.anime || m.isAddon ? Future.value(const []) : _memo(
       'rec${m.isTv}${m.id}', () => Tmdb.list('/${m.isTv ? 'tv' : 'movie'}/${m.id}/recommendations', tv: m.isTv)).then(Unreleased.browsing);
@@ -402,7 +420,11 @@ class HomeFeed {
   }
 
   final _logos = <String, Future<String?>>{};
-  Future<String?> logo(Media m) {
+
+  /// The title's logo: the one in the interface's language, else the English one.
+  Future<String?> logo(Media m) => LocalText.on ? LocalText.logo(m).then((l) => l ?? _logo(m)) : _logo(m);
+
+  Future<String?> _logo(Media m) {
     final key = m.key;
     // (an addon title's: what its catalog or details said, asked each time, never kept as none)
     if (m.isAddon) return MetaAddons.logo(m);
@@ -811,7 +833,7 @@ class Studio {
       );
 
   String? get logo => logoPath == null ? null : '$_imageBase/w300$logoPath';
-  String get kind => isNetwork ? 'TV network' : 'Studio';
+  String get kind => isNetwork ? tr('TV network') : tr('Studio');
 }
 
 /// Major networks by TMDB id. Used only to find candidates; names and logos come from TMDB.

@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:http/http.dart' as http;
 
+import '../../core/lang.dart';
 import '../models/connection.dart';
 import '../media/media_server_exceptions.dart';
 import '../support/strings.dart';
@@ -141,7 +142,7 @@ class JellyfinConnectionAuthService {
           timeout: MediaServerTimeouts.jellyfinProbe,
         ),
         rejectedStatusCodes: const {401, 403},
-        rejectionMessage: 'Invalid username or password',
+        rejectionMessage: tr('Invalid username or password'),
         rejectionDisplay: t.addServer.invalidCredentials,
         responseLabel: 'Authentication response',
         notJsonMessage: 'Authentication response was not JSON',
@@ -211,7 +212,7 @@ class JellyfinConnectionAuthService {
       }
       if (response.statusCode == 401 || response.statusCode == 403) {
         throw MediaServerAuthException(
-          'Quick Connect rejected by server',
+          tr('Quick Connect rejected by server'),
           statusCode: response.statusCode,
           display: t.addServer.quickConnectRejected,
         );
@@ -233,7 +234,7 @@ class JellyfinConnectionAuthService {
     } on MediaServerHttpException catch (e) {
       if (e.statusCode == 401 || e.statusCode == 403) {
         throw MediaServerAuthException(
-          'Quick Connect rejected by server',
+          tr('Quick Connect rejected by server'),
           statusCode: e.statusCode,
           display: t.addServer.quickConnectRejected,
         );
@@ -289,7 +290,7 @@ class JellyfinConnectionAuthService {
             if (response.statusCode == 404) throw const PollTerminatedSignal();
             if (response.statusCode == 401 || response.statusCode == 403) {
               throw MediaServerAuthException(
-                'Quick Connect poll rejected by server',
+                tr('Quick Connect poll rejected by server'),
                 statusCode: response.statusCode,
                 display: t.addServer.quickConnectPollRejected,
               );
@@ -304,7 +305,7 @@ class JellyfinConnectionAuthService {
             if (e.statusCode == 404) throw const PollTerminatedSignal();
             if (e.statusCode == 401 || e.statusCode == 403) {
               throw MediaServerAuthException(
-                'Quick Connect poll rejected by server',
+                tr('Quick Connect poll rejected by server'),
                 statusCode: e.statusCode,
                 display: t.addServer.quickConnectPollRejected,
               );
@@ -334,7 +335,7 @@ class JellyfinConnectionAuthService {
           timeout: MediaServerTimeouts.jellyfinProbe,
         ),
         rejectedStatusCodes: const {400, 401, 403},
-        rejectionMessage: 'Quick Connect exchange rejected by server',
+        rejectionMessage: tr('Quick Connect exchange rejected by server'),
         rejectionDisplay: t.addServer.quickConnectRejected,
         responseLabel: 'Quick Connect exchange',
         notJsonMessage: 'Quick Connect exchange response was not JSON',
@@ -362,7 +363,7 @@ class JellyfinConnectionAuthService {
   /// implements.
   void _requireQuickConnectSupport() {
     if (!dialect.supportsQuickConnect) {
-      throw MediaServerAuthException('Quick Connect rejected by server', display: t.addServer.quickConnectRejected);
+      throw MediaServerAuthException(tr('Quick Connect rejected by server'), display: t.addServer.quickConnectRejected);
     }
   }
 
@@ -417,7 +418,7 @@ class JellyfinConnectionAuthService {
     } on TimeoutException {
       // MediaServerHttpClient normally wraps timeouts, but keep raw client
       // implementations aligned with the same auth policy.
-      throw MediaServerUrlException('Server did not respond in time', display: t.addServer.serverTimedOut);
+      throw MediaServerUrlException(tr('Server did not respond in time'), display: t.addServer.serverTimedOut);
     } on MediaServerHttpException catch (e) {
       final status = e.statusCode;
       if (status != null && rejectedStatusCodes.contains(status)) {

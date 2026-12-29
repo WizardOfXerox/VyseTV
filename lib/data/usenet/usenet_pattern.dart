@@ -1,3 +1,4 @@
+import '../../core/lang.dart';
 // Patterns written in a sorting profile ("Title matches …"), matched in time proportional to
 // the text whatever they say. Dart's own regular expressions backtrack: a pattern like `(a+)+b`
 // over a long release name would freeze the app. These are compiled to a small program run
@@ -37,7 +38,7 @@ class UsenetPattern {
       final node = parser.parse();
       final program = <_Op>[];
       _emit(node, program);
-      if (program.length + 1 > maxProgram) return 'The pattern is too large.';
+      if (program.length + 1 > maxProgram) return tr('The pattern is too large.');
       return null;
     } on FormatException catch (e) {
       return e.message;
@@ -109,7 +110,7 @@ class UsenetPattern {
   }
 
   static void _emit(_Node node, List<_Op> out) {
-    if (out.length > maxProgram) throw const FormatException('The pattern is too large.');
+    if (out.length > maxProgram) throw FormatException(tr('The pattern is too large.'));
     switch (node) {
       case _Empty():
         break;
@@ -354,7 +355,7 @@ class _Parser {
 
   _Node parse() {
     final node = _alternation();
-    if (!_end) _fail('A closing parenthesis has no opening one.');
+    if (!_end) _fail(tr('A closing parenthesis has no opening one.'));
     return node;
   }
 
@@ -405,7 +406,7 @@ class _Parser {
       }
     }
     if (j >= cs.length || cs[j] != 0x7D) return null;
-    if (min > 1000 || max > 1000 || (max >= 0 && max < min)) _fail('A repeat count is out of range.');
+    if (min > 1000 || max > 1000 || (max >= 0 && max < min)) _fail(tr('A repeat count is out of range.'));
     return (min, max, j + 1);
   }
 
@@ -426,7 +427,7 @@ class _Parser {
       i = counted.$3;
     }
     if (_at('?')) i++; // lazy: the same for whether it matches at all
-    if (_quantifierNext) _fail('A repeat follows another repeat.');
+    if (_quantifierNext) _fail(tr('A repeat follows another repeat.'));
     return _Repeat(atom, min, max);
   }
 
@@ -449,9 +450,9 @@ class _Parser {
       case 0x5C: // \
         return _escape();
       case 0x2A || 0x2B || 0x3F: // * + ?
-        _fail('A repeat has nothing to repeat.');
+        _fail(tr('A repeat has nothing to repeat.'));
       case 0x7B: // {
-        if (_counted() != null) _fail('A repeat has nothing to repeat.');
+        if (_counted() != null) _fail(tr('A repeat has nothing to repeat.'));
         i++;
         return _CharNode(_Lit(c, fold));
       default:
@@ -466,21 +467,21 @@ class _Parser {
     final savedFold = fold, savedMultiLine = multiLine, savedDotAll = dotAll;
     if (_at('?')) {
       i++;
-      if (_end) _fail('An unfinished group.');
-      if (_at('=') || _at('!')) _fail('Lookahead is not supported.');
-      if (_at('<') && i + 1 < cs.length && (cs[i + 1] == 0x3D || cs[i + 1] == 0x21)) _fail('Lookbehind is not supported.');
+      if (_end) _fail(tr('An unfinished group.'));
+      if (_at('=') || _at('!')) _fail(tr('Lookahead is not supported.'));
+      if (_at('<') && i + 1 < cs.length && (cs[i + 1] == 0x3D || cs[i + 1] == 0x21)) _fail(tr('Lookbehind is not supported.'));
       if (_at('P') || _at('<')) {
         if (_at('P')) i++;
-        if (!_at('<')) _fail('An unfinished group name.');
+        if (!_at('<')) _fail(tr('An unfinished group name.'));
         i++;
         final from = i;
         while (!_end && !_at('>')) {
           final ch = _peek;
           final ok = (ch >= 0x30 && ch <= 0x39) || (ch >= 0x41 && ch <= 0x5A) || (ch >= 0x61 && ch <= 0x7A) || ch == 0x5F;
-          if (!ok) _fail('A group name may hold only letters, digits and _.');
+          if (!ok) _fail(tr('A group name may hold only letters, digits and _.'));
           i++;
         }
-        if (_end || i == from) _fail('An unfinished group name.');
+        if (_end || i == from) _fail(tr('An unfinished group name.'));
         i++; // >
       } else {
         // flags: i, m, s, U, with - turning off
@@ -491,7 +492,7 @@ class _Parser {
           i++;
           switch (f) {
             case 0x2D:
-              if (!on) _fail('A flag group has two minus signs.');
+              if (!on) _fail(tr('A flag group has two minus signs.'));
               on = false;
             case 0x69:
               fold = on;
@@ -505,12 +506,12 @@ class _Parser {
             case 0x55:
               any = true; // ungreedy: the same for whether it matches at all
             default:
-              _fail('An unknown flag.');
+              _fail(tr('An unknown flag.'));
           }
         }
-        if (_end) _fail('An unfinished group.');
+        if (_end) _fail(tr('An unfinished group.'));
         if (_at(')')) {
-          if (!any) _fail('An empty flag group.');
+          if (!any) _fail(tr('An empty flag group.'));
           i++;
           return null; // in force until the enclosing group ends
         }
@@ -518,7 +519,7 @@ class _Parser {
       }
     }
     final inner = _alternation();
-    if (!_at(')')) _fail('A group is not closed.');
+    if (!_at(')')) _fail(tr('A group is not closed.'));
     i++;
     fold = savedFold;
     multiLine = savedMultiLine;
@@ -537,7 +538,7 @@ class _Parser {
     final extra = <_Pred>[];
     var first = true;
     while (true) {
-      if (_end) _fail('A bracket is not closed.');
+      if (_end) _fail(tr('A bracket is not closed.'));
       if (_at(']') && !first) {
         i++;
         break;
@@ -554,7 +555,7 @@ class _Parser {
             name = name.substring(1);
           }
           final set = _posix[name];
-          if (set == null) _fail('An unknown character class.');
+          if (set == null) _fail(tr('An unknown character class.'));
           i += close + 2;
           if (neg) {
             extra.add(_Set(set, const [], negated: true, fold: false));
@@ -581,13 +582,13 @@ class _Parser {
         int hi;
         if (_at('\\')) {
           final e = _classEscape();
-          if (e is! int) _fail('A range ends in a class.');
+          if (e is! int) _fail(tr('A range ends in a class.'));
           hi = e;
         } else {
           hi = _peek;
           i++;
         }
-        if (hi < lo) _fail('A range is backwards.');
+        if (hi < lo) _fail(tr('A range is backwards.'));
         ranges.add(_Range(lo, hi));
       } else {
         ranges.add(_Range(lo, lo));
@@ -599,7 +600,7 @@ class _Parser {
   /// An escape inside brackets: a character (int) or a class (_Pred).
   Object _classEscape() {
     i++; // \
-    if (_end) _fail('A pattern ends in a backslash.');
+    if (_end) _fail(tr('A pattern ends in a backslash.'));
     final c = _peek;
     final cls = _classOf(c);
     if (cls != null) {
@@ -626,11 +627,11 @@ class _Parser {
     String name;
     if (_at('{')) {
       final close = String.fromCharCodes(cs.sublist(i)).indexOf('}');
-      if (close < 0) _fail('An unfinished property.');
+      if (close < 0) _fail(tr('An unfinished property.'));
       name = String.fromCharCodes(cs.sublist(i + 1, i + close));
       i += close + 1;
     } else {
-      if (_end) _fail('An unfinished property.');
+      if (_end) _fail(tr('An unfinished property.'));
       name = String.fromCharCode(_peek);
       i++;
     }
@@ -639,13 +640,13 @@ class _Parser {
       neg = !neg;
       name = name.substring(1);
     }
-    if (!RegExp(r'^[A-Za-z_]+$').hasMatch(name)) _fail('An unknown property.');
+    if (!RegExp(r'^[A-Za-z_]+$').hasMatch(name)) _fail(tr('An unknown property.'));
     try {
       final general = name.length <= 2 || name == 'Any';
       final re = name == 'Any' ? RegExp(r'^[\s\S]$', unicode: true) : RegExp('^\\p{${general ? name : 'Script=$name'}}\$', unicode: true);
       return _Property(re, neg);
     } on FormatException {
-      _fail('An unknown property.');
+      _fail(tr('An unknown property.'));
     }
   }
 
@@ -669,27 +670,27 @@ class _Parser {
       case 0x78: // x
         if (_at('{')) {
           final close = String.fromCharCodes(cs.sublist(i)).indexOf('}');
-          if (close < 0) _fail('An unfinished hex escape.');
+          if (close < 0) _fail(tr('An unfinished hex escape.'));
           final v = int.tryParse(String.fromCharCodes(cs.sublist(i + 1, i + close)), radix: 16);
-          if (v == null || v > 0x10FFFF) _fail('A bad hex escape.');
+          if (v == null || v > 0x10FFFF) _fail(tr('A bad hex escape.'));
           i += close + 1;
           return v;
         }
-        if (i + 2 > cs.length) _fail('A bad hex escape.');
+        if (i + 2 > cs.length) _fail(tr('A bad hex escape.'));
         final v = int.tryParse(String.fromCharCodes(cs.sublist(i, i + 2)), radix: 16);
-        if (v == null) _fail('A bad hex escape.');
+        if (v == null) _fail(tr('A bad hex escape.'));
         i += 2;
         return v;
     }
-    if (c >= 0x30 && c <= 0x39) _fail('Backreferences are not supported.');
+    if (c >= 0x30 && c <= 0x39) _fail(tr('Backreferences are not supported.'));
     final letter = (c >= 0x41 && c <= 0x5A) || (c >= 0x61 && c <= 0x7A);
-    if (letter) _fail('An unknown escape.');
+    if (letter) _fail(tr('An unknown escape.'));
     return c; // punctuation stands for itself
   }
 
   _Node _escape() {
     i++; // \
-    if (_end) _fail('A pattern ends in a backslash.');
+    if (_end) _fail(tr('A pattern ends in a backslash.'));
     final c = _peek;
     final cls = _classOf(c);
     if (cls != null) {

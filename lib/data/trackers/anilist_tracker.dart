@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import '../../core/lang.dart';
 import '../net.dart';
 import 'anime_rules.dart';
 import 'media_ref.dart';
@@ -24,7 +25,7 @@ class AniListTracker {
     final token = accessToken.trim();
     final d = await _gql(token, 'query { Viewer { id name } }');
     final v = d['Viewer'];
-    if (v is! Map) throw const TrackerAuthException("AniList didn't accept that sign-in");
+    if (v is! Map) throw TrackerAuthException(tr("AniList didn't accept that sign-in"));
     return TrackerToken(
       access: token,
       userId: '${v['id']}',
@@ -79,7 +80,7 @@ class AniListTracker {
       {'id': mediaId},
     );
     final media = d['Media'];
-    if (media is! Map) throw const TrackerSkipException('Not on AniList', unmatched: true);
+    if (media is! Map) throw TrackerSkipException(tr('Not on AniList'), unmatched: true);
     final e = media['mediaListEntry'];
     final remote = e is Map
         ? RemoteEntry(
@@ -120,14 +121,14 @@ class AniListTracker {
               },
               body: json.encode({'query': query, 'variables': variables}),
             )
-            .timeout(const Duration(seconds: 20), onTimeout: () => throw const TrackerRetryException('AniList timed out'));
+            .timeout(const Duration(seconds: 20), onTimeout: () => throw TrackerRetryException(tr('AniList timed out')));
         observeAniListHeaders(r.headers);
         if (r.statusCode == 429) {
           final wait = retryAfter(r.headers);
           aniListGate.blockFor(wait);
-          throw TrackerRetryException('AniList asked to slow down', after: wait);
+          throw TrackerRetryException(tr('AniList asked to slow down'), after: wait);
         }
-        if (r.statusCode >= 500) throw const TrackerRetryException('AniList is having trouble');
+        if (r.statusCode >= 500) throw TrackerRetryException(tr('AniList is having trouble'));
         Object? body;
         try {
           body = json.decode(r.body);
@@ -135,15 +136,15 @@ class AniListTracker {
         final errors = body is Map ? body['errors'] : null;
         final message = errors is List && errors.isNotEmpty && errors.first is Map ? '${(errors.first as Map)['message']}' : '';
         if (r.statusCode == 401 || message.contains('Invalid token') || message.contains('Unauthorized')) {
-          throw const TrackerAuthException('AniList sign-in expired');
+          throw TrackerAuthException(tr('AniList sign-in expired'));
         }
         if (r.statusCode == 403) {
           // the whole API switched off for a while (AniList does this under heavy load)
           aniListGate.blockFor(const Duration(minutes: 30));
-          throw const TrackerRetryException('AniList is unavailable', after: Duration(minutes: 30));
+          throw TrackerRetryException(tr('AniList is unavailable'), after: const Duration(minutes: 30));
         }
         if (r.statusCode != 200 || message.isNotEmpty || body is! Map || body['data'] is! Map) {
-          throw TrackerSkipException(message.isEmpty ? 'AniList refused it (HTTP ${r.statusCode})' : message);
+          throw TrackerSkipException(message.isEmpty ? tr('AniList refused it (HTTP {statusCode})', {'statusCode': r.statusCode}) : message);
         }
         return body['data'] as Map<String, dynamic>;
       });
@@ -153,7 +154,7 @@ class AniListTracker {
   static Future<RemoteLibrary> library() async {
     final t = await TokenStore.read(TrackerId.anilist);
     final user = int.tryParse(t?.userId ?? '');
-    if (t == null || user == null) throw const TrackerAuthException('Not signed in to AniList');
+    if (t == null || user == null) throw TrackerAuthException(tr('Not signed in to AniList'));
     final watchlist = <RemoteTitle>[], history = <RemoteTitle>[], listed = <RemoteTitle>[];
     DateTime time(Object? s) => DateTime.fromMillisecondsSinceEpoch((asInt(s) ?? 0) * 1000);
     for (var chunk = 1; chunk <= 40; chunk++) {

@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 
+import '../../core/lang.dart';
 import '../../core/platform/platform_detector.dart' show PlatformDetector;
 import '../app_settings.dart';
 
@@ -64,15 +65,15 @@ abstract final class PlayerEngine {
   static void chooseVideoDecoding(String mode) => AppSettings.videoDecoding.set(decodings.contains(mode) ? mode : decodeAuto);
 
   static String decodingLabel(String mode) => switch (mode) {
-    decodeHardware => 'Hardware',
-    decodeSoftware => 'Software',
-    _ => 'Automatic',
+    decodeHardware => tr('Hardware'),
+    decodeSoftware => tr('Software'),
+    _ => tr('Automatic'),
   };
 
   static String decodingNote(String mode) => switch (mode) {
-    decodeHardware => "The TV's own decoders only. A video they can't play goes to mpv",
-    decodeSoftware => "Every video decoded in the app (FFmpeg). For a TV whose decoders show a black or broken picture. Slow at 4K",
-    _ => "The TV's own decoders, and FFmpeg in the app for a video they can't play, up to 1080p",
+    decodeHardware => tr("The TV's own decoders only. A video they can't play goes to mpv"),
+    decodeSoftware => tr("Every video decoded in the app (FFmpeg). For a TV whose decoders show a black or broken picture. Slow at 4K"),
+    _ => tr("The TV's own decoders, and FFmpeg in the app for a video they can't play, up to 1080p"),
   };
 
   /// Tells when the choice changes.
@@ -90,15 +91,15 @@ abstract final class PlayerEngine {
     final codecs = _codecs(why?.reason ?? '');
     final named = codecs.isEmpty ? '' : ' (${codecs.join(', ')})';
     return switch (why?.kind) {
-      'audio' => "Media3 can't play this sound$named · using mpv",
-      'video' => "Media3 can't play this picture$named · using mpv",
+      'audio' => tr("Media3 can't play this sound{named} · using mpv", {'named': named}),
+      'video' => tr("Media3 can't play this picture{named} · using mpv", {'named': named}),
       // (a picture bigger than 1080p the decoder refused, with no smaller quality to go to)
-      'video-too-big' => "This TV's decoder refused a picture this big$named · trying mpv",
+      'video-too-big' => tr("This TV's decoder refused a picture this big{named} · trying mpv", {'named': named}),
       // not about Media3 at all: the address stopped sending. mpv asks for it again.
-      'stream' => 'The stream stalled on Media3 · trying mpv',
-      'format' => "Media3 can't read this file · using mpv",
-      'stuck' => 'Media3 got stuck · using mpv',
-      _ => "Media3 can't play this one · using mpv",
+      'stream' => tr('The stream stalled on Media3 · trying mpv'),
+      'format' => tr("Media3 can't read this file · using mpv"),
+      'stuck' => tr('Media3 got stuck · using mpv'),
+      _ => tr("Media3 can't play this one · using mpv"),
     };
   }
 

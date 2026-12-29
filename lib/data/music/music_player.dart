@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
+import '../../core/lang.dart';
 import '../../core/logs/music_log.dart';
 import '../../mpv/mpv.dart';
 
@@ -575,9 +576,9 @@ class MusicPlayer extends ChangeNotifier {
   void _giveUp(MusicTrack t, int gen) {
     _failStreak++;
     if (_failStreak >= 3) {
-      error = "The last $_failStreak songs wouldn't play. Check your connection, or try again in a few minutes.";
+      error = tr("The last {failStreak} songs wouldn't play. Check your connection, or try again in a few minutes.", {'failStreak': _failStreak});
     } else {
-      error = "Couldn't play ${t.title}";
+      error = tr("Couldn't play {title}", {'title': t.title});
       if (index < queue.length - 1) {
         // a little longer each time
         unawaited(Future<void>.delayed(Duration(milliseconds: 800 * _failStreak), () {

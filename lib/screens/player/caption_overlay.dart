@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/lang.dart';
 import '../../core/lean.dart';
 import '../../data/app_settings.dart';
 import '../../data/subtitles/subtitle_style.dart';
@@ -103,7 +104,7 @@ class CaptionOverlay extends StatelessWidget {
         children: [
           if (outline > 0)
             Text(
-              said,
+              apart(said),
               textAlign: TextAlign.center,
               style: base.copyWith(
                 foreground: Paint()
@@ -115,7 +116,7 @@ class CaptionOverlay extends StatelessWidget {
               ),
             ),
           Text(
-            said,
+            apart(said),
             textAlign: TextAlign.center,
             style: base.copyWith(
               color: Color(AppSettings.subtitleColor.value),
@@ -146,7 +147,7 @@ class CaptionOverlay extends StatelessWidget {
     return Align(
       alignment: top ? Alignment.topCenter : Alignment.bottomCenter,
       child: Padding(
-        padding: EdgeInsets.only(top: top ? edge : 0, bottom: top ? 0 : edge, left: screen.width * .1, right: screen.width * .1),
+        padding: EdgeInsetsDirectional.only(top: top ? edge : 0, bottom: top ? 0 : edge, start: screen.width * .1, end: screen.width * .1),
         child: Column(mainAxisSize: MainAxisSize.min, children: [for (final r in rows) line(r)]),
       ),
     );

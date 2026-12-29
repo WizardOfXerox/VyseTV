@@ -155,7 +155,7 @@ class _LiquidNoticeState extends State<_LiquidNotice> with TickerProviderStateMi
     final body = ConstrainedBox(
       constraints: BoxConstraints(maxWidth: phone ? 420 : 440, minHeight: _Drop.bead),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(8, 8, 20, 8),
+        padding: const EdgeInsetsDirectional.fromSTEB(8, 8, 20, 8),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [

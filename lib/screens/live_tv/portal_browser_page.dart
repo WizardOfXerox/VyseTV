@@ -8,6 +8,7 @@ import 'package:window_manager/window_manager.dart';
 
 import '../../core/accent.dart';
 import '../../core/format.dart';
+import '../../core/lang.dart';
 import '../../core/layout.dart';
 import '../../core/nav.dart';
 import '../../core/theme.dart';
@@ -359,33 +360,33 @@ class _PortalBrowserPageState extends State<PortalBrowserPage> {
 
   bool get _ready => _data.activePortal?.key == _portal.key && _data.activeSection == _section && !_data.isLoading;
 
-  String get _noun => switch (_section) {
-        IptvSection.live => 'channels',
-        IptvSection.vod => 'movies',
-        IptvSection.series => 'series',
+  String get _all => switch (_section) {
+        IptvSection.live => tr('All channels'),
+        IptvSection.vod => tr('All movies'),
+        IptvSection.series => tr('All series'),
       };
 
   String _counted(int n) {
-    final one = switch (_section) {
-      IptvSection.live => 'channel',
-      IptvSection.vod => 'movie',
-      IptvSection.series => 'series',
+    final shown = {'n': fmtThousands(n)};
+    return switch (_section) {
+      IptvSection.live => trn(n, '{n} channel', '{n} channels', shown),
+      IptvSection.vod => trn(n, '{n} movie', '{n} movies', shown),
+      IptvSection.series => trn(n, '{n} series', '{n} series', shown),
     };
-    return '${fmtThousands(n)} ${n == 1 ? one : _noun}';
   }
 
-  String get _title => PortalNames.of(_portal.key) ?? (_portal.name.isEmpty ? 'Portal' : _portal.name);
+  String get _title => PortalNames.of(_portal.key) ?? (_portal.name.isEmpty ? tr('Portal') : _portal.name);
 
   String _meta(bool ready) => [
-        if (_portal.expiry.isNotEmpty) 'Expires ${_portal.expiry}',
+        if (_portal.expiry.isNotEmpty) tr('Expires {expiry}', {'expiry': _portal.expiry}),
         if (ready) _counted(_data.browserAllStreams.length),
       ].join('  ·  ');
 
   String _categoryTitle() {
-    if (_favorites) return 'Favorites';
+    if (_favorites) return tr('Favorites');
     final id = _data.browserSelectedCategoryId;
-    if (_isAll(id)) return 'All $_noun';
-    return _catNames[id] ?? 'All $_noun';
+    if (_isAll(id)) return _all;
+    return _catNames[id] ?? _all;
   }
 
   /// The open category (or the favorites), narrowed by the search box.
@@ -459,8 +460,8 @@ class _PortalBrowserPageState extends State<PortalBrowserPage> {
     ];
     if (_catAz) portal.sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
     return [
-      if (_live && hit('Favorites')) (id: _favId, name: 'Favorites', count: _favCount, icon: Icons.star_rounded),
-      if (hit('All $_noun')) (id: '', name: 'All $_noun', count: _data.browserAllStreams.length, icon: null),
+      if (_live && hit(tr('Favorites'))) (id: _favId, name: tr('Favorites'), count: _favCount, icon: Icons.star_rounded),
+      if (hit(_all)) (id: '', name: _all, count: _data.browserAllStreams.length, icon: null),
       for (final c in portal) (id: c.id, name: c.name, count: _counts[c.id] ?? 0, icon: null),
     ];
   }
@@ -534,7 +535,7 @@ class _PortalBrowserPageState extends State<PortalBrowserPage> {
     );
 
     return Padding(
-      padding: EdgeInsets.fromLTRB(left, top, right, short ? 8 : 16),
+      padding: EdgeInsetsDirectional.fromSTEB(left, top, right, short ? 8 : 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -566,7 +567,7 @@ class _PortalBrowserPageState extends State<PortalBrowserPage> {
   Widget _steps(BuildContext context, Size size, bool ready, List<IptvStream> list) {
     const touch = true; // big targets either way: this is the small layout
     // Everything below is laid out for a phone's 16px margins; a narrow window adds the rail's.
-    final extra = EdgeInsets.only(left: Layout.inset(context) - 16, right: pageRight(context) - 16);
+    final extra = EdgeInsetsDirectional.only(start: Layout.inset(context) - 16, end: pageRight(context) - 16);
     // A phone on its side: one slim row instead of the page header, so the list starts on screen.
     final fullHeight = size.height + MediaQuery.viewInsetsOf(context).bottom;
     final short = fullHeight < 520;
@@ -590,7 +591,7 @@ class _PortalBrowserPageState extends State<PortalBrowserPage> {
             const SizedBox(width: 6),
             _IconTool(
               icon: fav ? Icons.star_rounded : Icons.star_border_rounded,
-              tooltip: fav ? 'Unfavorite portal' : 'Favorite portal',
+              tooltip: fav ? tr('Unfavorite portal') : tr('Favorite portal'),
               active: fav,
               touch: touch,
               onTap: () => _data.toggleFavoritePortal(_portal.key),
@@ -605,7 +606,7 @@ class _PortalBrowserPageState extends State<PortalBrowserPage> {
           slivers: [
             SliverToBoxAdapter(
               child: Padding(
-                padding: EdgeInsets.fromLTRB(16, top, 12, 6),
+                padding: EdgeInsetsDirectional.fromSTEB(16, top, 12, 6),
                 child: slim ? _topBar(ready, compact: true, touch: touch) : pageHeader,
               ),
             ),
@@ -627,7 +628,7 @@ class _PortalBrowserPageState extends State<PortalBrowserPage> {
       );
     }
     return Stack(children: [
-      const Positioned(top: -220, right: -160, child: PageGlow()),
+      const PositionedDirectional(top: -220, end: -160, child: PageGlow()),
       Positioned.fill(child: Padding(padding: extra, child: body)),
     ]);
   }
@@ -649,7 +650,7 @@ class _PortalBrowserPageState extends State<PortalBrowserPage> {
     return Row(
       children: [
         if (Navigator.of(context).canPop()) ...[
-          Transform.translate(offset: const Offset(-6, 0), child: BackLink(onTap: () => Navigator.of(context).maybePop())),
+          Transform.translate(offset: Offset(-6 * onward, 0), child: BackLink(onTap: () => Navigator.of(context).maybePop())),
           const SizedBox(width: 4),
         ],
         Expanded(
@@ -657,15 +658,15 @@ class _PortalBrowserPageState extends State<PortalBrowserPage> {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(
+              ownText(
                 _title,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: compact ? 17 : 21, fontWeight: FontWeight.w800, letterSpacing: -.3, height: 1.15),
+                style: TextStyle(fontSize: compact ? 17 : 21, fontWeight: FontWeight.w800, letterSpacing: -.3, height: leading(1.15)),
               ),
               if (!compact && meta.isNotEmpty) ...[
                 const SizedBox(height: 2),
-                Text(meta, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, color: VyseColors.textDim)),
+                ownText(meta, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, color: VyseColors.textDim)),
               ],
             ],
           ),
@@ -673,7 +674,7 @@ class _PortalBrowserPageState extends State<PortalBrowserPage> {
         const SizedBox(width: 8),
         _IconTool(
           icon: fav ? Icons.star_rounded : Icons.star_border_rounded,
-          tooltip: fav ? 'Unfavorite portal' : 'Favorite portal',
+          tooltip: fav ? tr('Unfavorite portal') : tr('Favorite portal'),
           active: fav,
           touch: touch,
           onTap: () => _data.toggleFavoritePortal(_portal.key),
@@ -691,7 +692,7 @@ class _PortalBrowserPageState extends State<PortalBrowserPage> {
     final field = _PaneSearch(
       key: _catSearchKey,
       controller: _catText,
-      hint: 'Search categories',
+      hint: tr('Search categories'),
       touch: touch,
       autofocus: compact,
       onClose: compact
@@ -702,7 +703,7 @@ class _PortalBrowserPageState extends State<PortalBrowserPage> {
           : null,
     );
     return Padding(
-      padding: const EdgeInsets.fromLTRB(14, 12, 10, 8),
+      padding: const EdgeInsetsDirectional.fromSTEB(14, 12, 10, 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
@@ -713,16 +714,16 @@ class _PortalBrowserPageState extends State<PortalBrowserPage> {
             Row(children: [
               Expanded(
                 child: _PaneTitle(
-                  title: 'Categories',
-                  meta: !ready ? '' : (shown == 1 ? '1 category' : '${fmtThousands(shown)} categories'),
+                  title: tr('Categories'),
+                  meta: !ready ? '' : (shown == 1 ? '1 category' : trn(shown, '{n} categories', '{n} categories', {'n': fmtThousands(shown)})),
                   inline: compact,
                 ),
               ),
               if (compact)
-                _IconTool(icon: Icons.search_rounded, tooltip: 'Search categories', touch: touch, onTap: () => setState(() => _catSearch = true)),
+                _IconTool(icon: Icons.search_rounded, tooltip: tr('Search categories'), touch: touch, onTap: () => setState(() => _catSearch = true)),
               _IconTool(
                 icon: Icons.sort_by_alpha_rounded,
-                tooltip: _catAz ? 'Back to portal order' : 'Sort A to Z',
+                tooltip: _catAz ? tr('Back to portal order') : tr('Sort A to Z'),
                 active: _catAz,
                 touch: touch,
                 onTap: () => setState(() => _catAz = !_catAz),
@@ -750,10 +751,10 @@ class _PortalBrowserPageState extends State<PortalBrowserPage> {
       ];
     }
     if (cats.isEmpty) {
-      return const [
+      return [
         SliverFillRemaining(
           hasScrollBody: false,
-          child: _PaneNote(icon: Icons.search_off_rounded, title: 'No category matches', body: 'Try a shorter name.'),
+          child: _PaneNote(icon: Icons.search_off_rounded, title: tr('No category matches'), body: tr('Try a shorter name.')),
         ),
       ];
     }
@@ -787,7 +788,11 @@ class _PortalBrowserPageState extends State<PortalBrowserPage> {
     final field = _PaneSearch(
       key: _listSearchKey,
       controller: _text,
-      hint: _favorites || !_isAll(_data.browserSelectedCategoryId) ? 'Search in $title' : 'Search all $_noun',
+      hint: _favorites || !_isAll(_data.browserSelectedCategoryId) ? tr('Search in {title}', {'title': title}) : switch (_section) {
+              IptvSection.live => tr('Search all channels'),
+              IptvSection.vod => tr('Search all movies'),
+              IptvSection.series => tr('Search all series'),
+            },
       touch: touch,
       autofocus: compact,
       onClose: compact
@@ -803,7 +808,7 @@ class _PortalBrowserPageState extends State<PortalBrowserPage> {
       mainAxisSize: MainAxisSize.min,
       children: [
         Padding(
-          padding: EdgeInsets.fromLTRB(back ? 6 : 14, 12, 10, 8),
+          padding: EdgeInsetsDirectional.fromSTEB(back ? 6 : 14, 12, 10, 8),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             mainAxisSize: MainAxisSize.min,
@@ -813,27 +818,27 @@ class _PortalBrowserPageState extends State<PortalBrowserPage> {
               else
                 Row(children: [
                   if (back) ...[
-                    _IconTool(icon: Icons.arrow_back_rounded, tooltip: 'Back to categories', touch: touch, onTap: _backToCategories),
+                    _IconTool(icon: Icons.arrow_back_rounded, tooltip: tr('Back to categories'), touch: touch, onTap: _backToCategories),
                     const SizedBox(width: 4),
                   ],
-                  Expanded(child: _PaneTitle(title: title, meta: ready ? _counted(list.length) : 'Loading', inline: compact)),
-                  if (compact) _IconTool(icon: Icons.search_rounded, tooltip: 'Search', touch: touch, onTap: () => setState(() => _listSearch = true)),
+                  Expanded(child: _PaneTitle(title: title, meta: ready ? _counted(list.length) : tr('Loading'), inline: compact)),
+                  if (compact) _IconTool(icon: Icons.search_rounded, tooltip: tr('Search'), touch: touch, onTap: () => setState(() => _listSearch = true)),
                   _listMenu(touch: touch, ready: ready),
                 ]),
               if (!compact) ...[
                 const SizedBox(height: 10),
-                Padding(padding: EdgeInsets.only(left: back ? 8 : 0), child: field),
+                Padding(padding: EdgeInsetsDirectional.only(start: back ? 8 : 0), child: field),
               ],
               if (checked) ...[
                 const SizedBox(height: 8),
                 Padding(
-                  padding: EdgeInsets.only(left: back ? 8 : 0),
+                  padding: EdgeInsetsDirectional.only(start: back ? 8 : 0),
                   child: Wrap(spacing: 10, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
                     if (_alive.working > 0)
-                      _Chip(label: 'Working only · ${_alive.working}', selected: _workingOnly, onTap: () => setState(() => _workingOnly = !_workingOnly)),
+                      _Chip(label: tr('Working only · {working}', {'working': _alive.working}), selected: _workingOnly, onTap: () => setState(() => _workingOnly = !_workingOnly)),
                     if (_alive.running)
                       Text(
-                        'Checked ${_alive.done} of ${_alive.total}',
+                        tr('Checked {done} of {total}', {'done': _alive.done, 'total': _alive.total}),
                         style: TextStyle(fontSize: 12, color: VyseColors.textFaint, fontFeatures: [FontFeature.tabularFigures()]),
                       ),
                   ]),
@@ -857,11 +862,11 @@ class _PortalBrowserPageState extends State<PortalBrowserPage> {
           child: Row(children: [
             Icon(icon ?? (on ? Icons.check_rounded : null), size: 17, color: on ? accent : VyseColors.textDim),
             const SizedBox(width: 10),
-            Text(label, style: TextStyle(fontSize: 13.5, fontWeight: on ? FontWeight.w700 : FontWeight.w500, color: on ? accent : VyseColors.text)),
+            ownText(label, style: TextStyle(fontSize: 13.5, fontWeight: on ? FontWeight.w700 : FontWeight.w500, color: on ? accent : VyseColors.text)),
           ]),
         );
     return VyseMenuButton<Object>(
-      tooltip: 'Sort and tools',
+      tooltip: tr('Sort and tools'),
       // On the root navigator: a menu on this tab's would count as a page over the browser,
       // and the player in the pane stops when it's covered.
       useRootNavigator: true,
@@ -877,14 +882,14 @@ class _PortalBrowserPageState extends State<PortalBrowserPage> {
         }
       },
       itemBuilder: (context) => [
-        item(_Sort.portal, 'Portal order', on: _sort == _Sort.portal),
+        item(_Sort.portal, tr('Portal order'), on: _sort == _Sort.portal),
         item(_Sort.az, 'A to Z', on: _sort == _Sort.az),
         item(_Sort.za, 'Z to A', on: _sort == _Sort.za),
         if (_live && ready && _data.browserAllStreams.isNotEmpty) ...[
           const PopupMenuDivider(height: 8),
           _alive.running
-              ? item('check', 'Stop checking', icon: Icons.stop_rounded)
-              : item('check', 'Check which work', icon: Icons.wifi_tethering_rounded),
+              ? item('check', tr('Stop checking'), icon: Icons.stop_rounded)
+              : item('check', tr('Check which work'), icon: Icons.wifi_tethering_rounded),
         ],
       ],
       // the menu button is the focus stop; the button drawn inside it only looks the part (as a
@@ -967,17 +972,21 @@ class _PortalBrowserPageState extends State<PortalBrowserPage> {
 
   Widget _emptyNote() {
     if (_favorites && _text.text.trim().isEmpty) {
-      return const _PaneNote(icon: Icons.star_border_rounded, title: 'No favorites yet', body: 'Star a channel to keep it here.');
+      return _PaneNote(icon: Icons.star_border_rounded, title: tr('No favorites yet'), body: tr('Star a channel to keep it here.'));
     }
     if (_data.browserAllStreams.isEmpty) {
       return _PaneNote(
         icon: Icons.travel_explore_rounded,
-        title: 'Nothing in this section',
-        body: 'This portal has no $_noun, or it did not answer.',
-        action: ('Try again', () => _open(_section)),
+        title: tr('Nothing in this section'),
+        body: switch (_section) {
+          IptvSection.live => tr('This portal has no channels, or it did not answer.'),
+          IptvSection.vod => tr('This portal has no movies, or it did not answer.'),
+          IptvSection.series => tr('This portal has no series, or it did not answer.'),
+        },
+        action: (tr('Try again'), () => _open(_section)),
       );
     }
-    return const _PaneNote(icon: Icons.search_off_rounded, title: 'Nothing matches', body: 'Try another category, or clear the search.');
+    return _PaneNote(icon: Icons.search_off_rounded, title: tr('Nothing matches'), body: tr('Try another category, or clear the search.'));
   }
 
   // ───────────────────────── The picture ─────────────────────────
@@ -996,8 +1005,8 @@ class _PortalBrowserPageState extends State<PortalBrowserPage> {
     if (s == null) {
       return _PaneNote(
         icon: Icons.live_tv_rounded,
-        title: 'Pick a channel',
-        body: 'It plays here. ${touch ? 'Double-tap' : 'Double-click'} the picture for full screen.',
+        title: tr('Pick a channel'),
+        body: touch ? tr('It plays here. Double-tap the picture for full screen.') : tr('It plays here. Double-click the picture for full screen.'),
       );
     }
     return LayoutBuilder(
@@ -1100,8 +1109,8 @@ class _PaneTitle extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: big),
-        if (meta.isNotEmpty) ...[const SizedBox(height: 2), Text(meta, maxLines: 1, overflow: TextOverflow.ellipsis, style: small)],
+        ownText(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: big),
+        if (meta.isNotEmpty) ...[const SizedBox(height: 2), ownText(meta, maxLines: 1, overflow: TextOverflow.ellipsis, style: small)],
       ],
     );
   }
@@ -1115,7 +1124,7 @@ class _SectionTabs extends StatelessWidget {
   final bool touch;
   final bool expand;
 
-  static const _items = [(IptvSection.live, 'Live'), (IptvSection.vod, 'Movies'), (IptvSection.series, 'Series')];
+  static List<(IptvSection, String)> get _items => [(IptvSection.live, tr('Live')), (IptvSection.vod, tr('Movies')), (IptvSection.series, tr('Series'))];
 
   @override
   Widget build(BuildContext context) {
@@ -1133,7 +1142,7 @@ class _SectionTabs extends StatelessWidget {
             borderRadius: BorderRadius.circular(13),
             color: selected ? accent : VyseColors.ink.withValues(alpha: hovered ? .08 : 0),
           ),
-          child: Text(
+          child: ownText(
             it.$2,
             maxLines: 1,
             style: TextStyle(
@@ -1204,7 +1213,7 @@ class _Chip extends StatelessWidget {
           borderRadius: BorderRadius.circular(26),
           color: selected ? accent : VyseColors.ink.withValues(alpha: hovered ? .12 : .07),
         ),
-        child: Text(
+        child: ownText(
           label,
           style: TextStyle(
             fontSize: 12,
@@ -1240,7 +1249,7 @@ class _AccentButton extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             if (icon != null) ...[Icon(icon, size: 19, color: on), const SizedBox(width: 6)],
-            Text(label, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: on)),
+            ownText(label, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: on)),
           ],
         ),
       ),
@@ -1320,7 +1329,7 @@ class _PaneSearchState extends State<_PaneSearch> {
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 180),
         height: h,
-        padding: const EdgeInsets.only(left: 12, right: 3),
+        padding: const EdgeInsetsDirectional.only(start: 12, end: 3),
         decoration: Look.box(
           borderRadius: BorderRadius.circular(16),
           color: VyseColors.ink.withValues(alpha: focused ? .08 : .05),
@@ -1344,7 +1353,7 @@ class _PaneSearchState extends State<_PaneSearch> {
           ),
           if (hasText || widget.onClose != null)
             Pressable(
-              tooltip: hasText ? 'Clear' : 'Close search',
+              tooltip: hasText ? tr('Clear') : tr('Close search'),
               onTap: _clearOrClose,
               builder: (context, hovered, _) => SizedBox(
                 width: h - 6,
@@ -1378,7 +1387,7 @@ class _CategoryTile extends StatelessWidget {
       onTap: onTap,
       builder: (context, hovered, _) => Container(
         margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 1.5),
-        padding: const EdgeInsets.only(left: 12, right: 8),
+        padding: const EdgeInsetsDirectional.only(start: 12, end: 8),
         decoration: Look.box(
           borderRadius: BorderRadius.circular(14),
           color: selected ? accent.withValues(alpha: .14) : VyseColors.ink.withValues(alpha: hovered ? .06 : 0),
@@ -1386,7 +1395,7 @@ class _CategoryTile extends StatelessWidget {
         child: Row(children: [
           if (icon != null) ...[Icon(icon, size: 16, color: selected ? accent : VyseColors.textDim), const SizedBox(width: 8)],
           Expanded(
-            child: Text(
+            child: ownText(
               label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
@@ -1401,7 +1410,7 @@ class _CategoryTile extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
             decoration: Look.box(borderRadius: BorderRadius.circular(26), color: selected ? accent : VyseColors.ink.withValues(alpha: .07)),
-            child: Text(
+            child: ownText(
               fmtThousands(count),
               style: TextStyle(
                 fontSize: 11.5,
@@ -1454,7 +1463,7 @@ class _StarButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final d = touch ? 44.0 : 34.0;
     return Pressable(
-      tooltip: on ? 'Remove from favorites' : 'Add to favorites',
+      tooltip: on ? tr('Remove from favorites') : tr('Add to favorites'),
       onTap: onTap,
       builder: (context, hovered, _) => SizedBox(
         width: d,
@@ -1483,7 +1492,7 @@ class _Progress extends StatelessWidget {
           child: SizedBox(
             height: height,
             child: Align(
-              alignment: Alignment.centerLeft,
+              alignment: AlignmentDirectional.centerStart,
               child: FractionallySizedBox(
                 widthFactor: value.clamp(0.0, 1.0),
                 heightFactor: 1,
@@ -1516,9 +1525,9 @@ class _PaneNote extends StatelessWidget {
                 child: Icon(icon, size: 25, color: VyseColors.textDim),
               ),
               const SizedBox(height: 14),
-              Text(title, textAlign: TextAlign.center, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+              ownText(title, textAlign: TextAlign.center, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
               const SizedBox(height: 5),
-              Text(body, textAlign: TextAlign.center, style: TextStyle(fontSize: 13, color: VyseColors.textDim, height: 1.4)),
+              ownText(body, textAlign: TextAlign.center, style: TextStyle(fontSize: 13, color: VyseColors.textDim, height: 1.4)),
               if (action != null) ...[
                 const SizedBox(height: 16),
                 _AccentButton(label: action!.$1, onTap: action!.$2, height: 40),
@@ -1631,7 +1640,7 @@ class _ChannelRowState extends State<_ChannelRow> {
       onTap: widget.onTap,
       builder: (context, hovered, _) => Container(
         margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-        padding: const EdgeInsets.only(left: 10, right: 2),
+        padding: const EdgeInsetsDirectional.only(start: 10, end: 2),
         decoration: Look.box(
           borderRadius: BorderRadius.circular(17),
           color: selected ? accent.withValues(alpha: .12) : VyseColors.ink.withValues(alpha: hovered ? .05 : 0),
@@ -1660,7 +1669,7 @@ class _ChannelRowState extends State<_ChannelRow> {
                     const SizedBox(width: 6),
                   ],
                   Expanded(
-                    child: Text(s.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, height: 1.25)),
+                    child: ownText(s.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, height: 1.25)),
                   ),
                 ]),
                 const SizedBox(height: 3),
@@ -1675,7 +1684,7 @@ class _ChannelRowState extends State<_ChannelRow> {
             ),
           ),
           _StarButton(on: widget.favorite, touch: widget.touch, onTap: widget.onFavorite),
-          if (widget.onInfo != null) _IconTool(icon: Icons.info_outline_rounded, tooltip: 'Guide and details', touch: widget.touch, onTap: widget.onInfo!),
+          if (widget.onInfo != null) _IconTool(icon: Icons.info_outline_rounded, tooltip: tr('Guide and details'), touch: widget.touch, onTap: widget.onInfo!),
         ]),
       ),
     );
@@ -1701,7 +1710,7 @@ class _GuideLines extends StatelessWidget {
       return Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
         Text(' ', style: _title),
         const SizedBox(height: 4),
-        SizedBox(height: _time.fontSize! * 1.25, child: const Align(alignment: Alignment.centerLeft, child: _Progress(0))),
+        SizedBox(height: _time.fontSize! * 1.25, child: const Align(alignment: AlignmentDirectional.centerStart, child: _Progress(0))),
       ]);
     }
     final t = DateTime.now();
@@ -1711,8 +1720,8 @@ class _GuideLines extends StatelessWidget {
     final next = nn.next == null || looksLikeId(nn.next!.title) ? null : nn.next;
     if (now == null) {
       return Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-        Text(
-          next == null ? 'No guide' : 'Next  ${guideTime(next.start)}  ${next.title}',
+        ownText(
+          next == null ? tr('No guide') : tr('Next  {guideTime}  {title}', {'guideTime': guideTime(next.start), 'title': next.title}),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: _title.copyWith(color: next == null ? VyseColors.textFaint : VyseColors.textDim),
@@ -1722,7 +1731,7 @@ class _GuideLines extends StatelessWidget {
       ]);
     }
     return Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-      Text(now.title.isEmpty ? 'Untitled' : now.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: _title),
+      ownText(now.title.isEmpty ? tr('Untitled') : now.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: _title),
       const SizedBox(height: 4),
       LayoutBuilder(builder: (context, box) {
         // Measured, so it can't overflow: a narrow row drops the next title first, then the
@@ -1738,18 +1747,18 @@ class _GuideLines extends StatelessWidget {
   }
 
   Widget _timeRow(EpgEntry now, EpgEntry? next, Widget bar) => Row(children: [
-        Text(guideTime(now.start), style: _time),
+        ownText(guideTime(now.start), style: _time),
         const SizedBox(width: 7),
         bar,
         const SizedBox(width: 7),
-        Text(guideTime(now.stop), style: _time),
+        ownText(guideTime(now.stop), style: _time),
         if (next != null && next.title.isNotEmpty) ...[
           const SizedBox(width: 9),
           Expanded(
             flex: 7,
             child: Text.rich(
               TextSpan(children: [
-                const TextSpan(text: 'Next  '),
+                TextSpan(text: '${tr('Next')}  '),
                 TextSpan(text: next.title, style: TextStyle(color: VyseColors.textDim)),
               ]),
               maxLines: 1,
@@ -1819,9 +1828,9 @@ class _ChannelDetailsState extends State<_ChannelDetails> {
 
   static String _left(Duration d) {
     final m = d.inMinutes;
-    if (m < 1) return 'ending now';
-    if (m < 60) return '$m min left';
-    return '${m ~/ 60} h ${m % 60} min left';
+    if (m < 1) return tr('ending now');
+    if (m < 60) return trn(m, '{n} min left', '{n} min left');
+    return tr('{n} h {n2} min left', {'n': m ~/ 60, 'n2': m % 60});
   }
 
   @override
@@ -1840,10 +1849,10 @@ class _ChannelDetailsState extends State<_ChannelDetails> {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(s.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, height: 1.2)),
+                ownText(s.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, height: 1.2)),
                 if (sub.isNotEmpty) ...[
                   const SizedBox(height: 3),
-                  Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, color: VyseColors.textDim)),
+                  ownText(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, color: VyseColors.textDim)),
                 ],
               ],
             ),
@@ -1859,7 +1868,7 @@ class _ChannelDetailsState extends State<_ChannelDetails> {
         ]),
         if (widget.onWatch != null) ...[
           const SizedBox(height: 16),
-          _AccentButton(icon: Icons.play_arrow_rounded, label: 'Watch', onTap: widget.onWatch!),
+          _AccentButton(icon: Icons.play_arrow_rounded, label: tr('Watch'), onTap: widget.onWatch!),
         ],
         const SizedBox(height: 20),
         ValueListenableBuilder<List<EpgEntry>?>(
@@ -1875,45 +1884,45 @@ class _ChannelDetailsState extends State<_ChannelDetails> {
 
   Widget _schedule(BuildContext context, List<EpgEntry>? guide) {
     final quiet = TextStyle(fontSize: 13, color: VyseColors.textFaint);
-    if (guide == null) return Text('Loading the guide', style: quiet);
+    if (guide == null) return Text(tr('Loading the guide'), style: quiet);
     final t = DateTime.now();
     final now = NowNext.of(guide, t).now;
     final later = [
       for (final e in guide)
         if (e.start.isAfter(t)) e,
     ].take(6).toList();
-    if (now == null && later.isEmpty) return Text('No guide for this channel', style: quiet);
-    final label = TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1, color: VyseColors.textFaint);
+    if (now == null && later.isEmpty) return Text(tr('No guide for this channel'), style: quiet);
+    final label = TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: tracking(1), color: VyseColors.textFaint);
     final time = TextStyle(fontSize: 12.5, color: VyseColors.textDim, fontFeatures: [FontFeature.tabularFigures()]);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
         if (now != null) ...[
-          Text('ON NOW', style: label.copyWith(color: accentOf(context))),
+          Text(tr('ON NOW'), style: label.copyWith(color: accentOf(context))),
           const SizedBox(height: 6),
-          Text(now.title.isEmpty ? 'Untitled' : now.title, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700, height: 1.25)),
+          ownText(now.title.isEmpty ? tr('Untitled') : now.title, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700, height: 1.25)),
           const SizedBox(height: 4),
-          Text('${guideTime(now.start)} – ${guideTime(now.stop)}  ·  ${_left(now.stop.difference(t))}', style: time),
+          ownText('${guideTime(now.start)} – ${guideTime(now.stop)}  ·  ${_left(now.stop.difference(t))}', style: time),
           const SizedBox(height: 10),
           _Progress(NowNext(now, null).progress(t), height: 4),
           if (now.description.trim().isNotEmpty) ...[
             const SizedBox(height: 12),
-            Text(now.description.trim(), maxLines: 5, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13, color: VyseColors.textDim, height: 1.45)),
+            ownText(now.description.trim(), maxLines: 5, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13, color: VyseColors.textDim, height: 1.45)),
           ],
           const SizedBox(height: 22),
         ],
         if (later.isNotEmpty) ...[
-          Text('UP NEXT', style: label),
+          Text(tr('UP NEXT'), style: label),
           const SizedBox(height: 8),
           for (final e in later)
             Padding(
               padding: const EdgeInsets.only(bottom: 9),
               child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                ConstrainedBox(constraints: const BoxConstraints(minWidth: 50), child: Text(guideTime(e.start), style: time)),
+                ConstrainedBox(constraints: const BoxConstraints(minWidth: 50), child: ownText(guideTime(e.start), style: time)),
                 const SizedBox(width: 6),
                 Expanded(
-                  child: Text(e.title.isEmpty ? 'Untitled' : e.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13.5)),
+                  child: ownText(e.title.isEmpty ? tr('Untitled') : e.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13.5)),
                 ),
               ]),
             ),
@@ -1974,18 +1983,18 @@ class _NowNextStripState extends State<_NowNextStrip> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Row(children: [
-                  Text('NOW  ', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900, color: accentOf(context), letterSpacing: .6)),
+                  ownText('${tr('NOW')}  ', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900, color: accentOf(context), letterSpacing: tracking(.6))),
                   Expanded(
-                    child: Text(now.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
+                    child: ownText(now.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
                   ),
-                  Text('${guideTime(now.start)} – ${guideTime(now.stop)}', style: TextStyle(fontSize: 12, color: VyseColors.textDim)),
+                  ownText('${guideTime(now.start)} – ${guideTime(now.stop)}', style: TextStyle(fontSize: 12, color: VyseColors.textDim)),
                 ]),
                 const SizedBox(height: 6),
                 _Progress(nn.progress(t)),
                 if (next != null) ...[
                   const SizedBox(height: 6),
                   Text(
-                    'Next  ${guideTime(next.start)}  ${next.title}',
+                    tr('Next  {guideTime}  {title}', {'guideTime': guideTime(next.start), 'title': next.title}),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(fontSize: 12, color: VyseColors.textDim),

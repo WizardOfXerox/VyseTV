@@ -3,6 +3,9 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import 'story.dart';
+import '../data/catalog/tmdb.dart' show Media;
+import '../core/lang.dart';
 import '../core/layout.dart';
 import '../core/lean.dart';
 import '../core/look.dart';
@@ -29,10 +32,11 @@ class DeckItem {
     this.kicker,
     this.meta,
     this.about,
-    this.action = 'Open',
+    this.media,
+    String? action,
     this.icon = Icons.play_arrow_rounded,
     this.fallback = Icons.movie_outlined,
-  });
+  }) : _action = action;
   final String id, title;
 
   /// The cover's address; without one, its name is written on it.
@@ -45,8 +49,12 @@ class DeckItem {
   final String? kicker;
   final String? meta, about;
 
+  /// The film or show [about] is the plot of.
+  final Media? media;
+
   /// The button's word and icon.
-  final String action;
+  final String? _action;
+  String get action => _action ?? tr('Open');
   final IconData icon, fallback;
   final VoidCallback onOpen;
 }
@@ -148,8 +156,11 @@ class _CoverDeckState extends State<CoverDeck> {
         clipBehavior: Clip.none,
         children: [
           for (var k = math.min(seen, 4); k >= 0; k--)
-            Positioned.fromRect(
-              rect: at(k),
+            PositionedDirectional(
+              start: at(k).left,
+              top: at(k).top,
+              width: at(k).width,
+              height: at(k).height,
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(Look.panel),
                 child: ColoredBox(color: Color.lerp(VyseColors.surfaceHi, VyseColors.bg, math.min(1, k * .22))!),
@@ -162,7 +173,7 @@ class _CoverDeckState extends State<CoverDeck> {
     final time = Lean.on ? const Duration(milliseconds: 160) : const Duration(milliseconds: 520);
     return GestureDetector(
       onHorizontalDragEnd: (d) {
-        final v = d.primaryVelocity ?? 0;
+        final v = (d.primaryVelocity ?? 0) * onward;
         if (v.abs() > 120) _to(v < 0 ? _at + 1 : _at - 1 + n);
       },
       child: Stack(
@@ -185,11 +196,11 @@ class _CoverDeckState extends State<CoverDeck> {
 
   Widget _placed({required List<DeckItem> items, required int i, required int k, required bool gone, required Rect rect, required Duration time}) {
     final item = items[i];
-    return AnimatedPositioned(
+    return AnimatedPositionedDirectional(
       key: ValueKey(item.id),
       duration: time,
       curve: Look.curve,
-      left: rect.left,
+      start: rect.left,
       top: rect.top,
       width: rect.width,
       height: rect.height,
@@ -243,17 +254,21 @@ class _CoverDeckState extends State<CoverDeck> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (item.kicker != null) ...[
-          Text(item.kicker!, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: VyseColors.accent)),
+          ownText(item.kicker!, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: VyseColors.accent)),
           const SizedBox(height: 8),
         ],
-        Text(item.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: Look.display(phone ? 30 : (low ? 30 : 44)).copyWith(height: 1.04)),
+        ownText(item.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: Look.display(phone ? 30 : (low ? 30 : 44)).copyWith(height: 1.04)),
         if (item.meta != null && item.meta!.isNotEmpty) ...[
           const SizedBox(height: 10),
-          Text(item.meta!, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: VyseColors.textDim)),
+          ownText(item.meta!, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: VyseColors.textDim)),
         ],
         if (item.about != null && item.about!.isNotEmpty) ...[
           const SizedBox(height: 10),
-          Text(item.about!, maxLines: height != null && height < 240 ? 1 : (phone || low ? 2 : 3), overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14, height: 1.5, color: VyseColors.textSoft)),
+          Story(
+            text: item.about!,
+            about: item.media,
+            builder: (context, plot) => ownText(plot, maxLines: height != null && height < 240 ? 1 : (phone || low ? 2 : 3), overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14, height: 1.5, color: VyseColors.textSoft)),
+          ),
         ],
       ],
     );
@@ -269,7 +284,7 @@ class _CoverDeckState extends State<CoverDeck> {
             child: AnimatedSwitcher(
               duration: Duration(milliseconds: Lean.on ? 120 : 320),
               switchInCurve: Look.curve,
-              layoutBuilder: (now, before) => Stack(alignment: Alignment.bottomLeft, children: [...before, ?now]),
+              layoutBuilder: (now, before) => Stack(alignment: AlignmentDirectional.bottomStart, children: [...before, ?now]),
               child: text,
             ),
           ),
@@ -291,7 +306,7 @@ class _CoverDeckState extends State<CoverDeck> {
                   duration: Look.move,
                   width: i == _at ? 18 : 5,
                   height: 4,
-                  margin: const EdgeInsets.only(right: 4),
+                  margin: const EdgeInsetsDirectional.only(end: 4),
                   decoration: BoxDecoration(borderRadius: BorderRadius.circular(2), color: i == _at ? VyseColors.accent : VyseColors.ink.withValues(alpha: .2)),
                 ),
             ],
@@ -309,7 +324,7 @@ class _Step extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Pressable(
-    tooltip: back ? 'Previous' : 'Next',
+    tooltip: back ? tr('Previous') : tr('Next'),
     onTap: onTap,
     focusable: false,
     builder: (context, hovered, _) => AnimatedContainer(
@@ -337,7 +352,7 @@ class _Blank extends StatelessWidget {
         children: [
           Icon(icon, size: 30, color: VyseColors.textFaint),
           const SizedBox(height: 10),
-          Flexible(child: Text(title, maxLines: 3, textAlign: TextAlign.center, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: VyseColors.textDim))),
+          Flexible(child: ownText(title, maxLines: 3, textAlign: TextAlign.center, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: VyseColors.textDim))),
         ],
       ),
     ),
@@ -353,7 +368,7 @@ class WordTabs<T> extends StatelessWidget {
   final List<(T, String, int)> options;
   final T selected;
   final ValueChanged<T> onPick;
-  final EdgeInsets padding;
+  final EdgeInsetsGeometry padding;
 
   @override
   Widget build(BuildContext context) {
@@ -373,8 +388,8 @@ class WordTabs<T> extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(label, style: TextStyle(fontSize: size - 2, height: 1.2, letterSpacing: -.4, fontWeight: FontWeight.w700, color: on ? VyseColors.text : VyseColors.textDim)),
-                if (count > 0) ...[const SizedBox(width: 4), Text('$count', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: on ? VyseColors.accent : VyseColors.textFaint))],
+                ownText(label, style: TextStyle(fontSize: size - 2, height: 1.2, letterSpacing: tracking(-.4), fontWeight: FontWeight.w700, color: on ? VyseColors.text : VyseColors.textDim)),
+                if (count > 0) ...[const SizedBox(width: 4), ownText('$count', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: on ? VyseColors.accent : VyseColors.textFaint))],
               ],
             );
             if (Liquid.on) {
@@ -409,10 +424,10 @@ class WordTabs<T> extends StatelessWidget {
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(label, style: TextStyle(fontSize: size, height: 1.2, letterSpacing: -.4, fontWeight: FontWeight.w700, color: on || hovered ? VyseColors.text : VyseColors.textFaint)),
+                        ownText(label, style: TextStyle(fontSize: size, height: 1.2, letterSpacing: tracking(-.4), fontWeight: FontWeight.w700, color: on || hovered ? VyseColors.text : VyseColors.textFaint)),
                         if (count > 0) ...[
                           const SizedBox(width: 4),
-                          Text('$count', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: on ? VyseColors.accent : VyseColors.textFaint)),
+                          ownText('$count', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: on ? VyseColors.accent : VyseColors.textFaint)),
                         ],
                       ],
                     ),
@@ -436,7 +451,7 @@ class QuickPicks extends StatelessWidget {
   final List<String> options;
   final bool Function(String) isOn;
   final ValueChanged<String> onPick;
-  final EdgeInsets padding;
+  final EdgeInsetsGeometry padding;
 
   @override
   Widget build(BuildContext context) => SizedBox(
@@ -450,7 +465,7 @@ class QuickPicks extends StatelessWidget {
           final o = options[i];
           final on = isOn(o);
           return Padding(
-            padding: const EdgeInsets.only(right: 8),
+            padding: const EdgeInsetsDirectional.only(end: 8),
             child: Pressable(
               onTap: () => onPick(o),
               railEntry: on,
@@ -463,7 +478,7 @@ class QuickPicks extends StatelessWidget {
                   alignment: Alignment.center,
                   padding: const EdgeInsets.symmetric(horizontal: 17),
                   decoration: Look.box(borderRadius: BorderRadius.circular(Look.control), color: on ? VyseColors.pill(false) : Look.fillFor(hovered)),
-                  child: Text(o, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: on ? VyseColors.onPill : (hovered ? VyseColors.text : VyseColors.textSoft))),
+                  child: Text(tr(o), style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: on ? VyseColors.onPill : (hovered ? VyseColors.text : VyseColors.textSoft))),
                 ),
               ),
             ),

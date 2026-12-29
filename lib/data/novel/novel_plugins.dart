@@ -104,9 +104,8 @@ abstract final class NovelPlugins {
     final out = <NovelSource>[];
     for (var i = 0; i < addons.length; i++) {
       final a = addons[i];
-      final off = a.novelsOff.toSet();
       for (final p in infos[i].plugins) {
-        if (!p.novel || off.contains(p.id)) continue;
+        if (!p.novel || !a.pluginOn(p)) continue;
         out.add(NovelSource(
           repoUrl: a.manifestUrl,
           pluginId: p.id,

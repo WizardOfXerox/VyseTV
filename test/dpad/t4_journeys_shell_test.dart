@@ -304,11 +304,16 @@ void main() {
     final ctrl = t.widget<ListView>(list).controller!;
 
     for (var i = 0; i < 30; i++) {
-      if (Bed.focused().contains('Discord')) break;
+      if (Bed.focused().contains('_Footer')) break;
       await Bed.down(t);
       await Bed.settle(t, rounds: 1);
     }
-    expect(Bed.focused(), contains('Discord'), reason: 'D-pad Down reaches the bottom of Home');
+    expect(Bed.focused(), contains('_Footer'), reason: 'D-pad Down reaches the bottom of Home');
+    expect(find.text('This product uses the TSDB API but is not endorsed by or affiliated with TSDB.'), findsOneWidget);
+    if (!Bed.focused().contains('Discord')) await Bed.left(t);
+    expect(Bed.focused(), contains('Discord'));
+    await Bed.right(t);
+    expect(Bed.focused(), contains('thesubtitledb.org'));
 
     for (var i = 0; i < 30; i++) {
       if (ctrl.offset < 1 && Bed.focused().contains('_PlayButton')) break;

@@ -7,6 +7,7 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../core/lang.dart';
 import 'local_llama_ffi.dart';
 
 /// Descriptor for a downloadable quantized GGUF translation model.
@@ -17,15 +18,16 @@ class LocalGgufModel {
     required this.filename,
     required this.downloadUrl,
     required this.sizeBytes,
-    required this.summary,
-  });
+    required String summary,
+  }) : _summary = summary;
 
   final String id;
   final String name;
   final String filename;
   final String downloadUrl;
   final int sizeBytes;
-  final String summary;
+  final String _summary;
+  String get summary => tr(_summary);
 
   String get sizeLabel {
     final mb = sizeBytes / (1024 * 1024);
@@ -139,7 +141,7 @@ class LocalModelManager {
     _cancelRequested = false;
     downloadingModelId.value = model.id;
     downloadProgress.value = 0.0;
-    downloadStatus.value = 'Connecting…';
+    downloadStatus.value = tr('Connecting…');
 
     final dir = await modelsDirectory();
     final target = File(p.join(dir.path, model.filename));
@@ -151,7 +153,7 @@ class LocalModelManager {
       final req = http.Request('GET', Uri.parse(model.downloadUrl));
       final resp = await client.send(req).timeout(const Duration(seconds: 25));
       if (resp.statusCode < 200 || resp.statusCode >= 300) {
-        throw Exception('HTTP ${resp.statusCode} downloading ${model.name}');
+        throw Exception(tr('HTTP {statusCode} downloading {name}', {'statusCode': resp.statusCode, 'name': model.name}));
       }
 
       final total = resp.contentLength ?? model.sizeBytes;
@@ -160,7 +162,7 @@ class LocalModelManager {
       try {
         await for (final chunk in resp.stream) {
           if (_cancelRequested) {
-            throw StateError('Download cancelled');
+            throw StateError(tr('Download cancelled'));
           }
           sink.add(chunk);
           received += chunk.length;
@@ -180,12 +182,12 @@ class LocalModelManager {
       await part.rename(target.path);
       await refresh();
       await setActiveModelPath(target.path);
-      downloadStatus.value = 'Ready (${model.name})';
+      downloadStatus.value = tr('Ready ({name})', {'name': model.name});
     } catch (e) {
       try {
         if (await part.exists()) await part.delete();
       } catch (_) {}
-      downloadStatus.value = _cancelRequested ? 'Cancelled' : '$e'.replaceFirst('Exception: ', '');
+      downloadStatus.value = _cancelRequested ? tr('Cancelled') : '$e'.replaceFirst('Exception: ', '');
       rethrow;
     } finally {
       client.close();

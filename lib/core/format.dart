@@ -1,20 +1,30 @@
+import 'lang.dart';
+
 const _months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 /// Oct 9, 2026
-String fmtDate(DateTime d) => '${_months[d.month - 1]} ${d.day}, ${d.year}';
+String fmtDate(DateTime d) => tr('{month} {day}, {year}', {'month': fmtMonth(d.month), 'day': d.day, 'year': d.year});
+
+/// Oct (1 is January)
+String fmtMonth(int month) => tr(_months[month - 1]);
+
+const _weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+/// Mon (1 is Monday)
+String fmtWeekday(int weekday) => tr(_weekdays[weekday - 1]);
 
 /// 1h 36m, or "45m / ep" for series.
 String fmtRuntime(int minutes, {bool perEpisode = false}) {
   final h = minutes ~/ 60, m = minutes % 60;
-  final s = h == 0 ? '${m}m' : (m == 0 ? '${h}h' : '${h}h ${m}m');
-  return perEpisode ? '$s / ep' : s;
+  final s = h == 0 ? tr('{m}m', {'m': m}) : (m == 0 ? tr('{h}h', {'h': h}) : tr('{h}h {m}m', {'h': h, 'm': m}));
+  return perEpisode ? tr('{runtime} / ep', {'runtime': s}) : s;
 }
 
 /// 1.2M, 34K, 950
 String fmtCompact(int n) => n >= 1000000
-    ? '${(n / 1000000).toStringAsFixed(1)}M'
+    ? tr('{n}M', {'n': (n / 1000000).toStringAsFixed(1)})
     : n >= 1000
-        ? '${(n / 1000).toStringAsFixed(n >= 10000 ? 0 : 1)}K'
+        ? tr('{n}K', {'n': (n / 1000).toStringAsFixed(n >= 10000 ? 0 : 1)})
         : '$n';
 
 String fmtMoney(int n) => '\$${fmtCompact(n)}';

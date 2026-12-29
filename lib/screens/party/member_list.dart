@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
+import '../../core/lang.dart';
 import '../../core/theme.dart';
 import '../../data/account/account.dart';
 import '../../data/party/friends.dart';
@@ -145,7 +146,7 @@ class _PartyMemberPanelState extends State<PartyMemberPanel> {
       if (p0.group != group) {
         group = p0.group;
         final g = byId[group];
-        rows.add(_Header(text: '${g?.name ?? (group == 'offline' ? 'Offline' : 'Online')} — ${g?.count ?? ''}'));
+        rows.add(_Header(text: '${tr(g?.name ?? (group == 'offline' ? 'Offline' : 'Online'))} — ${g?.count ?? ''}'));
       }
       rows.add(_MemberRow(profile: p, color: byId[p0.group]?.color, dim: p0.group == 'offline'));
     }
@@ -169,11 +170,11 @@ class _PartyMemberPanelState extends State<PartyMemberPanel> {
                 if (_activity.isNotEmpty) ...[
                   Row(
                     children: [
-                      Expanded(child: _Header(text: 'Activity — ${_activity.length}')),
+                      Expanded(child: _Header(text: tr('Activity — {n}', {'n': _activity.length}))),
                       if (_activity.length > 3)
                         TextButton(
                           onPressed: () => setState(() => _allActivity = !_allActivity),
-                          child: Text(_allActivity ? 'Less' : 'All', style: TextStyle(fontSize: 12, color: VyseColors.textDim)),
+                          child: ownText(_allActivity ? tr('Less') : tr('All'), style: TextStyle(fontSize: 12, color: VyseColors.textDim)),
                         ),
                     ],
                   ),
@@ -215,9 +216,9 @@ class _Header extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.fromLTRB(8, 16, 8, 6),
-    child: Text(
+    child: ownText(
       text,
-      style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: .7, color: VyseColors.textDim),
+      style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: tracking(.7), color: VyseColors.textDim),
     ),
   );
 }
@@ -232,7 +233,7 @@ class _MemberRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = profile;
     final act = p.activity;
-    final line = act != null ? 'Watching ${activityTitle(act)}' : p.customStatus;
+    final line = act != null ? tr('Watching {activityTitle}', {'activityTitle': activityTitle(act)}) : p.customStatus;
     return Pressable(
       onTap: () => showPartyProfile(context, p.id, initial: p),
       builder: (context, hovered, _) => AnimatedContainer(
@@ -256,7 +257,7 @@ class _MemberRow extends StatelessWidget {
                     Row(
                       children: [
                         Flexible(
-                          child: Text(
+                          child: ownText(
                             p.name,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -266,7 +267,7 @@ class _MemberRow extends StatelessWidget {
                         if (p.private) ...[
                           const SizedBox(width: 5),
                           Tooltip(
-                            message: 'Private profile',
+                            message: tr('Private profile'),
                             child: Icon(Icons.lock_outline_rounded, size: 12, color: VyseColors.textFaint),
                           ),
                         ],
@@ -277,7 +278,7 @@ class _MemberRow extends StatelessWidget {
                         children: [
                           if (act != null) ...[const Icon(Icons.play_circle_fill_rounded, size: 12, color: Color(0xFF3DDC97)), const SizedBox(width: 4)],
                           Expanded(
-                            child: Text(
+                            child: ownText(
                               line,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
@@ -330,7 +331,7 @@ class _ActivityCard extends StatelessWidget {
                       PartyAvatar(url: p.avatarUrl, name: p.name, size: 18),
                       const SizedBox(width: 6),
                       Expanded(
-                        child: Text(
+                        child: ownText(
                           p.name,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -340,7 +341,7 @@ class _ActivityCard extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: 5),
-                  Text(
+                  ownText(
                     a['title'] as String? ?? '',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -352,10 +353,10 @@ class _ActivityCard extends StatelessWidget {
                       const Icon(Icons.play_circle_fill_rounded, size: 12, color: Color(0xFF3DDC97)),
                       const SizedBox(width: 4),
                       Expanded(
-                        child: Text(
+                        child: ownText(
                           [
                             if (a['kind'] == 'tv' && a['episode'] != null) a['season'] == null ? 'E${a['episode']}' : 'S${a['season']}E${a['episode']}',
-                            mins < 1 ? 'just started' : (mins < 60 ? '${mins}m' : '${mins ~/ 60}h ${mins % 60}m'),
+                            mins < 1 ? tr('just started') : (mins < 60 ? tr('{m}m', {'m': mins}) : tr('{h}h {m}m', {'h': mins ~/ 60, 'm': mins % 60})),
                           ].join(' · '),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -394,11 +395,11 @@ class _Retry extends StatelessWidget {
         Icon(Icons.wifi_off_rounded, color: VyseColors.textFaint),
         const SizedBox(height: 10),
         Text(
-          "Couldn't load members.",
+          tr("Couldn't load members."),
           textAlign: TextAlign.center,
           style: TextStyle(fontSize: 13, color: VyseColors.textDim),
         ),
-        TextButton(onPressed: onTap, child: const Text('Try again')),
+        TextButton(onPressed: onTap, child: Text(tr('Try again'))),
       ],
     ),
   );
@@ -421,11 +422,11 @@ Future<void> showMemberSheet(BuildContext context) => showVyseSheet<void>(
           margin: const EdgeInsets.only(top: 12, bottom: 4),
           decoration: BoxDecoration(color: VyseColors.ink.withValues(alpha: .2), borderRadius: BorderRadius.circular(2)),
         ),
-        const Padding(
-          padding: EdgeInsets.fromLTRB(20, 8, 20, 0),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
           child: Align(
-            alignment: Alignment.centerLeft,
-            child: Text('Members', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
+            alignment: AlignmentDirectional.centerStart,
+            child: Text(tr('Members'), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
           ),
         ),
         const Expanded(child: PartyMemberPanel()),

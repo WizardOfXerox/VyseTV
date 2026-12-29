@@ -6,6 +6,7 @@
 // whose focus changed. Nothing here makes a layer, an opacity or a blur.
 import 'package:flutter/material.dart';
 
+import '../core/lang.dart';
 import '../core/layout.dart' show Layout;
 import '../core/liquid.dart';
 import '../core/look.dart';
@@ -177,12 +178,12 @@ class TvButton extends StatelessWidget {
           if (wide)
             Flexible(
               child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: _shape(text.titleSmall)),
-                Text(subtitle!, maxLines: 1, overflow: TextOverflow.ellipsis, style: _shape(text.bodySmall)),
+                ownText(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: _shape(text.titleSmall)),
+                ownText(subtitle!, maxLines: 1, overflow: TextOverflow.ellipsis, style: _shape(text.bodySmall)),
               ]),
             )
           else
-            Text(label, maxLines: 1, style: _shape(text.labelLarge, fontWeight: FontWeight.w600)),
+            ownText(label, maxLines: 1, style: _shape(text.labelLarge, fontWeight: FontWeight.w600)),
         ]),
       ),
     );
@@ -275,8 +276,8 @@ class TvCard extends StatelessWidget {
     );
     if (aspectRatio != null) frame = AspectRatio(aspectRatio: aspectRatio!, child: frame);
     final words = [
-      if (title != null) Text(title!, maxLines: 1, overflow: TextOverflow.ellipsis, style: text.titleSmall?.copyWith(fontWeight: FontWeight.w600)),
-      if (subtitle != null) Text(subtitle!, maxLines: 1, overflow: TextOverflow.ellipsis, style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant)),
+      if (title != null) ownText(title!, maxLines: 1, overflow: TextOverflow.ellipsis, style: text.titleSmall?.copyWith(fontWeight: FontWeight.w600)),
+      if (subtitle != null) ownText(subtitle!, maxLines: 1, overflow: TextOverflow.ellipsis, style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant)),
     ];
     return Semantics(
       label: title == null ? label : null,
@@ -368,9 +369,9 @@ class TvListItem extends StatelessWidget {
         if (leading != null) ...[IconTheme.merge(data: const IconThemeData(size: 24), child: leading!), const SizedBox(width: 16)],
         Expanded(
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(headline, maxLines: 1, overflow: TextOverflow.ellipsis, style: _shape((dense ? text.titleSmall : text.titleMedium))),
+            ownText(headline, maxLines: 1, overflow: TextOverflow.ellipsis, style: _shape((dense ? text.titleSmall : text.titleMedium))),
             // (the content colour, not an Opacity: that would be a layer per row at rest)
-            if (supporting != null) Text(supporting!, maxLines: 1, overflow: TextOverflow.ellipsis, style: _shape(text.bodySmall)),
+            if (supporting != null) ownText(supporting!, maxLines: 1, overflow: TextOverflow.ellipsis, style: _shape(text.bodySmall)),
           ]),
         ),
         if (trailing != null) ...[const SizedBox(width: 16), trailing!],
@@ -404,7 +405,7 @@ class TvChip extends StatelessWidget {
       content: selected ? scheme.onSurface : scheme.onSurfaceVariant,
       child: Row(mainAxisSize: MainAxisSize.min, children: [
         if (selected || icon != null) ...[Icon(selected ? Icons.check_rounded : icon, size: 18), const SizedBox(width: 8)],
-        Text(label, style: _shape(Theme.of(context).textTheme.labelLarge)),
+        ownText(label, style: _shape(Theme.of(context).textTheme.labelLarge)),
       ]),
     );
   }
@@ -428,7 +429,7 @@ class TvTabRow extends StatelessWidget {
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           for (var i = 0; i < tabs.length; i++)
             Padding(
-              padding: const EdgeInsets.only(right: 8),
+              padding: const EdgeInsetsDirectional.only(end: 8),
               child: tvTab(context, label: tabs[i], selected: i == selected, onSelect: () => onSelect(i), selectOnFocus: selectOnFocus, underline: underline),
             ),
         ]),
@@ -457,7 +458,7 @@ Widget tvTab(
     container: !underline && selected ? scheme.onSurface.withValues(alpha: .12) : _clear,
     content: selected ? scheme.onSurface : scheme.onSurfaceVariant,
     child: Column(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [
-      Text(label, style: _shape(text.titleSmall, fontWeight: selected ? FontWeight.w700 : FontWeight.w500)),
+      ownText(label, style: _shape(text.titleSmall, fontWeight: selected ? FontWeight.w700 : FontWeight.w500)),
       if (underline) ...[
         const SizedBox(height: 3),
         Container(height: 2, width: 20, color: selected ? scheme.primary : _clear),
@@ -482,7 +483,7 @@ class TvIndicatorRow extends StatelessWidget {
             onTap: onTap == null ? null : () => onTap!(i),
             focusable: false,
             builder: (context, hovered, _) => Padding(
-              padding: EdgeInsets.only(left: i == 0 ? 0 : 8),
+              padding: EdgeInsetsDirectional.only(start: i == 0 ? 0 : 8),
               child: DecoratedBox(
                 decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white.withValues(alpha: i == index ? 1 : (hovered ? .6 : .3))),
                 child: const SizedBox.square(dimension: 8),
@@ -522,7 +523,7 @@ Widget tvRailEntry(
         return SizedBox(
           height: height,
           child: Stack(children: [
-           if (selected && !focused) const Positioned(left: 0, top: 0, bottom: 0, child: Center(child: Visor(axis: Axis.vertical, thickness: 4))),
+           if (selected && !focused) const PositionedDirectional(start: 0, top: 0, bottom: 0, child: Center(child: Visor(axis: Axis.vertical, thickness: 4))),
            Center(
             child: AnimatedContainer(
               duration: TvTheme.colourChange,
@@ -538,7 +539,7 @@ Widget tvRailEntry(
                   child: AnimatedOpacity(
                     opacity: open ? 1 : 0,
                     duration: const Duration(milliseconds: 200),
-                    child: Text(
+                    child: ownText(
                       label,
                       maxLines: 1,
                       softWrap: false,

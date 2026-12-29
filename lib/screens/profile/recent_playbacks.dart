@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/lang.dart';
 import '../../core/theme.dart';
 import '../../data/playback/playback_report.dart';
 import '../../widgets/common.dart' show Pressable;
@@ -59,11 +60,11 @@ class _Entry extends StatelessWidget {
     final second = [outcome, if (report.source.isNotEmpty) report.source].join(' · ');
     return Pressable(
       onTap: onTap,
-      tooltip: 'Open its report card',
+      tooltip: tr('Open its report card'),
       focusRadius: 10,
       builder: (context, hovered, pressed) => AnimatedContainer(
         duration: const Duration(milliseconds: 160),
-        padding: const EdgeInsets.fromLTRB(14, 10, 10, 10),
+        padding: const EdgeInsetsDirectional.fromSTEB(14, 10, 10, 10),
         decoration: Look.box(
           borderRadius: BorderRadius.circular(14),
           color: Colors.white.withValues(alpha: pressed ? .12 : (hovered ? .09 : .04)),
@@ -81,15 +82,15 @@ class _Entry extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(
-                    report.title.isEmpty ? 'A video' : report.title,
+                  ownText(
+                    report.title.isEmpty ? tr('A video') : report.title,
                     maxLines: 1,
                     softWrap: false,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
                   ),
                   const SizedBox(height: 2),
-                  Text(
+                  ownText(
                     second,
                     maxLines: 1,
                     softWrap: false,
@@ -99,14 +100,14 @@ class _Entry extends StatelessWidget {
                   // (on a narrow phone the time has a line of its own, under the rest)
                   if (narrow && ago.isNotEmpty) ...[
                     const SizedBox(height: 1),
-                    Text(ago, maxLines: 1, softWrap: false, style: TextStyle(fontSize: 12, color: VyseColors.textFaint)),
+                    ownText(ago, maxLines: 1, softWrap: false, style: TextStyle(fontSize: 12, color: VyseColors.textFaint)),
                   ],
                 ],
               ),
             ),
             if (!narrow && ago.isNotEmpty) ...[
               const SizedBox(width: 12),
-              Text(ago, maxLines: 1, softWrap: false, style: TextStyle(fontSize: 12.5, color: VyseColors.textFaint)),
+              ownText(ago, maxLines: 1, softWrap: false, style: TextStyle(fontSize: 12.5, color: VyseColors.textFaint)),
             ],
             const SizedBox(width: 6),
             Icon(Icons.chevron_right_rounded, size: 20, color: VyseColors.textFaint),
@@ -121,9 +122,9 @@ class _Entry extends StatelessWidget {
 String agoText(DateTime when, DateTime now) {
   if (when.year < 2000) return '';
   final d = now.difference(when);
-  if (d.inMinutes < 1) return 'Just now';
-  if (d.inMinutes < 60) return '${d.inMinutes} min ago';
-  if (d.inHours < 24) return '${d.inHours} h ago';
-  if (d.inDays == 1) return 'Yesterday';
-  return '${d.inDays} days ago';
+  if (d.inMinutes < 1) return tr('Just now');
+  if (d.inMinutes < 60) return trn(d.inMinutes, '{n} min ago', '{n} min ago');
+  if (d.inHours < 24) return trn(d.inHours, '{n} h ago', '{n} h ago');
+  if (d.inDays == 1) return tr('Yesterday');
+  return trn(d.inDays, '{n} days ago', '{n} days ago');
 }

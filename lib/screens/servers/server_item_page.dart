@@ -2,6 +2,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../core/format.dart';
+import '../../core/lang.dart';
 import '../../core/layout.dart';
 import '../../core/theme.dart';
 import '../../media_servers/media_servers.dart';
@@ -115,7 +117,7 @@ class _ServerItemPageState extends State<ServerItemPage> {
       final c = _c = await _client;
       final r = await c.fetchItemWithOnDeck(_titleId);
       final title = r.item ?? (await c.fetchItem(_titleId));
-      if (title == null) throw StateError('This title is no longer on the server');
+      if (title == null) throw StateError(tr('This title is no longer on the server'));
       if (!mounted) return;
       setState(() {
         _title = title;
@@ -216,7 +218,7 @@ class _ServerItemPageState extends State<ServerItemPage> {
                 if (!phone)
                   DecoratedBox(
                     decoration: BoxDecoration(
-                      gradient: LinearGradient(colors: [VyseColors.bg.withValues(alpha: 0.90), Color(0x00000000)], stops: [0, .65]),
+                      gradient: LinearGradient(begin: AlignmentDirectional.centerStart, end: AlignmentDirectional.centerEnd, colors: [VyseColors.bg.withValues(alpha: 0.90), Color(0x00000000)], stops: [0, .65]),
                     ),
                   ),
               ]),
@@ -225,9 +227,9 @@ class _ServerItemPageState extends State<ServerItemPage> {
         CustomScrollView(controller: _scroll, slivers: [
           SliverToBoxAdapter(child: SizedBox(height: Layout.topChrome(context) + (phone ? 8 : 24))),
           SliverPadding(
-            padding: EdgeInsets.fromLTRB(inset, 0, right, 0),
+            padding: EdgeInsetsDirectional.fromSTEB(inset, 0, right, 0),
             sliver: SliverToBoxAdapter(
-              child: Align(alignment: Alignment.centerLeft, child: BackLink(onTap: () => Navigator.of(context).maybePop())),
+              child: Align(alignment: AlignmentDirectional.centerStart, child: BackLink(onTap: () => Navigator.of(context).maybePop())),
             ),
           ),
           if (_error != null)
@@ -236,16 +238,16 @@ class _ServerItemPageState extends State<ServerItemPage> {
                 padding: const EdgeInsets.only(top: 80),
                 child: EmptyState(
                   icon: Icons.cloud_off_rounded,
-                  title: "Couldn't open this",
+                  title: tr("Couldn't open this"),
                   body: _error!,
-                  action: ('Try again', _load),
+                  action: (tr('Try again'), _load),
                 ),
               ),
             )
           else if (title == null || c == null)
             SliverToBoxAdapter(
               child: Padding(
-                padding: EdgeInsets.fromLTRB(inset, backdropH * .42, right, 0),
+                padding: EdgeInsetsDirectional.fromSTEB(inset, backdropH * .42, right, 0),
                 child: const Shimmer(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     SkeletonBox(width: 380, height: 44, radius: 10),
@@ -260,7 +262,7 @@ class _ServerItemPageState extends State<ServerItemPage> {
           else ...[
             SliverToBoxAdapter(child: SizedBox(height: phone ? backdropH * .42 : backdropH * .3)),
             SliverPadding(
-              padding: EdgeInsets.fromLTRB(inset, 0, right, 0),
+              padding: EdgeInsetsDirectional.fromSTEB(inset, 0, right, 0),
               sliver: SliverToBoxAdapter(child: FadeSlideIn(offset: 14, child: _info(c, _shown(title), phone))),
             ),
             if (_seasons != null && _seasons!.isNotEmpty) ..._seasonSlivers(c, inset, right, phone),
@@ -279,7 +281,7 @@ class _ServerItemPageState extends State<ServerItemPage> {
     final seasons = _seasons?.where((s) => (s.index ?? 0) > 0).length;
     final meta = <String>[
       ?t.year?.toString(),
-      if (isShow && seasons != null && seasons > 0) seasons == 1 ? '1 season' : '$seasons seasons',
+      if (isShow && seasons != null && seasons > 0) trn(seasons, '{n} season', '{n} seasons'),
       if (!isShow && t.durationMs != null) lengthNote(t.copyWith(viewOffsetMs: null)) ?? '',
     ].where((s) => s.isNotEmpty).toList();
     final rating = t.rating;
@@ -288,9 +290,9 @@ class _ServerItemPageState extends State<ServerItemPage> {
     final String playLabel;
     if (isShow) {
       final code = next == null ? null : episodeCode(next);
-      playLabel = next == null ? 'Play' : '${progressOf(next) != null ? 'Resume' : 'Play'} ${code ?? ''}'.trim();
+      playLabel = next == null ? tr('Play') : '${progressOf(next) != null ? tr('Resume') : tr('Play')} ${code ?? ''}'.trim();
     } else {
-      playLabel = p != null ? 'Resume' : 'Play';
+      playLabel = p != null ? tr('Resume') : tr('Play');
     }
 
     final poster = c.posterOf(t, width: 500);
@@ -298,47 +300,47 @@ class _ServerItemPageState extends State<ServerItemPage> {
       ConstrainedBox(
         constraints: BoxConstraints(maxWidth: phone ? 300 : 520, maxHeight: phone ? 90 : 140),
         child: logo != null
-            ? Align(alignment: Alignment.centerLeft, child: serverImage(logo, fit: BoxFit.contain, alignment: Alignment.centerLeft))
-            : Text(
+            ? Align(alignment: AlignmentDirectional.centerStart, child: serverImage(logo, fit: BoxFit.contain, alignment: AlignmentDirectional.centerStart.resolve(Lang.direction)))
+            : ownText(
                 t.title ?? '',
-                style: TextStyle(fontSize: phone ? 30 : 46, height: 1.02, fontWeight: FontWeight.w900, letterSpacing: -1),
+                style: TextStyle(fontSize: phone ? 30 : 46, height: leading(1.02), fontWeight: FontWeight.w900, letterSpacing: tracking(-1)),
               ),
       ),
       const SizedBox(height: 14),
       Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
-        for (final m in meta) Text(m, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: VyseColors.textDim)),
+        for (final m in meta) ownText(m, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: VyseColors.textDim)),
         if (t.contentRating != null && t.contentRating!.isNotEmpty) _Tag(t.contentRating!),
         if (rating != null && rating > 0)
           Row(mainAxisSize: MainAxisSize.min, children: [
             const Icon(Icons.star_rounded, size: 16, color: VyseColors.star),
             const SizedBox(width: 3),
-            Text(rating.toStringAsFixed(1), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800)),
+            ownText(rating.toStringAsFixed(1), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800)),
           ]),
-        if (t.isWatched) const _Tag('Watched', accent: true),
+        if (t.isWatched) _Tag(tr('Watched'), accent: true),
       ]),
       const SizedBox(height: 20),
       Wrap(spacing: 10, runSpacing: 10, children: [
         PillButton(label: playLabel, icon: Icons.play_arrow_rounded, primary: true, onTap: () => playFromServer(context, server, isShow && next != null ? next : t)),
         if (!isShow && p != null)
-          PillButton(label: 'From the start', icon: Icons.replay_rounded, onTap: () => playFromServer(context, server, t, fromStart: true)),
+          PillButton(label: tr('From the start'), icon: Icons.replay_rounded, onTap: () => playFromServer(context, server, t, fromStart: true)),
         _WatchedButton(watched: t.isWatched, busy: _marking, onTap: () => _toggleWatched(t)),
       ]),
       if (p != null && !isShow) ...[
         const SizedBox(height: 14),
         SizedBox(width: 300, child: ClipRRect(borderRadius: BorderRadius.circular(2), child: ThinProgress(p))),
         const SizedBox(height: 4),
-        Text(lengthNote(t) ?? '', style: TextStyle(fontSize: 12, color: VyseColors.textFaint, fontWeight: FontWeight.w600)),
+        ownText(lengthNote(t) ?? '', style: TextStyle(fontSize: 12, color: VyseColors.textFaint, fontWeight: FontWeight.w600)),
       ],
       if (isShow && next != null) ...[
         const SizedBox(height: 10),
-        Text(
-          'Up next: ${next.title ?? episodeCode(next) ?? ''}',
+        ownText(
+          tr('Up next: {title}', {'title': next.title ?? episodeCode(next) ?? ''}),
           style: TextStyle(fontSize: 12.5, color: VyseColors.textFaint, fontWeight: FontWeight.w700),
         ),
       ],
       if ((t.tagline ?? '').isNotEmpty) ...[
         const SizedBox(height: 22),
-        Text(t.tagline!, style: TextStyle(fontSize: 15, fontStyle: FontStyle.italic, color: VyseColors.text, fontWeight: FontWeight.w600)),
+        ownText(t.tagline!, style: TextStyle(fontSize: 15, fontStyle: FontStyle.italic, color: VyseColors.text, fontWeight: FontWeight.w600)),
       ],
       if ((t.summary ?? '').isNotEmpty) ...[
         SizedBox(height: (t.tagline ?? '').isNotEmpty ? 8 : 22),
@@ -349,8 +351,8 @@ class _ServerItemPageState extends State<ServerItemPage> {
             builder: (context, hovered, _) => AnimatedSize(
               duration: const Duration(milliseconds: 240),
               curve: Curves.easeOutCubic,
-              alignment: Alignment.topLeft,
-              child: Text(
+              alignment: AlignmentDirectional.topStart,
+              child: ownText(
                 t.summary!,
                 maxLines: _expanded ? null : 4,
                 overflow: _expanded ? null : TextOverflow.ellipsis,
@@ -362,13 +364,13 @@ class _ServerItemPageState extends State<ServerItemPage> {
       ],
       if (genres.isNotEmpty) ...[
         const SizedBox(height: 16),
-        Wrap(spacing: 8, runSpacing: 8, children: [for (final g in genres.take(5)) _Tag(g)]),
+        Wrap(spacing: 8, runSpacing: 8, children: [for (final g in genres.take(5)) _Tag(tr(g))]),
       ],
       if ((t.directors ?? const []).isNotEmpty) ...[
         const SizedBox(height: 14),
         Text.rich(
           TextSpan(children: [
-            TextSpan(text: 'Directed by  ', style: TextStyle(color: VyseColors.textFaint)),
+            TextSpan(text: '${tr('Directed by')}  ', style: TextStyle(color: VyseColors.textFaint)),
             TextSpan(text: t.directors!.take(3).join(', '), style: TextStyle(color: VyseColors.text)),
           ]),
           style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
@@ -378,7 +380,7 @@ class _ServerItemPageState extends State<ServerItemPage> {
         const SizedBox(height: 4),
         Text.rich(
           TextSpan(children: [
-            TextSpan(text: isShow ? 'Network  ' : 'Studio  ', style: TextStyle(color: VyseColors.textFaint)),
+            TextSpan(text: isShow ? '${tr('Network')}  ' : '${tr('Studio')}  ', style: TextStyle(color: VyseColors.textFaint)),
             TextSpan(text: t.studio, style: TextStyle(color: VyseColors.text)),
           ]),
           style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
@@ -391,7 +393,7 @@ class _ServerItemPageState extends State<ServerItemPage> {
       Container(
         width: 210,
         height: 315,
-        margin: const EdgeInsets.only(right: 34),
+        margin: const EdgeInsetsDirectional.only(end: 34),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(16),
         ),
@@ -408,17 +410,17 @@ class _ServerItemPageState extends State<ServerItemPage> {
     final season = seasons[i];
     return [
       SliverPadding(
-        padding: EdgeInsets.fromLTRB(inset, 44, right, 14),
+        padding: EdgeInsetsDirectional.fromSTEB(inset, 44, right, 14),
         sliver: SliverToBoxAdapter(
           child: Row(children: [
-            const Text('Episodes', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, letterSpacing: -.3)),
+            Text(tr('Episodes'), style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, letterSpacing: -.3)),
             const Spacer(),
             if (seasons.isNotEmpty)
               _WatchedButton(
                 watched: _shown(season).isWatched,
                 busy: _marking,
                 compact: true,
-                label: _shown(season).isWatched ? 'Season watched' : 'Mark season watched',
+                label: _shown(season).isWatched ? tr('Season watched') : tr('Mark season watched'),
                 onTap: () => _toggleWatched(season),
               ),
           ]),
@@ -430,13 +432,13 @@ class _ServerItemPageState extends State<ServerItemPage> {
             height: 40,
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
-              padding: EdgeInsets.only(left: inset, right: right),
+              padding: EdgeInsetsDirectional.only(start: inset, end: right),
               itemCount: seasons.length,
               separatorBuilder: (_, _) => const SizedBox(width: 8),
               itemBuilder: (context, j) {
                 final s = seasons[j];
                 return FilterChipPill(
-                  label: s.title ?? ((s.index ?? 0) == 0 ? 'Specials' : 'Season ${s.index}'),
+                  label: s.title ?? ((s.index ?? 0) == 0 ? tr('Specials') : tr('Season {index}', {'index': s.index})),
                   selected: j == i,
                   icon: _shown(s).isWatched ? Icons.check_rounded : null,
                   onTap: () => setState(() => _seasonIndex = j),
@@ -446,7 +448,7 @@ class _ServerItemPageState extends State<ServerItemPage> {
           ),
         ),
       SliverPadding(
-        padding: EdgeInsets.fromLTRB(inset, 18, right, 0),
+        padding: EdgeInsetsDirectional.fromSTEB(inset, 18, right, 0),
         sliver: FutureBuilder<List<MediaItem>>(
           key: ValueKey(season.id),
           future: _episodesOf(season),
@@ -455,9 +457,9 @@ class _ServerItemPageState extends State<ServerItemPage> {
               return SliverToBoxAdapter(
                 child: EmptyState(
                   icon: Icons.cloud_off_rounded,
-                  title: "Couldn't load the episodes",
+                  title: tr("Couldn't load the episodes"),
                   body: serverError(snap.error!),
-                  action: ('Try again', () => setState(() => _episodes.remove(season.id))),
+                  action: (tr('Try again'), () => setState(() => _episodes.remove(season.id))),
                 ),
               );
             }
@@ -479,7 +481,7 @@ class _ServerItemPageState extends State<ServerItemPage> {
               return SliverToBoxAdapter(
                 child: Padding(
                   padding: EdgeInsets.symmetric(vertical: 30),
-                  child: Text('No episodes in this season yet.', style: TextStyle(color: VyseColors.textFaint)),
+                  child: Text(tr('No episodes in this season yet.'), style: TextStyle(color: VyseColors.textFaint)),
                 ),
               );
             }
@@ -518,7 +520,7 @@ class _Tag extends StatelessWidget {
       borderRadius: BorderRadius.circular(11),
       color: accent ? VyseColors.accent.withValues(alpha: .16) : VyseColors.ink.withValues(alpha: .07),
     ),
-    child: Text(text, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: accent ? VyseColors.accent : VyseColors.text)),
+    child: ownText(text, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: accent ? VyseColors.accent : VyseColors.text)),
   );
 }
 
@@ -556,8 +558,8 @@ class _WatchedButton extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 8),
-          Text(
-            label ?? (watched ? 'Watched' : 'Mark watched'),
+          ownText(
+            label ?? (watched ? tr('Watched') : tr('Mark watched')),
             style: TextStyle(fontSize: compact ? 12.5 : 14, fontWeight: FontWeight.w800, color: watched ? VyseColors.accent : VyseColors.text),
           ),
         ]),
@@ -625,9 +627,9 @@ class _EpisodeRow extends StatelessWidget {
                   ),
                 ),
                 if (e.isWatched)
-                  Positioned(
+                  PositionedDirectional(
                     top: 6,
-                    right: 6,
+                    end: 6,
                     child: Container(
                       padding: const EdgeInsets.all(3),
                       decoration: BoxDecoration(color: VyseColors.accent, shape: BoxShape.circle),
@@ -645,8 +647,8 @@ class _EpisodeRow extends StatelessWidget {
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Row(children: [
                   Expanded(
-                    child: Text(
-                      '${e.index != null ? '${e.index}.  ' : ''}${e.title ?? 'Episode'}',
+                    child: ownText(
+                      '${e.index != null ? '${e.index}.  ' : ''}${e.title ?? tr('Episode')}',
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(fontSize: phone ? 14 : 15.5, fontWeight: FontWeight.w800, color: e.isWatched ? VyseColors.textDim : VyseColors.text),
@@ -654,7 +656,7 @@ class _EpisodeRow extends StatelessWidget {
                   ),
                   if (!phone)
                     Tooltip(
-                      message: e.isWatched ? 'Mark unwatched' : 'Mark watched',
+                      message: e.isWatched ? tr('Mark unwatched') : tr('Mark watched'),
                       child: Pressable(
                         onTap: onWatched,
                         builder: (context, h, _) => Padding(
@@ -670,11 +672,11 @@ class _EpisodeRow extends StatelessWidget {
                 ]),
                 if (sub.isNotEmpty) ...[
                   const SizedBox(height: 3),
-                  Text(sub, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: VyseColors.textFaint)),
+                  ownText(sub, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: VyseColors.textFaint)),
                 ],
                 if ((e.summary ?? '').isNotEmpty) ...[
                   const SizedBox(height: 6),
-                  Text(
+                  ownText(
                     e.summary!,
                     maxLines: phone ? 2 : 3,
                     overflow: TextOverflow.ellipsis,
@@ -689,8 +691,5 @@ class _EpisodeRow extends StatelessWidget {
     );
   }
 
-  static String _date(DateTime d) {
-    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-    return '${months[d.month - 1]} ${d.day}, ${d.year}';
-  }
+  static String _date(DateTime d) => tr('{month} {day}, {year}', {'month': fmtMonth(d.month), 'day': d.day, 'year': d.year});
 }

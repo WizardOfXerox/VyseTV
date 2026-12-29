@@ -7,6 +7,7 @@ import 'dart:typed_data' show BytesBuilder;
 import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../../core/lang.dart';
 import '../app_settings.dart';
 import '../catalog/tmdb_key.dart';
 import '../lan_sync/lan_bubble_sync.dart';
@@ -22,14 +23,16 @@ import 'account_sync.dart' show SyncSource;
 class VyseBackupScopeDescriptor {
   const VyseBackupScopeDescriptor({
     required this.id,
-    required this.title,
-    required this.subtitle,
+    required String title,
+    required String subtitle,
     this.isCredential = false,
-  });
+  }) : _title = title, _subtitle = subtitle;
 
   final String id;
-  final String title;
-  final String subtitle;
+  final String _title;
+  String get title => tr(_title);
+  final String _subtitle;
+  String get subtitle => tr(_subtitle);
   final bool isCredential;
 }
 
@@ -65,7 +68,7 @@ abstract final class VyseBackupScopes {
 
   static final List<VyseBackupScopeDescriptor> all = [
     for (final c in LanSyncCategories.all)
-      VyseBackupScopeDescriptor(id: c.id, title: c.title, subtitle: _what(c.subtitle)),
+      VyseBackupScopeDescriptor(id: c.id, title: c.title, subtitle: _what(c.english)),
     ...extra,
   ];
 
@@ -183,23 +186,23 @@ class VyseBackupDocument {
   static VyseBackupDocument parseJsonOrThrow(String raw) {
     final trimmed = raw.trim();
     if (trimmed.isEmpty) {
-      throw const FormatException('Backup content is empty.');
+      throw FormatException(tr('Backup content is empty.'));
     }
     final Object? decoded;
     try {
       decoded = jsonDecode(trimmed);
     } catch (e) {
-      throw FormatException('Invalid JSON backup: $e');
+      throw FormatException(tr('Invalid JSON backup: {e}', {'e': e}));
     }
     if (decoded is! Map) {
-      throw const FormatException('Backup root must be a JSON object.');
+      throw FormatException(tr('Backup root must be a JSON object.'));
     }
     if (decoded['format'] != formatId) {
-      throw const FormatException('This file is not a VyseTV settings backup.');
+      throw FormatException(tr('This file is not a VyseTV settings backup.'));
     }
     final version = (decoded['version'] as num?)?.toInt();
     if (version == null || version < 1 || version > currentVersion) {
-      throw FormatException('Unsupported VyseTV backup version ($version).');
+      throw FormatException(tr('Unsupported VyseTV backup version ({version}).', {'version': version}));
     }
 
     final categories = <String, Map<String, Map<String, Map<String, dynamic>>>>{};
@@ -457,7 +460,7 @@ class BackupWebBridge {
           if (total > _maxUploadBytes) {
             res.statusCode = HttpStatus.requestEntityTooLarge;
             res.headers.contentType = ContentType.json;
-            res.write(jsonEncode({'ok': false, 'error': 'Backup file exceeds 32 MB limit.'}));
+            res.write(jsonEncode({'ok': false, 'error': tr('Backup file exceeds 32 MB limit.')}));
             await res.close();
             return;
           }
@@ -500,11 +503,11 @@ class BackupWebBridge {
     final safeProfile = _esc(doc.profileName);
     final safeToken = Uri.encodeQueryComponent(token);
     return '''<!DOCTYPE html>
-<html lang="en">
+${Lang.htmlTag}
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>VyseTV Backup & Restore</title>
+<title>VyseTV · ${tr('Backup & Restore')}</title>
 <style>
   body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background:#0b0c12; color:#eef1f8; margin:0; padding:24px 16px; }
   .card { max-width:520px; margin:0 auto; background:#151824; border:1px solid #262b3d; border-radius:16px; padding:22px; }
@@ -520,28 +523,28 @@ class BackupWebBridge {
 </head>
 <body>
 <div class="card">
-  <h1>VyseTV Backup &amp; Restore</h1>
-  <p>Connected to <strong>$safeDevice</strong> (profile: $safeProfile). Selected backup holds ${p.totalItems} items across ${p.availableScopes.length} sections${p.containsCredentials ? ' (includes API keys)' : ''}.</p>
-  <a class="btn primary" href="/download?t=$safeToken">Download Backup (.json)</a>
+  <h1>${tr('VyseTV Backup & Restore')}</h1>
+  <p>${tr('Connected to {device} (profile: {profile}).', {'device': '<strong>$safeDevice</strong>', 'profile': safeProfile})} ${trn(p.totalItems, 'Selected backup holds {n} item.', 'Selected backup holds {n} items.')}${p.containsCredentials ? ' ${tr('It includes API keys.')}' : ''}</p>
+  <a class="btn primary" href="/download?t=$safeToken">${tr('Download Backup (.json)')}</a>
   <hr/>
-  <p style="margin-bottom:6px"><strong>Restore onto $safeDevice</strong> — upload a <code>.json</code> VyseTV backup file from this phone or PC. You will review it on the device before anything is applied.</p>
+  <p style="margin-bottom:6px"><strong>${tr('Restore onto {device}', {'device': safeDevice})}</strong> — ${tr('upload a {ext} VyseTV backup file from this phone or PC. You will review it on the device before anything is applied.', {'ext': '<code>.json</code>'})}</p>
   <input id="fileInput" type="file" accept=".json,application/json"/>
-  <button class="btn secondary" onclick="uploadBackup()">Send Backup File to Device</button>
+  <button class="btn secondary" onclick="uploadBackup()">${tr('Send Backup File to Device')}</button>
   <div id="status"></div>
 </div>
 <script>
 async function uploadBackup() {
   const f = document.getElementById('fileInput').files[0];
   const st = document.getElementById('status');
-  if (!f) { st.textContent = 'Pick a .json backup file first.'; return; }
-  st.textContent = 'Sending ' + f.name + '...';
+  if (!f) { st.textContent = ${jsonEncode(tr('Pick a .json backup file first.'))}; return; }
+  st.textContent = ${jsonEncode(tr('Sending…'))} + ' ' + f.name;
   try {
     const text = await f.text();
     const res = await fetch('/upload?t=$safeToken', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: text });
     const data = await res.json();
-    st.textContent = res.ok ? ('Sent! Review the restore prompt on ' + ${jsonEncode(doc.deviceName)} + '.') : ('Failed: ' + (data.error || res.status));
+    st.textContent = res.ok ? ${jsonEncode(tr('Sent! Review the restore prompt on {device}.', {'device': doc.deviceName}))} : (${jsonEncode(tr('Failed:'))} + ' ' + (data.error || res.status));
   } catch (e) {
-    st.textContent = 'Upload failed: ' + e;
+    st.textContent = ${jsonEncode(tr('Upload failed:'))} + ' ' + e;
   }
 }
 </script>
@@ -742,7 +745,7 @@ class VyseBackupService {
         final saved = await saveToFile(safetyDoc, safetySnapshot: true);
         safetyPath = saved.path;
       } catch (e) {
-        warnings.add('Could not write pre-import safety backup: $e');
+        warnings.add(tr('Could not write pre-import safety backup: {e}', {'e': e}));
       }
     }
 
@@ -759,7 +762,7 @@ class VyseBackupService {
       for (final kindEntry in catKinds.entries) {
         final source = byKind[kindEntry.key];
         if (source == null) {
-          warnings.add('Skipped "${kindEntry.key}" (not active on this platform/build).');
+          warnings.add(tr('Skipped "{key}" (not active on this platform/build).', {'key': kindEntry.key}));
           continue;
         }
         final incoming = kindEntry.value;
@@ -856,7 +859,7 @@ class VyseBackupService {
             await Debrid.saveKey(p, '');
           }
         } catch (e) {
-          warnings.add('Could not restore ${p.label} key: $e');
+          warnings.add(tr('Could not restore {label} key: {e}', {'label': p.label, 'e': e}));
         }
       }
     }
@@ -866,7 +869,7 @@ class VyseBackupService {
         await FebBox.restoreTokenFromBackup(creds['febbox'] as String);
         count++;
       } catch (e) {
-        warnings.add('Could not restore FebBox token: $e');
+        warnings.add(tr('Could not restore FebBox token: {e}', {'e': e}));
       }
     } else if (replaceMissing) {
       try {
@@ -879,7 +882,7 @@ class VyseBackupService {
         await TmdbKey.restoreKeyFromBackup(creds['tmdb'] as String);
         count++;
       } catch (e) {
-        warnings.add('Could not restore custom TMDB key: $e');
+        warnings.add(tr('Could not restore custom TMDB key: {e}', {'e': e}));
       }
     } else if (replaceMissing) {
       try {
@@ -895,7 +898,7 @@ class VyseBackupService {
         );
         count += (creds['aiTranslationKeys'] as Map).length;
       } catch (e) {
-        warnings.add('Could not restore AI Translation keys: $e');
+        warnings.add(tr('Could not restore AI Translation keys: {e}', {'e': e}));
       }
     }
 
@@ -905,12 +908,12 @@ class VyseBackupService {
         final parsed = UsenetSources.fromJson(creds['usenet'] as Map);
         final err = await UsenetSourcesStore.save(parsed);
         if (err != null) {
-          warnings.add('Usenet restore warning: $err');
+          warnings.add(tr('Usenet restore warning: {err}', {'err': err}));
         } else {
           count += parsed.providers.length + parsed.indexers.length;
         }
       } catch (e) {
-        warnings.add('Could not restore Usenet sources: $e');
+        warnings.add(tr('Could not restore Usenet sources: {e}', {'e': e}));
       }
     }
 
@@ -947,11 +950,11 @@ class VyseBackupService {
 
   Future<VyseBackupDocument> readBackupFile(File file) async {
     if (!await file.exists()) {
-      throw FileSystemException('Backup file not found', file.path);
+      throw FileSystemException(tr('Backup file not found'), file.path);
     }
     final len = await file.length();
     if (len > BackupWebBridge._maxUploadBytes) {
-      throw const FormatException('Backup file exceeds 32 MB limit.');
+      throw FormatException(tr('Backup file exceeds 32 MB limit.'));
     }
     final raw = await file.readAsString();
     return VyseBackupDocument.parseJsonOrThrow(raw);

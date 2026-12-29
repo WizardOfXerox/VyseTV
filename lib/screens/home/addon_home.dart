@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
+import '../../core/lang.dart';
 import '../../core/layout.dart';
 import '../../core/nav.dart';
 import '../../core/theme.dart';
@@ -88,9 +89,9 @@ class CatalogTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Row(
     children: [
-      Flexible(child: Text(ref.title, maxLines: 1, softWrap: false, overflow: TextOverflow.ellipsis)),
+      Flexible(child: ownText(ref.title, maxLines: 1, softWrap: false, overflow: TextOverflow.ellipsis)),
       const SizedBox(width: 10),
-      Text(
+      ownText(
         ref.addon.name,
         maxLines: 1,
         softWrap: false,
@@ -193,7 +194,7 @@ class _SeeAllCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => OutlineCard(
-    label: 'See all',
+    label: tr('See all'),
     onTap: onTap,
     builder: (hovered) => ColoredBox(
       color: hovered ? VyseColors.surfaceHi : const Color(0xFF0D0D0F),
@@ -202,7 +203,7 @@ class _SeeAllCard extends StatelessWidget {
         children: [
           Icon(Icons.arrow_forward_rounded, size: 26, color: hovered ? VyseColors.text : VyseColors.textDim),
           const SizedBox(height: 8),
-          Text('See all', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: hovered ? VyseColors.text : VyseColors.textDim)),
+          Text(tr('See all'), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: hovered ? VyseColors.text : VyseColors.textDim)),
         ],
       ),
     ),
@@ -240,7 +241,7 @@ class AddonSection extends StatelessWidget {
       if (cards.isNotEmpty)
         FanGrid(
           key: ValueKey('collections/${addon.manifestUrl}'),
-          title: 'More from ${addon.name}',
+          title: tr('More from {name}', {'name': addon.name}),
           tiles: [for (final r in cards) CollectionTile(key: ValueKey(r.key), ref: r)],
         ),
     ];
@@ -277,12 +278,12 @@ class AddonGenreGrid extends StatelessWidget {
     final genres = ref.catalog.genres.take(FanGrid.columns(context) * 2);
     return FanGrid(
       key: ValueKey('genres/${ref.key}'),
-      title: 'Explore genres',
+      title: tr('Explore genres'),
       tiles: [
         for (final g in genres)
           FanTile(
             key: ValueKey('${ref.key}/$g'),
-            label: g,
+            label: tr(g),
             load: () => MetaAddons.page(ref.addon, ref.catalog, genre: g),
             onTap: () => openCatalog(context, ref, genre: g),
           ),
@@ -293,14 +294,15 @@ class AddonGenreGrid extends StatelessWidget {
 
 /// TMDB is off and no metadata addon is on: nothing to browse, and where to fix that.
 class NoMetadata extends StatelessWidget {
-  const NoMetadata({super.key, this.compact = false, this.message = 'TMDB is off and no metadata addon is on. Turn one on in Settings > Sources > Addons.'});
+  const NoMetadata({super.key, this.compact = false, String? message}) : _message = message;
   final bool compact;
-  final String message;
+  final String? _message;
+  String get message => _message ?? tr('TMDB is off and no metadata addon is on. Turn one on in Settings > Sources > Addons.');
 
   @override
   Widget build(BuildContext context) => DpadRevealBlock(
     child: Padding(
-      padding: EdgeInsets.fromLTRB(Layout.inset(context), compact ? 20 : 60, Layout.isPhone(context) ? 16 : 40, compact ? 20 : 60),
+      padding: EdgeInsetsDirectional.fromSTEB(Layout.inset(context), compact ? 20 : 60, Layout.isPhone(context) ? 16 : 40, compact ? 20 : 60),
       child: Column(
         children: [
           Container(
@@ -310,9 +312,9 @@ class NoMetadata extends StatelessWidget {
             child: Icon(Icons.extension_outlined, size: 28, color: VyseColors.textDim),
           ),
           const SizedBox(height: 16),
-          const Text('Nothing to browse', textAlign: TextAlign.center, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+          Text(tr('Nothing to browse'), textAlign: TextAlign.center, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
           const SizedBox(height: 6),
-          Text(
+          ownText(
             message,
             textAlign: TextAlign.center,
             style: TextStyle(color: VyseColors.textDim, fontSize: 13),
@@ -327,7 +329,7 @@ class NoMetadata extends StatelessWidget {
                 borderRadius: BorderRadius.circular(26),
                 color: hovered ? Colors.white : const Color(0xFFF1F1F5),
               ),
-              child: const Text('Open Addons', style: TextStyle(color: Colors.black, fontWeight: FontWeight.w700, fontSize: 13)),
+              child: Text(tr('Open Addons'), style: const TextStyle(color: Colors.black, fontWeight: FontWeight.w700, fontSize: 13)),
             ),
           ),
         ],

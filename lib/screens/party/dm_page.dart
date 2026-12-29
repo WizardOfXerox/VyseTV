@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../core/lang.dart';
 import '../../core/layout.dart';
 import '../../core/nav.dart';
 import '../../core/theme.dart';
@@ -107,7 +108,7 @@ class MiniChatBubble extends StatelessWidget {
               child: Padding(
                 padding: const EdgeInsets.all(3),
                 child: Tooltip(
-                  message: 'Chat with ${partner.name}',
+                  message: tr('Chat with {name}', {'name': partner.name}),
                   child: DecoratedBox(
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
@@ -119,8 +120,8 @@ class MiniChatBubble extends StatelessWidget {
               ),
             ),
             if (unread > 0)
-              Positioned(
-                right: 0,
+              PositionedDirectional(
+                end: 0,
                 top: 0,
                 child: Container(
                   constraints: const BoxConstraints(minWidth: 20),
@@ -128,14 +129,14 @@ class MiniChatBubble extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(horizontal: 5),
                   alignment: Alignment.center,
                   decoration: BoxDecoration(color: const Color(0xFFF23F43), borderRadius: BorderRadius.circular(14), border: Border.all(color: VyseColors.bg, width: 2)),
-                  child: Text(unread > 9 ? '9+' : '$unread', style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: Colors.white, height: 1)),
+                  child: ownText(unread > 9 ? '9+' : '$unread', style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: Colors.white, height: 1)),
                 ),
               ),
-            Positioned(
-              left: 0,
+            PositionedDirectional(
+              start: 0,
               top: 0,
               child: Pressable(
-                tooltip: 'Close this chat',
+                tooltip: tr('Close this chat'),
                 onTap: MiniChat.close,
                 builder: (context, hovered, _) => Container(
                   width: 22,
@@ -285,7 +286,7 @@ class _DmPageState extends State<DmPage> {
       if (mounted) {
         showToast(
           context,
-          Text(Account.describe(e), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+          ownText(Account.describe(e), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
           icon: Icons.error_outline_rounded,
         );
       }
@@ -297,10 +298,10 @@ class _DmPageState extends State<DmPage> {
 
   Future<void> _menu(DmMessage m, Offset at) async {
     final v = await showChatMenu(context, at, [
-      ('reply', 'Reply', false),
-      ('copy', 'Copy text', false),
-      if (m.mine) ('unsend', 'Unsend', true),
-      if (!m.mine) ('report', 'Report', true),
+      ('reply', tr('Reply'), false),
+      ('copy', tr('Copy text'), false),
+      if (m.mine) ('unsend', tr('Unsend'), true),
+      if (!m.mine) ('report', tr('Report'), true),
     ]);
     if (v == 'reply') {
       setState(() => _replying = ChatQuote(id: m.id, user: m.sender, body: m.body.length > 140 ? m.body.substring(0, 140) : m.body));
@@ -319,7 +320,7 @@ class _DmPageState extends State<DmPage> {
 
   /// The floating window's header: who it's with, put away (–) and close (×).
   Widget _floatingHeader(PartyProfile p) => Container(
-    padding: const EdgeInsets.fromLTRB(12, 8, 4, 8),
+    padding: const EdgeInsetsDirectional.fromSTEB(12, 8, 4, 8),
     decoration: BoxDecoration(
       color: VyseColors.surface,
     ),
@@ -343,7 +344,7 @@ class _DmPageState extends State<DmPage> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text(
+                      ownText(
                         p.name,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -352,8 +353,8 @@ class _DmPageState extends State<DmPage> {
                       ValueListenableBuilder<Map<String, DateTime>>(
                         valueListenable: Dms.typing,
                         builder: (context, t, _) => t.containsKey(p.id)
-                            ? const Text('typing…', style: TextStyle(fontSize: 11.5, color: Color(0xFF3DDC97), fontWeight: FontWeight.w600))
-                            : Text('@${p.username}', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, color: VyseColors.textDim)),
+                            ? Text(tr('typing…'), style: const TextStyle(fontSize: 11.5, color: Color(0xFF3DDC97), fontWeight: FontWeight.w600))
+                            : ownText('@${p.username}', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, color: VyseColors.textDim)),
                       ),
                     ],
                   ),
@@ -363,13 +364,13 @@ class _DmPageState extends State<DmPage> {
           ),
         ),
         IconButton(
-          tooltip: 'Put away',
+          tooltip: tr('Put away'),
           visualDensity: VisualDensity.compact,
           onPressed: MiniChat.toggle,
           icon: Icon(Icons.remove_rounded, size: 20, color: VyseColors.textDim),
         ),
         IconButton(
-          tooltip: 'Close',
+          tooltip: tr('Close'),
           visualDensity: VisualDensity.compact,
           onPressed: MiniChat.close,
           icon: Icon(Icons.close_rounded, size: 20, color: VyseColors.textDim),
@@ -397,7 +398,7 @@ class _DmPageState extends State<DmPage> {
             (widget.handle ?? (Widget h) => h)(_floatingHeader(p))
           else if (page.maxHeight >= 200)
           Container(
-            padding: EdgeInsets.fromLTRB(side - 8, Layout.windowChrome(context) + (phone ? 6 : 14), right, 12),
+            padding: EdgeInsetsDirectional.fromSTEB(side - 8, Layout.windowChrome(context) + (phone ? 6 : 14), right, 12),
             decoration: Look.box(
               color: Look.fill,
             ),
@@ -405,14 +406,14 @@ class _DmPageState extends State<DmPage> {
               children: [
                 if (Navigator.of(context).canPop())
                   IconButton(
-                    tooltip: 'Back',
+                    tooltip: tr('Back'),
                     onPressed: () => Navigator.of(context).maybePop(),
                     icon: Icon(Icons.arrow_back_rounded, color: VyseColors.textDim),
                   ),
                 const SizedBox(width: 4),
                 Expanded(
                   child: Align(
-                    alignment: Alignment.centerLeft,
+                    alignment: AlignmentDirectional.centerStart,
                     child: Pressable(
                       onTap: () => showPartyProfile(context, p.id, initial: p),
                       builder: (context, hovered, _) => Row(
@@ -431,7 +432,7 @@ class _DmPageState extends State<DmPage> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Text(
+                                ownText(
                                   p.name,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
@@ -440,11 +441,11 @@ class _DmPageState extends State<DmPage> {
                                 ValueListenableBuilder<Map<String, DateTime>>(
                                   valueListenable: Dms.typing,
                                   builder: (context, t, _) => t.containsKey(p.id)
-                                      ? const Text(
-                                          'typing…',
-                                          style: TextStyle(fontSize: 12.5, color: Color(0xFF3DDC97), fontWeight: FontWeight.w600),
+                                      ? Text(
+                                          tr('typing…'),
+                                          style: const TextStyle(fontSize: 12.5, color: Color(0xFF3DDC97), fontWeight: FontWeight.w600),
                                         )
-                                      : Text(
+                                      : ownText(
                                           '@${p.username}',
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
@@ -465,7 +466,7 @@ class _DmPageState extends State<DmPage> {
                   builder: (context, _, _) {
                     final muted = PartyMutes.has(p.id);
                     return IconButton(
-                      tooltip: muted ? 'Unmute ${p.name}' : 'Mute ${p.name}',
+                      tooltip: muted ? tr('Unmute {name}', {'name': p.name}) : tr('Mute {name}', {'name': p.name}),
                       onPressed: () => PartyMutes.toggle(p.id),
                       icon: Icon(
                         muted ? Icons.notifications_off_rounded : Icons.notifications_none_rounded,
@@ -487,7 +488,7 @@ class _DmPageState extends State<DmPage> {
                     controller: _scroll,
                     reverse: true,
                     keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-                    padding: EdgeInsets.fromLTRB(side, 16, right, 12),
+                    padding: EdgeInsetsDirectional.fromSTEB(side, 16, right, 12),
                     itemCount: _messages.length + 1,
                     itemBuilder: (context, i) {
                       if (i == _messages.length) return _Intro(partner: p, empty: _messages.isEmpty);
@@ -498,7 +499,7 @@ class _DmPageState extends State<DmPage> {
                       final firstOfRun = gap || older.sender != m.sender;
                       final lastOfRun = newer == null || newer.sender != m.sender || newer.created.difference(m.created) > const Duration(minutes: 15);
                       // "Seen" / "Sent" under your newest message
-                      final status = i == _messages.indexWhere((x) => x.mine) ? (m.readAt != null ? 'Seen ${_clock(m.readAt!)}' : 'Sent') : null;
+                      final status = i == _messages.indexWhere((x) => x.mine) ? (m.readAt != null ? tr('Seen {readAt}', {'readAt': _clock(m.readAt!)}) : tr('Sent')) : null;
                       // full width, so each bubble can sit on its side: yours right, theirs left
                       return Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -513,15 +514,15 @@ class _DmPageState extends State<DmPage> {
           // composer, with what you're replying to above it
           if (_replying != null)
             Padding(
-              padding: floating ? const EdgeInsets.fromLTRB(8, 4, 8, 0) : EdgeInsets.fromLTRB(side, 6, right, 0),
+              padding: floating ? const EdgeInsets.fromLTRB(8, 4, 8, 0) : EdgeInsetsDirectional.fromSTEB(side, 6, right, 0),
               child: ReplyBar(quote: _replying!, name: p.name, onCancel: () => setState(() => _replying = null)),
             ),
           Padding(
             padding: floating
                 ? EdgeInsets.fromLTRB(8, _replying != null ? 0 : 4, 8, 8)
-                : EdgeInsets.fromLTRB(side, _replying != null ? 0 : 6, right, (phone ? 10 : 18) + MediaQuery.paddingOf(context).bottom),
+                : EdgeInsetsDirectional.fromSTEB(side, _replying != null ? 0 : 6, right, (phone ? 10 : 18) + MediaQuery.paddingOf(context).bottom),
             child: Container(
-              padding: const EdgeInsets.fromLTRB(16, 4, 6, 4),
+              padding: const EdgeInsetsDirectional.fromSTEB(16, 4, 6, 4),
               decoration: Look.box(
                 color: Liquid.on ? Look.fillHover : partyCard,
                 borderRadius: BorderRadius.circular(Liquid.on ? 26 : 22),
@@ -553,7 +554,7 @@ class _DmPageState extends State<DmPage> {
                         decoration: InputDecoration(
                           counterText: '',
                           border: InputBorder.none,
-                          hintText: 'Message ${p.name}',
+                          hintText: tr('Message {name}', {'name': p.name}),
                           hintMaxLines: 1,
                           hintStyle: TextStyle(color: VyseColors.textFaint),
                         ),
@@ -565,7 +566,7 @@ class _DmPageState extends State<DmPage> {
                     child: Padding(
                       padding: const EdgeInsets.only(bottom: 4),
                       child: IconButton(
-                        tooltip: 'Send',
+                        tooltip: tr('Send'),
                         onPressed: _sending ? null : _send,
                         icon: _sending
                             ? SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2, color: VyseColors.textDim))
@@ -598,8 +599,8 @@ class _Intro extends StatelessWidget {
       children: [
         PartyAvatar(url: partner.avatarUrl, name: partner.name, size: 72),
         const SizedBox(height: 12),
-        Text(partner.name, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900, letterSpacing: -.5)),
-        Text('@${partner.username}', style: TextStyle(fontSize: 14, color: VyseColors.textDim)),
+        ownText(partner.name, style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900, letterSpacing: tracking(-.5))),
+        ownText('@${partner.username}', style: TextStyle(fontSize: 14, color: VyseColors.textDim)),
         const SizedBox(height: 12),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
@@ -610,12 +611,12 @@ class _Intro extends StatelessWidget {
               Icon(Icons.timer_outlined, size: 16, color: VyseColors.textDim),
               SizedBox(width: 8),
               Flexible(
-                child: Text('Messages disappear 24 hours after they are sent.', style: TextStyle(fontSize: 12.5, color: VyseColors.textDim)),
+                child: Text(tr('Messages disappear 24 hours after they are sent.'), style: TextStyle(fontSize: 12.5, color: VyseColors.textDim)),
               ),
             ],
           ),
         ),
-        if (empty) ...[const SizedBox(height: 14), Text('Say hi to ${partner.name}.', style: TextStyle(fontSize: 13.5, color: VyseColors.textFaint))],
+        if (empty) ...[const SizedBox(height: 14), Text(tr('Say hi to {name}.', {'name': partner.name}), style: TextStyle(fontSize: 13.5, color: VyseColors.textFaint))],
       ],
     ),
   );
@@ -636,8 +637,8 @@ class _TimeDivider extends StatelessWidget {
           Expanded(child: Divider(color: VyseColors.stroke)),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12),
-            child: Text(
-              '${today ? 'Today' : 'Yesterday'} ${_clock(time)}',
+            child: ownText(
+              today ? tr('Today {time}', {'time': _clock(time)}) : tr('Yesterday {time}', {'time': _clock(time)}),
               style: TextStyle(fontSize: 11.5, color: VyseColors.textFaint, fontWeight: FontWeight.w600),
             ),
           ),
@@ -664,12 +665,12 @@ class _Bubble extends StatelessWidget {
     final toMe = !mine && (m.reply?.toMe ?? false);
     const r = Radius.circular(18);
     const tight = Radius.circular(6);
-    final radius = BorderRadius.only(
-      topLeft: mine || top ? r : tight,
-      bottomLeft: mine || bottom ? r : tight,
-      topRight: !mine || top ? r : tight,
-      bottomRight: !mine || bottom ? r : tight,
-    );
+    final radius = BorderRadiusDirectional.only(
+      topStart: mine || top ? r : tight,
+      bottomStart: mine || bottom ? r : tight,
+      topEnd: !mine || top ? r : tight,
+      bottomEnd: !mine || bottom ? r : tight,
+    ).resolve(Lang.direction);
     final maxW = (MediaQuery.sizeOf(context).width * .62).clamp(220.0, 520.0);
     return Padding(
       padding: EdgeInsets.only(top: top ? 6 : 2),
@@ -704,7 +705,7 @@ class _Bubble extends StatelessWidget {
                   children: [
                     if (m.reply != null) ChatQuoteView(quote: m.reply!, name: m.reply!.toMe ? null : partner, dark: mine),
                     Text(
-                      m.body,
+                      apart(m.body),
                       style: TextStyle(
                         fontSize: 14.5,
                         height: 1.35,
@@ -720,8 +721,8 @@ class _Bubble extends StatelessWidget {
           ),
           if (status != null)
             Padding(
-              padding: const EdgeInsets.only(top: 4, right: 4),
-              child: Text(
+              padding: const EdgeInsetsDirectional.only(top: 4, end: 4),
+              child: ownText(
                 status!,
                 style: TextStyle(fontSize: 11, color: VyseColors.textFaint, fontWeight: FontWeight.w600),
               ),

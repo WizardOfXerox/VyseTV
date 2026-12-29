@@ -5,6 +5,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/gestures.dart' show PointerScrollEvent;
 import 'package:flutter/material.dart';
 
+import '../../core/lang.dart';
 import '../../core/layout.dart';
 import '../../core/theme.dart';
 import '../../data/anime/anilist.dart';
@@ -21,6 +22,8 @@ import 'player_page.dart' show PlayerEpisode;
 import 'tv_menus.dart';
 import '../../core/look.dart';
 import '../../widgets/liquid.dart';
+import '../../widgets/story.dart';
+import '../../data/catalog/local_text.dart';
 
 class EpisodeInfo {
   const EpisodeInfo(this.season, this.number, this.name, this.overview, this.still, this.runtime, this.aired);
@@ -35,7 +38,7 @@ class EpisodeInfo {
   factory EpisodeInfo.fromJson(int season, Map<String, dynamic> j) => EpisodeInfo(
     season,
     j['episode_number'] as int,
-    (j['name'] as String?)?.trim().isNotEmpty == true ? j['name'] as String : 'Episode ${j['episode_number']}',
+    (j['name'] as String?)?.trim().isNotEmpty == true ? j['name'] as String : tr('Episode {number}', {'number': j['episode_number']}),
     (j['overview'] as String?) ?? '',
     j['still_path'] as String?,
     (j['runtime'] as num?)?.toInt(),
@@ -61,7 +64,9 @@ class EpisodeStore {
     return list;
   });
 
-  Future<List<EpisodeInfo>> season(int n) => _seasons.putIfAbsent(n, () async {
+  Future<List<EpisodeInfo>> season(int n) => _seasons.putIfAbsent(n, () => LocalText.episodes(show, n, _english(n), (e) => (number: e.number, name: e.name, overview: e.overview)));
+
+  Future<List<EpisodeInfo>> _english(int n) async {
     try {
       // a title from a metadata addon: the episodes its details list
       if (show.isAddon) {
@@ -73,7 +78,7 @@ class EpisodeStore {
       _seasons.remove(n); // try again next time
       rethrow;
     }
-  });
+  }
 
   /// The episode after [e]: the next in its season, else the first of the next season.
   Future<EpisodeInfo?> after(PlayerEpisode e) async {
@@ -119,7 +124,7 @@ class AnimeEpisodeStore extends EpisodeStore {
   ]);
 
   @override
-  Future<List<Season>> get seasons => Future.value([Season(0, 'Episodes', anime.episodes ?? 0, anime.year?.toString(), null)]);
+  Future<List<Season>> get seasons => Future.value([Season(0, tr('Episodes'), anime.episodes ?? 0, anime.year?.toString(), null)]);
 
   @override
   Future<List<EpisodeInfo>> season(int n) => _all;
@@ -159,7 +164,7 @@ class _EpisodesPanelState extends State<EpisodesPanel> {
   void _mark(EpisodeInfo e) => setEpisodesWatched(context, widget.store.show, [e.toMark()], watched: !_seen(e));
 
   Widget _prev(double size) => Pressable(
-    tooltip: 'Previous episode',
+    tooltip: tr('Previous episode'),
     onTap: widget.onPrevious!,
     builder: (context, hovered, _) => AnimatedContainer(
       duration: const Duration(milliseconds: 160),
@@ -171,7 +176,7 @@ class _EpisodesPanelState extends State<EpisodesPanel> {
   );
 
   Widget _close(double size) => Pressable(
-    tooltip: 'Close',
+    tooltip: tr('Close'),
     onTap: widget.onClose,
     builder: (context, hovered, _) => AnimatedContainer(
       duration: const Duration(milliseconds: 160),
@@ -189,8 +194,8 @@ class _EpisodesPanelState extends State<EpisodesPanel> {
       if (seasons.length < 2) {
         if (!title) return const SizedBox.shrink();
         return Align(
-          alignment: Alignment.centerLeft,
-          child: Text(widget.store.show.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, color: MenuInk.dim)),
+          alignment: AlignmentDirectional.centerStart,
+          child: ownText(widget.store.show.shown, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, color: MenuInk.dim)),
         );
       }
       return SizedBox(
@@ -200,7 +205,7 @@ class _EpisodesPanelState extends State<EpisodesPanel> {
           children: [
             for (final s in seasons)
               _SeasonPill(
-                label: s.number == 0 ? 'Specials' : 'Season ${s.number}',
+                label: s.number == 0 ? tr('Specials') : tr('Season {number}', {'number': s.number}),
                 selected: s.number == _season,
                 playing: s.number == widget.current.season,
                 onTap: () => setState(() => _season = s.number),
@@ -223,7 +228,7 @@ class _EpisodesPanelState extends State<EpisodesPanel> {
     child: child,
   );
 
-  static String _seasonName(int number) => number == 0 ? 'Specials' : 'Season $number';
+  static String _seasonName(int number) => number == 0 ? tr('Specials') : tr('Season {number}', {'number': number});
 
   /// How tall an episode's row is on a TV: its picture (148 wide, 16:9), 8 round it and 2
   /// between rows.
@@ -235,8 +240,8 @@ class _EpisodesPanelState extends State<EpisodesPanel> {
   Widget _tv(BuildContext context) => TvMenuScreen(
         child: TvMenuScope(
           child: TvMenuFrame(
-            title: 'Episodes',
-            detail: '${widget.store.show.title}  ·  Hold OK to mark watched',
+            title: tr('Episodes'),
+            detail: tr('{title}  ·  Hold OK to mark watched', {'title': widget.store.show.shown}),
             child: FutureBuilder<List<Season>>(
               future: widget.store.seasons,
               builder: (context, snap) {
@@ -245,7 +250,7 @@ class _EpisodesPanelState extends State<EpisodesPanel> {
                 return TvRails([
                   if (many)
                     TvRail(
-                      title: 'Seasons',
+                      title: tr('Seasons'),
                       width: 190,
                       children: [
                         for (final s in seasons)
@@ -255,7 +260,7 @@ class _EpisodesPanelState extends State<EpisodesPanel> {
                             },
                             MenuRow(
                               title: _seasonName(s.number),
-                              detail: s.number == widget.current.season ? 'Playing' : null,
+                              detail: s.number == widget.current.season ? tr('Playing') : null,
                               selected: s.number == _season,
                               start: false, // (the screen opens on an episode, in the next column)
                               entry: s.number == _season,
@@ -284,11 +289,11 @@ class _EpisodesPanelState extends State<EpisodesPanel> {
         return TvRail(
           title: title,
           width: width,
-          children: [MenuRow(title: "Couldn't load episodes", detail: 'OK tries again', start: true, onTap: () => setState(() {}))],
+          children: [MenuRow(title: tr("Couldn't load episodes"), detail: tr('OK tries again'), start: true, onTap: () => setState(() {}))],
         );
       }
       final all = snap.data;
-      if (all == null) return TvRail(title: title, width: width, children: const [TvNote('Loading…', busy: true)]);
+      if (all == null) return TvRail(title: title, width: width, children: [TvNote(tr('Loading…'), busy: true)]);
       final eps = widget.store.shown(all, widget.current);
       // (as in the panel: it opens on the episode after the one playing)
       final at = eps.indexWhere((e) => e.season == widget.current.season && e.number == widget.current.number);
@@ -341,8 +346,8 @@ class _EpisodesPanelState extends State<EpisodesPanel> {
           gradient: full
               ? null
               : LinearGradient(
-                  begin: Alignment.centerRight,
-                  end: Alignment.centerLeft,
+                  begin: AlignmentDirectional.centerEnd,
+                  end: AlignmentDirectional.centerStart,
                   colors: const [Color(0xF7000000), Color(0xE6000000), Color(0x00000000)],
                   stops: short ? const [0, .92, 1] : const [0, .78, 1],
                 ),
@@ -360,7 +365,7 @@ class _EpisodesPanelState extends State<EpisodesPanel> {
                     height: 38,
                     child: Row(
                       children: [
-                        const Text('Episodes', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, letterSpacing: -.3, color: MenuInk.title)),
+                        Text(tr('Episodes'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, letterSpacing: -.3, color: MenuInk.title)),
                         const SizedBox(width: 14),
                         Expanded(child: _seasons(34, title: true)),
                         const SizedBox(width: 8),
@@ -376,10 +381,10 @@ class _EpisodesPanelState extends State<EpisodesPanel> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text('Episodes', style: TextStyle(fontSize: compact ? 21 : 25, height: 1.15, fontWeight: FontWeight.w800, letterSpacing: -.5, color: MenuInk.title)),
+                            Text(tr('Episodes'), style: TextStyle(fontSize: compact ? 21 : 25, height: leading(1.15), fontWeight: FontWeight.w800, letterSpacing: tracking(-.5), color: MenuInk.title)),
                             const SizedBox(height: 1),
-                            Text(
-                              widget.store.show.title,
+                            ownText(
+                              widget.store.show.shown,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(fontSize: 12.5, height: 1.3, color: MenuInk.dim),
@@ -402,7 +407,7 @@ class _EpisodesPanelState extends State<EpisodesPanel> {
                     builder: (context, snap) {
                       if (snap.hasError) {
                         return Center(
-                          child: TextButton(onPressed: () => setState(() {}), child: const Text("Couldn't load episodes · Retry")),
+                          child: TextButton(onPressed: () => setState(() {}), child: Text(tr("Couldn't load episodes · Retry"))),
                         );
                       }
                       final all = snap.data;
@@ -511,7 +516,7 @@ class _SeasonPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(right: 6),
+    padding: const EdgeInsetsDirectional.only(end: 6),
     child: Pressable(
       onTap: onTap,
       builder: (context, hovered, _) => AnimatedContainer(
@@ -530,7 +535,7 @@ class _SeasonPill extends StatelessWidget {
               Container(width: 5, height: 5, decoration: BoxDecoration(color: VyseColors.accent, shape: BoxShape.circle)),
               const SizedBox(width: 7),
             ],
-            Text(
+            ownText(
               label,
               style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, letterSpacing: -.1, color: selected || hovered ? Colors.white : MenuInk.dim),
             ),
@@ -576,8 +581,8 @@ class _EpisodeRow extends StatelessWidget {
     final e = episode;
     final w = short ? 100.0 : (compact ? 116.0 : 148.0);
     final meta = [
-      'Episode ${e.number}',
-      if (e.upcoming && e.aired != null) 'Out ${e.aired!.day}/${e.aired!.month}/${e.aired!.year}' else if (e.runtime != null) '${e.runtime} min',
+      tr('Episode {number}', {'number': e.number}),
+      if (e.upcoming && e.aired != null) tr('Out {day}/{month}/{year}', {'day': e.aired!.day, 'month': e.aired!.month, 'year': e.aired!.year}) else if (e.runtime != null) trn(e.runtime!, '{n} min', '{n} min'),
     ].join('  ·  ');
     return Opacity(
       opacity: onTap == null && !playing ? .45 : 1,
@@ -636,8 +641,8 @@ class _EpisodeRow extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       SizedBox(height: compact ? 0 : 1),
-                      Text(
-                        e.name,
+                      ownText(
+                        LocalText.name(e.name),
                         maxLines: compact ? 2 : 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
@@ -649,30 +654,30 @@ class _EpisodeRow extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(height: 3),
-                      Text(
-                        playing ? 'Now playing' : (seen ? '$meta  ·  Watched' : meta),
+                      ownText(
+                        playing ? tr('Now playing') : (seen ? tr('{meta}  ·  Watched', {'meta': meta}) : meta),
                         style: TextStyle(fontSize: compact ? 11 : 11.5, fontWeight: FontWeight.w600, color: playing ? VyseColors.accent : MenuInk.dim),
                       ),
                       if (!compact) ...[
                         const SizedBox(height: 4),
-                        Text(
-                          e.overview.isEmpty ? 'No synopsis yet.' : e.overview,
+                        Story(text: e.overview, builder: (context, plot) => ownText(
+                          plot.isEmpty ? tr('No synopsis yet.') : plot,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(fontSize: 12, height: 1.4, color: MenuInk.dim),
-                        ),
+                        )),
                       ],
                     ],
                   ),
                 ),
                 if (onMark != null)
                   Pressable(
-                    tooltip: seen ? 'Mark as unwatched' : 'Mark as watched',
+                    tooltip: seen ? tr('Mark as unwatched') : tr('Mark as watched'),
                     onTap: onMark,
                     // a pointer's button; with a D-pad, holding OK on the row does it
                     focusable: false,
                     builder: (context, h, _) => Padding(
-                      padding: EdgeInsets.fromLTRB(8, compact ? 2 : 4, 4, 4),
+                      padding: EdgeInsetsDirectional.fromSTEB(8, compact ? 2 : 4, 4, 4),
                       child: WatchedTick(seen: seen, size: compact ? 20 : 22, hovered: h || hovered),
                     ),
                   ),
@@ -735,7 +740,7 @@ class _EpisodeStripState extends State<EpisodeStrip> {
             SizedBox(
               height: 48,
               child: Align(
-                alignment: Alignment.topLeft,
+                alignment: AlignmentDirectional.topStart,
                 child: SizedBox(
                   height: 38,
                   // (as wide as the strip: Up from any episode comes to the seasons)
@@ -745,7 +750,7 @@ class _EpisodeStripState extends State<EpisodeStrip> {
                       children: [
                         for (final s in seasons)
                           _SeasonPill(
-                            label: s.number == 0 ? 'Specials' : 'Season ${s.number}',
+                            label: s.number == 0 ? tr('Specials') : tr('Season {number}', {'number': s.number}),
                             selected: s.number == _season,
                             playing: s.number == widget.current.season,
                             onTap: () => setState(() => _season = s.number),
@@ -768,8 +773,8 @@ class _EpisodeStripState extends State<EpisodeStrip> {
     builder: (context, snap) {
       if (snap.hasError) {
         return Align(
-          alignment: Alignment.centerLeft,
-          child: TextButton(onPressed: () => setState(() {}), child: const Text("Couldn't load episodes · Retry")),
+          alignment: AlignmentDirectional.centerStart,
+          child: TextButton(onPressed: () => setState(() {}), child: Text(tr("Couldn't load episodes · Retry"))),
         );
       }
       final all = snap.data;
@@ -849,7 +854,7 @@ class _StripState extends State<_Strip> {
   }
 
   Widget _arrow(bool back, double width) => Pressable(
-    tooltip: back ? 'Earlier episodes' : 'Later episodes',
+    tooltip: back ? tr('Earlier episodes') : tr('Later episodes'),
     focusable: false,
     onTap: () => _by((back ? -1 : 1) * math.max(widget.extent, width - widget.extent)),
     builder: (context, hovered, _) => AnimatedContainer(
@@ -891,8 +896,8 @@ class _StripState extends State<_Strip> {
             ),
           ),
           if (!Layout.isPhone(context)) ...[
-            if (_more.$1) Positioned(left: 8, top: widget.pictureHeight / 2 - 32, child: _arrow(true, c.maxWidth)),
-            if (_more.$2) Positioned(right: 8, top: widget.pictureHeight / 2 - 32, child: _arrow(false, c.maxWidth)),
+            if (_more.$1) PositionedDirectional(start: 8, top: widget.pictureHeight / 2 - 32, child: _arrow(true, c.maxWidth)),
+            if (_more.$2) PositionedDirectional(end: 8, top: widget.pictureHeight / 2 - 32, child: _arrow(false, c.maxWidth)),
           ],
         ],
       ),
@@ -925,13 +930,13 @@ class _EpisodeCard extends StatelessWidget {
     final e = episode;
     final still = e.stillUrl('w500');
     final meta = playing
-        ? 'Now playing'
+        ? tr('Now playing')
         : [
-            if (e.upcoming && e.aired != null) 'Out ${e.aired!.day}/${e.aired!.month}/${e.aired!.year}' else if (e.runtime != null) '${e.runtime} min',
-            if (seen) 'Watched',
+            if (e.upcoming && e.aired != null) tr('Out {day}/{month}/{year}', {'day': e.aired!.day, 'month': e.aired!.month, 'year': e.aired!.year}) else if (e.runtime != null) trn(e.runtime!, '{n} min', '{n} min'),
+            if (seen) tr('Watched'),
           ].join('  ·  ');
     return Padding(
-      padding: const EdgeInsets.only(right: 14),
+      padding: const EdgeInsetsDirectional.only(end: 14),
       child: Pressable(
         onTap: playing ? null : onTap,
         onLongPress: playing ? null : onMark,
@@ -993,8 +998,8 @@ class _EpisodeCard extends StatelessWidget {
                         Row(
                           children: [
                             Expanded(
-                              child: Text(
-                                '${e.number}  ${e.name}',
+                              child: ownText(
+                                '${e.number}  ${LocalText.name(e.name)}',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
@@ -1008,11 +1013,11 @@ class _EpisodeCard extends StatelessWidget {
                             ),
                             if (onMark != null)
                               Pressable(
-                                tooltip: seen ? 'Mark as unwatched' : 'Mark as watched',
+                                tooltip: seen ? tr('Mark as unwatched') : tr('Mark as watched'),
                                 onTap: onMark,
                                 focusable: false,
                                 builder: (context, h, _) => Padding(
-                                  padding: const EdgeInsets.only(left: 10),
+                                  padding: const EdgeInsetsDirectional.only(start: 10),
                                   child: WatchedTick(seen: seen, size: brief ? 18 : 21, hovered: h || hovered),
                                 ),
                               ),
@@ -1020,7 +1025,7 @@ class _EpisodeCard extends StatelessWidget {
                         ),
                         if (meta.isNotEmpty) ...[
                           const SizedBox(height: 3),
-                          Text(
+                          ownText(
                             meta,
                             maxLines: 1,
                             style: TextStyle(fontSize: 12.5, height: 1.3, fontWeight: FontWeight.w600, color: playing ? VyseColors.accent : MenuInk.dim),
@@ -1028,7 +1033,7 @@ class _EpisodeCard extends StatelessWidget {
                         ],
                         if (!brief && e.overview.isNotEmpty) ...[
                           const SizedBox(height: 5),
-                          Text(e.overview, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, height: 1.4, color: MenuInk.dim)),
+                          Story(text: e.overview, builder: (context, plot) => ownText(plot, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, height: 1.4, color: MenuInk.dim))),
                         ],
                       ],
                     ),
@@ -1144,12 +1149,12 @@ class _UpNextCardState extends State<UpNextCard> with SingleTickerProviderStateM
                   Row(children: [
                     Expanded(
                       child: Text(
-                        'Up next  ·  ${episodeLabel(e.season, e.number)}',
+                        tr('Up next  ·  {episodeLabel}', {'episodeLabel': episodeLabel(e.season, e.number)}),
                         style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: const Color(0xB3FFFFFF)),
                       ),
                     ),
                     Pressable(
-                      tooltip: 'Dismiss',
+                      tooltip: tr('Dismiss'),
                       onTap: widget.onDismiss,
                       builder: (context, h, _) => Container(
                         width: 26,
@@ -1160,8 +1165,8 @@ class _UpNextCardState extends State<UpNextCard> with SingleTickerProviderStateM
                     ),
                   ]),
                   const SizedBox(height: 4),
-                  Text(
-                    e.name,
+                  ownText(
+                    LocalText.name(e.name),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, height: 1.25),
@@ -1173,13 +1178,13 @@ class _UpNextCardState extends State<UpNextCard> with SingleTickerProviderStateM
                       final left = (widget.countdown.inMilliseconds * (1 - _timer.value) / 1000).ceil();
                       return Container(
                         height: 32,
-                        padding: const EdgeInsets.fromLTRB(8, 0, 14, 0),
+                        padding: const EdgeInsetsDirectional.fromSTEB(8, 0, 14, 0),
                         decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(22)),
                         child: Row(mainAxisSize: MainAxisSize.min, children: [
                           const Icon(Icons.play_arrow_rounded, size: 20, color: Colors.black),
                           const SizedBox(width: 4),
-                          Text(
-                            widget.auto ? 'Playing in $left' : 'Play next',
+                          ownText(
+                            widget.auto ? tr('Playing in {left}', {'left': left}) : tr('Play next'),
                             style: const TextStyle(
                               fontSize: 12.5,
                               fontWeight: FontWeight.w800,

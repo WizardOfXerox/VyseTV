@@ -3,6 +3,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 
 import '../../core/accent.dart';
+import '../../core/lang.dart';
 import '../../core/layout.dart';
 import '../../core/theme.dart';
 import '../../data/music/music_library.dart';
@@ -63,9 +64,9 @@ class _MusicPageFrameState extends State<MusicPageFrame> {
               controller: _scroll,
               child: CustomScrollView(controller: _scroll, slivers: [
                 SliverPadding(
-                  padding: EdgeInsets.fromLTRB(inset - 8, top, right, 12),
+                  padding: EdgeInsetsDirectional.fromSTEB(inset - 8, top, right, 12),
                   sliver: SliverToBoxAdapter(
-                    child: widget.back && !framed ? Align(alignment: Alignment.centerLeft, child: BackLink(onTap: () => Navigator.of(context).maybePop())) : const SizedBox.shrink(),
+                    child: widget.back && !framed ? Align(alignment: AlignmentDirectional.centerStart, child: BackLink(onTap: () => Navigator.of(context).maybePop())) : const SizedBox.shrink(),
                   ),
                 ),
                 ...widget.slivers(context, _scroll),
@@ -96,10 +97,10 @@ class MusicTitle extends StatelessWidget {
   Widget build(BuildContext context) => Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
     Expanded(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(title, style: Look.display(Layout.isPhone(context) ? 34 : 44)),
+        ownText(title, style: Look.display(Layout.isPhone(context) ? 34 : 44)),
         if (subtitle != null) ...[
           const SizedBox(height: 6),
-          Text(subtitle!, style: TextStyle(fontSize: 13.5, color: VyseColors.textDim)),
+          ownText(subtitle!, style: TextStyle(fontSize: 13.5, color: VyseColors.textDim)),
         ],
       ]),
     ),
@@ -124,7 +125,7 @@ class MusicHero extends StatelessWidget {
     final phone = Layout.isPhone(context);
     final size = phone ? 190.0 : 228.0;
     return Padding(
-      padding: EdgeInsets.fromLTRB(Layout.inset(context), 0, pageRight(context), 26),
+      padding: EdgeInsetsDirectional.fromSTEB(Layout.inset(context), 0, pageRight(context), 26),
       child: Flex(
         direction: phone ? Axis.vertical : Axis.horizontal,
         // (stacked on a phone it sits in a scrolling list, with no height to fill)
@@ -152,14 +153,14 @@ class MusicHero extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: phone ? CrossAxisAlignment.center : CrossAxisAlignment.start,
                 children: [
-                  Text(kind, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1.2, color: accentOf(context))),
+                  Text(tr(kind), style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: tracking(1.2), color: accentOf(context))),
                   const SizedBox(height: 8),
-                  Text(
+                  ownText(
                     title,
                     textAlign: phone ? TextAlign.center : TextAlign.start,
                     maxLines: 3,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: phone ? 26 : (title.length > 28 ? 32 : 42), fontWeight: FontWeight.w800, letterSpacing: -1.2, height: 1.05),
+                    style: TextStyle(fontSize: phone ? 26 : (title.length > 28 ? 32 : 42), fontWeight: FontWeight.w800, letterSpacing: tracking(-1.2), height: leading(1.05)),
                   ),
                   for (final l in lines) Padding(padding: const EdgeInsets.only(top: 8), child: l),
                   if (actions.isNotEmpty) ...[
@@ -192,10 +193,10 @@ class MetaLine extends StatelessWidget {
         for (var i = 0; i < shown.length; i++) ...[
           if (i > 0) Text('  ·  ', style: TextStyle(fontSize: 13, color: VyseColors.textFaint)),
           shown[i].$2 == null
-              ? Text(shown[i].$1, style: TextStyle(fontSize: 13, color: VyseColors.textSoft))
+              ? ownText(shown[i].$1, style: TextStyle(fontSize: 13, color: VyseColors.textSoft))
               : Pressable(
                   onTap: shown[i].$2,
-                  builder: (context, hovered, _) => Text(
+                  builder: (context, hovered, _) => ownText(
                     shown[i].$1,
                     style: TextStyle(
                       fontSize: 13,
@@ -263,7 +264,7 @@ class MusicChips<T> extends StatelessWidget {
               borderRadius: BorderRadius.circular(99),
               color: v == value ? accentOf(context) : VyseColors.ink.withValues(alpha: hovered ? .12 : .07),
             ),
-            child: Text(
+            child: ownText(
               label,
               style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: v == value ? onAccentOf(context) : VyseColors.text),
             ),
@@ -288,7 +289,7 @@ class LikeButton extends StatelessWidget {
     builder: (context, _, _) {
       final on = MusicLibrary.isLiked(track.id);
       return Pressable(
-        tooltip: on ? 'Remove from Liked songs' : 'Like',
+        tooltip: on ? tr('Remove from Liked songs') : tr('Like'),
         onTap: () => MusicLibrary.toggleLike(track),
         builder: (context, hovered, pressed) => Squish(
           scale: pressed ? .8 : (hovered ? 1.12 : 1),
@@ -380,15 +381,15 @@ Future<bool> showAddToPlaylist(BuildContext context, List<MusicTrack> tracks) as
   if (picked == '+') {
     final id = await showPlaylistEditor(context, tracks: tracks);
     if (id != null && context.mounted) {
-      showToast(context, Text('Made a playlist with ${tracks.length == 1 ? tracks.first.title : '${tracks.length} songs'}', maxLines: 1, overflow: TextOverflow.ellipsis), icon: Icons.playlist_add_check_rounded);
+      showToast(context, ownText(tracks.length == 1 ? tr('Made a playlist with {title}', {'title': tracks.first.title}) : trn(tracks.length, 'Made a playlist with {n} songs', 'Made a playlist with {n} songs'), maxLines: 1, overflow: TextOverflow.ellipsis), icon: Icons.playlist_add_check_rounded);
     }
     return id != null;
   }
   final added = MusicLibrary.addToPlaylist(picked, tracks);
-  final name = MusicLibrary.playlist(picked)?.name ?? 'playlist';
+  final name = MusicLibrary.playlist(picked)?.name ?? tr('playlist');
   showToast(
     context,
-    Text(added == 0 ? 'Already in $name' : 'Added ${added == 1 ? '1 song' : '$added songs'} to $name', maxLines: 1, overflow: TextOverflow.ellipsis),
+    ownText(added == 0 ? tr('Already in {name}', {'name': name}) : trn(added, 'Added {n} song to {name}', 'Added {n} songs to {name}', {'name': name}), maxLines: 1, overflow: TextOverflow.ellipsis),
     icon: added == 0 ? Icons.info_outline_rounded : Icons.playlist_add_check_rounded,
   );
   return true;
@@ -412,11 +413,11 @@ class _PlaylistPicker extends StatelessWidget {
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(22, 20, 22, 4),
-              child: Text(count == 1 ? 'Add to playlist' : 'Add $count songs to a playlist', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+              child: ownText(count == 1 ? tr('Add to playlist') : trn(count, 'Add {n} songs to a playlist', 'Add {n} songs to a playlist'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
             ),
             Padding(
               padding: EdgeInsets.fromLTRB(22, 0, 22, 12),
-              child: Text('Your playlists sync to your account', style: TextStyle(fontSize: 12.5, color: VyseColors.textDim)),
+              child: Text(tr('Your playlists sync to your account'), style: TextStyle(fontSize: 12.5, color: VyseColors.textDim)),
             ),
             _PickRow(
               leading: Container(
@@ -425,8 +426,8 @@ class _PlaylistPicker extends StatelessWidget {
                 decoration: BoxDecoration(borderRadius: BorderRadius.circular(13), color: accentOf(context).withValues(alpha: .15)),
                 child: Icon(Icons.add_rounded, color: accentOf(context)),
               ),
-              title: 'New playlist',
-              subtitle: 'Name it, and these go in first',
+              title: tr('New playlist'),
+              subtitle: tr('Name it, and these go in first'),
               onTap: () => Navigator.pop(context, '+'),
             ),
             Flexible(
@@ -438,7 +439,7 @@ class _PlaylistPicker extends StatelessWidget {
                     _PickRow(
                       leading: PlaylistArt(covers: p.covers, cover: p.cover, size: 46, radius: 9),
                       title: p.name,
-                      subtitle: '${p.tracks.length} ${p.tracks.length == 1 ? 'song' : 'songs'}${p.public ? '' : '  ·  Private'}',
+                      subtitle: '${songCount(p.tracks.length)}${p.public ? '' : '  ·  ${tr('Private')}'}',
                       onTap: () => Navigator.pop(context, p.id),
                     ),
                 ],
@@ -471,9 +472,9 @@ class _PickRow extends StatelessWidget {
         const SizedBox(width: 14),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
+            ownText(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
             const SizedBox(height: 2),
-            Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: VyseColors.textDim)),
+            ownText(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: VyseColors.textDim)),
           ]),
         ),
       ]),
@@ -545,15 +546,15 @@ class _PlaylistEditorState extends State<_PlaylistEditor> {
   Widget build(BuildContext context) => VyseAlertDialog(
     backgroundColor: VyseColors.surfaceHi,
     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
-    title: Text(widget.existing == null ? 'New playlist' : 'Edit playlist', style: const TextStyle(fontWeight: FontWeight.w800)),
+    title: ownText(widget.existing == null ? tr('New playlist') : tr('Edit playlist'), style: const TextStyle(fontWeight: FontWeight.w800)),
     content: SizedBox(
       width: 400,
       child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        TextField(controller: _name, autofocus: true, maxLength: 80, decoration: _field('Name'), onSubmitted: (_) => _save()),
+        TextField(controller: _name, autofocus: true, maxLength: 80, decoration: _field(tr('Name')), onSubmitted: (_) => _save()),
         const SizedBox(height: 4),
-        TextField(controller: _desc, maxLines: 3, minLines: 2, maxLength: 300, decoration: _field('Description (optional)')),
+        TextField(controller: _desc, maxLines: 3, minLines: 2, maxLength: 300, decoration: _field(tr('Description (optional)'))),
         const SizedBox(height: 4),
-        TextField(controller: _cover, decoration: _field('Cover picture link (optional)')),
+        TextField(controller: _cover, decoration: _field(tr('Cover picture link (optional)'))),
         const SizedBox(height: 14),
         Pressable(
           onTap: () => setState(() => _public = !_public),
@@ -562,9 +563,9 @@ class _PlaylistEditorState extends State<_PlaylistEditor> {
             const SizedBox(width: 12),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(_public ? 'Public' : 'Private', style: const TextStyle(fontWeight: FontWeight.w700)),
-                Text(
-                  _public ? 'Shows on your Party profile' : 'Only you see it',
+                ownText(_public ? tr('Public') : tr('Private'), style: const TextStyle(fontWeight: FontWeight.w700)),
+                ownText(
+                  _public ? tr('Shows on your Party profile') : tr('Only you see it'),
                   style: TextStyle(fontSize: 12, color: VyseColors.textDim),
                 ),
               ]),
@@ -575,11 +576,11 @@ class _PlaylistEditorState extends State<_PlaylistEditor> {
       ]),
     ),
     actions: [
-      TextButton(onPressed: () => Navigator.pop(context), child: Text('Cancel', style: TextStyle(color: VyseColors.text))),
+      TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('Cancel'), style: TextStyle(color: VyseColors.text))),
       FilledButton(
         style: FilledButton.styleFrom(backgroundColor: accentOf(context), foregroundColor: onAccentOf(context)),
         onPressed: _save,
-        child: Text(widget.existing == null ? 'Create' : 'Save', style: const TextStyle(fontWeight: FontWeight.w800)),
+        child: ownText(widget.existing == null ? tr('Create') : tr('Save'), style: const TextStyle(fontWeight: FontWeight.w800)),
       ),
     ],
   );
@@ -619,7 +620,7 @@ Future<void> playYtItem(BuildContext context, YtItem i, {bool shuffled = false})
       }
     });
   } catch (_) {
-    if (context.mounted) showToast(context, const Text("Couldn't load that right now"), icon: Icons.wifi_off_rounded);
+    if (context.mounted) showToast(context, Text(tr("Couldn't load that right now")), icon: Icons.wifi_off_rounded);
   }
 }
 
@@ -658,8 +659,8 @@ class YtCard extends StatelessWidget {
       return TrackCard(track: ytTrack(i), queue: tracks, index: at < 0 ? 0 : at);
     }
     final sub = i.kind == YtKind.album
-        ? [i.albumType ?? 'Album', if (i.artistNames.isNotEmpty) i.artistNames, ?i.year].join(' · ')
-        : (i.subtitle.isNotEmpty ? i.subtitle : (i.artistNames.isNotEmpty ? i.artistNames : 'Playlist'));
+        ? [i.albumType ?? tr('Album'), if (i.artistNames.isNotEmpty) i.artistNames, ?i.year].join(' · ')
+        : (i.subtitle.isNotEmpty ? i.subtitle : (i.artistNames.isNotEmpty ? i.artistNames : tr('Playlist')));
     return CoverTile(
       title: i.title,
       subtitle: sub,
@@ -697,15 +698,15 @@ class YtArtistCard extends StatelessWidget {
         ),
       ),
       const SizedBox(height: 9),
-      Text(
+      ownText(
         item.title,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
         textAlign: TextAlign.center,
         style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: hovered ? VyseColors.text : VyseColors.textSoft),
       ),
-      Text(
-        item.subtitle.replaceFirst(RegExp(r'^Artist · '), '').isEmpty ? 'Artist' : item.subtitle.replaceFirst(RegExp(r'^Artist · '), ''),
+      ownText(
+        item.subtitle.replaceFirst(RegExp(r'^Artist · '), '').isEmpty ? tr('Artist') : item.subtitle.replaceFirst(RegExp(r'^Artist · '), ''),
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
         textAlign: TextAlign.center,
@@ -758,7 +759,7 @@ class SongColumns extends StatelessWidget {
         height: perColumn * 60.0,
         child: ListView.separated(
           scrollDirection: Axis.horizontal,
-          padding: EdgeInsets.fromLTRB(Layout.inset(context) - 10, 0, pageRight(context), 0),
+          padding: EdgeInsetsDirectional.fromSTEB(Layout.inset(context) - 10, 0, pageRight(context), 0),
           itemCount: cols,
           separatorBuilder: (_, _) => const SizedBox(width: 12),
           itemBuilder: (context, c) => SizedBox(
@@ -782,7 +783,7 @@ class RowsSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: EdgeInsets.fromLTRB(Layout.inset(context), 0, pageRight(context), 0),
+    padding: EdgeInsetsDirectional.fromSTEB(Layout.inset(context), 0, pageRight(context), 0),
     child: Shimmer(
       child: Column(children: [
         for (var i = 0; i < rows; i++) const Padding(padding: EdgeInsets.only(bottom: 8), child: SkeletonBox(width: double.infinity, height: 50, radius: 10)),
@@ -791,10 +792,10 @@ class RowsSkeleton extends StatelessWidget {
   );
 }
 
-String songCount(int n) => '$n ${n == 1 ? 'song' : 'songs'}';
+String songCount(int n) => trn(n, '{n} song', '{n} songs');
 
 String totalTime(int seconds) {
   final m = (seconds / 60).round();
-  if (m < 60) return '$m min';
-  return '${m ~/ 60} hr ${m % 60} min';
+  if (m < 60) return trn(m, '{n} min', '{n} min');
+  return tr('{n} hr {n2} min', {'n': m ~/ 60, 'n2': m % 60});
 }

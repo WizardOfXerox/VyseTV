@@ -5,6 +5,8 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 
+import '../../core/format.dart';
+import '../../core/lang.dart';
 import '../../core/lean.dart';
 import '../../core/theme.dart';
 import '../../data/telegram/telegram.dart';
@@ -22,11 +24,10 @@ String tgDate(DateTime d, {DateTime? now}) {
   final n = now ?? DateTime.now();
   final day = DateTime(d.year, d.month, d.day), today = DateTime(n.year, n.month, n.day);
   final diff = today.difference(day).inDays;
-  if (diff == 0) return 'Today';
-  if (diff == 1) return 'Yesterday';
-  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  final m = months[d.month - 1];
-  return d.year == n.year ? '${d.day} $m' : '${d.day} $m ${d.year}';
+  if (diff == 0) return tr('Today');
+  if (diff == 1) return tr('Yesterday');
+  final m = fmtMonth(d.month);
+  return d.year == n.year ? tr('{day} {month}', {'day': d.day, 'month': m}) : tr('{day} {month} {year}', {'day': d.day, 'month': m, 'year': d.year});
 }
 
 /// A picture held in memory, decoded at about the size it is drawn.
@@ -140,9 +141,9 @@ class TgChatTile extends StatelessWidget {
             const SizedBox(width: 12),
             Expanded(
               child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(c.title, maxLines: 1, softWrap: false, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
+                ownText(c.title, maxLines: 1, softWrap: false, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
                 const SizedBox(height: 3),
-                Text(line, maxLines: 1, softWrap: false, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: VyseColors.textDim)),
+                ownText(line, maxLines: 1, softWrap: false, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: VyseColors.textDim)),
               ]),
             ),
             if (c.unread > 0) ...[
@@ -150,7 +151,7 @@ class TgChatTile extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                 decoration: BoxDecoration(color: VyseColors.accent, borderRadius: BorderRadius.circular(14)),
-                child: Text(c.unread > 999 ? '999+' : '${c.unread}', style: TextStyle(color: VyseColors.onAccent, fontSize: 11, fontWeight: FontWeight.w800)),
+                child: ownText(c.unread > 999 ? '999+' : '${c.unread}', style: TextStyle(color: VyseColors.onAccent, fontSize: 11, fontWeight: FontWeight.w800)),
               ),
             ],
             const SizedBox(width: 4),
@@ -227,12 +228,12 @@ class _TgThumbState extends State<TgThumb> {
           ),
         ),
         if (q.isNotEmpty)
-          Positioned(
-            left: 8,
+          PositionedDirectional(
+            start: 8,
             top: 8,
             child: _Badge(text: q, color: q == '4K' || q == '1440p' ? VyseColors.accent : Colors.black.withValues(alpha: .62), dark: q == '4K' || q == '1440p'),
           ),
-        if (dur.isNotEmpty) Positioned(right: 8, bottom: 8, child: _Badge(text: dur, color: Colors.black.withValues(alpha: .62))),
+        if (dur.isNotEmpty) PositionedDirectional(end: 8, bottom: 8, child: _Badge(text: dur, color: Colors.black.withValues(alpha: .62))),
         if (widget.hovered)
           Center(
             child: Container(
@@ -249,7 +250,7 @@ class _TgThumbState extends State<TgThumb> {
             bottom: 0,
             height: 4,
             child: FractionallySizedBox(
-              alignment: Alignment.centerLeft,
+              alignment: AlignmentDirectional.centerStart,
               widthFactor: widget.progress!.clamp(0.0, 1.0),
               child: ColoredBox(color: VyseColors.accent),
             ),
@@ -269,7 +270,7 @@ class _Badge extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
         decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(10)),
-        child: Text(text, style: TextStyle(color: dark ? VyseColors.onAccent : Colors.white, fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: .2)),
+        child: ownText(text, style: TextStyle(color: dark ? VyseColors.onAccent : Colors.white, fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: tracking(.2))),
       );
 }
 
@@ -311,14 +312,14 @@ class TgVideoCard extends StatelessWidget {
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(2, 8, 2, 0),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(
+                  ownText(
                     v.title,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, height: 1.25, color: hovered ? VyseColors.text : VyseColors.textSoft),
                   ),
                   const Spacer(),
-                  Text(facts, maxLines: 1, softWrap: false, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, color: VyseColors.textDim)),
+                  ownText(facts, maxLines: 1, softWrap: false, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, color: VyseColors.textDim)),
                 ]),
               ),
             ),
@@ -357,7 +358,7 @@ class _ProxyDialogState extends State<_ProxyDialog> {
   void _save() {
     final p = TgProxy.parse(_link.text);
     if (p == null) {
-      setState(() => _error = "That isn't a proxy link. It looks like tg://proxy?server=…&port=…&secret=… or socks5://host:port");
+      setState(() => _error = tr("That isn't a proxy link. It looks like tg://proxy?server=…&port=…&secret=… or socks5://host:port"));
       return;
     }
     Navigator.pop(context, p);
@@ -369,18 +370,18 @@ class _ProxyDialogState extends State<_ProxyDialog> {
     return VyseAlertDialog(
       backgroundColor: VyseColors.surfaceHi,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
-      title: const Text('Proxy for Telegram', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+      title: Text(tr('Proxy for Telegram'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
       content: SizedBox(
         width: 440,
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(
-            'Where Telegram is blocked, VyseTV can reach it through a proxy, as the Telegram app does. '
-            'Paste an MTProxy link (tg://proxy?…, t.me/proxy?…) or a SOCKS5 one (tg://socks?…, socks5://host:port).',
+            tr('Where Telegram is blocked, VyseTV can reach it through a proxy, as the Telegram app does. '
+            'Paste an MTProxy link (tg://proxy?…, t.me/proxy?…) or a SOCKS5 one (tg://socks?…, socks5://host:port).'),
             style: TextStyle(color: VyseColors.textDim, height: 1.35, fontSize: 13),
           ),
           if (had != null) ...[
             const SizedBox(height: 10),
-            Text('Now: ${had.label}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+            Text(tr('Now: {label}', {'label': had.label}), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
           ],
           const SizedBox(height: 14),
           TextField(
@@ -401,9 +402,9 @@ class _ProxyDialogState extends State<_ProxyDialog> {
         ]),
       ),
       actions: [
-        if (had != null) TextButton(onPressed: () => Navigator.pop(context, const TgRemove()), child: const Text('Remove proxy', style: TextStyle(color: VyseColors.alert))),
-        TextButton(onPressed: () => Navigator.pop(context), child: Text('Cancel', style: TextStyle(color: VyseColors.textDim))),
-        TextButton(onPressed: _save, child: Text('Use it', style: TextStyle(color: VyseColors.accent, fontWeight: FontWeight.w800))),
+        if (had != null) TextButton(onPressed: () => Navigator.pop(context, const TgRemove()), child: Text(tr('Remove proxy'), style: const TextStyle(color: VyseColors.alert))),
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('Cancel'), style: TextStyle(color: VyseColors.textDim))),
+        TextButton(onPressed: _save, child: Text(tr('Use it'), style: TextStyle(color: VyseColors.accent, fontWeight: FontWeight.w800))),
       ],
     );
   }
@@ -436,11 +437,11 @@ class _KeyDialogState extends State<_KeyDialog> {
     final id = int.tryParse(_id.text.trim());
     final hash = _hash.text.trim().toLowerCase();
     if (id == null || id <= 0) {
-      setState(() => _error = 'The api_id is the number my.telegram.org shows.');
+      setState(() => _error = tr('The api_id is the number my.telegram.org shows.'));
       return;
     }
     if (!RegExp(r'^[0-9a-f]{32}$').hasMatch(hash)) {
-      setState(() => _error = 'The api_hash is 32 letters and digits.');
+      setState(() => _error = tr('The api_hash is 32 letters and digits.'));
       return;
     }
     Navigator.pop(context, (id, hash));
@@ -452,13 +453,13 @@ class _KeyDialogState extends State<_KeyDialog> {
   Widget build(BuildContext context) => VyseAlertDialog(
         backgroundColor: VyseColors.surfaceHi,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
-        title: const Text('Your own Telegram app key', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+        title: Text(tr('Your own Telegram app key'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
         content: SizedBox(
           width: 440,
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(
-              'Sign in at my.telegram.org, open "API development tools" and create an app (any title). '
-              'It shows an api_id and an api_hash: put them here. They stay on this device.',
+              tr('Sign in at my.telegram.org, open "API development tools" and create an app (any title). '
+              'It shows an api_id and an api_hash: put them here. They stay on this device.'),
               style: TextStyle(color: VyseColors.textDim, height: 1.35, fontSize: 13),
             ),
             const SizedBox(height: 14),
@@ -475,9 +476,9 @@ class _KeyDialogState extends State<_KeyDialog> {
           ]),
         ),
         actions: [
-          if (Telegram.i.ownKey.value) TextButton(onPressed: () => Navigator.pop(context, const TgRemove()), child: const Text("Use VyseTV's own", style: TextStyle(color: VyseColors.alert))),
-          TextButton(onPressed: () => Navigator.pop(context), child: Text('Cancel', style: TextStyle(color: VyseColors.textDim))),
-          TextButton(onPressed: _save, child: Text('Save', style: TextStyle(color: VyseColors.accent, fontWeight: FontWeight.w800))),
+          if (Telegram.i.ownKey.value) TextButton(onPressed: () => Navigator.pop(context, const TgRemove()), child: Text(tr("Use VyseTV's own"), style: const TextStyle(color: VyseColors.alert))),
+          TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('Cancel'), style: TextStyle(color: VyseColors.textDim))),
+          TextButton(onPressed: _save, child: Text(tr('Save'), style: TextStyle(color: VyseColors.accent, fontWeight: FontWeight.w800))),
         ],
       );
 }

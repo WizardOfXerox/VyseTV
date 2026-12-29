@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/lang.dart';
 import '../../core/theme.dart';
 import '../../data/catalog/content_warning.dart';
 
@@ -39,16 +40,16 @@ class ContentWarningOverlay extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   if (rating != null)
-                    Text(
+                    ownText(
                       rating,
-                      style: TextStyle(fontSize: 22 * s, height: 1.1, fontWeight: FontWeight.w800, letterSpacing: .5, color: Colors.white, shadows: _shadow),
+                      style: TextStyle(fontSize: 22 * s, height: leading(1.1), fontWeight: FontWeight.w800, letterSpacing: tracking(.5), color: Colors.white, shadows: _shadow),
                     ),
                   for (final (kind, level) in warning.items.take(4))
                     Padding(
                       padding: EdgeInsets.only(top: 4 * s),
                       child: Text.rich(
                         TextSpan(children: [
-                          TextSpan(text: kind.label, style: const TextStyle(fontWeight: FontWeight.w800, letterSpacing: 1.1, color: Colors.white)),
+                          TextSpan(text: kind.label, style: TextStyle(fontWeight: FontWeight.w800, letterSpacing: tracking(1.1), color: Colors.white)),
                           TextSpan(text: '   ${level.label}', style: TextStyle(fontWeight: FontWeight.w600, color: _tone(level))),
                         ]),
                         style: TextStyle(fontSize: 12.5 * s, height: 1.25, shadows: _shadow),

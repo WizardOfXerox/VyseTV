@@ -2,6 +2,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/format.dart' show looksLikeId;
+import '../../core/lang.dart';
 import '../../core/look.dart';
 import '../../core/theme.dart';
 import '../../services/iptv/hardcoded_channels.dart';
@@ -42,10 +43,10 @@ class _HoverCaption extends StatelessWidget {
               duration: const Duration(milliseconds: 220),
               curve: Curves.easeOutCubic,
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5, height: 1.2)),
+                ownText(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5, height: 1.2)),
                 if (meta != null && meta!.isNotEmpty) ...[
                   const SizedBox(height: 3),
-                  Text(meta!, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 10.5, color: VyseColors.textDim)),
+                  ownText(meta!, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 10.5, color: VyseColors.textDim)),
                 ],
               ]),
             ),
@@ -61,7 +62,7 @@ class ChannelTile extends StatelessWidget {
   final HardcodedChannel channel;
   final VoidCallback onTap;
 
-  Widget _name() => Text(channel.name,
+  Widget _name() => ownText(channel.name,
       textAlign: TextAlign.center,
       maxLines: 2,
       overflow: TextOverflow.ellipsis,
@@ -83,15 +84,15 @@ class ChannelTile extends StatelessWidget {
               child: AnimatedContainer(duration: const Duration(milliseconds: 180), color: Colors.black.withValues(alpha: hovered ? 0 : .08)),
             ),
             if (channel.iconUrl != null)
-              Positioned(
-                left: 12,
+              PositionedDirectional(
+                start: 12,
                 bottom: 10,
                 child: AnimatedOpacity(
                   opacity: hovered ? 0 : 1,
                   duration: const Duration(milliseconds: 200),
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 110, maxHeight: 40),
-                    child: CachedNetworkImage(imageUrl: channel.iconUrl!, fit: BoxFit.contain, alignment: Alignment.bottomLeft, memCacheWidth: NetImage.decodeWidthFor(context, 110)),
+                    child: CachedNetworkImage(imageUrl: channel.iconUrl!, fit: BoxFit.contain, alignment: AlignmentDirectional.bottomStart.resolve(Lang.direction), memCacheWidth: NetImage.decodeWidthFor(context, 110)),
                   ),
                 ),
               ),
@@ -119,7 +120,7 @@ class ChannelTile extends StatelessWidget {
                       ),
                     ),
             ),
-          _HoverCaption(hovered: hovered, title: channel.name, meta: looksLikeId(channel.category) ? null : channel.category),
+          _HoverCaption(hovered: hovered, title: channel.name, meta: looksLikeId(channel.category) ? null : tr(channel.category)),
         ]),
       );
 }
@@ -156,7 +157,7 @@ class StreamCard extends StatelessWidget {
               color: VyseColors.surfaceHi,
               padding: const EdgeInsets.all(12),
               alignment: Alignment.center,
-              child: Text(name,
+              child: ownText(name,
                   textAlign: TextAlign.center,
                   maxLines: 4,
                   overflow: TextOverflow.ellipsis,
@@ -207,13 +208,13 @@ class StreamCard extends StatelessWidget {
           const SizedBox(width: 6),
         ],
         Expanded(
-          child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
+          child: ownText(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
         ),
       ]),
     ]);
   }
 
-  Widget _initials() => Text(name,
+  Widget _initials() => ownText(name,
       textAlign: TextAlign.center,
       maxLines: 2,
       overflow: TextOverflow.ellipsis,
@@ -237,14 +238,14 @@ class InfoTile extends StatelessWidget {
         builder: (hovered) => AnimatedContainer(
           duration: const Duration(milliseconds: 200),
           color: selected || hovered ? Look.fillHover : _tileBg,
-          padding: const EdgeInsets.fromLTRB(16, 14, 8, 14),
+          padding: const EdgeInsetsDirectional.fromSTEB(16, 14, 8, 14),
           child: Row(children: [
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
-                Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
+                ownText(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
                 for (final (i, l) in lines.where((l) => l.isNotEmpty).indexed) ...[
                   const SizedBox(height: 3),
-                  Text(l,
+                  ownText(l,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(fontSize: 11.5, color: i == 0 ? VyseColors.textFaint : VyseColors.textDim)),
@@ -273,8 +274,8 @@ class StatusLine extends StatelessWidget {
           Icon(Icons.info_outline_rounded, size: 15, color: VyseColors.textFaint),
           const SizedBox(width: 8),
         ],
-        Expanded(child: Text(text, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, color: VyseColors.textDim))),
-        if (onStop != null) TextButton(onPressed: onStop, child: const Text('Stop')),
+        Expanded(child: ownText(text, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, color: VyseColors.textDim))),
+        if (onStop != null) TextButton(onPressed: onStop, child: Text(tr('Stop'))),
       ]);
 }
 
@@ -300,7 +301,7 @@ class ToolButton extends StatelessWidget {
             duration: const Duration(milliseconds: 120),
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 220),
-              padding: const EdgeInsets.fromLTRB(11, 8, 14, 8),
+              padding: const EdgeInsetsDirectional.fromSTEB(11, 8, 14, 8),
               decoration: Look.box(
                 borderRadius: BorderRadius.circular(26),
                 color: VyseColors.ink.withValues(alpha: hovered && onTap != null ? .1 : 0),
@@ -308,7 +309,7 @@ class ToolButton extends StatelessWidget {
               child: Row(mainAxisSize: MainAxisSize.min, children: [
                 Icon(icon, size: 15, color: fg),
                 const SizedBox(width: 6),
-                Text(label, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: fg)),
+                ownText(label, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: fg)),
               ]),
             ),
           );
@@ -339,14 +340,14 @@ Future<List<String>?> showFieldsDialog(
           padding: const EdgeInsets.all(22),
           child: SingleChildScrollView(
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(title, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800, letterSpacing: -.4)),
+            ownText(title, style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, letterSpacing: tracking(-.4))),
             if (message != null) ...[
               const SizedBox(height: 6),
-              Text(message, style: TextStyle(fontSize: 12.5, color: VyseColors.textDim)),
+              ownText(message, style: TextStyle(fontSize: 12.5, color: VyseColors.textDim)),
             ],
             const SizedBox(height: 16),
             for (final (i, f) in fields.indexed) ...[
-              Text(f.$1, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: VyseColors.textDim)),
+              ownText(f.$1, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: VyseColors.textDim)),
               const SizedBox(height: 6),
               TextField(
                 controller: controllers[i],
@@ -374,7 +375,7 @@ Future<List<String>?> showFieldsDialog(
               const SizedBox(height: 14),
             ],
             Row(mainAxisAlignment: MainAxisAlignment.end, children: [
-              TextButton(onPressed: () => Navigator.pop(ctx), child: Text('Cancel', style: TextStyle(color: VyseColors.textDim))),
+              TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('Cancel'), style: TextStyle(color: VyseColors.textDim))),
               const SizedBox(width: 8),
               PillButton(
                 primary: true,

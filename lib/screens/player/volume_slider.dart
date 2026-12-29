@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../core/lang.dart';
 import '../../core/layout.dart';
 import '../../core/theme.dart';
 import '../../mpv/mpv.dart' show Player;
@@ -51,7 +52,7 @@ class VolumeSlider extends StatelessWidget {
       child: Slider(
         value: volume.clamp(0.0, max),
         max: max,
-        semanticFormatterCallback: (v) => 'Volume ${v.round()}%',
+        semanticFormatterCallback: (v) => tr('Volume {v}%', {'v': v.round()}),
         onChanged: (v) => onChanged(snapToFullVolume(v, max)),
       ),
     );

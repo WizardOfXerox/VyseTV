@@ -6,6 +6,7 @@
 // episode range ("E01-E04"), or the episode's own title. The scoring is the debrid port's
 // (DebridMediaMatcher), the same one that picks the file when a debrid service plays it.
 
+import '../../core/lang.dart';
 import 'debrid/utils/debrid_media_matcher.dart';
 import 'debrid/utils/parse_torrent_title.dart';
 
@@ -16,7 +17,7 @@ class EpisodeNotInTorrent implements Exception {
   final int episode;
 
   @override
-  String toString() => "This torrent doesn't have season $season episode $episode";
+  String toString() => tr("This torrent doesn't have season {season} episode {episode}", {'season': season, 'episode': episode});
 }
 
 const _videoExtensions = ['.mkv', '.mp4', '.m4v', '.avi', '.webm', '.mov', '.ts', '.m2ts', '.wmv', '.flv'];
@@ -48,7 +49,7 @@ T pickTorrentFile<T>(
   String? episodeTitle,
   String? torrentName,
 }) {
-  if (files.isEmpty) throw StateError('The torrent has no files');
+  if (files.isEmpty) throw StateError(tr('The torrent has no files'));
   if (filename != null && filename.isNotEmpty) {
     final name = filename.toLowerCase();
     for (final f in files) {

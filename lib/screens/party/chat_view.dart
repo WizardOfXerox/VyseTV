@@ -9,6 +9,7 @@ import '../../dpad/dpad_root.dart' show DpadReturnObserver;
 import '../../widgets/common.dart';
 import 'party_widgets.dart';
 import '../../core/interface_scale.dart' show InterfaceScale;
+import '../../core/lang.dart';
 import '../../widgets/liquid.dart';
 import '../../core/liquid.dart';
 import '../../core/look.dart';
@@ -73,7 +74,7 @@ Future<String?> showChatMenu(BuildContext context, Offset at, List<(String, Stri
     for (final (value, label, danger) in items)
       PopupMenuItem(
         value: value,
-        child: Text(label, style: danger ? const TextStyle(color: _red) : null),
+        child: ownText(label, style: danger ? const TextStyle(color: _red) : null),
       ),
   ],
 );
@@ -91,7 +92,7 @@ class ChatQuoteView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final who = quote.toMe ? 'you' : (quote.name.isNotEmpty ? quote.name : (name ?? ''));
+    final who = quote.toMe ? tr('you') : (quote.name.isNotEmpty ? quote.name : (name ?? ''));
     final faint = dark ? Colors.black.withValues(alpha: .6) : VyseColors.textFaint;
     return Padding(
       padding: const EdgeInsets.only(bottom: 3),
@@ -154,7 +155,7 @@ class PartyChatList extends StatelessWidget {
         }
         return Padding(
           padding: const EdgeInsets.only(bottom: 14),
-          child: Text(intro, style: TextStyle(fontSize: 12.5, color: VyseColors.textFaint)),
+          child: ownText(intro, style: TextStyle(fontSize: 12.5, color: VyseColors.textFaint)),
         );
       }
       final idx = lines.length - 1 - i;
@@ -167,7 +168,7 @@ class PartyChatList extends StatelessWidget {
               Icon(Icons.arrow_right_alt_rounded, size: 16, color: VyseColors.textFaint),
               const SizedBox(width: 6),
               Expanded(
-                child: Text(
+                child: ownText(
                   line.note!,
                   style: TextStyle(fontSize: 12.5, color: VyseColors.textFaint, fontWeight: FontWeight.w600),
                 ),
@@ -198,7 +199,7 @@ class PartyChatList extends StatelessWidget {
                     Row(
                       children: [
                         Flexible(
-                          child: Text(
+                          child: ownText(
                             line.name,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -206,16 +207,16 @@ class PartyChatList extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(width: 8),
-                        Text(chatClock(line.created), style: TextStyle(fontSize: 11, color: VyseColors.textFaint)),
+                        ownText(chatClock(line.created), style: TextStyle(fontSize: 11, color: VyseColors.textFaint)),
                       ],
                     ),
                   if (line.hidden)
-                    const Padding(
-                      padding: EdgeInsets.only(bottom: 2),
-                      child: Text('Hidden after reports. Only moderators see it.', style: TextStyle(fontSize: 11.5, color: _red, fontWeight: FontWeight.w700)),
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 2),
+                      child: Text(tr('Hidden after reports. Only moderators see it.'), style: const TextStyle(fontSize: 11.5, color: _red, fontWeight: FontWeight.w700)),
                     ),
                   Text(
-                    line.body,
+                    apart(line.body),
                     style: TextStyle(fontSize: 14, height: 1.4, color: line.hidden ? VyseColors.textDim : null),
                   ),
                 ],
@@ -258,9 +259,9 @@ class ReplyBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final who = quote.toMe ? 'yourself' : (quote.name.isNotEmpty ? quote.name : (name ?? ''));
+    final who = quote.toMe ? tr('yourself') : (quote.name.isNotEmpty ? quote.name : (name ?? ''));
     return Padding(
-      padding: const EdgeInsets.fromLTRB(6, 0, 0, 4),
+      padding: const EdgeInsetsDirectional.fromSTEB(6, 0, 0, 4),
       child: Row(
         children: [
           Icon(Icons.reply_rounded, size: 16, color: VyseColors.accent),
@@ -269,7 +270,7 @@ class ReplyBar extends StatelessWidget {
             child: Text.rich(
               TextSpan(
                 children: [
-                  const TextSpan(text: 'Replying to '),
+                  TextSpan(text: '${tr('Replying to')} '),
                   TextSpan(
                     text: who,
                     style: TextStyle(fontWeight: FontWeight.w800, color: VyseColors.text),
@@ -287,7 +288,7 @@ class ReplyBar extends StatelessWidget {
           TextFieldTapRegion(
             child: Pressable(
               onTap: onCancel,
-              tooltip: 'Stop replying',
+              tooltip: tr('Stop replying'),
               builder: (context, hovered, _) => Padding(
                 padding: const EdgeInsets.all(6),
                 child: Icon(Icons.close_rounded, size: 16, color: hovered ? VyseColors.text : VyseColors.textDim),
@@ -339,12 +340,12 @@ class PartyChatInput extends StatelessWidget {
         padding: EdgeInsets.fromLTRB(12, 6, 12, bottom),
         child: Container(
           constraints: const BoxConstraints(minHeight: 48),
-          padding: const EdgeInsets.fromLTRB(14, 6, 6, 6),
+          padding: const EdgeInsetsDirectional.fromSTEB(14, 6, 6, 6),
           decoration: _box(),
           child: Row(
             children: [
               Expanded(
-                child: Text(
+                child: ownText(
                   notice!,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
@@ -358,7 +359,7 @@ class PartyChatInput extends StatelessWidget {
       );
     }
     final box = Container(
-      padding: const EdgeInsets.fromLTRB(14, 2, 4, 2),
+      padding: const EdgeInsetsDirectional.fromSTEB(14, 2, 4, 2),
       decoration: _box(),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.end,
@@ -396,7 +397,7 @@ class PartyChatInput extends StatelessWidget {
           // part of the text box as far as taps go: pressing Send leaves the keyboard up
           TextFieldTapRegion(
             child: IconButton(
-              tooltip: 'Send',
+              tooltip: tr('Send'),
               onPressed: sending ? null : onSend,
               icon: sending
                   ? SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2, color: VyseColors.textDim))

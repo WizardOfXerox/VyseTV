@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 
+import '../../core/lang.dart';
 import 'genre_mode.dart';
 import 'meta_addons.dart';
 import 'tmdb.dart';
@@ -28,8 +29,9 @@ enum SortBy {
   az('A–Z'),
   oldest('Oldest');
 
-  const SortBy(this.label);
-  final String label;
+  const SortBy(this._label);
+  final String _label;
+  String get label => tr(_label);
 }
 
 /// One genre across both TMDB catalogues (movie and TV use different ids, and TV lumps some
@@ -75,7 +77,8 @@ const discoverGenres = [
   DiscoverGenre('Western', movie: 37, tv: 37),
 ];
 
-const discoverLanguages = <(String?, String)>[
+List<(String?, String)> get discoverLanguages => [for (final (code, name) in _discoverLanguages) (code, tr(name))];
+const _discoverLanguages = <(String?, String)>[
   (null, 'Any language'),
   ('en', 'English'),
   ('ja', 'Japanese'),
@@ -206,11 +209,14 @@ class DiscoverQuery {
 
   /// The genres in words: "Action or Comedy, with Drama, without Horror".
   String get genreSummary {
+    // (each part is a list of names, joined with the language's own "or", "and" and comma)
+    String or(Iterable<String> g) => g.map((x) => tr(x)).join(tr(' or '));
+    String and(Iterable<String> g) => g.map((x) => tr(x)).join(tr(' and '));
     final s = [
-      if (genres.isNotEmpty) genres.join(' or '),
-      if (genresAnd.isNotEmpty) '${genres.isEmpty ? '' : 'with '}${genresAnd.join(' and ')}',
-      if (genresNot.isNotEmpty) 'without ${genresNot.join(' or ')}',
-    ].join(', ');
+      if (genres.isNotEmpty) or(genres),
+      if (genresAnd.isNotEmpty) genres.isEmpty ? and(genresAnd) : tr('with {genres}', {'genres': and(genresAnd)}),
+      if (genresNot.isNotEmpty) tr('without {genres}', {'genres': or(genresNot)}),
+    ].join(tr(', '));
     return s.isEmpty ? s : s[0].toUpperCase() + s.substring(1);
   }
 
@@ -405,7 +411,7 @@ Future<DiscoverResult> fetchDiscover(DiscoverQuery q, int page, {String search =
   ];
   final responses = await Future.wait(asks.map((a) async {
     try {
-      return (tv: a.tv, json: await Tmdb.get('/discover/${a.tv ? 'tv' : 'movie'}', q.params(tv: a.tv, page: page, ask: a.ask)));
+      return (tv: a.tv, json: await Tmdb.titles('/discover/${a.tv ? 'tv' : 'movie'}', q.params(tv: a.tv, page: page, ask: a.ask)));
     } catch (_) {
       // One catalogue running out of pages before the other is normal; a real failure on page 1 isn't.
       if (page == 1) rethrow;
@@ -446,7 +452,7 @@ Future<DiscoverResult> _fetchDiscoverSearch(DiscoverQuery q, String needle, int 
   final today = '${now.year}-${_two(now.month)}-${_two(now.day)}';
   final responses = await Future.wait(sides.map((tv) async {
     try {
-      return (tv: tv, json: await Tmdb.get('/search/${tv ? 'tv' : 'movie'}', {'query': needle, 'page': '$page', 'include_adult': 'false'}));
+      return (tv: tv, json: await Tmdb.titles('/search/${tv ? 'tv' : 'movie'}', {'query': needle, 'page': '$page', 'include_adult': 'false'}));
     } catch (_) {
       if (page == 1) rethrow;
       return (tv: tv, json: const <String, dynamic>{});

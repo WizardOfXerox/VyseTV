@@ -1,15 +1,22 @@
+import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../core/lang.dart';
 import '../../core/layout.dart';
+import '../../core/interface_scale.dart';
+import '../../core/platform/platform_detector.dart' show PlatformDetector;
 import '../../core/platform/tizen_tv.dart';
 import '../../core/theme.dart';
 import '../../core/nav.dart';
 import '../../data/audiobooks/audiobook_downloads.dart';
 import '../../data/audiobooks/audiobook_player.dart';
+import '../../data/catalog/tmdb.dart' show episodeLabel;
+import '../../data/downloads/download_shelves.dart';
 import '../../data/downloads/downloads.dart';
 import '../../data/manga/manga_downloads.dart';
 import '../../data/manga/manga_library.dart' show ChapterLabel;
@@ -18,7 +25,11 @@ import '../../data/music/music_player.dart';
 import '../../data/playback/outside_play.dart';
 import '../../data/playback/stream_proxy.dart';
 import '../../data/subtitles/subtitles.dart' as sub;
+import '../../dpad/dpad_traversal.dart' show DpadRail;
+import '../../widgets/browse_bar.dart' show PickMenu;
 import '../../widgets/common.dart';
+import '../../widgets/cover_deck.dart' show WordTabs;
+import '../../widgets/media_rows.dart' show CardName, PosterGridDelegate;
 import '../../widgets/page_scrollbar.dart';
 import '../../widgets/section_chrome.dart';
 import '../../widgets/dialogs/torrent_file_dialog.dart' show bytesLabel;
@@ -30,9 +41,36 @@ import '../../widgets/ambient.dart';
 import '../../widgets/liquid.dart';
 import '../../core/look.dart';
 
-/// Downloads: what you saved from the player's More menu, and manga from a series' Download
-/// (one card a series, opening its chapters). What's still coming shows how far it is; what's
-/// finished plays in the player, or reads in the reader, with or without the internet.
+part 'downloads_parts.dart';
+part 'saved_set_page.dart';
+
+String _shelfName(Shelf s) => switch (s) {
+  Shelf.films => tr('Films'),
+  Shelf.shows => tr('Shows'),
+  Shelf.anime => tr('Anime'),
+  Shelf.music => tr('Music'),
+  Shelf.manga => tr('Manga'),
+  Shelf.audiobooks => tr('Audiobooks'),
+};
+
+IconData _shelfIcon(Shelf s) => switch (s) {
+  Shelf.films => Icons.movie_outlined,
+  Shelf.shows => Icons.live_tv_rounded,
+  Shelf.anime => Icons.auto_awesome_outlined,
+  Shelf.music => Icons.music_note_rounded,
+  Shelf.manga => Icons.menu_book_rounded,
+  Shelf.audiobooks => Icons.headphones_rounded,
+};
+
+enum _Sort { newest, name, size }
+
+const _red = Color(0xFFFF4D4F), _redInk = Color(0xFFFFB3B4);
+
+/// Downloads: everything saved to this device, on shelves by what it is (films, shows, anime,
+/// music, manga, audiobooks). What is still coming is at the top, a show or a book as one line.
+/// A film or a song plays where it is; a show, a series or a book opens on its own page
+/// (saved_set_page.dart). Each card is one stop for a remote: OK plays or opens it, and holding
+/// OK has the rest, as a right click and the three dots do.
 class DownloadsPage extends StatefulWidget {
   const DownloadsPage({super.key});
 
@@ -42,166 +80,70 @@ class DownloadsPage extends StatefulWidget {
 
 class _DownloadsPageState extends State<DownloadsPage> {
   final _scroll = ScrollController();
+  final _search = TextEditingController();
+  Shelf? _shelf; // null: all of them
+  _Sort _sort = _Sort.newest;
+  bool _searching = false;
+  bool _allComing = false; // the whole list of what is coming, not its first few
+
+  /// Picking several to delete: the keys of those picked, null when not.
+  Set<String>? _picked;
 
   @override
   void initState() {
     super.initState();
     Downloads.instance.initialize();
+    _search.addListener(() => setState(() {}));
   }
 
   @override
   void dispose() {
     _scroll.dispose();
+    _search.dispose();
     super.dispose();
   }
 
-  Future<void> _play(DownloadItem d) async {
-    final exists = d.isFolder ? await File('${d.path}${Platform.pathSeparator}index.m3u8').exists() : await File(d.path).exists();
-    if (!exists) {
-      if (mounted) {
-        showToast(context, const Text('Downloaded file is missing from this device', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.error_outline_rounded);
-      }
-      return;
-    }
-    if (d.kind == DownloadKind.music) {
-      final track = MusicDownloads.trackOf(d);
-      await MusicPlayer.instance.playQueue([track]);
-      if (mounted) await openMusicPlayer(context);
-      return;
-    }
-    final String url;
-    if (d.isFolder) {
-      // a saved stream opens as a stream does, from this device
-      url = '${await StreamProxy.instance.serveFolder(d.path)}/index.m3u8';
+  void _go(Shelf? s) {
+    setState(() => _shelf = s);
+    if (_scroll.hasClients && _scroll.offset > 0) _scroll.jumpTo(0);
+  }
+
+  void _open(SavedSet s) => Navigator.of(context).push(ShellRoute(child: SavedSetPage(setKey: s.key)));
+
+  void _tap(SavedSet s, List<SavedSet> among) {
+    final picked = _picked;
+    if (picked != null) return setState(() => picked.remove(s.key) || picked.add(s.key));
+    if (s.shelf == Shelf.music) {
+      final songs = [for (final x in among) if (x.shelf == Shelf.music) x.first];
+      unawaited(_playSongs(context, songs, start: songs.indexOf(s.first)));
+    } else if (s.single) {
+      unawaited(_play(context, s.first));
     } else {
-      url = d.path;
+      _open(s);
     }
+  }
+
+  Future<void> _more(BuildContext card, SavedSet s, List<SavedSet> among, [Offset? at]) async {
+    if (_picked != null) return _tap(s, among);
+    final what = await _menuFor(card, s, at, select: true);
     if (!mounted) return;
-    final at = Duration(milliseconds: d.positionMs);
-    final resume = d.positionMs > 5000 && (d.durationMs == 0 || d.positionMs < d.durationMs * .95) ? at : null;
-    await playDirect(
-      context,
-      DirectPlayback(
-        title: [d.title, if (d.detail.isNotEmpty) d.detail.split(' · ').first].join(' · '),
-        url: url,
-        hls: d.isFolder,
-        label: 'Downloaded',
-        note: 'On this device',
-        resumeAt: resume,
-        downloadable: false,
-        // its own subtitles, and more from the subtitle sites by the title it is
-        subtitles: [
-          for (final (i, s) in d.subtitles.indexed)
-            if (s['path'] != null && File(s['path']!).existsSync())
-              sub.subtitleTrack('download-$i', 'Downloaded', s['lang'] ?? 'en', Uri.file(s['path']!).toString(), format: s['path']!.split('.').last),
-        ],
-        lookup: d.subtitleLookup,
-        poster: d.poster,
-        onProgress: (p, dur) => Downloads.instance.remember(d, p, dur),
-      ),
-    );
-  }
-
-  Future<void> _listen(List<DownloadItem> saved, {int? chapter}) async {
-    final book = bookOf(saved.first), p = AudiobookPlayer.instance;
-    final at = chapter ?? p.progressFor(book)?.chapter ?? saved.where((d) => d.state == DownloadState.done).first.bookChapter;
-    await p.play(book, chaptersOf(saved), chapterIndex: at);
-    if (mounted) await openAudiobookPlayer(context);
-  }
-
-  /// Shows the file in the system's file manager, or says where it is where there's none to open.
-  Future<void> _reveal(String path, {required bool folder}) async {
-    final dir = folder ? path : File(path).parent.path;
-    var ok = false;
-    try {
-      if (Platform.isWindows) {
-        await Process.start('explorer.exe', folder ? [path] : ['/select,', path]);
-        ok = true;
-      } else if (Platform.isMacOS || Platform.isLinux) {
-        ok = await launchUrl(Uri.directory(dir));
-      }
-    } catch (_) {}
-    if (ok || !mounted) return;
-    await showVyseDialog<void>(
-      context: context,
-      useRootNavigator: true,
-      builder: (ctx) => VyseAlertDialog(
-        backgroundColor: VyseColors.surfaceHi,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
-        title: const Text('Where it is', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-        content: SizedBox(width: 380, child: SelectableText(path, style: TextStyle(color: VyseColors.textDim, height: 1.45, fontSize: 13))),
-        actions: [
-          TextButton(
-            onPressed: () {
-              Clipboard.setData(ClipboardData(text: path));
-              Navigator.pop(ctx);
-            },
-            child: const Text('Copy'),
-          ),
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Close')),
-        ],
-      ),
-    );
-  }
-
-  /// Deletes a series' downloaded chapters, after asking.
-  Future<void> _removeSeries(List<DownloadItem> chapters) async {
-    final title = chapters.first.title;
-    final ok = await showVyseDialog<bool>(
-      context: context,
-      useRootNavigator: true,
-      builder: (ctx) => VyseAlertDialog(
-        backgroundColor: VyseColors.surfaceHi,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
-        title: const Text('Delete these chapters?', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-        content: SizedBox(
-          width: 380,
-          child: Text('The ${chapters.length} chapter${chapters.length == 1 ? '' : 's'} of $title in Downloads ${chapters.length == 1 ? 'is' : 'are'} deleted from this device.', style: TextStyle(color: VyseColors.textDim, height: 1.45)),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Keep them')),
-          FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: const Color(0xFFFF4D4F), foregroundColor: Colors.white),
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Delete', style: TextStyle(fontWeight: FontWeight.w800)),
-          ),
-        ],
-      ),
-    );
-    if (ok != true) return;
-    for (final d in chapters) {
-      await Downloads.instance.remove(d);
+    switch (what) {
+      case 'open':
+        _tap(s, among);
+      case 'select':
+        setState(() => _picked = {s.key});
+      case 'where':
+        await _reveal(context, s.shelf == Shelf.audiobooks ? File(s.first.path).parent.path : s.first.path, folder: s.shelf == Shelf.audiobooks || s.first.isFolder);
+      case 'delete':
+        await _delete(context, s.items, title: s.title);
     }
   }
 
-  Future<void> _remove(DownloadItem d) async {
-    final done = d.state == DownloadState.done;
-    final ok = await showVyseDialog<bool>(
-      context: context,
-      useRootNavigator: true,
-      builder: (ctx) => VyseAlertDialog(
-        backgroundColor: VyseColors.surfaceHi,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
-        title: Text(done ? 'Delete this download?' : 'Stop and remove this download?', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-        content: SizedBox(
-          width: 380,
-          child: Text(
-            done ? '${d.title} is deleted from this device.' : "What's been downloaded of ${d.title} so far is deleted.",
-            style: TextStyle(color: VyseColors.textDim, height: 1.45),
-          ),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Keep it')),
-          FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: const Color(0xFFFF4D4F), foregroundColor: Colors.white),
-            onPressed: () => Navigator.pop(ctx, true),
-            child: Text(done ? 'Delete' : 'Remove', style: const TextStyle(fontWeight: FontWeight.w800)),
-          ),
-        ],
-      ),
-    );
-    if (ok == true) await Downloads.instance.remove(d);
-  }
+  List<SavedSet> _sorted(List<SavedSet> sets) => switch (_sort) {
+    _Sort.newest => sets,
+    _Sort.name => [...sets]..sort((a, b) => a.title.toLowerCase().compareTo(b.title.toLowerCase())),
+    _Sort.size => [...sets]..sort((a, b) => b.size.compareTo(a.size)),
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -209,140 +151,554 @@ class _DownloadsPageState extends State<DownloadsPage> {
     final side = phone ? 16.0 : Layout.inset(context);
     final right = pageRight(context);
     final top = Layout.windowChrome(context) + (phone ? 12 : 24);
-    final desktop = (Platform.isWindows || Platform.isMacOS || Platform.isLinux) && !LinuxTv.isTv; // (an LG or a Samsung TV says it is Linux)
+    EdgeInsetsGeometry edge([double above = 0, double below = 0]) => EdgeInsetsDirectional.fromSTEB(side, above, right, below);
 
     return ColoredBox(
       color: Ambient.base(context),
       child: ListenableBuilder(
         listenable: Downloads.instance,
         builder: (context, _) {
-          final all = Downloads.instance.items;
-          final coming = all.where((d) => d.state == DownloadState.running || d.state == DownloadState.queued).length;
-          final done = all.where((d) => d.state == DownloadState.done).length;
-          // a manga series is one card, where its newest chapter would be
-          final series = savedSeries();
-          final rows = <Object>[];
-          final shown = <String>{};
-          // (and so is an audiobook)
-          final books = savedBooks();
-          for (final d in all) {
-            if (d.bookId case final String id) {
-              if (shown.add('book/$id')) rows.add(books[id]!);
-              continue;
-            }
-            if (d.kind != DownloadKind.manga) {
-              rows.add(d);
-              continue;
-            }
-            final key = series.entries.firstWhere((e) => e.value.contains(d)).key;
-            if (shown.add(key)) rows.add(series[key]!);
+          final sets = savedSets(Downloads.instance.items);
+          // (what has nothing to play yet is only among what is coming)
+          final here = [for (final s in sets) if (s.ready.isNotEmpty) s];
+          final shelves = [for (final x in Shelf.values) if (here.any((s) => s.shelf == x)) x];
+          if (_shelf != null && !shelves.contains(_shelf)) _shelf = null;
+          // (on one shelf, only what is coming to it)
+          final coming = comingOf(_shelf == null ? sets : [for (final s in sets) if (s.shelf == _shelf) s]);
+          final q = _search.text.trim().toLowerCase();
+          bool said(SavedSet s) => q.isEmpty || s.title.toLowerCase().contains(q) || s.items.any((d) => d.detail.toLowerCase().contains(q));
+          final found = _sorted([for (final s in here) if ((_shelf == null || s.shelf == _shelf) && said(s)) s]);
+          final picked = _picked;
+          if (picked != null) {
+            picked.removeWhere((k) => !here.any((s) => s.key == k));
           }
-          return PageScrollbar(
-            controller: _scroll,
-            child: CustomScrollView(
+
+          return LitBy(
+            art: here.firstOrNull?.cover ?? sets.firstOrNull?.cover,
+            child: PageScrollbar(
               controller: _scroll,
-              slivers: [
-                SliverPadding(
-                  padding: EdgeInsets.fromLTRB(side, top, right, 0),
-                  sliver: SliverToBoxAdapter(
-                    child: Center(
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 1080),
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          children: [
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text('Downloads', style: TextStyle(fontSize: phone ? 26 : 34, fontWeight: FontWeight.w900, letterSpacing: -.8)),
-                                  const SizedBox(height: 6),
-                                  Text(
-                                    all.isEmpty
-                                        ? 'What you download from the player shows up here'
-                                        : [
-                                            if (done > 0) '$done ready',
-                                            if (coming > 0) '$coming downloading',
-                                            if (all.length - done - coming > 0) '${all.length - done - coming} stopped',
-                                          ].join('  ·  '),
-                                    style: TextStyle(fontSize: phone ? 12.5 : 14, color: VyseColors.textDim, fontWeight: FontWeight.w500),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            if (desktop)
-                              _Action(
-                                icon: Icons.folder_open_rounded,
-                                label: phone ? null : 'Open folder',
-                                tooltip: 'Open the downloads folder',
-                                onTap: () async => _reveal((await Downloads.instance.root()).path, folder: true),
-                              ),
-                          ],
-                        ),
+              child: CustomScrollView(
+                controller: _scroll,
+                slivers: [
+                  SliverPadding(padding: edge(top), sliver: SliverToBoxAdapter(child: _header(context, sets, here, phone))),
+                  if (sets.isEmpty)
+                    SliverToBoxAdapter(
+                      child: EmptyState(
+                        icon: Icons.download_outlined,
+                        title: tr('Nothing downloaded yet'),
+                        body: tr("While something plays, open the player's More menu and choose Download. For manga and audiobooks, Download is on their own page."),
                       ),
                     ),
-                  ),
-                ),
-                if (all.isEmpty)
-                  const SliverToBoxAdapter(
-                    child: EmptyState(
-                      icon: Icons.download_outlined,
-                      title: 'Nothing downloaded yet',
-                      body: "While something plays, open the player's More menu and choose Download. For manga and audiobooks, Download is on their own page.",
-                    ),
-                  )
-                else
-                  SliverPadding(
-                    padding: EdgeInsets.fromLTRB(side, phone ? 18 : 26, right, 0),
-                    sliver: SliverList.separated(
-                      itemCount: rows.length,
-                      separatorBuilder: (_, _) => const SizedBox(height: 10),
-                      itemBuilder: (context, i) => Center(
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(maxWidth: 1080),
-                          child: switch (rows[i]) {
-                            final DownloadItem d => _DownloadCard(
-                              key: ValueKey(d.id),
-                              item: d,
-                              phone: phone,
-                              first: i == 0,
-                              onPlay: () => _play(d),
-                              onReveal: () => _reveal(d.path, folder: d.isFolder),
-                              onRemove: () => _remove(d),
-                            ),
-                            final List<DownloadItem> chapters when chapters.first.bookId != null => _MangaSeriesCard(
-                              key: ValueKey('book/${chapters.first.bookId}'),
-                              chapters: chapters,
-                              phone: phone,
-                              first: i == 0,
-                              onOpen: () => Navigator.of(context).push(ShellRoute(child: _BookSavedPage(bookId: chapters.first.bookId!, onPlay: _listen))),
-                              onPlay: () => _listen(chapters),
-                              onReveal: () => _reveal(File(chapters.first.path).parent.path, folder: true),
-                              onRemove: () => _removeSeries(chapters),
-                            ),
-                            final List<DownloadItem> chapters => _MangaSeriesCard(
-                              key: ValueKey('manga/${seriesOf(chapters.first).id}'),
-                              chapters: chapters,
-                              phone: phone,
-                              first: i == 0,
-                              onOpen: () => Navigator.of(context).push(ShellRoute(child: _MangaSavedPage(seriesId: seriesOf(chapters.first).id))),
-                              onRemove: () => _removeSeries(chapters),
-                            ),
-                            _ => const SizedBox.shrink(),
-                          },
-                        ),
-                      ),
-                    ),
-                  ),
-                SliverToBoxAdapter(child: SizedBox(height: pageBottom(context))),
-              ],
+                  if (coming.isNotEmpty) SliverPadding(padding: edge(phone ? 20 : 28), sliver: SliverToBoxAdapter(child: _coming(context, coming, phone))),
+                  if (here.isNotEmpty) SliverPadding(padding: edge(phone ? 18 : 26, phone ? 12 : 16), sliver: SliverToBoxAdapter(child: picked != null ? _pickBar(found, picked) : _bar(context, here, shelves, phone))),
+                  if (here.isNotEmpty && found.isEmpty)
+                    SliverToBoxAdapter(child: EmptyState(icon: Icons.search_off_rounded, title: tr('Nothing here matches'), body: tr('Try another word'))),
+                  if (_shelf case final Shelf only)
+                    ..._whole(context, only, found, edge, phone)
+                  else
+                    for (final x in shelves)
+                      if ([for (final s in found) if (s.shelf == x) s] case final List<SavedSet> some when some.isNotEmpty) ..._some(context, x, some, edge, phone, alone: shelves.length == 1 || q.isNotEmpty),
+                  SliverToBoxAdapter(child: SizedBox(height: pageBottom(context))),
+                ],
+              ),
             ),
           );
         },
       ),
     );
   }
+
+  Widget _header(BuildContext context, List<SavedSet> sets, List<SavedSet> here, bool phone) {
+    final desktop = (Platform.isWindows || Platform.isMacOS || Platform.isLinux) && !LinuxTv.isTv; // (an LG or a Samsung TV says it is Linux)
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SectionHeader(
+          title: tr('Downloads'),
+          subtitle: sets.isEmpty
+              ? tr('What you download from the player shows up here')
+              : PlatformDetector.isTV()
+              ? tr('Hold OK on a title for more')
+              : tr('On this device, with or without the internet'),
+          trailing: desktop
+              ? _Round(icon: Icons.folder_open_rounded, tooltip: tr('Open the downloads folder'), onTap: () async {
+                  final folder = await Downloads.instance.root();
+                  if (context.mounted) await _reveal(context, folder.path, folder: true);
+                })
+              : null,
+        ),
+        if (here.isNotEmpty) ...[SizedBox(height: phone ? 18 : 24), _Storage(sets: here)],
+      ],
+    );
+  }
+
+  Widget _coming(BuildContext context, List<({String key, SavedSet? set, List<DownloadItem> items})> coming, bool phone) {
+    final all = [for (final c in coming) ...c.items];
+    final moving = all.where(SavedSet.isMoving).toList();
+    final stopped = all.where((d) => !SavedSet.isMoving(d)).toList();
+    // (on a small screen, what is here already comes first)
+    final few = phone || PlatformDetector.isTV() ? 2 : 4;
+    final shown = _allComing || coming.length <= few + 1 ? coming : coming.take(few).toList();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Expanded(child: ownText(moving.isEmpty ? tr('Stopped') : tr('On their way'), style: Look.heading)),
+            if (all.length > 1)
+              moving.isNotEmpty
+                  ? _Word(tr('Pause all'), () {
+                      // (the ones waiting first, or each takes the place of the one paused before it)
+                      for (final d in moving.where((d) => d.state == DownloadState.queued).toList()) {
+                        Downloads.instance.pause(d);
+                      }
+                      for (final d in moving) {
+                        if (SavedSet.isMoving(d)) Downloads.instance.pause(d);
+                      }
+                    })
+                  : _Word(tr('Resume all'), () {
+                      for (final d in stopped) {
+                        Downloads.instance.resume(d);
+                      }
+                    }),
+          ],
+        ),
+        const SizedBox(height: 12),
+        LayoutBuilder(
+          builder: (context, c) {
+            const gap = 10.0;
+            // (two abreast where there is room for both to be read)
+            final across = c.maxWidth >= 860 && shown.length > 1 ? 2 : 1;
+            final wide = (c.maxWidth - gap * (across - 1)) / across;
+            return Wrap(
+              spacing: gap,
+              runSpacing: gap,
+              children: [for (final (i, one) in shown.indexed) SizedBox(key: ValueKey('coming/${one.key}'), width: wide, child: _comingRow(context, one, phone, i == 0))],
+            );
+          },
+        ),
+        if (shown.length < coming.length || _allComing && coming.length > few + 1) ...[
+          const SizedBox(height: 8),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: _Word(_allComing ? tr('Show fewer') : trn(coming.length - shown.length, '{n} more', '{n} more'), () => setState(() => _allComing = !_allComing)),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _comingRow(BuildContext context, ({String key, SavedSet? set, List<DownloadItem> items}) c, bool phone, bool start) => _ComingRow(
+    set: c.set,
+    items: c.items,
+    phone: phone,
+    start: start,
+    onMenu: (row, at) async {
+      final set = c.set;
+      final what = await _menu(row, at, [
+        if (set != null && !set.single) ('open', Icons.format_list_bulleted_rounded, tr('Open')),
+        ('delete', Icons.delete_outline_rounded, tr('Remove')),
+      ]);
+      if (!context.mounted) return;
+      if (what == 'open') _open(set!);
+      if (what == 'delete') await _delete(context, c.items, title: set?.title ?? tr('Music'));
+    },
+  );
+
+  /// The one row over the shelves: which of them, their order, and a search in its place.
+  Widget _bar(BuildContext context, List<SavedSet> here, List<Shelf> shelves, bool phone) {
+    int count(Shelf s) => here.where((x) => x.shelf == s).length;
+    if (_searching) {
+      return SizedBox(
+        height: 46,
+        child: Row(
+          children: [
+            Expanded(
+              child: TextField(
+                controller: _search,
+                autofocus: true,
+                style: const TextStyle(fontSize: 14.5),
+                cursorColor: VyseColors.accent,
+                decoration: InputDecoration(
+                  isDense: true,
+                  hintText: tr('Search your downloads'),
+                  hintStyle: TextStyle(fontSize: 14.5, color: VyseColors.textFaint),
+                  prefixIcon: Icon(Icons.search_rounded, size: 20, color: VyseColors.textFaint),
+                  contentPadding: const EdgeInsets.symmetric(vertical: 13),
+                  filled: true,
+                  fillColor: Look.fill,
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(23), borderSide: BorderSide.none),
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            _Round(icon: Icons.close_rounded, tooltip: tr('Close'), onTap: () {
+              _search.clear();
+              setState(() => _searching = false);
+            }),
+          ],
+        ),
+      );
+    }
+    return DpadRail(
+      wholeLine: true,
+      child: Row(
+        children: [
+          Expanded(
+            child: shelves.length < 2
+                ? ownText(_shelfName(shelves.first), style: Look.heading)
+                : Transform.translate(
+                    // (the first word, not the room round it, lines up with the page's edge)
+                    offset: Offset(-9 * onward, 0),
+                    child: WordTabs<Shelf?>(
+                      options: [(null, tr('All'), 0), for (final s in shelves) (s, _shelfName(s), count(s))],
+                      selected: _shelf,
+                      onPick: _go,
+                    ),
+                  ),
+          ),
+          const SizedBox(width: 8),
+          PickMenu<_Sort>(
+            name: tr('Sort'),
+            options: [
+              (value: _Sort.newest, label: tr('Newest'), note: null),
+              (value: _Sort.name, label: tr('Name'), note: null),
+              (value: _Sort.size, label: tr('Size'), note: null),
+            ],
+            selected: _sort,
+            onPick: (s) => setState(() => _sort = s),
+          ),
+          if (here.length > 6) ...[
+            const SizedBox(width: 4),
+            _Round(icon: Icons.search_rounded, tooltip: tr('Search your downloads'), onTap: () => setState(() => _searching = true)),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _pickBar(List<SavedSet> found, Set<String> picked) {
+    final chosen = [for (final s in found) if (picked.contains(s.key)) ...s.items];
+    final size = bytesLabel(chosen.fold(0, (n, d) => n + SavedSet.sizeOf(d)));
+    return SizedBox(
+      height: 46,
+      child: DpadRail(
+        wholeLine: true,
+        child: Row(
+          children: [
+            _Round(icon: Icons.close_rounded, tooltip: tr('Done'), start: true, onTap: () => setState(() => _picked = null)),
+            const SizedBox(width: 12),
+            Expanded(
+              child: ownText(
+                [trn(picked.length, '{n} selected', '{n} selected'), if (size.isNotEmpty) size].join('  ·  '),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Look.label,
+              ),
+            ),
+            if (picked.length < found.length) _Word(tr('Select all'), () => setState(() => picked.addAll([for (final s in found) s.key]))),
+            const SizedBox(width: 6),
+            _Button(
+              icon: Icons.delete_outline_rounded,
+              label: tr('Delete'),
+              danger: true,
+              onTap: chosen.isEmpty
+                  ? null
+                  : () async {
+                      if (await _delete(context, chosen) && mounted) setState(() => _picked = null);
+                    },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  double _coverMax(BuildContext context, bool phone) => phone ? 124 : (MediaQuery.sizeOf(context).width * .115).clamp(150, 196);
+
+  Widget _cover(SavedSet s, List<SavedSet> among) => _CoverCard(
+    key: ValueKey(s.key),
+    set: s,
+    picking: _picked != null,
+    picked: _picked?.contains(s.key) ?? false,
+    onTap: () => _tap(s, among),
+    onMenu: (card, at) => _more(card, s, among, at),
+  );
+
+  Widget _song(SavedSet s, List<SavedSet> among) => _SongRow(
+    key: ValueKey(s.key),
+    song: s.first,
+    picking: _picked != null,
+    picked: _picked?.contains(s.key) ?? false,
+    onTap: () => _tap(s, among),
+    onMenu: (row, at) => _more(row, s, among, at),
+  );
+
+  /// All of one shelf.
+  List<Widget> _whole(BuildContext context, Shelf shelf, List<SavedSet> sets, EdgeInsetsGeometry Function([double, double]) edge, bool phone) {
+    if (sets.isEmpty) return const [];
+    return [
+      if (shelf == Shelf.music && _picked == null) SliverPadding(padding: edge(0, 14), sliver: SliverToBoxAdapter(child: _playAll(sets))),
+      SliverPadding(
+        padding: edge(),
+        sliver: shelf == Shelf.music
+            ? SliverGrid.builder(
+                gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(maxCrossAxisExtent: 620, mainAxisExtent: _SongRow.height, mainAxisSpacing: 4, crossAxisSpacing: 20),
+                itemCount: sets.length,
+                itemBuilder: (context, i) => _song(sets[i], sets),
+              )
+            : SliverGrid.builder(
+                gridDelegate: PosterGridDelegate(maxCrossAxisExtent: _coverMax(context, phone), extra: CardName.heightOf(context), mainAxisSpacing: 16, crossAxisSpacing: phone ? 10 : 14),
+                itemCount: sets.length,
+                itemBuilder: (context, i) => _cover(sets[i], sets),
+              ),
+      ),
+    ];
+  }
+
+  Widget _playAll(List<SavedSet> songs) => DpadRail(
+    child: Row(
+      children: [
+        Flexible(child: _Button(icon: Icons.play_arrow_rounded, label: tr('Play all'), primary: true, onTap: () => _playSongs(context, [for (final s in songs) s.first]))),
+        const SizedBox(width: 8),
+        Flexible(child: _Button(icon: Icons.shuffle_rounded, label: tr('Shuffle'), onTap: () => _playSongs(context, [for (final s in songs) s.first], shuffled: true))),
+      ],
+    ),
+  );
+
+  /// The start of one shelf, under All: a row or two, and the way to the rest.
+  List<Widget> _some(BuildContext context, Shelf shelf, List<SavedSet> sets, EdgeInsetsGeometry Function([double, double]) edge, bool phone, {required bool alone}) {
+    // (the only shelf there is, or what a search found: all of it)
+    if (alone && Shelf.values.where((x) => sets.any((s) => s.shelf == x)).length == 1 && _search.text.isEmpty) return _whole(context, shelf, sets, edge, phone);
+    return [
+      SliverPadding(
+        padding: edge(phone ? 14 : 20, 12),
+        sliver: SliverToBoxAdapter(
+          child: Row(
+            children: [
+              Expanded(child: ownText(_shelfName(shelf), maxLines: 1, overflow: TextOverflow.ellipsis, style: Look.headingSmall)),
+              if (_search.text.isEmpty && sets.length > 3) _Word(tr('See all'), () => _go(shelf), count: sets.length),
+            ],
+          ),
+        ),
+      ),
+      SliverPadding(
+        padding: edge(0, phone ? 6 : 10),
+        sliver: SliverToBoxAdapter(
+          child: LayoutBuilder(
+            builder: (context, c) {
+              if (shelf == Shelf.music) {
+                const gap = 20.0;
+                final across = math.max(1, (c.maxWidth / (620 + gap)).ceil());
+                final wide = (c.maxWidth - gap * (across - 1)) / across;
+                return Wrap(
+                  spacing: gap,
+                  runSpacing: 4,
+                  children: [for (final s in sets.take(across == 1 ? 5 : across * 3)) SizedBox(width: wide, height: _SongRow.height, child: _song(s, sets))],
+                );
+              }
+              final gap = phone ? 10.0 : 14.0;
+              final across = math.max(1, (c.maxWidth / (_coverMax(context, phone) + gap)).ceil());
+              final wide = (c.maxWidth - gap * (across - 1)) / across;
+              return Wrap(
+                spacing: gap,
+                runSpacing: 16,
+                children: [
+                  for (final s in sets.take(phone ? across * 2 : across)) SizedBox(width: wide, height: wide * 1.5 + CardName.heightOf(context), child: _cover(s, sets)),
+                ],
+              );
+            },
+          ),
+        ),
+      ),
+    ];
+  }
 }
+
+/// Plays [songs] in this order, from [start].
+Future<void> _playSongs(BuildContext context, List<DownloadItem> songs, {int start = 0, bool shuffled = false}) async {
+  final ready = [for (final d in songs) if (d.state == DownloadState.done) d];
+  if (ready.isEmpty) return;
+  final at = ready[start.clamp(0, ready.length - 1)];
+  if (!shuffled && !await File(at.path).exists()) {
+    if (context.mounted) _missing(context);
+    return;
+  }
+  await MusicPlayer.instance.playQueue([for (final d in ready) MusicDownloads.trackOf(d)], start: ready.indexOf(at), shuffled: shuffled);
+  if (context.mounted) await openMusicPlayer(context);
+}
+
+void _missing(BuildContext context) => showToast(
+  context,
+  Text(tr('Downloaded file is missing from this device'), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+  icon: Icons.error_outline_rounded,
+);
+
+Future<void> _listen(BuildContext context, List<DownloadItem> saved, {int? chapter}) async {
+  final book = bookOf(saved.first), p = AudiobookPlayer.instance;
+  final at = chapter ?? p.progressFor(book)?.chapter ?? saved.where((d) => d.state == DownloadState.done).first.bookChapter;
+  await p.play(book, chaptersOf(saved), chapterIndex: at);
+  if (context.mounted) await openAudiobookPlayer(context);
+}
+
+/// Deletes [items] from this device, after asking. [title]: what they are of, when it is one thing.
+/// True once they are gone.
+Future<bool> _delete(BuildContext context, List<DownloadItem> items, {String? title}) async {
+  final one = items.length == 1 ? items.first : null;
+  final coming = one != null && one.state != DownloadState.done;
+  final ok = await showVyseDialog<bool>(
+    context: context,
+    useRootNavigator: true,
+    builder: (ctx) => VyseAlertDialog(
+      backgroundColor: VyseColors.surfaceHi,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
+      title: ownText(
+        coming ? tr('Stop and remove this download?') : trn(items.length, 'Delete this download?', 'Delete {n} downloads?'),
+        style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+      ),
+      content: SizedBox(
+        width: 380,
+        child: ownText(
+          coming
+              ? tr("What's been downloaded of {title} so far is deleted.", {'title': one.title})
+              : one != null
+              ? tr('{title} is deleted from this device.', {'title': one.title})
+              : title != null
+              ? trn(items.length, '{n} download of {title} is deleted from this device.', '{n} downloads of {title} are deleted from this device.', {'title': title})
+              : tr('They are deleted from this device.'),
+          style: TextStyle(color: VyseColors.textDim, height: 1.45),
+        ),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(items.length == 1 ? tr('Keep it') : tr('Keep them'))),
+        FilledButton(
+          style: FilledButton.styleFrom(backgroundColor: _red, foregroundColor: Colors.white),
+          onPressed: () => Navigator.pop(ctx, true),
+          child: ownText(coming ? tr('Remove') : tr('Delete'), style: const TextStyle(fontWeight: FontWeight.w800)),
+        ),
+      ],
+    ),
+  );
+  if (ok != true) return false;
+  // (what waits first, or it starts as the ones before it go)
+  final order = [...items]..sort((a, b) => (a.state == DownloadState.queued ? 0 : 1).compareTo(b.state == DownloadState.queued ? 0 : 1));
+  await Future.wait([for (final d in order) Downloads.instance.remove(d)]);
+  return true;
+}
+
+/// A menu over [card] ([at]: where it was pressed, else its middle). Gives the value picked.
+Future<String?> _menu(BuildContext card, Offset? at, List<(String, IconData, String)> items) {
+  final box = card.findRenderObject();
+  final p = InterfaceScale.inApp(at ?? (box is RenderBox && box.hasSize ? box.localToGlobal(box.size.center(Offset.zero)) : Offset.zero));
+  return showVyseMenu<String>(
+    context: card,
+    // (on a phone, above the navbar)
+    useRootNavigator: true,
+    color: VyseColors.surfaceHi,
+    position: RelativeRect.fromLTRB(p.dx, p.dy, p.dx, p.dy),
+    items: [
+      for (final (value, icon, label) in items)
+        PopupMenuItem(
+          value: value,
+          height: 42,
+          child: Row(
+            children: [
+              Icon(icon, size: 18, color: value == 'delete' ? _redInk : VyseColors.textDim),
+              const SizedBox(width: 11),
+              Flexible(child: ownText(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: value == 'delete' ? _redInk : null))),
+            ],
+          ),
+        ),
+    ],
+  );
+}
+
+Future<String?> _menuFor(BuildContext card, SavedSet s, Offset? at, {bool select = false}) {
+  final phone = Platform.isAndroid || Platform.isIOS;
+  return _menu(card, at, [
+    ('open', s.single ? Icons.play_arrow_rounded : Icons.format_list_bulleted_rounded, s.single ? tr('Play') : tr('Open')),
+    if (s.single || s.shelf == Shelf.audiobooks) ('where', phone ? Icons.info_outline_rounded : Icons.folder_open_rounded, phone ? tr('Where it is') : tr('Open folder')),
+    if (select) ('select', Icons.check_circle_outline_rounded, tr('Select several')),
+    ('delete', Icons.delete_outline_rounded, tr('Delete')),
+  ]);
+}
+
+/// Plays a finished film or episode where it was left. (A song goes through [_playSongs].)
+Future<void> _play(BuildContext context, DownloadItem d) async {
+  final exists = d.isFolder ? await File('${d.path}${Platform.pathSeparator}index.m3u8').exists() : await File(d.path).exists();
+  if (!exists) {
+    if (context.mounted) _missing(context);
+    return;
+  }
+  final String url;
+  if (d.isFolder) {
+    // a saved stream opens as a stream does, from this device
+    url = '${await StreamProxy.instance.serveFolder(d.path)}/index.m3u8';
+  } else {
+    url = d.path;
+  }
+  if (!context.mounted) return;
+  final at = Duration(milliseconds: d.positionMs);
+  final resume = d.positionMs > 5000 && (d.durationMs == 0 || d.positionMs < d.durationMs * .95) ? at : null;
+  await playDirect(
+    context,
+    DirectPlayback(
+      title: [d.title, if (d.detail.isNotEmpty) d.detail.split(' · ').first].join(' · '),
+      url: url,
+      hls: d.isFolder,
+      label: 'Downloaded',
+      note: tr('On this device'),
+      resumeAt: resume,
+      downloadable: false,
+      // its own subtitles, and more from the subtitle sites by the title it is
+      subtitles: [
+        for (final (i, s) in d.subtitles.indexed)
+          if (s['path'] != null && File(s['path']!).existsSync())
+            sub.subtitleTrack('download-$i', 'Downloaded', s['lang'] ?? 'en', Uri.file(s['path']!).toString(), format: s['path']!.split('.').last),
+      ],
+      lookup: d.subtitleLookup,
+      poster: d.poster,
+      onProgress: (p, dur) => Downloads.instance.remember(d, p, dur),
+    ),
+  );
+}
+
+
+/// Shows the file in the system's file manager, or says where it is where there's none to open.
+Future<void> _reveal(BuildContext context, String path, {required bool folder}) async {
+  final dir = folder ? path : File(path).parent.path;
+  var ok = false;
+  try {
+    if (Platform.isWindows) {
+      await Process.start('explorer.exe', folder ? [path] : ['/select,', path]);
+      ok = true;
+    } else if (Platform.isMacOS || Platform.isLinux) {
+      ok = await launchUrl(Uri.directory(dir));
+    }
+  } catch (_) {}
+  if (ok || !context.mounted) return;
+  await showVyseDialog<void>(
+    context: context,
+    useRootNavigator: true,
+    builder: (ctx) => VyseAlertDialog(
+      backgroundColor: VyseColors.surfaceHi,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
+      title: Text(tr('Where it is'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+      content: SizedBox(width: 380, child: SelectableText(path, style: TextStyle(color: VyseColors.textDim, height: 1.45, fontSize: 13))),
+      actions: [
+        TextButton(
+          onPressed: () {
+            Clipboard.setData(ClipboardData(text: path));
+            Navigator.pop(ctx);
+          },
+          child: Text(tr('Copy')),
+        ),
+        TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('Close'))),
+      ],
+    ),
+  );
+}
+
 
 String _clock(int seconds) {
   final h = seconds ~/ 3600, m = (seconds % 3600) ~/ 60, s = seconds % 60;
@@ -350,488 +706,9 @@ String _clock(int seconds) {
 }
 
 String _left(int seconds) {
-  if (seconds < 60) return 'under a minute left';
-  if (seconds < 3600) return '${(seconds / 60).round()} min left';
+  if (seconds < 60) return tr('under a minute left');
+  if (seconds < 3600) return trn((seconds / 60).round(), '{n} min left', '{n} min left');
   final h = seconds ~/ 3600, m = ((seconds % 3600) / 60).round();
-  return m == 0 ? '$h h left' : '$h h $m min left';
+  return m == 0 ? trn(h, '{n} h left', '{n} h left') : tr('{h} h {m} min left', {'h': h, 'm': m});
 }
 
-class _DownloadCard extends StatelessWidget {
-  const _DownloadCard({super.key, required this.item, required this.phone, required this.onPlay, required this.onReveal, required this.onRemove, this.first = false});
-
-  /// The newest download: with a D-pad the page starts on its main button.
-  final bool first;
-  final DownloadItem item;
-  final bool phone;
-  final VoidCallback onPlay;
-  final VoidCallback onReveal;
-  final VoidCallback onRemove;
-
-  String get _status {
-    final d = item;
-    final got = bytesLabel(d.received), size = bytesLabel(d.expected);
-    final pct = d.progress == null ? null : '${(d.progress! * 100).floor()}%';
-    return switch (d.state) {
-      DownloadState.queued => 'Waiting its turn',
-      DownloadState.running => [
-        if (got.isEmpty) (d.kind == DownloadKind.torrent ? 'Finding peers…' : 'Starting…') else size.isEmpty ? got : '$got of $size',
-        ?pct,
-        if (d.speed >= 1024) '${bytesLabel(d.speed.round())}/s' else if (d.kind == DownloadKind.torrent && got.isNotEmpty) 'waiting for peers',
-        if (d.secondsLeft case final s?) _left(s),
-      ].join('  ·  '),
-      DownloadState.paused => ['Paused', ?pct, if (got.isNotEmpty) got].join('  ·  '),
-      DownloadState.failed => d.error ?? "It couldn't be downloaded.",
-      DownloadState.done => [
-        if (bytesLabel(d.total).isNotEmpty) bytesLabel(d.total),
-        if (d.positionMs > 5000 && (d.durationMs == 0 || d.positionMs < d.durationMs * .95))
-          'stopped at ${_clock(d.positionMs ~/ 1000)}'
-        else if (d.kind == DownloadKind.music)
-          'Ready to play'
-        else
-          'Ready to watch',
-      ].join('  ·  '),
-    };
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final d = item;
-    final done = d.state == DownloadState.done;
-    final failed = d.state == DownloadState.failed;
-    final live = d.state == DownloadState.running || d.state == DownloadState.queued;
-    final mobile = Platform.isAndroid || Platform.isIOS;
-
-    final poster = ClipRRect(
-      borderRadius: BorderRadius.circular(12),
-      child: SizedBox(
-        width: phone ? 52 : 60,
-        height: phone ? 78 : 90,
-        child: d.poster == null
-            ? ColoredBox(
-                color: VyseColors.surfaceHi,
-                child: Icon(d.kind == DownloadKind.music ? Icons.music_note_rounded : Icons.movie_outlined, color: VyseColors.textFaint, size: 22),
-              )
-            : NetImage(url: d.poster!),
-      ),
-    );
-
-    final text = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(d.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: phone ? 14.5 : 16, fontWeight: FontWeight.w800, height: 1.2)),
-        if (d.detail.isNotEmpty) ...[
-          const SizedBox(height: 3),
-          Text(d.detail, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, color: VyseColors.textDim)),
-        ],
-        const SizedBox(height: 8),
-        if (!done) ...[
-          ClipRRect(
-            borderRadius: BorderRadius.circular(3),
-            child: LinearProgressIndicator(
-              // null while there's nothing to measure against: the bar runs back and forth
-              value: d.state == DownloadState.running && d.progress == null ? null : (d.progress ?? 0),
-              minHeight: 5,
-              backgroundColor: VyseColors.ink.withValues(alpha: .08),
-              color: failed ? const Color(0xFFFF6B6B) : (d.state == DownloadState.paused ? VyseColors.textFaint : VyseColors.accent),
-            ),
-          ),
-          const SizedBox(height: 7),
-        ],
-        Text(
-          _status,
-          maxLines: 3,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(
-            fontSize: 12,
-            height: 1.35,
-            color: failed ? const Color(0xFFFF9C9C) : VyseColors.textDim,
-            fontWeight: FontWeight.w500,
-            fontFeatures: const [FontFeature.tabularFigures()],
-          ),
-        ),
-      ],
-    );
-
-    final actions = <Widget>[
-      if (done) _Action(icon: Icons.play_arrow_rounded, label: 'Play', primary: true, start: first, onTap: onPlay),
-      if (live) _Action(icon: Icons.pause_rounded, label: phone ? null : 'Pause', tooltip: 'Pause', start: first, onTap: () => Downloads.instance.pause(d)),
-      if (d.state == DownloadState.paused) _Action(icon: Icons.play_arrow_rounded, label: 'Resume', start: first, onTap: () => Downloads.instance.resume(d)),
-      if (failed) _Action(icon: Icons.refresh_rounded, label: 'Try again', start: first, onTap: () => Downloads.instance.resume(d)),
-      if (done)
-        _Action(
-          icon: mobile ? Icons.info_outline_rounded : Icons.folder_open_rounded,
-          label: phone ? null : (mobile ? 'Where it is' : 'Open folder'),
-          tooltip: mobile ? 'Where it is' : 'Open folder',
-          onTap: onReveal,
-        ),
-      _Action(icon: Icons.delete_outline_rounded, tooltip: done ? 'Delete' : 'Remove', danger: true, onTap: onRemove),
-    ];
-
-    return Container(
-      padding: EdgeInsets.all(phone ? 12 : 14),
-      decoration: BoxDecoration(
-        color: VyseColors.surface,
-        borderRadius: BorderRadius.circular(18),
-      ),
-      child: phone
-          ? Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Row(crossAxisAlignment: CrossAxisAlignment.start, children: [poster, const SizedBox(width: 12), Expanded(child: text)]),
-                const SizedBox(height: 10),
-                Wrap(spacing: 8, runSpacing: 8, alignment: WrapAlignment.end, children: actions),
-              ],
-            )
-          : Row(
-              children: [
-                poster,
-                const SizedBox(width: 16),
-                Expanded(child: text),
-                const SizedBox(width: 16),
-                Wrap(spacing: 8, children: actions),
-              ],
-            ),
-    );
-  }
-}
-
-/// A small button: an icon, and a word when there's room.
-class _Action extends StatelessWidget {
-  const _Action({required this.icon, this.label, this.tooltip, required this.onTap, this.primary = false, this.danger = false, this.start = false});
-  final IconData icon;
-  final String? label;
-  final String? tooltip;
-  final VoidCallback onTap;
-  final bool primary;
-  final bool danger;
-
-  /// Where a D-pad lands when the page opens.
-  final bool start;
-
-  @override
-  Widget build(BuildContext context) => Pressable(
-    tooltip: tooltip ?? label,
-    onTap: onTap,
-    autofocus: start,
-    builder: (context, hovered, pressed) {
-      final fg = primary ? Colors.black : (danger && hovered ? const Color(0xFFFF8A8C) : VyseColors.text);
-      return Squish(
-        scale: pressed ? .96 : 1,
-        duration: const Duration(milliseconds: 120),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 150),
-          height: 38,
-          padding: EdgeInsets.symmetric(horizontal: label == null ? 10 : 14),
-          decoration: Look.box(
-            borderRadius: BorderRadius.circular(15),
-            color: primary
-                ? (hovered ? Colors.white : const Color(0xFFF1F1F5))
-                : danger && hovered
-                ? const Color(0xFFFF4D4F).withValues(alpha: .16)
-                : VyseColors.ink.withValues(alpha: hovered ? .14 : .07),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(icon, size: 18, color: fg),
-              if (label != null) ...[
-                const SizedBox(width: 7),
-                Text(label!, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: fg)),
-              ],
-            ],
-          ),
-        ),
-      );
-    },
-  );
-}
-
-/// A manga series in Downloads, or an audiobook: its cover, how many of its chapters are here and
-/// coming, and the way to them.
-class _MangaSeriesCard extends StatelessWidget {
-  const _MangaSeriesCard({super.key, required this.chapters, required this.phone, required this.onOpen, required this.onRemove, this.first = false, this.onPlay, this.onReveal});
-
-  /// An audiobook: plays it, and shows the folder its files are in.
-  final VoidCallback? onPlay, onReveal;
-  final List<DownloadItem> chapters;
-  final bool phone;
-  final bool first;
-  final VoidCallback onOpen;
-  final VoidCallback onRemove;
-
-  @override
-  Widget build(BuildContext context) {
-    final listens = onPlay != null, ready = listens ? 'ready to play' : 'ready to read';
-    final cover = listens ? chapters.first.poster : seriesOf(chapters.first).coverNormal;
-    final done = chapters.where((d) => d.state == DownloadState.done).length;
-    final coming = chapters.where((d) => d.state == DownloadState.running || d.state == DownloadState.queued).toList();
-    final stopped = chapters.where((d) => d.state == DownloadState.paused || d.state == DownloadState.failed).toList();
-    // (a book's chapters say how far they are by their files, a series' by its pages)
-    final pages = listens ? chapters.length : chapters.fold<int>(0, (n, d) => n + d.parts);
-    final pagesDone = listens ? chapters.fold<double>(0, (n, d) => n + (d.progress ?? 0)) : chapters.fold<int>(0, (n, d) => n + (d.state == DownloadState.done ? d.parts : d.partsDone));
-    final size = bytesLabel(chapters.fold<int>(0, (n, d) => n + d.received));
-    final status = [
-      '${chapters.length} chapter${chapters.length == 1 ? '' : 's'}',
-      if (done > 0 && done < chapters.length) '$done $ready' else if (done == chapters.length) ready,
-      if (listens && size.isNotEmpty) size,
-      if (coming.isNotEmpty) '${coming.length} downloading',
-      if (stopped.isNotEmpty) '${stopped.length} stopped',
-    ].join('  ·  ');
-
-    final poster = ClipRRect(
-      borderRadius: BorderRadius.circular(12),
-      child: SizedBox(
-        width: phone ? 52 : 60,
-        height: phone ? 78 : 90,
-        child: cover == null ? ColoredBox(color: VyseColors.surfaceHi, child: Icon(listens ? Icons.headphones_rounded : Icons.menu_book_rounded, color: VyseColors.textFaint, size: 22)) : NetImage(url: cover),
-      ),
-    );
-    final text = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(chapters.first.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: phone ? 14.5 : 16, fontWeight: FontWeight.w800, height: 1.2)),
-        const SizedBox(height: 3),
-        Text(listens ? ['Audiobook', ?bookOf(chapters.first).author].where((s) => s.isNotEmpty).join(' · ') : ['Manga', ?seriesOf(chapters.first).type].join(' · '), maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, color: VyseColors.textDim)),
-        const SizedBox(height: 8),
-        if (done < chapters.length) ...[
-          ClipRRect(
-            borderRadius: BorderRadius.circular(3),
-            child: LinearProgressIndicator(
-              value: pages == 0 ? (coming.isEmpty ? 0 : null) : pagesDone / pages,
-              minHeight: 5,
-              backgroundColor: VyseColors.ink.withValues(alpha: .08),
-              color: coming.isEmpty ? VyseColors.textFaint : VyseColors.accent,
-            ),
-          ),
-          const SizedBox(height: 7),
-        ],
-        Text(status, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, height: 1.35, color: VyseColors.textDim, fontWeight: FontWeight.w500)),
-      ],
-    );
-    final actions = <Widget>[
-      if (listens && done > 0) _Action(icon: Icons.play_arrow_rounded, label: 'Play', primary: true, start: first, onTap: onPlay!),
-      _Action(icon: listens ? Icons.format_list_numbered_rounded : Icons.auto_stories_rounded, label: 'Chapters', primary: !listens || done == 0, start: first && (!listens || done == 0), onTap: onOpen),
-      if (coming.isNotEmpty)
-        _Action(icon: Icons.pause_rounded, label: phone ? null : 'Pause', tooltip: 'Pause them', onTap: () => [for (final d in coming) Downloads.instance.pause(d)])
-      else if (stopped.isNotEmpty)
-        _Action(icon: Icons.play_arrow_rounded, label: 'Resume', onTap: () => [for (final d in stopped) Downloads.instance.resume(d)]),
-      if (listens && done > 0) _Action(icon: Icons.folder_open_rounded, tooltip: Platform.isAndroid || Platform.isIOS ? 'Where it is' : 'Open folder', onTap: onReveal!),
-      _Action(icon: Icons.delete_outline_rounded, tooltip: 'Delete', danger: true, onTap: onRemove),
-    ];
-    return Container(
-      padding: EdgeInsets.all(phone ? 12 : 14),
-      decoration: BoxDecoration(color: VyseColors.surface, borderRadius: BorderRadius.circular(18)),
-      child: phone
-          ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
-              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [poster, const SizedBox(width: 12), Expanded(child: text)]),
-              const SizedBox(height: 10),
-              Wrap(spacing: 8, runSpacing: 8, alignment: WrapAlignment.end, children: actions),
-            ])
-          : Row(children: [poster, const SizedBox(width: 16), Expanded(child: text), const SizedBox(width: 16), Wrap(spacing: 8, children: actions)]),
-    );
-  }
-}
-
-/// An audiobook's chapters in Downloads: play one (the next follows by itself), or pause, resume
-/// or delete it.
-class _BookSavedPage extends StatefulWidget {
-  const _BookSavedPage({required this.bookId, required this.onPlay});
-  final String bookId;
-  final Future<void> Function(List<DownloadItem> saved, {int? chapter}) onPlay;
-
-  @override
-  State<_BookSavedPage> createState() => _BookSavedPageState();
-}
-
-class _BookSavedPageState extends State<_BookSavedPage> {
-  final _scroll = ScrollController();
-
-  @override
-  void dispose() {
-    _scroll.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final phone = Layout.isPhone(context);
-    final side = phone ? 16.0 : Layout.inset(context);
-    final right = pageRight(context);
-    final top = Layout.topChrome(context) + (phone ? 12 : 34);
-    return ColoredBox(
-      color: Ambient.base(context),
-      child: ListenableBuilder(
-        listenable: Downloads.instance,
-        builder: (context, _) {
-          final all = savedBooks()[widget.bookId] ?? const <DownloadItem>[];
-          final ready = all.where((d) => d.state == DownloadState.done).length;
-          return PageScrollbar(
-            controller: _scroll,
-            child: CustomScrollView(controller: _scroll, slivers: [
-              SliverPadding(
-                padding: EdgeInsets.fromLTRB(side, top, right, 18),
-                sliver: SliverToBoxAdapter(
-                  child: all.isEmpty
-                      ? const SectionHeader(title: 'Downloads', subtitle: 'None of its chapters are here now')
-                      : SectionHeader(title: all.first.title, subtitle: '${all.length} chapters in Downloads · $ready ready to play'),
-                ),
-              ),
-              SliverPadding(
-                padding: EdgeInsets.fromLTRB(side, 0, right, 0),
-                sliver: SliverList.separated(
-                  itemCount: all.length,
-                  separatorBuilder: (_, _) => const SizedBox(height: 8),
-                  itemBuilder: (context, i) {
-                    final d = all[i];
-                    final pct = d.progress == null ? null : '${(d.progress! * 100).floor()}%';
-                    final status = switch (d.state) {
-                      DownloadState.done => bytesLabel(d.total).isEmpty ? 'Ready to play' : bytesLabel(d.total),
-                      DownloadState.queued => 'Waiting its turn',
-                      DownloadState.running => [pct ?? 'Starting…', if (d.speed >= 1024) '${bytesLabel(d.speed.round())}/s'].join(' · '),
-                      DownloadState.paused => ['Paused', ?pct].join(' · '),
-                      DownloadState.failed => d.error ?? "It couldn't be downloaded.",
-                    };
-                    return Center(
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 900),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                          decoration: BoxDecoration(color: VyseColors.surface, borderRadius: BorderRadius.circular(16)),
-                          child: Row(children: [
-                            Expanded(
-                              child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                                Text('${(d.bookChapter ?? i) + 1}. ${d.detail}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
-                                const SizedBox(height: 3),
-                                Text(status, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: d.state == DownloadState.failed ? const Color(0xFFFF9C9C) : VyseColors.textDim)),
-                              ]),
-                            ),
-                            const SizedBox(width: 12),
-                            Wrap(spacing: 8, children: [
-                              if (d.state == DownloadState.done) _Action(icon: Icons.play_arrow_rounded, label: phone ? null : 'Play', tooltip: 'Play', primary: true, start: i == 0, onTap: () => widget.onPlay(all, chapter: d.bookChapter)),
-                              if (d.state == DownloadState.running || d.state == DownloadState.queued) _Action(icon: Icons.pause_rounded, tooltip: 'Pause', start: i == 0, onTap: () => Downloads.instance.pause(d)),
-                              if (d.state == DownloadState.paused) _Action(icon: Icons.play_arrow_rounded, tooltip: 'Resume', start: i == 0, onTap: () => Downloads.instance.resume(d)),
-                              if (d.state == DownloadState.failed) _Action(icon: Icons.refresh_rounded, tooltip: 'Try again', start: i == 0, onTap: () => Downloads.instance.resume(d)),
-                              _Action(icon: Icons.delete_outline_rounded, tooltip: 'Delete', danger: true, onTap: () => Downloads.instance.remove(d)),
-                            ]),
-                          ]),
-                        ),
-                      ),
-                    );
-                  },
-                ),
-              ),
-              SliverToBoxAdapter(child: SizedBox(height: pageBottom(context))),
-            ]),
-          );
-        },
-      ),
-    );
-  }
-}
-
-/// A manga series' chapters in Downloads: read one (the reader goes on through the others that
-/// are here), or pause, resume or delete it.
-class _MangaSavedPage extends StatefulWidget {
-  const _MangaSavedPage({required this.seriesId});
-  final String seriesId;
-
-  @override
-  State<_MangaSavedPage> createState() => _MangaSavedPageState();
-}
-
-class _MangaSavedPageState extends State<_MangaSavedPage> {
-  final _scroll = ScrollController();
-
-  @override
-  void dispose() {
-    _scroll.dispose();
-    super.dispose();
-  }
-
-  void _read(List<DownloadItem> chapters, DownloadItem d) {
-    final ready = [for (final c in chapters) if (c.state == DownloadState.done) c];
-    openReader(context, manga: seriesOf(d), chapters: [for (final c in ready) chapterOf(c)], index: ready.indexOf(d));
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final phone = Layout.isPhone(context);
-    final side = phone ? 16.0 : Layout.inset(context);
-    final right = pageRight(context);
-    final top = Layout.topChrome(context) + (phone ? 12 : 34);
-    return ColoredBox(
-      color: Ambient.base(context),
-      child: ListenableBuilder(
-        listenable: Downloads.instance,
-        builder: (context, _) {
-          final chapters = savedSeries()[widget.seriesId] ?? const <DownloadItem>[];
-          if (chapters.isEmpty) {
-            return Padding(
-              padding: EdgeInsets.fromLTRB(side, top, right, 0),
-              child: const Align(alignment: Alignment.topLeft, child: SectionHeader(title: 'Downloads', subtitle: 'None of its chapters are here now')),
-            );
-          }
-          final m = seriesOf(chapters.first);
-          final ready = chapters.where((d) => d.state == DownloadState.done).length;
-          return PageScrollbar(
-            controller: _scroll,
-            child: CustomScrollView(controller: _scroll, slivers: [
-              SliverPadding(
-                padding: EdgeInsets.fromLTRB(side, top, right, 18),
-                sliver: SliverToBoxAdapter(child: SectionHeader(title: m.title, subtitle: '${chapters.length} chapters in Downloads · $ready ready to read')),
-              ),
-              SliverPadding(
-                padding: EdgeInsets.fromLTRB(side, 0, right, 0),
-                sliver: SliverList.separated(
-                  itemCount: chapters.length,
-                  separatorBuilder: (_, _) => const SizedBox(height: 8),
-                  itemBuilder: (context, i) {
-                    final d = chapters[i];
-                    final c = chapterOf(d);
-                    final status = switch (d.state) {
-                      DownloadState.done => '${d.parts} pages · ${bytesLabel(d.total)}'.replaceAll(RegExp(r' · $'), ''),
-                      DownloadState.queued => 'Waiting its turn',
-                      DownloadState.running => d.parts == 0 ? 'Starting…' : '${d.partsDone} of ${d.parts} pages',
-                      DownloadState.paused => d.parts == 0 ? 'Paused' : 'Paused · ${d.partsDone} of ${d.parts} pages',
-                      DownloadState.failed => d.error ?? "It couldn't be downloaded.",
-                    };
-                    return Center(
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 900),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                          decoration: BoxDecoration(color: VyseColors.surface, borderRadius: BorderRadius.circular(16)),
-                          child: Row(children: [
-                            Expanded(
-                              child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                                Text([c.label, ?c.subtitle].join(' · '), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
-                                const SizedBox(height: 3),
-                                Text(status, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: d.state == DownloadState.failed ? const Color(0xFFFF9C9C) : VyseColors.textDim)),
-                              ]),
-                            ),
-                            const SizedBox(width: 12),
-                            Wrap(spacing: 8, children: [
-                              if (d.state == DownloadState.done) _Action(icon: Icons.auto_stories_rounded, label: phone ? null : 'Read', tooltip: 'Read', primary: true, start: i == 0, onTap: () => _read(chapters, d)),
-                              if (d.state == DownloadState.running || d.state == DownloadState.queued) _Action(icon: Icons.pause_rounded, tooltip: 'Pause', start: i == 0, onTap: () => Downloads.instance.pause(d)),
-                              if (d.state == DownloadState.paused) _Action(icon: Icons.play_arrow_rounded, tooltip: 'Resume', start: i == 0, onTap: () => Downloads.instance.resume(d)),
-                              if (d.state == DownloadState.failed) _Action(icon: Icons.refresh_rounded, tooltip: 'Try again', start: i == 0, onTap: () => Downloads.instance.resume(d)),
-                              _Action(icon: Icons.delete_outline_rounded, tooltip: 'Delete', danger: true, onTap: () => Downloads.instance.remove(d)),
-                            ]),
-                          ]),
-                        ),
-                      ),
-                    );
-                  },
-                ),
-              ),
-              SliverToBoxAdapter(child: SizedBox(height: pageBottom(context))),
-            ]),
-          );
-        },
-      ),
-    );
-  }
-}

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/lang.dart';
 import '../../core/theme.dart';
 import '../../data/sources/debrid/debrid.dart';
 import '../../data/party/rooms.dart';
@@ -24,24 +25,20 @@ Future<bool> allowDebridInRoom(BuildContext context) async {
       // the two buttons stack by themselves when they don't fit side by side
       insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
       scrollable: true,
-      title: Text('Share your $name link with the room?', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+      title: Text(tr('Share your {name} link with the room?', {'name': name}), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
       content: SizedBox(
         width: 380,
-        child: Text(
-          'Everyone in your room will play the same link, the one $name makes with your account.\n\n'
-          'People in the room could copy that link and use it elsewhere. $name will also see one account '
-          'streaming from several places at once, which some services limit or block.\n\n'
-          'This can put your account, and with some services your API key, at risk. Only allow it for people you trust.'
-          '${Debrid.provider == DebridProvider.torBox ? '\n\nWith TorBox the link has your API key in it, so someone in the room could take the key.' : ''}',
+        child: ownText(
+          tr('Everyone in your room will play the same link, the one {name} makes with your account.\n\nPeople in the room could copy that link and use it elsewhere. {name} will also see one account streaming from several places at once, which some services limit or block.\n\nThis can put your account, and with some services your API key, at risk. Only allow it for people you trust.', {'name': name}) + (Debrid.provider == DebridProvider.torBox ? '\n\n${tr('With TorBox the link has your API key in it, so someone in the room could take the key.')}' : ''),
           style: TextStyle(color: VyseColors.textDim, height: 1.5),
         ),
       ),
       actions: [
-        TextButton(autofocus: true, onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+        TextButton(autofocus: true, onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Cancel'))),
         FilledButton(
           style: FilledButton.styleFrom(backgroundColor: VyseColors.accent, foregroundColor: VyseColors.onAccent),
           onPressed: () => Navigator.pop(ctx, true),
-          child: const Text('Allow', style: TextStyle(fontWeight: FontWeight.w800)),
+          child: Text(tr('Allow'), style: const TextStyle(fontWeight: FontWeight.w800)),
         ),
       ],
     ),

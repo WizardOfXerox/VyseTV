@@ -1,3 +1,4 @@
+import '../../core/lang.dart';
 import '../app_settings.dart';
 import 'tmdb.dart';
 
@@ -13,9 +14,11 @@ enum UnreleasedMode {
   /// Everything, as it comes.
   show('Shown', 'Every title shows wherever it comes up, out or not');
 
-  const UnreleasedMode(this.label, this.blurb);
-  final String label;
-  final String blurb;
+  const UnreleasedMode(this._label, this._blurb);
+  final String _label;
+  String get label => tr(_label);
+  final String _blurb;
+  String get blurb => tr(_blurb);
 }
 
 /// Titles that are not out yet: a TMDB film or show with no date, or any title dated after

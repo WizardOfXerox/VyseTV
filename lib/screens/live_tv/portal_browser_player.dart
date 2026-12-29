@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/accent.dart';
+import '../../core/lang.dart';
 import '../../core/theme.dart';
 import '../../data/discord/discord_status.dart';
 import '../../data/playback/audio_focus.dart';
@@ -276,7 +277,7 @@ class _BrowserLivePlayerState extends State<BrowserLivePlayer> {
     final nav = Navigator.of(context); // the tab: the room opens here, beside the rail
     final item = widget.item;
     const style = TextStyle(fontSize: 13, fontWeight: FontWeight.w600);
-    showToast(context, const Text('Freeing the channel for your room. This can take up to a minute.', style: style), icon: Icons.groups_rounded);
+    showToast(context, Text(tr('Freeing the channel for your room. This can take up to a minute.'), style: style), icon: Icons.groups_rounded);
     try {
       await _player.stop();
       await Future<void>.delayed(const Duration(milliseconds: 1500));
@@ -286,13 +287,13 @@ class _BrowserLivePlayerState extends State<BrowserLivePlayer> {
         logo: item.logo,
         onUploading: () {
           if (!mounted) return;
-          showToast(context, const Text("Our server couldn't open this channel. Sending it from your device instead.", style: style), icon: Icons.upload_rounded);
+          showToast(context, Text(tr("Our server couldn't open this channel. Sending it from your device instead."), style: style), icon: Icons.upload_rounded);
         },
       );
     } on LiveShareError catch (e) {
       if (!mounted) return;
       setState(() => _sharing = false);
-      showToast(context, Text(e.message, style: style), icon: Icons.error_outline_rounded);
+      showToast(context, ownText(e.message, style: style), icon: Icons.error_outline_rounded);
       unawaited(_open());
       return;
     }
@@ -413,7 +414,7 @@ class _BrowserLivePlayerState extends State<BrowserLivePlayer> {
                     if (_buffering && _error == null && !_stopped)
                       Center(child: SizedBox.square(dimension: full ? 36 : 28, child: CircularProgressIndicator(strokeWidth: 2.4, color: accent))),
                     if (_error != null && !_stopped) Center(child: _errorCard()),
-                    if (_stopped) Center(child: _sharing ? const SizedBox.shrink() : _button(Icons.play_arrow_rounded, 'Play', _open, size: full ? 64 : 52)),
+                    if (_stopped) Center(child: _sharing ? const SizedBox.shrink() : _button(Icons.play_arrow_rounded, tr('Play'), _open, size: full ? 64 : 52)),
                     // In the pane, to a D-pad, the pane is one stop: arrows from the list land
                     // on it, OK is full screen, and its buttons are inside it (Right steps
                     // onto them, Left steps back out). Full screen it is nothing: focus rests
@@ -464,7 +465,7 @@ class _BrowserLivePlayerState extends State<BrowserLivePlayer> {
       ),
       child: Row(
         children: [
-          GlassIconButton(icon: Icons.arrow_back_rounded, label: 'Back to the list (Esc)', size: 40, onTap: widget.onExpand),
+          GlassIconButton(icon: Icons.arrow_back_rounded, label: tr('Back to the list (Esc)'), size: 40, onTap: widget.onExpand),
           const SizedBox(width: 14),
           if (item.logo != null && item.logo!.isNotEmpty) ...[
             SizedBox(
@@ -479,9 +480,9 @@ class _BrowserLivePlayerState extends State<BrowserLivePlayer> {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(item.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+                ownText(item.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
                 if (item.subtitle != null)
-                  Text(item.subtitle!, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: VyseDark.textDim)),
+                  ownText(item.subtitle!, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: VyseDark.textDim)),
               ],
             ),
           ),
@@ -502,25 +503,25 @@ class _BrowserLivePlayerState extends State<BrowserLivePlayer> {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (full && widget.guide != null) Padding(padding: const EdgeInsets.only(bottom: 10), child: widget.guide),
-          Row(
+          LeftToRight(child: Row(
             children: [
               if (stepping && (full || roomy)) ...[
-                _button(Icons.skip_previous_rounded, 'Previous channel (↑)', () => _step(-1)),
+                _button(Icons.skip_previous_rounded, tr('Previous channel (↑)'), () => _step(-1)),
                 const SizedBox(width: 6),
               ],
               _button(
                 _stopped || !_playing ? Icons.play_arrow_rounded : Icons.pause_rounded,
-                _stopped || !_playing ? 'Play (Space)' : 'Pause (Space)',
+                _stopped || !_playing ? tr('Play (Space)') : tr('Pause (Space)'),
                 _toggle,
                 start: full, // full screen, a D-pad's controls start here; in the pane the page starts on its list
               ),
               if (stepping) ...[
                 const SizedBox(width: 6),
-                _button(Icons.skip_next_rounded, 'Next channel (↓)', () => _step(1)),
+                _button(Icons.skip_next_rounded, tr('Next channel (↓)'), () => _step(1)),
               ],
               const SizedBox(width: 6),
               // (on a TV the remote sets the volume)
-              if (playersHaveVolume) _button(_volume == 0 ? Icons.volume_off_rounded : Icons.volume_up_rounded, 'Mute (M)', _mute),
+              if (playersHaveVolume) _button(_volume == 0 ? Icons.volume_off_rounded : Icons.volume_up_rounded, tr('Mute (M)'), _mute),
               if (roomy && !_touch && playersHaveVolume)
                 SizedBox(
                   width: full ? 130 : 96,
@@ -553,23 +554,23 @@ class _BrowserLivePlayerState extends State<BrowserLivePlayer> {
                 builder: (context, room, _) {
                   if (room == null || !WatchParty.canControl) return const SizedBox.shrink();
                   return Padding(
-                    padding: const EdgeInsets.only(right: 6),
+                    padding: const EdgeInsetsDirectional.only(end: 6),
                     child: _sharing
                         ? const SizedBox.square(
                             dimension: 36,
                             child: Padding(padding: EdgeInsets.all(9), child: CircularProgressIndicator(strokeWidth: 2.2, color: Colors.white)),
                           )
-                        : _button(Icons.groups_rounded, 'Watch with my room', _share),
+                        : _button(Icons.groups_rounded, tr('Watch with my room'), _share),
                   );
                 },
               ),
               _button(
                 full ? Icons.fullscreen_exit_rounded : Icons.fullscreen_rounded,
-                full ? 'Back to the list (Esc)' : 'Full screen (F)',
+                full ? tr('Back to the list (Esc)') : tr('Full screen (F)'),
                 widget.onExpand,
               ),
             ],
-          ),
+          )),
         ],
       ),
     );
@@ -589,15 +590,15 @@ class _BrowserLivePlayerState extends State<BrowserLivePlayer> {
             children: [
               Icon(Icons.signal_wifi_connected_no_internet_4_rounded, size: 28, color: accentHotOf(context)),
               const SizedBox(height: 8),
-              const Text("This stream isn't playing", style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+              Text(tr("This stream isn't playing"), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
               const SizedBox(height: 3),
-              Text('The source may be offline or busy.', style: TextStyle(fontSize: 12.5, color: VyseDark.textDim)),
+              Text(tr('The source may be offline or busy.'), style: TextStyle(fontSize: 12.5, color: VyseDark.textDim)),
               const SizedBox(height: 8),
               Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  TextButton(onPressed: _open, child: Text('Retry', style: TextStyle(color: accentOf(context)))),
-                  if (widget.onStep != null) TextButton(onPressed: () => _step(1), child: Text('Next channel', style: TextStyle(color: accentOf(context)))),
+                  TextButton(onPressed: _open, child: Text(tr('Retry'), style: TextStyle(color: accentOf(context)))),
+                  if (widget.onStep != null) TextButton(onPressed: () => _step(1), child: Text(tr('Next channel'), style: TextStyle(color: accentOf(context)))),
                 ],
               ),
             ],
@@ -614,10 +615,10 @@ class _LiveBadge extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
         // the same red as the full player's badge: "on air", not the theme
         decoration: BoxDecoration(color: const Color(0xFFE5383B), borderRadius: BorderRadius.circular(5)),
-        child: const Row(mainAxisSize: MainAxisSize.min, children: [
-          Icon(Icons.circle, size: 7, color: Colors.white),
-          SizedBox(width: 5),
-          Text('LIVE', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900, letterSpacing: .6, color: Colors.white)),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          const Icon(Icons.circle, size: 7, color: Colors.white),
+          const SizedBox(width: 5),
+          Text(tr('LIVE'), style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900, letterSpacing: tracking(.6), color: Colors.white)),
         ]),
       );
 }

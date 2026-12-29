@@ -468,6 +468,7 @@ VyseTV stands on a lot of other people's work.
 - **The Vyla SDK**: the film and TV sources were ported from its scrapers.
 - **Anime4K**, **ArtCNN** and **NVIDIA Image Scaling**: the upscaling shaders in `assets/shaders`.
 - **[TMDB](https://www.themoviedb.org/)**: the catalogue. This product uses the TMDB API but is not endorsed or certified by TMDB.
+- **[The Subtitle DB](https://thesubtitledb.org)**: subtitles. This product uses the TSDB API but is not endorsed by or affiliated with TSDB.
 - **[AniList](https://anilist.co/)**: the anime catalogue and lists.
 - **TheIntroDB**: intro and segment timings.
 - **ESPN's public scoreboard**: fixtures and scores.

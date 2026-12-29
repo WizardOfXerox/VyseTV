@@ -5,6 +5,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import '../../core/lang.dart';
 import '../../core/layout.dart';
 import '../../core/theme.dart';
 import '../../core/lean.dart';
@@ -177,9 +178,9 @@ class _PartyMusicViewState extends State<PartyMusicView> {
                       _transport(tone, key: 50),
                       const SizedBox(width: 14),
                       Expanded(child: _Faces(people: widget.listeners)),
-                      if (widget.onAdd != null) _Plain(icon: Icons.playlist_add_rounded, tip: 'Add music', onTap: widget.onAdd),
-                      if (widget.onStop != null) _Plain(icon: Icons.stop_rounded, tip: 'End the party', onTap: widget.onStop),
-                      _Plain(icon: Icons.open_in_full_rounded, tip: 'Full screen', size: 19, onTap: widget.onExpand),
+                      if (widget.onAdd != null) _Plain(icon: Icons.playlist_add_rounded, tip: tr('Add music'), onTap: widget.onAdd),
+                      if (widget.onStop != null) _Plain(icon: Icons.stop_rounded, tip: tr('End the party'), onTap: widget.onStop),
+                      _Plain(icon: Icons.open_in_full_rounded, tip: tr('Full screen'), size: 19, onTap: widget.onExpand),
                     ],
                   ),
                 ],
@@ -244,10 +245,10 @@ class _PartyMusicViewState extends State<PartyMusicView> {
         children: [
           Row(
             children: [
-              _Plain(icon: Icons.keyboard_arrow_down_rounded, tip: 'Back to the room', size: 28, onTap: widget.onExpand),
+              _Plain(icon: Icons.keyboard_arrow_down_rounded, tip: tr('Back to the room'), size: 28, onTap: widget.onExpand),
               Expanded(child: Center(child: _Label(host: widget.host, waitingFor: widget.waitingFor, tone: tone))),
-              if (widget.onAdd != null) _Plain(icon: Icons.playlist_add_rounded, tip: 'Add music', onTap: widget.onAdd),
-              if (widget.onStop != null) _Plain(icon: Icons.stop_rounded, tip: 'End the party', onTap: widget.onStop),
+              if (widget.onAdd != null) _Plain(icon: Icons.playlist_add_rounded, tip: tr('Add music'), onTap: widget.onAdd),
+              if (widget.onStop != null) _Plain(icon: Icons.stop_rounded, tip: tr('End the party'), onTap: widget.onStop),
               if (widget.onAdd == null && widget.onStop == null) const SizedBox(width: 44),
             ],
           ),
@@ -328,7 +329,7 @@ class _PartyMusicViewState extends State<PartyMusicView> {
         ),
       ),
       const SizedBox(height: 18),
-      Align(alignment: Alignment.centerLeft, child: _Title(song: widget.song, size: 25, lines: 2)),
+      Align(alignment: AlignmentDirectional.centerStart, child: _Title(song: widget.song, size: 25, lines: 2)),
       const SizedBox(height: 14),
       _Seek(position: widget.position, duration: widget.duration, tone: tone, onSeek: widget.canPlay && widget.listening ? widget.onSeek : null),
       const SizedBox(height: 6),
@@ -351,14 +352,14 @@ class _PartyMusicViewState extends State<PartyMusicView> {
     if (_hasLyrics)
       _Plain(
         icon: Icons.lyrics_outlined,
-        tip: 'Lyrics',
+        tip: tr('Lyrics'),
         on: _side == _Side.lyrics,
         onTap: () => setState(() => _side = _side == _Side.lyrics ? _Side.art : _Side.lyrics),
       ),
     if (widget.upNext.isNotEmpty)
       _Plain(
         icon: Icons.queue_music_rounded,
-        tip: 'Up next',
+        tip: tr('Up next'),
         on: _side == _Side.next,
         onTap: () => setState(() => _side = _side == _Side.next ? _Side.art : _Side.next),
       ),
@@ -370,15 +371,15 @@ class _PartyMusicViewState extends State<PartyMusicView> {
     }
     final play = _PlayKey(size: key, playing: widget.playing, loading: widget.loading, tone: tone, onTap: widget.onToggle);
     final skip = skips && widget.canSkip;
-    return Row(
+    return LeftToRight(child: Row(
       mainAxisSize: wide ? MainAxisSize.max : MainAxisSize.min,
       mainAxisAlignment: wide ? MainAxisAlignment.center : MainAxisAlignment.start,
       children: [
-        if (skip) ...[_Plain(icon: Icons.skip_previous_rounded, tip: 'Previous', size: key * .56, onTap: widget.onPrevious), SizedBox(width: wide ? 22 : 6)],
+        if (skip) ...[_Plain(icon: Icons.skip_previous_rounded, tip: tr('Previous'), size: key * .56, onTap: widget.onPrevious), SizedBox(width: wide ? 22 : 6)],
         play,
-        if (skip) ...[SizedBox(width: wide ? 22 : 6), _Plain(icon: Icons.skip_next_rounded, tip: 'Next', size: key * .56, onTap: widget.onNext)],
+        if (skip) ...[SizedBox(width: wide ? 22 : 6), _Plain(icon: Icons.skip_next_rounded, tip: tr('Next'), size: key * .56, onTap: widget.onNext)],
       ],
-    );
+    ));
   }
 }
 
@@ -651,8 +652,8 @@ class _Label extends StatelessWidget {
   Widget build(BuildContext context) {
     final n = waitingFor.length;
     final text = n > 0
-        ? 'Waiting for ${n == 1 ? waitingFor.first : '${waitingFor.first} and ${n - 1} more'}…'
-        : (host.isEmpty ? 'Listening together' : 'Listening with $host');
+        ? (n == 1 ? tr('Waiting for {name}…', {'name': waitingFor.first}) : trn(n - 1, 'Waiting for {name} and {n} more…', 'Waiting for {name} and {n} more…', {'name': waitingFor.first}))
+        : (host.isEmpty ? tr('Listening together') : tr('Listening with {host}', {'host': host}));
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -666,11 +667,11 @@ class _Label extends StatelessWidget {
         ),
         const SizedBox(width: 8),
         Flexible(
-          child: Text(
+          child: ownText(
             text,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(fontSize: small ? 11.5 : 12.5, fontWeight: FontWeight.w700, letterSpacing: .1, color: const Color(0xD9FFFFFF)),
+            style: TextStyle(fontSize: small ? 11.5 : 12.5, fontWeight: FontWeight.w700, letterSpacing: tracking(.1), color: const Color(0xD9FFFFFF)),
           ),
         ),
       ],
@@ -690,7 +691,7 @@ class _Title extends StatelessWidget {
     return AnimatedSwitcher(
       duration: const Duration(milliseconds: 460),
       switchInCurve: _ease,
-      layoutBuilder: (current, previous) => Stack(alignment: Alignment.topLeft, children: [...previous, ?current]),
+      layoutBuilder: (current, previous) => Stack(alignment: AlignmentDirectional.topStart, children: [...previous, ?current]),
       transitionBuilder: (child, a) => FadeTransition(
         opacity: a,
         child: SlideTransition(position: Tween(begin: const Offset(0, .12), end: Offset.zero).animate(a), child: child),
@@ -700,14 +701,14 @@ class _Title extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(
+          ownText(
             song.title,
             maxLines: lines,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(fontSize: size, height: 1.12, fontWeight: FontWeight.w800, letterSpacing: -size * .025, color: Colors.white),
+            style: TextStyle(fontSize: size, height: 1.12, fontWeight: FontWeight.w800, letterSpacing: tracking(-size * .025), color: Colors.white),
           ),
           SizedBox(height: size * .16),
-          Text(
+          ownText(
             by,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
@@ -745,7 +746,9 @@ class _SeekState extends State<_Seek> {
   }
 
   @override
-  Widget build(BuildContext context) => Column(
+  Widget build(BuildContext context) => LeftToRight(child: Builder(builder: _build));
+
+  Widget _build(BuildContext context) => Column(
     mainAxisSize: MainAxisSize.min,
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
@@ -793,9 +796,9 @@ class _SeekState extends State<_Seek> {
             const style = TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: Color(0x99FFFFFF), fontFeatures: [FontFeature.tabularFigures()]);
             return Row(
               children: [
-                Text(_clock(now), style: style),
+                ownText(_clock(now), style: style),
                 const Spacer(),
-                Text(_clock(total), style: style),
+                ownText(_clock(total), style: style),
               ],
             );
           },
@@ -843,7 +846,7 @@ class _PlayKey extends StatelessWidget {
   Widget build(BuildContext context) {
     final ink = HSLColor.fromColor(tone).withLightness(.14).withSaturation(.5).toColor();
     return Pressable(
-      tooltip: 'Play / pause',
+      tooltip: tr('Play / pause'),
       onTap: onTap,
       builder: (context, hovered, pressed) => Squish(
         scale: pressed ? .92 : (hovered ? 1.05 : 1),
@@ -898,7 +901,7 @@ class _Join extends StatelessWidget {
             SizedBox(width: 8),
             Flexible(
               child: Text(
-                'Listen along',
+                tr('Listen along'),
                 maxLines: 1,
                 overflow: TextOverflow.fade,
                 softWrap: false,
@@ -949,7 +952,7 @@ class _Faces extends StatelessWidget {
     if (people.isEmpty) return const SizedBox.shrink();
     final size = big ? 32.0 : 27.0;
     final step = size * .72;
-    final text = people.length == 1 ? people.first.name : '${people.first.name} and ${people.length - 1} more';
+    final text = people.length == 1 ? people.first.name : trn(people.length - 1, '{name} and {n} more', '{name} and {n} more', {'name': people.first.name});
     final faces = step * (people.length - 1) + size + 4;
     return LayoutBuilder(
       builder: (context, c) => Row(
@@ -961,8 +964,8 @@ class _Faces extends StatelessWidget {
               child: Stack(
                 children: [
                   for (var i = 0; i < people.length; i++)
-                    Positioned(
-                      left: i * step,
+                    PositionedDirectional(
+                      start: i * step,
                       child: Tooltip(
                         message: people[i].name,
                         child: AnimatedContainer(
@@ -983,7 +986,7 @@ class _Faces extends StatelessWidget {
           if (c.maxWidth - faces >= 96) ...[
             const SizedBox(width: 9),
             Flexible(
-              child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xB3FFFFFF))),
+              child: ownText(text, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xB3FFFFFF))),
             ),
           ],
         ],
@@ -1017,9 +1020,9 @@ class _UpNext extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(s.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: big ? 14.5 : 13, fontWeight: FontWeight.w700, letterSpacing: -.1, color: Colors.white)),
+                    ownText(s.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: big ? 14.5 : 13, fontWeight: FontWeight.w700, letterSpacing: -.1, color: Colors.white)),
                     const SizedBox(height: 1),
-                    Text(s.artist, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: big ? 12.5 : 11.5, color: const Color(0x99FFFFFF))),
+                    ownText(s.artist, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: big ? 12.5 : 11.5, color: const Color(0x99FFFFFF))),
                   ],
                 ),
               ),
@@ -1029,7 +1032,7 @@ class _UpNext extends StatelessWidget {
     ];
     final head = Padding(
       padding: EdgeInsets.only(bottom: big ? 14 : 10),
-      child: const Text('Up next', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Color(0x99FFFFFF))),
+      child: Text(tr('Up next'), style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Color(0x99FFFFFF))),
     );
     if (big) return ListView(padding: EdgeInsets.zero, children: [head, ...rows]);
     return Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [head, ...rows]);
@@ -1131,11 +1134,11 @@ class _LyricsState extends State<_Lyrics> {
                         fontSize: widget.size,
                         height: 1.24,
                         fontWeight: FontWeight.w800,
-                        letterSpacing: -widget.size * .018,
+                        letterSpacing: tracking(-widget.size * .018),
                         color: i == _now ? Colors.white : VyseColors.ink.withValues(alpha: hovered ? .62 : (i < _now ? .26 : .36)),
                       ),
                     ),
-                    child: Text(widget.lines[i].text.isEmpty ? '♪' : widget.lines[i].text),
+                    child: ownText(widget.lines[i].text.isEmpty ? '♪' : widget.lines[i].text),
                   ),
                 ),
               ),

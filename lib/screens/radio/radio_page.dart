@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../core/lang.dart';
 import '../../core/layout.dart';
 import '../../core/theme.dart';
 import '../../data/radio/radio_library.dart';
@@ -69,7 +70,7 @@ class _RadioPageState extends State<RadioPage> {
     } catch (_) {
       if (!mounted || _category != category) return;
       setState(() {
-        _error = "${category.label} didn't load. Check your connection and try again.";
+        _error = tr("{label} didn't load. Check your connection and try again.", {'label': category.label});
         _loading = false;
       });
     }
@@ -98,7 +99,7 @@ class _RadioPageState extends State<RadioPage> {
     } catch (_) {
       if (!mounted || _searchQuery != q) return;
       setState(() {
-        _error = 'The search failed. Try another word, or try again.';
+        _error = tr('The search failed. Try another word, or try again.');
         _loading = false;
       });
     }
@@ -134,17 +135,17 @@ class _RadioPageState extends State<RadioPage> {
     return ColoredBox(
       color: Ambient.base(context),
       child: Stack(children: [
-        const Positioned(top: -220, right: -160, child: PageGlow()),
+        const PositionedDirectional(top: -220, end: -160, child: PageGlow()),
         PageScrollbar(
           controller: _scroll,
           child: CustomScrollView(controller: _scroll, slivers: [
             SliverPadding(
-              padding: EdgeInsets.fromLTRB(inset, top, right, 18),
+              padding: EdgeInsetsDirectional.fromSTEB(inset, top, right, 18),
               sliver: SliverToBoxAdapter(
                 child: SectionHeader(
-                  title: 'Radio',
-                  subtitle: 'Live stations from around the world, SomaFM and your own streams',
-                  trailing: PillButton(label: phone ? 'Add' : 'Add a stream', icon: Icons.add_rounded, onTap: _addStream),
+                  title: tr('Radio'),
+                  subtitle: tr('Live stations from around the world, SomaFM and your own streams'),
+                  trailing: PillButton(label: phone ? tr('Add') : tr('Add a stream'), icon: Icons.add_rounded, onTap: _addStream),
                 ),
               ),
             ),
@@ -156,22 +157,22 @@ class _RadioPageState extends State<RadioPage> {
                   final player = RadioPlayer.instance;
                   if (player.current == null) return const SizedBox.shrink();
                   return Padding(
-                    padding: EdgeInsets.fromLTRB(inset, 0, right, 18),
+                    padding: EdgeInsetsDirectional.fromSTEB(inset, 0, right, 18),
                     child: _NowPlaying(player: player),
                   );
                 },
               ),
             ),
             SliverPadding(
-              padding: EdgeInsets.fromLTRB(inset, 0, right, 14),
+              padding: EdgeInsetsDirectional.fromSTEB(inset, 0, right, 14),
               sliver: SliverToBoxAdapter(
                 child: Align(
-                  alignment: Alignment.centerLeft,
+                  alignment: AlignmentDirectional.centerStart,
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 620),
                     child: VyseSearchField(
                       controller: _searchCtrl,
-                      hint: 'Search stations, genres or places',
+                      hint: tr('Search stations, genres or places'),
                       busy: _loading && _searchQuery.isNotEmpty,
                       onSubmit: _runSearch,
                     ),
@@ -187,7 +188,7 @@ class _RadioPageState extends State<RadioPage> {
                   child: DpadRail(
                     child: ListView.separated(
                       scrollDirection: Axis.horizontal,
-                      padding: EdgeInsets.only(left: inset, right: right),
+                      padding: EdgeInsetsDirectional.only(start: inset, end: right),
                       itemCount: RadioCategory.values.length,
                       separatorBuilder: (_, _) => const SizedBox(width: 8),
                       itemBuilder: (_, i) {
@@ -206,19 +207,19 @@ class _RadioPageState extends State<RadioPage> {
             ),
             if (_searchQuery.isNotEmpty)
               SliverPadding(
-                padding: EdgeInsets.fromLTRB(inset, 18, right, 0),
+                padding: EdgeInsetsDirectional.fromSTEB(inset, 18, right, 0),
                 sliver: SliverToBoxAdapter(
                   child: Row(children: [
                     Flexible(
-                      child: Text(
-                        _loading ? 'Searching for "$_searchQuery"…' : 'Results for "$_searchQuery"',
+                      child: ownText(
+                        _loading ? tr('Searching for "{searchQuery}"…', {'searchQuery': _searchQuery}) : tr('Results for "{searchQuery}"', {'searchQuery': _searchQuery}),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
                       ),
                     ),
                     const SizedBox(width: 12),
-                    FilterChipPill(label: 'Clear', icon: Icons.close_rounded, selected: false, onTap: () => _loadCategory(_category)),
+                    FilterChipPill(label: tr('Clear'), icon: Icons.close_rounded, selected: false, onTap: () => _loadCategory(_category)),
                   ]),
                 ),
               ),
@@ -234,7 +235,7 @@ class _RadioPageState extends State<RadioPage> {
     if (_loading) {
       return [
         SliverPadding(
-          padding: EdgeInsets.fromLTRB(inset, 0, right, 0),
+          padding: EdgeInsetsDirectional.fromSTEB(inset, 0, right, 0),
           sliver: SliverGrid.builder(
             gridDelegate: _grid(phone),
             itemCount: 9,
@@ -247,9 +248,9 @@ class _RadioPageState extends State<RadioPage> {
       return [
         SliverToBoxAdapter(
           child: Column(children: [
-            EmptyState(icon: Icons.wifi_off_rounded, title: "Couldn't reach the stations", body: _error!),
+            EmptyState(icon: Icons.wifi_off_rounded, title: tr("Couldn't reach the stations"), body: _error!),
             PillButton(
-              label: 'Try again',
+              label: tr('Try again'),
               icon: Icons.refresh_rounded,
               onTap: () => _searchQuery.isNotEmpty ? _runSearch(_searchQuery) : _loadCategory(_category, forceRefresh: true),
             ),
@@ -267,7 +268,7 @@ class _RadioPageState extends State<RadioPage> {
               child: Column(children: [
                 EmptyState(icon: Icons.radio_outlined, title: _emptyTitle(), body: _emptyBody()),
                 if (_category == RadioCategory.custom && _searchQuery.isEmpty)
-                  PillButton(label: 'Add a stream', icon: Icons.add_rounded, primary: true, onTap: _addStream),
+                  PillButton(label: tr('Add a stream'), icon: Icons.add_rounded, primary: true, onTap: _addStream),
               ]),
             );
           }
@@ -277,7 +278,7 @@ class _RadioPageState extends State<RadioPage> {
           return SliverMainAxisGroup(slivers: [
             if (lead)
               SliverPadding(
-                padding: EdgeInsets.fromLTRB(inset, 0, right, phone ? 26 : 36),
+                padding: EdgeInsetsDirectional.fromSTEB(inset, 0, right, phone ? 26 : 36),
                 sliver: SliverToBoxAdapter(
                   child: CoverDeck(
                     aspect: 1,
@@ -287,9 +288,9 @@ class _RadioPageState extends State<RadioPage> {
                           id: s.id,
                           title: s.name,
                           cover: s.displayArt,
-                          kicker: 'On air',
+                          kicker: tr('On air'),
                           meta: s.subtitle,
-                          action: 'Listen',
+                          action: tr('Listen'),
                           fallback: Icons.radio_rounded,
                           onOpen: () => player.play(s, queue: stations),
                         ),
@@ -298,7 +299,7 @@ class _RadioPageState extends State<RadioPage> {
                 ),
               ),
             SliverPadding(
-            padding: EdgeInsets.fromLTRB(inset, 0, right, pageBottom(context)),
+            padding: EdgeInsetsDirectional.fromSTEB(inset, 0, right, pageBottom(context)),
             sliver: SliverGrid.builder(
               gridDelegate: _grid(phone),
               itemCount: stations.length,
@@ -341,21 +342,21 @@ class _RadioPageState extends State<RadioPage> {
   }
 
   String _emptyTitle() => _searchQuery.isNotEmpty
-      ? 'No stations for "$_searchQuery"'
+      ? tr('No stations for "{searchQuery}"', {'searchQuery': _searchQuery})
       : switch (_category) {
-          RadioCategory.favorites => 'No favorite stations yet',
-          RadioCategory.recents => 'Nothing played yet',
-          RadioCategory.custom => 'No streams of your own yet',
-          _ => 'No stations here',
+          RadioCategory.favorites => tr('No favorite stations yet'),
+          RadioCategory.recents => tr('Nothing played yet'),
+          RadioCategory.custom => tr('No streams of your own yet'),
+          _ => tr('No stations here'),
         };
 
   String _emptyBody() => _searchQuery.isNotEmpty
-      ? 'Try a broader word, a genre or a city.'
+      ? tr('Try a broader word, a genre or a city.')
       : switch (_category) {
-          RadioCategory.favorites => 'Press the star on a station (or hold OK on it) to keep it here.',
-          RadioCategory.recents => 'The stations you play show up here.',
-          RadioCategory.custom => 'Add the link of any Shoutcast, Icecast, MP3, AAC, HLS (.m3u8) or .pls stream.',
-          _ => 'Try another category, or search.',
+          RadioCategory.favorites => tr('Press the star on a station (or hold OK on it) to keep it here.'),
+          RadioCategory.recents => tr('The stations you play show up here.'),
+          RadioCategory.custom => tr('Add the link of any Shoutcast, Icecast, MP3, AAC, HLS (.m3u8) or .pls stream.'),
+          _ => tr('Try another category, or search.'),
         };
 }
 
@@ -400,44 +401,44 @@ class _NowPlaying extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
               decoration: BoxDecoration(borderRadius: BorderRadius.circular(999), color: state.$2.withValues(alpha: .16)),
-              child: Text(state.$1, style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: .6, color: state.$2)),
+              child: ownText(state.$1, style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: tracking(.6), color: state.$2)),
             ),
             const SizedBox(width: 8),
-            Expanded(child: Text(st.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800))),
+            Expanded(child: ownText(st.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800))),
           ]),
           const SizedBox(height: 5),
-          Text(line, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, color: player.error != null ? VyseColors.alert : VyseColors.textDim)),
+          ownText(line, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, color: player.error != null ? VyseColors.alert : VyseColors.textDim)),
         ]),
       ),
     ]);
 
     final controls = DpadRail(
       child: Row(mainAxisSize: MainAxisSize.min, children: [
-        _RoundButton(icon: Icons.skip_previous_rounded, label: 'Previous station', onTap: player.hasPrev ? player.previous : null),
+        LeftToRight(child: Row(mainAxisSize: MainAxisSize.min, children: [_RoundButton(icon: Icons.skip_previous_rounded, label: tr('Previous station'), onTap: player.hasPrev ? player.previous : null),
         const SizedBox(width: 4),
         _RoundButton(
           icon: player.playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
-          label: player.playing ? 'Pause' : 'Play',
+          label: player.playing ? tr('Pause') : tr('Play'),
           big: true,
           busy: player.loading || player.buffering,
           onTap: player.toggle,
         ),
         const SizedBox(width: 4),
-        _RoundButton(icon: Icons.skip_next_rounded, label: 'Next station', onTap: player.hasNext ? player.next : null),
+        _RoundButton(icon: Icons.skip_next_rounded, label: tr('Next station'), onTap: player.hasNext ? player.next : null)])),
         const SizedBox(width: 10),
         _RoundButton(
           icon: fav ? Icons.star_rounded : Icons.star_outline_rounded,
-          label: fav ? 'Remove from favorites' : 'Add to favorites',
+          label: fav ? tr('Remove from favorites') : tr('Add to favorites'),
           lit: fav,
           onTap: () => RadioLibrary.toggleFavorite(st),
         ),
         _RoundButton(
           icon: player.sleeping ? Icons.bedtime_rounded : Icons.bedtime_outlined,
-          label: left == null ? 'Sleep timer (15, 30, 60 minutes)' : 'Stops in ${(left.inSeconds / 60).ceil()} min',
+          label: left == null ? tr('Sleep timer (15, 30, 60 minutes)') : trn((left.inSeconds / 60).ceil(), 'Stops in {n} min', 'Stops in {n} min'),
           lit: player.sleeping,
           onTap: _cycleSleep,
         ),
-        _RoundButton(icon: Icons.close_rounded, label: 'Stop', onTap: player.stop),
+        _RoundButton(icon: Icons.close_rounded, label: tr('Stop'), onTap: player.stop),
       ]),
     );
 
@@ -451,7 +452,7 @@ class _NowPlaying extends StatelessWidget {
           ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               about,
               const SizedBox(height: 10),
-              Align(alignment: Alignment.centerLeft, child: FittedBox(fit: BoxFit.scaleDown, child: controls)),
+              Align(alignment: AlignmentDirectional.centerStart, child: FittedBox(fit: BoxFit.scaleDown, child: controls)),
             ])
           : Row(children: [
               Expanded(child: about),
@@ -542,7 +543,7 @@ class _StationTile extends StatelessWidget {
       focusRadius: 14,
       builder: (context, hovered, _) => AnimatedContainer(
         duration: const Duration(milliseconds: 160),
-        padding: const EdgeInsets.fromLTRB(12, 10, 6, 10),
+        padding: const EdgeInsetsDirectional.fromSTEB(12, 10, 6, 10),
         decoration: BoxDecoration(
           color: active || hovered ? VyseColors.surfaceHi : VyseColors.surface,
           borderRadius: BorderRadius.circular(18),
@@ -561,27 +562,27 @@ class _StationTile extends StatelessWidget {
           const SizedBox(width: 12),
           Expanded(
             child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(
+              ownText(
                 station.name,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: active ? VyseColors.accent : VyseColors.text),
               ),
               const SizedBox(height: 3),
-              Text(live ?? station.subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: VyseColors.textDim)),
+              ownText(live ?? station.subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: VyseColors.textDim)),
               if (live != null) ...[
                 const SizedBox(height: 2),
-                Text(station.subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11, color: VyseColors.textFaint)),
+                ownText(station.subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11, color: VyseColors.textFaint)),
               ],
             ]),
           ),
           _SmallIcon(
             icon: favorite ? Icons.star_rounded : Icons.star_outline_rounded,
-            label: favorite ? 'Remove from favorites' : 'Add to favorites',
+            label: favorite ? tr('Remove from favorites') : tr('Add to favorites'),
             color: favorite ? VyseColors.accent : VyseColors.textFaint,
             onTap: onFavorite,
           ),
-          if (onRemove != null) _SmallIcon(icon: Icons.delete_outline_rounded, label: 'Remove this stream', color: VyseColors.textFaint, onTap: onRemove!),
+          if (onRemove != null) _SmallIcon(icon: Icons.delete_outline_rounded, label: tr('Remove this stream'), color: VyseColors.textFaint, onTap: onRemove!),
         ]),
       ),
     );
@@ -657,7 +658,7 @@ class _AddStreamDialogState extends State<_AddStreamDialog> {
   void _add() {
     final url = _url.text.trim();
     if (!url.startsWith('http://') && !url.startsWith('https://')) {
-      setState(() => _urlError = 'A stream link starts with http:// or https://');
+      setState(() => _urlError = tr('A stream link starts with http:// or https://'));
       return;
     }
     Navigator.of(context).pop(RadioStation.custom(name: _name.text, streamUrl: url, genre: _genre.text, logoUrl: _logo.text));
@@ -674,7 +675,7 @@ class _AddStreamDialogState extends State<_AddStreamDialog> {
   Widget build(BuildContext context) => VyseAlertDialog(
     backgroundColor: VyseColors.surfaceHi,
     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
-    title: const Text('Add a stream', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+    title: Text(tr('Add a stream'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
     content: SizedBox(
       width: 400,
       child: SingleChildScrollView(
@@ -688,12 +689,12 @@ class _AddStreamDialogState extends State<_AddStreamDialog> {
             onChanged: (_) {
               if (_urlError != null) setState(() => _urlError = null);
             },
-            decoration: _field('Stream link', hint: 'https://… (.mp3, .aac, .m3u8, .pls)', error: _urlError),
+            decoration: _field(tr('Stream link'), hint: 'https://… (.mp3, .aac, .m3u8, .pls)', error: _urlError),
           ),
           const SizedBox(height: 10),
-          TextField(controller: _name, textInputAction: TextInputAction.next, cursorColor: VyseColors.accent, decoration: _field('Name', hint: 'Nightride FM')),
+          TextField(controller: _name, textInputAction: TextInputAction.next, cursorColor: VyseColors.accent, decoration: _field(tr('Name'), hint: 'Nightride FM')),
           const SizedBox(height: 10),
-          TextField(controller: _genre, textInputAction: TextInputAction.next, cursorColor: VyseColors.accent, decoration: _field('Genre (if you like)', hint: 'Synthwave')),
+          TextField(controller: _genre, textInputAction: TextInputAction.next, cursorColor: VyseColors.accent, decoration: _field(tr('Genre (if you like)'), hint: 'Synthwave')),
           const SizedBox(height: 10),
           TextField(
             controller: _logo,
@@ -701,14 +702,14 @@ class _AddStreamDialogState extends State<_AddStreamDialog> {
             autocorrect: false,
             cursorColor: VyseColors.accent,
             onSubmitted: (_) => _add(),
-            decoration: _field('Picture link (if you like)'),
+            decoration: _field(tr('Picture link (if you like)')),
           ),
         ]),
       ),
     ),
     actions: [
-      TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Cancel')),
-      TextButton(onPressed: _add, child: const Text('Add and play', style: TextStyle(fontWeight: FontWeight.w700))),
+      TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(tr('Cancel'))),
+      TextButton(onPressed: _add, child: Text(tr('Add and play'), style: const TextStyle(fontWeight: FontWeight.w700))),
     ],
   );
 }

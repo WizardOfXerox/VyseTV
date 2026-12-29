@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
+import '../../core/lang.dart';
 import '../../models/radio/radio_station.dart';
 
 /// Browse categories shown on the Radio landing screen.
@@ -23,8 +24,9 @@ enum RadioCategory {
   recents('Recent'),
   custom('My Streams');
 
-  const RadioCategory(this.label);
-  final String label;
+  const RadioCategory(this._label);
+  final String _label;
+  String get label => tr(_label);
 }
 
 /// Fetches live stations from SomaFM (zero-ad curated channels) and Radio Browser

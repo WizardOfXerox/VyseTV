@@ -199,7 +199,7 @@ void main() {
         final height = cards.first.context.size!.height;
         for (final card in cards) {
           expect(card.context.size!.height, height, reason: 'one height for every card, name and all');
-          expect(card.widget.focusInset.bottom, CardName.heightOf(card.context), reason: 'the ring round the poster, not the name');
+          expect(card.widget.focusInset.resolve(TextDirection.ltr).bottom, CardName.heightOf(card.context), reason: 'the ring round the poster, not the name');
         }
         await Bed.picture(t, 'names/$name');
         await Bed.dpadMode(t);

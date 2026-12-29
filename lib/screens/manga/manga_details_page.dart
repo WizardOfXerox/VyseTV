@@ -5,6 +5,7 @@ import 'package:flutter/gestures.dart' show kBackMouseButton;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../core/lang.dart';
 import '../../core/layout.dart';
 import '../../core/nav.dart';
 import '../../core/theme.dart';
@@ -69,7 +70,7 @@ class _MangaDetailsPageState extends State<MangaDetailsPage> {
       final res = await AiTranslationService.instance.translateQuick(text);
       if (mounted) setState(() => _translatedSynopsis = res);
     } catch (e) {
-      if (mounted) showToast(context, Text('Translation failed: $e'), icon: Icons.error_outline_rounded);
+      if (mounted) showToast(context, Text(tr('Translation failed: {e}', {'e': e})), icon: Icons.error_outline_rounded);
     } finally {
       if (mounted) setState(() => _translatingSynopsis = false);
     }
@@ -188,11 +189,11 @@ class _MangaDetailsPageState extends State<MangaDetailsPage> {
               controller: _scroll,
               child: CustomScrollView(controller: _scroll, slivers: [
                 SliverPadding(
-                  padding: EdgeInsets.fromLTRB(inset - 8, Layout.topChrome(context) + (phone ? 10 : 22), right, phone ? 8 : 14),
-                  sliver: SliverToBoxAdapter(child: Align(alignment: Alignment.centerLeft, child: BackLink(onTap: _back))),
+                  padding: EdgeInsetsDirectional.fromSTEB(inset - 8, Layout.topChrome(context) + (phone ? 10 : 22), right, phone ? 8 : 14),
+                  sliver: SliverToBoxAdapter(child: Align(alignment: AlignmentDirectional.centerStart, child: BackLink(onTap: _back))),
                 ),
                 SliverPadding(
-                  padding: EdgeInsets.fromLTRB(inset, 0, right, phone ? 28 : 44),
+                  padding: EdgeInsetsDirectional.fromSTEB(inset, 0, right, phone ? 28 : 44),
                   sliver: SliverToBoxAdapter(child: phone ? _phoneHero() : _wideHero()),
                 ),
                 _chapterSlivers(inset, right),
@@ -237,7 +238,7 @@ class _MangaDetailsPageState extends State<MangaDetailsPage> {
     return FadeSlideIn(
       offset: 14,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(m.title, style: Look.display(phone ? 34 : 50)),
+        ownText(m.title, style: Look.display(phone ? 34 : 50)),
         const SizedBox(height: 10),
         Text.rich(
           TextSpan(children: [
@@ -256,8 +257,8 @@ class _MangaDetailsPageState extends State<MangaDetailsPage> {
               builder: (context, _, _) => AnimatedSize(
                 duration: const Duration(milliseconds: 260),
                 curve: Curves.easeOutCubic,
-                alignment: Alignment.topLeft,
-                child: Text(_translatedSynopsis ?? synopsis,
+                alignment: AlignmentDirectional.topStart,
+                child: ownText(_translatedSynopsis ?? synopsis,
                     maxLines: _synopsisOpen ? null : 4,
                     overflow: _synopsisOpen ? null : TextOverflow.ellipsis,
                     style: TextStyle(color: VyseColors.textSoft, fontSize: 14, height: 1.6)),
@@ -271,10 +272,10 @@ class _MangaDetailsPageState extends State<MangaDetailsPage> {
             icon: _translatingSynopsis
                 ? const SizedBox.square(dimension: 14, child: CircularProgressIndicator(strokeWidth: 2))
                 : const Icon(Icons.translate_rounded, size: 15),
-            label: Text(
+            label: ownText(
               _translatingSynopsis
-                  ? 'Translating…'
-                  : (_translatedSynopsis != null ? 'Show original synopsis' : 'Translate synopsis'),
+                  ? tr('Translating…')
+                  : (_translatedSynopsis != null ? tr('Show original synopsis') : tr('Translate synopsis')),
               style: const TextStyle(fontSize: 12),
             ),
           ),
@@ -297,12 +298,12 @@ class _MangaDetailsPageState extends State<MangaDetailsPage> {
             return Padding(
               padding: const EdgeInsets.only(top: 16),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('Merged Sources (${allSources.length})', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: VyseColors.textSoft)),
+                Text(tr('Merged Sources ({n})', {'n': allSources.length}), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: VyseColors.textSoft)),
                 const SizedBox(height: 8),
                 Wrap(spacing: 8, runSpacing: 8, children: [
                   for (final s in allSources)
                     InputChip(
-                      label: Text(mangaSourceName(s)),
+                      label: ownText(mangaSourceName(s)),
                       selected: s.id == _activeManga.id,
                       selectedColor: VyseColors.accent.withValues(alpha: .24),
                       onPressed: () => _switchMangaSource(s),
@@ -338,10 +339,10 @@ class _MangaDetailsPageState extends State<MangaDetailsPage> {
                 primary: true,
                 icon: Icons.auto_stories_rounded,
                 label: order.isEmpty
-                    ? (chaps.connectionState == ConnectionState.waiting ? 'Loading…' : 'No chapters')
+                    ? (chaps.connectionState == ConnectionState.waiting ? tr('Loading…') : tr('No chapters'))
                     : resume
-                        ? 'Continue ${order[alignedAt].label}${p.page > 0 ? ' · p. ${p.page + 1}' : ''}'
-                        : 'Start reading',
+                        ? (p.page > 0 ? tr('Continue {chapter} · p. {page}', {'chapter': order[alignedAt].shown, 'page': p.page + 1}) : tr('Continue {chapter}', {'chapter': order[alignedAt].shown}))
+                        : tr('Start reading'),
                 onTap: order.isEmpty ? () {} : () => resume ? _read(order, alignedAt, page: p.page) : _read(order, 0),
               ),
               ValueListenableBuilder<List<Manga>>(
@@ -350,21 +351,21 @@ class _MangaDetailsPageState extends State<MangaDetailsPage> {
                   final on = MangaFavorites.has(widget.manga);
                   return PillButton(
                     icon: on ? Icons.check_rounded : Icons.add_rounded,
-                    label: on ? 'In Favorites' : 'Favorite',
+                    label: on ? tr('In Favorites') : tr('Favorite'),
                     onTap: () => MangaFavorites.toggle(widget.manga),
                   );
                 },
               ),
               PillButton(
                 icon: Icons.merge_type_rounded,
-                label: 'Find Mirrors',
+                label: tr('Find Mirrors'),
                 onTap: _openMirrorPicker,
               ),
               // (all of it or the chapters you pick, into Downloads; not on a TV, which has none)
               if (NavLayout.downloadsHere && order.isNotEmpty)
                 PillButton(
                   icon: Icons.download_rounded,
-                  label: 'Download',
+                  label: tr('Download'),
                   onTap: () => Navigator.of(context).push(ShellRoute(child: MangaDownloadPage(manga: _activeManga, chapters: order))),
                 ),
             ]);
@@ -379,9 +380,9 @@ class _MangaDetailsPageState extends State<MangaDetailsPage> {
             return SliverToBoxAdapter(
               child: EmptyState(
                 icon: Icons.wifi_off_rounded,
-                title: "Couldn't load chapters",
-                body: 'Check your connection or try another mirror source.',
-                action: ('Retry', () => setState(() {
+                title: tr("Couldn't load chapters"),
+                body: tr('Check your connection or try another mirror source.'),
+                action: (tr('Retry'), () => setState(() {
                       _chapters = chaptersOf(_activeManga);
                     })),
               ),
@@ -389,7 +390,7 @@ class _MangaDetailsPageState extends State<MangaDetailsPage> {
           }
           if (!snap.hasData) {
             return SliverPadding(
-              padding: EdgeInsets.fromLTRB(inset, 0, right, 0),
+              padding: EdgeInsetsDirectional.fromSTEB(inset, 0, right, 0),
               sliver: SliverGrid.builder(
                 gridDelegate: _grid,
                 itemCount: 24,
@@ -399,8 +400,8 @@ class _MangaDetailsPageState extends State<MangaDetailsPage> {
           }
           final order = readingOrder(snap.data!);
           if (order.isEmpty) {
-            return const SliverToBoxAdapter(
-              child: EmptyState(icon: Icons.menu_book_outlined, title: 'No chapters yet', body: 'Check back later.'),
+            return SliverToBoxAdapter(
+              child: EmptyState(icon: Icons.menu_book_outlined, title: tr('No chapters yet'), body: tr('Check back later.')),
             );
           }
           return FutureBuilder<MangaProgress?>(
@@ -409,18 +410,18 @@ class _MangaDetailsPageState extends State<MangaDetailsPage> {
               final current = prog.data?.indexIn(order);
               int indexAt(int i) => _newestFirst ? order.length - 1 - i : i;
               return SliverMainAxisGroup(slivers: [
-                SliverToBoxAdapter(child: ShelfHeader(title: '${order.length} chapters')),
+                SliverToBoxAdapter(child: ShelfHeader(title: trn(order.length, '{n} chapters', '{n} chapters'))),
                 SliverPadding(
-                  padding: EdgeInsets.fromLTRB(inset, 0, right, 14),
+                  padding: EdgeInsetsDirectional.fromSTEB(inset, 0, right, 14),
                   sliver: SliverToBoxAdapter(
                     child: Wrap(spacing: 4, children: [
-                      FilterChipPill(label: 'Newest first', selected: _newestFirst, onTap: () => setState(() => _newestFirst = true)),
-                      FilterChipPill(label: 'Oldest first', selected: !_newestFirst, onTap: () => setState(() => _newestFirst = false)),
+                      FilterChipPill(label: tr('Newest first'), selected: _newestFirst, onTap: () => setState(() => _newestFirst = true)),
+                      FilterChipPill(label: tr('Oldest first'), selected: !_newestFirst, onTap: () => setState(() => _newestFirst = false)),
                     ]),
                   ),
                 ),
                 SliverPadding(
-                  padding: EdgeInsets.fromLTRB(inset, 0, right, 0),
+                  padding: EdgeInsetsDirectional.fromSTEB(inset, 0, right, 0),
                   sliver: SliverGrid.builder(
                     gridDelegate: _grid,
                     itemCount: order.length,
@@ -465,7 +466,7 @@ class _ChapterTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => OutlineCard(
-        label: chapter.label,
+        label: chapter.shown,
         radius: 10,
         onTap: onTap,
         builder: (hovered) => AnimatedContainer(
@@ -476,7 +477,7 @@ class _ChapterTile extends StatelessWidget {
             const SizedBox(width: 13),
             Expanded(
               child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(chapter.label,
+                ownText(chapter.shown,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
@@ -486,7 +487,7 @@ class _ChapterTile extends StatelessWidget {
                     )),
                 if (chapter.subtitle != null || current) ...[
                   const SizedBox(height: 2),
-                  Text(current ? 'Reading' : chapter.subtitle!,
+                  ownText(current ? trAs('Reading (this chapter)', 'Reading') : chapter.subtitle!,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(fontSize: 11.5, color: current ? VyseColors.accent : VyseColors.textFaint)),
@@ -494,9 +495,9 @@ class _ChapterTile extends StatelessWidget {
               ]),
             ),
             if (saved)
-              Padding(padding: EdgeInsets.only(right: read ? 4 : 12), child: Icon(Icons.download_done_rounded, size: 16, color: VyseColors.accent)),
+              Padding(padding: EdgeInsetsDirectional.only(end: read ? 4 : 12), child: Icon(Icons.download_done_rounded, size: 16, color: VyseColors.accent)),
             if (read)
-              Padding(padding: EdgeInsets.only(right: 12), child: Icon(Icons.check_rounded, size: 16, color: VyseColors.textFaint)),
+              Padding(padding: EdgeInsetsDirectional.only(end: 12), child: Icon(Icons.check_rounded, size: 16, color: VyseColors.textFaint)),
           ]),
         ),
       );
@@ -548,7 +549,7 @@ class _MangaMirrorSearchSheetState extends State<_MangaMirrorSearchSheet> {
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
           child: Row(children: [
-            const Expanded(child: Text('Find & Link Mirror Sources', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16))),
+            Expanded(child: Text(tr('Find & Link Mirror Sources'), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16))),
             IconButton(onPressed: () => Navigator.pop(ctx), icon: const Icon(Icons.close_rounded)),
           ]),
         ),
@@ -558,12 +559,12 @@ class _MangaMirrorSearchSheetState extends State<_MangaMirrorSearchSheet> {
             Expanded(
               child: TextField(
                 controller: _queryCtrl,
-                decoration: const InputDecoration(hintText: 'Search alternate title across manga sites…', isDense: true),
+                decoration: InputDecoration(hintText: tr('Search alternate title across manga sites…'), isDense: true),
                 onSubmitted: (_) => _runSearch(),
               ),
             ),
             const SizedBox(width: 8),
-            FilledButton(onPressed: _runSearch, child: const Text('Search')),
+            FilledButton(onPressed: _runSearch, child: Text(tr('Search'))),
           ]),
         ),
         const Divider(height: 1),
@@ -580,7 +581,7 @@ class _MangaMirrorSearchSheetState extends State<_MangaMirrorSearchSheet> {
                   }
                   final items = snap.data ?? const [];
                   if (items.isEmpty) {
-                    return Center(child: Text('No mirror matches found across active sites.', style: TextStyle(color: VyseColors.textDim)));
+                    return Center(child: Text(tr('No mirror matches found across active sites.'), style: TextStyle(color: VyseColors.textDim)));
                   }
                   return ListView.builder(
                     controller: sc,
@@ -598,11 +599,11 @@ class _MangaMirrorSearchSheetState extends State<_MangaMirrorSearchSheet> {
                             child: NetImage(url: m.coverNormal ?? m.coverSmall ?? '', fallback: Icons.menu_book_rounded),
                           ),
                         ),
-                        title: Text(m.title, maxLines: 1, overflow: TextOverflow.ellipsis),
-                        subtitle: Text('${mangaSourceName(m)}${exact ? ' · Exact match' : ''}'),
+                        title: ownText(m.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+                        subtitle: ownText('${mangaSourceName(m)}${exact ? ' · ${tr('Exact match')}' : ''}'),
                         trailing: FilledButton.tonalIcon(
                           icon: Icon(linked ? Icons.link_off_rounded : Icons.add_link_rounded, size: 18),
-                          label: Text(linked ? 'Unlink' : 'Link'),
+                          label: ownText(linked ? tr('Unlink') : tr('Link')),
                           onPressed: () => widget.onToggleMirror(m),
                         ),
                       );

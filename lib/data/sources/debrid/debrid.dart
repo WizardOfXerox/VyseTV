@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import '../../../core/lang.dart';
 import '../addons.dart' show AddonStream;
 import '../../app_settings.dart';
 import 'models/debrid_file.dart';
@@ -136,8 +137,8 @@ class Debrid {
     String? s(Object? v) => v == null || '$v'.isEmpty ? null : '$v';
     final name = s(user['username']) ?? s(user['email']) ?? s(user['customer_id']) ?? s(user['pseudo']) ?? s(user['user']?['username']);
     final premium = user['premium'] ?? user['isPremium'] ?? user['plan'] ?? user['premium_until'];
-    final plan = premium == null || premium == false || premium == 0 ? null : 'Premium';
-    return [name ?? 'Connected', ?plan].join(' · ');
+    final plan = premium == null || premium == false || premium == 0 ? null : tr('Premium');
+    return [name ?? tr('Connected'), ?plan].join(' · ');
   }
 
   /// The torrent as a magnet link, with its trackers.
@@ -159,7 +160,7 @@ class Debrid {
 
   static Future<DebridFile> _resolve(String m, {int? fileIdx, String? filename, int? season, int? episode, String? episodeTitle, AskTorrentFile? ask}) async {
     final p = provider;
-    if (p == null) throw Exception('Pick a debrid service in Settings first.');
+    if (p == null) throw Exception(tr('Pick a debrid service in Settings first.'));
     final files = await switch (p) {
       DebridProvider.realDebrid => _rd.resolveMagnet(m, fileIndex: fileIdx, filename: filename, season: season, episode: episode, episodeTitle: episodeTitle, ask: ask),
       DebridProvider.torBox => _tb.resolveMagnet(m, fileIndex: fileIdx, filename: filename, season: season, episode: episode, episodeTitle: episodeTitle, ask: ask),
@@ -167,7 +168,7 @@ class Debrid {
       DebridProvider.premiumize => _pm.resolveMagnet(m, fileIndex: fileIdx, filename: filename, season: season, episode: episode, episodeTitle: episodeTitle, ask: ask),
       DebridProvider.debridLink => _dl.resolveMagnet(m, fileIndex: fileIdx, filename: filename, season: season, episode: episode, episodeTitle: episodeTitle, ask: ask),
     };
-    if (files.isEmpty) throw Exception('${p.label} returned no file for this torrent.');
+    if (files.isEmpty) throw Exception(tr('{label} returned no file for this torrent.', {'label': p.label}));
     return files.first;
   }
 }

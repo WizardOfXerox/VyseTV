@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
 
+import '../../core/lang.dart';
 import '../net.dart';
 import '../trackers/rate_gate.dart';
 import '../catalog/genre_mode.dart';
@@ -243,9 +244,9 @@ class AnimeCharacter {
   }
 
   String get roleLabel => switch (role) {
-        'MAIN' => 'Main',
-        'SUPPORTING' => 'Supporting',
-        'BACKGROUND' => 'Background',
+        'MAIN' => tr('Main'),
+        'SUPPORTING' => tr('Supporting'),
+        'BACKGROUND' => trAs('Background (a small role)', 'Background'),
         _ => role,
       };
 }
@@ -387,10 +388,10 @@ class AnimeRelation {
   final Anime anime;
 
   String get label => switch (type) {
-        'SIDE_STORY' => 'Side story',
-        'SPIN_OFF' => 'Spin-off',
-        'PARENT' => 'Parent story',
-        'ALTERNATIVE' => 'Alternative',
+        'SIDE_STORY' => tr('Side story'),
+        'SPIN_OFF' => tr('Spin-off'),
+        'PARENT' => tr('Parent story'),
+        'ALTERNATIVE' => tr('Alternative'),
         _ => type[0] + type.substring(1).toLowerCase().replaceAll('_', ' '),
       };
 }
@@ -608,7 +609,8 @@ String _plain(String html) => html
 
 // ───────────────────────── Filters ─────────────────────────
 
-const animeFormats = {
+Map<String, String> get animeFormats => trAll(_animeFormats);
+const _animeFormats = {
   'TV': 'TV',
   'TV_SHORT': 'TV short',
   'MOVIE': 'Movie',
@@ -618,7 +620,8 @@ const animeFormats = {
   'MUSIC': 'Music',
 };
 
-const animeStatuses = {
+Map<String, String> get animeStatuses => trAll(_animeStatuses);
+const _animeStatuses = {
   'RELEASING': 'Airing',
   'FINISHED': 'Finished',
   'NOT_YET_RELEASED': 'Not yet aired',
@@ -626,9 +629,11 @@ const animeStatuses = {
   'CANCELLED': 'Cancelled',
 };
 
-const animeSeasons = {'WINTER': 'Winter', 'SPRING': 'Spring', 'SUMMER': 'Summer', 'FALL': 'Fall'};
+Map<String, String> get animeSeasons => trAll(_animeSeasons);
+const _animeSeasons = {'WINTER': 'Winter', 'SPRING': 'Spring', 'SUMMER': 'Summer', 'FALL': 'Fall'};
 
-const animeSources = {
+Map<String, String> get animeSources => trAll(_animeSources);
+const _animeSources = {
   'ORIGINAL': 'Original',
   'MANGA': 'Manga',
   'LIGHT_NOVEL': 'Light novel',
@@ -646,7 +651,8 @@ const animeSources = {
   'OTHER': 'Other',
 };
 
-const animeCountries = {'JP': 'Japan', 'KR': 'South Korea', 'CN': 'China', 'TW': 'Taiwan'};
+Map<String, String> get animeCountries => trAll(_animeCountries);
+const _animeCountries = {'JP': 'Japan', 'KR': 'South Korea', 'CN': 'China', 'TW': 'Taiwan'};
 
 enum AnimeSort {
   trending('Trending', ['TRENDING_DESC', 'POPULARITY_DESC']),
@@ -657,8 +663,9 @@ enum AnimeSort {
   added('Recently added', ['ID_DESC']),
   title('A–Z', ['TITLE_ROMAJI']);
 
-  const AnimeSort(this.label, this.keys);
-  final String label;
+  const AnimeSort(this._label, this.keys);
+  final String _label;
+  String get label => tr(_label);
   final List<String> keys;
 }
 

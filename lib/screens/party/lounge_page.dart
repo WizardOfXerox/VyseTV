@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:pocketbase/pocketbase.dart' show UnsubscribeFunc;
 
+import '../../core/lang.dart';
 import '../../core/layout.dart';
 import '../../core/theme.dart';
 import '../../data/account/account.dart';
@@ -22,7 +23,7 @@ import '../../widgets/liquid.dart';
 const _red = Color(0xFFFF8A8C);
 
 void _toast(BuildContext context, String text, {IconData icon = Icons.error_outline_rounded}) =>
-    showToast(context, Text(text, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: icon);
+    showToast(context, ownText(text, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: icon);
 
 ChatLine _line(LoungeMessage m) =>
     ChatLine.message(id: m.id, user: m.user, name: m.name, avatarUrl: m.avatarUrl, body: m.body, created: m.created, quote: m.reply, hidden: m.hidden);
@@ -215,8 +216,8 @@ class _LoungePageState extends State<LoungePage> {
         _toast(
           context,
           e.banned
-              ? 'You were banned from this lounge.'
-              : (e.quiet ? 'No message from you in 24 hours, so your seat went back.' : 'A moderator took your seat.'),
+              ? tr('You were banned from this lounge.')
+              : (e.quiet ? tr('No message from you in 24 hours, so your seat went back.') : tr('A moderator took your seat.')),
           icon: e.quiet ? Icons.event_seat_rounded : Icons.block_rounded,
         );
         _stopListening();
@@ -224,7 +225,7 @@ class _LoungePageState extends State<LoungePage> {
         unawaited(Lounges.refresh());
         _refreshDetail();
       case 'deleted':
-        _toast(context, 'This lounge was deleted.', icon: Icons.info_outline_rounded);
+        _toast(context, tr('This lounge was deleted.'), icon: Icons.info_outline_rounded);
         unawaited(Lounges.refresh());
         Navigator.of(context).maybePop();
     }
@@ -257,11 +258,11 @@ class _LoungePageState extends State<LoungePage> {
   Future<void> _leave() async {
     final owner = _detail?.me?.role == 'owner';
     final ok = await _confirm(
-      'Leave ${_lounge.name}?',
+      tr('Leave {name}?', {'name': _lounge.name}),
       owner
-          ? 'You own it: it passes to a moderator, or to whoever has been in it longest. With nobody left, it goes.'
-          : 'Your seat goes to whoever comes next. You can come back while there are seats.',
-      'Leave',
+          ? tr('You own it: it passes to a moderator, or to whoever has been in it longest. With nobody left, it goes.')
+          : tr('Your seat goes to whoever comes next. You can come back while there are seats.'),
+      tr('Leave'),
     );
     if (!ok || !mounted) return;
     try {
@@ -301,14 +302,14 @@ class _LoungePageState extends State<LoungePage> {
         builder: (context) => VyseAlertDialog(
           backgroundColor: const Color(0xFF141416),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
-          title: Text(title, style: const TextStyle(fontWeight: FontWeight.w800)),
-          content: Text(body, style: TextStyle(color: VyseColors.textDim, height: 1.4)),
+          title: ownText(title, style: const TextStyle(fontWeight: FontWeight.w800)),
+          content: ownText(body, style: TextStyle(color: VyseColors.textDim, height: 1.4)),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(context, false), child: Text('Cancel', style: TextStyle(color: VyseColors.textDim))),
+            TextButton(onPressed: () => Navigator.pop(context, false), child: Text(tr('Cancel'), style: TextStyle(color: VyseColors.textDim))),
             FilledButton(
               style: FilledButton.styleFrom(backgroundColor: _red, foregroundColor: Colors.black),
               onPressed: () => Navigator.pop(context, true),
-              child: Text(action, style: const TextStyle(fontWeight: FontWeight.w800)),
+              child: ownText(action, style: const TextStyle(fontWeight: FontWeight.w800)),
             ),
           ],
         ),
@@ -326,17 +327,19 @@ class _LoungePageState extends State<LoungePage> {
   }
 
   Future<void> _moderate(String user, String name, {int? minutes, bool kick = false, bool ban = false}) async {
-    if (ban && !await _confirm('Ban $name?', 'They lose their seat and can\'t come back until a moderator lets them.', 'Ban')) return;
+    if (ban && !await _confirm(tr('Ban {name}?', {'name': name}), tr('They lose their seat and can\'t come back until a moderator lets them.'), tr('Ban'))) return;
     try {
       await Lounges.moderate(_id, user, minutes: minutes, kick: kick, ban: ban);
       if (!mounted) return;
       final done = ban
-          ? '$name is banned.'
+          ? tr('{name} is banned.', {'name': name})
           : kick
-          ? '$name lost their seat.'
+          ? tr('{name} lost their seat.', {'name': name})
           : minutes == 0
-          ? '$name can post again.'
-          : '$name is timed out for ${minutes! >= 60 ? '${minutes ~/ 60} h' : '$minutes min'}.';
+          ? tr('{name} can post again.', {'name': name})
+          : minutes! >= 60
+          ? trn(minutes ~/ 60, '{name} is timed out for {n} h.', '{name} is timed out for {n} h.', {'name': name})
+          : trn(minutes, '{name} is timed out for {n} min.', '{name} is timed out for {n} min.', {'name': name});
       _toast(context, done, icon: Icons.shield_outlined);
       unawaited(_refreshDetail());
     } catch (e) {
@@ -346,12 +349,12 @@ class _LoungePageState extends State<LoungePage> {
 
   List<(String, String, bool)> _modItems(String user) => [
     if (_over(user)) ...[
-      ('t10', 'Time out 10 minutes', false),
-      ('t60', 'Time out 1 hour', false),
-      ('t1440', 'Time out 1 day', false),
-      ('t0', 'Lift a timeout', false),
-      ('kick', 'Take their seat', true),
-      ('ban', 'Ban from the lounge', true),
+      ('t10', tr('Time out 10 minutes'), false),
+      ('t60', tr('Time out 1 hour'), false),
+      ('t1440', tr('Time out 1 day'), false),
+      ('t0', tr('Lift a timeout'), false),
+      ('kick', tr('Take their seat'), true),
+      ('ban', tr('Ban from the lounge'), true),
     ],
   ];
 
@@ -364,12 +367,12 @@ class _LoungePageState extends State<LoungePage> {
   Future<void> _messageMenu(BuildContext context, ChatLine m, Offset at) async {
     final mod = _detail?.canModerate ?? false;
     final v = await showChatMenu(context, at, [
-      if (!m.hidden && _notice == null) ('reply', 'Reply', false),
-      ('copy', 'Copy text', false),
-      ('profile', 'View profile', false),
-      if (mod && m.hidden) ('restore', 'Show it again', false),
-      if (!m.mine) ('report', 'Report', true),
-      if (m.mine || mod) ('delete', 'Delete message', true),
+      if (!m.hidden && _notice == null) ('reply', tr('Reply'), false),
+      ('copy', tr('Copy text'), false),
+      ('profile', tr('View profile'), false),
+      if (mod && m.hidden) ('restore', tr('Show it again'), false),
+      if (!m.mine) ('report', tr('Report'), true),
+      if (m.mine || mod) ('delete', tr('Delete message'), true),
       if (!m.mine) ..._modItems(m.user),
     ]);
     if (!mounted || v == null) return;
@@ -406,10 +409,10 @@ class _LoungePageState extends State<LoungePage> {
     if (d == null) return;
     final owner = d.isOwner && !_lounge.official;
     final v = await showChatMenu(context, at, [
-      ('profile', 'View profile', false),
-      if (!m.isMe && d.isOwner && m.role == 'member') ('mod', 'Make a moderator', false),
-      if (!m.isMe && d.isOwner && m.role == 'mod') ('unmod', 'Stop as moderator', false),
-      if (!m.isMe && owner && m.role != 'owner') ('owner', 'Hand the lounge over', false),
+      ('profile', tr('View profile'), false),
+      if (!m.isMe && d.isOwner && m.role == 'member') ('mod', tr('Make a moderator'), false),
+      if (!m.isMe && d.isOwner && m.role == 'mod') ('unmod', tr('Stop as moderator'), false),
+      if (!m.isMe && owner && m.role != 'owner') ('owner', tr('Hand the lounge over'), false),
       if (!m.isMe) ..._modItems(m.id),
     ]);
     if (!mounted || v == null) return;
@@ -419,13 +422,13 @@ class _LoungePageState extends State<LoungePage> {
       case 'mod' || 'unmod':
         try {
           await Lounges.manage(_id, {v: m.id});
-          if (mounted) _toast(this.context, v == 'mod' ? '${m.name} is a moderator.' : '${m.name} is not a moderator any more.', icon: Icons.shield_outlined);
+          if (mounted) _toast(this.context, v == 'mod' ? tr('{name} is a moderator.', {'name': m.name}) : tr('{name} is not a moderator any more.', {'name': m.name}), icon: Icons.shield_outlined);
           unawaited(_refreshDetail());
         } catch (e) {
           if (mounted) _toast(this.context, Account.describe(e));
         }
       case 'owner':
-        if (!await _confirm('Hand ${_lounge.name} to ${m.name}?', 'They become its owner and you become a moderator.', 'Hand over')) return;
+        if (!await _confirm(tr('Hand {name} to {name2}?', {'name': _lounge.name, 'name2': m.name}), tr('They become its owner and you become a moderator.'), tr('Hand over'))) return;
         try {
           await Lounges.manage(_id, {'owner': m.id});
           unawaited(_refreshDetail());
@@ -441,12 +444,12 @@ class _LoungePageState extends State<LoungePage> {
     final d = _detail;
     final seat = d?.me;
     final v = await showChatMenu(context, at, [
-      if (seat != null) ('mute', seat.muted ? 'Unmute: show new messages' : 'Mute: no unread dot', false),
-      if (d?.isOwner ?? false) ...[('edit', 'Edit lounge', false), ('slow', 'Slow mode', false)],
-      if (d?.canModerate ?? false) ...[('bans', 'Banned people', false), ('log', 'Moderation log', false)],
-      if (!_lounge.official && !(d?.isOwner ?? false)) ('report', 'Report this lounge', true),
-      if (seat != null) ('leave', 'Leave lounge', true),
-      if ((d?.isOwner ?? false) && !_lounge.official) ('delete', 'Delete lounge', true),
+      if (seat != null) ('mute', seat.muted ? tr('Unmute: show new messages') : tr('Mute: no unread dot'), false),
+      if (d?.isOwner ?? false) ...[('edit', tr('Edit lounge'), false), ('slow', tr('Slow mode'), false)],
+      if (d?.canModerate ?? false) ...[('bans', tr('Banned people'), false), ('log', tr('Moderation log'), false)],
+      if (!_lounge.official && !(d?.isOwner ?? false)) ('report', tr('Report this lounge'), true),
+      if (seat != null) ('leave', tr('Leave lounge'), true),
+      if ((d?.isOwner ?? false) && !_lounge.official) ('delete', tr('Delete lounge'), true),
     ]);
     if (!mounted || v == null) return;
     switch (v) {
@@ -471,7 +474,7 @@ class _LoungePageState extends State<LoungePage> {
       case 'leave':
         await _leave();
       case 'delete':
-        if (!await _confirm('Delete ${_lounge.name}?', 'Everyone loses their seat and the messages are gone. This can\'t be undone.', 'Delete')) return;
+        if (!await _confirm(tr('Delete {name}?', {'name': _lounge.name}), tr('Everyone loses their seat and the messages are gone. This can\'t be undone.'), tr('Delete'))) return;
         try {
           await Lounges.delete(_id);
           if (mounted) Navigator.of(context).maybePop();
@@ -489,18 +492,18 @@ class _LoungePageState extends State<LoungePage> {
       builder: (context) => SimpleDialog(
         backgroundColor: const Color(0xFF141416),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
-        title: const Text('Slow mode', style: TextStyle(fontWeight: FontWeight.w800)),
+        title: Text(tr('Slow mode'), style: const TextStyle(fontWeight: FontWeight.w800)),
         children: [
           Padding(
             padding: EdgeInsets.fromLTRB(24, 0, 24, 8),
-            child: Text('How long each person waits between messages. Moderators don\'t wait.', style: TextStyle(color: VyseColors.textDim, fontSize: 13)),
+            child: Text(tr('How long each person waits between messages. Moderators don\'t wait.'), style: TextStyle(color: VyseColors.textDim, fontSize: 13)),
           ),
           for (final n in const [2, 3, 5, 10, 30, 60, 120])
             SimpleDialogOption(
               onPressed: () => Navigator.pop(context, n),
               child: Row(
                 children: [
-                  Expanded(child: Text(n < 60 ? '$n seconds' : (n == 60 ? '1 minute' : '2 minutes'))),
+                  Expanded(child: ownText(n < 60 ? trn(n, '{n} seconds', '{n} seconds') : trn(n ~/ 60, '{n} minute', '{n} minutes'))),
                   if (_lounge.slow == n) Icon(Icons.check_rounded, size: 18, color: VyseColors.accent),
                 ],
               ),
@@ -534,11 +537,11 @@ class _LoungePageState extends State<LoungePage> {
         builder: (context, set) => VyseAlertDialog(
           backgroundColor: const Color(0xFF141416),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
-          title: const Text('Banned people', style: TextStyle(fontWeight: FontWeight.w800)),
+          title: Text(tr('Banned people'), style: const TextStyle(fontWeight: FontWeight.w800)),
           content: SizedBox(
             width: 380,
             child: list.isEmpty
-                ? Text('Nobody is banned.', style: TextStyle(color: VyseColors.textDim))
+                ? Text(tr('Nobody is banned.'), style: TextStyle(color: VyseColors.textDim))
                 : ListView(
                     shrinkWrap: true,
                     children: [
@@ -549,10 +552,10 @@ class _LoungePageState extends State<LoungePage> {
                             children: [
                               PartyAvatar(url: b.avatarUrl, name: b.name, size: 30),
                               const SizedBox(width: 10),
-                              Expanded(child: Text(b.name, maxLines: 1, softWrap: false, overflow: TextOverflow.ellipsis)),
+                              Expanded(child: ownText(b.name, maxLines: 1, softWrap: false, overflow: TextOverflow.ellipsis)),
                               PartyChipButton(
                                 icon: Icons.lock_open_rounded,
-                                label: 'Unban',
+                                label: tr('Unban'),
                                 onTap: () async {
                                   try {
                                     await Lounges.moderate(_id, b.id, unban: true);
@@ -568,7 +571,7 @@ class _LoungePageState extends State<LoungePage> {
                     ],
                   ),
           ),
-          actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Close'))],
+          actions: [TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('Close')))],
         ),
       ),
     );
@@ -583,19 +586,19 @@ class _LoungePageState extends State<LoungePage> {
       return;
     }
     if (!mounted) return;
-    const words = {
-      'delete': 'removed a message from',
-      'timeout': 'timed out',
-      'untimeout': 'lifted the timeout of',
-      'kick': 'took the seat of',
-      'ban': 'banned',
-      'unban': 'unbanned',
-      'mod': 'made a moderator:',
-      'unmod': 'stopped as moderator:',
-      'owner': 'handed the lounge to',
-      'edit': 'changed',
-      'hidden': 'reports hid a message from',
-      'restore': 'brought back a message from',
+    final words = {
+      'delete': tr('{actor} removed a message from {target}'),
+      'timeout': tr('{actor} timed out {target}'),
+      'untimeout': tr('{actor} lifted the timeout of {target}'),
+      'kick': tr('{actor} took the seat of {target}'),
+      'ban': '{actor} banned {target}',
+      'unban': '{actor} unbanned {target}',
+      'mod': tr('{actor} made a moderator: {target}'),
+      'unmod': tr('{actor} stopped as moderator: {target}'),
+      'owner': tr('{actor} handed the lounge to {target}'),
+      'edit': '{actor} changed {target}',
+      'hidden': tr('{actor} reports hid a message from {target}'),
+      'restore': tr('{actor} brought back a message from {target}'),
     };
     await showVyseDialog<void>(
       context: context,
@@ -604,11 +607,11 @@ class _LoungePageState extends State<LoungePage> {
       builder: (context) => VyseAlertDialog(
         backgroundColor: const Color(0xFF141416),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
-        title: const Text('Moderation log', style: TextStyle(fontWeight: FontWeight.w800)),
+        title: Text(tr('Moderation log'), style: const TextStyle(fontWeight: FontWeight.w800)),
         content: SizedBox(
           width: 420,
           child: list.isEmpty
-              ? Text('Nothing this week.', style: TextStyle(color: VyseColors.textDim))
+              ? Text(tr('Nothing this week.'), style: TextStyle(color: VyseColors.textDim))
               : ListView(
                   shrinkWrap: true,
                   children: [
@@ -618,9 +621,10 @@ class _LoungePageState extends State<LoungePage> {
                         child: Text.rich(
                           TextSpan(
                             children: [
-                              TextSpan(text: e.actor.isEmpty ? 'VyseTV' : e.actor, style: const TextStyle(fontWeight: FontWeight.w800)),
-                              TextSpan(text: ' ${words[e.action] ?? e.action} '),
-                              if (e.target.isNotEmpty) TextSpan(text: e.target, style: const TextStyle(fontWeight: FontWeight.w800)),
+                              ...trSpans(words[e.action] ?? '{actor} ${e.action} {target}', {
+                                'actor': TextSpan(text: e.actor.isEmpty ? tr('VyseTV') : e.actor, style: const TextStyle(fontWeight: FontWeight.w800)),
+                                'target': TextSpan(text: e.target, style: const TextStyle(fontWeight: FontWeight.w800)),
+                              }),
                               if (e.detail.isNotEmpty) TextSpan(text: '  ${e.detail}', style: TextStyle(color: VyseColors.textFaint)),
                               if (e.created != null) TextSpan(text: '  ${chatClock(e.created!)}', style: TextStyle(color: VyseColors.textFaint)),
                             ],
@@ -631,7 +635,7 @@ class _LoungePageState extends State<LoungePage> {
                   ],
                 ),
         ),
-        actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Close'))],
+        actions: [TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('Close')))],
       ),
     );
   }
@@ -661,8 +665,8 @@ class _LoungePageState extends State<LoungePage> {
     final me = _detail?.me;
     if (me == null) return null;
     final now = DateTime.now();
-    if (me.timeoutUntil != null && me.timeoutUntil!.isAfter(now)) return 'A moderator timed you out until ${chatClock(me.timeoutUntil!)}. You can still read.';
-    if (me.canPostAt != null && me.canPostAt!.isAfter(now)) return 'New in Party: you can post from ${chatClock(me.canPostAt!)}. Read along until then.';
+    if (me.timeoutUntil != null && me.timeoutUntil!.isAfter(now)) return tr('A moderator timed you out until {chatClock}. You can still read.', {'chatClock': chatClock(me.timeoutUntil!)});
+    if (me.canPostAt != null && me.canPostAt!.isAfter(now)) return tr('New in Party: you can post from {chatClock}. Read along until then.', {'chatClock': chatClock(me.canPostAt!)});
     return null;
   }
 
@@ -672,7 +676,7 @@ class _LoungePageState extends State<LoungePage> {
     final l = _lounge;
     final nav = Navigator.of(context);
     return Container(
-      padding: EdgeInsets.fromLTRB(side - 8, Layout.windowChrome(context) + (phone ? 6 : 14), right - 8, 10),
+      padding: EdgeInsetsDirectional.fromSTEB(side - 8, Layout.windowChrome(context) + (phone ? 6 : 14), right - 8, 10),
       decoration: Look.box(
         color: Look.fill,
       ),
@@ -680,7 +684,7 @@ class _LoungePageState extends State<LoungePage> {
         children: [
           if (nav.canPop())
             IconButton(
-              tooltip: 'Back',
+              tooltip: tr('Back'),
               onPressed: () => nav.maybePop(),
               icon: Icon(Icons.arrow_back_rounded, color: VyseColors.textDim),
             ),
@@ -692,18 +696,18 @@ class _LoungePageState extends State<LoungePage> {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(
+                ownText(
                   l.name,
                   maxLines: 1,
                   softWrap: false,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(fontSize: phone ? 16 : 18, fontWeight: FontWeight.w900),
                 ),
-                Text(
+                ownText(
                   [
-                    '${l.size}/${l.limit} seats',
-                    if (l.here > 0) '${l.here} here',
-                    if (l.slow > 3) 'slow mode ${l.slow} s',
+                    trn(l.size, '{n}/{limit} seats', '{n}/{limit} seats', {'limit': l.limit}),
+                    if (l.here > 0) trn(l.here, '{n} here', '{n} here'),
+                    if (l.slow > 3) tr('slow mode {slow} s', {'slow': l.slow}),
                     if (!phone && l.official) 'official',
                   ].join(' · '),
                   maxLines: 1,
@@ -716,14 +720,14 @@ class _LoungePageState extends State<LoungePage> {
           ),
           if (_seated)
             IconButton(
-              tooltip: wide ? (_showMembers ? 'Hide who is here' : 'Show who is here') : 'Who is here',
+              tooltip: wide ? (_showMembers ? tr('Hide who is here') : tr('Show who is here')) : tr('Who is here'),
               onPressed: wide ? () => setState(() => _showMembers = !_showMembers) : _membersSheet,
               icon: Icon(Icons.groups_rounded, color: wide && _showMembers ? VyseColors.text : VyseColors.textDim),
             ),
           if (_detail != null)
             Builder(
               builder: (context) => IconButton(
-                tooltip: 'More',
+                tooltip: tr('More'),
                 onPressed: () {
                   final box = context.findRenderObject() as RenderBox?;
                   _moreMenu(box == null ? Offset.zero : box.localToGlobal(box.size.bottomLeft(Offset.zero)));
@@ -764,28 +768,33 @@ class _LoungePageState extends State<LoungePage> {
                   child: Icon(loungeIcon(l.topic), color: VyseColors.accent, size: 26),
                 ),
                 const SizedBox(height: 16),
-                Text(l.name, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, letterSpacing: -.4)),
+                ownText(l.name, style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, letterSpacing: tracking(-.4))),
                 const SizedBox(height: 4),
-                Text(
-                  '${l.official ? 'Official · ' : ''}${l.topicName} · ${l.size}/${l.limit} seats${l.here > 0 ? ' · ${l.here} here' : ''}',
+                ownText(
+                  [
+                    if (l.official) tr('Official'),
+                    l.topicName,
+                    trn(l.limit, '{size}/{n} seats', '{size}/{n} seats', {'size': l.size}),
+                    if (l.here > 0) trn(l.here, '{n} here', '{n} here'),
+                  ].join(' · '),
                   style: TextStyle(fontSize: 13, color: VyseColors.textDim, fontWeight: FontWeight.w600),
                 ),
                 if (l.description.isNotEmpty) ...[
                   const SizedBox(height: 12),
-                  Text(l.description, style: const TextStyle(fontSize: 14, height: 1.45)),
+                  ownText(l.description, style: const TextStyle(fontSize: 14, height: 1.45)),
                 ],
                 const SizedBox(height: 14),
                 Text(
-                  'Take a seat to read and post. Messages go after 24 hours, and so does your seat if you send nothing in that time.',
+                  tr('Take a seat to read and post. Messages go after 24 hours, and so does your seat if you send nothing in that time.'),
                   style: TextStyle(fontSize: 12.5, height: 1.4, color: VyseColors.textFaint),
                 ),
                 const SizedBox(height: 18),
                 if (_error != null && d == null)
-                  Text(_error!, style: const TextStyle(color: _red, fontWeight: FontWeight.w600))
+                  ownText(_error!, style: const TextStyle(color: _red, fontWeight: FontWeight.w600))
                 else if (banned)
-                  const Text('You were banned from this lounge.', style: TextStyle(color: _red, fontWeight: FontWeight.w700))
+                  Text(tr('You were banned from this lounge.'), style: const TextStyle(color: _red, fontWeight: FontWeight.w700))
                 else if (full)
-                  Text('Full: all ${l.limit} seats are taken. Try again later.', style: const TextStyle(color: _red, fontWeight: FontWeight.w700))
+                  Text(trn(l.limit, 'Full: all {n} seats are taken. Try again later.', 'Full: all {n} seats are taken. Try again later.'), style: const TextStyle(color: _red, fontWeight: FontWeight.w700))
                 else
                   SizedBox(
                     width: double.infinity,
@@ -799,7 +808,7 @@ class _LoungePageState extends State<LoungePage> {
                       onPressed: d == null || _joining ? null : _join,
                       child: _joining || d == null
                           ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2.2, color: Colors.black))
-                          : const Text('Take a seat', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w900)),
+                          : Text(tr('Take a seat'), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900)),
                     ),
                   ),
               ],
@@ -819,7 +828,7 @@ class _LoungePageState extends State<LoungePage> {
           child: PartyChatList(
             lines: _lines,
             scroll: _scroll,
-            intro: '${about}Messages go after 24 hours. Only people with a seat can read them, and a seat goes back after 24 hours without a message.',
+            intro: '$about${tr('Messages go after 24 hours. Only people with a seat can read them, and a seat goes back after 24 hours without a message.')}',
             onMenu: _messageMenu,
             loadingOlder: _loadingOlder,
           ),
@@ -829,7 +838,7 @@ class _LoungePageState extends State<LoungePage> {
           focus: _focus,
           sending: _sending,
           onSend: _send,
-          hint: 'Message ${_lounge.name}',
+          hint: tr('Message {name}', {'name': _lounge.name}),
           maxLength: 500,
           replying: _replying,
           onCancelReply: () => setState(() => _replying = null),
@@ -860,7 +869,7 @@ class _LoungePageState extends State<LoungePage> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Expanded(
-                      child: Padding(padding: EdgeInsets.only(left: left), child: _chat(context)),
+                      child: Padding(padding: EdgeInsetsDirectional.only(start: left), child: _chat(context)),
                     ),
                     if (wide && _showMembers)
                       Container(
@@ -908,11 +917,11 @@ class _Members extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
           child: Text(
-            'IN THE LOUNGE — ${l.size}/${l.limit}',
+            tr('IN THE LOUNGE — {size}/{limit}', {'size': l.size, 'limit': l.limit}),
             maxLines: 1,
             softWrap: false,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: .7, color: VyseColors.textDim),
+            style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: tracking(.7), color: VyseColors.textDim),
           ),
         ),
         for (final m in list)
@@ -934,8 +943,8 @@ class _Members extends StatelessWidget {
                     PartyAvatar(url: m.avatarUrl, name: m.name, size: 30, presence: m.presence, ring: const Color(0xFF141416)),
                     const SizedBox(width: 10),
                     Expanded(
-                      child: Text(
-                        m.isMe ? '${m.name} (you)' : m.name,
+                      child: ownText(
+                        m.isMe ? tr('{name} (you)', {'name': m.name}) : m.name,
                         maxLines: 1,
                         softWrap: false,
                         overflow: TextOverflow.ellipsis,
@@ -947,9 +956,9 @@ class _Members extends StatelessWidget {
                       ),
                     ),
                     if (m.role == 'owner')
-                      const Tooltip(message: 'Owner', child: Icon(Icons.workspace_premium_rounded, size: 15, color: VyseColors.star))
+                      Tooltip(message: tr('Owner'), child: const Icon(Icons.workspace_premium_rounded, size: 15, color: VyseColors.star))
                     else if (m.role == 'mod')
-                      Tooltip(message: 'Moderator', child: Icon(Icons.shield_rounded, size: 14, color: VyseColors.accent)),
+                      Tooltip(message: tr('Moderator'), child: Icon(Icons.shield_rounded, size: 14, color: VyseColors.accent)),
                   ],
                 ),
               ),

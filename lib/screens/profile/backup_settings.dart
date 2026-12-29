@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:qr_flutter/qr_flutter.dart';
 
+import '../../core/lang.dart';
 import '../../core/theme.dart';
 import '../../core/tv_theme.dart';
 import '../../data/account/account_sync.dart' show SyncSource;
@@ -77,7 +78,7 @@ class _BackupSettingsViewState extends State<BackupSettingsView> {
 
   void _toast(String msg, {IconData icon = Icons.check_circle_outline_rounded}) {
     if (!mounted) return;
-    showToast(context, Text(msg, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: icon);
+    showToast(context, ownText(msg, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: icon);
   }
 
   void _applyPreset(Set<String> preset) {
@@ -98,7 +99,7 @@ class _BackupSettingsViewState extends State<BackupSettingsView> {
   Future<void> _saveBackupFile({bool askCustomPath = false}) async {
     if (_busy) return;
     if (_exportScopes.isEmpty) {
-      _toast('Select at least one scope below first.', icon: Icons.info_outline_rounded);
+      _toast(tr('Select at least one scope below first.'), icon: Icons.info_outline_rounded);
       return;
     }
 
@@ -108,10 +109,10 @@ class _BackupSettingsViewState extends State<BackupSettingsView> {
       final sep = Platform.pathSeparator;
       final suggested = _folderPath.isNotEmpty ? '$_folderPath${sep}vysetv-backup-$stamp.json' : 'vysetv-backup-$stamp.json';
       customPath = await _promptPathDialog(
-        title: 'Save Backup As',
-        subtitle: 'Enter the full destination path for your .json backup file.',
+        title: tr('Save Backup As'),
+        subtitle: tr('Enter the full destination path for your .json backup file.'),
         initialValue: suggested,
-        confirmLabel: 'Save',
+        confirmLabel: tr('Save'),
       );
       if (customPath == null || customPath.trim().isEmpty) return;
     }
@@ -122,9 +123,9 @@ class _BackupSettingsViewState extends State<BackupSettingsView> {
       final saved = await _svc.saveToFile(doc, customPath: customPath);
       await _refreshFiles();
       final p = doc.preview();
-      _toast('Saved ${p.totalItems} items to ${saved.path}');
+      _toast(trn(p.totalItems, 'Saved {n} items to {path}', 'Saved {n} items to {path}', {'path': saved.path}));
     } catch (e) {
-      _toast('Backup failed: $e', icon: Icons.error_outline_rounded);
+      _toast(tr('Backup failed: {e}', {'e': e}), icon: Icons.error_outline_rounded);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -133,7 +134,7 @@ class _BackupSettingsViewState extends State<BackupSettingsView> {
   Future<void> _copyBackupJson() async {
     if (_busy) return;
     if (_exportScopes.isEmpty) {
-      _toast('Select at least one scope below first.', icon: Icons.info_outline_rounded);
+      _toast(tr('Select at least one scope below first.'), icon: Icons.info_outline_rounded);
       return;
     }
     setState(() => _busy = true);
@@ -142,9 +143,9 @@ class _BackupSettingsViewState extends State<BackupSettingsView> {
       final jsonText = doc.encode(pretty: true);
       await Clipboard.setData(ClipboardData(text: jsonText));
       final kb = (jsonText.length / 1024).toStringAsFixed(1);
-      _toast('Copied ${doc.preview().totalItems} items ($kb KB JSON) to clipboard');
+      _toast(trn(doc.preview().totalItems, 'Copied {n} items ({kb} KB JSON) to clipboard', 'Copied {n} items ({kb} KB JSON) to clipboard', {'kb': kb}));
     } catch (e) {
-      _toast('Copy failed: $e', icon: Icons.error_outline_rounded);
+      _toast(tr('Copy failed: {e}', {'e': e}), icon: Icons.error_outline_rounded);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -156,19 +157,19 @@ class _BackupSettingsViewState extends State<BackupSettingsView> {
       final raw = clip?.text?.trim() ?? '';
       if (raw.isEmpty) {
         final manual = await _promptPathDialog(
-          title: 'Paste Backup JSON',
-          subtitle: 'Clipboard is empty. Paste VyseTV backup JSON below:',
+          title: tr('Paste Backup JSON'),
+          subtitle: tr('Clipboard is empty. Paste VyseTV backup JSON below:'),
           initialValue: '',
-          confirmLabel: 'Inspect',
+          confirmLabel: tr('Inspect'),
           multiline: true,
         );
         if (manual == null || manual.trim().isEmpty) return;
         final doc = VyseBackupDocument.parseJsonOrThrow(manual);
-        await _openImportPreview(doc, sourceLabel: 'Pasted JSON');
+        await _openImportPreview(doc, sourceLabel: tr('Pasted JSON'));
         return;
       }
       final doc = VyseBackupDocument.parseJsonOrThrow(raw);
-      await _openImportPreview(doc, sourceLabel: 'Clipboard JSON');
+      await _openImportPreview(doc, sourceLabel: tr('Clipboard JSON'));
     } catch (e) {
       _toast('$e', icon: Icons.error_outline_rounded);
     }
@@ -178,23 +179,23 @@ class _BackupSettingsViewState extends State<BackupSettingsView> {
     final sep = Platform.pathSeparator;
     final initial = _folderPath.isNotEmpty ? '$_folderPath$sep' : '';
     final path = await _promptPathDialog(
-      title: 'Import Backup File',
-      subtitle: 'Enter the full path to a VyseTV .json backup file:',
+      title: tr('Import Backup File'),
+      subtitle: tr('Enter the full path to a VyseTV .json backup file:'),
       initialValue: initial,
-      confirmLabel: 'Open',
+      confirmLabel: tr('Open'),
     );
     if (path == null || path.trim().isEmpty) return;
     try {
       final doc = await _svc.readBackupFile(File(path.trim()));
       await _openImportPreview(doc, sourceLabel: path.trim());
     } catch (e) {
-      _toast('Could not open file: $e', icon: Icons.error_outline_rounded);
+      _toast(tr('Could not open file: {e}', {'e': e}), icon: Icons.error_outline_rounded);
     }
   }
 
   Future<void> _openWebBridge() async {
     if (_exportScopes.isEmpty) {
-      _toast('Select at least one category first.', icon: Icons.info_outline_rounded);
+      _toast(tr('Select at least one category first.'), icon: Icons.info_outline_rounded);
       return;
     }
     late final VyseBackupDocument snapshotDoc;
@@ -229,13 +230,13 @@ class _BackupSettingsViewState extends State<BackupSettingsView> {
         builder: (ctx) => _WebBridgeDialog(session: session, preview: snapshotDoc.preview()),
       );
     } catch (e) {
-      _toast('Could not start browser transfer: $e', icon: Icons.error_outline_rounded);
+      _toast(tr('Could not start browser transfer: {e}', {'e': e}), icon: Icons.error_outline_rounded);
     } finally {
       await bridge.stop();
     }
 
     if (uploadedDoc != null && mounted) {
-      await _openImportPreview(uploadedDoc!, sourceLabel: 'Browser Upload');
+      await _openImportPreview(uploadedDoc!, sourceLabel: tr('Browser Upload'));
     }
   }
 
@@ -244,7 +245,7 @@ class _BackupSettingsViewState extends State<BackupSettingsView> {
       final doc = await _svc.readBackupFile(info.file);
       await _openImportPreview(doc, sourceLabel: info.fileName);
     } catch (e) {
-      _toast('Could not read ${info.fileName}: $e', icon: Icons.error_outline_rounded);
+      _toast(tr('Could not read {fileName}: {e}', {'fileName': info.fileName, 'e': e}), icon: Icons.error_outline_rounded);
     }
   }
 
@@ -252,9 +253,9 @@ class _BackupSettingsViewState extends State<BackupSettingsView> {
     try {
       final text = await info.file.readAsString();
       await Clipboard.setData(ClipboardData(text: text));
-      _toast('Copied ${info.fileName} to clipboard');
+      _toast(tr('Copied {fileName} to clipboard', {'fileName': info.fileName}));
     } catch (e) {
-      _toast('Copy failed: $e', icon: Icons.error_outline_rounded);
+      _toast(tr('Copy failed: {e}', {'e': e}), icon: Icons.error_outline_rounded);
     }
   }
 
@@ -265,13 +266,13 @@ class _BackupSettingsViewState extends State<BackupSettingsView> {
           builder: (ctx) => VyseAlertDialog(
             backgroundColor: VyseColors.surfaceHi,
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
-            title: const Text('Delete Backup?', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-            content: Text('Delete ${info.fileName} from this device?', style: TextStyle(color: VyseColors.textDim)),
+            title: Text(tr('Delete Backup?'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+            content: Text(tr('Delete {fileName} from this device?', {'fileName': info.fileName}), style: TextStyle(color: VyseColors.textDim)),
             actions: [
-              TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+              TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Cancel'))),
               TextButton(
                 onPressed: () => Navigator.pop(ctx, true),
-                child: const Text('Delete', style: TextStyle(color: Color(0xFFF26B6B), fontWeight: FontWeight.w700)),
+                child: Text(tr('Delete'), style: const TextStyle(color: Color(0xFFF26B6B), fontWeight: FontWeight.w700)),
               ),
             ],
           ),
@@ -280,13 +281,13 @@ class _BackupSettingsViewState extends State<BackupSettingsView> {
     if (!yes) return;
     await _svc.deleteBackupFile(info.file);
     await _refreshFiles();
-    _toast('Deleted ${info.fileName}', icon: Icons.delete_outline_rounded);
+    _toast(tr('Deleted {fileName}', {'fileName': info.fileName}), icon: Icons.delete_outline_rounded);
   }
 
   Future<void> _openImportPreview(VyseBackupDocument doc, {required String sourceLabel}) async {
     final preview = doc.preview();
     if (preview.availableScopes.isEmpty) {
-      _toast('This backup contains no restorable sections.', icon: Icons.info_outline_rounded);
+      _toast(tr('This backup contains no restorable sections.'), icon: Icons.info_outline_rounded);
       return;
     }
     final decision = await showVyseDialog<_ImportDecision>(
@@ -308,11 +309,16 @@ class _BackupSettingsViewState extends State<BackupSettingsView> {
         lanNode: _node,
       );
       await _refreshFiles();
-      final removedPart = res.removedItems > 0 ? ', ${res.removedItems} removed' : '';
-      final warnPart = res.warnings.isNotEmpty ? ' (${res.warnings.length} note${res.warnings.length == 1 ? '' : 's'})' : '';
-      _toast('Restored ${res.appliedItems} items across ${res.appliedScopes.length} sections$removedPart$warnPart');
+      _toast([
+        tr('Restored {items} across {sections}', {
+          'items': trn(res.appliedItems, '{n} items', '{n} items'),
+          'sections': trn(res.appliedScopes.length, '{n} sections', '{n} sections'),
+        }),
+        if (res.removedItems > 0) trn(res.removedItems, '{n} removed', '{n} removed'),
+        if (res.warnings.isNotEmpty) trn(res.warnings.length, '{n} note', '{n} notes'),
+      ].join(tr(', ')));
     } catch (e) {
-      _toast('Restore failed: $e', icon: Icons.error_outline_rounded);
+      _toast(tr('Restore failed: {e}', {'e': e}), icon: Icons.error_outline_rounded);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -332,14 +338,14 @@ class _BackupSettingsViewState extends State<BackupSettingsView> {
         builder: (ctx) => VyseAlertDialog(
           backgroundColor: VyseColors.surfaceHi,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
-          title: Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+          title: ownText(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
           content: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 460),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(subtitle, style: TextStyle(fontSize: 13, color: VyseColors.textDim)),
+                ownText(subtitle, style: TextStyle(fontSize: 13, color: VyseColors.textDim)),
                 const SizedBox(height: 12),
                 TextField(
                   controller: ctrl,
@@ -356,10 +362,10 @@ class _BackupSettingsViewState extends State<BackupSettingsView> {
             ),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+            TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('Cancel'))),
             TextButton(
               onPressed: () => Navigator.pop(ctx, ctrl.text),
-              child: Text(confirmLabel, style: const TextStyle(fontWeight: FontWeight.w700)),
+              child: ownText(confirmLabel, style: const TextStyle(fontWeight: FontWeight.w700)),
             ),
           ],
         ),
@@ -385,31 +391,31 @@ class _BackupSettingsViewState extends State<BackupSettingsView> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _BackupSection(
-          title: 'Export Backup',
-          subtitle: 'Your setup, lists and preferences in one .json file, to keep or to move to another device.',
+          title: tr('Export Backup'),
+          subtitle: tr('Your setup, lists and preferences in one .json file, to keep or to move to another device.'),
           children: [
             _BackupRow(
-              title: 'What goes in',
-              subtitle: '${_exportScopes.length} of ${VyseBackupScopes.all.length} parts, picked one by one at the foot of this page',
+              title: tr('What goes in'),
+              subtitle: tr('{n} of {n2} parts, picked one by one at the foot of this page', {'n': _exportScopes.length, 'n2': VyseBackupScopes.all.length}),
               below: DpadRail(
                 child: Wrap(
                   spacing: 8,
                   runSpacing: 8,
                   children: [
                     FilterChipPill(
-                      label: 'Settings',
+                      label: tr('Settings'),
                       icon: Icons.tune_rounded,
                       selected: presetSettingsSelected,
                       onTap: () => _applyPreset(VyseBackupScopes.settingsOnlyPreset),
                     ),
                     FilterChipPill(
-                      label: 'Full (No Keys)',
+                      label: tr('Full (No Keys)'),
                       icon: Icons.layers_outlined,
                       selected: presetFullSelected,
                       onTap: () => _applyPreset(VyseBackupScopes.fullNoCredentialsPreset),
                     ),
                     FilterChipPill(
-                      label: 'All + Keys',
+                      label: tr('All + Keys'),
                       icon: Icons.vpn_key_outlined,
                       selected: presetAllKeysSelected,
                       onTap: () => _applyPreset(VyseBackupScopes.completeWithCredentialsPreset),
@@ -419,30 +425,30 @@ class _BackupSettingsViewState extends State<BackupSettingsView> {
               ),
             ),
             _BackupRow(
-              title: 'Save or send it',
-              subtitle: _folderPath.isEmpty ? 'To a file here, the clipboard, or another device through its browser.' : 'Saved in $_folderPath',
+              title: tr('Save or send it'),
+              subtitle: _folderPath.isEmpty ? tr('To a file here, the clipboard, or another device through its browser.') : tr('Saved in {folderPath}', {'folderPath': _folderPath}),
               below: Wrap(
                 spacing: 8,
                 runSpacing: 8,
                 children: [
                   _BackupButton(
-                    label: 'Save Backup',
+                    label: tr('Save Backup'),
                     icon: Icons.save_alt_rounded,
                     primary: true,
                     onTap: _busy ? null : () => unawaited(_saveBackupFile()),
                   ),
                   _BackupButton(
-                    label: 'Save As...',
+                    label: tr('Save As...'),
                     icon: Icons.drive_file_rename_outline_rounded,
                     onTap: _busy ? null : () => unawaited(_saveBackupFile(askCustomPath: true)),
                   ),
                   _BackupButton(
-                    label: 'Copy JSON',
+                    label: tr('Copy JSON'),
                     icon: Icons.copy_all_rounded,
                     onTap: _busy ? null : () => unawaited(_copyBackupJson()),
                   ),
                   _BackupButton(
-                    label: 'Browser QR',
+                    label: tr('Browser QR'),
                     icon: Icons.qr_code_2_rounded,
                     onTap: _busy ? null : () => unawaited(_openWebBridge()),
                   ),
@@ -452,28 +458,28 @@ class _BackupSettingsViewState extends State<BackupSettingsView> {
           ],
         ),
         _BackupSection(
-          title: 'Import & Restore',
-          subtitle: 'You see what a backup holds before anything changes, and a safety backup of this device is saved first.',
+          title: tr('Import & Restore'),
+          subtitle: tr('You see what a backup holds before anything changes, and a safety backup of this device is saved first.'),
           children: [
             _BackupRow(
-              title: 'Restore from somewhere else',
-              subtitle: 'A .json file, JSON on the clipboard, or a file sent from a phone or computer\'s browser.',
+              title: tr('Restore from somewhere else'),
+              subtitle: tr('A .json file, JSON on the clipboard, or a file sent from a phone or computer\'s browser.'),
               below: Wrap(
                 spacing: 8,
                 runSpacing: 8,
                 children: [
                   _BackupButton(
-                    label: 'Paste JSON',
+                    label: tr('Paste JSON'),
                     icon: Icons.content_paste_go_rounded,
                     onTap: _busy ? null : () => unawaited(_pasteJsonImport()),
                   ),
                   _BackupButton(
-                    label: 'Open File',
+                    label: tr('Open File'),
                     icon: Icons.folder_open_rounded,
                     onTap: _busy ? null : () => unawaited(_importFromFilePath()),
                   ),
                   _BackupButton(
-                    label: 'Receive QR',
+                    label: tr('Receive QR'),
                     icon: Icons.upload_file_rounded,
                     onTap: _busy ? null : () => unawaited(_openWebBridge()),
                   ),
@@ -481,23 +487,23 @@ class _BackupSettingsViewState extends State<BackupSettingsView> {
               ),
             ),
             if (_loadingFiles)
-              const _BackupRow(title: 'Looking for backups…', subtitle: 'In the VyseTV Backups and Downloads folders.')
+              _BackupRow(title: tr('Looking for backups…'), subtitle: tr('In the VyseTV Backups and Downloads folders.'))
             else if (_files.isEmpty)
               _BackupRow(
-                title: 'No backups on this device yet',
-                subtitle: 'Press Save Backup above, or put a VyseTV .json backup in $_folderPath.',
+                title: tr('No backups on this device yet'),
+                subtitle: tr('Press Save Backup above, or put a VyseTV .json backup in {folderPath}.', {'folderPath': _folderPath}),
                 trailing: _BackupButton(
-                  label: 'Refresh',
+                  label: tr('Refresh'),
                   icon: Icons.refresh_rounded,
                   onTap: () => unawaited(_refreshFiles()),
                 ),
               )
             else ...[
               _BackupRow(
-                title: 'Backups on this device (${_files.length})',
-                subtitle: 'Restore shows what one holds, then merges it or replaces what is here.',
+                title: tr('Backups on this device ({n})', {'n': _files.length}),
+                subtitle: tr('Restore shows what one holds, then merges it or replaces what is here.'),
                 trailing: _BackupButton(
-                  label: 'Refresh',
+                  label: tr('Refresh'),
                   icon: Icons.refresh_rounded,
                   onTap: () => unawaited(_refreshFiles()),
                 ),
@@ -506,26 +512,31 @@ class _BackupSettingsViewState extends State<BackupSettingsView> {
                 _BackupRow(
                   title: f.fileName,
                   subtitle:
-                      '${_formatReadableDate(f.preview.exportedAt)} · ${f.preview.deviceName} · ${f.preview.totalItems} items · ${(f.sizeBytes / 1024).toStringAsFixed(1)} KB'
-                      '${f.isSafetySnapshot ? ' · Pre-import safety snapshot' : ''}'
-                      '${f.preview.containsCredentials ? ' · Includes API keys' : ''}',
+                      [
+                        _formatReadableDate(f.preview.exportedAt),
+                        f.preview.deviceName,
+                        trn(f.preview.totalItems, '{n} items', '{n} items'),
+                        tr('{n} KB', {'n': (f.sizeBytes / 1024).toStringAsFixed(1)}),
+                        if (f.isSafetySnapshot) tr('Pre-import safety snapshot'),
+                        if (f.preview.containsCredentials) tr('Includes API keys'),
+                      ].join(' · '),
                   below: Wrap(
                     spacing: 8,
                     runSpacing: 8,
                     children: [
                       _BackupButton(
-                        label: 'Restore...',
+                        label: tr('Restore...'),
                         icon: Icons.restore_rounded,
                         primary: true,
                         onTap: _busy ? null : () => unawaited(_restoreSavedFile(f)),
                       ),
                       _BackupButton(
-                        label: 'Copy JSON',
+                        label: tr('Copy JSON'),
                         icon: Icons.copy_rounded,
                         onTap: _busy ? null : () => unawaited(_copySavedFile(f)),
                       ),
                       _BackupButton(
-                        label: 'Delete',
+                        label: tr('Delete'),
                         icon: Icons.delete_outline_rounded,
                         onTap: _busy ? null : () => unawaited(_deleteSavedFile(f)),
                       ),
@@ -536,12 +547,12 @@ class _BackupSettingsViewState extends State<BackupSettingsView> {
           ],
         ),
         _BackupSection(
-          title: 'The parts of a backup',
-          subtitle: 'Which lists, settings and keys go into the backups you save or send.',
+          title: tr('The parts of a backup'),
+          subtitle: tr('Which lists, settings and keys go into the backups you save or send.'),
           children: [
             for (final scope in VyseBackupScopes.all)
               _BackupRow(
-                title: scope.isCredential ? '${scope.title} (Sensitive)' : scope.title,
+                title: scope.isCredential ? tr('{title} (Sensitive)', {'title': scope.title}) : scope.title,
                 subtitle: scope.subtitle,
                 trailing: _BackupSwitch(
                   value: _exportScopes.contains(scope.id),
@@ -608,14 +619,14 @@ class _ImportPreviewDialogState extends State<_ImportPreviewDialog> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('Review Backup Before Restoring', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+              Text(tr('Review Backup Before Restoring'), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
               const SizedBox(height: 6),
               Text(
-                'From ${p.deviceName} (${p.platform}) · Profile: ${p.profileName} · ${_formatReadableDate(p.exportedAt)}',
+                tr('From {deviceName} ({platform}) · Profile: {profileName} · {formatReadableDate}', {'deviceName': p.deviceName, 'platform': p.platform, 'profileName': p.profileName, 'formatReadableDate': _formatReadableDate(p.exportedAt)}),
                 style: TextStyle(fontSize: 13, color: VyseColors.textDim),
               ),
               Text(
-                'Source: ${widget.sourceLabel}',
+                tr('Source: {sourceLabel}', {'sourceLabel': widget.sourceLabel}),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(fontSize: 12, color: VyseColors.textSoft),
@@ -629,9 +640,9 @@ class _ImportPreviewDialogState extends State<_ImportPreviewDialog> {
                     color: VyseColors.accent.withValues(alpha: .14),
                     borderRadius: BorderRadius.circular(14),
                   ),
-                  child: const Text(
-                    'This backup includes API keys / Usenet credentials. Uncheck "API Keys & Usenet Credentials" below if you want to skip restoring keys.',
-                    style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+                  child: Text(
+                    tr('This backup includes API keys / Usenet credentials. Uncheck "API Keys & Usenet Credentials" below if you want to skip restoring keys.'),
+                    style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
                   ),
                 ),
               ],
@@ -644,7 +655,7 @@ class _ImportPreviewDialogState extends State<_ImportPreviewDialog> {
                       for (final scopeId in VyseBackupScopes.all.map((e) => e.id).where(p.availableScopes.contains))
                         _CheckRow(
                           title: VyseBackupScopes.titleFor(scopeId),
-                          subtitle: '${p.scopeCounts[scopeId] ?? 0} item${(p.scopeCounts[scopeId] ?? 0) == 1 ? '' : 's'}',
+                          subtitle: trn(p.scopeCounts[scopeId] ?? 0, '{n} item', '{n} items'),
                           value: _selected.contains(scopeId),
                           onChanged: (v) => setState(() {
                             if (v) {
@@ -656,14 +667,14 @@ class _ImportPreviewDialogState extends State<_ImportPreviewDialog> {
                         ),
                       Divider(height: 18, color: VyseColors.stroke),
                       _CheckRow(
-                        title: 'Replace what is here',
-                        subtitle: 'Off: merged with what this device has. On: what this backup lacks is removed from the lists picked above.',
+                        title: tr('Replace what is here'),
+                        subtitle: tr('Off: merged with what this device has. On: what this backup lacks is removed from the lists picked above.'),
                         value: _replaceExisting,
                         onChanged: (v) => setState(() => _replaceExisting = v),
                       ),
                       _CheckRow(
-                        title: 'Save a safety backup first',
-                        subtitle: 'A dated snapshot of this device, to go back to.',
+                        title: tr('Save a safety backup first'),
+                        subtitle: tr('A dated snapshot of this device, to go back to.'),
                         value: _createSafetySnapshot,
                         onChanged: (v) => setState(() => _createSafetySnapshot = v),
                       ),
@@ -676,14 +687,14 @@ class _ImportPreviewDialogState extends State<_ImportPreviewDialog> {
                 mainAxisAlignment: MainAxisAlignment.end,
                 children: [
                   PillButton(
-                    label: 'Cancel',
+                    label: tr('Cancel'),
                     icon: Icons.close_rounded,
                     onTap: () => Navigator.of(context).pop(),
                   ),
                   const SizedBox(width: 10),
                   DpadStart(
                     child: PillButton(
-                      label: 'Restore (${_selected.length})',
+                      label: tr('Restore ({n})', {'n': _selected.length}),
                       icon: Icons.restore_rounded,
                       primary: true,
                       onTap: _selected.isEmpty
@@ -741,10 +752,10 @@ class _WebBridgeDialog extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('Browser Backup & Restore', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+                Text(tr('Browser Backup & Restore'), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
                 const SizedBox(height: 8),
                 Text(
-                  'Scan this QR code or open the address in any browser on the same Wi-Fi/LAN to download this backup (${preview.totalItems} items) or upload a .json backup file to this device.',
+                  trn(preview.totalItems, 'Scan this QR code or open the address in any browser on the same Wi-Fi/LAN to download this backup ({n} items) or upload a .json backup file to this device.', 'Scan this QR code or open the address in any browser on the same Wi-Fi/LAN to download this backup ({n} items) or upload a .json backup file to this device.'),
                   style: TextStyle(fontSize: 13.5, color: VyseColors.textDim, height: 1.4),
                 ),
                 const SizedBox(height: 12),
@@ -758,13 +769,13 @@ class _WebBridgeDialog extends StatelessWidget {
                   runSpacing: 10,
                   children: [
                     PillButton(
-                      label: 'Copy URL',
+                      label: tr('Copy URL'),
                       icon: Icons.copy_rounded,
                       onTap: () => unawaited(Clipboard.setData(ClipboardData(text: session.url))),
                     ),
                     DpadStart(
                       child: PillButton(
-                        label: 'Close',
+                        label: tr('Close'),
                         icon: Icons.close_rounded,
                         primary: true,
                         onTap: () => Navigator.of(context).pop(),
@@ -801,15 +812,15 @@ class _BackupSection extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
+        ownText(
           title,
           style: tvLook
               ? Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600)
-              : const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, letterSpacing: -.4),
+              : TextStyle(fontSize: 20, fontWeight: FontWeight.w800, letterSpacing: tracking(-.4)),
         ),
         if (subtitle != null) ...[
           const SizedBox(height: 5),
-          Text(subtitle!, style: TextStyle(fontSize: 13, color: VyseColors.textDim)),
+          ownText(subtitle!, style: TextStyle(fontSize: 13, color: VyseColors.textDim)),
         ],
         const SizedBox(height: 14),
         Container(
@@ -851,10 +862,10 @@ class _BackupRow extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+                  ownText(title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
                   if (subtitle != null) ...[
                     const SizedBox(height: 4),
-                    Text(subtitle!, style: TextStyle(fontSize: 13, color: VyseColors.textDim, height: 1.35)),
+                    ownText(subtitle!, style: TextStyle(fontSize: 13, color: VyseColors.textDim, height: 1.35)),
                   ],
                 ],
               ),
@@ -895,7 +906,7 @@ class _BackupButton extends StatelessWidget {
           duration: const Duration(milliseconds: 120),
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 160),
-            padding: const EdgeInsets.fromLTRB(14, 11, 18, 11),
+            padding: const EdgeInsetsDirectional.fromSTEB(14, 11, 18, 11),
             decoration: Look.box(
               borderRadius: BorderRadius.circular(14),
               color: primary ? VyseColors.pill(hovered, rest: const Color(0xFFF1F1F5), lit: Colors.white) : VyseColors.ink.withValues(alpha: hovered ? .14 : .07),
@@ -903,7 +914,7 @@ class _BackupButton extends StatelessWidget {
             child: Row(mainAxisSize: MainAxisSize.min, children: [
               Icon(icon, size: 16, color: fg),
               const SizedBox(width: 7),
-              Text(label, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: fg)),
+              ownText(label, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: fg)),
             ]),
           ),
         );
@@ -945,9 +956,9 @@ class _CheckRow extends StatelessWidget {
           const SizedBox(width: 14),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(title, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
+              ownText(title, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
               const SizedBox(height: 2),
-              Text(subtitle, style: TextStyle(fontSize: 12, color: VyseColors.textDim, height: 1.3)),
+              ownText(subtitle, style: TextStyle(fontSize: 12, color: VyseColors.textDim, height: 1.3)),
             ]),
           ),
         ]),
@@ -978,7 +989,7 @@ class _BackupSwitch extends StatelessWidget {
             ),
             child: AnimatedAlign(
               duration: const Duration(milliseconds: 200),
-              alignment: value ? Alignment.centerRight : Alignment.centerLeft,
+              alignment: value ? AlignmentDirectional.centerEnd : AlignmentDirectional.centerStart,
               child: Container(
                 width: 22,
                 height: 22,

@@ -2,6 +2,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
+import '../../../../core/lang.dart';
 import '../debrid_keys.dart';
 
 import '../models/debrid_file.dart';
@@ -88,7 +89,7 @@ class AllDebridService {
   }) async {
     final apiKey = await getKey();
     if (apiKey == null || apiKey.isEmpty) {
-      throw Exception('AllDebrid API key is missing. Please configure it in Settings.');
+      throw Exception(tr('AllDebrid API key is missing. Please configure it in Settings.'));
     }
     final headers = {'Authorization': 'Bearer $apiKey'};
 
@@ -101,7 +102,7 @@ class AllDebridService {
     final upData = _adDecode(upRes);
     final magnets = (upData['magnets'] as List?) ?? const [];
     if (magnets.isEmpty || magnets.first is! Map) {
-      throw Exception('AllDebrid: empty magnet upload response');
+      throw Exception(tr('AllDebrid: empty magnet upload response'));
     }
     final m = (magnets.first as Map).cast<String, dynamic>();
     if (m['error'] != null) {
@@ -109,7 +110,7 @@ class AllDebridService {
       throw Exception('AllDebrid: ${e['code']} - ${e['message']}');
     }
     final magnetId = m['id'];
-    if (magnetId == null) throw Exception('AllDebrid: no magnet id returned');
+    if (magnetId == null) throw Exception(tr('AllDebrid: no magnet id returned'));
 
     // 2. Poll status
     int attempts = 0;
@@ -147,7 +148,7 @@ class AllDebridService {
     final filesData = _adDecode(filesRes);
     final filesMagnets = (filesData['magnets'] as List?) ?? const [];
     if (filesMagnets.isEmpty || filesMagnets.first is! Map) {
-      throw Exception('AllDebrid: empty files response');
+      throw Exception(tr('AllDebrid: empty files response'));
     }
     final filesObj = (filesMagnets.first as Map).cast<String, dynamic>();
     if (filesObj['error'] != null) {
@@ -158,7 +159,7 @@ class AllDebridService {
     final flat = <Map<String, dynamic>>[];
     _flattenAdFiles(tree, '', flat);
     if (flat.isEmpty) {
-      throw Exception('AllDebrid: no files in magnet');
+      throw Exception(tr('AllDebrid: no files in magnet'));
     }
 
     // 4. Pick file
@@ -174,13 +175,13 @@ class AllDebridService {
       size: (f) => (f['size'] as num?)?.toInt() ?? 0,
     );
     if (picked == null) {
-      throw Exception('AllDebrid: no suitable media file found in torrent');
+      throw Exception(tr('AllDebrid: no suitable media file found in torrent'));
     }
     final pickedPath = (picked['path'] as String?) ?? '';
     final pickedLink = (picked['link'] as String?) ?? '';
     final pickedSize = (picked['size'] as num?)?.toInt() ?? 0;
     if (pickedLink.isEmpty) {
-      throw Exception('AllDebrid: picked file has no unlock link');
+      throw Exception(tr('AllDebrid: picked file has no unlock link'));
     }
 
     // 5. Unlock link
@@ -193,9 +194,9 @@ class AllDebridService {
     final dlLink = unData['link'] as String?;
     if (dlLink == null || dlLink.isEmpty) {
       if (unData['delayed'] != null) {
-        throw Exception('AllDebrid returned a delayed link');
+        throw Exception(tr('AllDebrid returned a delayed link'));
       }
-      throw Exception('AllDebrid unlock returned no link');
+      throw Exception(tr('AllDebrid unlock returned no link'));
     }
     return [
       DebridFile(

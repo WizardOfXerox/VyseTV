@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
+import '../../core/lang.dart';
 import '../../core/layout.dart';
 import '../../core/theme.dart';
 import '../../media_servers/media_servers.dart';
@@ -144,8 +145,8 @@ double? progressOf(MediaItem m) {
 
 String _minutes(int ms) {
   final m = (ms / 60000).round();
-  if (m < 60) return '${m}m';
-  return '${m ~/ 60}h${m % 60 == 0 ? '' : ' ${m % 60}m'}';
+  if (m < 60) return tr('{m}m', {'m': m});
+  return m % 60 == 0 ? tr('{h}h', {'h': m ~/ 60}) : tr('{h}h {m}m', {'h': m ~/ 60, 'm': m % 60});
 }
 
 /// "S2 · E5" for an episode.
@@ -159,10 +160,10 @@ String? episodeCode(MediaItem m) {
 /// "1h 12m left", "45m", "8 episodes"…
 String? lengthNote(MediaItem m) {
   final d = m.durationMs;
-  if (m.hasActiveProgress && d != null) return '${_minutes(d - m.viewOffsetMs!)} left';
+  if (m.hasActiveProgress && d != null) return tr('{minutes} left', {'minutes': _minutes(d - m.viewOffsetMs!)});
   if (d != null && d > 0) return _minutes(d);
   final n = m.leafCount ?? m.childCount;
-  if (n != null && n > 0) return m.kind == MediaKind.show ? (n == 1 ? '1 episode' : '$n episodes') : null;
+  if (n != null && n > 0) return m.kind == MediaKind.show ? trn(n, '{n} episode', '{n} episodes') : null;
   return null;
 }
 
@@ -175,7 +176,7 @@ class ThinProgress extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     height: height,
     color: VyseColors.ink.withValues(alpha: .18),
-    alignment: Alignment.centerLeft,
+    alignment: AlignmentDirectional.centerStart,
     child: FractionallySizedBox(
       widthFactor: value,
       child: Container(
@@ -195,7 +196,7 @@ Widget _dimmer(bool hovered) => IgnorePointer(
 Widget? _corner(MediaItem m) {
   final left = m.unwatchedCount;
   if (left != null && left > 0 && m.kind != MediaKind.episode && m.kind != MediaKind.movie) {
-    return _Pill(child: Text('$left', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: Colors.black)));
+    return _Pill(child: ownText('$left', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: Colors.black)));
   }
   if (m.isWatched) return const _Pill(child: Icon(Icons.check_rounded, size: 13, color: Colors.black));
   return null;
@@ -242,7 +243,7 @@ class ServerPoster extends StatelessWidget {
         children: [
           heroTag == null ? image : Hero(tag: heroTag!, child: image),
           _dimmer(hovered),
-          if (corner != null) Positioned(top: 7, right: 7, child: corner),
+          if (corner != null) PositionedDirectional(top: 7, end: 7, child: corner),
           if (p != null) Positioned(left: 0, right: 0, bottom: 0, child: ThinProgress(p)),
         ],
       ),
@@ -263,9 +264,9 @@ class CaptionedPoster extends StatelessWidget {
     children: [
       Expanded(child: ServerPoster(client: client, item: item, onTap: onTap)),
       const SizedBox(height: 7),
-      Text(item.displayTitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+      ownText(item.displayTitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
       const SizedBox(height: 1),
-      Text(
+      ownText(
         [?item.year?.toString(), ?episodeCode(item)].join(' · '),
         maxLines: 1,
         style: TextStyle(fontSize: 11.5, color: VyseColors.textFaint, fontWeight: FontWeight.w600),
@@ -341,14 +342,14 @@ class ServerWideCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(
+                  ownText(
                     item.displayTitle,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, shadows: [Shadow(blurRadius: 8)]),
                   ),
                   if (sub.isNotEmpty)
-                    Text(
+                    ownText(
                       sub,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -402,14 +403,14 @@ class LibraryTile extends StatelessWidget {
         duration: const Duration(milliseconds: 260),
         decoration: BoxDecoration(
           gradient: LinearGradient(
-            begin: hovered ? Alignment.topRight : Alignment.topLeft,
-            end: hovered ? Alignment.bottomLeft : Alignment.bottomRight,
+            begin: hovered ? AlignmentDirectional.topEnd : AlignmentDirectional.topStart,
+            end: hovered ? AlignmentDirectional.bottomStart : AlignmentDirectional.bottomEnd,
             colors: [c.first.withValues(alpha: .9), c.last.withValues(alpha: .75)],
           ),
         ),
         child: Stack(children: [
-          Positioned(
-            right: -14,
+          PositionedDirectional(
+            end: -14,
             bottom: -18,
             child: AnimatedRotation(
               turns: hovered ? -.03 : 0,
@@ -424,7 +425,7 @@ class LibraryTile extends StatelessWidget {
               children: [
                 Icon(libraryIcon(library.kind), size: 20, color: Colors.white),
                 const Spacer(),
-                Text(
+                ownText(
                   library.title,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
@@ -445,14 +446,14 @@ class LibraryTile extends StatelessWidget {
 /// next episode to watch. [fromStart] ignores where you left off.
 Future<void> playFromServer(BuildContext context, MediaServer server, MediaItem item, {bool fromStart = false}) async {
   final nav = Navigator.of(context, rootNavigator: true);
-  final busy = _BusyNote.show(context, item.kind == MediaKind.show ? 'Finding your next episode…' : 'Getting it ready…');
+  final busy = _BusyNote.show(context, item.kind == MediaKind.show ? tr('Finding your next episode…') : tr('Getting it ready…'));
   final ServerPlayback playback;
   try {
     playback = await ServerPlayback.prepare(server, item, fromStart: fromStart);
   } catch (e) {
     busy.remove();
     if (context.mounted) {
-      showToast(context, Text(serverError(e), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.error_outline_rounded);
+      showToast(context, ownText(serverError(e), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.error_outline_rounded);
     }
     return;
   }
@@ -487,7 +488,7 @@ class _BusyNote {
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
                   SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2.2, color: VyseColors.accent)),
                   const SizedBox(width: 12),
-                  Text(text, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, decoration: TextDecoration.none, color: VyseColors.text)),
+                  ownText(text, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, decoration: TextDecoration.none, color: VyseColors.text)),
                 ]),
               ),
             ),
@@ -532,7 +533,7 @@ Future<bool> tryServer(BuildContext context, Future<void> Function() f) async {
     return true;
   } catch (e) {
     if (context.mounted) {
-      showToast(context, Text(serverError(e), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.error_outline_rounded);
+      showToast(context, ownText(serverError(e), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.error_outline_rounded);
     }
     return false;
   }

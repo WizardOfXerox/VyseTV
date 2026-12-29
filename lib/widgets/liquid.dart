@@ -11,6 +11,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
 import 'package:flutter/rendering.dart';
 
+import '../core/lang.dart';
 import '../core/liquid.dart';
 import '../core/look.dart';
 import '../core/theme.dart';
@@ -126,7 +127,7 @@ class VideoGlass extends StatelessWidget {
 
   /// Under the pointer.
   final bool lit;
-  final EdgeInsets padding;
+  final EdgeInsetsGeometry padding;
 
   @override
   Widget build(BuildContext context) => LiquidPane(radius: 999, painted: true, dark: true, tint: lit ? .62 : .4, loose: true, padding: padding, child: child);
@@ -485,11 +486,11 @@ class _GlassRoute<T> extends RawDialogRoute<T> {
 /// A panel beside what opened it ([from]), as the notices are: a drop buds out of the button on a
 /// thread, lets go and pours open; closed, the panel draws itself together into a drop again and
 /// the button takes it back in. [place] lays it out in the page.
-Future<T?> showLiquidPanel<T>(BuildContext context, {required Rect from, required SingleChildLayoutDelegate place, required WidgetBuilder builder, String label = 'Menu', bool root = true, bool overVideo = false}) =>
+Future<T?> showLiquidPanel<T>(BuildContext context, {required Rect from, required SingleChildLayoutDelegate place, required WidgetBuilder builder, String? label, bool root = true, bool overVideo = false}) =>
     Navigator.of(context, rootNavigator: root).push(
       _GlassRoute<T>(
         barrierDismissible: true,
-        barrierLabel: label,
+        barrierLabel: label ?? tr('Menu'),
         barrierColor: Colors.black.withValues(alpha: .12),
         transitionDuration: Liquid.time(560),
         leaves: Liquid.time(360),
@@ -1053,7 +1054,7 @@ class _LiquidSwitchState extends State<LiquidSwitch> with TickerProviderStateMix
                 _press(true);
               }
             : null,
-        onHorizontalDragUpdate: live ? (d) => _at.value = (_at.value + d.delta.dx / _run).clamp(0.0, 1.0) : null,
+        onHorizontalDragUpdate: live ? (d) => _at.value = (_at.value + d.delta.dx * onward / _run).clamp(0.0, 1.0) : null,
         onHorizontalDragEnd: live ? (_) => _let() : null,
         onHorizontalDragCancel: live ? _let : null,
         child: Opacity(
@@ -1066,7 +1067,7 @@ class _LiquidSwitchState extends State<LiquidSwitch> with TickerProviderStateMix
                 final held = Curves.easeOut.transform(_held.value), at = _at.value;
                 final fast = (_at.velocity.abs() * .012).clamp(0.0, .12) * held;
                 final knob = Rect.fromCenter(
-                  center: Offset(3 + _knob.width / 2 + _run * at, LiquidSwitch.size.height / 2),
+                  center: Offset(3 + _knob.width / 2 + _run * (Lang.rtl ? 1 - at : at), LiquidSwitch.size.height / 2),
                   width: (_knob.width + 15 * held) * (1 + fast),
                   height: (_knob.height + 14 * held) * (1 - fast),
                 );

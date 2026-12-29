@@ -6,9 +6,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:window_manager/window_manager.dart';
 
+import '../../core/lang.dart';
 import '../../core/layout.dart';
 import '../../core/platform/platform_detector.dart' show PlatformDetector;
 import '../../core/theme.dart';
+import '../../data/live_tv/live_guide.dart' show guideTime;
 import '../../data/discord/discord_status.dart';
 import '../../data/playback/audio_focus.dart';
 import '../../data/playback/player_engine.dart';
@@ -286,7 +288,7 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
     setState(() => _sharing = true);
     final nav = Navigator.of(context);
     final item = _item;
-    showToast(context, const Text('Freeing the channel for your room. This can take up to a minute.', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.groups_rounded);
+    showToast(context, Text(tr('Freeing the channel for your room. This can take up to a minute.'), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.groups_rounded);
     try {
       await _player.stop();
       await Future<void>.delayed(const Duration(milliseconds: 1500));
@@ -296,13 +298,13 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
         logo: item.logo,
         onUploading: () {
           if (!mounted) return;
-          showToast(context, const Text("Our server couldn't open this channel. Sending it from your device instead.", style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.upload_rounded);
+          showToast(context, Text(tr("Our server couldn't open this channel. Sending it from your device instead."), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.upload_rounded);
         },
       );
     } on LiveShareError catch (e) {
       if (!mounted) return;
       setState(() => _sharing = false);
-      showToast(context, Text(e.message, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.error_outline_rounded);
+      showToast(context, ownText(e.message, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.error_outline_rounded);
       unawaited(_open());
       return;
     }
@@ -397,7 +399,7 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
     if (!mounted || _reconnecting) return;
     _settled?.cancel();
     if (_reconnects >= _tries) {
-      setState(() => _error ??= "The channel stopped and didn't come back");
+      setState(() => _error ??= tr("The channel stopped and didn't come back"));
       return;
     }
     _reconnects++;
@@ -552,8 +554,8 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
                       SizedBox.square(dimension: 36, child: CircularProgressIndicator(strokeWidth: 2.6, color: VyseColors.accent)),
                       if (_reconnecting) ...[
                         const SizedBox(height: 14),
-                        Text(
-                          _reconnects > 1 ? 'Reconnecting… (try $_reconnects of $_tries)' : 'Reconnecting…',
+                        ownText(
+                          _reconnects > 1 ? tr('Reconnecting… (try {reconnects} of {tries})', {'reconnects': _reconnects, 'tries': _tries}) : tr('Reconnecting…'),
                           style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Colors.white, shadows: [Shadow(blurRadius: 8)]),
                         ),
                       ],
@@ -574,7 +576,7 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
                         ),
                       ),
                       child: DpadRail(onEdge: _picture.toWindowBar, child: Row(children: [
-                        GlassIconButton(icon: Icons.arrow_back_rounded, label: 'Back (Esc)', size: 40, onTap: _back),
+                        GlassIconButton(icon: Icons.arrow_back_rounded, label: tr('Back (Esc)'), size: 40, onTap: _back),
                         const SizedBox(width: 14),
                         if (_item.logo != null && _item.logo!.isNotEmpty) ...[
                           SizedBox(width: 44, height: 32, child: NetImage(url: _item.logo, fit: BoxFit.contain, fallback: Icons.live_tv_rounded, decodeWidth: NetImage.decodeWidthFor(context, 44))),
@@ -582,10 +584,10 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
                         ],
                         Expanded(
                           child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                            Text(_item.title,
+                            ownText(_item.title,
                                 maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
                             if (_item.subtitle != null)
-                              Text(_item.subtitle!,
+                              ownText(_item.subtitle!,
                                   maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: VyseDark.textDim)),
                           ]),
                         ),
@@ -600,7 +602,7 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
                               final on = ids.contains(key);
                               return GlassIconButton(
                                 icon: on ? Icons.star_rounded : Icons.star_border_rounded,
-                                label: on ? 'Remove from favorites' : 'Add to favorites',
+                                label: on ? tr('Remove from favorites') : tr('Add to favorites'),
                                 size: 40,
                                 onTap: () => LiveFavorites.toggleChannel(FavoriteChannel(key: key, title: _item.title, url: _item.url, logo: _item.logo, from: _item.subtitle)),
                               );
@@ -611,7 +613,7 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
                           const SizedBox(width: 10),
                           _sharing
                               ? const SizedBox.square(dimension: 40, child: Padding(padding: EdgeInsets.all(10), child: CircularProgressIndicator(strokeWidth: 2.2, color: Colors.white)))
-                              : GlassIconButton(icon: Icons.groups_rounded, label: 'Watch with my room', size: 40, onTap: _share),
+                              : GlassIconButton(icon: Icons.groups_rounded, label: tr('Watch with my room'), size: 40, onTap: _share),
                         ],
                         if (_turnable) ...[
                           const SizedBox(width: 10),
@@ -619,7 +621,7 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
                             final sideways = MediaQuery.sizeOf(context).width > MediaQuery.sizeOf(context).height;
                             return GlassIconButton(
                               icon: sideways ? Icons.stay_current_portrait_rounded : Icons.screen_rotation_rounded,
-                              label: sideways ? 'Turn upright' : 'Turn sideways',
+                              label: sideways ? tr('Turn upright') : tr('Turn sideways'),
                               size: 40,
                               onTap: _turn,
                             );
@@ -629,7 +631,7 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
                           const SizedBox(width: 10),
                           GlassIconButton(
                             icon: Icons.list_rounded,
-                            label: 'Channels (C)',
+                            label: tr('Channels (C)'),
                             size: 40,
                             onTap: _toggleList,
                           ),
@@ -655,25 +657,25 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
                         if (_item.live && _epg != null) _EpgStrip(future: _epg!),
                         if (!_item.live) SeekBar(position: _position, duration: _duration, onSeek: _player.seek),
                         const SizedBox(height: 6),
-                        Row(children: [
+                        LeftToRight(child: Row(children: [
                           if (widget.items.length > 1)
-                            IconButton(tooltip: 'Previous channel (↑)', onPressed: () => _zap(-1), icon: const Icon(Icons.skip_previous_rounded)),
+                            IconButton(tooltip: tr('Previous channel (↑)'), onPressed: () => _zap(-1), icon: const Icon(Icons.skip_previous_rounded)),
                           // with a D-pad, the controls start here when they come up
                           DpadStart(
                             child: IconButton(
-                              tooltip: _playing ? 'Pause' : 'Play',
+                              tooltip: _playing ? tr('Pause') : tr('Play'),
                               iconSize: 34,
                               onPressed: _toggle,
                               icon: Icon(_playing ? Icons.pause_rounded : Icons.play_arrow_rounded),
                             ),
                           ),
                           if (widget.items.length > 1)
-                            IconButton(tooltip: 'Next channel (↓)', onPressed: () => _zap(1), icon: const Icon(Icons.skip_next_rounded)),
+                            IconButton(tooltip: tr('Next channel (↓)'), onPressed: () => _zap(1), icon: const Icon(Icons.skip_next_rounded)),
                           const SizedBox(width: 8),
                           // (on a TV the remote sets the volume)
                           if (playersHaveVolume)
                           IconButton(
-                            tooltip: 'Mute (M)',
+                            tooltip: tr('Mute (M)'),
                             onPressed: _mute,
                             icon: Icon(
                               _volume == 0 ? Icons.volume_off_rounded : Icons.volume_up_rounded,
@@ -703,22 +705,22 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
                           const SizedBox(width: 8),
                           if (isDesktopNative)
                             IconButton(
-                              tooltip: 'Full screen (F)',
+                              tooltip: tr('Full screen (F)'),
                               onPressed: _toggleFullscreen,
                               icon: Icon(_fullscreen ? Icons.fullscreen_exit_rounded : Icons.fullscreen_rounded),
                             ),
-                        ]),
+                        ])),
                       ]),
                     ),
                   ),
                 ),
                 // Channel list for zapping.
-                AnimatedPositioned(
+                AnimatedPositionedDirectional(
                   duration: const Duration(milliseconds: 320),
                   curve: Curves.easeOutCubic,
                   top: top + 70,
                   bottom: 110,
-                  right: _list ? 16 : -360,
+                  end: _list ? 16 : -360,
                   width: phone ? 280 : 340,
                   // shut to focus while it is off screen; a region while it is open
                   // (moving or scrolling in it keeps it, and the controls, up)
@@ -762,13 +764,13 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           const Icon(Icons.signal_wifi_connected_no_internet_4_rounded, size: 32, color: VyseColors.alert),
           const SizedBox(height: 10),
-          const Text("This stream isn't playing", style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+          Text(tr("This stream isn't playing"), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
           const SizedBox(height: 4),
-          const Text('The source may be offline or busy.', style: TextStyle(fontSize: 12.5, color: VyseDark.textDim)),
+          Text(tr('The source may be offline or busy.'), style: const TextStyle(fontSize: 12.5, color: VyseDark.textDim)),
           const SizedBox(height: 14),
           Row(mainAxisSize: MainAxisSize.min, children: [
-            TextButton(onPressed: _open, child: const Text('Retry')),
-            if (widget.items.length > 1) TextButton(onPressed: () => _zap(1), child: const Text('Next channel')),
+            TextButton(onPressed: _open, child: Text(tr('Retry'))),
+            if (widget.items.length > 1) TextButton(onPressed: () => _zap(1), child: Text(tr('Next channel'))),
           ]),
         ]),
       );
@@ -799,7 +801,7 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
                   SizedBox(width: 40, height: 28, child: NetImage(url: it.logo, fit: BoxFit.contain, fallback: Icons.live_tv_rounded, decodeWidth: NetImage.decodeWidthFor(context, 40))),
                   const SizedBox(width: 10),
                   Expanded(
-                    child: Text(it.title,
+                    child: ownText(it.title,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
@@ -823,10 +825,10 @@ class _LiveBadge extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
         decoration: BoxDecoration(color: const Color(0xFFE5383B), borderRadius: BorderRadius.circular(5)),
-        child: const Row(mainAxisSize: MainAxisSize.min, children: [
-          Icon(Icons.circle, size: 7, color: Colors.white),
-          SizedBox(width: 5),
-          Text('LIVE', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900, letterSpacing: .6, color: Colors.white)),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          const Icon(Icons.circle, size: 7, color: Colors.white),
+          const SizedBox(width: 5),
+          Text(tr('LIVE'), style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900, letterSpacing: tracking(.6), color: Colors.white)),
         ]),
       );
 }
@@ -848,16 +850,15 @@ class _EpgStrip extends StatelessWidget {
           final next = i + 1 < list.length ? list[i + 1] : null;
           final span = cur.stop.difference(cur.start).inSeconds;
           final f = span <= 0 ? 0.0 : (now.difference(cur.start).inSeconds / span).clamp(0.0, 1.0);
-          String hm(DateTime d) => '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
           return Padding(
             padding: const EdgeInsets.only(bottom: 8),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
-                Text('NOW  ', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900, color: VyseColors.accent, letterSpacing: .6)),
+                ownText('${tr('NOW')}  ', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900, color: VyseColors.accent, letterSpacing: tracking(.6))),
                 Expanded(
-                  child: Text(cur.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
+                  child: ownText(cur.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
                 ),
-                Text('${hm(cur.start)} – ${hm(cur.stop)}', style: const TextStyle(fontSize: 12, color: VyseDark.textDim)),
+                ownText('${guideTime(cur.start)} – ${guideTime(cur.stop)}', style: const TextStyle(fontSize: 12, color: VyseDark.textDim)),
               ]),
               const SizedBox(height: 6),
               ClipRRect(
@@ -871,7 +872,7 @@ class _EpgStrip extends StatelessWidget {
               ),
               if (next != null) ...[
                 const SizedBox(height: 6),
-                Text('Next  ${hm(next.start)}  ${next.title}',
+                Text(tr('Next  {hm}  {title}', {'hm': guideTime(next.start), 'title': next.title}),
                     maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: VyseDark.textDim)),
               ],
             ]),

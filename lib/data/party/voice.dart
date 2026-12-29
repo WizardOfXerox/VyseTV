@@ -7,6 +7,7 @@ import 'package:flutter_webrtc/flutter_webrtc.dart' show Helper;
 import 'package:livekit_client/livekit_client.dart' as lk;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../core/lang.dart';
 import '../account/account.dart';
 import '../net.dart';
 import 'rooms.dart';
@@ -235,7 +236,7 @@ class Voice {
       if (s['state'] == 'on') break;
       if (s['state'] == 'failed' || s['state'] == 'off' || DateTime.now().isAfter(until)) {
         LgVoice.leave();
-        throw Exception(s['error'] is String ? s['error'] as String : "Couldn't join the call");
+        throw Exception(s['error'] is String ? s['error'] as String : tr("Couldn't join the call"));
       }
       await Future<void>.delayed(const Duration(milliseconds: 200));
     }

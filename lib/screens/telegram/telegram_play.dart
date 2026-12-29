@@ -5,6 +5,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../core/lang.dart';
 import '../../core/nav.dart';
 import '../../data/playback/outside_play.dart';
 import '../../data/telegram/telegram.dart';
@@ -17,7 +18,7 @@ import 'telegram_page.dart';
 Future<void> openTelegram(BuildContext context, {TgLink? link}) => besideRail(context).push(ShellRoute(child: TelegramPage(link: link)));
 
 void _say(BuildContext context, String text) =>
-    showToast(context, Text(text, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.error_outline_rounded);
+    showToast(context, ownText(text, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.error_outline_rounded);
 
 /// Plays [video] in the full player: seeking works (the relay answers byte ranges), it carries on
 /// where you stopped, and the Telegram page remembers it under Continue watching.
@@ -41,7 +42,7 @@ Future<void> playTelegramVideo(BuildContext context, TgVideo video) async {
       url: url,
       hls: false,
       label: 'Telegram',
-      note: video.chatTitle.isEmpty ? 'From Telegram' : 'From ${video.chatTitle}',
+      note: video.chatTitle.isEmpty ? tr('From Telegram') : tr('From {chatTitle}', {'chatTitle': video.chatTitle}),
       resumeAt: was != null && was.position > const Duration(seconds: 20) ? was.position : null,
       // the address only lives while the app runs: nothing to download from later
       downloadable: false,

@@ -1,6 +1,7 @@
 // The app's main pages as a person sees them, over artwork that looks like artwork
 // (scene_art.dart): for judging the look. Every page says its name and its overflows as it is done.
 import 'dart:async';
+import 'dart:io';
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/foundation.dart';
@@ -8,6 +9,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:vyse_tv/core/lang.dart';
 import 'package:vyse_tv/core/lean.dart';
 import 'package:vyse_tv/core/liquid.dart';
 import 'package:vyse_tv/core/nav.dart' show rootNavigatorKey;
@@ -20,7 +22,9 @@ import 'package:vyse_tv/screens/player/player_chrome.dart' show PlayKey;
 import 'package:vyse_tv/screens/player/sources_page.dart';
 import 'package:vyse_tv/screens/search/search_page.dart';
 import 'package:vyse_tv/data/audiobooks/audiobook_downloads.dart';
+import 'package:vyse_tv/data/downloads/download_shelves.dart';
 import 'package:vyse_tv/data/downloads/downloads.dart';
+import 'package:vyse_tv/screens/downloads/downloads_page.dart' show DownloadsPage, SavedSetPage;
 import 'package:vyse_tv/data/live_tv/sports_schedule.dart';
 import 'package:vyse_tv/data/sources/addons.dart';
 import 'package:vyse_tv/screens/audiobooks/audiobooks_page.dart';
@@ -31,6 +35,7 @@ import 'package:vyse_tv/widgets/dialogs/p2p_consent.dart';
 
 import '../harness.dart';
 import 'phase6_pages.dart' as six;
+import 'many_downloads.dart';
 import 'phase7_pages.dart' as seven;
 import 'phase8_pages.dart' as eight;
 import 'phase9_pages.dart' as nine;
@@ -40,6 +45,24 @@ const _only = String.fromEnvironment('ONLY');
 
 /// `--dart-define=GLASS=true`: the same pages in Liquid Glass, in a folder of their own.
 const _glass = bool.fromEnvironment('GLASS');
+
+/// `--dart-define=LANGUAGE=ar`: each page is opened in English (the tests find their way by its
+/// words), then the language is changed while it is up, as Settings does.
+const _language = String.fromEnvironment('LANGUAGE');
+
+Future<void> _translate(WidgetTester t, String page) async {
+  if (_language.isEmpty) return;
+  // ignore: invalid_use_of_visible_for_testing_member
+  Lang.put(_language, Lang.parse(File('assets/lang/$_language.json').readAsStringSync()));
+  await Bed.settle(t, rounds: 4);
+  // the page starts again in its new language, and Servers looks over the network again with it:
+  // let that end (it is under the fold on a phone and a TV, so there is no text to wait for)
+  if (page != 'servers') return;
+  for (var i = 0; i < 3; i++) {
+    await Bed.realIo(t);
+    await t.pump(const Duration(seconds: 2));
+  }
+}
 
 const _tunes = <String, Map<String, Object>>{
   'clear': {'blur': 50, 'panelBlur': 75, 'tint': 80, 'light': 120},
@@ -298,6 +321,64 @@ final showcase = <String, Future<void> Function(WidgetTester t)>{
   'list': (t) => _page(t, 'list'),
   'history': (t) => _page(t, 'history'),
   'downloads': (t) => _page(t, 'downloads'),
+  'downloads_full': (t) async {
+    manyDownloads();
+    addTearDown(() => Downloads.instance.debugSet(const []));
+    await _page(t, 'downloads');
+    await Bed.settle(t, rounds: 3);
+  },
+  'downloads_down': (t) async {
+    manyDownloads();
+    addTearDown(() => Downloads.instance.debugSet(const []));
+    await _page(t, 'downloads');
+    await t.scrollUntilVisible(find.text('Iron Sparrow'), 260, scrollable: find.descendant(of: find.byType(DownloadsPage), matching: find.byType(Scrollable)).first);
+    await Bed.settle(t, rounds: 3);
+  },
+  'downloads_music': (t) async {
+    manyDownloads();
+    addTearDown(() => Downloads.instance.debugSet(const []));
+    await _page(t, 'downloads');
+    final music = find.descendant(of: find.byType(DownloadsPage), matching: find.text('Music'));
+    await t.dragUntilVisible(find.descendant(of: find.byType(DownloadsPage), matching: find.text('All')), find.byType(DownloadsPage), const Offset(0, -120));
+    if (music.evaluate().isEmpty) await t.drag(find.descendant(of: find.byType(DownloadsPage), matching: find.text('Films')).first, const Offset(-160, 0));
+    await t.pump();
+    await t.ensureVisible(music.first);
+    await Bed.settle(t, rounds: 2);
+    await t.tap(music.first);
+    await Bed.settle(t, rounds: 3);
+  },
+  'downloads_show': (t) async {
+    manyDownloads();
+    addTearDown(() => Downloads.instance.debugSet(const []));
+    await _page(t, 'downloads');
+    await Bed.push(t, SavedSetPage(setKey: savedSets(Downloads.instance.items).firstWhere((s) => s.shelf == Shelf.shows).key));
+    await Bed.settle(t, rounds: 3);
+  },
+  'ambient_settings': (t) async {
+    await Bed.pumpShell(t);
+    await eight.openSettings(t, 'Appearance', part: 'Ambient light');
+    await Bed.settle(t, rounds: 3);
+  },
+  'ambient_vivid': (t) async {
+    AppSettings.ambientPower.value = 230;
+    AppSettings.ambientReach.value = 150;
+    AppSettings.ambientRich.value = 150;
+    addTearDown(() {
+      for (final s in AppSettings.ambientLook) {
+        s.value = s.fallback;
+      }
+    });
+    await Bed.pumpShell(t);
+    await eight.openSettings(t, 'Appearance', part: 'Ambient light');
+    await Bed.settle(t, rounds: 3);
+  },
+  'subtitle_settings': (t) async {
+    AppSettings.understood.value = 'English,Arabic';
+    addTearDown(() => AppSettings.understood.value = '');
+    await Bed.pumpShell(t);
+    await eight.openSettings(t, 'Playback', part: 'Subtitles');
+    await Bed.settle(t, rounds: 3);
+  },
   'live': (t) async {
     final now = DateTime.now();
     Team team(String name, int n, String? score) => Team(name: name, short: name, logo: 'https://crest.test/w500/c$n.png', score: score);
@@ -418,6 +499,8 @@ final showcase = <String, Future<void> Function(WidgetTester t)>{
     },
   },
   'settings_subtitles': (t) => eight.openSettings(t, 'Subtitles'),
+  if (_language.isNotEmpty)
+    for (final tab in eight.settingsTabs) 'settings_all_${tab.replaceAll(RegExp('[^A-Za-z]'), '_')}': (t) => eight.openSettings(t, tab),
   'sources': (t) async {
     await Bed.pumpShell(t);
     unawaited(rootNavigatorKey.currentState!.push(MaterialPageRoute<void>(builder: (_) => SourcesPage(media: Bed.catalogue[0]))));
@@ -486,12 +569,16 @@ void showcaseTests(TargetPlatform as, List<Screen> screens, {List<Screen> also =
       Liquid.choice.set(_glass);
       addTearDown(() => Liquid.choice.set(false));
       addTearDown(() => Lean.debugOn = null);
+      // back to English once the page is gone (Servers would look over the network again)
+      // ignore: invalid_use_of_visible_for_testing_member
+      if (_language.isNotEmpty) addTearDown(() => Lang.put('en', const {}));
       final over = await Bed.overflows(() async {
         await e.value(t);
         if (tv && !e.key.startsWith('player')) {
           await Bed.dpadMode(t);
           await Bed.down(t);
         }
+        await _translate(t, e.key);
         await Bed.picture(t, 'showcase/${_glass ? 'glass/' : ''}${e.key}');
       });
       debugPrint('SHOT ${e.key} ${OnScreens.current.tag}${over.isEmpty ? '' : '  OVERFLOWS ${over.toSet().join(' | ')}'}');

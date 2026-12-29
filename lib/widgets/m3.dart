@@ -4,6 +4,7 @@
 // has its own kit (tv.dart).
 import 'package:flutter/material.dart';
 
+import '../core/lang.dart';
 import 'common.dart' show Pressable;
 
 /// M3's state layer: the content colour over the container, 8 % under a pointer, 10 % pressed.
@@ -68,7 +69,7 @@ class M3Button extends StatelessWidget {
       builder: (context, hovered, pressed) => AnimatedContainer(
         duration: _quick,
         height: 40,
-        padding: EdgeInsets.only(left: pad, right: kind == M3Kind.text ? 12 : 24),
+        padding: EdgeInsetsDirectional.only(start: pad, end: kind == M3Kind.text ? 12 : 24),
         decoration: BoxDecoration(
           color: _layer(bg, fg, hovered, pressed),
           borderRadius: BorderRadius.circular(20),
@@ -79,7 +80,7 @@ class M3Button extends StatelessWidget {
           children: [
             if (icon != null) ...[Icon(icon, size: 18, color: fg), const SizedBox(width: 8)],
             Flexible(
-              child: Text(
+              child: ownText(
                 label,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
@@ -176,7 +177,7 @@ class M3Chip extends StatelessWidget {
       builder: (context, hovered, pressed) => AnimatedContainer(
         duration: _quick,
         height: 32,
-        padding: EdgeInsets.only(left: lead == null ? 16 : 8, right: trailing == null ? 16 : 8),
+        padding: EdgeInsetsDirectional.only(start: lead == null ? 16 : 8, end: trailing == null ? 16 : 8),
         decoration: BoxDecoration(
           color: _layer(bg, fg, hovered, pressed),
           borderRadius: BorderRadius.circular(12),
@@ -186,7 +187,7 @@ class M3Chip extends StatelessWidget {
           children: [
             if (lead != null) ...[Icon(lead, size: 18, color: on ? fg : s.primary), const SizedBox(width: 8)],
             Flexible(
-              child: Text(
+              child: ownText(
                 label,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
@@ -228,7 +229,7 @@ class M3Tab extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.end,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(
+              ownText(
                 label,
                 textAlign: TextAlign.center,
                 style: text.titleSmall?.copyWith(color: selected ? s.primary : s.onSurfaceVariant),
@@ -274,7 +275,7 @@ class M3Switch extends StatelessWidget {
           width: 52,
           height: 32,
           padding: const EdgeInsets.symmetric(horizontal: 4),
-          alignment: value ? Alignment.centerRight : Alignment.centerLeft,
+          alignment: value ? AlignmentDirectional.centerEnd : AlignmentDirectional.centerStart,
           decoration: BoxDecoration(
             color: value ? track : _layer(s.surfaceContainerHighest, s.onSurface, hovered, false),
             borderRadius: BorderRadius.circular(16),
@@ -309,7 +310,7 @@ class M3Segments<T> extends StatelessWidget {
     // (shrunk to fit a narrow row rather than run off it)
     return FittedBox(
       fit: BoxFit.scaleDown,
-      alignment: Alignment.centerLeft,
+      alignment: AlignmentDirectional.centerStart,
       child: Container(
         height: 40,
         decoration: BoxDecoration(
@@ -337,7 +338,7 @@ class M3Segments<T> extends StatelessWidget {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         if (on) ...[Icon(Icons.check_rounded, size: 18, color: fg), const SizedBox(width: 8)],
-                        Text(label(o), style: text.labelLarge?.copyWith(color: fg)),
+                        ownText(label(o), style: text.labelLarge?.copyWith(color: fg)),
                       ],
                     ),
                   );
@@ -384,7 +385,7 @@ class M3NavPill extends StatelessWidget {
       builder: (context, hovered, pressed) => AnimatedContainer(
         duration: _quick,
         height: 56,
-        padding: const EdgeInsets.only(left: 16, right: 24),
+        padding: const EdgeInsetsDirectional.only(start: 16, end: 24),
         decoration: BoxDecoration(
           color: _layer(selected ? s.secondaryContainer : Colors.transparent, fg, hovered, pressed),
           borderRadius: BorderRadius.circular(28),
@@ -397,7 +398,7 @@ class M3NavPill extends StatelessWidget {
             ),
             const SizedBox(width: 12),
             Expanded(
-              child: Text(
+              child: ownText(
                 label,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,

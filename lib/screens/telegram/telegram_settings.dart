@@ -5,6 +5,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../core/lang.dart';
 import '../../core/layout.dart';
 import '../../core/theme.dart';
 import '../../data/telegram/telegram.dart';
@@ -41,15 +42,15 @@ class _TelegramSettingsViewState extends State<TelegramSettingsView> {
             const SizedBox(width: 16),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const Text('Stream from Telegram', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+                Text(tr('Stream from Telegram'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
                 const SizedBox(height: 6),
                 Text(
-                  'Sign in with your Telegram account, then play the videos and video files in your chats and channels '
-                  'in VyseTV\'s player, with seeking. You can also paste a t.me link to a post into Search.',
+                  tr('Sign in with your Telegram account, then play the videos and video files in your chats and channels '
+                  'in VyseTV\'s player, with seeking. You can also paste a t.me link to a post into Search.'),
                   style: TextStyle(fontSize: 13, color: VyseColors.textDim, height: 1.4),
                 ),
                 const SizedBox(height: 14),
-                PillButton(label: 'Open Telegram', icon: Icons.arrow_forward_rounded, primary: true, onTap: () => unawaited(openTelegram(context))),
+                PillButton(label: tr('Open Telegram'), icon: Icons.arrow_forward_rounded, primary: true, onTap: () => unawaited(openTelegram(context))),
               ]),
             ),
           ]),
@@ -75,7 +76,7 @@ Future<void> showTelegramOptions(BuildContext context) => showVyseDialog<void>(
               const SizedBox(height: 16),
               const TgOptions(inBox: true),
               const SizedBox(height: 8),
-              Align(alignment: Alignment.centerRight, child: TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Done'))),
+              Align(alignment: AlignmentDirectional.centerEnd, child: TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('Done')))),
             ]),
           ),
         ),
@@ -101,33 +102,33 @@ class TgOptions extends StatelessWidget {
         return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           _Row(
             icon: Icons.person_outline_rounded,
-            title: a.signedIn ? 'Signed in as ${a.name}' : 'Not signed in',
+            title: a.signedIn ? tr('Signed in as {name}', {'name': a.name}) : tr('Not signed in'),
             body: a.signedIn
-                ? (a.username == null || a.username!.isEmpty ? 'Your sign-in stays on this device.' : '@${a.username} · your sign-in stays on this device.')
+                ? (a.username == null || a.username!.isEmpty ? tr('Your sign-in stays on this device.') : tr('@{username} · your sign-in stays on this device.', {'username': a.username}))
                 : a.step == TgStep.noKey
-                    ? 'Telegram needs an app key first (below).'
-                    : 'Sign in with a QR code or your phone number.',
+                    ? tr('Telegram needs an app key first (below).')
+                    : tr('Sign in with a QR code or your phone number.'),
             button: a.signedIn
-                ? PillButton(label: 'Sign out', icon: Icons.logout_rounded, onTap: () => unawaited(_signOut(context)))
+                ? PillButton(label: tr('Sign out'), icon: Icons.logout_rounded, onTap: () => unawaited(_signOut(context)))
                 : inBox || a.step == TgStep.noKey
                     ? null
-                    : PillButton(label: 'Sign in', icon: Icons.login_rounded, onTap: () => unawaited(openTelegram(context))),
+                    : PillButton(label: tr('Sign in'), icon: Icons.login_rounded, onTap: () => unawaited(openTelegram(context))),
           ),
           _Row(
             icon: Icons.vpn_lock_rounded,
-            title: proxy == null ? 'No proxy' : proxy.label,
-            body: proxy == null ? 'Telegram blocked where you are? Reach it through an MTProxy or a SOCKS5 proxy.' : 'Telegram is reached through this proxy.',
-            button: PillButton(label: proxy == null ? 'Add proxy' : 'Change', icon: proxy == null ? Icons.add_rounded : Icons.edit_rounded, onTap: () => unawaited(changeTelegramProxy(context))),
+            title: proxy == null ? tr('No proxy') : proxy.label,
+            body: proxy == null ? tr('Telegram blocked where you are? Reach it through an MTProxy or a SOCKS5 proxy.') : tr('Telegram is reached through this proxy.'),
+            button: PillButton(label: proxy == null ? tr('Add proxy') : tr('Change'), icon: proxy == null ? Icons.add_rounded : Icons.edit_rounded, onTap: () => unawaited(changeTelegramProxy(context))),
           ),
           _Row(
             icon: Icons.key_rounded,
-            title: own ? 'Your own app key' : (hasBuiltInTelegramKey ? "VyseTV's app key" : 'No app key in this build'),
+            title: own ? tr('Your own app key') : (hasBuiltInTelegramKey ? tr("VyseTV's app key") : tr('No app key in this build')),
             body: own
-                ? 'Telegram knows this device as your own app. Changing the key signs you out.'
+                ? tr('Telegram knows this device as your own app. Changing the key signs you out.')
                 : hasBuiltInTelegramKey
-                    ? 'You can use your own from my.telegram.org instead.'
-                    : 'Get one free at my.telegram.org (API development tools) and enter it here.',
-            button: PillButton(label: own ? 'Change' : 'Use your own', icon: Icons.key_rounded, onTap: () => unawaited(changeTelegramAppKey(context))),
+                    ? tr('You can use your own from my.telegram.org instead.')
+                    : tr('Get one free at my.telegram.org (API development tools) and enter it here.'),
+            button: PillButton(label: own ? tr('Change') : tr('Use your own'), icon: Icons.key_rounded, onTap: () => unawaited(changeTelegramAppKey(context))),
           ),
         ]);
       },
@@ -140,11 +141,11 @@ class TgOptions extends StatelessWidget {
       builder: (ctx) => VyseAlertDialog(
         backgroundColor: VyseColors.surfaceHi,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
-        title: const Text('Sign out of Telegram?', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-        content: Text('VyseTV forgets this sign-in and what you were watching. Your chats stay in Telegram.', style: TextStyle(fontSize: 13.5, color: VyseColors.textDim)),
+        title: Text(tr('Sign out of Telegram?'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+        content: Text(tr('VyseTV forgets this sign-in and what you were watching. Your chats stay in Telegram.'), style: TextStyle(fontSize: 13.5, color: VyseColors.textDim)),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text('Cancel', style: TextStyle(color: VyseColors.textDim))),
-          TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Sign out', style: TextStyle(color: VyseColors.alert, fontWeight: FontWeight.w800))),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Cancel'), style: TextStyle(color: VyseColors.textDim))),
+          TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text(tr('Sign out'), style: const TextStyle(color: VyseColors.alert, fontWeight: FontWeight.w800))),
         ],
       ),
     );
@@ -162,13 +163,13 @@ class _Row extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text(title, maxLines: 1, softWrap: false, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700)),
+      ownText(title, maxLines: 1, softWrap: false, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700)),
       const SizedBox(height: 3),
-      Text(body, style: TextStyle(fontSize: 12.5, color: VyseColors.textDim, height: 1.35)),
+      ownText(body, style: TextStyle(fontSize: 12.5, color: VyseColors.textDim, height: 1.35)),
     ]);
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.fromLTRB(16, 14, 14, 14),
+      padding: const EdgeInsetsDirectional.fromSTEB(16, 14, 14, 14),
       decoration: Look.box(borderRadius: BorderRadius.circular(22), color: VyseColors.ink.withValues(alpha: .04)),
       child: LayoutBuilder(
         builder: (context, box) {

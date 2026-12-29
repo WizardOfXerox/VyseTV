@@ -5,6 +5,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show rootBundle;
 
+import '../../core/lang.dart';
 import '../../core/layout.dart';
 import '../../core/theme.dart';
 import '../../data/account/account.dart';
@@ -169,7 +170,7 @@ class _AvatarPickerState extends State<_AvatarPicker> {
         setState(() => _saving = false);
         showToast(
           context,
-          Text(Account.describe(e), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+          ownText(Account.describe(e), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
           icon: Icons.error_outline_rounded,
         );
       }
@@ -191,13 +192,13 @@ class _AvatarPickerState extends State<_AvatarPicker> {
               ImageLinkEditor(circle: true, initial: custom ? current : '', onValid: (v) => setState(() => _link = v)),
               const SizedBox(height: 18),
               Align(
-                alignment: Alignment.centerRight,
+                alignment: AlignmentDirectional.centerEnd,
                 child: FilledButton(
                   style: FilledButton.styleFrom(backgroundColor: Colors.white, foregroundColor: Colors.black),
                   onPressed: _link == null || _saving ? null : () => _useLink(_link!),
                   child: _saving
                       ? const SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.black))
-                      : const Text('Use this image', style: TextStyle(fontWeight: FontWeight.w800)),
+                      : Text(tr('Use this image'), style: const TextStyle(fontWeight: FontWeight.w800)),
                 ),
               ),
             ],
@@ -225,13 +226,13 @@ class _AvatarPickerState extends State<_AvatarPicker> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(22, 20, 14, 0),
+              padding: const EdgeInsetsDirectional.fromSTEB(22, 20, 14, 0),
               child: Row(
                 children: [
                   const ProfileAvatar(size: 44),
                   const SizedBox(width: 14),
-                  const Expanded(
-                    child: Text('Choose avatar', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+                  Expanded(
+                    child: Text(tr('Choose avatar'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
                   ),
                   TextButton.icon(
                     onPressed: () {
@@ -240,12 +241,12 @@ class _AvatarPickerState extends State<_AvatarPicker> {
                     },
                     icon: Icon(Icons.restart_alt_rounded, size: 18, color: VyseColors.textDim),
                     label: Text(
-                      'Reset',
+                      tr('Reset'),
                       style: TextStyle(color: VyseColors.textDim, fontWeight: FontWeight.w700),
                     ),
                   ),
                   IconButton(
-                    tooltip: 'Close',
+                    tooltip: tr('Close'),
                     onPressed: () => Navigator.pop(context),
                     icon: Icon(Icons.close_rounded, color: VyseColors.textDim),
                   ),
@@ -263,7 +264,7 @@ class _AvatarPickerState extends State<_AvatarPicker> {
                 padding: const EdgeInsets.fromLTRB(22, 12, 22, 8),
                 child: VyseSearchField(
                   controller: _search,
-                  hint: _netflix ? 'Search Netflix shows or characters…' : 'Search characters or shows…',
+                  hint: _netflix ? tr('Search Netflix shows or characters…') : tr('Search characters or shows…'),
                   autofocus: !phone,
                 ),
               ),
@@ -276,7 +277,7 @@ class _AvatarPickerState extends State<_AvatarPicker> {
                       if (all == null) return Center(child: CircularProgressIndicator(strokeWidth: 2, color: VyseColors.textDim));
                       final sets = _filterNetflix(all);
                       if (sets.isEmpty) {
-                        return EmptyState(icon: Icons.search_off_rounded, title: 'Nothing found', body: 'No Netflix avatars match "$_query".');
+                        return EmptyState(icon: Icons.search_off_rounded, title: tr('Nothing found'), body: tr('No Netflix avatars match "{query}".', {'query': _query}));
                       }
                       return ListView.builder(
                         padding: const EdgeInsets.fromLTRB(22, 8, 22, 24),
@@ -298,12 +299,12 @@ class _AvatarPickerState extends State<_AvatarPicker> {
                     future: _shows,
                     builder: (context, snap) {
                       if (snap.hasError) {
-                        return const EmptyState(icon: Icons.wifi_off_rounded, title: "Couldn't load shows", body: 'Check your connection and try again.');
+                        return EmptyState(icon: Icons.wifi_off_rounded, title: tr("Couldn't load shows"), body: tr('Check your connection and try again.'));
                       }
                       final shows = snap.data;
                       if (shows == null) return Center(child: CircularProgressIndicator(strokeWidth: 2, color: VyseColors.textDim));
                       if (shows.isEmpty) {
-                        return EmptyState(icon: Icons.search_off_rounded, title: 'Nothing found', body: 'No shows match "$_query".');
+                        return EmptyState(icon: Icons.search_off_rounded, title: tr('Nothing found'), body: tr('No shows match "{query}".', {'query': _query}));
                       }
                       return ListView.builder(
                         padding: const EdgeInsets.fromLTRB(22, 8, 22, 24),
@@ -345,7 +346,7 @@ class _ShowCast extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
+              ownText(
                 show.title,
                 style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: VyseColors.textDim),
               ),
@@ -413,9 +414,9 @@ class _SourceSwitch extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           for (final (v, label, sub, dot) in [
-            (0, 'Netflix', 'Profile icons', Color(0xFFE50914)),
-            (1, 'TMDB', 'Cast photos', Color(0xFF01B4E4)),
-            (2, 'Link', 'Any image URL', VyseColors.accent),
+            (0, 'Netflix', tr('Profile icons'), Color(0xFFE50914)),
+            (1, 'TMDB', tr('Cast photos'), Color(0xFF01B4E4)),
+            (2, tr('Link'), tr('Any image URL'), VyseColors.accent),
           ])
             Pressable(
               onTap: () => onChanged(v),
@@ -436,16 +437,16 @@ class _SourceSwitch extends StatelessWidget {
                         Container(
                           width: 8,
                           height: 8,
-                          margin: const EdgeInsets.only(right: 7),
+                          margin: const EdgeInsetsDirectional.only(end: 7),
                           decoration: BoxDecoration(shape: BoxShape.circle, color: dot),
                         ),
-                        Text(
+                        ownText(
                           label,
                           style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: source == v ? Colors.white : VyseColors.textDim),
                         ),
                       ],
                     ),
-                    Text(sub, style: TextStyle(fontSize: 10.5, color: VyseColors.textFaint)),
+                    ownText(sub, style: TextStyle(fontSize: 10.5, color: VyseColors.textFaint)),
                   ],
                 ),
               ),
@@ -472,7 +473,7 @@ class _AvatarGroup extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
+          ownText(
             title,
             style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: VyseColors.textDim),
           ),

@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show SliverConstraints, SliverGridLayout, SliverGridRegularTileLayout;
 
 import '../core/baked_gradient.dart';
+import '../core/lang.dart';
 import '../core/layout.dart';
 import '../core/look.dart';
 import '../core/nav.dart';
@@ -27,6 +28,7 @@ import 'section_chrome.dart' show NetImage;
 import 'tv.dart';
 import 'watched_marks.dart' show WatchedCardBadge;
 import 'liquid.dart';
+import 'in_language.dart';
 
 const _cardRadius = Look.card;
 
@@ -166,7 +168,7 @@ class _ShelfState<T> extends State<Shelf<T>> {
                     child: ListView.separated(
                     controller: _scroll,
                     scrollDirection: Axis.horizontal,
-                    padding: EdgeInsets.fromLTRB(inset, room, phone ? 16 : 40, room),
+                    padding: EdgeInsetsDirectional.fromSTEB(inset, room, phone ? 16 : 40, room),
                     itemCount: count,
                     separatorBuilder: (_, _) => SizedBox(width: tv ? tvRowGap : widget.spacing),
                     itemBuilder: (context, i) => SizedBox(
@@ -208,21 +210,21 @@ class ShelfHeader extends StatelessWidget {
     final phone = Layout.isPhone(context);
     if (tvLook) {
       return Padding(
-        padding: EdgeInsets.only(left: Layout.inset(context), right: 40, bottom: 2),
+        padding: EdgeInsetsDirectional.only(start: Layout.inset(context), end: 40, bottom: 2),
         child: DefaultTextStyle.merge(
           style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
-          child: titleWidget ?? Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
+          child: titleWidget ?? ownText(title, maxLines: 1, overflow: TextOverflow.ellipsis),
         ),
       );
     }
     return Padding(
-      padding: EdgeInsets.only(left: Layout.inset(context), right: phone ? 16 : 40, bottom: phone ? 8 : 10),
+      padding: EdgeInsetsDirectional.only(start: Layout.inset(context), end: phone ? 16 : 40, bottom: phone ? 8 : 10),
       child: Row(
         children: [
           Expanded(
             child: DefaultTextStyle.merge(
               style: phone ? Look.headingSmall : Look.heading,
-              child: titleWidget ?? Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
+              child: titleWidget ?? ownText(title, maxLines: 1, overflow: TextOverflow.ellipsis),
             ),
           ),
           // (a D-pad passes it over, as it does the arrows: the same list is a section of the rail)
@@ -231,8 +233,8 @@ class ShelfHeader extends StatelessWidget {
               onTap: onAll,
               focusable: false,
               builder: (context, hovered, _) => Padding(
-                padding: EdgeInsets.fromLTRB(12, 6, onPrev == null ? 0 : 8, 6),
-                child: Text('See all', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: hovered ? VyseColors.text : VyseColors.textFaint)),
+                padding: EdgeInsetsDirectional.fromSTEB(12, 6, onPrev == null ? 0 : 8, 6),
+                child: Text(tr('See all'), style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: hovered ? VyseColors.text : VyseColors.textFaint)),
               ),
             ),
           if (onPrev != null) _Chevron(icon: Icons.chevron_left_rounded, onTap: onPrev!),
@@ -273,14 +275,14 @@ class _RowError extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: EdgeInsets.only(left: Layout.inset(context)),
+    padding: EdgeInsetsDirectional.only(start: Layout.inset(context)),
     child: Row(
       children: [
         Icon(Icons.wifi_off_rounded, size: 18, color: VyseColors.textFaint),
         const SizedBox(width: 10),
-        Text("Couldn't load this row.", style: TextStyle(color: VyseColors.textDim, fontSize: 13)),
+        Text(tr("Couldn't load this row."), style: TextStyle(color: VyseColors.textDim, fontSize: 13)),
         const SizedBox(width: 8),
-        TextButton(onPressed: onRetry, child: const Text('Retry')),
+        TextButton(onPressed: onRetry, child: Text(tr('Retry'))),
       ],
     ),
   );
@@ -532,30 +534,32 @@ class PosterCard extends StatelessWidget {
   final String? detail;
 
   @override
-  Widget build(BuildContext context) => tvLook
+  Widget build(BuildContext context) => InLanguage(media: media, builder: _drawn);
+
+  Widget _drawn(BuildContext context) => tvLook
       // a TV: the TV look's card, the title written under it (whatever [named] says)
       ? TvCard(
-          title: media.title,
+          title: media.shown,
           subtitle: detail,
           onTap: () => openDetails(context, media, heroTag: heroTag),
           image: Stack(fit: StackFit.expand, children: [
             Hero(tag: heroTag, child: _image(media.poster())),
-            if (rank != null) Positioned(top: 7, left: 7, child: RankTag(rank: rank!)),
-            Positioned(top: 7, right: 7, child: badge ?? WatchedCardBadge(media: media)),
+            if (rank != null) PositionedDirectional(top: 7, start: 7, child: RankTag(rank: rank!)),
+            PositionedDirectional(top: 7, end: 7, child: badge ?? WatchedCardBadge(media: media)),
           ]),
         )
       : OutlineCard(
-    label: media.title,
+    label: media.shown,
     art: media.backdrop('w780') ?? media.poster(),
     onTap: () => openDetails(context, media, heroTag: heroTag),
-    below: named ? CardName(title: media.title, detail: detail ?? media.year ?? media.kind) : null,
+    below: named ? CardName(title: media.shown, detail: detail ?? media.year ?? media.kind) : null,
     builder: (hovered) => Stack(
       fit: StackFit.expand,
       children: [
         Hero(tag: heroTag, child: _cardImage(media.poster(), hovered)),
         _dimmer(hovered),
-        if (rank != null) Positioned(top: 7, left: 7, child: RankTag(rank: rank!)),
-        Positioned(top: 7, right: 7, child: badge ?? WatchedCardBadge(media: media)),
+        if (rank != null) PositionedDirectional(top: 7, start: 7, child: RankTag(rank: rank!)),
+        PositionedDirectional(top: 7, end: 7, child: badge ?? WatchedCardBadge(media: media)),
       ],
     ),
   );
@@ -588,9 +592,9 @@ class CardName extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: text.titleSmall?.copyWith(fontWeight: FontWeight.w600)),
+              ownText(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: text.titleSmall?.copyWith(fontWeight: FontWeight.w600)),
               if (more)
-                Text(detail!, maxLines: 1, overflow: TextOverflow.ellipsis, style: text.bodySmall?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant)),
+                ownText(detail!, maxLines: 1, overflow: TextOverflow.ellipsis, style: text.bodySmall?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant)),
             ],
           ),
         ),
@@ -603,8 +607,8 @@ class CardName extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, height: 1.2, fontWeight: FontWeight.w600)),
-            if (more) Text(detail!, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11, height: 1.2, color: VyseColors.textFaint)),
+            ownText(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, height: 1.2, fontWeight: FontWeight.w600)),
+            if (more) ownText(detail!, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11, height: 1.2, color: VyseColors.textFaint)),
           ],
         ),
       ),
@@ -702,7 +706,7 @@ class RankTag extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
     decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(Look.tag)),
-    child: Text('$rank', style: const TextStyle(fontSize: 13, height: 1.2, fontWeight: FontWeight.w800, color: Colors.black)),
+    child: ownText('$rank', style: const TextStyle(fontSize: 13, height: 1.2, fontWeight: FontWeight.w800, color: Colors.black)),
   );
 }
 
@@ -745,21 +749,23 @@ class _LandscapeCardState extends State<LandscapeCard> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => InLanguage(media: widget.media, builder: _drawn);
+
+  Widget _drawn(BuildContext context) {
     final m = widget.media;
     // its name at rest, on the shade the details have on hover
     final named = !widget.logo || _noLogo;
     final art = m.backdrop('w780') ?? (widget.standIns ? m.poster() : null);
     if (tvLook) {
       return TvCard(
-        title: m.title,
+        title: m.shown,
         subtitle: [m.year ?? '', m.kind, '★ ${m.rating.toStringAsFixed(1)}'].where((s) => s.isNotEmpty).join('  ·  '),
         onTap: () => openDetails(context, m),
         image: _image(art, alignment: m.backdropPath == null ? const Alignment(0, -.4) : Alignment.center),
       );
     }
     return OutlineCard(
-      label: m.title,
+      label: m.shown,
       art: art,
       onTap: () => openDetails(context, m),
       builder: (hovered) => Stack(
@@ -788,8 +794,8 @@ class _LandscapeCardState extends State<LandscapeCard> {
               child: AnimatedOpacity(
                 opacity: hovered ? 0 : 1,
                 duration: const Duration(milliseconds: 200),
-                child: Text(
-                  m.title,
+                child: ownText(
+                  m.shown,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15, height: 1.15, letterSpacing: -.2, color: Colors.white),
@@ -798,8 +804,8 @@ class _LandscapeCardState extends State<LandscapeCard> {
             )
           else
           // logo art (resting state)
-          Positioned(
-            left: 12,
+          PositionedDirectional(
+            start: 12,
             bottom: 10,
             child: AnimatedOpacity(
               opacity: hovered ? 0 : 1,
@@ -816,7 +822,7 @@ class _LandscapeCardState extends State<LandscapeCard> {
                             child: CachedNetworkImage(
                               imageUrl: snap.data!,
                               fit: BoxFit.contain,
-                              alignment: Alignment.bottomLeft,
+                              alignment: AlignmentDirectional.bottomStart.resolve(Lang.direction),
                               memCacheWidth: decodeWidth(context, 130),
                               fadeInDuration: const Duration(milliseconds: 300),
                             ),
@@ -842,14 +848,14 @@ class _LandscapeCardState extends State<LandscapeCard> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(
-                      m.title,
+                    ownText(
+                      m.shown,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13, color: Colors.white),
                     ),
                     const SizedBox(height: 2),
-                    Text(
+                    ownText(
                       [m.year ?? '', m.kind, '★ ${m.rating.toStringAsFixed(1)}'].where((s) => s.isNotEmpty).join('  ·  '),
                       style: const TextStyle(fontSize: 11, color: Color(0xFFD2D2D8)),
                     ),
@@ -871,8 +877,10 @@ class Top10Card extends StatelessWidget {
   final int rank;
 
   @override
-  Widget build(BuildContext context) => OutlineCard(
-    label: media.title,
+  Widget build(BuildContext context) => InLanguage(media: media, builder: _drawn);
+
+  Widget _drawn(BuildContext context) => OutlineCard(
+    label: media.shown,
     art: media.backdrop('w780'),
     onTap: () => openDetails(context, media),
     builder: (hovered) => Stack(
@@ -895,11 +903,11 @@ class Top10Card extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              Text(
+              ownText(
                 '$rank',
                 style: TextStyle(
                   fontSize: 64,
-                  height: 1,
+                  height: leading(1),
                   fontWeight: FontWeight.w700,
                   letterSpacing: -4.5,
                   color: Colors.white,
@@ -913,13 +921,13 @@ class Top10Card extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text(
-                        media.title,
+                      ownText(
+                        media.shown,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13, color: Colors.white),
                       ),
-                      Text(media.year ?? '', style: const TextStyle(fontSize: 11, color: Color(0xFFD2D2D8))),
+                      ownText(media.year ?? '', style: const TextStyle(fontSize: 11, color: Color(0xFFD2D2D8))),
                     ],
                   ),
                 ),
@@ -942,7 +950,7 @@ class PlatformTile extends StatelessWidget {
     onTap: () => openDiscover(
       context,
       title: provider.name,
-      subtitle: 'Streaming now in the US',
+      subtitle: tr('Streaming now in the US'),
       query: DiscoverQuery(providers: {provider.id}),
     ),
     builder: (hovered) => ColoredBox(
@@ -970,7 +978,7 @@ class PlatformTile extends StatelessWidget {
               const SizedBox(height: 9),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 8),
-                child: Text(
+                child: ownText(
                   provider.name,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -995,11 +1003,11 @@ class GenreGrid extends StatelessWidget {
   Widget build(BuildContext context) {
     final genres = homeGenres.take(FanGrid.columns(context) * 2).toList();
     return FanGrid(
-      title: 'Explore genres',
+      title: tr('Explore genres'),
       tiles: [
         for (final g in genres)
           FanTile(
-            label: g.name,
+            label: tr(g.name),
             load: () => HomeFeed.instance.genre(g.id),
             onTap: () => openDiscover(
               context,
@@ -1040,7 +1048,7 @@ class FanGrid extends StatelessWidget {
         children: [
           ShelfHeader(title: title),
           Padding(
-            padding: EdgeInsets.fromLTRB(inset, tvLook ? 12 : 4, ff == FormFactor.phone ? 16 : 40, 0),
+            padding: EdgeInsetsDirectional.fromSTEB(inset, tvLook ? 12 : 4, ff == FormFactor.phone ? 16 : 40, 0),
             child: LayoutBuilder(
               builder: (context, c) {
                 final w = (c.maxWidth - gap * (cols - 1)) / cols;
@@ -1143,7 +1151,7 @@ class _FanTileState extends State<FanTile> {
                 left: 0,
                 right: 0,
                 bottom: 10,
-                child: Text(
+                child: ownText(
                   widget.label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -1200,7 +1208,7 @@ class StudioTile extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 18),
             alignment: Alignment.center,
             child: studio.logo == null
-                ? Text(
+                ? ownText(
                     studio.name,
                     textAlign: TextAlign.center,
                     maxLines: 2,
@@ -1220,13 +1228,13 @@ class StudioTile extends StatelessWidget {
         ),
       ),
       const SizedBox(height: 7),
-      Text(
+      ownText(
         studio.name,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
         style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
       ),
-      Text([studio.kind, ?studio.country].join(' · '), maxLines: 1, style: TextStyle(fontSize: 11, color: VyseColors.textFaint)),
+      ownText([studio.kind, ?studio.country].join(' · '), maxLines: 1, style: TextStyle(fontSize: 11, color: VyseColors.textFaint)),
     ],
   );
 }

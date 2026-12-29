@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../core/lang.dart';
+import '../../core/lang.dart' as lang show leading;
 import '../../core/layout.dart';
 import '../../core/theme.dart';
 import '../../core/lean.dart';
@@ -148,15 +150,15 @@ class _SignInState extends State<_SignIn> {
       final account = await flow.wait(cancelled: () => _closed || _plex != flow);
       if (_closed || _plex != flow) return;
       if (account == null) {
-        setState(() => _error = 'That took a while, so the link expired. Try again.');
+        setState(() => _error = tr('That took a while, so the link expired. Try again.'));
         return;
       }
       final n = account.conn.servers.length;
       _finish(
-        "You're in, ${account.who}",
+        tr("You're in, {who}", {'who': account.who}),
         n == 0
-            ? 'No servers on this account yet. Ones shared with you later will show up here.'
-            : (n == 1 ? 'Found ${account.conn.servers.first.name}.' : 'Found $n servers.'),
+            ? tr('No servers on this account yet. Ones shared with you later will show up here.')
+            : (n == 1 ? tr('Found {name}.', {'name': account.conn.servers.first.name}) : trn(n, 'Found {n} servers.', 'Found {n} servers.')),
       );
     } catch (e) {
       if (_closed) return;
@@ -203,7 +205,7 @@ class _SignInState extends State<_SignIn> {
     try {
       final a = await _flow.login(_user.text, _pass.text);
       if (_closed) return;
-      _finish('Welcome, ${a.who}', 'Connected to ${a.conn.serverName}.');
+      _finish(tr('Welcome, {who}', {'who': a.who}), tr('Connected to {serverName}.', {'serverName': a.conn.serverName}));
     } catch (e) {
       if (_closed) return;
       setState(() {
@@ -231,10 +233,10 @@ class _SignInState extends State<_SignIn> {
       final a = await _flow.waitQuickConnect(qc.secret, cancelled: () => _closed || attempt != _qcAttempt);
       if (_closed || attempt != _qcAttempt) return;
       if (a == null) {
-        setState(() => _error = 'The code expired. Get a new one.');
+        setState(() => _error = tr('The code expired. Get a new one.'));
         return;
       }
-      _finish('Welcome, ${a.who}', 'Connected to ${a.conn.serverName}.');
+      _finish(tr('Welcome, {who}', {'who': a.who}), tr('Connected to {serverName}.', {'serverName': a.conn.serverName}));
     } catch (e) {
       if (_closed || attempt != _qcAttempt) return;
       setState(() {
@@ -272,7 +274,7 @@ class _SignInState extends State<_SignIn> {
         switchInCurve: Curves.easeOutCubic,
         transitionBuilder: (child, a) => FadeTransition(
           opacity: a,
-          child: SlideTransition(position: Tween(begin: const Offset(.04, 0), end: Offset.zero).animate(a), child: child),
+          child: SlideTransition(position: Tween(begin: Offset(.04 * onward, 0), end: Offset.zero).animate(a), child: child),
         ),
         layoutBuilder: (current, previous) => Stack(alignment: Alignment.topCenter, children: [...previous, ?current]),
         child: KeyedSubtree(key: ValueKey(_step), child: _body()),
@@ -295,10 +297,10 @@ class _SignInState extends State<_SignIn> {
       Row(children: [
         if (back)
           Padding(
-            padding: const EdgeInsets.only(right: 10),
+            padding: const EdgeInsetsDirectional.only(end: 10),
             child: GlassIconButton(
               icon: Icons.arrow_back_rounded,
-              label: 'Back',
+              label: tr('Back'),
               size: 34,
               onTap: () => _go(_step == _Step.login || _step == _Step.quickConnect
                   ? _Step.address
@@ -307,12 +309,12 @@ class _SignInState extends State<_SignIn> {
           ),
         ?leading,
         const Spacer(),
-        GlassIconButton(icon: Icons.close_rounded, label: 'Close', size: 34, onTap: () => Navigator.of(context).pop(false)),
+        GlassIconButton(icon: Icons.close_rounded, label: tr('Close'), size: 34, onTap: () => Navigator.of(context).pop(false)),
       ]),
       const SizedBox(height: 16),
-      Text(title, style: const TextStyle(fontSize: 24, height: 1.15, fontWeight: FontWeight.w900, letterSpacing: -.3)),
+      ownText(title, style: TextStyle(fontSize: 24, height: lang.leading(1.15), fontWeight: FontWeight.w900, letterSpacing: -.3)),
       const SizedBox(height: 6),
-      Text(body, style: TextStyle(fontSize: 13.5, height: 1.45, color: VyseColors.textDim)),
+      ownText(body, style: TextStyle(fontSize: 13.5, height: 1.45, color: VyseColors.textDim)),
       const SizedBox(height: 20),
     ],
   );
@@ -333,7 +335,7 @@ class _SignInState extends State<_SignIn> {
             child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
               const Icon(Icons.error_outline_rounded, size: 17, color: Color(0xFFFF8A93)),
               const SizedBox(width: 9),
-              Expanded(child: Text(_error!, style: const TextStyle(fontSize: 12.5, height: 1.4, color: Color(0xFFFFC2C7)))),
+              Expanded(child: ownText(_error!, style: const TextStyle(fontSize: 12.5, height: 1.4, color: Color(0xFFFFC2C7)))),
             ]),
           ),
   );
@@ -343,7 +345,7 @@ class _SignInState extends State<_SignIn> {
   Widget _chooseView() => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      _header(title: 'Connect a server', body: 'Watch your own library with VyseTV. Pick what your server runs.'),
+      _header(title: tr('Connect a server'), body: tr('Watch your own library with VyseTV. Pick what your server runs.')),
       for (final (i, b) in const [MediaBackend.plex, MediaBackend.jellyfin, MediaBackend.emby].indexed)
         Padding(
           padding: const EdgeInsets.only(bottom: 10),
@@ -353,9 +355,9 @@ class _SignInState extends State<_SignIn> {
             child: _ProviderRow(
               backend: b,
               blurb: switch (b) {
-                MediaBackend.plex => 'Sign in with your Plex account',
-                MediaBackend.emby => 'Your server address and login',
-                _ => 'Your server address, login or Quick Connect',
+                MediaBackend.plex => tr('Sign in with your Plex account'),
+                MediaBackend.emby => tr('Your server address and login'),
+                _ => tr('Your server address, login or Quick Connect'),
               },
               onTap: () => _pick(b),
             ),
@@ -384,19 +386,19 @@ class _SignInState extends State<_SignIn> {
         _header(
           leading: const BrandMark(MediaBackend.plex, size: 34),
           back: widget.backend == null,
-          title: 'Sign in with Plex',
-          body: 'We opened plex.tv in your browser. Sign in there and press Allow, and VyseTV picks it up by itself.',
+          title: tr('Sign in with Plex'),
+          body: tr('We opened plex.tv in your browser. Sign in there and press Allow, and VyseTV picks it up by itself.'),
         ),
         _errorLine(),
         if (_error != null)
-          _Submit(label: 'Try again', busy: false, onTap: _startPlex)
+          _Submit(label: tr('Try again'), busy: false, onTap: _startPlex)
         else ...[
-          _Waiting(label: flow == null ? 'Getting a sign-in link…' : 'Waiting for you to press Allow…', colors: brandColors(MediaBackend.plex)),
+          _Waiting(label: flow == null ? tr('Getting a sign-in link…') : tr('Waiting for you to press Allow…'), colors: brandColors(MediaBackend.plex)),
           const SizedBox(height: 18),
           Row(children: [
             Expanded(
               child: PillButton(
-                label: 'Open plex.tv',
+                label: tr('Open plex.tv'),
                 icon: Icons.open_in_new_rounded,
                 expand: true,
                 onTap: flow == null ? () {} : () => launchUrl(Uri.parse(flow.url), mode: LaunchMode.externalApplication),
@@ -405,21 +407,21 @@ class _SignInState extends State<_SignIn> {
             const SizedBox(width: 10),
             Expanded(
               child: PillButton(
-                label: 'Copy link',
+                label: tr('Copy link'),
                 icon: Icons.link_rounded,
                 expand: true,
                 onTap: flow == null
                     ? () {}
                     : () {
                         Clipboard.setData(ClipboardData(text: flow.url));
-                        showToast(context, const Text('Link copied. Open it on any device.', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.link_rounded);
+                        showToast(context, Text(tr('Link copied. Open it on any device.'), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.link_rounded);
                       },
               ),
             ),
           ]),
         ],
         const SizedBox(height: 16),
-        const _Note(icon: Icons.lock_outline_rounded, text: 'VyseTV never sees your Plex password. Your sign-in stays on this device.'),
+        _Note(icon: Icons.lock_outline_rounded, text: tr('VyseTV never sees your Plex password. Your sign-in stays on this device.')),
       ],
     );
   }
@@ -434,12 +436,12 @@ class _SignInState extends State<_SignIn> {
         _header(
           leading: BrandMark(_backend, size: 34),
           back: widget.backend == null,
-          title: 'Find your $name server',
-          body: 'Its address, like 192.168.1.20 or ${name.toLowerCase()}.example.com. The port is optional.',
+          title: tr('Find your {name} server', {'name': name}),
+          body: tr('Its address, like 192.168.1.20 or {name}.example.com. The port is optional.', {'name': name.toLowerCase()}),
         ),
         _Field(
           controller: _address,
-          label: 'Server address',
+          label: tr('Server address'),
           hint: '192.168.1.20:${_backend == MediaBackend.emby ? 8096 : 8096}',
           icon: Icons.dns_outlined,
           autofocus: widget.found == null,
@@ -450,7 +452,7 @@ class _SignInState extends State<_SignIn> {
         _errorLine(),
         ListenableBuilder(
           listenable: _address,
-          builder: (context, _) => _Submit(label: 'Continue', busy: _busy, enabled: _address.text.trim().isNotEmpty, onTap: _find),
+          builder: (context, _) => _Submit(label: tr('Continue'), busy: _busy, enabled: _address.text.trim().isNotEmpty, onTap: _find),
         ),
         _Nearby(
           future: _nearby,
@@ -477,19 +479,19 @@ class _SignInState extends State<_SignIn> {
           leading: BrandMark(_backend, size: 34),
           back: true,
           title: info?.serverName ?? brandName(_backend),
-          body: 'Sign in with your ${brandName(_backend)} username and password.',
+          body: tr('Sign in with your {brandName} username and password.', {'brandName': brandName(_backend)}),
         ),
-        _Field(controller: _user, label: 'Username', hint: 'Your name on the server', icon: Icons.person_outline_rounded, autofocus: true, onSubmit: _login),
+        _Field(controller: _user, label: tr('Username'), hint: tr('Your name on the server'), icon: Icons.person_outline_rounded, autofocus: true, onSubmit: _login),
         const SizedBox(height: 14),
         _Field(
           controller: _pass,
-          label: 'Password',
-          hint: 'Leave empty if there is none',
+          label: tr('Password'),
+          hint: tr('Leave empty if there is none'),
           icon: Icons.lock_outline_rounded,
           obscure: !_showPass,
           onSubmit: _login,
           trailing: IconButton(
-            tooltip: _showPass ? 'Hide' : 'Show',
+            tooltip: _showPass ? tr('Hide') : tr('Show'),
             icon: Icon(_showPass ? Icons.visibility_off_outlined : Icons.visibility_outlined, size: 19, color: VyseColors.textFaint),
             onPressed: () => setState(() => _showPass = !_showPass),
           ),
@@ -498,7 +500,7 @@ class _SignInState extends State<_SignIn> {
         _errorLine(),
         ListenableBuilder(
           listenable: _user,
-          builder: (context, _) => _Submit(label: 'Sign in', busy: _busy, enabled: _user.text.trim().isNotEmpty, onTap: _login),
+          builder: (context, _) => _Submit(label: tr('Sign in'), busy: _busy, enabled: _user.text.trim().isNotEmpty, onTap: _login),
         ),
         if (_flow.quickConnect) ...[
           const SizedBox(height: 12),
@@ -511,7 +513,7 @@ class _SignInState extends State<_SignIn> {
                   Icon(Icons.bolt_rounded, size: 17, color: hovered ? VyseColors.accent : VyseColors.textDim),
                   const SizedBox(width: 6),
                   Text(
-                    'Use Quick Connect instead',
+                    tr('Use Quick Connect instead'),
                     style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: hovered ? VyseColors.accent : VyseColors.textDim),
                   ),
                 ]),
@@ -531,8 +533,8 @@ class _SignInState extends State<_SignIn> {
       _header(
         leading: BrandMark(_backend, size: 34),
         back: true,
-        title: 'Quick Connect',
-        body: 'On a device that is already signed in, open your profile, then Quick Connect, and enter this code.',
+        title: tr('Quick Connect'),
+        body: tr('On a device that is already signed in, open your profile, then Quick Connect, and enter this code.'),
       ),
       _errorLine(),
       Center(
@@ -557,7 +559,7 @@ class _SignInState extends State<_SignIn> {
                             color: VyseColors.ink.withValues(alpha: .06),
                             borderRadius: BorderRadius.circular(16),
                           ),
-                          child: Text(ch, style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w900, fontFeatures: [FontFeature.tabularFigures()])),
+                          child: ownText(ch, style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w900, fontFeatures: [FontFeature.tabularFigures()])),
                         ),
                       ),
                   ],
@@ -566,9 +568,9 @@ class _SignInState extends State<_SignIn> {
       ),
       const SizedBox(height: 22),
       if (_error != null)
-        _Submit(label: 'Get a new code', busy: false, onTap: _quickConnect)
+        _Submit(label: tr('Get a new code'), busy: false, onTap: _quickConnect)
       else
-        _Waiting(label: 'Waiting for the server…', colors: brandColors(_backend)),
+        _Waiting(label: tr('Waiting for the server…'), colors: brandColors(_backend)),
     ],
   );
 
@@ -593,9 +595,9 @@ class _SignInState extends State<_SignIn> {
         ),
       ),
       const SizedBox(height: 20),
-      Text(_doneTitle, textAlign: TextAlign.center, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900)),
+      ownText(_doneTitle, textAlign: TextAlign.center, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900)),
       const SizedBox(height: 6),
-      Text(_doneBody, textAlign: TextAlign.center, style: TextStyle(fontSize: 13.5, color: VyseColors.textDim)),
+      ownText(_doneBody, textAlign: TextAlign.center, style: TextStyle(fontSize: 13.5, color: VyseColors.textDim)),
     ]),
   );
 }
@@ -628,13 +630,13 @@ class _ProviderRow extends StatelessWidget {
             const SizedBox(width: 14),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(brandName(backend), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900)),
+                ownText(brandName(backend), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900)),
                 const SizedBox(height: 2),
-                Text(blurb, style: TextStyle(fontSize: 12.5, color: VyseColors.textDim)),
+                ownText(blurb, style: TextStyle(fontSize: 12.5, color: VyseColors.textDim)),
               ]),
             ),
             AnimatedSlide(
-              offset: Offset(hovered ? .15 : 0, 0),
+              offset: Offset(hovered ? .15 * onward : 0, 0),
               duration: const Duration(milliseconds: 180),
               child: Icon(Icons.arrow_forward_rounded, size: 20, color: hovered ? c.first : VyseColors.textFaint),
             ),
@@ -666,9 +668,9 @@ class _Nearby extends StatelessWidget {
           Row(children: [
             Icon(Icons.wifi_tethering_rounded, size: 15, color: VyseColors.textFaint),
             const SizedBox(width: 7),
-            Text(
-              searching ? 'Looking around your network…' : 'On your network',
-              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: VyseColors.textFaint, letterSpacing: .3),
+            ownText(
+              searching ? tr('Looking around your network…') : tr('On your network'),
+              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: VyseColors.textFaint, letterSpacing: tracking(.3)),
             ),
             if (searching) ...[
               const SizedBox(width: 8),
@@ -695,11 +697,11 @@ class _Nearby extends StatelessWidget {
                     const SizedBox(width: 11),
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text(s.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800)),
-                        Text(s.address, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, color: VyseColors.textFaint)),
+                        ownText(s.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800)),
+                        ownText(s.address, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, color: VyseColors.textFaint)),
                       ]),
                     ),
-                    Text('Connect', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: hovered ? VyseColors.accent : VyseColors.textDim)),
+                    Text(tr('Connect'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: hovered ? VyseColors.accent : VyseColors.textDim)),
                   ]),
                 ),
               ),
@@ -748,7 +750,7 @@ class _WaitingState extends State<_Waiting> with SingleTickerProviderStateMixin 
               return Container(
                 width: 8,
                 height: 8,
-                margin: const EdgeInsets.only(right: 6),
+                margin: const EdgeInsetsDirectional.only(end: 6),
                 transform: Matrix4.diagonal3Values(s, s, 1),
                 transformAlignment: Alignment.center,
                 decoration: BoxDecoration(shape: BoxShape.circle, color: Color.lerp(widget.colors.first, widget.colors.last, i / 2)!.withValues(alpha: s)),
@@ -757,7 +759,7 @@ class _WaitingState extends State<_Waiting> with SingleTickerProviderStateMixin 
         ]),
       ),
       const SizedBox(width: 8),
-      Expanded(child: Text(widget.label, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: VyseColors.textDim))),
+      Expanded(child: ownText(widget.label, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: VyseColors.textDim))),
     ]),
   );
 }
@@ -771,7 +773,7 @@ class _Note extends StatelessWidget {
   Widget build(BuildContext context) => Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
     Icon(icon, size: 14, color: VyseColors.textFaint),
     const SizedBox(width: 7),
-    Expanded(child: Text(text, style: TextStyle(fontSize: 11.5, height: 1.4, color: VyseColors.textFaint))),
+    Expanded(child: ownText(text, style: TextStyle(fontSize: 11.5, height: 1.4, color: VyseColors.textFaint))),
   ]);
 }
 
@@ -802,8 +804,8 @@ class _Field extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       Padding(
-        padding: const EdgeInsets.only(left: 4, bottom: 6),
-        child: Text(label, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: VyseColors.textDim)),
+        padding: const EdgeInsetsDirectional.only(start: 4, bottom: 6),
+        child: ownText(label, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: VyseColors.textDim)),
       ),
       TextField(
         controller: controller,
@@ -820,7 +822,7 @@ class _Field extends StatelessWidget {
           hintText: hint,
           hintStyle: TextStyle(color: VyseColors.textFaint, fontSize: 14),
           prefixIcon: Icon(icon, size: 19, color: VyseColors.textFaint),
-          suffixIcon: trailing == null ? null : Padding(padding: const EdgeInsets.only(right: 6), child: Center(widthFactor: 1, child: trailing)),
+          suffixIcon: trailing == null ? null : Padding(padding: const EdgeInsetsDirectional.only(end: 6), child: Center(widthFactor: 1, child: trailing)),
           filled: true,
           fillColor: VyseColors.ink.withValues(alpha: .05),
           contentPadding: const EdgeInsets.symmetric(vertical: 14),
@@ -861,7 +863,7 @@ class _Submit extends StatelessWidget {
         ),
         child: busy
             ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.black))
-            : Text(label, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: enabled ? Colors.black : VyseColors.textFaint)),
+            : ownText(label, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: enabled ? Colors.black : VyseColors.textFaint)),
       ),
     ),
   );

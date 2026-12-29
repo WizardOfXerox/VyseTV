@@ -5,6 +5,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:pocketbase/pocketbase.dart';
 
+import '../../core/lang.dart';
 import '../account/account.dart';
 import '../app_settings.dart';
 
@@ -195,12 +196,12 @@ class ImageLinks {
   static String? problem(String url) {
     final u = url.trim();
     if (u.isEmpty) return null;
-    if (u.length > maxLength) return 'That link is too long.';
+    if (u.length > maxLength) return tr('That link is too long.');
     final uri = Uri.tryParse(u);
-    if (uri == null || uri.scheme != 'https' || uri.host.isEmpty) return 'Image links must start with https://';
+    if (uri == null || uri.scheme != 'https' || uri.host.isEmpty) return tr('Image links must start with https://');
     final host = uri.host.toLowerCase();
     if (host == 'localhost' || RegExp(r'^[0-9.]+$').hasMatch(host) || host.contains(':') || RegExp(r'\.(local|internal|lan)$').hasMatch(host)) {
-      return "That link can't be used.";
+      return tr("That link can't be used.");
     }
     return null;
   }
@@ -209,7 +210,7 @@ class ImageLinks {
   static String? warning(String url) {
     final host = Uri.tryParse(url.trim())?.host.toLowerCase() ?? '';
     if (host.endsWith('discordapp.com') || host.endsWith('discordapp.net') || host.endsWith('discord.com')) {
-      return 'Discord links expire after a while. Imgur or another image host lasts.';
+      return tr('Discord links expire after a while. Imgur or another image host lasts.');
     }
     return null;
   }

@@ -2,6 +2,7 @@ import 'dart:ui';
 
 import 'package:flutter/material.dart';
 
+import '../../core/lang.dart';
 import '../../core/layout.dart';
 import '../../core/theme.dart';
 import '../../core/lean.dart';
@@ -68,8 +69,8 @@ class _AudiobookDetailsPageState extends State<AudiobookDetailsPage> {
     if (!mounted) return;
     showToast(
       context,
-      Text(
-        only != null ? 'Downloading ${chapters[only].title}' : (n == 0 ? 'Every chapter is in Downloads' : 'Downloading $n chapter${n == 1 ? '' : 's'}'),
+      ownText(
+        only != null ? tr('Downloading {title}', {'title': chapters[only].title}) : (n == 0 ? tr('Every chapter is in Downloads') : trn(n, 'Downloading {n} chapter', 'Downloading {n} chapters')),
         style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
       ),
       icon: Icons.download_rounded,
@@ -91,7 +92,7 @@ class _AudiobookDetailsPageState extends State<AudiobookDetailsPage> {
       final all = done >= chapters.length;
       return PillButton(
         icon: all ? Icons.download_done_rounded : (going ? Icons.downloading_rounded : Icons.download_rounded),
-        label: all ? 'Downloaded' : (going ? '$done of ${mine.length} downloaded' : (mine.isEmpty ? 'Download' : 'Download the rest')),
+        label: all ? tr('Downloaded') : (going ? trn(mine.length, '{done} of {n} downloaded', '{done} of {n} downloaded', {'done': done}) : (mine.isEmpty ? tr('Download') : tr('Download the rest'))),
         onTap: all || going ? _downloads : () => _download(chapters),
       );
     },
@@ -140,13 +141,13 @@ class _AudiobookDetailsPageState extends State<AudiobookDetailsPage> {
           controller: _scroll,
           child: CustomScrollView(controller: _scroll, slivers: [
             SliverPadding(
-              padding: EdgeInsets.fromLTRB(inset - 8, top, right, 12),
+              padding: EdgeInsetsDirectional.fromSTEB(inset - 8, top, right, 12),
               sliver: SliverToBoxAdapter(
-                child: Align(alignment: Alignment.centerLeft, child: BackLink(onTap: () => Navigator.of(context).maybePop())),
+                child: Align(alignment: AlignmentDirectional.centerStart, child: BackLink(onTap: () => Navigator.of(context).maybePop())),
               ),
             ),
             SliverPadding(
-              padding: EdgeInsets.fromLTRB(inset, 0, right, 30),
+              padding: EdgeInsetsDirectional.fromSTEB(inset, 0, right, 30),
               sliver: SliverToBoxAdapter(
                 child: Flex(
                   direction: phone ? Axis.vertical : Axis.horizontal,
@@ -166,12 +167,12 @@ class _AudiobookDetailsPageState extends State<AudiobookDetailsPage> {
                         child: Column(crossAxisAlignment: phone ? CrossAxisAlignment.center : CrossAxisAlignment.start, children: [
                           SourceBadge(b.source),
                           const SizedBox(height: 10),
-                          Text(b.title,
+                          ownText(b.title,
                               textAlign: phone ? TextAlign.center : TextAlign.start,
-                              style: TextStyle(fontSize: phone ? 26 : 38, fontWeight: FontWeight.w800, letterSpacing: -1.1, height: 1.08)),
+                              style: TextStyle(fontSize: phone ? 26 : 38, fontWeight: FontWeight.w800, letterSpacing: tracking(-1.1), height: leading(1.08))),
                           if (b.author != null && b.author!.isNotEmpty) ...[
                             const SizedBox(height: 8),
-                            Text(b.author!, style: TextStyle(color: VyseColors.accent, fontWeight: FontWeight.w600, fontSize: 14)),
+                            ownText(b.author!, style: TextStyle(color: VyseColors.accent, fontWeight: FontWeight.w600, fontSize: 14)),
                           ],
                           const SizedBox(height: 20),
                           _actions(),
@@ -182,7 +183,7 @@ class _AudiobookDetailsPageState extends State<AudiobookDetailsPage> {
                 ),
               ),
             ),
-            SliverPadding(padding: EdgeInsets.fromLTRB(inset, 0, right, 0), sliver: SliverToBoxAdapter(child: _chapterList())),
+            SliverPadding(padding: EdgeInsetsDirectional.fromSTEB(inset, 0, right, 0), sliver: SliverToBoxAdapter(child: _chapterList())),
             SliverToBoxAdapter(child: SizedBox(height: pageBottom(context))),
           ]),
         ),
@@ -201,12 +202,12 @@ class _AudiobookDetailsPageState extends State<AudiobookDetailsPage> {
             final chapters = snap.data ?? const <AudiobookChapter>[];
             final saved = _p.progressFor(b);
             final label = chapters.isEmpty
-                ? (snap.hasError ? 'Unavailable' : 'Loading…')
+                ? (snap.hasError ? tr('Unavailable') : tr('Loading…'))
                 : _isLoaded && _p.playing
-                    ? 'Now playing'
+                    ? tr('Now playing')
                     : saved != null
-                        ? 'Resume'
-                        : 'Listen';
+                        ? tr('Resume')
+                        : tr('Listen');
             return Wrap(spacing: 10, runSpacing: 10, crossAxisAlignment: WrapCrossAlignment.center, children: [
               PillButton(
                 primary: true,
@@ -216,8 +217,8 @@ class _AudiobookDetailsPageState extends State<AudiobookDetailsPage> {
               ),
               if (_keeps && chapters.isNotEmpty) _keep(chapters),
               if (saved != null && chapters.isNotEmpty)
-                Text(
-                  '${saved.chapterTitle ?? 'Chapter ${saved.chapter + 1}'} · ${fmtClock(saved.position)}',
+                ownText(
+                  '${saved.chapterTitle ?? tr('Chapter {n}', {'n': saved.chapter + 1})} · ${fmtClock(saved.position)}',
                   style: TextStyle(fontSize: 12.5, color: VyseColors.textDim),
                 ),
             ]);
@@ -231,9 +232,9 @@ class _AudiobookDetailsPageState extends State<AudiobookDetailsPage> {
           if (snap.hasError) {
             return EmptyState(
               icon: Icons.wifi_off_rounded,
-              title: "Couldn't load chapters",
-              body: 'This source may be down. Try again, or pick another result.',
-              action: ('Retry', () => setState(() { _chapters = audiobookService.getChapters(b); })),
+              title: tr("Couldn't load chapters"),
+              body: tr('This source may be down. Try again, or pick another result.'),
+              action: (tr('Retry'), () => setState(() { _chapters = audiobookService.getChapters(b); })),
             );
           }
           final chapters = snap.data;
@@ -246,7 +247,7 @@ class _AudiobookDetailsPageState extends State<AudiobookDetailsPage> {
             );
           }
           if (chapters.isEmpty) {
-            return const EmptyState(icon: Icons.headphones_rounded, title: 'No chapters found', body: 'Try another result for this book.');
+            return EmptyState(icon: Icons.headphones_rounded, title: tr('No chapters found'), body: tr('Try another result for this book.'));
           }
           return ListenableBuilder(
             listenable: Listenable.merge([_p, if (_keeps) Downloads.instance]),
@@ -254,7 +255,7 @@ class _AudiobookDetailsPageState extends State<AudiobookDetailsPage> {
               final here = {for (final d in _keeps ? savedBooks()[b.uuid] ?? const <DownloadItem>[] : const <DownloadItem>[]) d.bookChapter: d};
               final current = _isLoaded ? _p.chapter : _p.progressFor(b)?.chapter;
               return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('${chapters.length} chapters', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                Text(trn(chapters.length, '{n} chapters', '{n} chapters'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
                 const SizedBox(height: 12),
                 for (var i = 0; i < chapters.length; i++)
                   _ChapterTile(
@@ -289,7 +290,7 @@ class _ChapterTile extends StatelessWidget {
     final d = saved;
     final busy = d != null && (d.state == DownloadState.running || d.state == DownloadState.queued);
     if (d?.state == DownloadState.done) {
-      return Tooltip(message: 'On this device', child: SizedBox(width: 44, height: 46, child: Icon(Icons.download_done_rounded, size: 19, color: VyseColors.accent)));
+      return Tooltip(message: tr('On this device'), child: SizedBox(width: 44, height: 46, child: Icon(Icons.download_done_rounded, size: 19, color: VyseColors.accent)));
     }
     if (busy) {
       return SizedBox(
@@ -302,7 +303,7 @@ class _ChapterTile extends StatelessWidget {
     }
     return Pressable(
       onTap: onDownload!,
-      tooltip: d == null ? 'Download this chapter' : 'Go on downloading',
+      tooltip: d == null ? tr('Download this chapter') : tr('Go on downloading'),
       focusRadius: 14,
       builder: (context, hovered, _) => SizedBox(
         width: 44,
@@ -313,7 +314,7 @@ class _ChapterTile extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) => onDownload == null ? _row(context) : Row(children: [Expanded(child: _row(context)), Padding(padding: const EdgeInsets.only(left: 4, bottom: 6), child: _mark(context))]);
+  Widget build(BuildContext context) => onDownload == null ? _row(context) : Row(children: [Expanded(child: _row(context)), Padding(padding: const EdgeInsetsDirectional.only(start: 4, bottom: 6), child: _mark(context))]);
 
   Widget _row(BuildContext context) => Padding(
         padding: const EdgeInsets.only(bottom: 6),
@@ -331,10 +332,10 @@ class _ChapterTile extends StatelessWidget {
                 width: 30,
                 child: playing
                     ? const Equalizer(active: true)
-                    : Text('$number', style: TextStyle(fontSize: 12.5, color: current ? VyseColors.accent : VyseColors.textFaint)),
+                    : ownText('$number', style: TextStyle(fontSize: 12.5, color: current ? VyseColors.accent : VyseColors.textFaint)),
               ),
               Expanded(
-                child: Text(title,
+                child: ownText(title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: current ? VyseColors.text : VyseColors.textSoft)),

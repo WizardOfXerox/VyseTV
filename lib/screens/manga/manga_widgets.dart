@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/lang.dart';
 import '../../core/layout.dart';
 
 import '../../core/theme.dart';
@@ -55,36 +56,36 @@ class MangaCard extends StatelessWidget {
               ),
             ),
             if (MangaFavorites.has(manga))
-              Positioned(
+              PositionedDirectional(
                 top: 6,
-                right: 6,
+                end: 6,
                 child: Icon(Icons.favorite_rounded, size: 16, color: VyseColors.accent, shadows: [Shadow(blurRadius: 8)]),
               ),
             if (sourceBadge != null)
-              Positioned(
+              PositionedDirectional(
                 bottom: 6,
-                right: 6,
+                end: 6,
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(10),
                     color: Colors.black.withValues(alpha: .78),
                   ),
-                  child: Text(
+                  child: ownText(
                     sourceBadge!,
                     style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: VyseColors.accent),
                   ),
                 ),
               ),
             if (onRemove != null)
-              Positioned(
+              PositionedDirectional(
                 top: 6,
-                left: 6,
+                start: 6,
                 child: AnimatedOpacity(
                   opacity: hovered || Layout.isPhone(context) ? 1 : 0,
                   duration: const Duration(milliseconds: 160),
                   child: Tooltip(
-                    message: 'Remove',
+                    message: tr('Remove'),
                     child: Pressable(
                       onTap: onRemove,
                       // a pointer's button; with a D-pad the card's hold-OK removes it
@@ -107,10 +108,10 @@ class MangaCard extends StatelessWidget {
         ),
       ),
       const SizedBox(height: 7),
-      Text(manga.title,
+      ownText(manga.title,
           maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
       const SizedBox(height: 1),
-      Text(meta.isEmpty ? '—' : meta,
+      ownText(meta.isEmpty ? '—' : meta,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: TextStyle(fontSize: 11, color: caption != null ? VyseColors.accent : VyseColors.textFaint)),
@@ -134,7 +135,7 @@ class TagPill extends StatelessWidget {
             borderRadius: BorderRadius.circular(18),
             color: VyseColors.ink.withValues(alpha: hovered && onTap != null ? .12 : .05),
           ),
-          child: Text(label, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: VyseColors.textSoft)),
+          child: ownText(label, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: VyseColors.textSoft)),
         ),
       );
 }

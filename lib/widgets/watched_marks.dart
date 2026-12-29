@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../core/lang.dart';
 import '../core/theme.dart';
 import '../data/catalog/tmdb.dart';
 import '../data/playback/watch_progress.dart';
@@ -16,19 +17,25 @@ const watchedGreen = Color(0xFF3DDC97);
 /// Marks a film watched or unwatched (and tells Trakt and Simkl), and says so.
 void setFilmWatched(BuildContext context, Media media, {required bool watched, int? runtime}) {
   TrackerHub.markFilm(media, watched: watched, runtime: runtime);
-  _said(context, watched ? 'Marked as watched' : 'Marked as unwatched', watched);
+  _said(context, watched ? tr('Marked as watched') : tr('Marked as unwatched'), watched);
 }
 
 /// Marks episodes watched or unwatched (and tells the services), and says so: [what] names
 /// them when it's more than one ("Season 2").
 void setEpisodesWatched(BuildContext context, Media media, List<EpisodeMark> episodes, {required bool watched, String? what}) {
   TrackerHub.markEpisodes(media, episodes, watched: watched);
-  _said(context, '${what == null ? 'Marked' : '$what marked'} as ${watched ? 'watched' : 'unwatched'}', watched);
+  _said(
+    context,
+    what == null
+        ? (watched ? tr('Marked as watched') : tr('Marked as unwatched'))
+        : (watched ? tr('{what} marked as watched', {'what': what}) : tr('{what} marked as unwatched', {'what': what})),
+    watched,
+  );
 }
 
 void _said(BuildContext context, String text, bool watched) {
   if (!context.mounted) return;
-  showToast(context, Text(text, style: const TextStyle(fontSize: 13)), icon: watched ? Icons.check_circle_rounded : Icons.remove_done_rounded);
+  showToast(context, ownText(text, style: const TextStyle(fontSize: 13)), icon: watched ? Icons.check_circle_rounded : Icons.remove_done_rounded);
 }
 
 /// A button of the old title page: small, see-through, with a line round it; [on] in [tone].
@@ -75,7 +82,7 @@ class WatchedButton extends StatelessWidget {
               children: [
                 Icon(on ? Icons.check_circle_rounded : Icons.check_circle_outline_rounded, size: small ? 17 : 19, color: on ? watchedGreen : VyseColors.text),
                 const SizedBox(width: 7),
-                Text(on ? 'Watched' : 'Mark watched', style: TextStyle(color: VyseColors.text, fontWeight: small ? FontWeight.w600 : FontWeight.w700, fontSize: small ? 13 : 14.5)),
+                ownText(on ? tr('Watched') : tr('Mark watched'), style: TextStyle(color: VyseColors.text, fontWeight: small ? FontWeight.w600 : FontWeight.w700, fontSize: small ? 13 : 14.5)),
               ],
             ),
           ),
@@ -159,10 +166,10 @@ class _SeriesWatchedButtonState extends State<SeriesWatchedButton> {
     if (!mounted) return;
     setState(() => _busy = false);
     if (out == null || out.isEmpty) {
-      showToast(context, const Text("Couldn't get the episode list", style: TextStyle(fontSize: 13)), icon: Icons.error_outline);
+      showToast(context, Text(tr("Couldn't get the episode list"), style: const TextStyle(fontSize: 13)), icon: Icons.error_outline);
       return;
     }
-    setEpisodesWatched(context, widget.media, out, watched: !on, what: 'Every episode');
+    setEpisodesWatched(context, widget.media, out, watched: !on, what: tr('Every episode'));
   }
 
   Future<bool> _askToUnmark() async =>
@@ -171,20 +178,20 @@ class _SeriesWatchedButtonState extends State<SeriesWatchedButton> {
         builder: (ctx) => VyseAlertDialog(
           backgroundColor: VyseColors.surfaceHi,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
-          title: const Text('Mark all unwatched?', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+          title: Text(tr('Mark all unwatched?'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
           content: SizedBox(
             width: 380,
             child: Text(
-              'Every episode of ${widget.media.title} goes back to unwatched, here and on Trakt or Simkl if you use them.',
+              tr('Every episode of {title} goes back to unwatched, here and on Trakt or Simkl if you use them.', {'title': widget.media.shown}),
               style: TextStyle(color: VyseColors.textDim, height: 1.5),
             ),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Cancel'))),
             FilledButton(
               style: FilledButton.styleFrom(backgroundColor: VyseColors.accent, foregroundColor: Colors.black),
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Mark unwatched', style: TextStyle(fontWeight: FontWeight.w800)),
+              child: Text(tr('Mark unwatched'), style: const TextStyle(fontWeight: FontWeight.w800)),
             ),
           ],
         ),
@@ -217,7 +224,7 @@ class _SeriesWatchedButtonState extends State<SeriesWatchedButton> {
                 else
                   Icon(on ? Icons.check_circle_rounded : Icons.done_all_rounded, size: widget.small ? 17 : 19, color: on ? watchedGreen : VyseColors.text),
                 const SizedBox(width: 7),
-                Text(on ? 'All watched' : 'Mark all watched', style: TextStyle(color: VyseColors.text, fontWeight: widget.small ? FontWeight.w600 : FontWeight.w700, fontSize: widget.small ? 13 : 14.5)),
+                ownText(on ? tr('All watched') : tr('Mark all watched'), style: TextStyle(color: VyseColors.text, fontWeight: widget.small ? FontWeight.w600 : FontWeight.w700, fontSize: widget.small ? 13 : 14.5)),
               ],
             ),
           ),

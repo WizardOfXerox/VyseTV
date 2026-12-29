@@ -5,6 +5,7 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
+import '../../core/lang.dart';
 import '../../core/layout.dart';
 import '../../core/theme.dart';
 import '../../data/app_settings.dart';
@@ -22,8 +23,9 @@ enum _Kind {
   shorts('Shorts'),
   vega('Vega');
 
-  const _Kind(this.label);
-  final String label;
+  const _Kind(this._label);
+  final String _label;
+  String get label => tr(_label);
 }
 
 enum _Sort {
@@ -31,19 +33,20 @@ enum _Sort {
   updated('Recently updated'),
   stars('Most starred');
 
-  const _Sort(this.label);
-  final String label;
+  const _Sort(this._label);
+  final String _label;
+  String get label => tr(_label);
 }
 
 /// A language's name for its code ('tr' → Turkish); the code itself for one not known here.
 String languageName(String code) =>
-    const {
-      'en': 'English', 'ar': 'Arabic', 'tr': 'Turkish', 'es': 'Spanish', 'pt': 'Portuguese', 'pt-br': 'Portuguese (BR)', 'hi': 'Hindi',
-      'fr': 'French', 'de': 'German', 'it': 'Italian', 'ita': 'Italian', 'ja': 'Japanese', 'ko': 'Korean', 'zh': 'Chinese', 'ru': 'Russian',
-      'uk': 'Ukrainian', 'id': 'Indonesian', 'vi': 'Vietnamese', 'bn': 'Bengali', 'ta': 'Tamil', 'te': 'Telugu', 'ml': 'Malayalam',
-      'mal': 'Malayalam', 'kn': 'Kannada', 'hu': 'Hungarian', 'pl': 'Polish', 'th': 'Thai', 'fa': 'Persian', 'ur': 'Urdu', 'ro': 'Romanian',
-      'cs': 'Czech', 'sr': 'Serbian', 'hr': 'Croatian', 'bs': 'Bosnian', 'el': 'Greek', 'he': 'Hebrew', 'nl': 'Dutch', 'sv': 'Swedish',
-      'mn': 'Mongolian', 'ku': 'Kurdish', 'pa': 'Punjabi', 'et': 'Estonian', 'tl': 'Filipino', 'ms': 'Malay', 'multi': 'Many languages',
+    {
+      'en': tr('English'), 'ar': tr('Arabic'), 'tr': tr('Turkish'), 'es': tr('Spanish'), 'pt': tr('Portuguese'), 'pt-br': tr('Portuguese (BR)'), 'hi': tr('Hindi'),
+      'fr': tr('French'), 'de': tr('German'), 'it': tr('Italian'), 'ita': tr('Italian'), 'ja': tr('Japanese'), 'ko': tr('Korean'), 'zh': tr('Chinese'), 'ru': tr('Russian'),
+      'uk': tr('Ukrainian'), 'id': tr('Indonesian'), 'vi': tr('Vietnamese'), 'bn': tr('Bengali'), 'ta': tr('Tamil'), 'te': tr('Telugu'), 'ml': tr('Malayalam'),
+      'mal': tr('Malayalam'), 'kn': tr('Kannada'), 'hu': tr('Hungarian'), 'pl': tr('Polish'), 'th': tr('Thai'), 'fa': tr('Persian'), 'ur': tr('Urdu'), 'ro': tr('Romanian'),
+      'cs': tr('Czech'), 'sr': tr('Serbian'), 'hr': tr('Croatian'), 'bs': tr('Bosnian'), 'el': tr('Greek'), 'he': tr('Hebrew'), 'nl': tr('Dutch'), 'sv': tr('Swedish'),
+      'mn': tr('Mongolian'), 'ku': tr('Kurdish'), 'pa': tr('Punjabi'), 'et': tr('Estonian'), 'tl': tr('Filipino'), 'ms': tr('Malay'), 'multi': tr('Many languages'),
     }[code.toLowerCase()] ??
     code.toUpperCase();
 
@@ -53,9 +56,9 @@ String _ago(DateTime? d) {
   final days = DateTime.now().difference(d).inDays;
   if (days < 1) return 'today';
   if (days < 2) return 'yesterday';
-  if (days < 45) return '$days days ago';
+  if (days < 45) return trn(days, '{n} days ago', '{n} days ago');
   final months = (days / 30).round();
-  return months < 18 ? '$months months ago' : '${(days / 365).round()} years ago';
+  return months < 18 ? trn(months, '{n} months ago', '{n} months ago') : trn((days / 365).round(), '{n} years ago', '{n} years ago');
 }
 
 class PluginIndexPage extends StatefulWidget {
@@ -115,7 +118,7 @@ class _PluginIndexPageState extends State<PluginIndexPage> {
     });
     try {
       final a = await Addons.install(p.url);
-      if (mounted) showToast(context, Text('${a.name} is in Your addons (${a.description}).', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.check_circle_rounded);
+      if (mounted) showToast(context, Text(tr('{name} is in Your addons ({description}).', {'name': a.name, 'description': a.description}), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.check_circle_rounded);
     } catch (e) {
       _failed[p.url] = '$e';
     }
@@ -175,11 +178,11 @@ class _PluginIndexPageState extends State<PluginIndexPage> {
           return CustomScrollView(
             slivers: [
               SliverPadding(
-                padding: EdgeInsets.fromLTRB(left, top + (phone ? 12 : 28), right, 0),
+                padding: EdgeInsetsDirectional.fromSTEB(left, top + (phone ? 12 : 28), right, 0),
                 sliver: SliverToBoxAdapter(child: _header(d, phone)),
               ),
               SliverPadding(
-                padding: EdgeInsets.fromLTRB(left, 18, right, 8),
+                padding: EdgeInsetsDirectional.fromSTEB(left, 18, right, 8),
                 sliver: SliverToBoxAdapter(child: d == null ? _SearchBox(controller: _query) : _filters(d)),
               ),
               if (d == null)
@@ -189,9 +192,9 @@ class _PluginIndexPageState extends State<PluginIndexPage> {
                     child: _loading
                         ? const SizedBox.square(dimension: 26, child: CircularProgressIndicator(strokeWidth: 2.4))
                         : _Note(
-                            text: _error ?? "Couldn't load the plugin list.",
+                            text: _error ?? tr("Couldn't load the plugin list."),
                             action: _Pill(
-                              label: 'Try again',
+                              label: tr('Try again'),
                               icon: Icons.refresh_rounded,
                               onTap: () {
                                 setState(() {
@@ -209,9 +212,9 @@ class _PluginIndexPageState extends State<PluginIndexPage> {
                   hasScrollBody: false,
                   child: Center(
                     child: _Note(
-                      text: 'Nothing matches. Try other words, or another language.',
+                      text: tr('Nothing matches. Try other words, or another language.'),
                       action: _Pill(
-                        label: 'Show all',
+                        label: tr('Show all'),
                         icon: Icons.filter_alt_off_rounded,
                         onTap: () => setState(() {
                           _query.clear();
@@ -224,7 +227,7 @@ class _PluginIndexPageState extends State<PluginIndexPage> {
                 )
               else
                 SliverPadding(
-                  padding: EdgeInsets.fromLTRB(left, 10, right, bottom),
+                  padding: EdgeInsetsDirectional.fromSTEB(left, 10, right, bottom),
                   sliver: SliverGrid.builder(
                     gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
                       maxCrossAxisExtent: 560,
@@ -261,19 +264,19 @@ class _PluginIndexPageState extends State<PluginIndexPage> {
       children: [
         Row(
           children: [
-            _Round(icon: Icons.arrow_back_rounded, tooltip: 'Back', onTap: () => Navigator.of(context).maybePop()),
+            _Round(icon: Icons.arrow_back_rounded, tooltip: tr('Back'), onTap: () => Navigator.of(context).maybePop()),
             const SizedBox(width: 14),
             Expanded(
-              child: Text('Find plugins', style: TextStyle(fontSize: phone ? 24 : 30, fontWeight: FontWeight.w800, letterSpacing: -.6), maxLines: 1, overflow: TextOverflow.ellipsis),
+              child: Text(tr('Find plugins'), style: TextStyle(fontSize: phone ? 24 : 30, fontWeight: FontWeight.w800, letterSpacing: tracking(-.6)), maxLines: 1, overflow: TextOverflow.ellipsis),
             ),
             if (_loading && d != null) const SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2)),
           ],
         ),
         const SizedBox(height: 10),
-        Text(
+        ownText(
           count == null
-              ? 'Repositories of scraper plugins from the community, checked every day.'
-              : '$count repositories with $plugins plugins from the community, checked every day. One press adds a repository to Your addons.',
+              ? tr('Repositories of scraper plugins from the community, checked every day.')
+              : trn(count, '{n} repositories with {plugins} plugins from the community, checked every day. One press adds a repository to Your addons.', '{n} repositories with {plugins} plugins from the community, checked every day. One press adds a repository to Your addons.', {'plugins': plugins}),
           style: TextStyle(fontSize: 14, height: 1.4, color: VyseColors.textDim),
         ),
       ],
@@ -314,7 +317,7 @@ class _PluginIndexPageState extends State<PluginIndexPage> {
               child: ListView(
                 scrollDirection: Axis.horizontal,
                 children: [
-                  _Chip(label: 'Every language', on: _language == null, entry: _language == null, onTap: () => setState(() => _language = null)),
+                  _Chip(label: tr('Every language'), on: _language == null, entry: _language == null, onTap: () => setState(() => _language = null)),
                   for (final (l, n) in langs) ...[
                     const SizedBox(width: 8),
                     _Chip(label: languageName(l), count: n, on: _language == l, entry: _language == l, onTap: () => setState(() => _language = _language == l ? null : l)),
@@ -385,17 +388,17 @@ class _RepoCard extends StatelessWidget {
                         Row(
                           children: [
                             Flexible(
-                              child: Text(p.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, letterSpacing: -.2)),
+                              child: ownText(p.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, letterSpacing: -.2)),
                             ),
                             if (p.featured) ...[
                               const SizedBox(width: 6),
-                              Tooltip(message: 'Picked', child: Icon(Icons.auto_awesome_rounded, size: 15, color: VyseColors.accent)),
+                              Tooltip(message: tr('Picked'), child: Icon(Icons.auto_awesome_rounded, size: 15, color: VyseColors.accent)),
                             ],
                           ],
                         ),
                         const SizedBox(height: 2),
-                        Text(
-                          [if (p.author.isNotEmpty) 'by ${p.author}', p.kind == 'vega' ? 'Vega providers' : 'Scraper list'].join(' · '),
+                        ownText(
+                          [if (p.author.isNotEmpty) tr('by {author}', {'author': p.author}), p.kind == 'vega' ? tr('Vega providers') : tr('Scraper list')].join(' · '),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(fontSize: 12.5, color: VyseColors.textFaint),
@@ -409,7 +412,7 @@ class _RepoCard extends StatelessWidget {
               ),
               const SizedBox(height: 10),
               Expanded(
-                child: Text(
+                child: ownText(
                   error ?? (p.description.isNotEmpty ? p.description : p.names.take(8).join(', ')),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
@@ -419,16 +422,16 @@ class _RepoCard extends StatelessWidget {
               const SizedBox(height: 8),
               Row(
                 children: [
-                  _Tag('${p.plugins} plugin${p.plugins == 1 ? '' : 's'}', strong: true),
+                  _Tag(trn(p.plugins, '{n} plugin', '{n} plugins'), strong: true),
                   if (langs.isNotEmpty) ...[const SizedBox(width: 6), Flexible(child: _Tag('$langs$more'))],
                   const Spacer(),
                   if (p.stars > 0) ...[
                     const Icon(Icons.star_rounded, size: 14, color: VyseColors.star),
                     const SizedBox(width: 3),
-                    Text('${p.stars}', style: TextStyle(fontSize: 12, color: VyseColors.textDim, fontWeight: FontWeight.w600)),
+                    ownText('${p.stars}', style: TextStyle(fontSize: 12, color: VyseColors.textDim, fontWeight: FontWeight.w600)),
                     const SizedBox(width: 10),
                   ],
-                  if (p.updated != null) Text(_ago(p.updated), style: TextStyle(fontSize: 12, color: VyseColors.textFaint)),
+                  if (p.updated != null) ownText(_ago(p.updated), style: TextStyle(fontSize: 12, color: VyseColors.textFaint)),
                 ],
               ),
             ],
@@ -457,7 +460,7 @@ class _Icon extends StatelessWidget {
         ),
       ),
       alignment: Alignment.center,
-      child: Text(p.name.isEmpty ? '?' : p.name.characters.first.toUpperCase(), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: Colors.white)),
+      child: ownText(p.name.isEmpty ? '?' : p.name.characters.first.toUpperCase(), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: Colors.white)),
     );
     return ClipRRect(
       borderRadius: BorderRadius.circular(17),
@@ -491,12 +494,12 @@ class _Action extends StatelessWidget {
         height: 34,
         padding: const EdgeInsets.symmetric(horizontal: 12),
         decoration: BoxDecoration(borderRadius: BorderRadius.circular(22), color: const Color(0x1F3DDC97)),
-        child: const Row(
+        child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.check_rounded, size: 16, color: Color(0xFF3DDC97)),
-            SizedBox(width: 5),
-            Text('Installed', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Color(0xFF3DDC97))),
+            const Icon(Icons.check_rounded, size: 16, color: Color(0xFF3DDC97)),
+            const SizedBox(width: 5),
+            Text(tr('Installed'), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Color(0xFF3DDC97))),
           ],
         ),
       );
@@ -506,12 +509,12 @@ class _Action extends StatelessWidget {
       height: 34,
       padding: const EdgeInsets.symmetric(horizontal: 14),
       decoration: BoxDecoration(borderRadius: BorderRadius.circular(22), color: hovered ? Colors.white : const Color(0xFFF1F1F5)),
-      child: const Row(
+      child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.add_rounded, size: 17, color: Colors.black),
-          SizedBox(width: 4),
-          Text('Install', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: Colors.black)),
+          const Icon(Icons.add_rounded, size: 17, color: Colors.black),
+          const SizedBox(width: 4),
+          Text(tr('Install'), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: Colors.black)),
         ],
       ),
     );
@@ -534,7 +537,7 @@ class _Tag extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         Flexible(
-          child: Text(
+          child: ownText(
             label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
@@ -572,10 +575,10 @@ class _Chip extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (icon != null) ...[Icon(icon, size: 15, color: on ? VyseColors.accent : VyseColors.textDim), const SizedBox(width: 6)],
-          Text(label, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: on ? VyseColors.accent : VyseColors.text)),
+          ownText(label, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: on ? VyseColors.accent : VyseColors.text)),
           if (count != null) ...[
             const SizedBox(width: 6),
-            Text('$count', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: on ? VyseColors.accent.withValues(alpha: .75) : VyseColors.textFaint)),
+            ownText('$count', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: on ? VyseColors.accent.withValues(alpha: .75) : VyseColors.textFaint)),
           ],
         ],
       ),
@@ -594,14 +597,14 @@ class _SearchBox extends StatelessWidget {
       controller: controller,
       style: const TextStyle(fontSize: 15),
       decoration: InputDecoration(
-        hintText: 'Search plugins, sites, languages',
+        hintText: tr('Search plugins, sites, languages'),
         hintStyle: TextStyle(color: VyseColors.textFaint),
         isDense: true,
         filled: true,
         fillColor: Colors.white.withValues(alpha: .06),
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         prefixIcon: Icon(Icons.search_rounded, size: 20, color: VyseColors.textDim),
-        suffixIcon: controller.text.isEmpty ? null : IconButton(tooltip: 'Clear', icon: const Icon(Icons.close_rounded, size: 18), onPressed: controller.clear),
+        suffixIcon: controller.text.isEmpty ? null : IconButton(tooltip: tr('Clear'), icon: const Icon(Icons.close_rounded, size: 18), onPressed: controller.clear),
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(18), borderSide: BorderSide.none),
         focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(18), borderSide: BorderSide(color: VyseColors.accent.withValues(alpha: .7))),
       ),
@@ -650,7 +653,7 @@ class _Note extends StatelessWidget {
     child: Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(text, textAlign: TextAlign.center, style: TextStyle(fontSize: 14.5, height: 1.4, color: VyseColors.textDim)),
+        ownText(text, textAlign: TextAlign.center, style: TextStyle(fontSize: 14.5, height: 1.4, color: VyseColors.textDim)),
         const SizedBox(height: 16),
         action,
       ],

@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../core/lang.dart';
 import '../../core/layout.dart';
 import '../../core/nav.dart' show rootNavigatorKey;
 import '../../dpad/dpad_traversal.dart';
@@ -31,7 +32,7 @@ class FloatingLayer {
   static bool get chatOnly => MiniChat.now.value != null && MiniPlayer.session.value == null && !MiniPlayer.room.value;
 
   /// The floating windows' own focus region.
-  static final region = DpadRegionNode(debugLabel: 'floating', onExit: (d) => d == TraversalDirection.left && (onLeave?.call() ?? false));
+  static final region = DpadRegionNode(debugLabel: 'floating', onExit: (d) => mirrored(d) == TraversalDirection.left && (onLeave?.call() ?? false));
 
   /// Where focus goes when it leaves the floating windows (the shell: back to the navbar).
   static bool Function()? onLeave;
@@ -64,8 +65,8 @@ class _FloatingState extends State<_Floating> {
   // Where each one sits, as an alignment within the space it can move in: it keeps its corner
   // when the window is resized or the screen turns. The video starts top right, clear of the
   // text box and your own messages; the chat bottom right.
-  static Alignment _playerAt = const Alignment(1, -.86);
-  static Alignment _chatAt = const Alignment(1, .78);
+  static Alignment _playerAt = Alignment(onward, -.86);
+  static Alignment _chatAt = Alignment(onward, .78);
 
   late final _all = Listenable.merge([MiniPlayer.session, MiniPlayer.room, MiniChat.now]);
 

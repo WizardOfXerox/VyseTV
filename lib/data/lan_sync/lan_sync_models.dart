@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:math';
 
 import 'package:crypto/crypto.dart';
+import '../../core/lang.dart';
 
 /// Persistent identity for this VyseTV installation on the local network.
 class LanDeviceIdentity {
@@ -43,13 +44,16 @@ class LanDeviceIdentity {
 class LanSyncCategory {
   const LanSyncCategory({
     required this.id,
-    required this.title,
-    required this.subtitle,
-  });
+    required String title,
+    required String subtitle,
+  }) : _title = title, _subtitle = subtitle;
 
   final String id;
-  final String title;
-  final String subtitle;
+  final String _title;
+  String get title => tr(_title);
+  final String _subtitle;
+  String get subtitle => tr(_subtitle);
+  String get english => _subtitle;
 }
 
 abstract final class LanSyncCategories {

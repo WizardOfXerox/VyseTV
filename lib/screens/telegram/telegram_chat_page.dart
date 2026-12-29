@@ -5,6 +5,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../core/lang.dart';
 import '../../core/layout.dart';
 import '../../data/telegram/telegram.dart';
 import '../../widgets/common.dart';
@@ -74,31 +75,31 @@ class _TelegramChatPageState extends State<TelegramChatPage> {
     return ColoredBox(
       color: Ambient.base(context),
       child: Stack(children: [
-        const Positioned(top: -220, right: -160, child: PageGlow()),
+        const PositionedDirectional(top: -220, end: -160, child: PageGlow()),
         PageScrollbar(
           controller: _scroll,
           child: CustomScrollView(controller: _scroll, slivers: [
             SliverPadding(
-              padding: EdgeInsets.fromLTRB(inset, top, right, 18),
+              padding: EdgeInsetsDirectional.fromSTEB(inset, top, right, 18),
               sliver: SliverToBoxAdapter(
                 child: SectionHeader(
                   title: c.title,
-                  subtitle: _feed.done && count > 0 ? '$kind · $count ${count == 1 ? 'video' : 'videos'}' : kind,
-                  trailing: Padding(padding: const EdgeInsets.only(left: 12), child: TgAvatar(chat: c, size: phone ? 44 : 56)),
+                  subtitle: _feed.done && count > 0 ? '$kind · ${trn(count, '{n} video', '{n} videos')}' : kind,
+                  trailing: Padding(padding: const EdgeInsetsDirectional.only(start: 12), child: TgAvatar(chat: c, size: phone ? 44 : 56)),
                 ),
               ),
             ),
             SliverPadding(
-              padding: EdgeInsets.fromLTRB(inset, 0, right, 14),
+              padding: EdgeInsetsDirectional.fromSTEB(inset, 0, right, 14),
               sliver: SliverToBoxAdapter(
                 child: Align(
-                  alignment: Alignment.centerLeft,
+                  alignment: AlignmentDirectional.centerStart,
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 620),
                     child: FadeSlideIn(
                       delay: const Duration(milliseconds: 90),
                       offset: 10,
-                      child: VyseSearchField(controller: _search, hint: 'Search this chat', busy: _feed.loading && _feed.videos.isEmpty && _query.isNotEmpty, onSubmit: _find),
+                      child: VyseSearchField(controller: _search, hint: tr('Search this chat'), busy: _feed.loading && _feed.videos.isEmpty && _query.isNotEmpty, onSubmit: _find),
                     ),
                   ),
                 ),
@@ -107,8 +108,8 @@ class _TelegramChatPageState extends State<TelegramChatPage> {
             ...tgVideoGrid(
               context,
               _feed,
-              empty: _query.isEmpty ? 'No videos here' : 'Nothing found',
-              emptyBody: _query.isEmpty ? 'Videos and video files sent to this chat show up here.' : 'No video in this chat matches "$_query".',
+              empty: _query.isEmpty ? tr('No videos here') : tr('Nothing found'),
+              emptyBody: _query.isEmpty ? tr('Videos and video files sent to this chat show up here.') : tr('No video in this chat matches "{query}".', {'query': _query}),
             ),
             SliverToBoxAdapter(child: SizedBox(height: pageBottom(context))),
           ]),

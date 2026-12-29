@@ -4,6 +4,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 
+import '../../core/lang.dart';
 import '../../core/look.dart';
 import '../../data/sources/addons.dart';
 import '../../data/sources/badges.dart';
@@ -14,6 +15,8 @@ import 'player_chrome.dart';
 import 'sources_page.dart' show AddonLogo, BadgeRow;
 import '../../widgets/liquid.dart';
 import '../../core/liquid.dart';
+import '../../widgets/story.dart';
+import '../../data/catalog/tmdb.dart' show Media;
 
 /// The player's controls in VyseTV's own layout (Settings > Appearance > Player > Player layout:
 /// VyseTV). Play is large in the middle of the picture; the title stands large at the foot over
@@ -108,7 +111,7 @@ class StageTop extends StatelessWidget {
               ],
             ),
             // (a phone held upright: on a line of its own, so the title keeps its room)
-            if (source != null && upright) Padding(padding: const EdgeInsets.only(left: 6, top: 8), child: source),
+            if (source != null && upright) Padding(padding: const EdgeInsetsDirectional.only(start: 6, top: 8), child: source),
           ],
         ),
       );
@@ -125,11 +128,11 @@ class _Title extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final name = Text(
+    final name = ownText(
       title,
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
-      style: TextStyle(fontSize: phone ? 18 : 26, height: 1.1, fontWeight: FontWeight.w700, letterSpacing: phone ? -.4 : -.9, color: Colors.white),
+      style: TextStyle(fontSize: phone ? 18 : 26, height: leading(1.1), fontWeight: FontWeight.w700, letterSpacing: tracking(phone ? -.4 : -.9), color: Colors.white),
     );
     final wide = phone ? 170.0 : 240.0;
     return Column(
@@ -146,7 +149,7 @@ class _Title extends StatelessWidget {
                     // (decoded as wide as it is drawn: a logo's file can be 2000 wide)
                     image: ResizeImage.resizeIfNeeded(NetImage.decodeWidthFor(context, wide), null, CachedNetworkImageProvider(snap.data!)),
                     fit: BoxFit.contain,
-                    alignment: Alignment.centerLeft,
+                    alignment: AlignmentDirectional.centerStart,
                     semanticLabel: title,
                     errorBuilder: (_, _, _) => name,
                   ),
@@ -154,7 +157,7 @@ class _Title extends StatelessWidget {
         ),
         if (episode != null) ...[
           SizedBox(height: phone ? 3 : 6),
-          Text(
+          ownText(
             episode!,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
@@ -177,12 +180,12 @@ class _Source extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Pressable(
-    tooltip: 'Change source',
+    tooltip: tr('Change source'),
     onTap: onTap,
     builder: (context, hovered, pressed) => AnimatedContainer(
       duration: Look.quick,
       height: 38,
-      padding: const EdgeInsets.fromLTRB(12, 0, 8, 0),
+      padding: const EdgeInsetsDirectional.fromSTEB(12, 0, 8, 0),
       decoration: Look.box(
         borderRadius: BorderRadius.circular(14),
         color: Colors.white.withValues(alpha: pressed ? .28 : (hovered ? .22 : .13)),
@@ -193,7 +196,7 @@ class _Source extends StatelessWidget {
           if (addon != null) ...[AddonLogo(addon: addon!, size: 18), const SizedBox(width: 8)],
           ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 230),
-            child: Text(label, maxLines: 1, softWrap: false, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Colors.white)),
+            child: ownText(label, maxLines: 1, softWrap: false, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Colors.white)),
           ),
           if (badges.isNotEmpty) ...[const SizedBox(width: 10), BadgeRow(badges: badges, height: 13)],
           const SizedBox(width: 2),
@@ -246,27 +249,27 @@ class StageRail extends StatelessWidget {
                 child: Row(
                   children: [
                     // (with keys at the end of the line, the time it ends comes first)
-                    if ((aside.isNotEmpty || keys != null) && ends != null) ...[Text('Ends ${TimeOfDay.fromDateTime(ends).format(context)}', style: quiet), const SizedBox(width: 12)],
-                    Expanded(child: Text(chapter, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Colors.white))),
-                    if (aside.isEmpty && keys == null && ends != null) Text('Ends ${TimeOfDay.fromDateTime(ends).format(context)}', style: quiet),
+                    if ((aside.isNotEmpty || keys != null) && ends != null) ...[Text(tr('Ends {TimeOfDay}', {'TimeOfDay': TimeOfDay.fromDateTime(ends).format(context)}), style: quiet), const SizedBox(width: 12)],
+                    Expanded(child: ownText(chapter, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Colors.white))),
+                    if (aside.isEmpty && keys == null && ends != null) Text(tr('Ends {TimeOfDay}', {'TimeOfDay': TimeOfDay.fromDateTime(ends).format(context)}), style: quiet),
                     ?keys,
                     for (final t in aside) StageKey(icon: t.icon, tooltip: t.tooltip, onTap: t.onTap, on: t.on, width: 42),
                   ],
                 ),
               ),
-            Row(
+            LeftToRight(child: Row(
               children: [
-                SizedBox(width: room, child: Text(formatTime(p), maxLines: 1, softWrap: false, style: time)),
+                SizedBox(width: room, child: ownText(formatTime(p), maxLines: 1, softWrap: false, style: time)),
                 Expanded(child: rail!),
                 SizedBox(
                   width: room + 8,
                   child: Semantics(
-                    label: known ? '${formatTime(left)} left of ${formatTime(d)}' : null,
-                    child: Text(known ? '-${formatTime(left)}' : '--:--', maxLines: 1, softWrap: false, textAlign: TextAlign.right, style: quiet),
+                    label: known ? tr('{formatTime} left of {formatTime2}', {'formatTime': formatTime(left), 'formatTime2': formatTime(d)}) : null,
+                    child: ownText(known ? '-${formatTime(left)}' : '--:--', maxLines: 1, softWrap: false, textAlign: TextAlign.end, style: quiet),
                   ),
                 ),
               ],
-            ),
+            )),
             SizedBox(height: phone ? 2 : 8),
           ],
         );
@@ -278,14 +281,17 @@ class StageRail extends StatelessWidget {
 /// What is playing, large over the rail at the left, as a film's own title card: its logo or its
 /// name, the episode, and while it is paused what it is about.
 class StageTitle extends StatelessWidget {
-  const StageTitle({super.key, required this.title, this.logo, this.episode, this.about});
+  const StageTitle({super.key, required this.title, this.logo, this.episode, this.about, this.media});
   final String title;
   final Future<String?>? logo;
   final String? episode, about;
 
+  /// Whose plot [about] is.
+  final Media? media;
+
   @override
   Widget build(BuildContext context) {
-    final name = Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: Look.display(46).copyWith(color: Colors.white));
+    final name = ownText(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: Look.display(46).copyWith(color: Colors.white));
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -299,7 +305,7 @@ class StageTitle extends StatelessWidget {
                   child: Image(
                     image: ResizeImage.resizeIfNeeded(NetImage.decodeWidthFor(context, 400), null, CachedNetworkImageProvider(snap.data!)),
                     fit: BoxFit.contain,
-                    alignment: Alignment.bottomLeft,
+                    alignment: AlignmentDirectional.bottomStart,
                     semanticLabel: title,
                     errorBuilder: (_, _, _) => name,
                   ),
@@ -307,7 +313,7 @@ class StageTitle extends StatelessWidget {
         ),
         if (episode != null) ...[
           const SizedBox(height: 12),
-          Text(
+          ownText(
             episode!,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
@@ -317,12 +323,12 @@ class StageTitle extends StatelessWidget {
         AnimatedSize(
           duration: const Duration(milliseconds: 260),
           curve: Curves.easeOutCubic,
-          alignment: Alignment.topLeft,
+          alignment: AlignmentDirectional.topStart,
           child: about == null || about!.isEmpty
               ? const SizedBox(width: 0)
               : Padding(
                   padding: const EdgeInsets.only(top: 10),
-                  child: Text(about!, maxLines: 3, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14.5, height: 1.5, color: _soft)),
+                  child: Story(text: about!, about: media, builder: (context, plot) => ownText(plot, maxLines: 3, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14.5, height: 1.5, color: _soft))),
                 ),
         ),
       ],
@@ -360,7 +366,7 @@ class StageDock extends StatelessWidget {
       if (Liquid.on) {
         return SizedBox(
           height: 52,
-          child: Row(children: [if (volume != null) VideoGlass(padding: EdgeInsets.fromLTRB(5, 5, c.maxWidth >= 560 ? 14 : 5, 5), child: volume!(c.maxWidth >= 560)), const Spacer(), StageKeys(tools: tools, onMore: onMore)]),
+          child: Row(children: [if (volume != null) VideoGlass(padding: EdgeInsetsDirectional.fromSTEB(5, 5, c.maxWidth >= 560 ? 14 : 5, 5), child: volume!(c.maxWidth >= 560)), const Spacer(), StageKeys(tools: tools, onMore: onMore)]),
         );
       }
       final key = slider ? 46.0 : 38.0;
@@ -375,7 +381,7 @@ class StageDock extends StatelessWidget {
           children: [
             SizedBox(
               width: ends,
-              child: Align(alignment: Alignment.centerLeft, child: volume?.call(slider)),
+              child: Align(alignment: AlignmentDirectional.centerStart, child: volume?.call(slider)),
             ),
             Expanded(
               child: Center(
@@ -421,7 +427,7 @@ class StageKeys extends StatelessWidget {
       context,
       from: at,
       place: LiquidBeside(at),
-      label: 'More',
+      label: tr('More'),
       overVideo: true,
       builder: (panel) => SizedBox(
         width: 268,
@@ -458,7 +464,7 @@ class StageKeys extends StatelessWidget {
           if (rest.isNotEmpty)
             LiquidSpot(
               id: 'more',
-              child: Builder(builder: (context) => StageKey(icon: Icons.more_horiz_rounded, tooltip: 'More', onTap: () => _more(context, rest), on: rest.any((t) => t.on && !t.open), width: width)),
+              child: Builder(builder: (context) => StageKey(icon: Icons.more_horiz_rounded, tooltip: tr('More'), onTap: () => _more(context, rest), on: rest.any((t) => t.on && !t.open), width: width)),
             ),
           for (final t in shown)
             if (t.wordless) _key(t),
@@ -492,10 +498,10 @@ class _MoreRow extends StatelessWidget {
           children: [
             Icon(tool.icon, size: 21, color: Colors.white),
             const SizedBox(width: 14),
-            Text(name, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, letterSpacing: -.1, color: Colors.white)),
+            ownText(name, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, letterSpacing: -.1, color: Colors.white)),
             const SizedBox(width: 14),
             Expanded(
-              child: Text(detail, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.right, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: Color(0x99FFFFFF))),
+              child: ownText(detail, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.end, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: Color(0x99FFFFFF))),
             ),
           ],
         ),
@@ -518,7 +524,7 @@ class _MenuKey extends StatelessWidget {
     focusRadius: inline ? 18 : 16,
     builder: (context, hovered, pressed) {
       final ink = tool.open ? Colors.black : (hovered || tool.on ? Colors.white : _soft);
-      final word = Text(
+      final word = ownText(
         tool.label,
         maxLines: 1,
         softWrap: false,
@@ -526,7 +532,7 @@ class _MenuKey extends StatelessWidget {
           fontSize: inline ? 15 : 11.5,
           height: 1.1,
           fontWeight: FontWeight.w600,
-          letterSpacing: inline ? -.2 : 0,
+          letterSpacing: tracking(inline ? -.2 : 0),
           color: ink,
           fontFeatures: const [FontFeature.tabularFigures()],
         ),
@@ -629,8 +635,11 @@ class StageTransport extends StatelessWidget {
   final VoidCallback? onPrevious, onNext;
   final String? note;
 
+  // (the same way round in every language, as the picture and the seek bar are)
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => LeftToRight(child: Builder(builder: _build));
+
+  Widget _build(BuildContext context) {
     final (back, fwd) = skipIcons(seekSeconds);
     final episodes = onPrevious != null || onNext != null;
     final gap = (MediaQuery.sizeOf(context).width < 380 ? 8.0 : 18.0) * (scale > 1 ? 1.7 : 1);
@@ -645,17 +654,17 @@ class StageTransport extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               if (episodes) ...[
-                onPrevious == null ? SizedBox(width: side) : StageKey(icon: Icons.skip_previous_rounded, tooltip: scale > 1 ? 'Previous episode (P)' : 'Previous episode', onTap: onPrevious!, size: jump, width: side),
+                onPrevious == null ? SizedBox(width: side) : StageKey(icon: Icons.skip_previous_rounded, tooltip: scale > 1 ? tr('Previous episode (P)') : tr('Previous episode'), onTap: onPrevious!, size: jump, width: side),
                 SizedBox(width: gap),
               ],
-              StageKey(icon: back, tooltip: 'Back ${seekSeconds}s', onTap: onBack, size: Liquid.on ? skip * .86 : skip, width: Liquid.on ? side * 1.12 : side, glass: true),
+              StageKey(icon: back, tooltip: tr('Back {seekSeconds}s', {'seekSeconds': seekSeconds}), onTap: onBack, size: Liquid.on ? skip * .86 : skip, width: Liquid.on ? side * 1.12 : side, glass: true),
               SizedBox(width: gap),
               play,
               SizedBox(width: gap),
-              StageKey(icon: fwd, tooltip: 'Forward ${seekSeconds}s', onTap: onForward, size: Liquid.on ? skip * .86 : skip, width: Liquid.on ? side * 1.12 : side, glass: true),
+              StageKey(icon: fwd, tooltip: tr('Forward {seekSeconds}s', {'seekSeconds': seekSeconds}), onTap: onForward, size: Liquid.on ? skip * .86 : skip, width: Liquid.on ? side * 1.12 : side, glass: true),
               if (episodes) ...[
                 SizedBox(width: gap),
-                onNext == null ? SizedBox(width: side) : StageKey(icon: Icons.skip_next_rounded, tooltip: scale > 1 ? 'Next episode (N)' : 'Next episode', onTap: onNext!, size: jump, width: side),
+                onNext == null ? SizedBox(width: side) : StageKey(icon: Icons.skip_next_rounded, tooltip: scale > 1 ? tr('Next episode (N)') : tr('Next episode'), onTap: onNext!, size: jump, width: side),
               ],
             ],
           ),
@@ -663,7 +672,7 @@ class StageTransport extends StatelessWidget {
         if (note != null)
           Padding(
             padding: const EdgeInsets.fromLTRB(28, 14, 28, 0),
-            child: Text(note!, textAlign: TextAlign.center, style: const TextStyle(fontSize: 13, color: _soft)),
+            child: ownText(note!, textAlign: TextAlign.center, style: const TextStyle(fontSize: 13, color: _soft)),
           ),
       ],
     );
@@ -703,7 +712,7 @@ class StagePhoneTools extends StatelessWidget {
                       padding: const EdgeInsets.symmetric(horizontal: 2),
                       child: FittedBox(
                         fit: BoxFit.scaleDown,
-                        child: Text(t.label, maxLines: 1, softWrap: false, style: TextStyle(fontSize: 11, height: 1.1, fontWeight: FontWeight.w600, color: t.open ? Colors.black : (t.on ? Colors.white : _soft))),
+                        child: ownText(t.label, maxLines: 1, softWrap: false, style: TextStyle(fontSize: 11, height: 1.1, fontWeight: FontWeight.w600, color: t.open ? Colors.black : (t.on ? Colors.white : _soft))),
                       ),
                     ),
                     const SizedBox(height: 3),

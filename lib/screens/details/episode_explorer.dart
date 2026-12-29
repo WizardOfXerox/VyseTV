@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/format.dart';
+import '../../core/lang.dart';
 import '../../core/layout.dart';
 import '../../core/nav_sections.dart' show NavLayout;
 import '../../core/theme.dart';
@@ -20,10 +21,11 @@ import '../../widgets/section_chrome.dart' show NetImage;
 import '../../widgets/watched_marks.dart';
 import '../../core/look.dart';
 import '../../widgets/liquid.dart';
+import '../../data/catalog/local_text.dart';
+import '../../widgets/story.dart';
 
 const _still = 'https://image.tmdb.org/t/p/w780';
 const _thumb = 'https://image.tmdb.org/t/p/w300';
-const _months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 /// An episode as the explorer shows it (from TMDB, or for anime from AniList's sources).
 class ExplorerEpisode {
@@ -145,7 +147,10 @@ class _EpisodeExplorerState extends State<EpisodeExplorer> with SingleTickerProv
   }
 
   /// One request per season, shared; a failed one is forgotten so reopening retries.
-  Future<List<ExplorerEpisode>> _load(Season s) {
+  Future<List<ExplorerEpisode>> _load(Season s) =>
+      LocalText.episodes(widget.show!, s.number, _english(s), (e) => (number: e.number, name: e.name, overview: e.overview));
+
+  Future<List<ExplorerEpisode>> _english(Season s) {
     final show = widget.show!;
     // a title from a metadata addon: the episodes its details list (kept with them)
     if (show.isAddon) {
@@ -191,9 +196,9 @@ class _EpisodeExplorerState extends State<EpisodeExplorer> with SingleTickerProv
     if (e is! KeyDownEvent && e is! KeyRepeatEvent) return KeyEventResult.ignored;
     final count = eps.length;
     final from = _picked.clamp(0, count - 1);
-    if (e.logicalKey == LogicalKeyboardKey.arrowRight && _picked < count - 1) {
+    if (e.logicalKey == onwardKey && _picked < count - 1) {
       _select(_picked + 1, count);
-    } else if (e.logicalKey == LogicalKeyboardKey.arrowLeft && _picked > 0) {
+    } else if (e.logicalKey == backwardKey && _picked > 0) {
       _select(_picked - 1, count);
     } else {
       return KeyEventResult.ignored;
@@ -282,8 +287,8 @@ class _EpisodeExplorerState extends State<EpisodeExplorer> with SingleTickerProv
           return SizedBox(
             height: 200,
             child: Center(
-              child: Text(
-                _season == null ? 'No episodes listed yet.' : 'No episodes listed for this season yet.',
+              child: ownText(
+                _season == null ? tr('No episodes listed yet.') : tr('No episodes listed for this season yet.'),
                 style: TextStyle(color: VyseColors.textDim),
               ),
             ),
@@ -316,12 +321,12 @@ class _EpisodeExplorerState extends State<EpisodeExplorer> with SingleTickerProv
                 transitionBuilder: (child, a) => FadeTransition(
                   opacity: a,
                   child: SlideTransition(
-                    position: Tween(begin: const Offset(.015, 0), end: Offset.zero).animate(a),
+                    position: Tween(begin: Offset(.015 * onward, 0), end: Offset.zero).animate(a),
                     child: child,
                   ),
                 ),
                 layoutBuilder: (current, previous) =>
-                    Stack(alignment: Alignment.topLeft, children: [...previous, ?current]),
+                    Stack(alignment: AlignmentDirectional.topStart, children: [...previous, ?current]),
                 child: _Preview(
                   key: ValueKey('${_season?.number}/${eps[i].number}'),
                   show: widget.show,
@@ -404,7 +409,7 @@ class _EpisodeExplorerState extends State<EpisodeExplorer> with SingleTickerProv
                     title,
                     [for (final e in out) mark(e)],
                     watched: !whole,
-                    what: _season == null ? 'All episodes' : (sn == 0 ? 'Specials' : 'Season $sn'),
+                    what: _season == null ? tr('All episodes') : (sn == 0 ? tr('Specials') : tr('Season {sn}', {'sn': sn})),
                   ),
                   onDownloadBatch: NavLayout.downloadsHere && widget.show != null && _season != null
                       ? () => _downloadSeasonBatch(context, widget.show!, sn, out, seen)
@@ -444,11 +449,11 @@ class _SeasonNumber extends StatelessWidget {
   Widget build(BuildContext context) {
     final label = season.number == 0 ? 'SP' : season.number.toString().padLeft(2, '0');
     return Pressable(
-      tooltip: season.name,
+      tooltip: LocalText.name(season.name),
       onTap: onTap,
       railEntry: selected,
       builder: (context, hovered, _) {
-        final numeral = Text(
+        final numeral = ownText(
           label,
           style: selected
               ? TextStyle(fontSize: 46, height: 1, fontWeight: FontWeight.w900, letterSpacing: -2, color: VyseColors.text)
@@ -470,17 +475,17 @@ class _SeasonNumber extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(
-                season.number == 0 ? 'Specials' : '${season.episodes} episodes',
+              ownText(
+                season.number == 0 ? tr('Specials') : trn(season.episodes, '{n} episodes', '{n} episodes'),
                 style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700),
               ),
               if (season.year != null)
-                Text(season.year!, style: TextStyle(fontSize: 11, color: VyseColors.textFaint)),
+                ownText(season.year!, style: TextStyle(fontSize: 11, color: VyseColors.textFaint)),
             ],
           ),
         );
         return Padding(
-          padding: EdgeInsets.only(bottom: horizontal ? 0 : 10, right: horizontal ? 20 : 0),
+          padding: EdgeInsetsDirectional.only(bottom: horizontal ? 0 : 10, end: horizontal ? 20 : 0),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.center,
@@ -490,7 +495,7 @@ class _SeasonNumber extends StatelessWidget {
                 curve: Curves.easeOutCubic,
                 width: 3,
                 height: selected ? 30 : 0,
-                margin: const EdgeInsets.only(right: 10),
+                margin: const EdgeInsetsDirectional.only(end: 10),
                 decoration: BoxDecoration(color: VyseColors.accent, borderRadius: BorderRadius.circular(2)),
               ),
               numeral,
@@ -539,8 +544,8 @@ class _Preview extends StatelessWidget {
     final e = episode;
     final s = season, show = this.show;
     final code = s == null
-        ? 'Episode ${e.number}'
-        : 'Season ${s.number}, episode ${e.number}';
+        ? tr('Episode {number}', {'number': e.number})
+        : tr('Season {number}, episode {number2}', {'number': s.number, 'number2': e.number});
     final art = e.still ?? show?.backdrop() ?? backdrop;
     final still = AspectRatio(
       aspectRatio: 16 / 9,
@@ -565,14 +570,14 @@ class _Preview extends StatelessWidget {
                 ),
               ),
             // big faint episode number in the corner of the frame
-            Positioned(
-              right: 14,
+            PositionedDirectional(
+              end: 14,
               bottom: -6,
-              child: Text(
+              child: ownText(
                 e.number.toString().padLeft(2, '0'),
                 style: TextStyle(
                   fontSize: compact ? 64 : 96,
-                  height: 1,
+                  height: leading(1),
                   fontWeight: FontWeight.w900,
                   letterSpacing: -4,
                   color: VyseColors.ink.withValues(alpha: .18),
@@ -588,13 +593,13 @@ class _Preview extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(code, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: VyseColors.textDim)),
+        ownText(code, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: VyseColors.textDim)),
         const SizedBox(height: 8),
-        Text(
-          e.name,
+        ownText(
+          LocalText.name(e.name),
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
-          style: TextStyle(fontSize: compact ? 22 : 28, fontWeight: FontWeight.w800, letterSpacing: -.8, height: 1.1),
+          style: TextStyle(fontSize: compact ? 22 : 28, fontWeight: FontWeight.w800, letterSpacing: tracking(-.8), height: leading(1.1)),
         ),
         const SizedBox(height: 10),
         Wrap(
@@ -603,19 +608,21 @@ class _Preview extends StatelessWidget {
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             if (e.aired != null)
-              Text(
-                '${e.upcoming ? 'Airs ' : ''}${e.aired!.day} ${_months[e.aired!.month - 1]} ${e.aired!.year}',
+              ownText(
+                e.upcoming
+                    ? tr('Airs {day} {month} {year}', {'day': e.aired!.day, 'month': fmtMonth(e.aired!.month), 'year': e.aired!.year})
+                    : tr('{day} {month} {year}', {'day': e.aired!.day, 'month': fmtMonth(e.aired!.month), 'year': e.aired!.year}),
                 style: TextStyle(fontSize: 13, color: VyseColors.textSoft),
               ),
             if (e.runtime != null && e.runtime! > 0)
-              Text(fmtRuntime(e.runtime!), style: TextStyle(fontSize: 13, color: VyseColors.textSoft)),
+              ownText(fmtRuntime(e.runtime!), style: TextStyle(fontSize: 13, color: VyseColors.textSoft)),
             if (e.rating > 0 && !AppSettings.hideSpoilers.value)
               Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   const Icon(Icons.star_rounded, size: 15, color: VyseColors.star),
                   const SizedBox(width: 3),
-                  Text(
+                  ownText(
                     e.rating.toStringAsFixed(1),
                     style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: VyseColors.star),
                   ),
@@ -626,11 +633,14 @@ class _Preview extends StatelessWidget {
         const SizedBox(height: 12),
         ValueListenableBuilder<bool>(
           valueListenable: AppSettings.hideSpoilers,
-          builder: (context, hide, _) => Text(
-            hide ? 'Episode synopsis hidden by Spoiler Guard.' : (e.overview.isEmpty ? 'No synopsis yet.' : e.overview),
-            maxLines: compact ? 4 : 5,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(fontSize: 13.5, height: 1.6, color: VyseColors.textSoft),
+          builder: (context, hide, _) => Story(
+            text: hide ? '' : e.overview,
+            builder: (context, plot) => ownText(
+              hide ? tr('Episode synopsis hidden by Spoiler Guard.') : (plot.isEmpty ? tr('No synopsis yet.') : plot),
+              maxLines: compact ? 4 : 5,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 13.5, height: 1.6, color: VyseColors.textSoft),
+            ),
           ),
         ),
         if (show != null && s != null) ...[
@@ -639,7 +649,7 @@ class _Preview extends StatelessWidget {
           // wrong, two episodes come out together, and the sources may have it already)
           _PlayEpisode(
             focusNode: playNode,
-            label: e.upcoming ? 'Try E${e.number}' : 'Play E${e.number}',
+            label: e.upcoming ? tr('Try E{number}', {'number': e.number}) : tr('Play E{number}', {'number': e.number}),
             enabled: true,
             onTap: () => openPlayer(
               context,
@@ -649,7 +659,7 @@ class _Preview extends StatelessWidget {
           ),
         ] else if (onPlay != null) ...[
           const SizedBox(height: 18),
-          _PlayEpisode(focusNode: playNode, label: e.upcoming ? 'Try E${e.number}' : 'Play E${e.number}', enabled: true, onTap: () => onPlay!(e)),
+          _PlayEpisode(focusNode: playNode, label: e.upcoming ? tr('Try E{number}', {'number': e.number}) : tr('Play E{number}', {'number': e.number}), enabled: true, onTap: () => onPlay!(e)),
         ],
         // under Play, not beside it: Left and Right from Play change the episode
         if (onMark != null) ...[
@@ -690,7 +700,7 @@ class _MarkEpisode extends StatelessWidget {
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 160),
         height: 34,
-        padding: const EdgeInsets.fromLTRB(9, 0, 15, 0),
+        padding: const EdgeInsetsDirectional.fromSTEB(9, 0, 15, 0),
         decoration: Look.box(
           color: seen ? watchedGreen.withValues(alpha: hovered ? .2 : .12) : Colors.white.withValues(alpha: hovered ? .14 : .06),
           borderRadius: BorderRadius.circular(22),
@@ -700,7 +710,7 @@ class _MarkEpisode extends StatelessWidget {
           children: [
             WatchedTick(seen: seen, hovered: hovered),
             const SizedBox(width: 8),
-            Text(seen ? 'Watched' : 'Mark watched', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+            ownText(seen ? tr('Watched') : tr('Mark watched'), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
           ],
         ),
       ),
@@ -725,7 +735,7 @@ class _SeasonMarks extends StatelessWidget {
     crossAxisAlignment: WrapCrossAlignment.center,
     children: [
       Text(
-        '$seen of $out watched',
+        trn(seen, '{n} of {out} watched', '{n} of {out} watched', {'out': out}),
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
         style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: seen > 0 ? watchedGreen : VyseColors.textFaint),
@@ -745,8 +755,10 @@ class _SeasonMarks extends StatelessWidget {
             children: [
               Icon(done ? Icons.remove_done_rounded : Icons.done_all_rounded, size: 15, color: VyseColors.textDim),
               const SizedBox(width: 6),
-              Text(
-                'Mark ${whole ? 'season' : 'all'} ${done ? 'unwatched' : 'watched'}',
+              ownText(
+                whole
+                    ? (done ? tr('Mark season unwatched') : tr('Mark season watched'))
+                    : (done ? tr('Mark all unwatched') : tr('Mark all watched')),
                 style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
               ),
             ],
@@ -769,7 +781,7 @@ class _SeasonMarks extends StatelessWidget {
               children: [
                 Icon(Icons.download_rounded, size: 15, color: VyseColors.textDim),
                 const SizedBox(width: 6),
-                const Text('Download episodes…', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
+                Text(tr('Download episodes…'), style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
               ],
             ),
           ),
@@ -793,7 +805,7 @@ Future<void> _downloadSeasonBatch(
     builder: (ctx) => StatefulBuilder(
       builder: (ctx, setState) => VyseAlertDialog(
         backgroundColor: VyseColors.surfaceHi,
-        title: Text('Download ${season == 0 ? 'Specials' : 'Season $season'}', style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w800)),
+        title: ownText((season == 0 ? tr('Download Specials') : tr('Download Season {season}', {'season': season})), style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w800)),
         content: SizedBox(
           width: 420,
           height: 360,
@@ -804,10 +816,10 @@ Future<void> _downloadSeasonBatch(
                 spacing: 8,
                 runSpacing: 6,
                 children: [
-                  ActionChip(label: const Text('All'), onPressed: () => setState(() => selected.addAll(episodes.map((e) => e.number)))),
+                  ActionChip(label: Text(tr('All')), onPressed: () => setState(() => selected.addAll(episodes.map((e) => e.number)))),
                   if (unwatched.isNotEmpty)
-                    ActionChip(label: const Text('Unwatched'), onPressed: () => setState(() => selected..clear()..addAll(unwatched))),
-                  ActionChip(label: const Text('Clear'), onPressed: () => setState(selected.clear)),
+                    ActionChip(label: Text(tr('Unwatched')), onPressed: () => setState(() => selected..clear()..addAll(unwatched))),
+                  ActionChip(label: Text(tr('Clear')), onPressed: () => setState(selected.clear)),
                 ],
               ),
               const SizedBox(height: 10),
@@ -821,7 +833,7 @@ Future<void> _downloadSeasonBatch(
                       dense: true,
                       value: on,
                       onChanged: (v) => setState(() => v == true ? selected.add(e.number) : selected.remove(e.number)),
-                      title: Text('E${e.number.toString().padLeft(2, '0')} · ${e.name}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13.5)),
+                      title: ownText('E${e.number.toString().padLeft(2, '0')} · ${LocalText.name(e.name)}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13.5)),
                     );
                   },
                 ),
@@ -830,17 +842,17 @@ Future<void> _downloadSeasonBatch(
           ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('Cancel'))),
           FilledButton(
             onPressed: selected.isEmpty ? null : () => Navigator.pop(ctx, [for (final e in episodes) if (selected.contains(e.number)) e]),
-            child: Text('Download ${selected.length}'),
+            child: Text(trn(selected.length, 'Download {n}', 'Download {n}')),
           ),
         ],
       ),
     ),
   );
   if (confirmed == null || confirmed.isEmpty || !context.mounted) return;
-  showToast(context, Text('Finding streams for ${confirmed.length} episode(s)…', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.download_rounded);
+  showToast(context, Text(trn(confirmed.length, 'Finding streams for {n} episode(s)…', 'Finding streams for {n} episode(s)…'), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.download_rounded);
   final res = await queueEpisodeDownloads(
     show,
     season,
@@ -848,13 +860,13 @@ Future<void> _downloadSeasonBatch(
   );
   if (!context.mounted) return;
   final parts = [
-    if (res.queued > 0) '${res.queued} queued',
-    if (res.skipped > 0) '${res.skipped} already in Downloads',
-    if (res.failed > 0) '${res.failed} had no direct source',
+    if (res.queued > 0) trn(res.queued, '{n} queued', '{n} queued'),
+    if (res.skipped > 0) trn(res.skipped, '{n} already in Downloads', '{n} already in Downloads'),
+    if (res.failed > 0) trn(res.failed, '{n} had no direct source', '{n} had no direct source'),
   ];
   showToast(
     context,
-    Text(parts.isEmpty ? 'Nothing queued' : parts.join(' · '), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+    ownText(parts.isEmpty ? tr('Nothing queued') : parts.join(' · '), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
     icon: res.queued > 0 ? Icons.download_done_rounded : Icons.info_outline_rounded,
   );
 }
@@ -878,7 +890,7 @@ class _PlayEpisode extends StatelessWidget {
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 160),
         height: 46,
-        padding: const EdgeInsets.fromLTRB(14, 0, 20, 0),
+        padding: const EdgeInsetsDirectional.fromSTEB(14, 0, 20, 0),
         decoration: Look.box(
           color: !enabled ? VyseColors.ink.withValues(alpha: .08) : (hovered ? Colors.white : const Color(0xFFF1F1F5)),
           borderRadius: BorderRadius.circular(Look.control),
@@ -888,7 +900,7 @@ class _PlayEpisode extends StatelessWidget {
           children: [
             Icon(enabled ? Icons.play_arrow_rounded : Icons.schedule_rounded, size: 23, color: enabled ? Colors.black : VyseColors.textDim),
             const SizedBox(width: 6),
-            Text(
+            ownText(
               label,
               style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: enabled ? Colors.black : VyseColors.textDim),
             ),
@@ -950,6 +962,7 @@ class _TimelineState extends State<_Timeline> {
       builder: (context, c) {
         final w = c.maxWidth;
         final slots = widget.slots, shift = widget.shift;
+        double along(double x) => Lang.rtl ? w - x : x; // (from the side the season starts at)
         double xOf(int i) => n == 1 || slots <= 1 ? w / 2 : _pad + (w - _pad * 2) * (i - shift) / (slots - 1);
         final rel = widget.picked - widget.offset; // may be outside 0..n-1
         final fillTo = (rel < 0 ? _pad : (rel >= n ? w - _pad : xOf(rel))).clamp(_pad, w - _pad);
@@ -958,14 +971,14 @@ class _TimelineState extends State<_Timeline> {
 
         return MouseRegion(
           cursor: SystemMouseCursors.click,
-          onHover: (e) => setState(() => _hover = _at(e.localPosition.dx, w)),
+          onHover: (e) => setState(() => _hover = _at(along(e.localPosition.dx), w)),
           onExit: (_) => setState(() => _hover = null),
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
-            onTapDown: (d) => widget.onPick(_at(d.localPosition.dx, w)),
-            onHorizontalDragStart: (d) => widget.onPick(_at(d.localPosition.dx, w)),
+            onTapDown: (d) => widget.onPick(_at(along(d.localPosition.dx), w)),
+            onHorizontalDragStart: (d) => widget.onPick(_at(along(d.localPosition.dx), w)),
             onHorizontalDragUpdate: (d) {
-              final i = _at(d.localPosition.dx, w);
+              final i = _at(along(d.localPosition.dx), w);
               setState(() => _hover = i);
               widget.onPick(i);
             },
@@ -983,10 +996,10 @@ class _TimelineState extends State<_Timeline> {
                     child: Container(height: 2, color: VyseColors.ink.withValues(alpha: .1)),
                   ),
                   // watched-so-far fill up to the chosen stop
-                  AnimatedPositioned(
+                  AnimatedPositionedDirectional(
                     duration: const Duration(milliseconds: 260),
                     curve: Curves.easeOutCubic,
-                    left: _pad,
+                    start: _pad,
                     width: math.max(0, fillTo - _pad),
                     top: 55,
                     child: Container(
@@ -998,8 +1011,8 @@ class _TimelineState extends State<_Timeline> {
                   ),
                   for (var i = 0; i < n; i++)
                     if (_edgeFade(xOf(i), w, slots) > 0)
-                      Positioned(
-                        left: xOf(i) - 14,
+                      PositionedDirectional(
+                        start: xOf(i) - 14,
                         top: 42,
                         width: 28,
                         height: 50,
@@ -1019,8 +1032,8 @@ class _TimelineState extends State<_Timeline> {
                       ),
                   // floating name card over the hovered stop
                   if (hover != null && hover >= 0 && hover < n && hover != rel)
-                    Positioned(
-                      left: (xOf(hover) - 110).clamp(0.0, math.max(0.0, w - 220)),
+                    PositionedDirectional(
+                      start: (xOf(hover) - 110).clamp(0.0, math.max(0.0, w - 220)),
                       top: -6,
                       width: 220,
                       child: IgnorePointer(child: _HoverCard(episode: eps[hover])),
@@ -1067,11 +1080,11 @@ class _RangeBar extends StatelessWidget {
       Row(
         children: [
           Text(
-            'EPISODES ${start + 1}–${start + size}',
+            tr('EPISODES {from}–{to}', {'from': start + 1, 'to': start + size}),
             style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: VyseColors.textDim),
           ),
           const SizedBox(width: 8),
-          Text('of $total', style: TextStyle(fontSize: 11, color: VyseColors.textFaint)),
+          Text(tr('of {total}', {'total': total}), style: TextStyle(fontSize: 11, color: VyseColors.textFaint)),
           const Spacer(),
           _JumpBox(controller: goto, total: total, onJump: onJump),
           const SizedBox(width: 6),
@@ -1090,7 +1103,7 @@ class _RangeBar extends StatelessWidget {
           final unit = w / total;
           final winW = math.max(28.0, size * unit);
           final winX = (start * unit).clamp(0.0, w - winW);
-          void moveTo(double x) => onMove(_clamp((x / w * total - size / 2).round()));
+          void moveTo(double x) => onMove(_clamp(((Lang.rtl ? w - x : x) / w * total - size / 2).round()));
           return GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTapDown: (d) => moveTo(d.localPosition.dx),
@@ -1111,15 +1124,15 @@ class _RangeBar extends StatelessWidget {
                       ),
                     ),
                     // where the chosen episode sits in the whole season
-                    Positioned(
-                      left: (picked * unit).clamp(0.0, w - 2),
+                    PositionedDirectional(
+                      start: (picked * unit).clamp(0.0, w - 2),
                       top: 6,
                       child: Container(width: 2, height: 10, color: VyseColors.text),
                     ),
-                    AnimatedPositioned(
+                    AnimatedPositionedDirectional(
                       duration: const Duration(milliseconds: 140),
                       curve: Curves.easeOutCubic,
-                      left: winX,
+                      start: winX,
                       width: winW,
                       top: 2,
                       height: 18,
@@ -1187,7 +1200,7 @@ class _JumpBox extends StatelessWidget {
       },
       decoration: InputDecoration(
         isDense: true,
-        hintText: 'Go to #',
+        hintText: tr('Go to #'),
         hintStyle: TextStyle(fontSize: 12, color: VyseColors.textFaint),
         contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
         filled: true,
@@ -1250,7 +1263,7 @@ class _Stop extends StatelessWidget {
         AnimatedOpacity(
           opacity: showNumber ? 1 : 0,
           duration: const Duration(milliseconds: 150),
-          child: Text(
+          child: ownText(
             '$number',
             style: TextStyle(
               fontSize: 11,
@@ -1300,8 +1313,8 @@ class _HoverCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text('Episode ${episode.number}', style: TextStyle(fontSize: 10, color: VyseColors.textFaint)),
-              Text(
+              Text(tr('Episode {number}', {'number': episode.number}), style: TextStyle(fontSize: 10, color: VyseColors.textFaint)),
+              ownText(
                 episode.name,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,

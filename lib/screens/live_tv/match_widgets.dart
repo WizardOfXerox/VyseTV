@@ -1,8 +1,10 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
+import '../../core/lang.dart';
 import '../../core/look.dart';
 import '../../core/theme.dart';
+import '../../data/live_tv/live_guide.dart' show guideTime;
 import '../../data/live_tv/match_finder.dart';
 import '../../data/live_tv/sports_schedule.dart';
 import '../../widgets/media_rows.dart';
@@ -10,7 +12,7 @@ import '../../widgets/section_chrome.dart' show NetImage;
 
 Color get _tileBg => Look.fill;
 
-String hhmm(DateTime d) => '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
+String hhmm(DateTime d) => guideTime(d);
 
 /// Red LIVE pill with the clock, as on the player.
 class LivePill extends StatelessWidget {
@@ -24,8 +26,8 @@ class LivePill extends StatelessWidget {
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           const Icon(Icons.circle, size: 6, color: Colors.white),
           const SizedBox(width: 4),
-          Text(text.isEmpty ? 'LIVE' : 'LIVE  $text',
-              style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.w900, letterSpacing: .4, color: Colors.white)),
+          ownText(text.isEmpty ? tr('LIVE') : tr('LIVE  {text}', {'text': text}),
+              style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w900, letterSpacing: tracking(.4), color: Colors.white)),
         ]),
       );
 }
@@ -73,13 +75,13 @@ class MatchCard extends StatelessWidget {
           Row(children: [
             if (m.leagueLogo != null) ...[TeamBadge(url: m.leagueLogo, size: 16), const SizedBox(width: 7)],
             Expanded(
-              child: Text(m.league.name,
+              child: ownText(m.league.name,
                   maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, color: VyseColors.textFaint)),
             ),
             if (live)
-              LivePill(m.status)
+              LivePill(tr(m.status))
             else
-              Text(m.state == MatchState.finished ? m.status : hhmm(m.start),
+              ownText(m.state == MatchState.finished ? tr(m.status) : hhmm(m.start),
                   style: TextStyle(
                     fontSize: 12.5,
                     fontWeight: FontWeight.w700,
@@ -93,8 +95,8 @@ class MatchCard extends StatelessWidget {
               Expanded(child: _Side(team: m.home!)),
               SizedBox(
                 width: 64,
-                child: Text(
-                  m.state == MatchState.upcoming ? 'vs' : '${m.home!.score ?? '-'}  ${m.away!.score ?? '-'}',
+                child: ownText(
+                  m.state == MatchState.upcoming ? tr('vs') : '${m.home!.score ?? '-'}  ${m.away!.score ?? '-'}',
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: m.state == MatchState.upcoming ? 13 : 20,
@@ -111,7 +113,7 @@ class MatchCard extends StatelessWidget {
               TeamBadge(url: m.leagueLogo, size: 36),
               const SizedBox(width: 12),
               Expanded(
-                child: Text(m.name,
+                child: ownText(m.name,
                     maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, height: 1.2)),
               ),
             ]),
@@ -126,7 +128,7 @@ class MatchCard extends StatelessWidget {
                   // Exact feeds first once known ("beIN Sports 2 · AR"), else the channel names.
                   final exact = found[m.id] ?? const {};
                   final channels = m.channels.take(3).map((c) => exact[c.id]?.firstOrNull ?? c.name).join('   ');
-                  return Text(channels.isEmpty ? 'Search your portals' : channels,
+                  return ownText(channels.isEmpty ? tr('Search your portals') : channels,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(fontSize: 11, color: hovered ? VyseColors.textDim : VyseColors.textFaint));
@@ -148,7 +150,7 @@ class _Side extends StatelessWidget {
   Widget build(BuildContext context) => Column(children: [
         TeamBadge(url: team.logo, size: 38),
         const SizedBox(height: 6),
-        Text(team.name,
+        ownText(team.name,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             textAlign: TextAlign.center,

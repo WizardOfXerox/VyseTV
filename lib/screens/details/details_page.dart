@@ -7,6 +7,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../widgets/story.dart';
 import '../anime/anime_page.dart';
 import '../party/watch_start.dart';
 import '../player/player_episodes.dart' show AnimeEpisodeStore, EpisodeInfo, EpisodeStore;
@@ -14,6 +15,7 @@ import '../home/up_next.dart';
 import '../player/player_page.dart';
 
 import '../../core/format.dart';
+import '../../core/lang.dart';
 import '../../core/layout.dart';
 import '../../core/liquid.dart';
 import '../../core/look.dart';
@@ -140,7 +142,7 @@ class _DetailsPageState extends State<DetailsPage> {
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
                             Padding(
-                              padding: EdgeInsets.only(left: inset, right: right),
+                              padding: EdgeInsetsDirectional.only(start: inset, end: right),
                               child: _Header(media: current, details: d, heroTag: widget.heroTag),
                             ),
                             SizedBox(height: phone ? 28 : 34),
@@ -157,9 +159,9 @@ class _DetailsPageState extends State<DetailsPage> {
                           padding: EdgeInsets.only(top: top, bottom: bottom),
                           children: [
                             Padding(
-                              padding: EdgeInsets.only(left: inset - 8),
+                              padding: EdgeInsetsDirectional.only(start: inset - 8),
                               child: Align(
-                                alignment: Alignment.centerLeft,
+                                alignment: AlignmentDirectional.centerStart,
                                 child: _BackButton(onTap: _back),
                               ),
                             ),
@@ -197,7 +199,9 @@ class _DetailsPageState extends State<DetailsPage> {
 
     final inset = Layout.inset(context);
     final right = ff == FormFactor.phone ? 16.0 : 40.0;
-    String count(int n, String one) => '$n ${n == 1 ? one : '${one}s'}';
+    String films(int n) => trn(n, '{n} film', '{n} films');
+    String videos(int n) => trn(n, '{n} video', '{n} videos');
+    String inOrder(String name, int n) => trn(n, '{name} · {n} film, in release order', '{name} · {n} films, in release order', {'name': name.isEmpty ? tr('The whole series') : name});
     // (Settings > Appearance > Complete franchise; a collection's own page lists its films already)
     final franchise = AppSettings.franchise.value && d.parts.isEmpty && !d.media.isTv ? _franchise : null;
 
@@ -205,10 +209,10 @@ class _DetailsPageState extends State<DetailsPage> {
       // a collection (TMDB Collections and the like): its films, each opening a page of its own
       if (d.parts.isNotEmpty)
         (
-          'Films',
+          tr('Films'),
           Shelf<Media>(
-            title: count(d.parts.length, 'film'),
-            titleWidget: _heading(count(d.parts.length, 'film')),
+            title: films(d.parts.length),
+            titleWidget: _heading(films(d.parts.length)),
             load: () async => d.parts,
             maxItems: 60,
             itemWidth: posterW,
@@ -219,18 +223,18 @@ class _DetailsPageState extends State<DetailsPage> {
         ),
       if (d.seasons.any((s) => s.episodes > 0))
         (
-          'Episodes',
+          tr('Episodes'),
           Padding(
-            padding: EdgeInsets.fromLTRB(inset, 6, right, 34),
+            padding: EdgeInsetsDirectional.fromSTEB(inset, 6, right, 34),
             child: EpisodeExplorer(show: d.media, seasons: [for (final s in d.seasons) if (s.episodes > 0) s]),
           ),
         ),
       if (d.cast.isNotEmpty && !d.media.isAddon)
         (
-          'Cast',
+          tr('Cast'),
           Shelf<CastMember>(
-            title: 'Starring',
-            titleWidget: _heading('Starring'),
+            title: tr('Starring'),
+            titleWidget: _heading(tr('Starring')),
             load: () async => d.cast,
             maxItems: 16,
             itemWidth: tv ? 124 : 116,
@@ -241,10 +245,10 @@ class _DetailsPageState extends State<DetailsPage> {
         ),
       if (d.videos.isNotEmpty)
         (
-          'Trailers',
+          tr('Trailers'),
           Shelf<Video>(
-            title: count(d.videos.length, 'video'),
-            titleWidget: _heading(count(d.videos.length, 'video')),
+            title: videos(d.videos.length),
+            titleWidget: _heading(videos(d.videos.length)),
             load: () async => d.videos,
             itemWidth: videoW,
             itemHeight: videoW * 9 / 16 + (tv ? TvCard.textHeight(context, subtitle: true) : 0),
@@ -256,10 +260,10 @@ class _DetailsPageState extends State<DetailsPage> {
       // this, which stays as it was)
       if (franchise != null)
         (
-          'Franchise',
+          tr('Franchise'),
           Shelf<Media>(
-            title: '${franchise.name.isEmpty ? 'The whole series' : franchise.name} · ${count(franchise.films.length, 'film')}, in release order',
-            titleWidget: _heading('${franchise.name.isEmpty ? 'The whole series' : franchise.name} · ${count(franchise.films.length, 'film')}, in release order'),
+            title: inOrder(franchise.name, franchise.films.length),
+            titleWidget: _heading(inOrder(franchise.name, franchise.films.length)),
             load: () async => franchise.films,
             maxItems: 60,
             itemWidth: posterW,
@@ -276,10 +280,10 @@ class _DetailsPageState extends State<DetailsPage> {
         ),
       if (d.recommendations.isNotEmpty)
         (
-          'More like this',
+          tr('More like this'),
           Shelf<Media>(
-            title: 'Picked from what fans of this also watch',
-            titleWidget: _heading('Picked from what fans of this also watch'),
+            title: tr('Picked from what fans of this also watch'),
+            titleWidget: _heading(tr('Picked from what fans of this also watch')),
             load: () async => d.recommendations,
             itemWidth: posterW,
             itemHeight: posterW * 1.5 + (tv ? TvCard.textHeight(context) : (PosterNames.on ? CardName.height : 0)),
@@ -288,9 +292,9 @@ class _DetailsPageState extends State<DetailsPage> {
           ),
         ),
       (
-        'Details',
+        tr('Details'),
         Padding(
-          padding: EdgeInsets.fromLTRB(inset, 4, right, 30),
+          padding: EdgeInsetsDirectional.fromSTEB(inset, 4, right, 30),
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 900),
             child: _FactsPanel(media: d.media, details: d),
@@ -302,7 +306,7 @@ class _DetailsPageState extends State<DetailsPage> {
 
     return [
       Padding(
-        padding: EdgeInsets.fromLTRB(inset, 0, right, 0),
+        padding: EdgeInsetsDirectional.fromSTEB(inset, 0, right, 0),
         child: Container(
           decoration: _oldLine(bottom: true),
           child: SingleChildScrollView(
@@ -325,7 +329,7 @@ class _DetailsPageState extends State<DetailsPage> {
         AnimatedSwitcher(
           duration: const Duration(milliseconds: 260),
           switchInCurve: Curves.easeOutCubic,
-          layoutBuilder: (current, previous) => Stack(alignment: Alignment.topLeft, children: [...previous, ?current]),
+          layoutBuilder: (current, previous) => Stack(alignment: AlignmentDirectional.topStart, children: [...previous, ?current]),
           child: KeyedSubtree(key: ValueKey(tabs[sel].$1), child: tabs[sel].$2),
         ),
     ];
@@ -346,12 +350,12 @@ class _SectionTab extends StatelessWidget {
   Widget build(BuildContext context) => classicLook ? _vyse(context) : _m3(context);
 
   Widget _m3(BuildContext context) => tvLook
-      ? Padding(padding: const EdgeInsets.only(right: 8), child: tvTab(context, label: label, selected: selected, onSelect: onTap))
+      ? Padding(padding: const EdgeInsetsDirectional.only(end: 8), child: tvTab(context, label: label, selected: selected, onSelect: onTap))
       : M3Tab(label: label, selected: selected, onTap: onTap);
 
   /// In Liquid Glass the one showing lies on a piece of it.
   Widget _glass(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(right: 4),
+    padding: const EdgeInsetsDirectional.only(end: 4),
     child: Pressable(
       onTap: onTap,
       railEntry: selected,
@@ -363,7 +367,7 @@ class _SectionTab extends StatelessWidget {
           duration: const Duration(milliseconds: 240),
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
           decoration: Look.box(borderRadius: BorderRadius.circular(20), color: VyseColors.ink.withValues(alpha: selected ? .16 : (hovered ? .08 : 0))),
-          child: Text(label, style: TextStyle(fontSize: 15.5, height: 1.2, letterSpacing: -.3, fontWeight: FontWeight.w700, color: selected || hovered ? VyseColors.text : VyseColors.textDim)),
+          child: ownText(label, style: TextStyle(fontSize: 15.5, height: 1.2, letterSpacing: -.3, fontWeight: FontWeight.w700, color: selected || hovered ? VyseColors.text : VyseColors.textDim)),
         ),
       ),
     ),
@@ -373,13 +377,13 @@ class _SectionTab extends StatelessWidget {
     onTap: onTap,
     railEntry: selected, // where a D-pad comes into the row of tabs
     // the ring round the word, evenly: not round the gap to the next tab or the line under it
-    focusInset: const EdgeInsets.fromLTRB(-10, -6, 18, 8),
+    focusInset: const EdgeInsetsDirectional.fromSTEB(-10, -6, 18, 8),
     builder: (context, hovered, _) => Padding(
-      padding: const EdgeInsets.only(right: 28),
+      padding: const EdgeInsetsDirectional.only(end: 28),
       child: Column(mainAxisSize: MainAxisSize.min, children: [
         Padding(
           padding: const EdgeInsets.only(bottom: 9),
-          child: Text(
+          child: ownText(
             label,
             style: TextStyle(
               fontSize: 17,
@@ -475,7 +479,7 @@ class _HeaderFrame extends StatelessWidget {
         children: [
           Expanded(
             child: Align(
-              alignment: Alignment.centerLeft,
+              alignment: AlignmentDirectional.centerStart,
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 640),
                 child: under ? info : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [info, const SizedBox(height: 24), actions]),
@@ -510,7 +514,7 @@ class _Header extends StatelessWidget {
         final url = media.backdrop('w1280') ?? media.poster('w780');
         if (_old) {
           return Align(
-            alignment: Alignment.centerLeft,
+            alignment: AlignmentDirectional.centerStart,
             child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 680), child: info),
           );
         }
@@ -650,7 +654,7 @@ class _TitleArtState extends State<_TitleArt> {
     final url = _url;
     if (url == null) return name;
     return Semantics(
-      label: widget.media.title,
+      label: widget.media.shown,
       header: true,
       excludeSemantics: true,
       child: ConstrainedBox(
@@ -658,7 +662,7 @@ class _TitleArtState extends State<_TitleArt> {
         child: CachedNetworkImage(
           imageUrl: url,
           fit: BoxFit.contain,
-          alignment: widget.centered ? Alignment.bottomCenter : Alignment.bottomLeft,
+          alignment: (widget.centered ? Alignment.bottomCenter : AlignmentDirectional.bottomStart).resolve(Lang.direction),
           memCacheWidth: decodeWidth(context, widget.width),
           fadeInDuration: Lean.on ? Duration.zero : const Duration(milliseconds: 250),
           placeholder: (_, _) => name,
@@ -684,19 +688,19 @@ class _TitleBlock extends StatelessWidget {
       FadeSlideIn(
         delay: const Duration(milliseconds: 60),
         offset: 12,
-        child: _old ? _oldName(media.title, compact: compact, centered: centered) : _TitleArt(
+        child: _old ? _oldName(media.shown, compact: compact, centered: centered) : _TitleArt(
           media: media,
           centered: centered,
           width: compact ? 270 : (tvLook ? 300 : 420),
           height: compact ? 96 : (tvLook ? 84 : 132),
-          name: Text(
-            media.title,
+          name: ownText(
+            media.shown,
             maxLines: 3,
             overflow: TextOverflow.ellipsis,
             textAlign: centered ? TextAlign.center : TextAlign.start,
             style: tvLook
-                ? const TextStyle(fontSize: 34, height: 1.05, fontWeight: FontWeight.w700, letterSpacing: -.9)
-                : Look.display(compact ? 34 : (media.title.length > 26 ? 42 : 54)),
+                ? TextStyle(fontSize: 34, height: leading(1.05), fontWeight: FontWeight.w700, letterSpacing: tracking(-.9))
+                : Look.display(compact ? 34 : (media.shown.length > 26 ? 42 : 54)),
           ),
         ),
       ),
@@ -711,7 +715,7 @@ class _TitleBlock extends StatelessWidget {
       AnimatedSize(
         duration: const Duration(milliseconds: 300),
         curve: Curves.easeOutCubic,
-        alignment: centered ? Alignment.topCenter : Alignment.topLeft,
+        alignment: centered ? Alignment.topCenter : AlignmentDirectional.topStart,
         child: details == null || details!.genres.isEmpty
             ? const SizedBox(width: double.infinity)
             : FadeSlideIn(
@@ -740,11 +744,11 @@ class _MetaLine extends StatelessWidget {
     final d = details;
     final films = d?.parts.length ?? 0;
     final parts = <Widget>[
-      if (media.year != null) Text(media.year!, style: dim),
-      Text(films > 0 ? 'Collection' : media.kind, style: dim),
-      if (films > 0) Text('$films film${films == 1 ? '' : 's'}', style: dim),
-      if (d?.runtime != null) Text(fmtRuntime(d!.runtime!, perEpisode: media.isTv), style: dim),
-      if (d?.seasonCount != null) Text('${d!.seasonCount} season${d.seasonCount == 1 ? '' : 's'}', style: dim),
+      if (media.year != null) ownText(media.year!, style: dim),
+      ownText(films > 0 ? tr('Collection') : media.kind, style: dim),
+      if (films > 0) Text(trn(films, '{n} film', '{n} films'), style: dim),
+      if (d?.runtime != null) ownText(fmtRuntime(d!.runtime!, perEpisode: media.isTv), style: dim),
+      if (d?.seasonCount != null) Text(trn(d!.seasonCount!, '{n} season', '{n} seasons'), style: dim),
     ];
     return Wrap(
       alignment: centered ? WrapAlignment.center : WrapAlignment.start,
@@ -768,13 +772,13 @@ class _MetaLine extends StatelessWidget {
                   children: [
                     const Icon(Icons.star_rounded, color: VyseColors.star, size: 15),
                     const SizedBox(width: 3),
-                    Text(
+                    ownText(
                       media.rating.toStringAsFixed(1),
                       style: const TextStyle(color: VyseColors.star, fontWeight: FontWeight.w700, fontSize: 13),
                     ),
                     if (d != null && d.voteCount > 0) ...[
                       const SizedBox(width: 4),
-                      Text('(${fmtCompact(d.voteCount)})', style: TextStyle(color: VyseColors.textFaint, fontSize: 12)),
+                      ownText('(${fmtCompact(d.voteCount)})', style: TextStyle(color: VyseColors.textFaint, fontSize: 12)),
                     ],
                   ],
                 ),
@@ -786,7 +790,7 @@ class _MetaLine extends StatelessWidget {
               borderRadius: BorderRadius.circular(6),
               color: Look.fillHover,
             ),
-            child: Text(
+            child: ownText(
               d!.certification!,
               style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: VyseColors.textDim),
             ),
@@ -820,7 +824,7 @@ class _GenreChip extends StatelessWidget {
     openDiscover(
       context,
       title: g.name,
-      subtitle: isTv ? 'Series' : 'Movies',
+      subtitle: isTv ? tr('Series') : tr('Movies'),
       query: DiscoverQuery(genres: {g.name}, type: isTv ? MediaType.tv : MediaType.movie),
     );
   }
@@ -837,14 +841,14 @@ class _GenreChip extends StatelessWidget {
         return Container(
           padding: _chipPad,
           decoration: Look.box(borderRadius: BorderRadius.circular(_chipCorner), color: Look.fill),
-          child: Text(label, style: TextStyle(fontSize: _chipSize, fontWeight: FontWeight.w600, color: VyseColors.textDim)),
+          child: Text(tr(label), style: TextStyle(fontSize: _chipSize, fontWeight: FontWeight.w600, color: VyseColors.textDim)),
         );
       }
       final genre = r.catalog.genres.firstWhere((g) => g.toLowerCase() == label.toLowerCase());
       void open() => openCatalog(context, r, genre: genre);
-      return tvLook ? TvChip(label: label, onTap: open) : M3Chip(label: label, onTap: open);
+      return tvLook ? TvChip(label: tr(label), onTap: open) : M3Chip(label: tr(label), onTap: open);
     }
-    return tvLook ? TvChip(label: label, onTap: () => _open(context)) : M3Chip(label: label, onTap: () => _open(context));
+    return tvLook ? TvChip(label: tr(label), onTap: () => _open(context)) : M3Chip(label: tr(label), onTap: () => _open(context));
   }
 
   Widget _vyse(BuildContext context) {
@@ -854,7 +858,7 @@ class _GenreChip extends StatelessWidget {
         duration: const Duration(milliseconds: 150),
         padding: _chipPad,
         decoration: Look.box(borderRadius: BorderRadius.circular(_chipCorner), color: Look.fill),
-        child: Text(label, style: TextStyle(fontSize: _chipSize, fontWeight: FontWeight.w600, color: VyseColors.textDim)),
+        child: Text(tr(label), style: TextStyle(fontSize: _chipSize, fontWeight: FontWeight.w600, color: VyseColors.textDim)),
       );
       if (r == null) return chip;
       final genre = r.catalog.genres.firstWhere((g) => g.toLowerCase() == label.toLowerCase());
@@ -864,7 +868,7 @@ class _GenreChip extends StatelessWidget {
           duration: const Duration(milliseconds: 150),
           padding: _chipPad,
           decoration: Look.box(borderRadius: BorderRadius.circular(_chipCorner), color: Look.fillFor(hovered)),
-          child: Text(label, style: TextStyle(fontSize: _chipSize, fontWeight: FontWeight.w600, color: hovered ? VyseColors.text : VyseColors.textDim)),
+          child: Text(tr(label), style: TextStyle(fontSize: _chipSize, fontWeight: FontWeight.w600, color: hovered ? VyseColors.text : VyseColors.textDim)),
         ),
       );
     }
@@ -881,7 +885,7 @@ class _GenreChip extends StatelessWidget {
         color: Look.fillFor(hovered),
       ),
       child: Text(
-        label,
+        tr(label),
         style: TextStyle(fontSize: _chipSize, fontWeight: FontWeight.w600, color: hovered ? VyseColors.text : VyseColors.textDim),
       ),
     ),
@@ -908,11 +912,11 @@ class _Body extends StatelessWidget {
         if (tagline != null) ...[
           FadeSlideIn(
             offset: 8,
-            child: Text(
+            child: Story(text: tagline, builder: (context, tagline) => ownText(
               _old ? '"$tagline"' : tagline,
               textAlign: align,
               style: _old ? TextStyle(color: VyseColors.textDim, fontSize: 13.5, fontStyle: FontStyle.italic) : TextStyle(color: VyseColors.text, fontSize: 15, fontWeight: FontWeight.w600, height: 1.35),
-            ),
+            )),
           ),
           const SizedBox(height: 10),
         ],
@@ -923,8 +927,8 @@ class _Body extends StatelessWidget {
             constraints: const BoxConstraints(maxWidth: 680),
             child: ValueListenableBuilder<bool>(
               valueListenable: AppSettings.hideSpoilers,
-              builder: (context, hide, _) => Text(
-                hide ? 'Overview hidden by Spoiler Guard.' : (media.overview.isEmpty ? 'No overview yet.' : media.overview),
+              builder: (context, hide, _) => Story(text: hide ? '' : media.overview, about: hide ? null : media, builder: (context, plot) => ownText(
+                hide ? tr('Overview hidden by Spoiler Guard.') : (plot.isEmpty ? tr('No overview yet.') : plot),
                 textAlign: align,
                 // (a TV: four lines, so the buttons and the tabs stay on the first screen)
                 maxLines: tvLook ? 3 : null,
@@ -932,7 +936,7 @@ class _Body extends StatelessWidget {
                 style: tvLook
                     ? TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 15, height: 1.5)
                     : _old ? TextStyle(color: VyseColors.textDim, fontSize: compact ? 13.5 : 14, height: 1.65) : TextStyle(color: VyseColors.textDim, fontSize: compact ? 14 : 15, height: 1.55),
-              ),
+              )),
             ),
           ),
         ),
@@ -988,7 +992,7 @@ class _Actions extends StatelessWidget {
             final which = at == null ? '' : ' S${at.season}:E${at.number}';
             return _Pill(
               icon: Icons.play_arrow_rounded,
-              label: '${resume ? 'Resume' : 'Play'}$which',
+              label: '${resume ? tr('Resume') : tr('Play')}$which',
               primary: true,
               onTap: () {
                 // a collection: its first film not watched to the end
@@ -1025,7 +1029,7 @@ class _Actions extends StatelessWidget {
         if (media.isTv && !media.anime && marked.isNotEmpty) _RandomEpisode(media: media, seasons: marked, store: store),
         _RoundAction(
           icon: Icons.groups_outlined,
-          tooltip: 'Watch party',
+          tooltip: tr('Watch party'),
           onTap: () => startWatchParty(context, media, firstSeason: details?.seasons.where((s) => s.number > 0 && s.episodes > 0).firstOrNull?.number),
         ),
       ],
@@ -1063,7 +1067,7 @@ class _RandomEpisodeState extends State<_RandomEpisode> {
     _busy = false;
     if (!mounted) return;
     if (pick == null) {
-      showToast(context, const Text("Couldn't pick an episode", style: TextStyle(fontSize: 13)), icon: Icons.error_outline);
+      showToast(context, Text(tr("Couldn't pick an episode"), style: const TextStyle(fontSize: 13)), icon: Icons.error_outline);
       return;
     }
     final (season, e) = pick;
@@ -1073,13 +1077,13 @@ class _RandomEpisodeState extends State<_RandomEpisode> {
   // (round, as Watch party is: a pill more would put the buttons on two lines on a TV, and Down
   // from Play would no longer reach the tabs)
   @override
-  Widget build(BuildContext context) => _RoundAction(icon: Icons.shuffle_rounded, tooltip: 'Random episode', onTap: _pick);
+  Widget build(BuildContext context) => _RoundAction(icon: Icons.shuffle_rounded, tooltip: tr('Random episode'), onTap: _pick);
 }
 
 Future<void> _open(BuildContext context, String url) async {
   final ok = await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
   if (!ok && context.mounted) {
-    showToast(context, const Text("Couldn't open the link", style: TextStyle(fontSize: 13)), icon: Icons.error_outline);
+    showToast(context, Text(tr("Couldn't open the link"), style: const TextStyle(fontSize: 13)), icon: Icons.error_outline);
   }
 }
 
@@ -1159,7 +1163,7 @@ class _Pill extends StatelessWidget {
             children: [
               Icon(icon, size: _old ? (primary ? 20 : 17) : (primary ? 24 : 19), color: fg),
               const SizedBox(width: 7),
-              Text(
+              ownText(
                 label,
                 style: TextStyle(color: fg, fontWeight: _old ? FontWeight.w600 : FontWeight.w700, fontSize: _old ? 13 : 14.5),
               ),
@@ -1185,7 +1189,7 @@ class _SaveButton extends StatelessWidget {
     builder: (context, saved, _) {
       final on = saved.contains(media.key);
       final icon = on ? Icons.favorite_rounded : Icons.favorite_outline_rounded;
-      final label = on ? 'Saved' : 'Save';
+      final label = on ? tr('Saved') : tr('Save');
       void toggle() => TrackerHub.myListToggle(media);
       return tvLook
           ? TvButton.outlined(icon: icon, label: label, onTap: toggle)
@@ -1227,8 +1231,8 @@ class _SaveButton extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 7),
-                Text(
-                  on ? 'Saved' : 'Save',
+                ownText(
+                  on ? tr('Saved') : tr('Save'),
                   style: TextStyle(color: VyseColors.text, fontWeight: _old ? FontWeight.w600 : FontWeight.w700, fontSize: _old ? 13 : 14.5),
                 ),
               ],
@@ -1249,15 +1253,15 @@ class _BackButton extends StatelessWidget {
   Widget build(BuildContext context) => classicLook ? _vyse(context) : _m3(context);
 
   Widget _m3(BuildContext context) => tvLook
-      ? TvButton.outlined(icon: Icons.chevron_left_rounded, label: 'Back', onTap: onTap)
-      : M3Button(icon: Icons.arrow_back_rounded, label: 'Back', onTap: onTap, kind: M3Kind.text, tooltip: 'Back (Esc)');
+      ? TvButton.outlined(icon: Icons.chevron_left_rounded, label: tr('Back'), onTap: onTap)
+      : M3Button(icon: Icons.arrow_back_rounded, label: tr('Back'), onTap: onTap, kind: M3Kind.text, tooltip: tr('Back (Esc)'));
 
   Widget _vyse(BuildContext context) => Pressable(
     onTap: onTap,
-    tooltip: 'Back (Esc)',
+    tooltip: tr('Back (Esc)'),
     builder: (context, hovered, _) => AnimatedContainer(
       duration: const Duration(milliseconds: 150),
-      padding: const EdgeInsets.fromLTRB(6, 6, 12, 6),
+      padding: const EdgeInsetsDirectional.fromSTEB(6, 6, 12, 6),
       decoration: Look.box(
         borderRadius: BorderRadius.circular(Look.chip),
         color: hovered ? Look.fillHover : Colors.transparent,
@@ -1266,12 +1270,12 @@ class _BackButton extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           AnimatedSlide(
-            offset: Offset(hovered ? -.15 : 0, 0),
+            offset: Offset(hovered ? -.15 * onward : 0, 0),
             duration: const Duration(milliseconds: 180),
             child: Icon(Icons.chevron_left_rounded, size: 20, color: hovered ? VyseColors.text : VyseColors.textDim),
           ),
           Text(
-            'Back',
+            tr('Back'),
             style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: hovered ? VyseColors.text : VyseColors.textDim),
           ),
         ],
@@ -1292,30 +1296,30 @@ class _FactsPanel extends StatelessWidget {
   List<(String, Widget)> _rows(MediaDetails d) {
     String? join(List<String> l) => l.isEmpty ? null : l.join(', ');
     final text = <(String, String?)>[
-      ('Status', d.status),
-      (media.isTv ? 'First aired' : 'Released', d.released == null ? null : fmtDate(d.released!)),
-      ('Runtime', d.runtime == null ? null : fmtRuntime(d.runtime!, perEpisode: media.isTv)),
-      if (media.isTv) ('Episodes', d.episodeCount?.toString()),
-      (media.isTv ? 'Created by' : 'Director', join(d.directors)),
-      if (!media.isTv) ('Writers', join(d.writers)),
+      (tr('Status'), d.status == null ? null : tr(d.status!)),
+      (media.isTv ? tr('First aired') : tr('Released'), d.released == null ? null : fmtDate(d.released!)),
+      (tr('Runtime'), d.runtime == null ? null : fmtRuntime(d.runtime!, perEpisode: media.isTv)),
+      if (media.isTv) (tr('Episodes'), d.episodeCount?.toString()),
+      (media.isTv ? tr('Created by') : tr('Director'), join(d.directors)),
+      if (!media.isTv) (tr('Writers'), join(d.writers)),
       // an addon title's cast: names only (there are no pages of theirs to open)
-      if (media.isAddon) ('Starring', join([for (final c in d.cast.take(6)) c.name])),
+      if (media.isAddon) (tr('Starring'), join([for (final c in d.cast.take(6)) c.name])),
     ];
     final studios = media.isTv ? d.networks : d.studios;
     final tail = <(String, String?)>[
-      ('Country', join(d.countries)),
-      ('Language', d.language),
-      if (d.budget > 0) ('Budget', fmtMoney(d.budget)),
-      if (d.revenue > 0) ('Box office', fmtMoney(d.revenue)),
+      (tr('Country'), join([for (final c in d.countries) tr(c)])),
+      (tr('Language'), d.language == null ? null : tr(d.language!)),
+      if (d.budget > 0) (tr('Budget'), fmtMoney(d.budget)),
+      if (d.revenue > 0) (tr('Box office'), fmtMoney(d.revenue)),
     ];
-    Widget plain(String v) => Text(v, maxLines: 2, overflow: TextOverflow.ellipsis, style: _value);
+    Widget plain(String v) => ownText(v, maxLines: 2, overflow: TextOverflow.ellipsis, style: _value);
     return [
       for (final (k, v) in text)
         if (v != null && v.isNotEmpty) (k, plain(v)),
       // Studios / networks are links into their own pages.
       if (studios.isNotEmpty)
         (
-          media.isTv ? 'Network' : 'Studio',
+          media.isTv ? tr('Network') : tr('Studio'),
           Wrap(
             spacing: 4,
             runSpacing: 2,
@@ -1337,12 +1341,12 @@ class _FactsPanel extends StatelessWidget {
         Widget cell(String label, Widget value) => Container(
           width: cellW,
           decoration: _oldLine(),
-          padding: const EdgeInsets.fromLTRB(0, 13, 18, 13),
+          padding: const EdgeInsetsDirectional.fromSTEB(0, 13, 18, 13),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(label, style: TextStyle(fontSize: 12, color: VyseColors.textFaint)),
+              ownText(label, style: TextStyle(fontSize: 12, color: VyseColors.textFaint)),
               const SizedBox(height: 4),
               value,
             ],
@@ -1351,7 +1355,7 @@ class _FactsPanel extends StatelessWidget {
         return AnimatedSize(
           duration: const Duration(milliseconds: 320),
           curve: Curves.easeOutCubic,
-          alignment: Alignment.topLeft,
+          alignment: AlignmentDirectional.topStart,
           child: d == null
               ? Shimmer(
                   child: Wrap(
@@ -1382,8 +1386,8 @@ class _StudioLink extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Pressable(
     onTap: () => openStudio(context, studio),
-    tooltip: 'Open ${studio.kind.toLowerCase()}',
-    builder: (context, hovered, _) => Text(
+    tooltip: studio.isNetwork ? tr('Open network') : tr('Open studio'),
+    builder: (context, hovered, _) => ownText(
       last ? studio.name : '${studio.name},',
       style: _FactsPanel._value.copyWith(
         color: hovered ? VyseColors.accent : VyseColors.text,
@@ -1409,18 +1413,18 @@ class _FranchiseCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final year = media.year ?? 'Not out yet';
+    final year = media.year ?? tr('Not out yet');
     return PosterCard(
       media: media,
       heroTag: heroTag,
       named: true,
       rank: number,
-      detail: crossover ? '$year · Crossover' : year,
+      detail: crossover ? tr('{year} · Crossover', {'year': year}) : year,
       badge: viewing
           ? Container(
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
               decoration: BoxDecoration(color: Colors.black.withValues(alpha: .72), borderRadius: BorderRadius.circular(4)),
-              child: const Text('Viewing', style: TextStyle(fontSize: 11, height: 1.2, fontWeight: FontWeight.w800, color: Colors.white)),
+              child: Text(tr('Viewing'), style: const TextStyle(fontSize: 11, height: 1.2, fontWeight: FontWeight.w800, color: Colors.white)),
             )
           : ValueListenableBuilder<List<WatchEntry>>(
               valueListenable: WatchProgress.entries,
@@ -1502,19 +1506,19 @@ class _CastTile extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 8),
-        Text(
+        ownText(
           member.name,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          textAlign: TextAlign.left,
+          textAlign: TextAlign.start,
           style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: hovered ? VyseColors.text : VyseColors.textSoft),
         ),
         const SizedBox(height: 2),
-        Text(
+        ownText(
           member.character,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          textAlign: TextAlign.left,
+          textAlign: TextAlign.start,
           style: TextStyle(fontSize: 10.5, color: VyseColors.textFaint),
         ),
       ],
@@ -1538,7 +1542,7 @@ class _VideoCard extends StatelessWidget {
           onTap: () => _playTrailer(context, video, of, others),
           aspectRatio: 16 / 9,
           title: video.name,
-          subtitle: video.type,
+          subtitle: tr(video.type),
           image: Stack(fit: StackFit.expand, children: [
             CachedNetworkImage(
               imageUrl: video.thumbnail,
@@ -1603,13 +1607,13 @@ class _VideoCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(
+                  ownText(
                     video.name,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
                   ),
-                  Text(video.type, style: TextStyle(fontSize: 10.5, color: VyseColors.textDim)),
+                  Text(tr(video.type), style: TextStyle(fontSize: 10.5, color: VyseColors.textDim)),
                 ],
               ),
             ),
@@ -1625,7 +1629,7 @@ class _CastSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: EdgeInsets.only(left: Layout.inset(context)),
+    padding: EdgeInsetsDirectional.only(start: Layout.inset(context)),
     child: Shimmer(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1635,7 +1639,7 @@ class _CastSkeleton extends StatelessWidget {
           // eight faces, cut off where the screen ends (a phone fits three)
           ClipRect(
             child: OverflowBox(
-              alignment: Alignment.centerLeft,
+              alignment: AlignmentDirectional.centerStart,
               maxWidth: double.infinity,
               fit: OverflowBoxFit.deferToChild,
               child: Row(
@@ -1665,14 +1669,14 @@ class _LoadError extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: EdgeInsets.only(left: Layout.inset(context)),
+    padding: EdgeInsetsDirectional.only(start: Layout.inset(context)),
     child: Row(
       children: [
         Icon(Icons.wifi_off_rounded, size: 18, color: VyseColors.textFaint),
         const SizedBox(width: 10),
-        Text("Couldn't load the full details.", style: TextStyle(color: VyseColors.textDim, fontSize: 13)),
+        Text(tr("Couldn't load the full details."), style: TextStyle(color: VyseColors.textDim, fontSize: 13)),
         const SizedBox(width: 8),
-        TextButton(onPressed: onRetry, child: const Text('Retry')),
+        TextButton(onPressed: onRetry, child: Text(tr('Retry'))),
       ],
     ),
   );

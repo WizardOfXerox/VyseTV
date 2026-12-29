@@ -2,18 +2,20 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../data/app_settings.dart';
+import 'lang.dart';
 import 'platform/apple_tv.dart';
 import 'platform/platform_detector.dart';
 import 'platform/tizen_tv.dart';
 
 /// One section of the navbar: the rail on a desktop or tablet, the bottom bar on a phone.
 class NavItem {
-  const NavItem(this.id, this.label, this.icon, this.activeIcon, {this.glyph});
+  const NavItem(this.id, this._label, this.icon, this.activeIcon, {this.glyph});
 
   /// What the saved order and the hidden list know a section by. The label and the place in
   /// [navItems] can change between versions; this never does, and is never reused.
   final String id;
-  final String label;
+  final String _label;
+  String get label => tr(_label);
   final IconData icon;
   final IconData activeIcon;
 

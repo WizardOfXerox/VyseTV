@@ -21,18 +21,18 @@ BoxDecoration? _oldLine({bool bottom = false}) {
   return BoxDecoration(border: bottom ? Border(bottom: line) : Border(top: line));
 }
 
-Widget _oldName(String title, {required bool compact, required bool centered}) => Text(
+Widget _oldName(String title, {required bool compact, required bool centered}) => ownText(
   title,
   maxLines: 3,
   overflow: TextOverflow.ellipsis,
   textAlign: centered ? TextAlign.center : TextAlign.start,
   style: tvLook
-      ? const TextStyle(fontSize: 36, height: 1.1, fontWeight: FontWeight.w700, letterSpacing: -.5)
+      ? TextStyle(fontSize: 36, height: leading(1.1), fontWeight: FontWeight.w700, letterSpacing: tracking(-.5))
       : TextStyle(
           fontSize: compact ? 26 : 34,
-          height: 1.08,
+          height: leading(1.08),
           fontWeight: FontWeight.w800,
-          letterSpacing: compact ? -.6 : -1,
+          letterSpacing: tracking(compact ? -.6 : -1),
           shadows: VyseColors.light ? null : const [Shadow(color: Colors.black45, blurRadius: 20)],
         ),
 );
@@ -47,25 +47,25 @@ Widget? _heading(String title) => !_old || tvLook
           Container(
             width: 3,
             height: 15,
-            margin: const EdgeInsets.only(right: 9),
+            margin: const EdgeInsetsDirectional.only(end: 9),
             decoration: BoxDecoration(color: VyseColors.accent, borderRadius: BorderRadius.circular(2)),
           ),
-          Flexible(child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, letterSpacing: -.2))),
+          Flexible(child: ownText(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, letterSpacing: -.2))),
         ],
       );
 
 Widget _oldTab(_SectionTab tab) => Pressable(
   onTap: tab.onTap,
   railEntry: tab.selected,
-  focusInset: const EdgeInsets.fromLTRB(-10, -6, 18, 8),
+  focusInset: const EdgeInsetsDirectional.fromSTEB(-10, -6, 18, 8),
   builder: (context, hovered, _) => Padding(
-    padding: const EdgeInsets.only(right: 28),
+    padding: const EdgeInsetsDirectional.only(end: 28),
     child: Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         Padding(
           padding: const EdgeInsets.only(bottom: 12),
-          child: Text(
+          child: ownText(
             tab.label,
             style: TextStyle(fontSize: 15, fontWeight: tab.selected ? FontWeight.w800 : FontWeight.w600, color: tab.selected || hovered ? VyseColors.text : VyseColors.textDim),
           ),
@@ -263,7 +263,7 @@ Future<void> _playTrailer(BuildContext context, Video video, String of, [List<Vi
   _finding = true;
   // (said only when it takes long enough to wonder)
   final slow = Timer(const Duration(milliseconds: 700), () {
-    if (context.mounted) showToast(context, const Text('Getting the trailer…', style: TextStyle(fontSize: 13)), icon: Icons.movie_outlined);
+    if (context.mounted) showToast(context, Text(tr('Getting the trailer…'), style: const TextStyle(fontSize: 13)), icon: Icons.movie_outlined);
   });
   var plays = video;
   TrailerStream? found;
@@ -282,15 +282,15 @@ Future<void> _playTrailer(BuildContext context, Video video, String of, [List<Vi
   }
   if (!context.mounted) return;
   if (found == null && YtTrailer.refused(video.key)) {
-    return showToast(context, const Text("YouTube doesn't play this trailer in your country, or took it down", style: TextStyle(fontSize: 13)), icon: Icons.movie_outlined);
+    return showToast(context, Text(tr("YouTube doesn't play this trailer in your country, or took it down"), style: const TextStyle(fontSize: 13)), icon: Icons.movie_outlined);
   }
   if (found == null) return _open(context, video.url);
   if (plays != video) {
-    showToast(context, const Text("YouTube doesn't play that one here. This is another trailer", style: TextStyle(fontSize: 13)), icon: Icons.movie_outlined);
+    showToast(context, Text(tr("YouTube doesn't play that one here. This is another trailer"), style: const TextStyle(fontSize: 13)), icon: Icons.movie_outlined);
   }
   await playDirect(
     context,
-    DirectPlayback(title: '$of · ${plays.name}', url: found.url, headers: found.headers, hls: found.hls, label: 'Trailer', note: 'From YouTube', downloadable: false),
+    DirectPlayback(title: '$of · ${plays.name}', url: found.url, headers: found.headers, hls: found.hls, label: 'Trailer', note: tr('From YouTube'), downloadable: false),
   );
 }
 
