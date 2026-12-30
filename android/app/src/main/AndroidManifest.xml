@@ -65,6 +65,11 @@
                 <data android:scheme="vysetv"/>
             </intent-filter>
         </activity>
+        <activity
+            android:name=".CfCookieActivity"
+            android:exported="false"
+            android:theme="@style/NormalTheme"
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode" />
         <!-- Party voice in the background (flutter_foreground_task; the name must stay as is) -->
         <service
             android:name="com.pravera.flutter_foreground_task.service.ForegroundService"

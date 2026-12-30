@@ -37,6 +37,7 @@ import '../../../core/platform/tizen_tv.dart';
 import '../../net.dart';
 import '../../subtitles/subtitles.dart' show SubtitleTrack, streamSubtitle;
 import '../film_sources/common.dart';
+import '../site_cookies.dart';
 import 'web_crypto.dart';
 
 const _maxPlugins = 2000;
@@ -2122,6 +2123,8 @@ Future<Map<String, Object?>> _request(String url, Map<String, dynamic> opts) asy
     }
   }
   if (opts['novel'] != true) applyBrowserPluginHeaders(headers, u);
+  await SiteCookies.load();
+  SiteCookies.applyTo(u, headers);
   String? body;
   if (opts['formEntries'] is List) {
     final pairs = <String>[];
@@ -2177,10 +2180,14 @@ Future<Map<String, Object?>> _request(String url, Map<String, dynamic> opts) asy
     'ascii' => ascii.decode(r.bodyBytes, allowInvalid: true),
     _ => utf8.decode(r.bodyBytes, allowMalformed: true),
   };
+  final outHeaders = {for (final e in r.headers.entries) e.key.toLowerCase(): e.value};
+  if (isCloudflareChallenge(r.statusCode, outHeaders, text)) {
+    SiteCookies.markBlocked(u.host);
+  }
   return {
     'status': r.statusCode,
     'url': '$u',
-    'headers': {for (final e in r.headers.entries) e.key.toLowerCase(): e.value},
+    'headers': outHeaders,
     'text': text,
     // a novel plugin reads a file it downloads (an EPUB, a picture) from its bytes, as fetch gives
     // them, without asking for bytes: the text above would have changed them

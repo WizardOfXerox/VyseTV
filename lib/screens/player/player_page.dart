@@ -24,6 +24,7 @@ import '../../data/playback/seek_thumbs.dart';
 import '../../data/anime/anilist.dart' show Anime, AniList;
 import '../../data/sources/addons.dart';
 import '../../data/sources/badges.dart';
+import '../../data/sources/png_hls_proxy.dart';
 import '../../data/sources/debrid/debrid.dart';
 import '../../data/downloads/downloads.dart';
 import '../../data/sources/torrents.dart';
@@ -1768,6 +1769,8 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
   /// Opens [m]. Media3 and an LG TV's player take the subtitle file in use along with the video
   /// (mpv was told in [_prepOpen]), and put it on.
   Future<void> _open(pz.Media m, {bool play = true}) async {
+    final proxied = await PngHlsProxy.instance.rewriteIfNeeded(m.uri, headers: m.headers);
+    if (proxied != m.uri) m = pz.Media(proxied, start: m.start, headers: m.headers);
     _lastOpened = m;
     if (play && AppSettings.preferExternalPlayer.value && !widget.party && !widget.embedded && !widget.mini && !_externalLaunched) {
       if (await _tryPreferredExternal(m)) {

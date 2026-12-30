@@ -77,6 +77,7 @@ class MainActivity : FlutterActivity() {
   // Voice search (lib/widgets/voice_search.dart): the answer waiting for Android's "Speak now"
   private var pendingVoice: MethodChannel.Result? = null
   private var pendingFile: MethodChannel.Result? = null
+  private var pendingCookie: MethodChannel.Result? = null
   private var tts: TextToSpeech? = null
   private var ttsReady = false
   private var pendingTtsText: String? = null
@@ -742,6 +743,27 @@ class MainActivity : FlutterActivity() {
 
     // VyseTV: the updater hands a downloaded, checked APK to Android's own installer
     // (lib/data/updates/updater.dart). Android asks the person before anything is installed.
+    MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "vyse/site_cookies").setMethodCallHandler { call, result ->
+      if (call.method != "openWebView") {
+        result.notImplemented()
+        return@setMethodCallHandler
+      }
+      val url = call.argument<String>("url").orEmpty()
+      if (url.isBlank()) {
+        result.error("BAD_URL", "Missing URL.", null)
+        return@setMethodCallHandler
+      }
+      if (pendingCookie != null) {
+        result.error("BUSY", "Verification window already open.", null)
+        return@setMethodCallHandler
+      }
+      pendingCookie = result
+      startActivityForResult(
+        Intent(this, CfCookieActivity::class.java).putExtra(CfCookieActivity.EXTRA_URL, url),
+        COOKIE_REQUEST
+      )
+    }
+
     MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "vyse/update").setMethodCallHandler { call, result ->
       if (call.method != "install") {
         result.notImplemented()
@@ -819,6 +841,23 @@ class MainActivity : FlutterActivity() {
   @Deprecated("FlutterActivity still routes results through here")
   @Suppress("DEPRECATION")
   override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+    if (requestCode == COOKIE_REQUEST) {
+      val answer = pendingCookie
+      pendingCookie = null
+      if (answer == null) return
+      if (resultCode != RESULT_OK || data == null) {
+        answer.success(null)
+        return
+      }
+      answer.success(
+        mapOf(
+          "host" to (data.getStringExtra(CfCookieActivity.EXTRA_HOST) ?: ""),
+          "cookie" to (data.getStringExtra(CfCookieActivity.EXTRA_COOKIE) ?: ""),
+          "userAgent" to (data.getStringExtra(CfCookieActivity.EXTRA_UA) ?: ""),
+        )
+      )
+      return
+    }
     if (requestCode == VOICE_REQUEST) {
       val heard = if (resultCode == RESULT_OK) data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull() else null
       pendingVoice?.success(heard)
@@ -988,6 +1027,7 @@ class MainActivity : FlutterActivity() {
 
     private const val VOICE_REQUEST = 7301
     private const val FILE_REQUEST = 7302
+    private const val COOKIE_REQUEST = 7303
     private const val MAX_PICKED_BYTES = 150L shl 20
     private const val MAX_BOOK_BYTES = 400L shl 20
 

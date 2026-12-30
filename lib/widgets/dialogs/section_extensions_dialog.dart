@@ -9,6 +9,7 @@ import '../../data/catalog/meta_addons.dart';
 import '../../data/manga/plugin_comics.dart';
 import '../../data/novel/novel_plugins.dart';
 import '../../data/sources/addons.dart';
+import '../../data/sources/site_cookies.dart';
 import '../../data/sources/plugins/js_plugins.dart';
 import '../../data/sources/plugins/plugin_catalogs.dart';
 import '../../screens/manga/manga_page.dart';
@@ -551,6 +552,14 @@ class _SectionExtensionsDialogState extends State<_SectionExtensionsDialog> {
         ),
       ),
       actions: [
+        ValueListenableBuilder<Set<String>>(
+          valueListenable: SiteCookies.blockedHosts,
+          builder: (_, blocked, _) => PillButton(
+            label: blocked.isEmpty ? 'Site cookies' : 'Verify (${blocked.length})',
+            icon: Icons.verified_user_outlined,
+            onTap: () => showSiteCookiesDialog(context),
+          ),
+        ),
         PillButton(label: 'Done', icon: Icons.check_rounded, primary: true, onTap: () => Navigator.of(context).pop()),
       ],
     );
