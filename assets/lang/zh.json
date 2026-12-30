@@ -3036,8 +3036,6 @@
   "Page mode": "翻页模式",
   "Scroll mode": "滚动模式",
   "Couldn't load this chapter": "无法加载本章",
-  "Zoom out (-)": "缩小 (-)",
-  "Zoom in (+)": "放大 (+)",
   "{label} (Enter changes it)": "{label}（按 Enter 更改）",
   "Switch to scroll mode (M)": "切换到滚动模式 (M)",
   "Switch to page mode (M)": "切换到翻页模式 (M)",
@@ -5929,5 +5927,10 @@
   "Reading mode": "阅读模式",
   "Scroll": "滚动",
   "Page flip": "翻页",
-  "Tap zones": "点击区域"
+  "Tap zones": "点击区域",
+  "Metadata": "Metadata",
+  "Crisp": "Crisp",
+  "AI Quota": "AI Quota",
+  "Monthly budget": "Monthly budget",
+  "KOReader Sync (kosync)": "KOReader Sync (kosync)"
 }

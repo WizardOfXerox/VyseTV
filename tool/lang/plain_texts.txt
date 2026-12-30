@@ -25,3 +25,11 @@ SubDL
 Telegram
 Synthwave
 https://…/manifest.json or repo.json
+OpenSubsonic
+https://music.example.com
+Gutenberg
+Project Gutenberg
+Open Library
+Project Gutenberg / Open Library
+https://sync.koreader.rocks
+kosync

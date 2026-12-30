@@ -13,6 +13,7 @@ import 'blogger.dart';
 import 'custom_sites.dart';
 import 'fixed_picture.dart';
 import 'gigaviewer.dart';
+import 'kuro_mirrors.dart';
 import 'madara.dart';
 import 'manga_site.dart';
 import 'mangadex.dart';
@@ -84,6 +85,9 @@ List<MangaSite> _ownSites() => [
       FoxHere('MangaHere', 'https://www.mangahere.cc'),
       MangaTown(),
       MangaKatana(),
+      MgekoSite(),
+      ManhwaIndoSite(),
+      VoratoonSite(),
       SelectorSite(
         'MangaPill',
         'https://mangapill.com',

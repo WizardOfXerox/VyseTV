@@ -124,6 +124,36 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
   bool get _hasPrev => _chapterIndex > 0;
   bool get _hasNext => _chapterIndex + 1 < widget.chapters.length;
 
+  final _prefetchedHtml = <int, Future<String>>{};
+  double _overscrollAccum = 0.0;
+  bool _autoAdvancing = false;
+
+  void _prefetchNextNovelChapter(int index) {
+    final nextIdx = index + 1;
+    if (nextIdx >= widget.chapters.length || _prefetchedHtml.containsKey(nextIdx)) return;
+    if (_prefetchedHtml.length >= 2) {
+      _prefetchedHtml.remove(_prefetchedHtml.keys.first);
+    }
+    final fut = NovelPlugins.chapterHtml(widget.source, widget.chapters[nextIdx]);
+    _prefetchedHtml[nextIdx] = fut;
+    fut.catchError((Object _) {
+      _prefetchedHtml.remove(nextIdx);
+      return '';
+    });
+  }
+
+  void _seamlessNextChapter() {
+    if (_autoAdvancing || !_hasNext || _loading) return;
+    _autoAdvancing = true;
+    _overscrollAccum = 0.0;
+    final nextIdx = _chapterIndex + 1;
+    _stopAutoScroll();
+    _loadChapter(nextIdx, seamless: true);
+    if (mounted) {
+      showToast(context, ownText(widget.chapters[nextIdx].name), icon: Icons.skip_next_rounded);
+    }
+  }
+
   void _syncWakelock(bool on) {
     if (on == _awake) return;
     _awake = on;
@@ -301,6 +331,8 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
     final changedPct = (next - _lastFraction).abs() >= 0.005;
     _lastFraction = next;
     _lastOffset = offset;
+    if (next < 0.98) _overscrollAccum = 0.0;
+    if (next >= 0.70) _prefetchNextNovelChapter(_chapterIndex);
     if ((hudHidden || changedPct) && mounted) setState(() {});
     _saveDebounce?.cancel();
     _saveDebounce = Timer(const Duration(milliseconds: 250), _persistProgressNow);
@@ -414,11 +446,12 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
     _loadChapter(index);
   }
 
-  Future<void> _loadChapter(int index, {double restoreFraction = 0.0, double? restoreOffset, bool refresh = false}) async {
+  Future<void> _loadChapter(int index, {double restoreFraction = 0.0, double? restoreOffset, bool refresh = false, bool seamless = false}) async {
     if (index < 0 || index >= widget.chapters.length) return;
     _saveDebounce?.cancel();
     final gen = ++_loadGen;
     _transGen++;
+    final cachedFut = refresh ? null : _prefetchedHtml.remove(index);
     setState(() {
       _chapterIndex = index;
       _loading = true;
@@ -435,8 +468,10 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
       _lastFraction = restoreFraction;
       _lastOffset = restoreOffset ?? 0.0;
       _downScrollAccum = 0.0;
+      _overscrollAccum = 0.0;
       _pageIndex = 0;
       _pageRanges = const [(0, 0)];
+      if (seamless) _showHud = false;
     });
     if (_pageCtrl.hasClients) _pageCtrl.jumpToPage(0);
     if (_scroll.hasClients) {
@@ -446,21 +481,26 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
     }
 
     try {
-      final html = await NovelPlugins.chapterHtml(widget.source, widget.chapters[index], refresh: refresh);
+      String html;
+      if (cachedFut != null) {
+        final got = await cachedFut;
+        html = got.isNotEmpty ? got : await NovelPlugins.chapterHtml(widget.source, widget.chapters[index], refresh: refresh);
+      } else {
+        html = await NovelPlugins.chapterHtml(widget.source, widget.chapters[index], refresh: refresh);
+      }
       if (!mounted || gen != _loadGen) return;
       final parsedBlocks = AiTranslationService.extractChapterBlocks(html, baseSite: widget.source.site);
       setState(() {
         _blocks = parsedBlocks;
         _loading = false;
+        _autoAdvancing = false;
       });
       await NovelHistory.save(widget.novel, index, restoreFraction, widget.chapters, scrollOffset: restoreOffset);
 
       _restoreScrollPosition(gen, restoreFraction, restoreOffset);
 
       // the next chapter, fetched ahead so turning to it never waits
-      if (index + 1 < widget.chapters.length) {
-        unawaited(NovelPlugins.chapterHtml(widget.source, widget.chapters[index + 1]).catchError((Object _) => ''));
-      }
+      _prefetchNextNovelChapter(index);
 
       unawaited(_maybeRestoreOrAutoTranslate(gen, index, parsedBlocks));
     } catch (e) {
@@ -468,6 +508,7 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
       setState(() {
         _error = '$e'.replaceFirst('Exception: ', '').replaceFirst('Bad state: ', '');
         _loading = false;
+        _autoAdvancing = false;
       });
     }
   }
@@ -727,11 +768,22 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
             Center(
               child: ConstrainedBox(
                 constraints: BoxConstraints(maxWidth: settings.maxWidth),
-                child: SingleChildScrollView(
-                  controller: _scroll,
-                  padding: EdgeInsets.fromLTRB(settings.horizontalPadding, top + 78, settings.horizontalPadding, bottom + 132),
-                  // (the keys read the page; the buttons at its end are for a pointer)
-                  child: ExcludeFocus(child: _chapterText(settings)),
+                child: NotificationListener<ScrollNotification>(
+                  onNotification: (n) {
+                    if (n.depth == 0 && n is OverscrollNotification && n.overscroll > 0 && n.dragDetails != null && _hasNext) {
+                      _overscrollAccum += n.overscroll;
+                      if (_overscrollAccum >= 72.0) {
+                        _seamlessNextChapter();
+                      }
+                    }
+                    return false;
+                  },
+                  child: SingleChildScrollView(
+                    controller: _scroll,
+                    padding: EdgeInsets.fromLTRB(settings.horizontalPadding, top + 78, settings.horizontalPadding, bottom + 132),
+                    // (the keys read the page; the buttons at its end are for a pointer)
+                    child: ExcludeFocus(child: _chapterText(settings)),
+                  ),
                 ),
               ),
             ),

@@ -3184,8 +3184,6 @@
   "Page mode": "Režim stránek",
   "Scroll mode": "Režim posouvání",
   "Couldn't load this chapter": "Tuto kapitolu se nepodařilo načíst",
-  "Zoom out (-)": "Oddálit (-)",
-  "Zoom in (+)": "Přiblížit (+)",
   "{label} (Enter changes it)": "{label} (změníte klávesou Enter)",
   "Switch to scroll mode (M)": "Přepnout na režim posouvání (M)",
   "Switch to page mode (M)": "Přepnout na režim stránek (M)",
@@ -6253,5 +6251,10 @@
   "Every episode": "Všechny díly",
   "Mark all unwatched?": "Označit vše jako nezhlédnuté?",
   "Every episode of {title} goes back to unwatched, here and on Trakt or Simkl if you use them.": "Každý díl titulu {title} se vrátí mezi nezhlédnuté, zde i na Trakt nebo Simkl, pokud je používáte.",
-  "All watched": "Vše zhlédnuto"
+  "All watched": "Vše zhlédnuto",
+  "Metadata": "Metadata",
+  "Crisp": "Crisp",
+  "AI Quota": "AI Quota",
+  "Monthly budget": "Monthly budget",
+  "KOReader Sync (kosync)": "KOReader Sync (kosync)"
 }

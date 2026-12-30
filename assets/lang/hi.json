@@ -3110,8 +3110,6 @@
   "Page mode": "पेज मोड",
   "Scroll mode": "स्क्रॉल मोड",
   "Couldn't load this chapter": "यह अध्याय लोड नहीं हो सका",
-  "Zoom out (-)": "ज़ूम आउट (-)",
-  "Zoom in (+)": "ज़ूम इन (+)",
   "{label} (Enter changes it)": "{label} (Enter से बदलें)",
   "Switch to scroll mode (M)": "स्क्रॉल मोड पर जाएँ (M)",
   "Switch to page mode (M)": "पेज मोड पर जाएँ (M)",
@@ -6091,5 +6089,10 @@
   "Every episode": "हर एपिसोड",
   "Mark all unwatched?": "सभी को नहीं देखा मार्क करें?",
   "Every episode of {title} goes back to unwatched, here and on Trakt or Simkl if you use them.": "{title} का हर एपिसोड फिर से 'नहीं देखा' हो जाएगा, यहाँ और अगर आप इस्तेमाल करते हैं तो Trakt या Simkl पर भी।",
-  "All watched": "सब देखा हुआ"
+  "All watched": "सब देखा हुआ",
+  "Metadata": "Metadata",
+  "Crisp": "Crisp",
+  "AI Quota": "AI Quota",
+  "Monthly budget": "Monthly budget",
+  "KOReader Sync (kosync)": "KOReader Sync (kosync)"
 }

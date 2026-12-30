@@ -7188,6 +7188,9 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
   /// Shows the controls and restarts the idle timer. They stay while the panel is open.
   /// The list behind the player's More key is open: the controls stay up under it.
   bool _moreOpen = false;
+  Offset? _lastHoverPos;
+  static const double _hoverWakeDistance = 32.0;
+  static const double _hoverKeepDistance = 4.0;
 
   void _onMore(bool open) {
     if (!mounted) return;
@@ -7195,11 +7198,29 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     _poke();
   }
 
+  void _onPointerHover(PointerHoverEvent e) {
+    final prev = _lastHoverPos;
+    if (prev == null) {
+      _lastHoverPos = e.position;
+      return;
+    }
+    final dist = (e.position - prev).distance;
+    if (!_chrome) {
+      // Ignore tiny cursor jitter / desk drift so controls only wake on deliberate movement.
+      if (dist < _hoverWakeDistance) return;
+      _lastHoverPos = e.position;
+      _poke();
+    } else if (dist >= _hoverKeepDistance) {
+      _lastHoverPos = e.position;
+      _poke();
+    }
+  }
+
   void _poke() {
     if (_locked) return;
     _hide?.cancel();
     if (!_chrome) setState(() => _chrome = true);
-    _hide = Timer(const Duration(seconds: 4), () {
+    _hide = Timer(const Duration(seconds: 3), () {
       if (mounted && !_panel && !_sync && !_episodes && !_tileHeld && !_moreOpen) {
         setState(() => _chrome = false);
         _focusPicture(); // a control that is no longer shown must not keep focus
@@ -7372,7 +7393,8 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
           color: Colors.transparent,
           child: MouseRegion(
             cursor: _chrome || _sync || _episodes ? MouseCursor.defer : SystemMouseCursors.none,
-            onHover: (_) => _poke(),
+            onHover: _onPointerHover,
+            onExit: (_) => _lastHoverPos = null,
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
               onVerticalDragStart: _canSwipe ? (d) => _swipeStart(d, size.width) : null,
@@ -9167,6 +9189,25 @@ class _MiniWindowState extends State<_MiniWindow> {
     }
   }
 
+  Offset? _lastHoverPos;
+
+  void _onHover(PointerHoverEvent e) {
+    final prev = _lastHoverPos;
+    if (prev == null) {
+      _lastHoverPos = e.position;
+      return;
+    }
+    final dist = (e.position - prev).distance;
+    if (!_show) {
+      if (dist < 18.0) return;
+      _lastHoverPos = e.position;
+      _reveal();
+    } else if (dist >= 4.0) {
+      _lastHoverPos = e.position;
+      _reveal();
+    }
+  }
+
   void _reveal() {
     _hide?.cancel();
     if (!_show) setState(() => _show = true);
@@ -9194,9 +9235,15 @@ class _MiniWindowState extends State<_MiniWindow> {
   );
 
   Widget _window(BuildContext context) => MouseRegion(
-    onEnter: (_) => _reveal(),
-    onHover: (_) => _reveal(),
-    onExit: (_) => _conceal(),
+    onEnter: (e) {
+      _lastHoverPos = e.position;
+      _reveal();
+    },
+    onHover: _onHover,
+    onExit: (_) {
+      _lastHoverPos = null;
+      _conceal();
+    },
     child: GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: () => _show ? _conceal() : _reveal(),

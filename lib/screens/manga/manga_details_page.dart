@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:ui';
 
 import 'package:flutter/gestures.dart' show kBackMouseButton;
 import 'package:flutter/material.dart';
@@ -16,10 +15,12 @@ import '../../data/manga/plugin_comics.dart';
 import '../../data/manga/sites/site_comics.dart';
 import '../../data/manga/sites/site_list.dart' show MangaSites;
 import '../../data/merge/cross_source_merge.dart';
+import '../../data/catalog/metadata_overrides.dart';
 import '../../data/translation/translation_service.dart';
 import '../../models/manga/manga.dart';
 import '../../models/manga/manga_chapter.dart';
 import '../../widgets/common.dart';
+import '../../widgets/metadata_lock_sheet.dart';
 import 'manga_widgets.dart';
 import '../../widgets/media_rows.dart';
 import '../../widgets/page_scrollbar.dart';
@@ -249,12 +250,23 @@ class _MangaDetailsPageState extends State<MangaDetailsPage> {
 
   Widget _info() {
     final phone = Layout.isPhone(context);
-    final meta = [m.type, m.year, m.status].nonNulls.where((s) => s.isNotEmpty).toList();
-    final synopsis = m.synopsis?.trim() ?? '';
+    final merged = applyMetadataOverrides(
+      MetadataSnapshot(
+        title: m.title,
+        synopsis: m.synopsis?.trim() ?? '',
+        posterUrl: m.coverNormal ?? m.coverSmall,
+        year: int.tryParse(m.year ?? ''),
+      ),
+      MetadataOverrideStore.forItem('manga:${widget.manga.id}'),
+    );
+    final shownTitle = (merged.title != null && merged.title!.trim().isNotEmpty) ? merged.title! : m.title;
+    final shownYear = merged.year != null ? '${merged.year}' : m.year;
+    final meta = [m.type, shownYear, m.status].nonNulls.where((s) => s.isNotEmpty).toList();
+    final synopsis = merged.synopsis?.trim() ?? '';
     return FadeSlideIn(
       offset: 14,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        ownText(m.title, style: Look.display(phone ? 34 : 50)),
+        ownText(shownTitle, style: Look.display(phone ? 34 : 50)),
         const SizedBox(height: 10),
         Text.rich(
           TextSpan(children: [
@@ -376,6 +388,23 @@ class _MangaDetailsPageState extends State<MangaDetailsPage> {
                 icon: Icons.merge_type_rounded,
                 label: tr('Find Mirrors'),
                 onTap: _openMirrorPicker,
+              ),
+              PillButton(
+                icon: Icons.lock_outline_rounded,
+                label: tr('Metadata'),
+                onTap: () => showMetadataLockSheet(
+                  context,
+                  mediaKey: 'manga:${widget.manga.id}',
+                  current: MetadataSnapshot(
+                    title: _activeManga.title,
+                    synopsis: _activeManga.synopsis,
+                    posterUrl: _activeManga.coverNormal ?? _activeManga.coverSmall,
+                    year: int.tryParse(_activeManga.year ?? ''),
+                  ),
+                  onChanged: () {
+                    if (mounted) setState(() {});
+                  },
+                ),
               ),
               // (all of it or the chapters you pick, into Downloads; not on a TV, which has none)
               if (NavLayout.downloadsHere && order.isNotEmpty)

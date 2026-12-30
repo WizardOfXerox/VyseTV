@@ -3110,8 +3110,6 @@
   "Page mode": "Modo página",
   "Scroll mode": "Modo rolagem",
   "Couldn't load this chapter": "Não foi possível carregar este capítulo",
-  "Zoom out (-)": "Diminuir zoom (-)",
-  "Zoom in (+)": "Aumentar zoom (+)",
   "{label} (Enter changes it)": "{label} (Enter altera)",
   "Switch to scroll mode (M)": "Mudar para modo rolagem (M)",
   "Switch to page mode (M)": "Mudar para modo página (M)",
@@ -6091,5 +6089,10 @@
   "Reading mode": "Modo de leitura",
   "Scroll": "Rolar",
   "Page flip": "Virar página",
-  "Tap zones": "Zonas de toque"
+  "Tap zones": "Zonas de toque",
+  "Metadata": "Metadata",
+  "Crisp": "Crisp",
+  "AI Quota": "AI Quota",
+  "Monthly budget": "Monthly budget",
+  "KOReader Sync (kosync)": "KOReader Sync (kosync)"
 }

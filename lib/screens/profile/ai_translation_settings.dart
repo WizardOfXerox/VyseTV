@@ -21,6 +21,12 @@ class _AiTranslationTabState extends State<_AiTranslationTab> {
   final _urlCtrl = TextEditingController();
   final _promptCtrl = TextEditingController();
   final _ggufPathCtrl = TextEditingController();
+  final _kosyncUrlCtrl = TextEditingController();
+  final _kosyncUserCtrl = TextEditingController();
+  final _kosyncPassCtrl = TextEditingController();
+  static const _kosyncStorage = FlutterSecureStorage();
+  static const _kosyncSecKey = 'vyse.kosync.pass';
+  String? _kosyncStatus;
 
   bool _showKey = false;
   bool _testing = false;
@@ -31,6 +37,10 @@ class _AiTranslationTabState extends State<_AiTranslationTab> {
   void initState() {
     super.initState();
     _syncControllers();
+    unawaited(AiQuotaGuard.load().then((_) {
+      if (mounted) setState(() {});
+    }));
+    unawaited(_loadKosync());
     unawaited(LocalModelManager.instance.refresh().then((_) {
       if (mounted) {
         _ggufPathCtrl.text = LocalModelManager.instance.activePath.value;
@@ -45,6 +55,9 @@ class _AiTranslationTabState extends State<_AiTranslationTab> {
     _urlCtrl.dispose();
     _promptCtrl.dispose();
     _ggufPathCtrl.dispose();
+    _kosyncUrlCtrl.dispose();
+    _kosyncUserCtrl.dispose();
+    _kosyncPassCtrl.dispose();
     super.dispose();
   }
 
@@ -154,6 +167,40 @@ class _AiTranslationTabState extends State<_AiTranslationTab> {
     dstCtrl.dispose();
     if (added != null) {
       await AiTranslationSettings.addGlossaryEntry(added.source, added.target);
+    }
+  }
+
+  Future<void> _loadKosync() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final url = prefs.getString('kosync.url') ?? 'https://sync.koreader.rocks';
+      final user = prefs.getString('kosync.user') ?? '';
+      var pass = '';
+      try {
+        pass = await _kosyncStorage.read(key: _kosyncSecKey) ?? '';
+      } catch (_) {}
+      if (!mounted) return;
+      _kosyncUrlCtrl.text = url;
+      _kosyncUserCtrl.text = user;
+      _kosyncPassCtrl.text = pass;
+    } catch (_) {}
+  }
+
+  Future<void> _saveKosync() async {
+    final url = _kosyncUrlCtrl.text.trim().isEmpty ? 'https://sync.koreader.rocks' : _kosyncUrlCtrl.text.trim();
+    final user = _kosyncUserCtrl.text.trim();
+    final pass = _kosyncPassCtrl.text;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('kosync.url', url);
+      await prefs.setString('kosync.user', user);
+      try {
+        await _kosyncStorage.write(key: _kosyncSecKey, value: pass);
+      } catch (_) {}
+      if (!mounted) return;
+      setState(() => _kosyncStatus = user.isEmpty ? 'Saved (disabled)' : 'Saved');
+    } catch (e) {
+      if (mounted) setState(() => _kosyncStatus = '$e');
     }
   }
 
@@ -421,6 +468,61 @@ class _AiTranslationTabState extends State<_AiTranslationTab> {
                     title: '${g.source}  →  ${g.target}',
                     trailing: _SmallButton(label: tr('Remove'), icon: Icons.close_rounded, onTap: () => AiTranslationSettings.removeGlossaryEntry(g.source)),
                   ),
+              ],
+            ),
+            _Section(
+              title: tr('AI Quota'),
+              subtitle: '${AiQuotaGuard.totalUsedThisMonth} / ${AiQuotaGuard.monthlyBudget == 0 ? '∞' : AiQuotaGuard.monthlyBudget} tokens',
+              children: [
+                _Row(
+                  title: tr('Monthly budget'),
+                  trailing: _PickMenu<int>(
+                    value: AiQuotaGuard.monthlyBudget,
+                    options: const [0, 50000, 200000, 500000, 1000000],
+                    label: (v) => v == 0 ? 'Unlimited' : '${v ~/ 1000}k',
+                    onChanged: (v) async {
+                      await AiQuotaGuard.setMonthlyBudget(v);
+                      if (mounted) setState(() {});
+                    },
+                  ),
+                ),
+                for (final f in AiFeature.values)
+                  _Row(
+                    title: f.id,
+                    trailing: _Switch(
+                      value: AiQuotaGuard.isApproved(f),
+                      onChanged: (on) async {
+                        await AiQuotaGuard.setFeatureApproved(f, on);
+                        if (mounted) setState(() {});
+                      },
+                    ),
+                  ),
+              ],
+            ),
+            _Section(
+              title: tr('KOReader Sync (kosync)'),
+              subtitle: _kosyncStatus ?? 'https://sync.koreader.rocks',
+              children: [
+                _Row(
+                  title: 'Server URL',
+                  below: TextField(controller: _kosyncUrlCtrl, decoration: const InputDecoration(hintText: 'https://sync.koreader.rocks')),
+                ),
+                _Row(
+                  title: tr('Username'),
+                  below: TextField(controller: _kosyncUserCtrl),
+                ),
+                _Row(
+                  title: tr('Password'),
+                  below: TextField(controller: _kosyncPassCtrl, obscureText: true),
+                ),
+                _Row(
+                  title: 'kosync',
+                  trailing: _SmallButton(
+                    label: tr('Save'),
+                    icon: Icons.check_rounded,
+                    onTap: _saveKosync,
+                  ),
+                ),
               ],
             ),
           ],

@@ -171,6 +171,61 @@ class _MangaReaderPageState extends State<MangaReaderPage> {
   final Set<int> _translatingPages = {};
   bool _overlayVisible = AiTranslationSettings.showMangaOverlay.value;
   double _zoom = 1.0;
+  bool _crisp = false;
+  final _stripZoomCtrl = TransformationController();
+  bool _stripZoomed = false;
+  int _activePointers = 0;
+  double _stripOverscroll = 0.0;
+  bool _autoAdvancing = false;
+  final _prefetchedPages = <int, Future<List<String>>>{};
+
+  static const _crispMatrix = <double>[
+    1.14, 0, 0, 0, -16,
+    0, 1.14, 0, 0, -16,
+    0, 0, 1.14, 0, -16,
+    0, 0, 0, 1, 0,
+  ];
+
+  void _prefetchNextChapter() {
+    if (!_hasNext || MangaReaderPage.debugPages != null) return;
+    final nextIdx = _index + 1;
+    if (_prefetchedPages.containsKey(nextIdx)) return;
+    if (_prefetchedPages.length >= 2) {
+      _prefetchedPages.remove(_prefetchedPages.keys.first);
+    }
+    final fut = pagesOf(widget.chapters[nextIdx]);
+    _prefetchedPages[nextIdx] = fut;
+    fut.catchError((Object _) {
+      _prefetchedPages.remove(nextIdx);
+      return const <String>[];
+    });
+  }
+
+  void _onStripZoomChanged() {
+    final zoomed = _stripZoomCtrl.value.getMaxScaleOnAxis() > 1.02;
+    if (zoomed != _stripZoomed && mounted) {
+      setState(() => _stripZoomed = zoomed);
+    }
+  }
+
+  void _resetStripZoom() {
+    if (!_stripZoomed && _stripZoomCtrl.value.isIdentity()) return;
+    _stripZoomCtrl.value = Matrix4.identity();
+    if (_stripZoomed && mounted) {
+      setState(() => _stripZoomed = false);
+    }
+  }
+
+  void _seamlessNextChapter() {
+    if (_autoAdvancing || !_hasNext || _stripZoomed) return;
+    _autoAdvancing = true;
+    _stripOverscroll = 0.0;
+    final nextIdx = _index + 1;
+    _go(nextIdx, seamless: true);
+    if (mounted) {
+      showToast(context, ownText(widget.chapters[nextIdx].shown), icon: Icons.skip_next_rounded);
+    }
+  }
 
   void _setZoom(double z) {
     final next = z.clamp(0.7, 2.0);
@@ -302,6 +357,7 @@ class _MangaReaderPageState extends State<MangaReaderPage> {
     _save();
     DiscordStatus.reading.hide(this);
     _scroll.dispose();
+    _stripZoomCtrl.dispose();
     _pager?.dispose();
     for (final c in _pageScrolls.values) {
       c.dispose();
@@ -338,7 +394,8 @@ class _MangaReaderPageState extends State<MangaReaderPage> {
     _translatingPages.clear();
     List<String> pages;
     try {
-      final fetched = await (MangaReaderPage.debugPages?.call(_chapter) ?? pagesOf(_chapter));
+      final prefetched = MangaReaderPage.debugPages == null ? _prefetchedPages.remove(_index) : null;
+      final fetched = await (prefetched ?? MangaReaderPage.debugPages?.call(_chapter) ?? pagesOf(_chapter));
       pages = pageOrder(fetched);
       if (pages.isEmpty && MangaReaderPage.debugPages == null) {
         final failover = await _tryMirrorFailover(_chapter);
@@ -355,6 +412,8 @@ class _MangaReaderPageState extends State<MangaReaderPage> {
     setState(() {
       _currentUrls = pages;
       _count = pages.length;
+      _autoAdvancing = false;
+      _stripOverscroll = 0.0;
       // (below 0: the chapter was turned back into, and opens at its last page)
       _page = _start < 0 ? math.max(0, pages.length - 1) : _start.clamp(0, math.max(0, pages.length - 1));
       _pager?.dispose();
@@ -452,7 +511,27 @@ class _MangaReaderPageState extends State<MangaReaderPage> {
       }
       if (best != null && load == _loads && mounted) {
         await BestMangaCopyStore.remember(seriesKey, best.sourceKey);
-        if (mounted) {
+        final nearTop = _mode == ReaderMode.paged
+            ? _page == 0
+            : (!_scroll.hasClients || _scroll.position.pixels < _viewH * 0.6);
+        if (nearTop && best.panels.isNotEmpty) {
+          final swapped = pageOrder(best.panels);
+          if (mounted && load == _loads) {
+            setState(() {
+              _currentUrls = swapped;
+              _count = swapped.length;
+              _pages = Future.value(swapped);
+              _ratio.clear();
+              _broken.clear();
+              _retryTokens.clear();
+            });
+            showToast(
+              context,
+              ownText('${best.sourceName} (${best.candidateWidth}px vs ${best.currentWidth}px)'),
+              icon: Icons.hd_rounded,
+            );
+          }
+        } else if (mounted) {
           showToast(
             context,
             ownText('${best.sourceName} (${best.candidateWidth}px vs ${best.currentWidth}px)'),
@@ -587,10 +666,11 @@ class _MangaReaderPageState extends State<MangaReaderPage> {
 
   /// Opens chapter [index] at its first page; [atEnd], at its last (a page turned back from the
   /// first page of the chapter after it).
-  void _go(int index, {bool atEnd = false}) {
+  void _go(int index, {bool atEnd = false, bool seamless = false}) {
     if (index < 0 || index >= widget.chapters.length) return;
     _saveTimer?.cancel();
     _save();
+    _resetStripZoom();
     final old = Map.of(_pageScrolls);
     _pageScrolls.clear();
     setState(() {
@@ -599,7 +679,8 @@ class _MangaReaderPageState extends State<MangaReaderPage> {
       _page = 0;
       _count = 0;
       _scrollFraction = 0;
-      _chrome = true;
+      _stripOverscroll = 0.0;
+      if (!seamless) _chrome = true;
       _pages = _load();
     });
     if (_scroll.hasClients) _scroll.jumpTo(0);
@@ -849,10 +930,21 @@ class _MangaReaderPageState extends State<MangaReaderPage> {
 
   bool _onScroll(ScrollNotification n) {
     if (n.depth != 0) return false;
+    if (n is OverscrollNotification && n.overscroll > 0 && n.dragDetails != null && _hasNext && !_stripZoomed) {
+      _stripOverscroll += n.overscroll;
+      if (_stripOverscroll >= 72.0) {
+        _seamlessNextChapter();
+      }
+      return false;
+    }
     if (n is ScrollUpdateNotification || n is ScrollEndNotification) {
       final m = n.metrics;
       final f = m.maxScrollExtent <= 0 ? 0.0 : (m.pixels / m.maxScrollExtent).clamp(0.0, 1.0);
       if ((f - _scrollFraction).abs() > .002) setState(() => _scrollFraction = f);
+      if (f < 0.98) _stripOverscroll = 0.0;
+      if (f > 0.65 || (m.maxScrollExtent - m.pixels) < (_viewH * 4.0 * GpuTextureCap.scrollCacheExtentFactor)) {
+        _prefetchNextChapter();
+      }
       if (_placed) _setPage(_pageAt(m.pixels, m.viewportDimension));
       // Scrolling down tucks the bar away; scrolling up brings it back.
       if (n is ScrollUpdateNotification && n.dragDetails != null) {
@@ -935,7 +1027,9 @@ class _MangaReaderPageState extends State<MangaReaderPage> {
                   );
                 }
                 final pages = snap.data!;
-                return paged ? _pagedView(pages, top) : _scrollView(pages, top);
+                final reader = paged ? _pagedView(pages, top) : _scrollView(pages, top);
+                if (!_crisp) return reader;
+                return ColorFiltered(colorFilter: const ColorFilter.matrix(_crispMatrix), child: reader);
               },
             ),
             AnimatedPositioned(
@@ -1001,50 +1095,66 @@ class _MangaReaderPageState extends State<MangaReaderPage> {
     );
   }
 
-  Widget _scrollView(List<String> pages, double top) => GestureDetector(
-        onTap: () => setState(() => _chrome = !_chrome),
-        child: NotificationListener<ScrollNotification>(
-          onNotification: _onScroll,
-          child: Builder(builder: (context) {
-            if (!_placed) SchedulerBinding.instance.addPostFrameCallback((_) => _place());
-            final dpr = MediaQuery.devicePixelRatioOf(context);
-            final screenful = MediaQuery.sizeOf(context).height; // (the reader fills the window)
-            return ListView.builder(
-              key: ValueKey('scroll/$_index'),
-              controller: _scroll,
-              padding: EdgeInsets.only(top: _padTop, bottom: 40),
-              // the next screenful is fetched before it is reached (a screenful in pixels: the
-              // webOS build's Flutter has no ScrollCacheExtent.viewport, see core/compat.dart)
-              // ignore: deprecated_member_use
-              cacheExtent: screenful * GpuTextureCap.scrollCacheExtentFactor,
-              itemCount: pages.length + 1,
-              itemExtentBuilder: (i, _) => i <= pages.length ? _h(i) : null,
-              itemBuilder: (context, i) => i == pages.length
-                  ? Center(child: SizedBox(width: math.min(math.max(_w(0), 320), 520), child: _endCard()))
-                  : Center(
-                      child: SizedBox(
-                        width: _w(i),
-                        child: _StripPage(
-                          key: ValueKey('strip/$_index/$i'),
-                          url: pages[i],
-                          // (the same width for every page, so none is decoded twice: in Fit page
-                          // as wide as a page a little wider than usual would be)
-                          decodeWidth: math.max(1, (MediaQuery.sizeOf(context).width * dpr).round()),
-                          number: i + 1,
-                          load: _placed,
-                          retryToken: _retryTokens[i] ?? 0,
-                          onRetry: () => _retryPage(
-                            i,
-                            pages[i],
-                            decodeWidth: math.max(1, (MediaQuery.sizeOf(context).width * dpr).round()).toDouble(),
+  Widget _scrollView(List<String> pages, double top) => Listener(
+        onPointerDown: (_) => setState(() => _activePointers++),
+        onPointerUp: (_) => setState(() => _activePointers = math.max(0, _activePointers - 1)),
+        onPointerCancel: (_) => setState(() => _activePointers = math.max(0, _activePointers - 1)),
+        child: GestureDetector(
+          onTap: () => setState(() => _chrome = !_chrome),
+          onDoubleTap: _stripZoomed ? _resetStripZoom : null,
+          child: InteractiveViewer(
+            transformationController: _stripZoomCtrl,
+            minScale: 1.0,
+            maxScale: 3.5,
+            panEnabled: _stripZoomed || _activePointers >= 2,
+            scaleEnabled: true,
+            onInteractionUpdate: (_) => _onStripZoomChanged(),
+            onInteractionEnd: (_) => _onStripZoomChanged(),
+            child: NotificationListener<ScrollNotification>(
+              onNotification: _onScroll,
+              child: Builder(builder: (context) {
+                if (!_placed) SchedulerBinding.instance.addPostFrameCallback((_) => _place());
+                final dpr = MediaQuery.devicePixelRatioOf(context);
+                final screenful = MediaQuery.sizeOf(context).height; // (the reader fills the window)
+                return ListView.builder(
+                  key: ValueKey('scroll/$_index'),
+                  controller: _scroll,
+                  physics: _activePointers >= 2 ? const NeverScrollableScrollPhysics() : null,
+                  padding: EdgeInsets.only(top: _padTop, bottom: 40),
+                  // the next screenful is fetched before it is reached (a screenful in pixels: the
+                  // webOS build's Flutter has no ScrollCacheExtent.viewport, see core/compat.dart)
+                  // ignore: deprecated_member_use
+                  cacheExtent: screenful * GpuTextureCap.scrollCacheExtentFactor,
+                  itemCount: pages.length + 1,
+                  itemExtentBuilder: (i, _) => i <= pages.length ? _h(i) : null,
+                  itemBuilder: (context, i) => i == pages.length
+                      ? Center(child: SizedBox(width: math.min(math.max(_w(0), 320), 520), child: _endCard()))
+                      : Center(
+                          child: SizedBox(
+                            width: _w(i),
+                            child: _StripPage(
+                              key: ValueKey('strip/$_index/$i'),
+                              url: pages[i],
+                              // (the same width for every page, so none is decoded twice: in Fit page
+                              // as wide as a page a little wider than usual would be)
+                              decodeWidth: math.max(1, (MediaQuery.sizeOf(context).width * dpr).round()),
+                              number: i + 1,
+                              load: _placed,
+                              retryToken: _retryTokens[i] ?? 0,
+                              onRetry: () => _retryPage(
+                                i,
+                                pages[i],
+                                decodeWidth: math.max(1, (MediaQuery.sizeOf(context).width * dpr).round()).toDouble(),
+                              ),
+                              onSize: (s) => _pageIn(i, s),
+                              regions: _overlayVisible ? _pageTranslations[i] : null,
+                            ),
                           ),
-                          onSize: (s) => _pageIn(i, s),
-                          regions: _overlayVisible ? _pageTranslations[i] : null,
                         ),
-                      ),
-                    ),
-            );
-          }),
+                );
+              }),
+            ),
+          ),
         ),
       );
 
@@ -1099,10 +1209,14 @@ class _MangaReaderPageState extends State<MangaReaderPage> {
       return img;
     }
     if (_fitPaged == ReaderFit.width) {
-      return SingleChildScrollView(
-        controller: _pageScroll(i),
-        padding: EdgeInsets.only(top: top + 8, bottom: 8),
-        child: picture(BoxFit.fitWidth, width: box.width),
+      return InteractiveViewer(
+        minScale: 1,
+        maxScale: 4,
+        child: SingleChildScrollView(
+          controller: _pageScroll(i),
+          padding: EdgeInsets.only(top: top + 8, bottom: 8),
+          child: picture(BoxFit.fitWidth, width: box.width),
+        ),
       );
     }
     return InteractiveViewer(
@@ -1197,10 +1311,6 @@ class _MangaReaderPageState extends State<MangaReaderPage> {
               const SizedBox(width: 8),
               GlassIconButton(icon: Icons.format_list_bulleted_rounded, label: tr('Chapters'), size: btnSize, onTap: _openChapters),
             ] else ...[
-              GlassIconButton(icon: Icons.zoom_out_rounded, label: tr('Zoom out (-)'), size: btnSize, onTap: () => _setZoom(_zoom - 0.15)),
-              const SizedBox(width: 4),
-              GlassIconButton(icon: Icons.zoom_in_rounded, label: tr('Zoom in (+)'), size: btnSize, onTap: () => _setZoom(_zoom + 0.15)),
-              const SizedBox(width: 6),
               GlassIconButton(icon: _fit.icon, label: tr('{label} (Enter changes it)', {'label': _fit.label}), size: btnSize, onTap: _cycleFit),
               const SizedBox(width: 6),
               GlassIconButton(
@@ -1221,6 +1331,13 @@ class _MangaReaderPageState extends State<MangaReaderPage> {
                     : tr('AI translate this page'),
                 size: btnSize,
                 onTap: _translateCurrentPage,
+              ),
+              const SizedBox(width: 6),
+              GlassIconButton(
+                icon: _crisp ? Icons.hd_rounded : Icons.hd_outlined,
+                label: tr('Crisp'),
+                size: btnSize,
+                onTap: () => setState(() => _crisp = !_crisp),
               ),
               const SizedBox(width: 6),
               GlassIconButton(icon: Icons.format_list_bulleted_rounded, label: tr('Chapters'), size: btnSize, onTap: _openChapters),
@@ -1317,9 +1434,12 @@ class _MangaReaderPageState extends State<MangaReaderPage> {
                     onTap: _translateCurrentPage,
                   ),
                   const SizedBox(width: 6),
-                  GlassIconButton(icon: Icons.zoom_out_rounded, label: tr('Zoom out (-)'), size: 44, onTap: () => _setZoom(_zoom - 0.15)),
-                  const SizedBox(width: 4),
-                  GlassIconButton(icon: Icons.zoom_in_rounded, label: tr('Zoom in (+)'), size: 44, onTap: () => _setZoom(_zoom + 0.15)),
+                  GlassIconButton(
+                    icon: _crisp ? Icons.hd_rounded : Icons.hd_outlined,
+                    label: tr('Crisp'),
+                    size: 44,
+                    onTap: () => setState(() => _crisp = !_crisp),
+                  ),
                 ]),
               ),
             ),

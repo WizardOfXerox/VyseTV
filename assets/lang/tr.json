@@ -3110,8 +3110,6 @@
   "Page mode": "Sayfa modu",
   "Scroll mode": "Kaydırma modu",
   "Couldn't load this chapter": "Bu bölüm yüklenemedi",
-  "Zoom out (-)": "Uzaklaştır (-)",
-  "Zoom in (+)": "Yakınlaştır (+)",
   "{label} (Enter changes it)": "{label} (Enter değiştirir)",
   "Switch to scroll mode (M)": "Kaydırma moduna geç (M)",
   "Switch to page mode (M)": "Sayfa moduna geç (M)",
@@ -6091,5 +6089,10 @@
   "Reading mode": "Okuma modu",
   "Scroll": "Kaydırma",
   "Page flip": "Sayfa çevirme",
-  "Tap zones": "Dokunma bölgeleri"
+  "Tap zones": "Dokunma bölgeleri",
+  "Metadata": "Metadata",
+  "Crisp": "Crisp",
+  "AI Quota": "AI Quota",
+  "Monthly budget": "Monthly budget",
+  "KOReader Sync (kosync)": "KOReader Sync (kosync)"
 }

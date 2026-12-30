@@ -3258,8 +3258,6 @@
   "Page mode": "Постранично",
   "Scroll mode": "Лента",
   "Couldn't load this chapter": "Не удалось загрузить эту главу",
-  "Zoom out (-)": "Уменьшить (-)",
-  "Zoom in (+)": "Увеличить (+)",
   "{label} (Enter changes it)": "{label} (Enter — переключить)",
   "Switch to scroll mode (M)": "Переключить в режим ленты (M)",
   "Switch to page mode (M)": "Переключить в постраничный режим (M)",
@@ -6415,5 +6413,10 @@
   "Reading mode": "Режим чтения",
   "Scroll": "Прокрутка",
   "Page flip": "Листание",
-  "Tap zones": "Зоны нажатия"
+  "Tap zones": "Зоны нажатия",
+  "Metadata": "Metadata",
+  "Crisp": "Crisp",
+  "AI Quota": "AI Quota",
+  "Monthly budget": "Monthly budget",
+  "KOReader Sync (kosync)": "KOReader Sync (kosync)"
 }

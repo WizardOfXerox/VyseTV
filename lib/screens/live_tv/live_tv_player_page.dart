@@ -573,13 +573,34 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
     return hit;
   }
 
+  Offset? _lastHoverPos;
+  static const double _hoverWakeDistance = 32.0;
+  static const double _hoverKeepDistance = 4.0;
+
+  void _onPointerHover(PointerHoverEvent e) {
+    final prev = _lastHoverPos;
+    if (prev == null) {
+      _lastHoverPos = e.position;
+      return;
+    }
+    final dist = (e.position - prev).distance;
+    if (!_chrome) {
+      if (dist < _hoverWakeDistance) return;
+      _lastHoverPos = e.position;
+      _poke();
+    } else if (dist >= _hoverKeepDistance) {
+      _lastHoverPos = e.position;
+      _poke();
+    }
+  }
+
   /// Shows the controls and restarts the idle timer. The channel list goes with the rest of
   /// the controls (it used to stay up until it was closed by hand), a little later while it is
   /// open, since it is being read; moving in it or scrolling it keeps it up.
   void _poke() {
     _hide?.cancel();
     if (!_chrome) setState(() => _chrome = true);
-    _hide = Timer(Duration(seconds: _list ? 8 : 4), () {
+    _hide = Timer(Duration(seconds: _list ? 8 : 3), () {
       if (mounted && _playing) {
         setState(() {
           _chrome = false;
@@ -651,7 +672,8 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
           backgroundColor: Colors.transparent,
           body: MouseRegion(
             cursor: _chrome ? MouseCursor.defer : SystemMouseCursors.none,
-            onHover: (_) => _poke(),
+            onHover: _onPointerHover,
+            onExit: (_) => _lastHoverPos = null,
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
               // (a click brings the controls up or puts them away, as in the film player; a double

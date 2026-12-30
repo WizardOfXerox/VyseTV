@@ -3036,8 +3036,6 @@
   "Page mode": "Chế độ trang",
   "Scroll mode": "Chế độ cuộn",
   "Couldn't load this chapter": "Không tải được chương này",
-  "Zoom out (-)": "Thu nhỏ (-)",
-  "Zoom in (+)": "Phóng to (+)",
   "{label} (Enter changes it)": "{label} (Enter để đổi)",
   "Switch to scroll mode (M)": "Chuyển sang chế độ cuộn (M)",
   "Switch to page mode (M)": "Chuyển sang chế độ trang (M)",
@@ -5929,5 +5927,10 @@
   "Reading mode": "Chế độ đọc",
   "Scroll": "Cuộn",
   "Page flip": "Lật trang",
-  "Tap zones": "Vùng chạm"
+  "Tap zones": "Vùng chạm",
+  "Metadata": "Metadata",
+  "Crisp": "Crisp",
+  "AI Quota": "AI Quota",
+  "Monthly budget": "Monthly budget",
+  "KOReader Sync (kosync)": "KOReader Sync (kosync)"
 }

@@ -3036,8 +3036,6 @@
   "Page mode": "페이지 모드",
   "Scroll mode": "스크롤 모드",
   "Couldn't load this chapter": "이 챕터를 불러올 수 없어요",
-  "Zoom out (-)": "축소(-)",
-  "Zoom in (+)": "확대(+)",
   "{label} (Enter changes it)": "{label} (Enter로 변경)",
   "Switch to scroll mode (M)": "스크롤 모드로 전환(M)",
   "Switch to page mode (M)": "페이지 모드로 전환(M)",
@@ -5929,5 +5927,10 @@
   "Reading mode": "읽기 모드",
   "Scroll": "스크롤",
   "Page flip": "페이지 넘기기",
-  "Tap zones": "탭 영역"
+  "Tap zones": "탭 영역",
+  "Metadata": "Metadata",
+  "Crisp": "Crisp",
+  "AI Quota": "AI Quota",
+  "Monthly budget": "Monthly budget",
+  "KOReader Sync (kosync)": "KOReader Sync (kosync)"
 }

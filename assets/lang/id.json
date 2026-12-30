@@ -3036,8 +3036,6 @@
   "Page mode": "Mode halaman",
   "Scroll mode": "Mode gulir",
   "Couldn't load this chapter": "Tidak dapat memuat bab ini",
-  "Zoom out (-)": "Perkecil (-)",
-  "Zoom in (+)": "Perbesar (+)",
   "{label} (Enter changes it)": "{label} (Enter untuk mengubah)",
   "Switch to scroll mode (M)": "Beralih ke mode gulir (M)",
   "Switch to page mode (M)": "Beralih ke mode halaman (M)",
@@ -5929,5 +5927,10 @@
   "Reading mode": "Mode baca",
   "Scroll": "Gulir",
   "Page flip": "Balik halaman",
-  "Tap zones": "Zona ketuk"
+  "Tap zones": "Zona ketuk",
+  "Metadata": "Metadata",
+  "Crisp": "Crisp",
+  "AI Quota": "AI Quota",
+  "Monthly budget": "Monthly budget",
+  "KOReader Sync (kosync)": "KOReader Sync (kosync)"
 }

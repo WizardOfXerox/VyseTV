@@ -6,6 +6,9 @@ import 'package:flutter/services.dart' show Clipboard, ClipboardData, FilteringT
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../data/account/account_sync.dart';
+import '../../data/translation/ai_quota_guard.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../../data/subtitles/whisper_sync.dart' show WhisperModel, WhisperModels, whisperOffered;
 import '../../data/sources/addons.dart';
 import '../../data/sources/plugins/js_plugins.dart' show PluginEntry, PluginLog, PluginRepoInfo, PluginRepos;

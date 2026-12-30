@@ -3110,8 +3110,6 @@
   "Page mode": "Sidläge",
   "Scroll mode": "Skrolläge",
   "Couldn't load this chapter": "Kunde inte läsa in det här kapitlet",
-  "Zoom out (-)": "Zooma ut (-)",
-  "Zoom in (+)": "Zooma in (+)",
   "{label} (Enter changes it)": "{label} (Enter ändrar)",
   "Switch to scroll mode (M)": "Byt till skrolläge (M)",
   "Switch to page mode (M)": "Byt till sidläge (M)",
@@ -6091,5 +6089,10 @@
   "Reading mode": "Läsläge",
   "Scroll": "Rulla",
   "Page flip": "Bläddra",
-  "Tap zones": "Tryckzoner"
+  "Tap zones": "Tryckzoner",
+  "Metadata": "Metadata",
+  "Crisp": "Crisp",
+  "AI Quota": "AI Quota",
+  "Monthly budget": "Monthly budget",
+  "KOReader Sync (kosync)": "KOReader Sync (kosync)"
 }

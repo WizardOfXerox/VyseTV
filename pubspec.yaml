@@ -157,6 +157,7 @@ flutter:
   shaders:
     - assets/shaders/ui/liquid_lens.frag
     - assets/shaders/ui/liquid_top.frag
+    - assets/shaders/ui/manga_sharpen.frag
 
   assets:
     - assets/brand/

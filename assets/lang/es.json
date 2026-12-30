@@ -3110,8 +3110,6 @@
   "Page mode": "Modo página",
   "Scroll mode": "Modo desplazamiento",
   "Couldn't load this chapter": "No se pudo cargar este capítulo",
-  "Zoom out (-)": "Alejar (-)",
-  "Zoom in (+)": "Acercar (+)",
   "{label} (Enter changes it)": "{label} (Intro lo cambia)",
   "Switch to scroll mode (M)": "Cambiar a modo desplazamiento (M)",
   "Switch to page mode (M)": "Cambiar a modo página (M)",
@@ -6091,5 +6089,10 @@
   "Every episode": "Todos los episodios",
   "Mark all unwatched?": "¿Marcar todo como no visto?",
   "Every episode of {title} goes back to unwatched, here and on Trakt or Simkl if you use them.": "Todos los episodios de {title} volverán a figurar como no vistos, aquí y en Trakt o Simkl si los usas.",
-  "All watched": "Todo visto"
+  "All watched": "Todo visto",
+  "Metadata": "Metadata",
+  "Crisp": "Crisp",
+  "AI Quota": "AI Quota",
+  "Monthly budget": "Monthly budget",
+  "KOReader Sync (kosync)": "KOReader Sync (kosync)"
 }

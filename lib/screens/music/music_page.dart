@@ -23,6 +23,7 @@ import 'music_detail_pages.dart' show playOrShowCurrent, playSongs, playTracks;
 import 'music_pages.dart';
 import 'music_shell.dart' show MusicShellScope;
 import 'music_ui.dart';
+import 'opensubsonic_page.dart';
 import 'playlist_import.dart';
 import '../../widgets/ambient.dart';
 import '../../core/look.dart';
@@ -148,6 +149,8 @@ class _MusicPageState extends State<MusicPage> {
                   title: tr('Music'),
                   subtitle: tr('Every song on YouTube Music. Likes and playlists follow you everywhere.'),
                   trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                    RoundAction(icon: Icons.dns_rounded, tooltip: 'OpenSubsonic', onTap: () => openSubsonicPage(context)),
+                    const SizedBox(width: 8),
                     RoundAction(icon: Icons.library_music_rounded, tooltip: tr('Your library'), onTap: () => openMusicLibrary(context)),
                     const SizedBox(width: 8),
                     RoundAction(icon: Icons.history_rounded, tooltip: tr('History'), onTap: () => openMusicHistory(context)),

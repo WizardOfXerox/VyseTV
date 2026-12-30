@@ -3258,8 +3258,6 @@
   "Page mode": "Tryb stron",
   "Scroll mode": "Tryb przewijania",
   "Couldn't load this chapter": "Nie udało się wczytać tego rozdziału",
-  "Zoom out (-)": "Pomniejsz (-)",
-  "Zoom in (+)": "Powiększ (+)",
   "{label} (Enter changes it)": "{label} (Enter zmienia)",
   "Switch to scroll mode (M)": "Przełącz na tryb przewijania (M)",
   "Switch to page mode (M)": "Przełącz na tryb stron (M)",
@@ -6415,5 +6413,10 @@
   "Reading mode": "Tryb czytania",
   "Scroll": "Przewijanie",
   "Page flip": "Przewracanie stron",
-  "Tap zones": "Strefy dotyku"
+  "Tap zones": "Strefy dotyku",
+  "Metadata": "Metadata",
+  "Crisp": "Crisp",
+  "AI Quota": "AI Quota",
+  "Monthly budget": "Monthly budget",
+  "KOReader Sync (kosync)": "KOReader Sync (kosync)"
 }

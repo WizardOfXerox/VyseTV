@@ -3110,8 +3110,6 @@
   "Page mode": "Λειτουργία σελίδας",
   "Scroll mode": "Λειτουργία κύλισης",
   "Couldn't load this chapter": "Δεν ήταν δυνατή η φόρτωση αυτού του κεφαλαίου",
-  "Zoom out (-)": "Σμίκρυνση (-)",
-  "Zoom in (+)": "Μεγέθυνση (+)",
   "{label} (Enter changes it)": "{label} (Το Enter το αλλάζει)",
   "Switch to scroll mode (M)": "Εναλλαγή σε λειτουργία κύλισης (M)",
   "Switch to page mode (M)": "Εναλλαγή σε λειτουργία σελίδας (M)",
@@ -6091,5 +6089,10 @@
   "Every episode": "Κάθε επεισόδιο",
   "Mark all unwatched?": "Σήμανση όλων ως μη προβληθέντα;",
   "Every episode of {title} goes back to unwatched, here and on Trakt or Simkl if you use them.": "Κάθε επεισόδιο του «{title}» επιστρέφει σε μη προβληθέν, εδώ και στο Trakt ή στο Simkl αν τα χρησιμοποιείτε.",
-  "All watched": "Όλα προβλήθηκαν"
+  "All watched": "Όλα προβλήθηκαν",
+  "Metadata": "Metadata",
+  "Crisp": "Crisp",
+  "AI Quota": "AI Quota",
+  "Monthly budget": "Monthly budget",
+  "KOReader Sync (kosync)": "KOReader Sync (kosync)"
 }

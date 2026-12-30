@@ -14,6 +14,7 @@ import '../../widgets/common.dart';
 import '../../widgets/page_scrollbar.dart';
 import '../../widgets/section_chrome.dart';
 import 'novels_page.dart';
+import 'open_books_page.dart';
 import '../../widgets/ambient.dart';
 
 /// Opens the novel Sources page.
@@ -124,6 +125,11 @@ class _NovelSourcesPageState extends State<NovelSourcesPage> {
                       subtitle: _loading
                           ? tr('Novel plugins')
                           : trn(_sources.length, '{n} novel plugin. Pin one to give it a slider on the Novels tab.', '{n} novel plugins. Pin one to give it a slider on the Novels tab.'),
+                      trailing: PillButton(
+                        icon: Icons.local_library_rounded,
+                        label: 'Gutenberg',
+                        onTap: () => openPublicBooks(context),
+                      ),
                     ),
                   ),
                 ),
