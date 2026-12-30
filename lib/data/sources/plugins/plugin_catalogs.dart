@@ -9,6 +9,7 @@
 
 import 'package:flutter/foundation.dart';
 
+import '../../manga/sites/fixed_picture.dart';
 import '../addons.dart';
 import 'js_plugins.dart';
 
@@ -152,6 +153,20 @@ abstract final class PluginCatalogs {
     if (m['name'] == null && raw['title'] != null) m['name'] = raw['title'];
     // a site's titles often have one picture: its page shows it behind, as the sources screen does
     if (m['background'] is! String && m['poster'] is String) m['background'] = m['poster'];
+    // let plugins declare cookie/referer headers required to fetch hotlink-protected posters/banners
+    final rawHdr = raw['posterHeaders'];
+    if (rawHdr is Map && rawHdr.isNotEmpty) {
+      final hdrs = <String, String>{
+        for (final e in rawHdr.entries)
+          if (e.value != null && '${e.value}'.trim().isNotEmpty) '${e.key}': '${e.value}',
+      };
+      if (hdrs.isNotEmpty) {
+        for (final k in const ['poster', 'background', 'logo']) {
+          final u = m[k];
+          if (u is String && u.startsWith('http')) SitePictures.note(u, headers: hdrs);
+        }
+      }
+    }
     if (raw['videos'] is List) {
       m['videos'] = [
         for (final v in raw['videos'] as List)
