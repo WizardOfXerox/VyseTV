@@ -80,16 +80,26 @@ class _PluginIndexPageState extends State<PluginIndexPage> {
   final _busy = <String>{};
   final _failed = <String, String>{};
 
+  bool get _adultAllowed => AppSettings.showAdultHomeCatalogs.value || AppSettings.animeAdult.value;
+
+  void _onAdultChanged() {
+    if (mounted) setState(() {});
+  }
+
   @override
   void initState() {
     super.initState();
     _query.addListener(() => setState(() {}));
+    AppSettings.showAdultHomeCatalogs.addListener(_onAdultChanged);
+    AppSettings.animeAdult.addListener(_onAdultChanged);
     Addons.start();
     _load();
   }
 
   @override
   void dispose() {
+    AppSettings.showAdultHomeCatalogs.removeListener(_onAdultChanged);
+    AppSettings.animeAdult.removeListener(_onAdultChanged);
     _query.dispose();
     super.dispose();
   }
@@ -158,7 +168,7 @@ class _PluginIndexPageState extends State<PluginIndexPage> {
   }
 
   List<PluginListing> _shown(PluginIndexData d) {
-    final adult = AppSettings.animeAdult.value;
+    final adult = _adultAllowed;
     final l = [
       for (final p in d.repos)
         if ((adult || !p.adult) &&
@@ -294,8 +304,8 @@ class _PluginIndexPageState extends State<PluginIndexPage> {
   }
 
   Widget _header(PluginIndexData? d, bool phone) {
-    final count = d?.repos.where((p) => AppSettings.animeAdult.value || !p.adult).length;
-    final plugins = d?.repos.where((p) => AppSettings.animeAdult.value || !p.adult).fold(0, (n, p) => n + p.plugins);
+    final count = d?.repos.where((p) => _adultAllowed || !p.adult).length;
+    final plugins = d?.repos.where((p) => _adultAllowed || !p.adult).fold(0, (n, p) => n + p.plugins);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
