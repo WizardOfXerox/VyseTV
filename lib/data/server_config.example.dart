@@ -11,6 +11,7 @@
 /// works.
 const accountServer = '';
 
-/// Where your signed `latest.json` is published, asked in order (see scripts/make_update.py).
+/// Where your signed `latest.json` is published (see scripts/make_update.py): the first is asked,
+/// and when it has none, all the others at once.
 /// Left empty, the app never looks for an update.
 const updateListAddresses = <String>[];
