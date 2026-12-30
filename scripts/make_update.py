@@ -2,7 +2,8 @@
 """Writes and signs the file VyseTV's updater reads, and can put it on the account server.
 
 The updater in every installed copy asks the addresses its build was given
-(updateListAddresses in lib/data/server_config.dart) for latest.json, in order. It
+(updateListAddresses in lib/data/server_config.dart) for latest.json: the first, and
+when that has none, all the others at once. It
 names the newest version and, per platform, where to download it and what it must hash to. The
 app only believes it when it is signed with the release key, which lives on this PC only:
 
@@ -41,8 +42,9 @@ program's folder, used by copies someone unzipped by hand. scripts/make_release.
 and prints this command with the files filled in.
 
 If the server is ever lost: put latest.json and latest.json.sig (from build/update/) on any host
-that serves them over https at the top level, and point the update address's DNS record at it.
-Installed copies follow on their next check.
+that serves them over https at the top level, and point the update address's DNS record at it,
+or that of any spare name in the build's list. Installed copies follow on their next check. The
+two files are signed, so they can be copied as they are.
 
 Where --publish sends the two files is not in this repository. It is read from
 ~/.vyse/release-server.json on the PC that makes the releases:

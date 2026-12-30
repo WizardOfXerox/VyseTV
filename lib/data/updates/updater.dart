@@ -1,10 +1,11 @@
 // The updater: is there a newer VyseTV, and if so fetch it, check it, and put it in place.
 //
-// The app asks its update address (and, failing that, the account server) for a small signed file,
-// latest.json, that names the newest version and where each platform's build can be downloaded.
-// The name is the user's own, so it can be pointed elsewhere if the server is lost. The downloads
-// can sit anywhere (the file lists one or more addresses per platform, tried in order), so they
-// can move without a new version of the app. Nothing is believed unless the release key signed
+// The app asks its update address (and, failing that, the account server and the spare names, all
+// at once) for a small signed file, latest.json, that names the newest version and where each
+// platform's build can be downloaded. The names are the user's own, so one can be pointed
+// elsewhere if the server is lost. The downloads can sit on any host (the file lists one or more
+// direct https links per platform, tried in order), so they can move without a new version of the
+// app. Nothing is believed unless the release key signed
 // it (update_signature.dart), and no download is used unless its SHA-256 matches the signed file.
 //
 // Putting it in place, by platform:
@@ -109,8 +110,8 @@ class Updater extends ChangeNotifier {
   Updater._();
   static final instance = Updater._();
 
-  /// Where the signed file is asked for, in order. Its signature sits next to it, at the same
-  /// address plus ".sig".
+  /// Where the signed file is asked for: the first, and the others when it has none ([findList]).
+  /// Its signature sits next to it, at the same address plus ".sig".
   /// The addresses are this build's own (server_config.dart). None is trusted for being asked:
   /// only the release key's signature counts.
   static const manifestUrls = updateListAddresses;
@@ -270,36 +271,7 @@ class Updater extends ChangeNotifier {
     error = null;
     notifyListeners();
     try {
-      // (the minute in the address keeps a cache in between from answering with an old file)
-      final stamp = DateTime.now().millisecondsSinceEpoch ~/ 60000;
-      // each place in turn; one that doesn't answer, or answers with something the release key
-      // didn't sign, is passed over for the next
-      UpdateInfo? found;
-      Object? last;
-      for (final url in manifestUrls) {
-        try {
-          final got = await Future.wait([
-            netClient.get(Uri.parse('$url?t=$stamp'), headers: const {'Cache-Control': 'no-cache'}),
-            netClient.get(Uri.parse('$url.sig?t=$stamp'), headers: const {'Cache-Control': 'no-cache'}),
-          ]).timeout(const Duration(seconds: 12));
-          if (got[0].statusCode != 200 || got[1].statusCode != 200) throw const HttpException('not there');
-          final Uint8List signature;
-          try {
-            signature = base64.decode(got[1].body.replaceAll(RegExp(r'\s'), ''));
-          } catch (_) {
-            throw const _Untrusted();
-          }
-          if (!updateSignatureIsValid(got[0].bodyBytes, signature)) throw const _Untrusted();
-          found = UpdateInfo.fromJson(json.decode(utf8.decode(got[0].bodyBytes)) as Map<String, dynamic>);
-          break;
-        } catch (e) {
-          // what's remembered is the most telling failure: a file that failed the check, over
-          // one that couldn't be read, over a place that didn't answer
-          if (e is _Untrusted || (e is FormatException && last is! _Untrusted) || last == null) last = e;
-        }
-      }
-      if (found == null) throw last ?? const HttpException('not there');
-      info = found;
+      info = await findList(manifestUrls);
       checkedAt = DateTime.now();
       stage = newer != null ? UpdateStage.available : UpdateStage.upToDate;
     } on _Untrusted {
@@ -314,6 +286,48 @@ class Updater extends ChangeNotifier {
     }
     notifyListeners();
     return newer;
+  }
+
+  /// The signed list from [addresses]. The first is asked by itself. When it doesn't answer, or
+  /// has nothing the release key signed, all the others are asked at once and the newest version
+  /// among them counts: an old server that still answers can't hide what a spare name says.
+  @visibleForTesting
+  static Future<UpdateInfo> findList(List<String> addresses, {String publicKey = updatePublicKey}) async {
+    // (the minute in the address keeps a cache in between from answering with an old file)
+    final stamp = DateTime.now().millisecondsSinceEpoch ~/ 60000;
+    Object? last;
+    Future<UpdateInfo?> ask(String url) async {
+      try {
+        final got = await Future.wait([
+          netClient.get(Uri.parse('$url?t=$stamp'), headers: const {'Cache-Control': 'no-cache'}),
+          netClient.get(Uri.parse('$url.sig?t=$stamp'), headers: const {'Cache-Control': 'no-cache'}),
+        ]).timeout(const Duration(seconds: 12));
+        if (got[0].statusCode != 200 || got[1].statusCode != 200) throw const HttpException('not there');
+        final Uint8List signature;
+        try {
+          signature = base64.decode(got[1].body.replaceAll(RegExp(r'\s'), ''));
+        } catch (_) {
+          // (a web page: a site of another kind that answers every address with its own page,
+          // or a Wi-Fi's sign-in page)
+          throw const HttpException('no signature there');
+        }
+        if (!updateSignatureIsValid(got[0].bodyBytes, signature, publicKey: publicKey)) throw const _Untrusted();
+        return UpdateInfo.fromJson(json.decode(utf8.decode(got[0].bodyBytes)) as Map<String, dynamic>);
+      } catch (e) {
+        // what's remembered is the most telling failure: a file that failed the check, over
+        // one that couldn't be read, over a place that didn't answer
+        if (e is _Untrusted || (e is FormatException && last is! _Untrusted) || last == null) last = e;
+        return null;
+      }
+    }
+
+    var found = addresses.isEmpty ? null : await ask(addresses.first);
+    if (found == null) {
+      for (final u in await Future.wait(addresses.skip(1).map(ask))) {
+        if (u != null && (found == null || compareVersions(u.version, found.version) > 0)) found = u;
+      }
+    }
+    return found ?? (throw last ?? const HttpException('not there'));
   }
 
   /// "Not this one": the automatic check stops offering [version].
@@ -379,8 +393,11 @@ class Updater extends ChangeNotifier {
     return 'VyseTV-${u.version.replaceAll(RegExp(r'[^0-9A-Za-z.]'), '_')}.$ext';
   }
 
-  /// The checked file, or null when it was called off. Each address is tried in turn; one that
-  /// answers with the wrong bytes is as good as one that doesn't answer.
+  @visibleForTesting
+  Future<File?> download(UpdateInfo u, UpdateFile f) => _download(u, f);
+
+  /// The checked file, or null when it was called off. Each address is tried in turn, whatever
+  /// host it is on; one that answers with the wrong bytes is as good as one that doesn't answer.
   Future<File?> _download(UpdateInfo u, UpdateFile f) async {
     final dir = await _folder();
     final file = File('${dir.path}${Platform.pathSeparator}${_name(u, f.urls.first)}');
@@ -404,6 +421,8 @@ class Updater extends ChangeNotifier {
       try {
         final rq = await client.getUrl(Uri.parse(url));
         rq.headers.removeAll(HttpHeaders.acceptEncodingHeader);
+        // (some hosts turn away a program that doesn't say what it is)
+        rq.headers.set(HttpHeaders.userAgentHeader, 'VyseTV/${current.isEmpty ? '1' : current}');
         final res = await rq.close().timeout(const Duration(seconds: 30));
         if (res.statusCode != 200) {
           await res.drain<void>().catchError((Object _) {});
