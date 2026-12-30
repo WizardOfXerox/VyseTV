@@ -21,7 +21,9 @@ import '../../data/lan_sync/lan_sync_models.dart';
 import '../../data/playback/audio_focus.dart';
 import '../../data/playback/player_engine.dart';
 import '../../data/live_tv/live_tv.dart';
+import '../../data/live_tv/live_dvr.dart';
 import '../../data/live_tv/live_favorites.dart';
+import 'multiview_page.dart';
 import '../../data/party/party_live.dart';
 import '../../data/party/rooms.dart';
 import '../../data/party/watch_party.dart';
@@ -759,6 +761,42 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
                                 onTap: () => LiveFavorites.toggleChannel(FavoriteChannel(key: key, title: _item.title, url: _item.url, logo: _item.logo, from: _item.subtitle)),
                               );
                             },
+                          ),
+                        ],
+                        if (_item.live) ...[
+                          const SizedBox(width: 10),
+                          ValueListenableBuilder<List<DvrSession>>(
+                            valueListenable: LiveDvrManager.instance.sessions,
+                            builder: (_, _, _) {
+                              final active = LiveDvrManager.instance.activeFor(_item.url);
+                              final rec = active != null;
+                              return GlassIconButton(
+                                icon: rec ? Icons.stop_circle_rounded : Icons.fiber_manual_record_rounded,
+                                label: rec ? tr('Stop recording') : tr('Record live stream'),
+                                size: 40,
+                                onTap: () {
+                                  if (rec) {
+                                    LiveDvrManager.instance.stopRecording(active.id);
+                                    showToast(context, Text(tr('Recording stopped')), icon: Icons.stop_circle_rounded);
+                                  } else {
+                                    unawaited(LiveDvrManager.instance.startRecording(
+                                      channelName: _item.title,
+                                      url: _item.url,
+                                    ));
+                                    showToast(context, Text(tr('Recording started')), icon: Icons.fiber_manual_record_rounded);
+                                  }
+                                },
+                              );
+                            },
+                          ),
+                        ],
+                        if (_item.live && widget.items.length > 1) ...[
+                          const SizedBox(width: 10),
+                          GlassIconButton(
+                            icon: Icons.grid_view_rounded,
+                            label: tr('Multiview'),
+                            size: 40,
+                            onTap: () => unawaited(openMultiview(context, widget.items, initialIndex: _index)),
                           ),
                         ],
                         if (_item.live && Rooms.mine.value != null && WatchParty.canControl) ...[

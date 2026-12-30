@@ -120,15 +120,20 @@ class PictureEffects {
   }
 
   Future<void> _apply(Upscaler upscaler, bool ambient, double? videoAspect, BarGlow glow) async {
-    // NVIDIA Image Scaling is an SDR filter: on HDR it only crushes the picture, so skip it there.
-    // (While mpv can't say, between files or as its output is rebuilt, the last answer stands.)
+    // NVScaler uses desktop GLSL compute imageStore + //!FORMAT rgba32f, which fails on
+    // Android GLES GPUs (e.g. Mali-G52 logs `Unrecognized/unavailable FORMAT name: 'rgba32f'!`
+    // and blanks vo=gpu). Skip it on Android and on HDR video.
     var chosen = upscaler;
     if (upscaler.id == 'nvscaler') {
-      final peak = double.tryParse(await _safeGet('video-params/sig-peak') ?? '');
-      if (peak == null) {
-        if (_appliedUpscaler != null && (_appliedUpscaler!.isOff || _appliedUpscaler!.id == upscaler.id)) chosen = _appliedUpscaler!;
-      } else if (peak > 1) {
+      if (Platform.isAndroid) {
         chosen = Upscaler.off;
+      } else {
+        final peak = double.tryParse(await _safeGet('video-params/sig-peak') ?? '');
+        if (peak == null) {
+          if (_appliedUpscaler != null && (_appliedUpscaler!.isOff || _appliedUpscaler!.id == upscaler.id)) chosen = _appliedUpscaler!;
+        } else if (peak > 1) {
+          chosen = Upscaler.off;
+        }
       }
     }
     final wantAmbient = ambient && videoAspect != null && videoAspect > 0;
@@ -263,16 +268,16 @@ class PictureEffects {
       ..writeln('//!BIND GLOW')
       ..writeln('//!DESC Ambient Lighting Composite')
       ..writeln('vec4 hook() {')
-      ..writeln('    float vid_aspect = input_size.x / input_size.y;')
-      ..writeln('    float out_aspect = target_size.x / target_size.y;')
+      ..writeln('    float vid_aspect = input_size.x / max(input_size.y, 1.0);')
+      ..writeln('    float out_aspect = target_size.x / max(target_size.y, 1.0);')
       ..writeln('    vec2 scale, off;')
       ..writeln('    if (vid_aspect > out_aspect) {')
-      ..writeln('        float s = out_aspect / vid_aspect;')
-      ..writeln('        scale = vec2(1.0, s);')
+      ..writeln('        float s = out_aspect / max(vid_aspect, 0.001);')
+      ..writeln('        scale = vec2(1.0, max(s, 0.001));')
       ..writeln('        off = vec2(0.0, (1.0 - s) * 0.5);')
       ..writeln('    } else {')
-      ..writeln('        float s = vid_aspect / out_aspect;')
-      ..writeln('        scale = vec2(s, 1.0);')
+      ..writeln('        float s = vid_aspect / max(out_aspect, 0.001);')
+      ..writeln('        scale = vec2(max(s, 0.001), 1.0);')
       ..writeln('        off = vec2((1.0 - s) * 0.5, 0.0);')
       ..writeln('    }')
       ..writeln('    vec2 vid_pos = (ORIGINAL_pos - off) / scale;')

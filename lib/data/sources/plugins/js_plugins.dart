@@ -23,6 +23,8 @@ import 'dart:typed_data' show BytesBuilder;
 
 import 'package:ffi/ffi.dart';
 import 'package:flutter/foundation.dart';
+
+import '../../app_settings.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_js/flutter_js.dart';
 import 'package:http/http.dart' as http;
@@ -188,12 +190,39 @@ class PluginCatalog {
 /// Returns true when [text] declares 18+/NSFW/adult content metadata.
 bool isAdultMetadataText(String text) {
   final low = text.toLowerCase();
-  if (low.contains('18+') || low.contains('+18') || low.contains('nsfw')) return true;
+  for (final root in _adultSubstrings) {
+    if (low.contains(root)) return true;
+  }
   return _adultWordRe.hasMatch(low);
 }
 
+const _adultSubstrings = [
+  '18+',
+  '+18',
+  'nsfw',
+  'hentai',
+  'hanime',
+  'pornhub',
+  'porntrex',
+  'eporner',
+  'xvideos',
+  'xhamster',
+  'spankbang',
+  'missav',
+  'javhd',
+  'javgg',
+  'nhentai',
+  'redtube',
+  'youporn',
+  'stripchat',
+  'bongacams',
+  'onlyfans',
+  'chaturbate',
+  'rule34',
+];
+
 final _adultWordRe = RegExp(
-  r'\b(adult|adults|hentai|hanime|xxx|porn|pornhub|eporner|xvideos|xnxx|xhamster|spankbang|missav|javhd|javgg|jav|r18|r-18|erotic|erotica|ecchi|doujin|doujinshi|nhentai|e-hentai|hentaihaven|rule34|uncensored|onlyfans|chaturbate)\b',
+  r'(?<![a-z])(adult|adults|xxx|porn|xnxx|jav|r18|r-18|erotic|erotica|eroge|ecchi|doujin|doujinshi|beeg|tnaflix|hclips|naughty|uncensored)(?![a-z])',
 );
 
 /// How a Vega provider's script is put together now (with its catalog module), and a scraper
@@ -1403,7 +1432,7 @@ abstract final class PluginRepos {
     final plugins = [
       for (final p in info.plugins)
         if (((!p.comic && !p.novel) || only != null) &&
-            (!p.isAdult || only != null || adultOn.contains(p.id)) &&
+            (!p.isAdult || only != null || AppSettings.showAdultHomeCatalogs.value || adultOn.contains(p.id)) &&
             (only != null ||
                 (shorts ? p.isShorts : (!p.isShortsOnly && p.types.contains(tv ? 'tv' : 'movie')))) &&
             (only == null || p.id == only) &&

@@ -40,6 +40,7 @@ import '../manga/manga_reader_page.dart' show openReader;
 import '../music/music_detail_pages.dart' show openMusicPlayer;
 import '../novel/novel_reader_page.dart' show NovelReaderPage;
 import '../search/open_link.dart';
+import 'auto_rules_page.dart';
 import '../../widgets/ambient.dart';
 import '../../widgets/liquid.dart';
 import '../../core/look.dart';
@@ -225,12 +226,23 @@ class _DownloadsPageState extends State<DownloadsPage> {
               : PlatformDetector.isTV()
               ? tr('Hold OK on a title for more')
               : tr('On this device, with or without the internet'),
-          trailing: desktop
-              ? _Round(icon: Icons.folder_open_rounded, tooltip: tr('Open the downloads folder'), onTap: () async {
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _Round(
+                icon: Icons.rule_rounded,
+                tooltip: tr('Auto rules'),
+                onTap: () => Navigator.of(context).push(ShellRoute(child: const AutoRulesPage())),
+              ),
+              if (desktop) ...[
+                const SizedBox(width: 8),
+                _Round(icon: Icons.folder_open_rounded, tooltip: tr('Open the downloads folder'), onTap: () async {
                   final folder = await Downloads.instance.root();
                   if (context.mounted) await _reveal(context, folder.path, folder: true);
-                })
-              : null,
+                }),
+              ],
+            ],
+          ),
         ),
         if (here.isNotEmpty) ...[SizedBox(height: phone ? 18 : 24), _Storage(sets: here)],
       ],
@@ -345,6 +357,7 @@ class _DownloadsPageState extends State<DownloadsPage> {
       if (what == 'external') {
         await openInExternalDownloader(AppSettings.externalDownloaderUrl.value, c.items.first.url);
       }
+      if (!context.mounted) return;
       if (what == 'delete') await _delete(context, c.items, title: set?.title ?? tr('Music'));
     },
   );

@@ -32,7 +32,7 @@ const _thumb = 'https://image.tmdb.org/t/p/w300';
 
 /// An episode as the explorer shows it (from TMDB, or for anime from AniList's sources).
 class ExplorerEpisode {
-  const ExplorerEpisode(this.number, this.name, this.overview, this.still, this.thumb, this.aired, this.runtime, this.rating, {this.notOut});
+  const ExplorerEpisode(this.number, this.name, this.overview, this.still, this.thumb, this.aired, this.runtime, this.rating, {this.notOut, this.filler = false, this.recap = false});
   final int number;
   final String name;
   final String overview;
@@ -42,6 +42,8 @@ class ExplorerEpisode {
   final int? runtime;
   final double rating;
   final bool? notOut; // known to be (or not be) out yet; null: go by the air date
+  final bool filler;
+  final bool recap;
 
   factory ExplorerEpisode.fromTmdb(Map<String, dynamic> j) {
     final still = j['still_path'] as String?;
@@ -630,6 +632,24 @@ class _Preview extends StatelessWidget {
                     style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: VyseColors.star),
                   ),
                 ],
+              ),
+            if (e.filler)
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(6),
+                  color: VyseColors.accent.withValues(alpha: .2),
+                ),
+                child: Text(tr('Filler'), style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: VyseColors.accent)),
+              ),
+            if (e.recap)
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(6),
+                  color: VyseColors.ink.withValues(alpha: .12),
+                ),
+                child: Text(tr('Recap'), style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: VyseColors.textSoft)),
               ),
           ],
         ),

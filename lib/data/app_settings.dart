@@ -268,6 +268,8 @@ class AppSettings {
   static final autoplayOrder = Setting<String>('play.autoplayOrder', '');
   static final autoplayRest = Setting<bool>('play.autoplayRest', true);
   static final hideCamStreams = Setting<bool>('play.hideCam', false);
+  static final hideSuspiciousStreams = Setting<bool>('play.hideSuspicious', false);
+  static final partyRelayUrl = Setting<String>('play.partyRelayUrl', '');
   static final autoSourceSwap = Setting<bool>('play.autoSourceSwap', true);
   static final reportedBadStreams = Setting<String>('play.badStreams', '[]');
   static final autoSubtitles = Setting<bool>('play.autoSubs', true);
@@ -407,6 +409,10 @@ class AppSettings {
   // ...and also by the words spoken in the film (Whisper, on this device, after its model is
   // downloaded): Settings > Subtitles > Timing. This device only, as the model is.
   static final subtitleSyncAi = Setting<bool>('device.subs.syncAi', false);
+  /// On-demand subtitle translation engine: `'google'` (default) or `'ai'` (uses AiTranslationService).
+  static final subtitleTranslateEngine = Setting<String>('subs.translateEngine', 'google');
+  /// Persisted JSON array of Seanime-style anime auto-download rules.
+  static final autoDownloadRulesJson = Setting<String>('device.dl.autoRules', '[]');
   // Timings the automatic sync found by listening, per video and subtitle file (sync_memory.dart)
   static final subtitleSyncMemory = Setting<String>('device.subs.syncMemory', '{}');
   // Optional API keys for extra subtitle sources (Settings > Subtitles > Sources & API keys); synced across devices.
@@ -568,9 +574,9 @@ class AppSettings {
   static List<Setting<Object?>> get _all => [
         displayName, avatarUrl, avatarLabel, language, themeId, themeMode, themeStyle, pageBack, ...ambientLook, liquidGlass, ...glassLook, glassQuality, glassKeep, glassTv, glassTvQuality, phoneNav, uiScale, navOrder, navOff,
         homeCards, homeCardSize, homeHero, homeCategories, homeLogos, homeNames, homeAddonRows, homePluginRows, franchise, detailsPage, trailerAuto, unreleased, playerLook,
-        addons, userSourcesOnly, showAdultHomeCatalogs, streamingMode, autoNext, autoplayBest, autoplayOrder, autoplayRest, hideCamStreams, autoSourceSwap, reportedBadStreams, autoSubtitles, keepAwakeIdle, avoidSoftwareAv1, seekSeconds, skipButtonsOff, p2pStreaming, sourceOrder, sourcesOff, sourcesAllAtOnce, trackAniList, trackAniListManga, trackRewatches, simklScrobble, simklList, simklHistory,
+        addons, userSourcesOnly, showAdultHomeCatalogs, streamingMode, autoNext, autoplayBest, autoplayOrder, autoplayRest, hideCamStreams, hideSuspiciousStreams, partyRelayUrl, autoSourceSwap, reportedBadStreams, autoSubtitles, keepAwakeIdle, avoidSoftwareAv1, seekSeconds, skipButtonsOff, p2pStreaming, sourceOrder, sourcesOff, sourcesAllAtOnce, trackAniList, trackAniListManga, trackRewatches, simklScrobble, simklList, simklHistory,
         traktScrobble, traktList, traktHistory, wetrakrScrobble, wetrakrList, wetrakrHistory,
-        subtitleLanguage, autoSyncSubtitles, subtitleSyncAi, subtitleSyncMemory,
+        subtitleLanguage, autoSyncSubtitles, subtitleSyncAi, subtitleSyncMemory, subtitleTranslateEngine, autoDownloadRulesJson,
         wyzieApiKey, jimakuApiKey, openSubtitlesApiKey, subdlApiKey,
         subtitleSize, subtitleColor, subtitleHdrPeak,
         subtitleBackground, subtitleFont, subtitleBold, subtitleItalic, subtitleBackColor, subtitleOutline, subtitleOutlineColor,

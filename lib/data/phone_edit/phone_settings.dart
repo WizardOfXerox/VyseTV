@@ -1035,6 +1035,7 @@ List<PhoneSection> phoneSections({required List<SubtitleFontChoice> fonts}) {
       ),
       _Toggle(AppSettings.autoSourceSwap, tr('Auto-swap stalled sources'), tr('Try the next source automatically if one fails to start or stalls')),
       _Toggle(AppSettings.hideCamStreams, tr('Hide CAM / TS copies'), tr('Hide camera and telesync copies from source lists and autoplay')),
+      _Toggle(AppSettings.hideSuspiciousStreams, tr('Hide suspicious / stub streams'), tr('Filter tiny or implausibly small releases using Harbor size floors')),
       _Toggle(AppSettings.preferExternalPlayer, tr('Prefer external player'), tr('Open videos directly in VLC, Infuse or your device player and pause VyseTV')),
       _Choice<String>(AppSettings.externalPlayerName, tr('External player app'), [
         ('', tr('Automatic')),
@@ -1220,7 +1221,8 @@ List<PhoneSection> phoneSections({required List<SubtitleFontChoice> fonts}) {
     ]),
     PhoneSection('addons', tr('Addons'), tr('Stremio addons for sources and subtitles.'), [
       _Toggle(AppSettings.userSourcesOnly, tr('User sources only'), tr('Hides built-in scrapers so only installed plugins, addons, IPTV and local media run')),
-      _Toggle(AppSettings.showAdultHomeCatalogs, tr('Show 18+ catalogs on Home'), tr('Display enabled adult plugin catalogs in Home rows')),
+      _Toggle(AppSettings.showAdultHomeCatalogs, tr('Show 18+ extensions & catalogs'), tr('Off hides 18+ extensions and catalogs from Home, Discover, Search, and Anime')),
+      _Toggle(AppSettings.animeAdult, tr('Show 18+ anime (AniList)'), tr('Include adult AniList titles and tags in the Anime tab')),
       _Toggle(AppSettings.addonsAutoUpdate, tr('Auto-update addons on launch'), tr('Checks installed addon manifests and repos automatically')),
       _TmdbKey(),
       _Addons(),

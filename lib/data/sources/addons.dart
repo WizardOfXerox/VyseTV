@@ -233,8 +233,8 @@ class Addon {
   /// Plugin [p] of this repository is on: its catalogs show, and an 18+ one is asked for videos.
   bool pluginOn(PluginEntry p) =>
       !pluginsOff.contains(p.id) &&
-      (!p.isAdult || adultOn.contains(p.id)) &&
-      (p.comic ? !comicsOff.contains(p.id) : p.novel ? !novelsOff.contains(p.id) : browse?.contains(p.id) ?? true);
+      (!p.isAdult || AppSettings.showAdultHomeCatalogs.value || adultOn.contains(p.id)) &&
+      (p.comic ? !comicsOff.contains(p.id) : p.novel ? !novelsOff.contains(p.id) : (browse?.contains(p.id) ?? true) || (p.isAdult && AppSettings.showAdultHomeCatalogs.value));
 
   /// Its catalogs you turned off (Settings > Addons, "Rows on Home"), by [catalogKey]: they leave
   /// Home and Discover, and the next ones take their place. A plugin repository's are picked by
@@ -445,7 +445,11 @@ class Addon {
       // (comic and novel plugins belong in Manga / Novels instead)
       catalogs: [
         for (final p in r.plugins)
-          if (on.contains(p.id) && !pluginsOff.contains(p.id) && !p.comic && !p.novel && (!p.isAdult || adultOn.contains(p.id)))
+          if (!pluginsOff.contains(p.id) &&
+              !p.comic &&
+              !p.novel &&
+              ((p.isAdult && (AppSettings.showAdultHomeCatalogs.value || adultOn.contains(p.id))) ||
+                  (!p.isAdult && on.contains(p.id))))
             for (final c in p.catalogs) PluginCatalogs.addonCatalog(p, c),
       ],
       // (its titles' details stay, with their catalogs off: they are in your history)
@@ -1319,9 +1323,14 @@ class Addons {
     if (_started) return;
     _started = true;
     AppSettings.addons.addListener(_load);
+    AppSettings.showAdultHomeCatalogs.addListener(_onAdultVisibilityChanged);
     _load();
     unawaited(_rehydrateLocalPlugins());
     if (AppSettings.addonsAutoUpdate.value) unawaited(refresh());
+  }
+
+  static void _onAdultVisibilityChanged() {
+    unawaited(_rehydrateLocalPlugins());
   }
 
   /// Recomputes cached plugin-repository categories/streamTypes from local disk on startup so
@@ -1509,7 +1518,10 @@ class Addons {
   /// Returns true when [text] (name, type, or description) declares anime/donghua content.
   static bool isAnimeIdentifier(String text) {
     final low = text.toLowerCase();
-    return low.contains('anime') || low.contains('donghua') || RegExp(r'\bhentai\b').hasMatch(low);
+    return low.contains('anime') ||
+        low.contains('donghua') ||
+        low.contains('hentai') ||
+        low.contains('hanime');
   }
 
   /// Whether [catalog] (from [addon]) belongs in the Anime section rather than Movies or TV Shows.

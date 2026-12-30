@@ -1149,7 +1149,10 @@ Future<List<SubtitleTrack>> _jimaku(_Query q) async {
 
 final _translated = <String, Future<String>>{};
 
-Future<String> _translateSrt(String srt, String target) => _translated['${srt.hashCode}|$target'] ??= () async {
+/// Optional hook wired by `main.dart` to `AiTranslationService.translateBatch` (Seanime Phase 2).
+Future<List<String>> Function(List<String> lines, String targetCode)? aiSubtitleTranslator;
+
+Future<String> _translateSrt(String srt, String target) => _translated['${srt.hashCode}|$target|${AppSettings.subtitleTranslateEngine.value}'] ??= () async {
   final lines = srt.replaceAll('\r\n', '\n').replaceAll('\r', '\n').split('\n');
   final out = List<String>.of(lines);
   final timing = RegExp(r'^(\d{1,2}:\d{2}:\d{2}|\d{2}:\d{2})[,.]\d{1,3}\s*-->');
@@ -1170,7 +1173,22 @@ Future<String> _translateSrt(String srt, String target) => _translated['${srt.ha
   }
   if (batch.isNotEmpty) batches.add(batch);
 
+  final useAi = AppSettings.subtitleTranslateEngine.value == 'ai' && aiSubtitleTranslator != null;
+
   Future<void> run(List<int> b) async {
+    if (useAi) {
+      try {
+        final aiParts = await aiSubtitleTranslator!([for (final i in b) lines[i]], target);
+        if (aiParts.length == b.length) {
+          for (var k = 0; k < b.length; k++) {
+            out[b[k]] = aiParts[k];
+          }
+          return;
+        }
+      } catch (_) {
+        // Fall back to Google gtx below if AI provider errors or exceeds quota.
+      }
+    }
     try {
       final parts = (await _google(b.map((i) => lines[i]).join('\n'), target)).split('\n');
       if (parts.length == b.length) {

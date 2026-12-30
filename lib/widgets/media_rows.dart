@@ -17,6 +17,7 @@ import '../core/tv_theme.dart';
 import '../data/app_settings.dart';
 import '../data/catalog/discover.dart';
 import '../data/catalog/tmdb.dart';
+import '../data/catalog/release_badges.dart';
 import '../data/catalog/tmdb_reach.dart';
 import '../dpad/dpad_reveal.dart';
 import '../dpad/dpad_traversal.dart';
@@ -547,7 +548,10 @@ class PosterCard extends StatelessWidget {
           onTap: () => openDetails(context, media, heroTag: heroTag),
           image: Stack(fit: StackFit.expand, children: [
             Hero(tag: heroTag, child: _image(media.poster())),
-            if (rank != null) PositionedDirectional(top: 7, start: 7, child: RankTag(rank: rank!)),
+            if (rank != null)
+              PositionedDirectional(top: 7, start: 7, child: RankTag(rank: rank!))
+            else
+              PositionedDirectional(top: 7, start: 7, child: _ReleaseCardBadge(media: media)),
             PositionedDirectional(top: 7, end: 7, child: badge ?? WatchedCardBadge(media: media)),
           ]),
         )
@@ -561,10 +565,44 @@ class PosterCard extends StatelessWidget {
       children: [
         Hero(tag: heroTag, child: _cardImage(media.poster(), hovered)),
         _dimmer(hovered),
-        if (rank != null) PositionedDirectional(top: 7, start: 7, child: RankTag(rank: rank!)),
+        if (rank != null)
+          PositionedDirectional(top: 7, start: 7, child: RankTag(rank: rank!))
+        else
+          PositionedDirectional(top: 7, start: 7, child: _ReleaseCardBadge(media: media)),
         PositionedDirectional(top: 7, end: 7, child: badge ?? WatchedCardBadge(media: media)),
       ],
     ),
+  );
+}
+
+/// Shows `'4K'`, `'HD'`, or `'CAM'` only when real resolved streams were previously seen for [media].
+class _ReleaseCardBadge extends StatelessWidget {
+  const _ReleaseCardBadge({required this.media});
+  final Media media;
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<int>(
+    valueListenable: ReleaseBadges.version,
+    builder: (context, _, _) {
+      final tag = ReleaseBadges.of(media);
+      if (tag == null) return const SizedBox.shrink();
+      final bg = switch (tag) {
+        'CAM' => const Color(0xD9D96B00),
+        '4K' => const Color(0xD96B4EFF),
+        _ => const Color(0xCC0C7A5B),
+      };
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+        decoration: BoxDecoration(
+          color: bg,
+          borderRadius: BorderRadius.circular(6),
+        ),
+        child: ownText(
+          tag,
+          style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.w800, color: Colors.white, letterSpacing: .4),
+        ),
+      );
+    },
   );
 }
 

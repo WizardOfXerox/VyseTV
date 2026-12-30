@@ -186,13 +186,37 @@ class NetworkShareStore {
     return out;
   }
 
-  /// Lists a mounted SMB/UNC path (`\\server\share` on Windows or local mount path on Linux/macOS/Android).
+  /// Normalizes `smb://host/share/sub` to Windows UNC (`\\host\share\sub`) on Windows.
+  /// Returns the unchanged path when already a UNC/local path.
+  @visibleForTesting
+  static String normalizeSmbLocation(String raw, {bool? isWindows}) {
+    final trimmed = raw.trim();
+    final win = isWindows ?? Platform.isWindows;
+    if (win && trimmed.toLowerCase().startsWith('smb://')) {
+      final withoutScheme = trimmed.substring(6).replaceAll('/', r'\');
+      return r'\\' + withoutScheme.replaceFirst(RegExp(r'^\\+'), '');
+    }
+    return trimmed;
+  }
+
+  /// Lists a mounted SMB/UNC path (`\\server\share` or `smb://server/share` on Windows, or a
+  /// mounted folder path on Linux/macOS/Android).
   static Future<List<NetworkEntry>> listSmbOrLocalPath(String folderPath) async {
-    final dir = Directory(folderPath);
+    final trimmed = folderPath.trim();
+    if (!Platform.isWindows && trimmed.toLowerCase().startsWith('smb://')) {
+      throw FileSystemException(
+        'Direct smb:// browsing requires an OS mount on this platform (or switch to WebDAV / DLNA)',
+        trimmed,
+      );
+    }
+    final resolvedPath = normalizeSmbLocation(trimmed);
+    final dir = Directory(resolvedPath);
     if (!await dir.exists()) {
       throw FileSystemException(
-        'Folder not accessible directly (on mobile/Linux without a system mount, use WebDAV or DLNA)',
-        folderPath,
+        Platform.isWindows
+            ? 'UNC/SMB folder not reachable — verify server path and Windows credentials'
+            : 'Folder not accessible directly (on mobile/Linux without a system mount, use WebDAV or DLNA)',
+        resolvedPath,
       );
     }
     final out = <NetworkEntry>[];

@@ -93,6 +93,8 @@ import '../../data/sources/regions.dart';
 import 'player_info.dart';
 import 'player_menus.dart';
 import 'caption_overlay.dart';
+import 'insight_overlay.dart';
+import '../../data/anime/anime_insight.dart';
 import 'picture_shape.dart';
 import 'seek_burst.dart';
 import 'sources_page.dart';
@@ -713,6 +715,8 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
   Timer? _scanTimer;
   sub.SubtitleTrack? _activeSubTrack;
   sub.SubtitleTrack? _secondarySubTrack;
+  bool _insightOpen = false;
+  List<InSightCue> _insightCues = const [];
   String? _secondarySubPath;
 
   bool _chrome = true;
@@ -4344,7 +4348,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
         SubLog.line('  built-in #$sid FAILED: $e');
       }
       _embeddedSid = sid;
-      if (mounted) setState(() { _activeSubTrack = track; _subtitle = track.language; _cues = const []; });
+      if (mounted) setState(() { _activeSubTrack = track; _subtitle = track.language; _cues = const []; _insightCues = const []; });
       _partyReport();
       unawaited(_checkSubs('after pick'));
       return true;
@@ -4360,7 +4364,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
       } else {
         await _player.selectSubtitleTrack(pz.SubtitleTrack.off);
       }
-      if (mounted) setState(() { _activeSubTrack = null; _subtitle = 'Off'; _cues = const []; });
+      if (mounted) setState(() { _activeSubTrack = null; _subtitle = 'Off'; _cues = const []; _insightCues = const []; });
       _syncTimer?.cancel();
       _partyReport();
       return true;
@@ -4377,6 +4381,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
         return false;
       }
       final cues = parseCues(content);
+      _insightCues = AnimeInSight.parseCues(content);
       SubLog.line('  ${cached ? 'cached' : 'downloaded in ${sw.elapsedMilliseconds} ms'}: ${content.length} chars, ${cues.length} lines'
           '${cues.isEmpty ? '' : ' from ${cues.first.start.toStringAsFixed(1)}s to ${cues.last.end.toStringAsFixed(1)}s'}, starts "${SubLog.clip(content, 50)}"');
       if (cues.isEmpty) SubLog.line('  WARNING: no lines could be read from it');
@@ -7442,6 +7447,17 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
                       child: ContentWarningOverlay(warning: w, scale: tvMenus ? 1.3 : (phone ? .9 : 1)),
                     ),
                   ),
+                if (_insightOpen && widget.anime != null && widget.anime!.anime.characters.isNotEmpty)
+                  PositionedDirectional(
+                    end: side + 12 + startToEnd(MediaQuery.paddingOf(context)).right,
+                    top: top + (phone ? 64 : 84),
+                    child: InSightOverlay(
+                      characters: widget.anime!.anime.characters,
+                      cues: _insightCues,
+                      position: _position,
+                      onClose: () => setState(() => _insightOpen = false),
+                    ),
+                  ),
                 // Shade behind the controls, so they read over any picture.
                 _fade(
                   Align(
@@ -7510,6 +7526,12 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
                         ],
                               ],
                               trailing: [
+                        if (widget.anime != null && widget.anime!.anime.characters.isNotEmpty)
+                          _IconBtn(
+                            icon: Icons.groups_rounded,
+                            tooltip: tr('InSight'),
+                            onTap: () => setState(() => _insightOpen = !_insightOpen),
+                          ),
                         if (widget.party) const _VoiceButtons(),
                         if (_touch) _IconBtn(icon: Icons.lock_open_rounded, tooltip: tr('Lock'), onTap: () => _setLocked(true)),
                         if (widget.onMinimize != null)
@@ -7532,6 +7554,12 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
                         if (widget.onMinimize != null)
                           _IconBtn(icon: Icons.keyboard_arrow_down_rounded, tooltip: tr('Minimize: keep watching in a small window (M)'), size: 28, onTap: _minimize),
                         const Spacer(),
+                        if (widget.anime != null && widget.anime!.anime.characters.isNotEmpty)
+                          _IconBtn(
+                            icon: Icons.groups_rounded,
+                            tooltip: tr('InSight'),
+                            onTap: () => setState(() => _insightOpen = !_insightOpen),
+                          ),
                         if (widget.party) const _VoiceButtons(),
                         if (_touch) _IconBtn(icon: Icons.lock_open_rounded, tooltip: tr('Lock'), onTap: () => _setLocked(true)),
                       ])),

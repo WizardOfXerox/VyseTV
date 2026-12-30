@@ -18,10 +18,12 @@ import '../../data/anime/anilist.dart';
 import '../../data/anime/anime_sources.dart' show AnimeTarget;
 import '../../data/app_settings.dart';
 import '../../data/sources/addons.dart';
+import '../../data/sources/stream_trust.dart';
 import '../../data/sources/debrid/debrid.dart' show Debrid;
 import '../../data/sources/badges.dart';
 import '../../data/sources/last_source.dart';
 import '../../data/catalog/meta_addons.dart';
+import '../../data/catalog/release_badges.dart';
 import '../../data/catalog/tmdb.dart';
 import '../../data/playback/watch_progress.dart';
 import '../../data/sources/torrents.dart';
@@ -260,6 +262,47 @@ class _SourcesPageState extends State<SourcesPage> {
 
   /// [addon] answered ([failed]: it didn't): the source from last time plays, or the page says
   /// it isn't there.
+  StreamTrustVerdict _trustOf(AddonStream s) {
+    final kind = widget.anime != null
+        ? StreamTrustKind.animeEpisode
+        : (_ep != null ? StreamTrustKind.episode : StreamTrustKind.movie);
+    final h = switch (s.quality) {
+      '4K' => 2160,
+      '1440p' => 1440,
+      '1080p' => 1080,
+      '720p' => 720,
+      '480p' => 480,
+      _ => 0,
+    };
+    return evaluateStreamTrust(
+      kind: kind,
+      sizeBytes: parseHumanSizeBytes(s.description),
+      height: h,
+      releaseGroup: extractReleaseGroup(s.release ?? ''),
+      isCam: s.isCam,
+    );
+  }
+
+  void _recordReleaseBadge() {
+    if (_m.id <= 0 && !_m.anime) return;
+    final observed = [
+      for (final s in _everything)
+        (
+          isCam: s.isCam,
+          height: switch (s.quality) {
+            '4K' => 2160,
+            '1440p' => 1440,
+            '1080p' => 1080,
+            '720p' => 720,
+            '480p' => 480,
+            _ => 0,
+          },
+        ),
+    ];
+    final tag = ReleaseBadges.classify(observed);
+    if (tag != null) unawaited(ReleaseBadges.record(_m, tag));
+  }
+
   void _answered(Addon addon, {bool failed = false}) {
     final a = widget.again;
     if (a == null || _againDone || _picked || !a.from(addon) || !mounted) return;
@@ -359,6 +402,7 @@ class _SourcesPageState extends State<SourcesPage> {
                 ..torrents = got?.torrents ?? 0;
             });
             if (got != null && got.streams.any((s) => s.usenet)) _warmUsenet();
+            _recordReleaseBadge();
             _answered(a);
           },
           onError: (Object e) {
@@ -443,6 +487,7 @@ class _SourcesPageState extends State<SourcesPage> {
 
   bool _passes(AddonStream s) =>
       (!AppSettings.hideCamStreams.value || !s.isCam) &&
+      (!AppSettings.hideSuspiciousStreams.value || !_trustOf(s).isBad) &&
       (!AppSettings.disableTorrentDebrid.value || !s.torrent) &&
       (_quality == null || _bucket(s) == _quality) &&
       (_language == null || s.languages.contains(_language)) &&
@@ -1090,7 +1135,16 @@ class _SourcesPageState extends State<SourcesPage> {
                     ),
                   ),
                 )
-              : _SourceRow(stream: list[i], phone: phone, playing: _isPlaying(list[i]), onTap: () => _play(list[i]), onReportBad: () => _toggleBad(list[i])),
+              : _SourceRow(
+                  stream: list[i],
+                  phone: phone,
+                  playing: _isPlaying(list[i]),
+                  trustKind: widget.anime != null
+                      ? StreamTrustKind.animeEpisode
+                      : (_ep != null ? StreamTrustKind.episode : StreamTrustKind.movie),
+                  onTap: () => _play(list[i]),
+                  onReportBad: () => _toggleBad(list[i]),
+                ),
         ),
       ),
     ];
@@ -1446,12 +1500,13 @@ class _Opens extends StatelessWidget {
 }
 
 class _SourceRow extends StatelessWidget {
-  const _SourceRow({required this.stream, required this.phone, required this.onTap, this.playing = false, this.onReportBad});
+  const _SourceRow({required this.stream, required this.phone, required this.onTap, this.playing = false, this.onReportBad, this.trustKind = StreamTrustKind.movie});
   final AddonStream stream;
   final bool phone;
   final VoidCallback onTap;
   final bool playing; // the one on screen now (in the player's overlay)
   final VoidCallback? onReportBad;
+  final StreamTrustKind trustKind;
 
   static Widget get _now => Text(
     tr('NOW PLAYING'),
@@ -1464,10 +1519,26 @@ class _SourceRow extends StatelessWidget {
     // a release name is one long word: it may break at its dots ("…REMUX.DV.HDR.HEVC.TrueHD…")
     final description = s.usenet ? [for (final l in s.description.split('\n')) l.contains(' ') ? l : l.replaceAll('.', '.​')].join('\n') : s.description;
     final bad = ReportedBadStreams.isBad(s);
+    final trust = evaluateStreamTrust(
+      kind: trustKind,
+      sizeBytes: parseHumanSizeBytes(s.description),
+      height: switch (s.quality) {
+        '4K' => 2160,
+        '1440p' => 1440,
+        '1080p' => 1080,
+        '720p' => 720,
+        '480p' => 480,
+        _ => 0,
+      },
+      releaseGroup: extractReleaseGroup(s.release ?? ''),
+      isCam: s.isCam,
+    );
     // a Usenet release: how it went before (AVAILABLE, UNAVAILABLE, an episode of the same
     // upload that failed or played), a season pack, a full disc, before the template's badges
     final badges = [
       if (bad) _tagBadge(tr('Reported bad'), 0xFFDC3545),
+      if (trust.level == StreamTrustLevel.stub) _tagBadge(tr('Stub'), 0xFFDC3545),
+      if (trust.level == StreamTrustLevel.suspicious) _tagBadge(tr('Suspect'), 0xFFD97706),
       if (s.isCam) _tagBadge('CAM / TS', 0xFFFD7E14),
       if (s.usenet) for (final b in UsenetSearch.badgesOf(s)) _usenetBadge(b),
       ...s.badges,

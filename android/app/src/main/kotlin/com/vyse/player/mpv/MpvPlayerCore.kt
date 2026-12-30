@@ -1662,6 +1662,12 @@ class MpvPlayerCore private constructor(
               // surfaceCreated will retry; the GPU renderer remains usable.
               return@withLock
             }
+            // Apply cheap GL render options (incl. fbo-format=rgba8 on GPUs lacking
+            // GL_EXT_texture_norm16) BEFORE rebuilding into vo=gpu so the first frame
+            // never allocates incompatible half-float/16-bit FBOs for ambient shaders.
+            if (p != null && target != null) {
+              applyRenderTier(p, glVoActive = true)
+            }
             rebuildVideoOutput(p) {
               if (p != null && surface != null) {
                 attachSurfaces(p, surface, osd, target ?: "mediacodec")
@@ -1672,7 +1678,7 @@ class MpvPlayerCore private constructor(
             }
             appliedGpuVoTarget = target
             if (p == null) return@withLock
-            applyRenderTier(p, glVoActive = target != null)
+            if (target == null) applyRenderTier(p, glVoActive = false)
             applySurfaceSizeInternal(p, force = true)
             if (target == null) applyVideoRectLayout(force = true)
           }
@@ -1907,8 +1913,13 @@ class MpvPlayerCore private constructor(
       wanted
     }
     if (transition) {
-      val replaced = cheapRenderReplacements { p.getString(it) }
+      val replaced = LinkedHashMap(cheapRenderReplacements { p.getString(it) })
       for (option in replaced.keys) writeProperty(option, GpuVoPolicy.CHEAP_RENDER_OPTIONS.getValue(option))
+      val prevFbo = p.getString("fbo-format")
+      if (prevFbo != null && prevFbo != "rgba8") {
+        replaced["fbo-format"] = prevFbo
+        writeProperty("fbo-format", "rgba8")
+      }
       synchronized(cheapRenderRestore) { cheapRenderRestore.putAll(replaced) }
       Log.i(TAG, "Cheap render tier (no GL_EXT_texture_norm16): ${replaced.keys.joinToString(",")}")
     } else {

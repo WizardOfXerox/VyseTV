@@ -20,9 +20,9 @@ import '../../widgets/cover_deck.dart';
 import '../../widgets/voice_search.dart';
 import '../../widgets/media_rows.dart';
 import '../../widgets/page_scrollbar.dart';
-import '../../widgets/section_chrome.dart' show FilterChipPill, NetImage, GenreChip, GenreLegend;
+import '../../widgets/section_chrome.dart' show NetImage, GenreChip, GenreLegend;
 import '../details/details_page.dart' show openAnime, animeColor, airsIn;
-import '../discover/discover_page.dart' show CatalogBar, CatalogFeedBar, DiscoverCatalogGroup;
+import '../discover/discover_page.dart' show CatalogBar, DiscoverCatalogGroup;
 import '../home/addon_home.dart' show CatalogShelf, afterBuild;
 import '../../core/look.dart';
 import '../../widgets/ambient.dart';
@@ -91,9 +91,16 @@ class _AnimePageState extends State<AnimePage> {
   /// What goes to AniList: never anything adult while the switch is off.
   AnimeQuery get _sent => AppSettings.animeAdult.value ? _q : _q.withoutAdult(_adultTags);
 
-  // switched off (here or on another device): take adult titles and their genre and tags out
+  // switched off (here or on another device): take adult titles, extensions, and tags out
   void _adultChanged() {
-    if (!AppSettings.animeAdult.value) _apply(_q.withoutAdult(_adultTags));
+    if (!AppSettings.animeAdult.value) {
+      _apply(_q.withoutAdult(_adultTags));
+      final cur = _ext?.catalog;
+      if (cur != null && !_allowedCatalog(cur)) {
+        _browseExtension(null, all: _animeCatalogs.isNotEmpty);
+        return;
+      }
+    }
     if (mounted) setState(() {});
   }
 
@@ -106,13 +113,17 @@ class _AnimePageState extends State<AnimePage> {
     setState(() {});
   }
 
+  bool _allowedCatalog(CatalogRef r) =>
+      AppSettings.showAdultHomeCatalogs.value ||
+      AppSettings.animeAdult.value ||
+      (!r.catalog.isAdult && (r.addon.plugins || !r.addon.isAdult));
+
   List<CatalogRef> get _animeCatalogs => [
     for (final r in MetaAddons.catalogs)
-      if (r.catalog.browsable && Addons.isAnimeCatalog(r.addon, r.catalog)) r,
+      if (r.catalog.browsable && Addons.isAnimeCatalog(r.addon, r.catalog) && _allowedCatalog(r)) r,
   ];
 
-  bool _allowedOnAllShelf(CatalogRef r) =>
-      AppSettings.animeAdult.value || (!r.catalog.isAdult && (r.addon.plugins || !r.addon.isAdult));
+  bool _allowedOnAllShelf(CatalogRef r) => _allowedCatalog(r);
 
   List<CatalogRef> get _shelfCatalogs => [
     for (final r in _animeCatalogs)
@@ -429,10 +440,16 @@ class _AnimePageState extends State<AnimePage> {
       FormFactor.desktop => (MediaQuery.sizeOf(context).width * .11).clamp(160.0, 210.0),
     };
 
-    final catalogs = _animeCatalogs;
-    final groups = DiscoverCatalogGroup.group(catalogs);
+    final baseCatalogs = _animeCatalogs;
     final ext = _ext;
     final extCat = ext?.catalog;
+    // Keep a manually opened extension visible in the bar so it is highlighted instead of AniList
+    // and its short name is used in the subtitle instead of the parent repo name.
+    final catalogs = [
+      ...baseCatalogs,
+      if (extCat != null && !baseCatalogs.any((c) => c.key == extCat.key)) extCat,
+    ];
+    final groups = DiscoverCatalogGroup.group(catalogs);
     final extGroup = _extGroupFor(extCat, groups);
     final allActive = extCat == null && _allTab && groups.isNotEmpty;
     final trimmedSearch = _q.search.trim();
@@ -586,34 +603,32 @@ class _AnimePageState extends State<AnimePage> {
                     ],
                   ),
                   _ActiveFilters(query: _q, onChanged: _apply),
-                ] else ...[
-                  CatalogFeedBar(feeds: extFeeds, selected: extCat, onPick: _browseExtension),
-                  if (extCat.catalog.genres.isNotEmpty) ...[
-                    const SizedBox(height: 10),
-                    SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: Row(
-                        children: [
-                          if (!extCat.catalog.genreRequired) ...[
-                            FilterChipPill(
-                              label: tr('All genres'),
-                              selected: ext!.genre == null,
-                              onTap: () => ext.browse(extCat, genre: null),
-                            ),
-                            const SizedBox(width: 8),
+                ] else if (extFeeds.length > 1 || extCat.catalog.genres.isNotEmpty) ...[
+                  BrowseBar(
+                    menus: [
+                      if (extFeeds.length > 1)
+                        PickMenu<CatalogRef>(
+                          name: tr('Feed'),
+                          start: true,
+                          options: [
+                            for (final f in extFeeds) (value: f.ref, label: f.label, note: null),
                           ],
-                          for (final g in extCat.catalog.genres) ...[
-                            FilterChipPill(
-                              label: g,
-                              selected: ext!.genre == g,
-                              onTap: () => ext.browse(extCat, genre: ext.genre == g && !extCat.catalog.genreRequired ? null : g),
-                            ),
-                            const SizedBox(width: 8),
+                          selected: extCat,
+                          onPick: _browseExtension,
+                        ),
+                      if (extCat.catalog.genres.isNotEmpty)
+                        PickMenu<String>(
+                          name: tr('Genre'),
+                          resting: '',
+                          options: [
+                            if (!extCat.catalog.genreRequired) (value: '', label: tr('All genres'), note: null),
+                            for (final g in extCat.catalog.genres) (value: g, label: g, note: null),
                           ],
-                        ],
-                      ),
-                    ),
-                  ],
+                          selected: ext!.genre ?? '',
+                          onPick: (g) => ext.browse(extCat, genre: g.isEmpty ? null : g),
+                        ),
+                    ],
+                  ),
                 ],
                 const SizedBox(height: 16),
                 AnimatedOpacity(

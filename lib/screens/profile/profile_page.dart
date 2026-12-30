@@ -2694,6 +2694,11 @@ class _PlaybackTab extends StatelessWidget {
             trailing: _Toggle(AppSettings.hideCamStreams),
           ),
           _Row(
+            title: tr('Hide suspicious / stub streams'),
+            subtitle: tr('Filter tiny or implausibly small releases using Harbor size floors'),
+            trailing: _Toggle(AppSettings.hideSuspiciousStreams),
+          ),
+          _Row(
             title: tr('P2P streaming'),
             subtitle: tr('Play torrent sources. You connect directly to other people, who can see your IP address'),
             trailing: _Toggle(AppSettings.p2pStreaming),
@@ -3790,6 +3795,19 @@ class _SubtitlesTab extends StatelessWidget {
             subtitle: tr("Lines downloaded subtitles up with the video's own, or with the voices in it"),
             trailing: _Toggle(AppSettings.autoSyncSubtitles),
           ),
+          ListenableBuilder(
+            listenable: AppSettings.subtitleTranslateEngine,
+            builder: (context, _) => _Row(
+              title: tr('Subtitle translation engine'),
+              subtitle: tr('Choose Google or your configured AI translation provider for on-demand subtitles'),
+              below: _Choice<String>(
+                value: AppSettings.subtitleTranslateEngine.value,
+                options: const ['google', 'ai'],
+                label: (v) => v == 'ai' ? tr('AI Provider') : tr('Google'),
+                onChanged: AppSettings.subtitleTranslateEngine.set,
+              ),
+            ),
+          ),
           if (whisperOffered) const _SyncByWordsRow(),
         ],
       ),
@@ -4829,9 +4847,14 @@ class _AddonsTabState extends State<_AddonsTab> {
         title: tr('Content visibility'),
         children: [
           _Row(
-            title: tr('Show 18+ extension rows on Home'),
-            subtitle: tr('Off keeps 18+ extensions out of Home while leaving them in Search and Discover'),
+            title: tr('Show 18+ extensions & catalogs'),
+            subtitle: tr('Off hides 18+ extensions and catalogs from Home, Discover, Search, and Anime'),
             trailing: _Toggle(AppSettings.showAdultHomeCatalogs),
+          ),
+          _Row(
+            title: tr('Show 18+ anime (AniList)'),
+            subtitle: tr('Include adult AniList titles and tags in the Anime tab'),
+            trailing: _Toggle(AppSettings.animeAdult),
           ),
         ],
       ),

@@ -24,6 +24,7 @@ import '../../core/theme.dart';
 import '../../core/lean.dart';
 import '../../core/tv_theme.dart';
 import '../../data/anime/anilist.dart';
+import '../../data/anime/anime_filler.dart';
 import '../../data/playback/watch_progress.dart';
 import '../../data/app_settings.dart';
 import '../../data/catalog/discover.dart';

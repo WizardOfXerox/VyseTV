@@ -9,6 +9,7 @@ import '../../core/nav.dart';
 import '../../core/theme.dart';
 import '../../data/catalog/discover.dart';
 import '../../data/catalog/meta_addons.dart';
+import '../../data/app_settings.dart';
 import '../../data/catalog/tmdb.dart';
 import '../../data/catalog/tmdb_reach.dart';
 import '../../data/sources/addons.dart';
@@ -214,9 +215,13 @@ class _DiscoverPageState extends State<DiscoverPage> {
       };
     }
 
+    final allowAdult = AppSettings.showAdultHomeCatalogs.value;
     final all = [
       for (final r in MetaAddons.catalogs)
-        if (r.catalog.browsable && fits(r.catalog, r.addon)) r,
+        if (r.catalog.browsable &&
+            fits(r.catalog, r.addon) &&
+            (allowAdult || (!r.catalog.isAdult && (r.addon.plugins || !r.addon.isAdult))))
+          r,
     ];
     return [if (opened != null && !all.contains(opened)) opened, ...all];
   }
@@ -333,6 +338,7 @@ class _DiscoverPageState extends State<DiscoverPage> {
     installTmdbHelp();
     TmdbReach.retry.addListener(_onReach);
     Addons.list.addListener(_onAddons);
+    AppSettings.showAdultHomeCatalogs.addListener(_onAddons);
     _search.addListener(() => _c.setSearch(_search.text, debounce: true));
     _scroll.addListener(() {
       if (_scroll.position.extentAfter < 1000) _c.loadMore();
@@ -343,6 +349,7 @@ class _DiscoverPageState extends State<DiscoverPage> {
   void dispose() {
     TmdbReach.retry.removeListener(_onReach);
     Addons.list.removeListener(_onAddons);
+    AppSettings.showAdultHomeCatalogs.removeListener(_onAddons);
     _made?.dispose();
     _search.dispose();
     _scroll.dispose();

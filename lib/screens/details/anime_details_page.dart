@@ -61,11 +61,29 @@ class _AnimeDetailsPageState extends State<AnimeDetailsPage> {
   }
 
   /// Every episode, worked out once the full details are in.
-  Future<List<ExplorerEpisode>> _episodesOf(Anime a) => _episodes ??= AnimeExtras.episodesOf(a).then((list) {
+  Future<List<ExplorerEpisode>> _episodesOf(Anime a) => _episodes ??= Future.wait([
+        AnimeExtras.episodesOf(a),
+        AnimeFiller.forMalId(a.idMal),
+      ]).then((res) {
+        final list = res[0] as List<AnimeEpisode>;
+        final flags = res[1] as Map<int, AnimeEpisodeFlag>;
         _names = {for (final e in list) if (e.title != 'Episode ${e.number}') e.number: e.title};
         _out = list.where((e) => !e.upcoming).length;
         return [
-          for (final e in list) ExplorerEpisode(e.number, e.title, e.overview, e.image, e.image, e.aired, e.runtime, e.rating, notOut: e.upcoming),
+          for (final e in list)
+            ExplorerEpisode(
+              e.number,
+              e.title,
+              e.overview,
+              e.image,
+              e.image,
+              e.aired,
+              e.runtime,
+              e.rating,
+              notOut: e.upcoming,
+              filler: flags[e.number]?.filler ?? false,
+              recap: flags[e.number]?.recap ?? false,
+            ),
         ];
       });
   Map<int, String> _names = const {};

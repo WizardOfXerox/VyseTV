@@ -42,6 +42,7 @@ import 'data/first_run.dart' show FirstRun;
 import 'data/downloads/downloads.dart' show Downloads;
 import 'data/music/music_downloads.dart' show MusicDownloads;
 import 'data/novel/novel_downloads.dart' show NovelDownloads;
+import 'data/subtitles/subtitles.dart' as subs;
 import 'data/translation/translation_service.dart' show AiTranslationService;
 import 'data/usenet/usenet.dart';
 import 'data/sources/torrents.dart' show Torrents;
@@ -251,6 +252,13 @@ Future<void> _prepare() async {
       out.writeln('<p>${t.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')}</p>');
     }
     return out.toString();
+  };
+  subs.aiSubtitleTranslator = (lines, targetCode) async {
+    final out = <String>[];
+    for (final line in lines) {
+      out.add(await AiTranslationService.instance.translateQuick(line, targetLangOverride: targetCode));
+    }
+    return out;
   };
   _safely(PartyLive.start);
   _safely(PartyAlerts.start);
