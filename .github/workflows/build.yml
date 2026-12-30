@@ -417,7 +417,21 @@ jobs:
           mkdir -p dmg-staging
           cp -R build/macos/Build/Products/Release/VyseTV.app dmg-staging/
           ln -s /Applications dmg-staging/Applications
-          hdiutil create -format ULMO -srcfolder dmg-staging -volname "VyseTV" VyseTV-macos.dmg
+          # (the runner sometimes still holds the image hdiutil has just filled, "Resource busy":
+          # tried again, and after that made without ever being mounted)
+          made=
+          for attempt in 1 2 3; do
+            rm -f VyseTV-macos.dmg
+            if hdiutil create -format ULMO -srcfolder dmg-staging -volname "VyseTV" VyseTV-macos.dmg; then made=yes; break; fi
+            sleep 20
+          done
+          if [ -z "$made" ]; then
+            echo "::warning::hdiutil create kept failing; making the image without mounting it."
+            rm -f VyseTV-macos.dmg plain.dmg
+            hdiutil makehybrid -hfs -hfs-volume-name "VyseTV" -o plain.dmg dmg-staging
+            hdiutil convert plain.dmg -format ULMO -o VyseTV-macos.dmg
+          fi
+          hdiutil verify VyseTV-macos.dmg
       - uses: actions/upload-artifact@v4
         with:
           name: vysetv-macos
