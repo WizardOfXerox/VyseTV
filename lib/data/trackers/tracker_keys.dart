@@ -1,3 +1,5 @@
+import '../tracker_secrets.dart' as secrets;
+
 /// Client ids for the tracking services. While one is empty, that service shows "Not set up
 /// yet" in Settings and can't be connected.
 ///
@@ -27,6 +29,16 @@ class TrackerKeys {
   /// Trakt checks it when a sign-in is renewed.
   static const traktClientId = '80854d1799a6a7e160a458857982867b119230ff49c502e0241e283897b1c0f6';
   static const traktRedirectUri = 'urn:ietf:wg:oauth:2.0:oob';
+
+  /// WeTrakr: the client id of VyseTV's app there (it is also sent as wetrakr-api-key). Apps are
+  /// added on request: ask on WeTrakr's Discord (discord.gg/XedDZYpFdh) with the app's name, a
+  /// short description and the redirect URI urn:ietf:wg:oauth:2.0:oob, then copy the client_id
+  /// from wetrakr.com/profile/settings/api. Never the client_secret: VyseTV signs in with a code
+  /// and needs none. While this is empty, WeTrakr doesn't show anywhere in the app.
+  ///
+  /// Not in the source: it is in lib/data/tracker_secrets.dart, which git ignores (the user's
+  /// wish, 2026-12-21, as for the server's address); the repository has its .example.
+  static const wetrakrClientId = secrets.wetrakrClientId;
 
   /// Sent with every Simkl request (Simkl requires the app's name and version).
   static const appName = 'vysetv';

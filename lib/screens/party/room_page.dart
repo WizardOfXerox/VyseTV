@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:window_manager/window_manager.dart';
 
+import '../../core/lang.dart';
 import '../../core/layout.dart';
 import '../../core/platform/apple_tv.dart';
 import '../../core/platform/webos.dart';
@@ -34,10 +35,14 @@ import 'rooms_view.dart' show showRoomSizeDialog;
 import 'party_strip.dart' show HoldToTalk;
 import 'chat_view.dart';
 import 'party_widgets.dart';
+import '../../core/liquid.dart';
+import '../../core/look.dart';
+import '../../widgets/ambient.dart';
+import '../../widgets/liquid.dart';
 
 void _toast(BuildContext context, String text, {IconData icon = Icons.error_outline_rounded}) => showToast(
   context,
-  Text(text, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+  ownText(text, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
   icon: icon,
 );
 
@@ -123,7 +128,7 @@ class _RoomMiniPlayerState extends State<RoomMiniPlayer> {
     if (s != null && !s.isMusic && !s.isLive && s.media.key == RoomPage._playerFor) return;
     MiniPlayer.room.value = false;
     if (s != null && !s.mine && mounted) {
-      _toast(context, s.isMusic ? 'Music is on in your room now.' : '${s.media.title} is on in your room now. Open the room to watch together.', icon: Icons.groups_rounded);
+      _toast(context, s.isMusic ? tr('Music is on in your room now.') : tr('{title} is on in your room now. Open the room to watch together.', {'title': s.media.shown}), icon: Icons.groups_rounded);
     }
   }
 
@@ -217,11 +222,11 @@ class _RoomPageState extends State<RoomPage> {
     // package built without it has no voice. A Samsung TV has Samsung's WebRTC, added by
     // tool/tizen/stage.py; an Apple TV the iPhone's, compiled into the app for tvOS 17. A TV with
     // no microphone listens: Voice.noMic)
-    if (WebOS.isTv && !LgVoice.available) return _toast(context, 'Voice calls are not available on this TV');
+    if (WebOS.isTv && !LgVoice.available) return _toast(context, tr('Voice calls are not available on this TV'));
     try {
       await Voice.join();
     } catch (e) {
-      if (mounted) _toast(context, "Couldn't connect to the room's voice: ${Account.describe(e)}");
+      if (mounted) _toast(context, tr("Couldn't connect to the room's voice: {Account}", {'Account': Account.describe(e)}));
     }
   }
 
@@ -290,10 +295,10 @@ class _RoomPageState extends State<RoomPage> {
     } else {
       final now = {for (final m in room.members) m.id: m.name};
       for (final e in now.entries) {
-        if (!_people.containsKey(e.key)) _lines.add(ChatLine.note('${e.value} joined'));
+        if (!_people.containsKey(e.key)) _lines.add(ChatLine.note(tr('{name} joined', {'name': e.value})));
       }
       for (final e in _people.entries) {
-        if (!now.containsKey(e.key)) _lines.add(ChatLine.note('${e.value} left'));
+        if (!now.containsKey(e.key)) _lines.add(ChatLine.note(tr('{name} left', {'name': e.value})));
       }
       _people = now;
     }
@@ -345,12 +350,12 @@ class _RoomPageState extends State<RoomPage> {
   Future<void> _edit(PartyRoom room) async {
     final name = TextEditingController(text: room.name);
     final topic = TextEditingController(text: room.topic);
-    final ok = await showDialog<bool>(
+    final ok = await showVyseDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: VyseColors.surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Text('Edit room', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+      builder: (ctx) => VyseAlertDialog(
+        backgroundColor: VyseColors.surfaceHi,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
+        title: Text(tr('Edit room'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
         content: SizedBox(
           width: 400,
           child: Column(
@@ -361,20 +366,20 @@ class _RoomPageState extends State<RoomPage> {
                 controller: name,
                 maxLength: 40,
                 autofocus: true,
-                decoration: const InputDecoration(labelText: 'Name'),
+                decoration: InputDecoration(labelText: tr('Name')),
               ),
               TextField(
                 onTapOutside: dismissKeyboard,
                 controller: topic,
                 maxLength: 120,
-                decoration: const InputDecoration(labelText: 'Topic'),
+                decoration: InputDecoration(labelText: tr('Topic')),
               ),
             ],
           ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-          TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Save')),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('Cancel'))),
+          TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text(tr('Save'))),
         ],
       ),
     );
@@ -384,22 +389,22 @@ class _RoomPageState extends State<RoomPage> {
   }
 
   Future<void> _kick(RoomMember m) async {
-    final ok = await showDialog<bool>(
+    final ok = await showVyseDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: VyseColors.bg,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: Text('Remove ${m.name}?', style: const TextStyle(fontWeight: FontWeight.w800)),
-        content: Text("They can't come back for 10 minutes.", style: TextStyle(color: VyseColors.textDim)),
+      builder: (ctx) => VyseAlertDialog(
+        backgroundColor: VyseColors.surfaceHi,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
+        title: Text(tr('Remove {name}?', {'name': m.name}), style: const TextStyle(fontWeight: FontWeight.w800)),
+        content: Text(tr("They can't come back for 10 minutes."), style: TextStyle(color: VyseColors.textDim)),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: Text('Cancel', style: TextStyle(color: VyseColors.text)),
+            child: Text(tr('Cancel'), style: TextStyle(color: VyseColors.text)),
           ),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: const Color(0xFFFF4D4F), foregroundColor: Colors.white),
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Remove', style: TextStyle(fontWeight: FontWeight.w800)),
+            child: Text(tr('Remove'), style: const TextStyle(fontWeight: FontWeight.w800)),
           ),
         ],
       ),
@@ -414,16 +419,16 @@ class _RoomPageState extends State<RoomPage> {
     final side = phone ? 12.0 : Layout.inset(context);
     if (room == null) {
       return Material(
-        color: VyseColors.bg,
+        color: Ambient.base(context),
         child: Center(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               Icon(Icons.meeting_room_outlined, size: 40, color: VyseColors.textFaint),
               const SizedBox(height: 12),
-              const Text("You're not in a room.", style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+              Text(tr("You're not in a room."), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
               const SizedBox(height: 12),
-              PartyChipButton(icon: Icons.arrow_back_rounded, label: 'Back to Party', onTap: () => Navigator.of(context).maybePop()),
+              PartyChipButton(icon: Icons.arrow_back_rounded, label: tr('Back to Party'), onTap: () => Navigator.of(context).maybePop()),
             ],
           ),
         ),
@@ -444,7 +449,7 @@ class _RoomPageState extends State<RoomPage> {
         video = PartyLivePlayer(
           key: RoomPage._playerKey,
           url: PartyLive.urlFor(s),
-          title: s.media.title,
+          title: s.media.shown,
           full: _full,
           onExpand: () => RoomPage.theater.value = !RoomPage.theater.value,
         );
@@ -492,10 +497,10 @@ class _RoomPageState extends State<RoomPage> {
       showBar: false,
       videoHeight: videoHeight,
       onKick: _kick,
-      onOwner: (m) => _manage({'owner': m.id}, done: '${m.name} owns the room now'),
-      onSilence: (m, on) => _manage({on ? 'mute' : 'unmute': m.id}, done: on ? '${m.name} is muted for everyone' : '${m.name} can talk again'),
+      onOwner: (m) => _manage({'owner': m.id}, done: tr('{name} owns the room now', {'name': m.name})),
+      onSilence: (m, on) => _manage({on ? 'mute' : 'unmute': m.id}, done: on ? tr('{name} is muted for everyone', {'name': m.name}) : tr('{name} can talk again', {'name': m.name})),
       onControl: (m, on) =>
-          _manage({on ? 'allow' : 'disallow': m.id}, done: on ? '${m.name} can play and pause for everyone now' : '${m.name} can no longer play or pause'),
+          _manage({on ? 'allow' : 'disallow': m.id}, done: on ? tr('{name} can play and pause for everyone now', {'name': m.name}) : tr('{name} can no longer play or pause', {'name': m.name})),
       onJoinVoice: _joinVoice,
       onLeave: _leave,
     );
@@ -516,7 +521,7 @@ class _RoomPageState extends State<RoomPage> {
       onCancelReply: () => setState(() => _replying = null),
     );
     return Material(
-      color: VyseColors.bg,
+      color: Ambient.base(context),
       // The page is laid out for the room it really has: the window's, less the keyboard.
       child: LayoutBuilder(
         builder: (context, page) {
@@ -548,18 +553,18 @@ class _RoomPageState extends State<RoomPage> {
                               children: [
                                 Expanded(
                                   child: SingleChildScrollView(
-                                    padding: EdgeInsets.fromLTRB(side, short ? 12 : 22, right, 12),
+                                    padding: EdgeInsetsDirectional.fromSTEB(side, short ? 12 : 22, right, 12),
                                     child: stageFor(compact: short),
                                   ),
                                 ),
-                                Padding(padding: EdgeInsets.fromLTRB(side, 0, right, short ? 10 : 18), child: bar),
+                                Padding(padding: EdgeInsetsDirectional.fromSTEB(side, 0, right, short ? 10 : 18), child: bar),
                               ],
                             ),
                           ),
                           Container(
                             width: chatWidth,
-                            decoration: BoxDecoration(
-                              border: Border(left: BorderSide(color: VyseColors.stroke)),
+                            decoration: Look.box(
+                              color: Look.fill,
                             ),
                             child: chat,
                           ),
@@ -610,9 +615,9 @@ class _Header extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    padding: EdgeInsets.fromLTRB(side - 8, Layout.windowChrome(context) + 10, pageRight(context), 12),
-    decoration: BoxDecoration(
-      border: Border(bottom: BorderSide(color: VyseColors.stroke)),
+    padding: EdgeInsetsDirectional.fromSTEB(side - 8, Layout.windowChrome(context) + 10, pageRight(context), 12),
+    decoration: Look.box(
+      color: Look.fill,
     ),
     // One row at every width: Back, the room's name and topic (which give way first), then the
     // invite code and the owner's settings.
@@ -623,7 +628,7 @@ class _Header extends StatelessWidget {
           children: [
             if (Navigator.of(context).canPop())
               IconButton(
-                tooltip: 'Back',
+                tooltip: tr('Back'),
                 onPressed: () => Navigator.of(context).maybePop(),
                 icon: Icon(Icons.arrow_back_rounded, color: VyseColors.textDim),
               ),
@@ -636,7 +641,7 @@ class _Header extends StatelessWidget {
                   Row(
                     children: [
                       Flexible(
-                        child: Text(
+                        child: ownText(
                           room.name,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -646,14 +651,14 @@ class _Header extends StatelessWidget {
                       const SizedBox(width: 8),
                       Icon(room.private ? Icons.lock_rounded : Icons.public_rounded, size: 16, color: VyseColors.textDim),
                       const SizedBox(width: 8),
-                      Text(
+                      ownText(
                         '${room.size}/${room.limit}',
                         style: TextStyle(fontSize: 13, color: VyseColors.textDim, fontWeight: FontWeight.w700),
                       ),
                     ],
                   ),
                   if (room.topic.isNotEmpty)
-                    Text(
+                    ownText(
                       room.topic,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -665,24 +670,24 @@ class _Header extends StatelessWidget {
             if (room.private && room.code.isNotEmpty) ...[
               const SizedBox(width: 8),
               Pressable(
-                tooltip: 'Copy invite code',
+                tooltip: tr('Copy invite code'),
                 onTap: () async {
                   await Clipboard.setData(ClipboardData(text: room.code));
-                  if (context.mounted) _toast(context, 'Invite code copied', icon: Icons.check_circle_rounded);
+                  if (context.mounted) _toast(context, tr('Invite code copied'), icon: Icons.check_circle_rounded);
                 },
                 builder: (context, hovered, _) => AnimatedContainer(
                   duration: const Duration(milliseconds: 140),
                   padding: EdgeInsets.symmetric(horizontal: narrow ? 10 : 12, vertical: 8),
-                  decoration: BoxDecoration(
+                  decoration: Look.box(
                     color: VyseColors.ink.withValues(alpha: hovered ? .12 : .07),
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(14),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Icon(Icons.vpn_key_outlined, size: 15, color: VyseColors.textDim),
                       SizedBox(width: narrow ? 6 : 8),
-                      Text(room.code, style: TextStyle(fontSize: narrow ? 13 : 14, fontWeight: FontWeight.w800, letterSpacing: narrow ? 1.2 : 2.5)),
+                      ownText(room.code, style: TextStyle(fontSize: narrow ? 13 : 14, fontWeight: FontWeight.w800, letterSpacing: tracking(narrow ? 1.2 : 2.5))),
                       if (!narrow) ...[const SizedBox(width: 8), Icon(Icons.copy_rounded, size: 14, color: VyseColors.textFaint)],
                     ],
                   ),
@@ -690,38 +695,38 @@ class _Header extends StatelessWidget {
               ),
             ],
             if (room.iOwn)
-              PopupMenuButton<String>(
-                tooltip: 'Room settings',
+              VyseMenuButton<String>(
+                tooltip: tr('Room settings'),
                 color: VyseColors.surfaceHi,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                 icon: Icon(Icons.tune_rounded, color: VyseColors.textDim),
                 onSelected: (v) {
                   switch (v) {
                     case 'edit':
                       onEdit();
                     case 'public':
-                      onManage({'visibility': 'public'}, done: 'The room is public now');
+                      onManage({'visibility': 'public'}, done: tr('The room is public now'));
                     case 'private':
-                      onManage({'visibility': 'private'}, done: 'The room is private; share the invite code');
+                      onManage({'visibility': 'private'}, done: tr('The room is private; share the invite code'));
                     case 'code':
-                      onManage({'newCode': true}, done: 'New invite code made; the old one stopped working');
+                      onManage({'newCode': true}, done: tr('New invite code made; the old one stopped working'));
                     case 'size':
                       showRoomSizeDialog(context, room).then((n) {
-                        if (n != null && n != room.limit) onManage({'limit': n}, done: 'Up to $n people now');
+                        if (n != null && n != room.limit) onManage({'limit': n}, done: trn(n, 'Up to {n} people now', 'Up to {n} people now'));
                       });
                     case 'controls-owner':
-                      onManage({'controls': 'owner'}, done: 'Only you and the people you pick control the watch party now');
+                      onManage({'controls': 'owner'}, done: tr('Only you and the people you pick control the watch party now'));
                   }
                 },
                 itemBuilder: (_) => [
-                  const PopupMenuItem(value: 'edit', child: Text('Edit name and topic')),
-                  PopupMenuItem(value: 'size', child: Text('Room size (up to ${room.limit})')),
+                  PopupMenuItem(value: 'edit', child: Text(tr('Edit name and topic'))),
+                  PopupMenuItem(value: 'size', child: Text(tr('Room size (up to {limit})', {'limit': room.limit}))),
                   room.private
-                      ? const PopupMenuItem(value: 'public', child: Text('Make public'))
-                      : const PopupMenuItem(value: 'private', child: Text('Make private')),
-                  if (room.private) const PopupMenuItem(value: 'code', child: Text('New invite code')),
+                      ? PopupMenuItem(value: 'public', child: Text(tr('Make public')))
+                      : PopupMenuItem(value: 'private', child: Text(tr('Make private'))),
+                  if (room.private) PopupMenuItem(value: 'code', child: Text(tr('New invite code'))),
                   // rooms from before per-person control: anyone could play/pause
-                  if (room.everyoneControls) const PopupMenuItem(value: 'controls-owner', child: Text("Stop letting everyone play/pause")),
+                  if (room.everyoneControls) PopupMenuItem(value: 'controls-owner', child: Text(tr("Stop letting everyone play/pause"))),
                 ],
               ),
           ],
@@ -809,8 +814,8 @@ class _Stage extends StatelessWidget {
                 PartyNote(
                   icon: Icons.movie_outlined,
                   text: room.iOwn
-                      ? 'Watch or listen together: play any film, show or song and it plays right here for everyone, in sync.'
-                      : "When the room's owner plays something, it shows up right here.",
+                      ? tr('Watch or listen together: play any film, show or song and it plays right here for everyone, in sync.')
+                      : tr("When the room's owner plays something, it shows up right here."),
                 ),
               ],
             );
@@ -829,7 +834,7 @@ class _Stage extends StatelessWidget {
                 children: [
                   for (final t in tiles)
                     Padding(
-                      padding: const EdgeInsets.only(right: 10),
+                      padding: const EdgeInsetsDirectional.only(end: 10),
                       child: SizedBox(width: watching ? 76 : 96, child: t),
                     ),
                 ],
@@ -888,10 +893,9 @@ class _VoiceBar extends StatelessWidget {
       final on = state == VoiceState.on;
       return Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        decoration: BoxDecoration(
-          color: partyCard,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: VyseColors.stroke),
+        decoration: Look.box(
+          color: Liquid.on ? Look.fill : partyCard,
+          borderRadius: BorderRadius.circular(Liquid.on ? 28 : 22),
         ),
         // Laid out for the width the bar really has (a phone, a narrow window, the strip beside
         // the chat), not for the window's: the buttons always fit, and the words give way.
@@ -903,15 +907,15 @@ class _VoiceBar extends StatelessWidget {
             final pttBelow = ptt && c.maxWidth < 520;
             final controls = <Widget>[
               if (state == VoiceState.off)
-                PartyChipButton(icon: Icons.refresh_rounded, label: 'Reconnect', primary: true, onTap: onJoin)
+                PartyChipButton(icon: Icons.refresh_rounded, label: tr('Reconnect'), primary: true, onTap: onJoin)
               else if (state == VoiceState.connecting)
                 SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2, color: VyseColors.textDim))
               else ...[
                 // (no microphone here; an Apple TV can borrow an iPhone's or iPad's)
                 if (Voice.noMic.value && AppleTv.isTv)
-                  PartyChipButton(icon: Icons.mic_external_on_rounded, label: labels ? "Use an iPhone's mic" : 'Mic', onTap: () async {
+                  PartyChipButton(icon: Icons.mic_external_on_rounded, label: labels ? tr("Use an iPhone's mic") : tr('Mic'), onTap: () async {
                     if (await AppleTv.pickMicrophone() && !await Voice.retryMic() && context.mounted) {
-                      _toast(context, "The microphone didn't start. You can still listen.");
+                      _toast(context, tr("The microphone didn't start. You can still listen."));
                     }
                   })
                 else if (Voice.noMic.value)
@@ -919,52 +923,52 @@ class _VoiceBar extends StatelessWidget {
                 else if (ptt) ...[if (!pttBelow) const HoldToTalk()] else
                   _RoundToggle(
                     icon: Voice.micOn.value ? Icons.mic_rounded : Icons.mic_off_rounded,
-                    tooltip: Voice.micOn.value ? 'Mute' : 'Unmute',
-                    label: labels ? (Voice.micOn.value ? 'Mute' : 'Unmute') : null,
+                    tooltip: Voice.micOn.value ? tr('Mute') : tr('Unmute'),
+                    label: labels ? (Voice.micOn.value ? tr('Mute') : tr('Unmute')) : null,
                     off: !Voice.micOn.value,
                     onTap: Voice.toggleMic,
                   ),
                 if (!pttBelow) const SizedBox(width: 6),
                 _RoundToggle(
                   icon: Voice.deafened.value ? Icons.headset_off_rounded : Icons.headset_rounded,
-                  tooltip: Voice.deafened.value ? 'Undeafen' : 'Deafen',
-                  label: labels ? (Voice.deafened.value ? 'Undeafen' : 'Deafen') : null,
+                  tooltip: Voice.deafened.value ? tr('Undeafen') : tr('Deafen'),
+                  label: labels ? (Voice.deafened.value ? tr('Undeafen') : tr('Deafen')) : null,
                   off: Voice.deafened.value,
                   onTap: Voice.toggleDeafen,
                 ),
                 const SizedBox(width: 6),
-                _RoundToggle(icon: Icons.settings_rounded, tooltip: 'Voice settings (microphone, speakers, push to talk)', onTap: () => _devices(context)),
+                _RoundToggle(icon: Icons.settings_rounded, tooltip: tr('Voice settings (microphone, speakers, push to talk)'), onTap: () => _devices(context)),
               ],
               const SizedBox(width: 6),
-              _RoundToggle(icon: Icons.call_end_rounded, tooltip: 'Leave the room', label: labels ? 'Leave' : null, danger: true, onTap: onLeave),
+              _RoundToggle(icon: Icons.call_end_rounded, tooltip: tr('Leave the room'), label: labels ? tr('Leave') : null, danger: true, onTap: onLeave),
             ];
             final status = Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
                 // one line each, cut short when the bar is narrow: never a letter per line
-                Text(
+                ownText(
                   switch (state) {
-                    VoiceState.on => labels ? 'Voice connected' : 'Connected',
-                    VoiceState.connecting => 'Connecting…',
-                    VoiceState.off => 'Not connected',
+                    VoiceState.on => labels ? tr('Voice connected') : tr('Connected'),
+                    VoiceState.connecting => tr('Connecting…'),
+                    VoiceState.off => tr('Not connected'),
                   },
                   maxLines: 1,
                   softWrap: false,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: on ? const Color(0xFF3DDC97) : VyseColors.text),
                 ),
-                Text(
+                ownText(
                   silenced
-                      ? 'The owner muted you'
+                      ? tr('The owner muted you')
                       : switch (state) {
-                          VoiceState.on when Voice.deafened.value => 'Deafened',
-                          VoiceState.on when Voice.noMic.value => 'Listening: no microphone on this device',
+                          VoiceState.on when Voice.deafened.value => tr('Deafened'),
+                          VoiceState.on when Voice.noMic.value => tr('Listening: no microphone on this device'),
                           VoiceState.on when Voice.pushToTalk.value =>
-                            Voice.talking.value ? 'Talking' : (phone || hasSoftKeyboard ? 'Hold the talk button' : 'Hold ${keyName(Voice.pttKey.value)} to talk'),
-                          VoiceState.on => Voice.micOn.value ? 'Mic on' : 'Mic off',
-                          VoiceState.connecting => 'Joining the call',
-                          VoiceState.off => labels ? "Reconnect to stay in the room (you're taken out after a minute)" : 'Reconnect to stay in',
+                            Voice.talking.value ? tr('Talking') : (phone || hasSoftKeyboard ? tr('Hold the talk button') : tr('Hold {keyName} to talk', {'keyName': keyName(Voice.pttKey.value)})),
+                          VoiceState.on => Voice.micOn.value ? tr('Mic on') : tr('Mic off'),
+                          VoiceState.connecting => tr('Joining the call'),
+                          VoiceState.off => labels ? tr("Reconnect to stay in the room (you're taken out after a minute)") : tr('Reconnect to stay in'),
                         },
                   maxLines: labels ? 2 : 1,
                   softWrap: labels,
@@ -1007,13 +1011,13 @@ class _VoiceBar extends StatelessWidget {
     final ins = await Voice.inputs();
     final outs = await Voice.outputs();
     if (!context.mounted) return;
-    await showDialog<void>(
+    await showVyseDialog<void>(
       context: context,
       builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setState) => AlertDialog(
-          backgroundColor: VyseColors.surface,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-          title: const Text('Voice settings', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+        builder: (ctx, setState) => VyseAlertDialog(
+          backgroundColor: VyseColors.surfaceHi,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
+          title: Text(tr('Voice settings'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
           content: SizedBox(
             width: 420,
             child: SingleChildScrollView(
@@ -1025,9 +1029,9 @@ class _VoiceBar extends StatelessWidget {
                     contentPadding: EdgeInsets.zero,
                     value: Voice.pushToTalk.value,
                     activeThumbColor: VyseColors.accent,
-                    title: const Text('Push to talk', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
+                    title: Text(tr('Push to talk'), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
                     subtitle: Text(
-                      'Your mic only sends while you hold the key or the talk button. Best without headphones, so the movie stays out of your mic.',
+                      tr('Your mic only sends while you hold the key or the talk button. Best without headphones, so the movie stays out of your mic.'),
                       style: TextStyle(fontSize: 12, color: VyseColors.textDim),
                     ),
                     onChanged: (v) async {
@@ -1038,13 +1042,13 @@ class _VoiceBar extends StatelessWidget {
                   if (Voice.pushToTalk.value && !Layout.isPhone(context))
                     Row(
                       children: [
-                        const Expanded(
-                          child: Text('Push-to-talk key', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600)),
+                        Expanded(
+                          child: Text(tr('Push-to-talk key'), style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600)),
                         ),
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                          decoration: BoxDecoration(color: VyseColors.ink.withValues(alpha: .08), borderRadius: BorderRadius.circular(8)),
-                          child: Text(keyName(Voice.pttKey.value), style: const TextStyle(fontWeight: FontWeight.w800)),
+                          decoration: Look.box(color: VyseColors.ink.withValues(alpha: .08), borderRadius: BorderRadius.circular(12)),
+                          child: ownText(keyName(Voice.pttKey.value), style: const TextStyle(fontWeight: FontWeight.w800)),
                         ),
                         const SizedBox(width: 8),
                         TextButton(
@@ -1053,16 +1057,16 @@ class _VoiceBar extends StatelessWidget {
                             if (k != null) await Voice.setPushToTalk(true, key: k);
                             setState(() {});
                           },
-                          child: const Text('Change'),
+                          child: Text(tr('Change')),
                         ),
                       ],
                     ),
                   Divider(color: VyseColors.stroke),
                   for (final (label, list, current, use) in [
-                    ('Microphone', ins, Voice.inputId, Voice.useInput),
-                    ('Speakers / headphones', outs, Voice.outputId, Voice.useOutput),
+                    (tr('Microphone'), ins, Voice.inputId, Voice.useInput),
+                    (tr('Speakers / headphones'), outs, Voice.outputId, Voice.useOutput),
                   ]) ...[
-                    Text(
+                    ownText(
                       label,
                       style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: VyseColors.textDim),
                     ),
@@ -1075,7 +1079,7 @@ class _VoiceBar extends StatelessWidget {
                         for (final d in list)
                           DropdownMenuItem(
                             value: d.deviceId,
-                            child: Text(d.label.isEmpty ? 'Default' : d.label, overflow: TextOverflow.ellipsis),
+                            child: ownText(d.label.isEmpty ? tr('Default') : d.label, overflow: TextOverflow.ellipsis),
                           ),
                       ],
                       onChanged: (id) async {
@@ -1089,25 +1093,25 @@ class _VoiceBar extends StatelessWidget {
                   Divider(color: VyseColors.stroke),
                   for (final (label, hint, value, set) in [
                     (
-                      'Noise suppression',
-                      'Less background noise. Off sounds more natural on a good mic.',
+                      tr('Noise suppression'),
+                      tr('Less background noise. Off sounds more natural on a good mic.'),
                       Voice.noiseSuppression.value,
                       (bool v) => Voice.setProcessing(noise: v),
                     ),
                     (
-                      'Echo cancellation',
-                      'Stops your speakers from coming back through your mic.',
+                      tr('Echo cancellation'),
+                      tr('Stops your speakers from coming back through your mic.'),
                       Voice.echoCancellation.value,
                       (bool v) => Voice.setProcessing(echo: v),
                     ),
-                    ('Automatic volume', 'Evens out how loud you are.', Voice.autoGain.value, (bool v) => Voice.setProcessing(gain: v)),
+                    (tr('Automatic volume'), tr('Evens out how loud you are.'), Voice.autoGain.value, (bool v) => Voice.setProcessing(gain: v)),
                   ])
                     SwitchListTile(
                       contentPadding: EdgeInsets.zero,
                       value: value,
                       activeThumbColor: VyseColors.accent,
-                      title: Text(label, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
-                      subtitle: Text(hint, style: TextStyle(fontSize: 12, color: VyseColors.textDim)),
+                      title: ownText(label, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
+                      subtitle: ownText(hint, style: TextStyle(fontSize: 12, color: VyseColors.textDim)),
                       onChanged: (v) async {
                         await set(v);
                         setState(() {});
@@ -1117,7 +1121,7 @@ class _VoiceBar extends StatelessWidget {
               ),
             ),
           ),
-          actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Done'))],
+          actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('Done')))],
         ),
       ),
     );
@@ -1145,8 +1149,8 @@ class _RoundToggle extends StatelessWidget {
         height: 40,
         width: label == null ? 40 : null,
         padding: label == null ? null : const EdgeInsets.symmetric(horizontal: 14),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(20),
+        decoration: Look.box(
+          borderRadius: BorderRadius.circular(26),
           color: red ? const Color(0xFFFF4D4F).withValues(alpha: hovered ? .3 : .18) : VyseColors.ink.withValues(alpha: hovered ? .14 : .08),
         ),
         child: Row(
@@ -1156,7 +1160,7 @@ class _RoundToggle extends StatelessWidget {
             Icon(icon, size: 20, color: fg),
             if (label != null) ...[
               const SizedBox(width: 7),
-              Text(
+              ownText(
                 label!,
                 style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: fg),
               ),
@@ -1218,7 +1222,7 @@ class _Tile extends StatelessWidget {
         duration: const Duration(milliseconds: 150),
         decoration: BoxDecoration(
           color: VyseColors.ink.withValues(alpha: hovered ? .07 : .04),
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(22),
           border: Border.all(color: speaking ? const Color(0xFF3DDC97).withValues(alpha: .7) : VyseColors.stroke, width: speaking ? 1.5 : 1),
         ),
         child: Stack(
@@ -1236,7 +1240,6 @@ class _Tile extends StatelessWidget {
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         border: Border.all(color: speaking ? const Color(0xFF3DDC97) : Colors.transparent, width: 3),
-                        boxShadow: [if (speaking) BoxShadow(color: const Color(0xFF3DDC97).withValues(alpha: .45), blurRadius: 18)],
                       ),
                       child: PartyAvatar(url: m.avatarUrl, name: m.name, size: size, presence: m.presence, ring: VyseColors.bg),
                     ),
@@ -1247,12 +1250,12 @@ class _Tile extends StatelessWidget {
                         if (m.owner) ...[const Icon(Icons.workspace_premium_rounded, size: 15, color: VyseColors.star), const SizedBox(width: 4)],
                         if (m.controls && !m.owner)
                           Tooltip(
-                            message: 'Can play and pause for everyone',
-                            child: Padding(padding: EdgeInsets.only(right: 4), child: Icon(Icons.smart_display_rounded, size: 14, color: VyseColors.accent)),
+                            message: tr('Can play and pause for everyone'),
+                            child: Padding(padding: EdgeInsetsDirectional.only(end: 4), child: Icon(Icons.smart_display_rounded, size: 14, color: VyseColors.accent)),
                           ),
                         Flexible(
-                          child: Text(
-                            m.isMe ? '${m.name} (you)' : m.name,
+                          child: ownText(
+                            m.isMe ? tr('{name} (you)', {'name': m.name}) : m.name,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(fontSize: phone ? 12 : 14, fontWeight: FontWeight.w800),
@@ -1267,23 +1270,23 @@ class _Tile extends StatelessWidget {
                     if (away && !phone)
                       Padding(
                         padding: EdgeInsets.only(top: 2),
-                        child: Text('connecting…', style: TextStyle(fontSize: 11, color: VyseColors.textFaint)),
+                        child: Text(tr('connecting…'), style: TextStyle(fontSize: 11, color: VyseColors.textFaint)),
                       ),
                   ],
                 ),
               ),
             ),
             if (!m.isMe)
-              Positioned(
+              PositionedDirectional(
                 top: 6,
-                right: 6,
+                end: 6,
                 child: Pressable(
-                  tooltip: 'Volume and more',
+                  tooltip: tr('Volume and more'),
                   onTap: () => _menu(context),
                   builder: (context, hovered, _) => Container(
                     width: 30,
                     height: 30,
-                    decoration: BoxDecoration(shape: BoxShape.circle, color: VyseColors.ink.withValues(alpha: hovered ? .12 : .06)),
+                    decoration: Look.box(shape: BoxShape.circle, color: VyseColors.ink.withValues(alpha: hovered ? .12 : .06)),
                     child: Icon(Icons.more_horiz_rounded, size: 18, color: hovered ? VyseColors.text : VyseColors.textDim),
                   ),
                 ),
@@ -1300,9 +1303,9 @@ class _EmptySeat extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    decoration: BoxDecoration(
-      borderRadius: BorderRadius.circular(16),
-      border: Border.all(color: VyseColors.ink.withValues(alpha: .05)),
+    decoration: Look.box(
+      borderRadius: BorderRadius.circular(22),
+      color: Look.fill,
     ),
     child: const Center(child: Icon(Icons.person_add_alt_outlined, size: 22, color: Color(0x22FFFFFF))),
   );
@@ -1334,9 +1337,9 @@ class _Chat extends StatelessWidget {
 
   Future<void> _messageMenu(BuildContext context, ChatLine m, Offset at) async {
     final v = await showChatMenu(context, at, [
-      ('reply', 'Reply', false),
-      ('copy', 'Copy text', false),
-      if (!m.mine) ('report', 'Report', true),
+      ('reply', tr('Reply'), false),
+      ('copy', tr('Copy text'), false),
+      if (!m.mine) ('report', tr('Report'), true),
     ]);
     if (v == 'reply') {
       onReply(m.asQuote);
@@ -1351,7 +1354,7 @@ class _Chat extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     children: [
       Expanded(
-        child: PartyChatList(lines: lines, scroll: scroll, intro: 'Room chat. It disappears when the room closes.', onMenu: _messageMenu),
+        child: PartyChatList(lines: lines, scroll: scroll, intro: tr('Room chat. It disappears when the room closes.'), onMenu: _messageMenu),
       ),
       PartyChatInput(
         input: input,
@@ -1359,7 +1362,7 @@ class _Chat extends StatelessWidget {
         sending: sending,
         onSend: onSend,
         autofocus: autofocus,
-        hint: 'Message the room',
+        hint: tr('Message the room'),
         replying: replying,
         onCancelReply: onCancelReply,
       ),
@@ -1393,7 +1396,7 @@ class _WatchTile extends StatelessWidget {
           crossAxisAlignment: bare ? CrossAxisAlignment.center : CrossAxisAlignment.start,
           children: [
             ClipRRect(
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(18),
               child: SizedBox(
                 width: w,
                 height: h,
@@ -1401,7 +1404,7 @@ class _WatchTile extends StatelessWidget {
                     ? ColoredBox(
                         color: Colors.black,
                         child: Center(
-                          child: Text('Playing in your other tab', style: TextStyle(color: VyseColors.textDim)),
+                          child: Text(tr('Playing in your other tab'), style: TextStyle(color: VyseColors.textDim)),
                         ),
                       )
                     // the player lays itself out for the tile's size, not the window's
@@ -1425,25 +1428,25 @@ class _WatchTile extends StatelessWidget {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
                     decoration: BoxDecoration(color: const Color(0xFFE5484D), borderRadius: BorderRadius.circular(5)),
-                    child: const Text('LIVE', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900, letterSpacing: .6)),
+                    child: Text(tr('LIVE'), style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900, letterSpacing: tracking(.6))),
                   ),
                   const SizedBox(width: 9),
                   Expanded(
-                    child: Text(
-                      [s.media.title, if (s.season != null && s.episode != null) episodeLabel(s.season, s.episode ?? 0)].join('  ·  '),
+                    child: ownText(
+                      [s.media.shown, if (s.season != null && s.episode != null) episodeLabel(s.season, s.episode ?? 0)].join('  ·  '),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
                     ),
                   ),
                   IconButton(
-                    tooltip: 'Full screen (F)',
+                    tooltip: tr('Full screen (F)'),
                     onPressed: v == null ? null : () => RoomPage.theater.value = true,
                     icon: Icon(Icons.fullscreen_rounded, color: VyseColors.textDim),
                   ),
                   if (host) ...[
                     const SizedBox(width: 4),
-                    PartyChipButton(icon: Icons.stop_rounded, label: 'Stop', danger: true, onTap: WatchParty.stop),
+                    PartyChipButton(icon: Icons.stop_rounded, label: tr('Stop'), danger: true, onTap: WatchParty.stop),
                   ],
                 ],
               ),
@@ -1456,23 +1459,23 @@ class _WatchTile extends StatelessWidget {
 }
 
 /// A key's name for people: "`", "V", "Caps Lock", "Mouse 4"…
-String keyName(LogicalKeyboardKey k) => k.keyLabel.trim().isNotEmpty ? k.keyLabel : (k.debugName ?? 'Key');
+String keyName(LogicalKeyboardKey k) => k.keyLabel.trim().isNotEmpty ? k.keyLabel : (k.debugName ?? tr('Key'));
 
 /// Waits for the next key press and returns it (Esc cancels; so do a remote's Back and a
 /// controller's B, which could never be the key you hold: they leave the page).
-Future<LogicalKeyboardKey?> _askKey(BuildContext context) => showDialog<LogicalKeyboardKey>(
+Future<LogicalKeyboardKey?> _askKey(BuildContext context) => showVyseDialog<LogicalKeyboardKey>(
   context: context,
-  builder: (ctx) => AlertDialog(
-    backgroundColor: VyseColors.surface,
-    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-    title: const Text('Press a key', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+  builder: (ctx) => VyseAlertDialog(
+    backgroundColor: VyseColors.surfaceHi,
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
+    title: Text(tr('Press a key'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
     content: Focus(
       autofocus: true,
       onKeyEvent: (_, e) {
         if (e is KeyDownEvent) Navigator.pop(ctx, e.logicalKey.isBackKey ? null : e.logicalKey);
         return KeyEventResult.handled;
       },
-      child: Text('The key you hold to talk. Esc cancels.', style: TextStyle(color: VyseColors.textDim)),
+      child: Text(tr('The key you hold to talk. Esc cancels.'), style: TextStyle(color: VyseColors.textDim)),
     ),
   ),
 );

@@ -17,8 +17,9 @@ class FocusTheme {
   /// Round 40px player controls: the card scale is imperceptible on a
   /// control that small, so the focused disc grows enough to be seen move.
   static const double playerControlFocusScale = 1.12;
-  // VyseTV: 2 px (upstream: 2.5) and a tighter glow, to sit with VyseTV's thin outlines.
-  static const double focusBorderWidth = 2;
+  // VyseTV: 3 px (upstream: 2.5). With no outlines and no glow on the page the ring is the only
+  // line there is, which is what makes it easy to find.
+  static const double focusBorderWidth = 3;
 
   /// VyseTV: how many times thicker the ring is drawn on an LG or a Samsung TV. An Android TV
   /// lays the app out at 960 by 540 on a 1080p screen, so 2 points of ring are 4 pixels; an LG

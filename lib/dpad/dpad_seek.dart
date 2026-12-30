@@ -165,7 +165,9 @@ class DpadSlider extends StatelessWidget {
     final key = event.logicalKey;
     if (key != LogicalKeyboardKey.arrowLeft && key != LogicalKeyboardKey.arrowRight) return KeyEventResult.ignored;
     if (event is KeyUpEvent || onChanged == null) return KeyEventResult.handled;
-    final to = (value + (key == LogicalKeyboardKey.arrowRight ? step : -step)).clamp(min, max).toDouble();
+    // (the slider runs the other way in a right-to-left interface)
+    final back = Directionality.of(node.context!) == TextDirection.rtl ? LogicalKeyboardKey.arrowRight : LogicalKeyboardKey.arrowLeft;
+    final to = (value + (key == back ? -step : step)).clamp(min, max).toDouble();
     if (to != value) onChanged!(to);
     return KeyEventResult.handled;
   }

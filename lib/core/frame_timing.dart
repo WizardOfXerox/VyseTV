@@ -31,7 +31,7 @@ class FrameTimingReadout extends StatelessWidget {
       valueListenable: AppSettings.frameTiming,
       builder: (context, on, app) => Stack(
         fit: StackFit.expand,
-        alignment: Alignment.topLeft,
+        alignment: AlignmentDirectional.topStart,
         children: [app!, if (on) const Positioned(top: 8, right: 8, width: 440, child: IgnorePointer(child: _Readout()))],
       ),
       child: child,

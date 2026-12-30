@@ -6,6 +6,8 @@ import 'dart:isolate';
 import 'package:ffi/ffi.dart';
 import 'package:flutter/foundation.dart';
 
+import '../../core/lang.dart';
+
 typedef _NativeOpenC = Pointer<Void> Function(Pointer<Utf8>, Int32, Int32, Pointer<Utf8>, Int32);
 typedef _NativeOpenDart = Pointer<Void> Function(Pointer<Utf8>, int, int, Pointer<Utf8>, int);
 
@@ -127,7 +129,7 @@ class LocalLlamaEngine {
     }
 
     if (modelPath.trim().isEmpty || !File(modelPath).existsSync()) {
-      throw StateError('Offline GGUF model file not found. Download or select a model in Settings > Reading > AI translation.');
+      throw StateError(tr('Offline GGUF model file not found. Download or select a model in Settings > Reading > AI translation.'));
     }
 
     final worker = await _ensureWorker();
@@ -148,7 +150,7 @@ class LocalLlamaEngine {
       if (res is Map && res['ok'] == true) {
         return '${res['text'] ?? ''}'.trim();
       }
-      final err = res is Map ? '${res['error'] ?? 'Offline inference failed'}' : 'Offline inference failed';
+      final err = res is Map ? '${res['error'] ?? tr('Offline inference failed')}' : tr('Offline inference failed');
       throw StateError(err);
     } finally {
       _busy = false;

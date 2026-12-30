@@ -5,6 +5,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show rootBundle;
 
+import '../../core/lang.dart';
 import '../../core/layout.dart';
 import '../../core/theme.dart';
 import '../../data/account/account.dart';
@@ -14,6 +15,8 @@ import '../../widgets/common.dart';
 import '../../widgets/section_chrome.dart';
 import '../party/party_widgets.dart';
 import 'profile_page.dart';
+import '../../widgets/liquid.dart';
+import '../../core/look.dart';
 
 const _img = 'https://image.tmdb.org/t/p/w185';
 
@@ -39,7 +42,7 @@ class _NetflixSet {
 
 /// Pick an avatar: Netflix's profile icons, a character from a show via TMDB, or any image link.
 Future<void> showAvatarPicker(BuildContext context) =>
-    showDialog<void>(context: context, barrierColor: Colors.black.withValues(alpha: .6), builder: (_) => const _AvatarPicker());
+    showVyseDialog<void>(context: context, barrierColor: Colors.black.withValues(alpha: .6), builder: (_) => const _AvatarPicker());
 
 class _AvatarPicker extends StatefulWidget {
   const _AvatarPicker();
@@ -167,7 +170,7 @@ class _AvatarPickerState extends State<_AvatarPicker> {
         setState(() => _saving = false);
         showToast(
           context,
-          Text(Account.describe(e), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+          ownText(Account.describe(e), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
           icon: Icons.error_outline_rounded,
         );
       }
@@ -189,13 +192,13 @@ class _AvatarPickerState extends State<_AvatarPicker> {
               ImageLinkEditor(circle: true, initial: custom ? current : '', onValid: (v) => setState(() => _link = v)),
               const SizedBox(height: 18),
               Align(
-                alignment: Alignment.centerRight,
+                alignment: AlignmentDirectional.centerEnd,
                 child: FilledButton(
                   style: FilledButton.styleFrom(backgroundColor: Colors.white, foregroundColor: Colors.black),
                   onPressed: _link == null || _saving ? null : () => _useLink(_link!),
                   child: _saving
                       ? const SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.black))
-                      : const Text('Use this image', style: TextStyle(fontWeight: FontWeight.w800)),
+                      : Text(tr('Use this image'), style: const TextStyle(fontWeight: FontWeight.w800)),
                 ),
               ),
             ],
@@ -209,12 +212,11 @@ class _AvatarPickerState extends State<_AvatarPicker> {
   Widget build(BuildContext context) {
     final phone = Layout.isPhone(context);
     final size = MediaQuery.sizeOf(context);
-    return Dialog(
-      backgroundColor: VyseColors.bg,
+    return VyseDialog(
+      backgroundColor: VyseColors.surfaceHi,
       insetPadding: EdgeInsets.all(phone ? 12 : 40),
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(18),
-        side: BorderSide(color: VyseColors.stroke),
+        borderRadius: BorderRadius.circular(24),
       ),
       clipBehavior: Clip.antiAlias,
       child: SizedBox(
@@ -224,13 +226,13 @@ class _AvatarPickerState extends State<_AvatarPicker> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(22, 20, 14, 0),
+              padding: const EdgeInsetsDirectional.fromSTEB(22, 20, 14, 0),
               child: Row(
                 children: [
                   const ProfileAvatar(size: 44),
                   const SizedBox(width: 14),
-                  const Expanded(
-                    child: Text('Choose avatar', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+                  Expanded(
+                    child: Text(tr('Choose avatar'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
                   ),
                   TextButton.icon(
                     onPressed: () {
@@ -239,12 +241,12 @@ class _AvatarPickerState extends State<_AvatarPicker> {
                     },
                     icon: Icon(Icons.restart_alt_rounded, size: 18, color: VyseColors.textDim),
                     label: Text(
-                      'Reset',
+                      tr('Reset'),
                       style: TextStyle(color: VyseColors.textDim, fontWeight: FontWeight.w700),
                     ),
                   ),
                   IconButton(
-                    tooltip: 'Close',
+                    tooltip: tr('Close'),
                     onPressed: () => Navigator.pop(context),
                     icon: Icon(Icons.close_rounded, color: VyseColors.textDim),
                   ),
@@ -262,7 +264,7 @@ class _AvatarPickerState extends State<_AvatarPicker> {
                 padding: const EdgeInsets.fromLTRB(22, 12, 22, 8),
                 child: VyseSearchField(
                   controller: _search,
-                  hint: _netflix ? 'Search Netflix shows or characters…' : 'Search characters or shows…',
+                  hint: _netflix ? tr('Search Netflix shows or characters…') : tr('Search characters or shows…'),
                   autofocus: !phone,
                 ),
               ),
@@ -275,7 +277,7 @@ class _AvatarPickerState extends State<_AvatarPicker> {
                       if (all == null) return Center(child: CircularProgressIndicator(strokeWidth: 2, color: VyseColors.textDim));
                       final sets = _filterNetflix(all);
                       if (sets.isEmpty) {
-                        return EmptyState(icon: Icons.search_off_rounded, title: 'Nothing found', body: 'No Netflix avatars match "$_query".');
+                        return EmptyState(icon: Icons.search_off_rounded, title: tr('Nothing found'), body: tr('No Netflix avatars match "{query}".', {'query': _query}));
                       }
                       return ListView.builder(
                         padding: const EdgeInsets.fromLTRB(22, 8, 22, 24),
@@ -297,12 +299,12 @@ class _AvatarPickerState extends State<_AvatarPicker> {
                     future: _shows,
                     builder: (context, snap) {
                       if (snap.hasError) {
-                        return const EmptyState(icon: Icons.wifi_off_rounded, title: "Couldn't load shows", body: 'Check your connection and try again.');
+                        return EmptyState(icon: Icons.wifi_off_rounded, title: tr("Couldn't load shows"), body: tr('Check your connection and try again.'));
                       }
                       final shows = snap.data;
                       if (shows == null) return Center(child: CircularProgressIndicator(strokeWidth: 2, color: VyseColors.textDim));
                       if (shows.isEmpty) {
-                        return EmptyState(icon: Icons.search_off_rounded, title: 'Nothing found', body: 'No shows match "$_query".');
+                        return EmptyState(icon: Icons.search_off_rounded, title: tr('Nothing found'), body: tr('No shows match "{query}".', {'query': _query}));
                       }
                       return ListView.builder(
                         padding: const EdgeInsets.fromLTRB(22, 8, 22, 24),
@@ -344,7 +346,7 @@ class _ShowCast extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
+              ownText(
                 show.title,
                 style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: VyseColors.textDim),
               ),
@@ -363,7 +365,7 @@ class _ShowCast extends StatelessWidget {
                       Pressable(
                         tooltip: c.name,
                         onTap: () => onPick(c),
-                        builder: (context, hovered, pressed) => AnimatedScale(
+                        builder: (context, hovered, pressed) => Squish(
                           scale: pressed ? .94 : (hovered ? 1.05 : 1),
                           duration: const Duration(milliseconds: 160),
                           child: AnimatedContainer(
@@ -372,9 +374,8 @@ class _ShowCast extends StatelessWidget {
                             height: tile,
                             clipBehavior: Clip.antiAlias,
                             decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(10),
+                              borderRadius: BorderRadius.circular(14),
                               color: VyseColors.surfaceHi,
-                              border: Border.all(color: hovered ? Colors.white : Colors.transparent, width: 2),
                             ),
                             child: CachedNetworkImage(
                               imageUrl: c.photo,
@@ -408,22 +409,22 @@ class _SourceSwitch extends StatelessWidget {
     scrollDirection: Axis.horizontal,
     child: Container(
       padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(color: VyseColors.ink.withValues(alpha: .05), borderRadius: BorderRadius.circular(14)),
+      decoration: Look.box(color: VyseColors.ink.withValues(alpha: .05), borderRadius: BorderRadius.circular(18)),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           for (final (v, label, sub, dot) in [
-            (0, 'Netflix', 'Profile icons', Color(0xFFE50914)),
-            (1, 'TMDB', 'Cast photos', Color(0xFF01B4E4)),
-            (2, 'Link', 'Any image URL', VyseColors.accent),
+            (0, 'Netflix', tr('Profile icons'), Color(0xFFE50914)),
+            (1, 'TMDB', tr('Cast photos'), Color(0xFF01B4E4)),
+            (2, tr('Link'), tr('Any image URL'), VyseColors.accent),
           ])
             Pressable(
               onTap: () => onChanged(v),
               builder: (context, hovered, _) => AnimatedContainer(
                 duration: const Duration(milliseconds: 170),
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(10),
+                decoration: Look.box(
+                  borderRadius: BorderRadius.circular(14),
                   color: source == v ? VyseColors.ink.withValues(alpha: .14) : (hovered ? VyseColors.ink.withValues(alpha: .05) : Colors.transparent),
                 ),
                 child: Column(
@@ -436,16 +437,16 @@ class _SourceSwitch extends StatelessWidget {
                         Container(
                           width: 8,
                           height: 8,
-                          margin: const EdgeInsets.only(right: 7),
+                          margin: const EdgeInsetsDirectional.only(end: 7),
                           decoration: BoxDecoration(shape: BoxShape.circle, color: dot),
                         ),
-                        Text(
+                        ownText(
                           label,
                           style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: source == v ? Colors.white : VyseColors.textDim),
                         ),
                       ],
                     ),
-                    Text(sub, style: TextStyle(fontSize: 10.5, color: VyseColors.textFaint)),
+                    ownText(sub, style: TextStyle(fontSize: 10.5, color: VyseColors.textFaint)),
                   ],
                 ),
               ),
@@ -472,7 +473,7 @@ class _AvatarGroup extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
+          ownText(
             title,
             style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: VyseColors.textDim),
           ),
@@ -485,7 +486,7 @@ class _AvatarGroup extends StatelessWidget {
                 Pressable(
                   tooltip: c.name,
                   onTap: () => onPick(c),
-                  builder: (context, hovered, pressed) => AnimatedScale(
+                  builder: (context, hovered, pressed) => Squish(
                     scale: pressed ? .94 : (hovered ? 1.06 : 1),
                     duration: const Duration(milliseconds: 160),
                     child: AnimatedContainer(
@@ -496,7 +497,6 @@ class _AvatarGroup extends StatelessWidget {
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(rounded),
                         color: VyseColors.surfaceHi,
-                        border: Border.all(color: hovered ? Colors.white : Colors.transparent, width: 2),
                       ),
                       child: CachedNetworkImage(
                         imageUrl: c.photo,

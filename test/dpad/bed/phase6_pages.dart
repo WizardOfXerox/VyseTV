@@ -1,8 +1,10 @@
 // The pages of phase 6 (Anime, Live TV, Downloads, Servers), each opened ready to be walked or
 // photographed. Shared by the Windows and the Android files. The bed must have content
 // (Bed.withContent): AniList answers and Downloads holds three downloads.
+import 'package:flutter/foundation.dart' show ValueKey;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vyse_tv/widgets/common.dart';
+import 'package:vyse_tv/widgets/cover_deck.dart' show WordTabs;
 
 import '../harness.dart';
 
@@ -24,6 +26,11 @@ Future<void> _section(WidgetTester t, String id) async {
 
 Future<void> _liveTab(WidgetTester t, String tab) async {
   await _section(t, 'live');
+  // (the tabs slide on a phone, and the last of them is built only as it comes near)
+  if (find.widgetWithText(Pressable, tab).evaluate().isEmpty) {
+    await t.drag(find.byType(WordTabs<int>), const Offset(-300, 0));
+    await Bed.settle(t);
+  }
   await pressOn(t, find.widgetWithText(Pressable, tab).first);
 }
 
@@ -40,7 +47,7 @@ final Map<String, Opener> phase6Pages = {
   'Anime': (t) => _section(t, 'anime'),
   'Anime, the filters': (t) async {
     await _section(t, 'anime');
-    await pressOn(t, find.widgetWithText(Pressable, 'Filters'));
+    await pressOn(t, find.byKey(const ValueKey<String>('filters')));
   },
   'Live TV, Matches': (t) => _liveTab(t, 'Matches'),
   'Live TV, Channels': (t) => _liveTab(t, 'Channels'),

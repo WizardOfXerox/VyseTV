@@ -14,7 +14,8 @@ import 'tracker.dart';
 /// `t` title), `watched` (an episode or film watched to the end, or marked watched: `ref`,
 /// `at`), `unwatched` (marked unwatched: `ref`, and `undo`, a `watched` it replaced before that
 /// went out), `listAdd` / `listRemove` (My List: `ref`), `historyRemove` (removed from History:
-/// `ref`).
+/// `ref`), `close` (WeTrakr: the stop owed for what's playing there: `ref`, `pct`, and `until`,
+/// when it would count as watched there by itself).
 class OutboxItem {
   OutboxItem({
     required this.service,
@@ -76,7 +77,7 @@ class Outbox {
   static File? _file;
 
   static Iterable<OutboxItem> get items => _items.values;
-  static int count(TrackerId s) => _items.values.where((i) => i.service == s).length;
+  static int count(TrackerId s) => _items.values.where((i) => i.service == s && i.kind != 'close').length;
   static OutboxItem? find(TrackerId s, String kind, String key) => _items['${s.name}:$kind:$key'];
 
   /// Reads the file again (another profile's is in place).

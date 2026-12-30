@@ -26,6 +26,7 @@ import 'package:vyse_tv/screens/search/search_page.dart';
 import 'package:vyse_tv/core/nav.dart' show openStremioLink, rootNavigatorKey;
 import 'package:vyse_tv/screens/shell/shell.dart' show BottomBar, SideRail;
 import 'package:vyse_tv/dpad/dpad_reveal.dart' show DpadRevealBlock;
+import 'package:vyse_tv/widgets/browse_bar.dart';
 import 'package:vyse_tv/widgets/common.dart';
 import 'package:vyse_tv/widgets/media_rows.dart';
 import 'package:vyse_tv/widgets/watched_marks.dart' show WatchedButton;
@@ -207,7 +208,8 @@ void main() {
     expect(find.byType(DetailsPage), findsOneWidget);
     final film = t.widget<DetailsPage>(find.byType(DetailsPage)).media;
     expect(film.isAddon, isTrue, reason: "one of Lantern's films");
-    expect(find.text(film.title), findsWidgets);
+    // (in letters, or as its logo, which says the name to a screen reader)
+    expect(find.byWidgetPredicate((w) => (w is Text && w.data == film.title) || (w is Semantics && w.properties.label == film.title)), findsWidgets);
     expect(since(at), contains('GET https://lantern.test/meta/movie/${film.addonId}.json'), reason: 'its details come from the addon');
     expect(find.textContaining('1h 52m'), findsWidgets, reason: "the addon's runtime");
     await Bed.picture(t, 'meta_addons/details_film');
@@ -280,8 +282,15 @@ void main() {
     await Bed.ok(t);
     await Bed.settle(t, rounds: 4);
     expect(find.byType(DiscoverPage), findsOneWidget);
-    expect(find.text(atlas.catalogs.last.name), findsOneWidget, reason: "Discover's feed bar has the last catalog too");
+    final lists = find.byWidgetPredicate((w) => w is PickMenu<CatalogRef>);
+    await Bed.focus(t, find.descendant(of: lists, matching: find.byType(Pressable)).first);
+    await Bed.ok(t);
+    await Bed.settle(t);
+    expect(find.text(atlas.catalogs.last.name), findsOneWidget, reason: "Discover's menu of lists has the last catalog too");
     await Bed.picture(t, 'meta_addons/many_catalogs_discover');
+    await Bed.back(t);
+    expect(find.text(atlas.catalogs.last.name), findsNothing, reason: 'Back closes the menu, not the page');
+    expect(find.byType(DiscoverPage), findsOneWidget);
     await Bed.back(t);
     expect(find.byType(DiscoverPage), findsNothing);
     expect(await Bed.anywhereOnHome(t, find.text(last)), isFalse, reason: 'the rest are not on Home');
@@ -303,33 +312,28 @@ void main() {
     await done(t);
   }, variant: screen);
 
-  testWidgets('Discover with TMDB off: the first catalog, its feeds bar and Filters sheet; a remote picks a genre and the grid pages on', (t) async {
+  testWidgets('Discover with TMDB off: the first catalog, its lists and genres in menus; a remote picks a genre and the grid pages on', (t) async {
     await start(t, addons: [lantern], tmdb: false);
     await Bed.pumpShell(t);
     await Bed.dpadMode(t);
     await Bed.push(t, const DiscoverPage());
     expect(find.text('From Lantern'), findsOneWidget);
-    expect(find.text('Filters'), findsOneWidget, reason: 'extension genres live in the Filters sheet like TMDB');
+    expect(find.text('Genre'), findsOneWidget);
     await Bed.picture(t, 'meta_addons/discover_catalog');
 
-    await seek(t, '_FeedBar', key: Bed.down);
-    await seek(t, 'Filters', key: Bed.right);
+    await Bed.focus(t, control('Genre'));
     await Bed.ok(t);
-    expect(find.text('Genres'), findsOneWidget);
-    expect(find.text('All'), findsOneWidget);
-
-    await Bed.focus(t, control('All'));
-    await Bed.right(t);
+    expect(Bed.focused(), contains('Any genre'), reason: 'the menu opens on what is picked');
     await Bed.focus(t, control('Western'));
     expect(Bed.focused(), contains("'Western'"));
     final at = mark();
     await Bed.ok(t);
     expect(since(at), contains('GET https://lantern.test/catalog/movie/top/genre=Western.json'));
-    await Bed.back(t);
     expect(showing('Western Story 1'), findsWidgets, reason: "the grid is that genre's");
 
-    // back to all of it via the active filter pill, then down the grid until the next page is asked for
-    await Bed.focus(t, control('Western'));
+    // back to all of it, then down the grid until the next page is asked for
+    await Bed.ok(t);
+    await Bed.focus(t, control('Any genre'));
     await Bed.ok(t);
     final paged = mark();
     for (var i = 0; i < 14 && !since(paged).any((r) => r.contains('skip=30')); i++) {
@@ -340,7 +344,7 @@ void main() {
     await done(t);
   }, variant: screen);
 
-  testWidgets('Search: with TMDB off only the addons are asked; with TMDB on both are, and a title both have shows once', (t) async {
+  testWidgets('Search: with TMDB off only the addons are asked, a row each; with TMDB on both are, and a title both have shows once', (t) async {
     await start(t, addons: [lantern, kite], tmdb: false);
     // (a search of its own for each screen: TMDB's answers are kept for the run)
     final q = OnScreens.current == Screens.tv ? 'long night' : 'the long night';
@@ -354,7 +358,8 @@ void main() {
     expect(since(at), contains('GET https://kite.test/catalog/anime/kite-search/search=$asked.json'));
     expect(since(at).where((r) => r.contains('api.themoviedb.org')), isEmpty);
     expect(find.text('Lantern Only Film'), findsWidgets);
-    expect(find.widgetWithText(ShelfHeader, 'Anime'), findsOneWidget, reason: "Kite's finds have a row of their own");
+    expect(find.widgetWithText(ShelfHeader, 'Lantern'), findsOneWidget, reason: 'each addon has a row of its own, under its name');
+    expect(find.widgetWithText(ShelfHeader, 'Kite'), findsOneWidget);
     await Bed.picture(t, 'meta_addons/search_addons_only');
 
     Addons.setEnabled(Addon.tmdb, true);
@@ -374,6 +379,31 @@ void main() {
     final keys = {for (final e in longNights.evaluate()) ((e.widget as dynamic).media as Media).key};
     expect(keys, {'movie/1000'}, reason: 'the film both found shows once, as TMDB\'s');
     expect(find.text('Lantern Only Film'), findsWidgets);
+    await done(t);
+  }, variant: screen);
+
+  // (the user, 2026-12-14: "search takes ages to load ... make each addon have its own slider
+  // that loads in its own time, so we dont wait ages")
+  testWidgets("Search: a slow addon holds up neither TMDB's results nor another addon's row, and its own row comes when it answers", (t) async {
+    await start(t, addons: [lantern, kite]);
+    final q = OnScreens.current == Screens.tv ? 'slow kite' : 'the slow kite';
+    Bed.http.delay = (uri) => uri.host == 'kite.test' && uri.path.contains('search=') ? const Duration(seconds: 8) : Duration.zero;
+    addTearDown(() => Bed.http.delay = null);
+    await Bed.pumpShell(t);
+    await Bed.push(t, const SearchPage());
+    await t.enterText(find.byType(TextField).first, q);
+    for (var i = 0; i < 20; i++) {
+      await t.pump(const Duration(milliseconds: 100));
+    }
+    expect(find.widgetWithText(ShelfHeader, 'Movies'), findsOneWidget, reason: "TMDB's results, without waiting for Kite");
+    expect(find.widgetWithText(ShelfHeader, 'Lantern'), findsOneWidget, reason: "Lantern's row, without waiting for Kite");
+    expect(find.text('Lantern Only Film'), findsWidgets);
+    expect(find.widgetWithText(ShelfHeader, 'Kite'), findsOneWidget, reason: 'its row is there, still loading');
+    expect(find.text('Sky Lanterns'), findsNothing);
+    for (var i = 0; i < 70; i++) {
+      await t.pump(const Duration(milliseconds: 100));
+    }
+    expect(find.text('Sky Lanterns'), findsWidgets, reason: 'Kite answered: its row filled in');
     await done(t);
   }, variant: screen);
 

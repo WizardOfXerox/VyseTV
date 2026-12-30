@@ -3,6 +3,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
+import '../../../../core/lang.dart';
 import '../debrid_keys.dart';
 
 import '../models/debrid_file.dart';
@@ -53,7 +54,7 @@ class RealDebridService {
   }) async {
     final token = await getToken();
     if (token == null || token.isEmpty) {
-      throw Exception('Real-Debrid API token is missing. Please configure it in Settings.');
+      throw Exception(tr('Real-Debrid API token is missing. Please configure it in Settings.'));
     }
 
     final headers = {'Authorization': 'Bearer $token'};
@@ -66,7 +67,7 @@ class RealDebridService {
     );
 
     if (addRes.statusCode != 201) {
-      throw Exception('Real-Debrid rejected magnet (${addRes.statusCode}): ${addRes.body}');
+      throw Exception(tr('Real-Debrid rejected magnet ({statusCode}): {body}', {'statusCode': addRes.statusCode, 'body': addRes.body}));
     }
 
     final addData = json.decode(addRes.body) as Map<String, dynamic>;
@@ -89,7 +90,7 @@ class RealDebridService {
             status == 'error' ||
             status == 'dead' ||
             status == 'virus') {
-          throw Exception('Real-Debrid rejected torrent (status: $status)');
+          throw Exception(tr('Real-Debrid rejected torrent (status: {status})', {'status': status}));
         }
         rdFiles = (info['files'] as List?) ?? const [];
         if (rdFiles.isNotEmpty) break;
@@ -99,7 +100,7 @@ class RealDebridService {
     }
 
     if (rdFiles == null || rdFiles.isEmpty) {
-      throw Exception('Real-Debrid never returned a file list for this torrent.');
+      throw Exception(tr('Real-Debrid never returned a file list for this torrent.'));
     }
 
     // 3. Pick matching file
@@ -116,7 +117,7 @@ class RealDebridService {
     );
 
     if (picked == null) {
-      throw Exception('No suitable media file found in Real-Debrid torrent.');
+      throw Exception(tr('No suitable media file found in Real-Debrid torrent.'));
     }
 
     final pickedId = picked['id'].toString();
@@ -149,7 +150,7 @@ class RealDebridService {
         final status = info['status'] as String?;
         if (status == 'downloaded') break;
         if (status == 'error' || status == 'dead' || status == 'virus') {
-          throw Exception('Real-Debrid cloud download failed (status: $status)');
+          throw Exception(tr('Real-Debrid cloud download failed (status: {status})', {'status': status}));
         }
       }
       await Future.delayed(const Duration(seconds: 3));
@@ -157,12 +158,12 @@ class RealDebridService {
     }
 
     if (info == null || info['status'] != 'downloaded') {
-      throw Exception('Real-Debrid download timed out. Torrent not cached on RD.');
+      throw Exception(tr('Real-Debrid download timed out. Torrent not cached on RD.'));
     }
 
     // 5. Unrestrict link
     final links = (info['links'] as List?) ?? const [];
-    if (links.isEmpty) throw Exception('Real-Debrid returned no download links.');
+    if (links.isEmpty) throw Exception(tr('Real-Debrid returned no download links.'));
 
     String? targetLink;
     if (links.length == 1) {
@@ -186,7 +187,7 @@ class RealDebridService {
     );
 
     if (unRes.statusCode != 200) {
-      throw Exception('Real-Debrid unrestrict failed (${unRes.statusCode}): ${unRes.body}');
+      throw Exception(tr('Real-Debrid unrestrict failed ({statusCode}): {body}', {'statusCode': unRes.statusCode, 'body': unRes.body}));
     }
 
     final data = json.decode(unRes.body) as Map<String, dynamic>;

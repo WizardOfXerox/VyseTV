@@ -4,12 +4,14 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../core/lang.dart';
 import '../../core/theme.dart';
 import '../../data/playback/playback_report.dart';
 import '../../dpad/dpad_traversal.dart' show DpadStart;
 import '../../widgets/common.dart' show Pressable;
 import 'player_menus.dart';
 import 'tv_menus.dart';
+import '../../widgets/liquid.dart';
 
 /// Stream info, and the report card.
 ///
@@ -81,16 +83,16 @@ class _InfoPaneState extends State<InfoPane> {
 
   Widget _tv(PlaybackReport? report) => TvRails([
     TvRail(
-      title: 'Show',
+      title: tr('Show'),
       width: 158,
       children: [
-        _onRing(() => _show(_View.stream), MenuRow(title: 'Stream', selected: _view == _View.stream, onTap: () => _show(_View.stream))),
-        _onRing(() => _show(_View.card), MenuRow(title: 'Report card', selected: _view == _View.card, start: false, onTap: () => _show(_View.card))),
-        if (_view == _View.card) const TvNote('Take a photo of this screen when you report a problem.'),
+        _onRing(() => _show(_View.stream), MenuRow(title: tr('Stream'), selected: _view == _View.stream, onTap: () => _show(_View.stream))),
+        _onRing(() => _show(_View.card), MenuRow(title: tr('Report card'), selected: _view == _View.card, start: false, onTap: () => _show(_View.card))),
+        if (_view == _View.card) TvNote(tr('Take a photo of this screen when you report a problem.')),
       ],
     ),
     if (report == null)
-      const SizedBox(width: 300, child: TvNote('Nothing has been opened yet.'))
+      SizedBox(width: 300, child: TvNote(tr('Nothing has been opened yet.')))
     else if (_view == _View.stream) ...[
       for (final (i, sections) in _streamColumns(report).indexed) FactColumn(sections: sections, width: const [252.0, 200.0, 208.0][i]),
     ] else ...[
@@ -116,16 +118,16 @@ class _InfoPaneState extends State<InfoPane> {
     children: [
       if (widget.onBack != null)
         MenuRow(
-          title: 'Stream info',
+          title: tr('Stream info'),
           detail: report?.title,
           leading: const Icon(Icons.arrow_back_rounded, size: 18, color: MenuInk.body),
           start: true,
           onTap: widget.onBack,
         ),
       if (report == null)
-        const Padding(
-          padding: EdgeInsets.all(14),
-          child: Text('Nothing has been opened yet.', style: TextStyle(fontSize: 12.5, color: MenuInk.dim)),
+        Padding(
+          padding: const EdgeInsets.all(14),
+          child: Text(tr('Nothing has been opened yet.'), style: const TextStyle(fontSize: 12.5, color: MenuInk.dim)),
         )
       else ...[
         for (final section in [...report.stream, ...report.card])
@@ -139,16 +141,16 @@ class _InfoPaneState extends State<InfoPane> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  MenuCaption(section.title.toUpperCase()),
+                  MenuCaption(section.title),
                   for (final f in section.facts) _FactLine(f),
                   const SizedBox(height: 4),
                 ],
               ),
             ),
-        const MenuCaption('REPORT A PROBLEM'),
+        MenuCaption(tr('Report a problem')),
         MenuRow(
-          title: 'Copy report',
-          detail: 'All of the above as text, to paste into a message. No link is in it',
+          title: tr('Copy report'),
+          detail: tr('All of the above as text, to paste into a message. No link is in it'),
           start: false,
           onTap: () => Clipboard.setData(ClipboardData(text: report.text)),
         ),
@@ -176,12 +178,12 @@ class FactColumn extends StatelessWidget {
             if (section.facts.isNotEmpty) ...[
               Padding(
                 // (level with the columns' own names beside it)
-                padding: EdgeInsets.fromLTRB(13, i == 0 ? 0 : 8, 12, 6),
-                child: Text(
-                  section.title.toUpperCase(),
+                padding: EdgeInsetsDirectional.fromSTEB(13, i == 0 ? 0 : 8, 12, 6),
+                child: ownText(
+                  section.title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, letterSpacing: 1.3, color: MenuInk.faint),
+                  style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: MenuInk.faint),
                 ),
               ),
               for (final f in section.facts) _Fact(f),
@@ -199,13 +201,13 @@ class _Fact extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(13, 0, 12, 8),
+    padding: const EdgeInsetsDirectional.fromSTEB(13, 0, 12, 8),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(fact.label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10.5, height: 1.3, fontWeight: FontWeight.w600, color: MenuInk.dim)),
-        Text(
+        ownText(fact.label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10.5, height: 1.3, fontWeight: FontWeight.w600, color: MenuInk.dim)),
+        ownText(
           fact.value,
           maxLines: 7,
           overflow: TextOverflow.ellipsis,
@@ -218,9 +220,11 @@ class _Fact extends StatelessWidget {
 
 /// The result's colour says how it went, as the rest of the app's notices do.
 Color _ink(ReportFact f) {
-  if (f.label != 'Result') return MenuInk.title;
-  if (f.value.startsWith('Played')) return const Color(0xFF6EDC8C);
-  if (f.value.startsWith('Did not play') || f.value.startsWith('Stopped')) return const Color(0xFFFF8A80);
+  if (f.label != tr('Result')) return MenuInk.title;
+  // (as the report words it, in the interface's language: up to the name or the reason)
+  bool says(String text) => f.value.startsWith(trAround(text, text.substring(text.indexOf('{') + 1, text.length - 1)).$1);
+  if (says('Played on {engineName}')) return const Color(0xFF6EDC8C);
+  if (says('Did not play: {why}') || says('Stopped: {why}')) return const Color(0xFFFF8A80);
   return VyseColors.accent;
 }
 
@@ -235,10 +239,10 @@ class _FactLine extends StatelessWidget {
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        SizedBox(width: 118, child: Text(fact.label, style: const TextStyle(fontSize: 12, height: 1.35, color: MenuInk.dim))),
+        SizedBox(width: 118, child: ownText(fact.label, style: const TextStyle(fontSize: 12, height: 1.35, color: MenuInk.dim))),
         const SizedBox(width: 10),
         Expanded(
-          child: Text(fact.value, style: TextStyle(fontSize: 12.5, height: 1.35, fontWeight: FontWeight.w600, color: _ink(fact), fontFeatures: const [FontFeature.tabularFigures()])),
+          child: ownText(fact.value, style: TextStyle(fontSize: 12.5, height: 1.35, fontWeight: FontWeight.w600, color: _ink(fact), fontFeatures: const [FontFeature.tabularFigures()])),
         ),
       ],
     ),
@@ -247,30 +251,30 @@ class _FactLine extends StatelessWidget {
 
 /// The report card by itself, in a box over the page: Settings shows the last playback's with
 /// it, after the player has closed (a film that never started can still be reported).
-Future<void> showReportCard(BuildContext context, PlaybackReport report) => showDialog<void>(
+Future<void> showReportCard(BuildContext context, PlaybackReport report) => showVyseDialog<void>(
   context: context,
   useRootNavigator: true,
   barrierColor: Colors.black.withValues(alpha: .6),
-  builder: (context) => Dialog(
+  builder: (context) => VyseDialog(
     backgroundColor: VyseDark.surface,
-    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
     insetPadding: const EdgeInsets.all(20),
     child: ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 860),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(13, 20, 14, 12),
+        padding: const EdgeInsetsDirectional.fromSTEB(13, 20, 14, 12),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Padding(
-              padding: const EdgeInsets.only(left: 13),
+              padding: const EdgeInsetsDirectional.only(start: 13),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(report.title.isEmpty ? 'Last playback' : report.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, letterSpacing: -.4)),
+                  ownText(report.title.isEmpty ? tr('Last playback') : report.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, letterSpacing: tracking(-.4))),
                   const SizedBox(height: 4),
-                  const Text('Take a photo of this card when you report a problem.', style: TextStyle(fontSize: 13, color: VyseDark.textDim)),
+                  Text(tr('Take a photo of this card when you report a problem.'), style: const TextStyle(fontSize: 13, color: VyseDark.textDim)),
                 ],
               ),
             ),
@@ -289,8 +293,8 @@ Future<void> showReportCard(BuildContext context, PlaybackReport report) => show
               ),
             ),
             Align(
-              alignment: Alignment.centerRight,
-              child: DpadStart(child: TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Close'))),
+              alignment: AlignmentDirectional.centerEnd,
+              child: DpadStart(child: TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(tr('Close')))),
             ),
           ],
         ),

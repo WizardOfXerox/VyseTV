@@ -1,14 +1,16 @@
+import '../../core/lang.dart';
 /// The list and tracking services VyseTV can keep up to date.
 enum TrackerId {
   anilist('AniList'),
   simkl('Simkl'),
-  trakt('Trakt');
+  trakt('Trakt'),
+  wetrakr('WeTrakr');
 
   const TrackerId(this.label);
   final String label;
 }
 
-/// A code to enter on the service's site while VyseTV waits (Simkl, Trakt).
+/// A code to enter on the service's site while VyseTV waits (Simkl, Trakt, WeTrakr).
 class DeviceCode {
   const DeviceCode({required this.deviceCode, required this.userCode, required this.url, required this.expiresAt, required this.interval});
   final String deviceCode;
@@ -80,8 +82,9 @@ class TrackerState {
 
 /// The sign-in no longer works (expired, revoked): keep the update, ask to sign in again.
 class TrackerAuthException implements Exception {
-  const TrackerAuthException([this.message = 'Sign-in expired']);
-  final String message;
+  const TrackerAuthException([this._message]);
+  final String? _message;
+  String get message => _message ?? tr('Sign-in expired');
   @override
   String toString() => message;
 }

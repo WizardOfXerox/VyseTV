@@ -159,7 +159,11 @@ abstract final class DpadReveal {
         }
         if (axisDirectionIsReversed(position.axisDirection)) delta = -delta;
 
-        var to = (position.pixels + delta).clamp(position.minScrollExtent, position.maxScrollExtent);
+        // VyseTV: the rects are the screen's points, a list scrolls in the app's; at an Interface
+        // size other than 100% they differ, and a row moved only part of the way (smaller sizes:
+        // a tester's TV showed the last card of a Home row cut off until Left and Right again)
+        final scale = InterfaceScale.factor.clamp(.5, 2.0);
+        var to = (position.pixels + delta / scale).clamp(position.minScrollExtent, position.maxScrollExtent);
         // nearly back at an end, and heading for it: go all the way
         if (to < position.pixels && to - position.minScrollExtent <= snapToEnd) to = position.minScrollExtent;
         if (to > position.pixels && position.maxScrollExtent - to <= snapToEnd) to = position.maxScrollExtent;
@@ -170,8 +174,9 @@ abstract final class DpadReveal {
             duration: vertical ? const Duration(milliseconds: 200) : FocusTheme.navigationScrollDuration(),
             curve: Curves.easeOutCubic,
           );
-          // where things will be once this list has moved, for the lists outside it
-          final shift = axisDirectionIsReversed(position.axisDirection) ? moved : -moved;
+          // where things will be once this list has moved, for the lists outside it (in the
+          // screen's points again)
+          final shift = (axisDirectionIsReversed(position.axisDirection) ? moved : -moved) * scale;
           final by = vertical ? Offset(0, shift) : Offset(shift, 0);
           item = item!.shift(by);
           block = block?.shift(by);
@@ -218,13 +223,15 @@ abstract final class DpadReveal {
           // what is built reaches [cache] past the edge of the list's box; the list goes on
           // [beyond] past that edge
           final beyond = forward ? position.maxScrollExtent - position.pixels : position.pixels - position.minScrollExtent;
-          // how far the list can move before the control leaves what is built
+          // how far the list can move before the control leaves what is built (VyseTV: in the
+          // app's points, as the list scrolls; the rects are the screen's)
           final lead = switch (direction) {
-            TraversalDirection.down => item.bottom - box.top,
-            TraversalDirection.up => box.bottom - item.top,
-            TraversalDirection.right => item.right - box.left,
-            TraversalDirection.left => box.right - item.left,
-          };
+                TraversalDirection.down => item.bottom - box.top,
+                TraversalDirection.up => box.bottom - item.top,
+                TraversalDirection.right => item.right - box.left,
+                TraversalDirection.left => box.right - item.left,
+              } /
+              InterfaceScale.factor.clamp(.5, 2.0);
           final by = math.min(math.min(position.viewportDimension, beyond), lead + cache - margin);
           if (beyond > cache + 1 && by > margin) {
             final to = forward ? position.pixels + by : position.pixels - by;

@@ -14,6 +14,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:vyse_tv/data/downloads/downloads.dart';
 import 'package:vyse_tv/dpad/dpad_traversal.dart';
 
 import 'bed/phase7_pages.dart' show quiet;
@@ -270,6 +271,11 @@ void main() {
         debugPrint('CRAWL PROBLEM $p', wrapWidth: 4000);
       }
       await t.pumpWidget(const SizedBox());
+      if (section == 'downloads') {
+        for (final d in Downloads.instance.items) {
+          Downloads.instance.pause(d);
+        }
+      }
       await quiet(t);
       expect(problems, isEmpty, reason: 'the crawl of $section');
     }, variant: OnScreens([Screens.laptop]));

@@ -66,12 +66,6 @@ Future<void> quiet(WidgetTester t) async {
   await Bed.settle(t, rounds: 2);
 }
 
-/// A book's page cannot be laid out at a phone's width in a debug build: its heading is a
-/// column that asks to fill a height nobody gave it (audiobook_details_page.dart, line 91).
-/// A release build lays it out anyway. It is the page's own and on the plan's follow-up list;
-/// the tests leave that one page out at that one size.
-bool cannotBeBuiltHere(String page) => page == 'Audiobooks, a book' && OnScreens.current.size.width < 640;
-
 final Map<String, Opener> phase7Pages = {
   'Music': (t) => _section(t, 'music'),
   'Music, with a song on': (t) async {

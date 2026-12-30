@@ -11,8 +11,8 @@ import '../../subtitles/mkv_subtitle_index.dart';
 import 'common.dart';
 import 'scrapers.dart';
 
-/// Where films and shows play from (Settings → Sources): Movy, and the sources ported from the
-/// Vyla SDK that passed VyseTV's checks (a real title found, played through the relay, and a
+/// Where films and shows play from (Settings → Sources): Movy, and the ported sources
+/// that passed VyseTV's checks (a real title found, played through the relay, and a
 /// seek far into it). They're asked in the order Settings gives; the first to answer plays.
 ///
 /// Each goes by the site's own name.
@@ -168,7 +168,11 @@ class FilmSession {
 
   void warmUp() => movy.warmUp();
 
-  /// Looks up what [s] has: once, or again after it found nothing in a rush.
+  /// Looks up what [s] has: once, or again after it found nothing.
+  ///
+  /// [rush]: every source is being asked at the same time ([firstHitAll], [bestHitAll]), and
+  /// this says when to stop. A source that comes back with nothing in that rush is asked once
+  /// more, by itself, once the rush is over.
   Future<void> scrape(FilmSourceState s, {bool Function()? rush}) {
     final scraper = s.source.scraper;
     if (scraper == null || s.state == FilmState.ready) return Future.value();
@@ -225,8 +229,17 @@ class FilmSession {
     }
   }
 
+  // ── a second ask after the rush (scrape's rush) ──
+
+  /// How long a lookup in the rush may take: longer than one by itself (nothing waits on any one
+  /// source then, and a slow site is slower still in the crowd).
   static const _rushLimit = Duration(seconds: 40);
+
+  /// A source that found nothing waits for the rush to be over before it is asked again, but
+  /// no longer than this (a site that never answers keeps the rush going until [_rushLimit]).
   static const _rushWait = Duration(seconds: 10);
+
+  /// Second asks out at once, so they are not a rush of their own.
   static const _againAtOnce = 4;
 
   int _rushing = 0;
@@ -265,7 +278,7 @@ class FilmSession {
 
   void _againDone() {
     if (_againQueue.isNotEmpty) {
-      _againQueue.removeAt(0).complete();
+      _againQueue.removeAt(0).complete(); // (the turn passes on: as many out as before)
     } else {
       _againOut--;
     }
@@ -418,7 +431,8 @@ class FilmSession {
   /// whichever source, is the one. No more links are tried after it, but the lookups still
   /// running carry on, so their links come into the Sources menu while it plays. Also carries
   /// on after a link that didn't work out: that one is given up first ([giveUp]), and links that
-  /// already answered are used at once.
+  /// already answered are used at once. A source that finds nothing in the rush is asked once
+  /// more after it ([scrape]'s rush), so nothing is given up for having been asked in a crowd.
   Future<FilmLink?> firstHitAll({required bool Function() stop}) {
     final won = Completer<FilmLink?>();
     void finish(FilmLink? l) {
@@ -454,7 +468,8 @@ class FilmSession {
   /// the smallest above). Of two the same size, the one that answered first. With nothing
   /// answered when [wait] is up, the first that does. Links that had already answered count
   /// from the start, so carrying on after a link that didn't play ([wait] zero) takes the best
-  /// of those at once.
+  /// of those at once. A source that finds nothing in the rush is asked once more after it, as
+  /// in [firstHitAll].
   Future<FilmLink?> bestHitAll({required bool Function() stop, int? lines, int enough = 20, Duration wait = const Duration(seconds: 5)}) {
     final won = Completer<FilmLink?>();
     final ready = <FilmLink>[];
@@ -668,8 +683,12 @@ Future<bool> _hlsAnswers(String url, Map<String, String> h, {void Function(int l
     if (r.statusCode >= 300 || !r.body.contains('#EXTM3U')) return false;
   }
   final piece = _firstUri(r.body);
-  return piece != null && await _answers('${base.resolve(piece)}', h);
+  return piece != null && await _answers('${base.resolve(piece)}', h, atLeast: _smallestPiece);
 }
+
+/// The smallest a piece of video can be: one packet of a transport stream. A server that has
+/// nothing (or won't say so) answers with a tiny picture in place of every piece.
+const _smallestPiece = 188;
 
 /// The first bytes of [url] come back. A server that says it is busy (429, "too many requests")
 /// counts as one that answers: the file is there, and the player waits as long as it asks (on
@@ -678,10 +697,12 @@ Future<bool> _hlsAnswers(String url, Map<String, String> h, {void Function(int l
 ///
 /// The answer is read to its end, at most [_probeBytes] of it, rather than dropped unread: a
 /// request cut off in the middle can leave a server that counts open downloads counting it.
-Future<bool> _answers(String url, Map<String, String> h) async {
+/// [atLeast]: fewer bytes than this is no video.
+Future<bool> _answers(String url, Map<String, String> h, {int atLeast = 0}) async {
   final rq = http.Request('GET', Uri.parse(url))..headers.addAll({...h, 'Range': 'bytes=0-1023'});
   final res = await netClient.send(rq).timeout(_probeTimeout);
-  await _drain(res.stream);
+  final got = await _drain(res.stream);
+  if (got < atLeast && res.statusCode < 300) return false;
   return res.statusCode == 200 || res.statusCode == 206 || res.statusCode == 429;
 }
 
@@ -690,7 +711,8 @@ Future<bool> _answers(String url, Map<String, String> h) async {
 const _probeBytes = 64 * 1024;
 
 /// Reads [body] to its end, or until [_probeBytes] or the probe's time is up, then lets it go.
-Future<void> _drain(Stream<List<int>> body) async {
+/// How many bytes came.
+Future<int> _drain(Stream<List<int>> body) async {
   final done = Completer<void>();
   var got = 0;
   late final StreamSubscription<List<int>> sub;
@@ -714,7 +736,9 @@ Future<void> _drain(Stream<List<int>> body) async {
     await done.future.timeout(_probeTimeout);
   } on TimeoutException {
     unawaited(sub.cancel());
+    return _probeBytes; // (slow, not empty: nothing is held against it)
   }
+  return got;
 }
 
 Map<String, String> _withAgent(Map<String, String> h) =>

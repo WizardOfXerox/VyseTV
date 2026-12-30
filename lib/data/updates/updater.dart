@@ -28,6 +28,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../core/lang.dart';
 import '../server_config.dart' show updateListAddresses;
 import '../../core/platform/apple_tv.dart';
 import '../../core/platform/webos.dart';
@@ -165,13 +166,13 @@ class Updater extends ChangeNotifier {
 
   /// What pressing Update does here, in a few words.
   String get how {
-    if (byPhone) return 'Scan the code with your phone: it opens the new version for this TV and how to put it on';
-    if (file == null) return 'Opens the download page';
-    if (Platform.isAndroid) return 'Downloads it, then Android asks to install';
-    if (Platform.isWindows) return 'Downloads it, then VyseTV restarts';
-    if (Platform.isLinux) return _appImage == null ? 'Opens the download' : 'Downloads it, then VyseTV restarts';
-    if (Platform.isMacOS) return 'Downloads it and opens the disk image';
-    return 'Opens the download';
+    if (byPhone) return tr('Scan the code with your phone: it opens the new version for this TV and how to put it on');
+    if (file == null) return tr('Opens the download page');
+    if (Platform.isAndroid) return tr('Downloads it, then Android asks to install');
+    if (Platform.isWindows) return tr('Downloads it, then VyseTV restarts');
+    if (Platform.isLinux) return _appImage == null ? tr('Opens the download') : tr('Downloads it, then VyseTV restarts');
+    if (Platform.isMacOS) return tr('Downloads it and opens the disk image');
+    return tr('Opens the download');
   }
 
   static String? get _appImage {
@@ -194,6 +195,7 @@ class Updater extends ChangeNotifier {
     }
     _timer ??= Timer.periodic(const Duration(hours: 6), (_) {
       if (AppSettings.updateAuto.value && !busy) unawaited(check());
+      if (!busy) unawaited(_tidy());
     });
     unawaited(_tidy());
   }
@@ -232,11 +234,26 @@ class Updater extends ChangeNotifier {
   Future<void> _tidy() async {
     try {
       final d = await _folder();
+      final now = DateTime.now();
       await for (final f in d.list()) {
-        final age = DateTime.now().difference((await f.stat()).modified);
-        if (age > const Duration(days: 2)) await f.delete(recursive: true);
+        try {
+          final age = now.difference((await f.stat()).modified);
+          if (downloadIsStale(f.uri.pathSegments.lastWhere((s) => s.isNotEmpty), age, current: current, android: Platform.isAndroid)) await f.delete(recursive: true);
+        } catch (_) {} // (one that's in use doesn't keep the rest)
       }
     } catch (_) {}
+  }
+
+  /// Whether a downloaded file ([name], last written [age] ago) is of no more use. Android keeps
+  /// its own copy of what it installs, and a TV has little room (each APK is about 90 MB, and
+  /// they stayed for two days, 2026-12-29): there it goes as soon as this copy is that version,
+  /// and one that was never installed, or only half fetched, goes after half an hour.
+  @visibleForTesting
+  static bool downloadIsStale(String name, Duration age, {required String current, required bool android}) {
+    if (!android) return age > const Duration(days: 2);
+    final version = RegExp(r'^VyseTV-(\d+(?:\.\d+)*)\.apk$').firstMatch(name)?[1];
+    if (version != null && current.isNotEmpty && compareVersions(version, current) <= 0) return true;
+    return age > const Duration(minutes: 30);
   }
 
   // ── asking ──
@@ -287,13 +304,13 @@ class Updater extends ChangeNotifier {
       stage = newer != null ? UpdateStage.available : UpdateStage.upToDate;
     } on _Untrusted {
       stage = UpdateStage.failed;
-      error = "The update information couldn't be verified, so it was ignored.";
+      error = tr("The update information couldn't be verified, so it was ignored.");
     } on FormatException {
       stage = UpdateStage.failed;
-      error = "The update information couldn't be read.";
+      error = tr("The update information couldn't be read.");
     } catch (_) {
       stage = UpdateStage.failed;
-      error = "Couldn't check for updates. Check your connection and try again.";
+      error = tr("Couldn't check for updates. Check your connection and try again.");
     }
     notifyListeners();
     return newer;
@@ -330,7 +347,7 @@ class Updater extends ChangeNotifier {
       final link = f?.urls.first ?? u.page;
       final ok = link != null && await launchUrl(Uri.parse(link), mode: LaunchMode.externalApplication).catchError((Object _) => false);
       stage = ok ? UpdateStage.handedOver : UpdateStage.failed;
-      error = ok ? null : "There's no download for this device in this release yet.";
+      error = ok ? null : tr("There's no download for this device in this release yet.");
       notifyListeners();
       return;
     }
@@ -352,7 +369,7 @@ class Updater extends ChangeNotifier {
       notifyListeners();
     } catch (_) {
       stage = UpdateStage.failed;
-      error = "The update couldn't be installed. Try again.";
+      error = tr("The update couldn't be installed. Try again.");
       notifyListeners();
     }
   }
@@ -369,6 +386,14 @@ class Updater extends ChangeNotifier {
     final file = File('${dir.path}${Platform.pathSeparator}${_name(u, f.urls.first)}');
     if (await file.exists() && await _hash(file) == f.sha256) return file; // fetched before
     final part = File('${file.path}.part');
+    if (Platform.isAndroid) {
+      // (an older version's download, or half of one, would only take the room this one needs)
+      try {
+        await for (final f in dir.list()) {
+          await f.delete(recursive: true);
+        }
+      } catch (_) {}
+    }
     Object? last;
     for (final url in f.urls) {
       stage = UpdateStage.downloading;
@@ -415,7 +440,7 @@ class Updater extends ChangeNotifier {
         notifyListeners();
         if (out.value?.toString() != f.sha256 || (f.size > 0 && received != f.size)) {
           await part.delete().catchError((Object _) => part);
-          throw const _Failed("The download didn't match the release, so it wasn't used.");
+          throw _Failed(tr("The download didn't match the release, so it wasn't used."));
         }
         if (await file.exists()) await file.delete();
         await part.rename(file.path);
@@ -426,14 +451,15 @@ class Updater extends ChangeNotifier {
           return null;
         }
         last = e;
+        await part.delete().catchError((Object _) => part); // (half a file is of no use, and may be why there's no room)
       } finally {
         client.close(force: true);
         _client = null;
       }
     }
     if (last is _Failed) throw last;
-    if (last is FileSystemException) throw const _Failed("There's no room to download the update, or the folder can't be written to.");
-    throw const _Failed("Couldn't download the update. Check your connection and try again.");
+    if (last is FileSystemException) throw _Failed(tr("There's no room to download the update, or the folder can't be written to."));
+    throw _Failed(tr("Couldn't download the update. Check your connection and try again."));
   }
 
   static Future<String> _hash(File f) async => (await crypto.sha256.bind(f.openRead()).first).toString();
@@ -445,7 +471,7 @@ class Updater extends ChangeNotifier {
       try {
         await _channel.invokeMethod<bool>('install', {'path': f.path});
       } on PlatformException catch (e) {
-        throw _Failed(e.message ?? "Android couldn't open the installer.");
+        throw _Failed(e.message ?? tr("Android couldn't open the installer."));
       }
       stage = UpdateStage.handedOver;
       notifyListeners();
@@ -453,14 +479,14 @@ class Updater extends ChangeNotifier {
     }
     if (Platform.isMacOS) {
       final ok = await launchUrl(Uri.file(f.path)).catchError((Object _) => false);
-      if (!ok) throw const _Failed("The disk image couldn't be opened. It's in your temporary folder.");
+      if (!ok) throw _Failed(tr("The disk image couldn't be opened. It's in your temporary folder."));
       stage = UpdateStage.handedOver;
       notifyListeners();
       return;
     }
     if (Platform.isLinux) return _installAppImage(f);
     if (Platform.isWindows) return _setupFile != null ? _installWithSetup(f) : _installWindows(f, u);
-    throw const _Failed("This device can't install the update by itself.");
+    throw _Failed(tr("This device can't install the update by itself."));
   }
 
   /// The installer does the work: it shows its progress, closes VyseTV if it is still open,
@@ -469,7 +495,7 @@ class Updater extends ChangeNotifier {
     try {
       await Process.start(setup.path, const ['/SILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/CLOSEAPPLICATIONS', '/relaunch=1'], mode: ProcessStartMode.detached);
     } catch (_) {
-      throw const _Failed("The installer couldn't be started. Try again.");
+      throw _Failed(tr("The installer couldn't be started. Try again."));
     }
     await _quit();
   }
@@ -478,7 +504,7 @@ class Updater extends ChangeNotifier {
   /// working from the old file until it closes), then starts.
   Future<void> _installAppImage(File f) async {
     final target = _appImage;
-    if (target == null) throw const _Failed("VyseTV wasn't started from an AppImage, so it can't replace itself.");
+    if (target == null) throw _Failed(tr("VyseTV wasn't started from an AppImage, so it can't replace itself."));
     final staged = File('$target.new');
     try {
       await f.copy(staged.path);
@@ -487,7 +513,7 @@ class Updater extends ChangeNotifier {
       await staged.rename(target);
     } catch (_) {
       await staged.delete().catchError((Object _) => staged);
-      throw const _Failed("The AppImage's folder can't be written to. Download the new one and replace it by hand.");
+      throw _Failed(tr("The AppImage's folder can't be written to. Download the new one and replace it by hand."));
     }
     await f.delete().catchError((Object _) => f);
     // the new copy starts clear of this one's own library paths
@@ -515,7 +541,7 @@ class Updater extends ChangeNotifier {
       await probe.writeAsString('ok');
       await probe.delete();
     } catch (_) {
-      throw const _Failed("VyseTV's folder can't be written to from here. Unzip the new version over it by hand.");
+      throw _Failed(tr("VyseTV's folder can't be written to from here. Unzip the new version over it by hand."));
     }
     final unpack = Directory('${zip.parent.path}\\unpacked-${u.version}');
     if (await unpack.exists()) await unpack.delete(recursive: true);
@@ -536,7 +562,7 @@ class Updater extends ChangeNotifier {
         done = r.exitCode == 0;
       } catch (_) {}
     }
-    if (!done) throw const _Failed("The update couldn't be unpacked.");
+    if (!done) throw _Failed(tr("The update couldn't be unpacked."));
     // the folder that holds the program, wherever the zip put it
     Directory? fresh;
     await for (final e in unpack.list(recursive: true)) {
@@ -545,7 +571,7 @@ class Updater extends ChangeNotifier {
         break;
       }
     }
-    if (fresh == null) throw const _Failed("The update doesn't look like VyseTV, so it wasn't used.");
+    if (fresh == null) throw _Failed(tr("The update doesn't look like VyseTV, so it wasn't used."));
     final script = File('${zip.parent.path}\\vyse-update.cmd');
     await script.writeAsString(windowsUpdateScript(pid: pid, src: fresh.path, dst: appDir.path, exe: exe.uri.pathSegments.last, unpack: unpack.path, zip: zip.path));
     // started with no window at all (the runner's own way): if that channel isn't present or fails,

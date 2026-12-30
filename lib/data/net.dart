@@ -9,6 +9,7 @@ import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:http/http.dart' as http;
 import 'package:http/io_client.dart';
 
+import '../core/lang.dart';
 import '../core/platform/platform_detector.dart' show PlatformDetector;
 import 'app_settings.dart';
 
@@ -114,8 +115,8 @@ abstract final class EncryptedDns {
     cloudflare => 'Cloudflare 1.1.1.1',
     google => 'Google 8.8.8.8',
     quad9 => 'Quad9 9.9.9.9',
-    custom => 'Custom',
-    _ => 'Off',
+    custom => tr('Custom'),
+    _ => tr('Off'),
   };
 
   /// The presets, by number.
@@ -184,15 +185,15 @@ abstract final class EncryptedDns {
   static Future<String?> problemWith(Uri server, {String name = 'example.com'}) async {
     try {
       final r = await _ask(server, name, _typeA);
-      if (r.addresses.where((a) => !_unspecified(a)).isEmpty) return 'That server had no address for $name. Pick another server';
+      if (r.addresses.where((a) => !_unspecified(a)).isEmpty) return tr('That server had no address for {name}. Pick another server', {'name': name});
       return null;
     } on TlsException {
-      return "That server's certificate isn't valid for its address";
+      return tr("That server's certificate isn't valid for its address");
     } on _NotDoh catch (e) {
-      if (e.why == 'HTTP/2 only') return "That server takes DNS over HTTPS only over HTTP/2, which VyseTV can't use, and has no DNS over TLS. Pick another server";
-      return "That address answered, but not as a DNS-over-HTTPS server. Check its path (often /dns-query)";
+      if (e.why == 'HTTP/2 only') return tr("That server takes DNS over HTTPS only over HTTP/2, which VyseTV can't use, and has no DNS over TLS. Pick another server");
+      return tr("That address answered, but not as a DNS-over-HTTPS server. Check its path (often /dns-query)");
     } catch (_) {
-      return "Couldn't reach that server. Check the address, or try again in a moment";
+      return tr("Couldn't reach that server. Check the address, or try again in a moment");
     }
   }
 
@@ -200,7 +201,7 @@ abstract final class EncryptedDns {
   /// Custom on. Null when done; else what went wrong, for the dialog and the phone page.
   static Future<String?> chooseCustom(String raw) async {
     final u = parseAddress(raw);
-    if (u == null) return "That isn't a DNS-over-HTTPS address. It looks like https://dns.example.com/dns-query";
+    if (u == null) return tr("That isn't a DNS-over-HTTPS address. It looks like https://dns.example.com/dns-query");
     final problem = await problemWith(u);
     if (problem != null) return problem;
     AppSettings.dnsUrl.set(u.toString());
@@ -232,27 +233,22 @@ abstract final class EncryptedDns {
   /// [media3]: Media3 plays the videos here; [tvPlayer]: an LG or a Samsung TV, whose own player
   /// fetches them.
   static String coverage({required bool media3, required bool tvPlayer}) {
-    const own = "VyseTV's own requests (catalogues, addons, JS plugins, sources, subtitles, your account, Party, media servers)";
-    const later = ' Changes apply from the next video, and fully after VyseTV restarts.';
+    final own = tr("VyseTV's own requests (catalogues, addons, JS plugins, sources, subtitles, your account, Party, media servers)");
+    final later = ' ${tr('Changes apply from the next video, and fully after VyseTV restarts.')}';
     if (tvPlayer) {
-      return 'Covers $own and the streams VyseTV relays to the TV. '
-          "Not covered: videos the TV's own player fetches (they use the TV's DNS), torrents, Usenet downloads and voice chat audio.$later";
+      return tr('Covers {own} and the streams VyseTV relays to the TV. ' "Not covered: videos the TV's own player fetches (they use the TV's DNS), torrents, Usenet downloads and voice chat audio.{later}", {'own': own, 'later': later});
     }
     final device = Platform.isAndroid
-        ? "use Private DNS in Android's settings"
+        ? tr("use Private DNS in Android's settings")
         : Platform.isWindows
-        ? "turn on DNS over HTTPS in Windows' network settings"
+        ? tr("turn on DNS over HTTPS in Windows' network settings")
         : (Platform.isMacOS || Platform.isIOS)
-        ? 'install an encrypted DNS profile'
-        : "use your system's DNS settings";
+        ? tr('install an encrypted DNS profile')
+        : tr("use your system's DNS settings");
     if (media3) {
-      return 'Covers $own and the videos Media3 plays. '
-          'Not covered: video files mpv plays straight from their host, torrents, Usenet downloads and voice chat audio. '
-          'For the whole device, $device.$later';
+      return tr('Covers {own} and the videos Media3 plays. ' 'Not covered: video files mpv plays straight from their host, torrents, Usenet downloads and voice chat audio. ' 'For the whole device, {device}.{later}', {'own': own, 'device': device, 'later': later});
     }
-    return 'Covers $own and the streams VyseTV relays to its player. '
-        'Not covered: video files the player opens straight from their host, torrents, Usenet downloads and voice chat audio. '
-        'For the whole device, $device.$later';
+    return tr('Covers {own} and the streams VyseTV relays to its player. ' 'Not covered: video files the player opens straight from their host, torrents, Usenet downloads and voice chat audio. ' 'For the whole device, {device}.{later}', {'own': own, 'device': device, 'later': later});
   }
 
   static bool _started = false;

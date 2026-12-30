@@ -19,6 +19,13 @@ import 'harness.dart';
 bool _railOpen(WidgetTester t) => t.getSize(find.byType(SideRail)).width > 200;
 bool _inNavbar() => Bed.focused().contains('SideRail');
 
+/// Down past the deck, the genres and the order, onto the grid.
+Future<void> _toGrid(WidgetTester t) async {
+  for (var i = 0; i < 7 && !Bed.focused().contains('_DiscoverCard'); i++) {
+    await Bed.down(t);
+  }
+}
+
 void main() {
   setUpAll(() => Bed.boot(as: TargetPlatform.windows));
   final screen = OnScreens([Screens.laptop]);
@@ -104,7 +111,7 @@ void main() {
   testWidgets('Back: one step per press: page, then navbar, then the first section, then nothing', (t) async {
     await Bed.pumpShell(t);
     await Bed.openSection(t, 'discover');
-    await Bed.down(t, times: 3);
+    await _toGrid(t);
     expect(Bed.focused(), contains('_DiscoverCard'));
     final card = Bed.focused();
     await Bed.ok(t);
@@ -132,7 +139,7 @@ void main() {
   testWidgets('holding Back is still one Back', (t) async {
     await Bed.pumpShell(t);
     await Bed.openSection(t, 'discover');
-    await Bed.down(t, times: 3);
+    await _toGrid(t);
     await Bed.ok(t);
     expect(find.byType(DetailsPage), findsOneWidget);
     await t.sendKeyDownEvent(LogicalKeyboardKey.escape);
@@ -161,7 +168,7 @@ void main() {
   testWidgets('R7: a page that is covered cannot take focus, and gets it back when uncovered', (t) async {
     await Bed.pumpShell(t);
     await Bed.openSection(t, 'discover');
-    await Bed.down(t, times: 3);
+    await _toGrid(t);
     final card = FocusManager.instance.primaryFocus!;
     await Bed.ok(t);
     expect(find.byType(DetailsPage), findsOneWidget);
@@ -297,13 +304,18 @@ void main() {
     final ctrl = t.widget<ListView>(list).controller!;
 
     for (var i = 0; i < 30; i++) {
-      if (Bed.focused().contains('Discord')) break;
+      if (Bed.focused().contains('_Footer')) break;
       await Bed.down(t);
       await Bed.settle(t, rounds: 1);
     }
-    expect(Bed.focused(), contains('Discord'), reason: 'D-pad Down reaches the bottom of Home');
+    expect(Bed.focused(), contains('_Footer'), reason: 'D-pad Down reaches the bottom of Home');
+    expect(find.text('This product uses the TSDB API but is not endorsed by or affiliated with TSDB.'), findsOneWidget);
+    if (!Bed.focused().contains('Discord')) await Bed.left(t);
+    expect(Bed.focused(), contains('Discord'));
+    await Bed.right(t);
+    expect(Bed.focused(), contains('thesubtitledb.org'));
 
-    for (var i = 0; i < 30; i++) {
+    for (var i = 0; i < 60; i++) {
       if (ctrl.offset < 1 && Bed.focused().contains('_PlayButton')) break;
       await Bed.up(t);
     }

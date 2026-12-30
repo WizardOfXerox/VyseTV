@@ -11,6 +11,8 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
+import '../../core/lang.dart';
+
 String _uuid() {
   final r = Random.secure();
   final b = List<int>.generate(16, (_) => r.nextInt(256));
@@ -52,7 +54,7 @@ class UsenetProvider {
   /// only for articles every higher one lacked.
   final int priority;
 
-  static const invalidText = 'Check the name, host, port (1–65535), credentials and connections (1–4096).';
+  static String get invalidText => tr('Check the name, host, port (1–65535), credentials and connections (1–4096).');
 
   /// Why it can't be saved or tested, or null.
   String? get problem {
@@ -153,13 +155,13 @@ class UsenetIndexer {
   /// Results read per search: null = Settings' default, 0 = every page, else 1 to 1000.
   final int? fetchLimit;
 
-  static const invalidText = 'Enter a name, a valid HTTP or HTTPS URL and an API path such as /api.';
+  static String get invalidText => tr('Enter a name, a valid HTTP or HTTPS URL and an API path such as /api.');
 
   static const fetchChoices = <int?>[null, 100, 200, 500, 1000, 0];
 
   static String fetchLabel(int? n) => switch (n) {
-    null => 'Default',
-    0 => 'Unlimited',
+    null => tr('Default'),
+    0 => tr('Unlimited'),
     _ => '$n',
   };
 
@@ -239,8 +241,9 @@ enum UsenetSort {
   newest('Newest first'),
   indexer('Indexer priority');
 
-  const UsenetSort(this.label);
-  final String label;
+  const UsenetSort(this._label);
+  final String _label;
+  String get label => tr(_label);
 }
 
 /// The sorting profile: none ("Current sorting", with [UsenetSort]), a built-in preset, or your
@@ -253,8 +256,9 @@ enum UsenetPreset {
   hdSdr('1080p / SDR'),
   custom('Custom');
 
-  const UsenetPreset(this.label);
-  final String label;
+  const UsenetPreset(this._label);
+  final String _label;
+  String get label => tr(_label);
 }
 
 /// Everything Settings > Usenet keeps in the keychain.
@@ -347,9 +351,9 @@ class UsenetSources {
       if (i.problem != null) return i.problem;
     }
     final total = providers.where((p) => p.enabled).fold(0, (n, p) => n + p.connections);
-    if (total > maxTotalConnections) return 'Total connections exceed $maxTotalConnections.';
-    if (preset == UsenetPreset.custom && customProfile == null) return 'Save a custom profile before selecting it.';
-    if (preferredLanguage.isNotEmpty && !languages.contains(preferredLanguage)) return 'Choose a supported language.';
+    if (total > maxTotalConnections) return tr('Total connections exceed {maxTotalConnections}.', {'maxTotalConnections': maxTotalConnections});
+    if (preset == UsenetPreset.custom && customProfile == null) return tr('Save a custom profile before selecting it.');
+    if (preferredLanguage.isNotEmpty && !languages.contains(preferredLanguage)) return tr('Choose a supported language.');
     return null;
   }
 
@@ -488,14 +492,14 @@ class UsenetSourcesStore {
     final n = s.normalized();
     final problem = n.problem;
     if (problem != null) return problem;
-    if (n.providers.length > UsenetSources.maxProviders) return 'At most ${UsenetSources.maxProviders} providers.';
-    if (n.indexers.length > UsenetSources.maxIndexers) return 'At most ${UsenetSources.maxIndexers} indexers.';
-    if (unreadable) return "The keychain couldn't be read, so nothing was saved over it.";
+    if (n.providers.length > UsenetSources.maxProviders) return tr('At most {maxProviders} providers.', {'maxProviders': UsenetSources.maxProviders});
+    if (n.indexers.length > UsenetSources.maxIndexers) return tr('At most {maxIndexers} indexers.', {'maxIndexers': UsenetSources.maxIndexers});
+    if (unreadable) return tr("The keychain couldn't be read, so nothing was saved over it.");
     current.value = n;
     try {
       await _storage.write(key: _key, value: jsonEncode(n.toJson()));
     } catch (_) {
-      return "Saved for now, but the keychain didn't take it: it will be gone after a restart.";
+      return tr("Saved for now, but the keychain didn't take it: it will be gone after a restart.");
     }
     return null;
   }

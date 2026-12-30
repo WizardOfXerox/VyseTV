@@ -11,6 +11,7 @@ import 'codepages.dart';
 import '../net.dart';
 import '../catalog/tmdb.dart';
 import '../catalog/tmdb_key.dart';
+import '../tracker_secrets.dart' as secrets;
 
 const _ua = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 
@@ -96,7 +97,8 @@ Future<List<SubtitleTrack>> fetchSubtitles(Media media, {int? season, int? episo
 
 /// The same, for a TMDB title known by its id alone (an anime episode found on TMDB,
 /// data/anime/anime_tmdb.dart). When [tmdbId] <= 0 (unmapped anime), anime-native and
-/// title-based providers still run using [anilistId] and [titles].
+/// title-based providers still run using [anilistId] and [titles]. [anime]: that episode as
+/// AniList counts it, for The Subtitle DB.
 Future<List<SubtitleTrack>> fetchSubtitlesFor(
   int tmdbId, {
   required bool tv,
@@ -105,7 +107,9 @@ Future<List<SubtitleTrack>> fetchSubtitlesFor(
   String? imdbId,
   int? anilistId,
   List<String> titles = const [],
+  ({int id, int episode})? anime,
 }) async {
+  final effectiveAnime = anime ?? (anilistId != null && episode != null ? (id: anilistId, episode: episode) : null);
   final q = _Query(tmdbId, tv, season, episode, imdbId: imdbId, anilistId: anilistId, titles: titles);
   final batches = await Future.wait([
     if (tmdbId > 0) ...[
@@ -124,7 +128,18 @@ Future<List<SubtitleTrack>> fetchSubtitlesFor(
       _kitsunekko(q),
       _jimaku(q),
     ],
+    // (last: of two files in a language the first is the one put on by itself, and here a file
+    // can be under the wrong title)
+    if (tmdbId > 0 || effectiveAnime != null) _subtitleDb(q, effectiveAnime),
   ].map((f) => f.catchError((Object _) => <SubtitleTrack>[])));
+  return _merged(batches, season: season, episode: episode);
+}
+
+/// An anime episode that isn't found on TMDB: what the site that goes by AniList's own numbers has.
+Future<List<SubtitleTrack>> fetchAnimeSubtitles(int anilistId, int episode) async =>
+    _merged([await _subtitleDbAnime((id: anilistId, episode: episode)).catchError((Object _) => <SubtitleTrack>[])], episode: episode);
+
+List<SubtitleTrack> _merged(List<List<SubtitleTrack>> batches, {int? season, int? episode}) {
   final seen = <String>{};
   final all = [
     for (final b in batches)
@@ -139,6 +154,7 @@ Future<List<SubtitleTrack>> fetchSubtitlesFor(
     return _matchesLooseEpisode(t.release, episode);
   }
 
+  final place = {for (final (i, t) in all.indexed) t: i}; // (sort() may swap equals)
   all.sort((a, b) {
     if (ours(a) != ours(b)) return ours(a) ? -1 : 1;
     if (a.translated != b.translated) return a.translated ? 1 : -1;
@@ -146,7 +162,7 @@ Future<List<SubtitleTrack>> fetchSubtitlesFor(
     if (ae != be) return ae ? -1 : 1;
     final c = a.language.compareTo(b.language);
     if (c != 0) return c;
-    return 0;
+    return place[a]!.compareTo(place[b]!);
   });
   return all;
 }
@@ -286,6 +302,7 @@ String withoutAds(String text) {
 Future<List<int>> _download(String url, [Map<String, String> headers = const {}]) async {
   // a file on this device (a download's own subtitle)
   if (url.startsWith('file:')) return File(Uri.parse(url).toFilePath()).readAsBytes();
+  if (url.startsWith('$_tsdb/')) return _subtitleDbFile(Uri.parse(url));
   try {
     return await _get(url, headers);
   } catch (_) {
@@ -653,6 +670,131 @@ Future<List<SubtitleTrack>> _cinejoy(_Query q) async {
         _track('cinejoy-${i + 1}', 'Cinejoy', (item['language'] ?? 'en') as String, item['url'] as String,
             release: (item['display'] ?? item['name'] ?? '') as String, format: '${item['type'] ?? 'srt'}'),
   ];
+}
+
+// ──────────────────── The Subtitle DB ────────────────────
+
+const _tsdb = 'https://api.thesubtitledb.org';
+
+/// The Subtitle DB (thesubtitledb.org): an index of the other sites' files, and its own made by
+/// AI where there are none. An anime episode is asked for by AniList's numbers, and by TMDB's
+/// when it has none under those.
+Future<List<SubtitleTrack>> _subtitleDb(_Query q, ({int id, int episode})? anime) async {
+  if (q.isTv && !q.isEpisode) return const []; // (a whole show's files, thousands)
+  if (anime != null) {
+    final l = await _subtitleDbAnime(anime).catchError((Object _) => <SubtitleTrack>[]);
+    if (l.isNotEmpty) return l;
+  }
+  final path = q.isEpisode ? 'tv/${q.id}/season/${q.season}/episode/${q.episode}' : 'movie/${q.id}';
+  return _subtitleDbList('/v1/by-tmdb/$path');
+}
+
+Future<List<SubtitleTrack>> _subtitleDbAnime(({int id, int episode}) a) async {
+  final l = await _subtitleDbList('/v1/by-anilist/${a.id}/episode/${a.episode}');
+  // (a film has no episodes there, and says so)
+  return l.isNotEmpty || a.episode != 1 ? l : _subtitleDbList('/v1/by-anilist/${a.id}', film: true);
+}
+
+/// Everything it lists at [path]. It answers a hundred at a time, by language, so the person's
+/// own language is asked for by itself too. [film]: only when what is there is a film.
+Future<List<SubtitleTrack>> _subtitleDbList(String path, {bool film = false}) async {
+  const size = 100, pages = 10, perLanguage = 30;
+  Future<Map<String, dynamic>?> ask(String more) async {
+    try {
+      return await _json('$_tsdb$path?format=srt,ass,ssa,vtt&limit=$size$more', seconds: 5) as Map<String, dynamic>;
+    } catch (_) {
+      return null; // (404: it has nothing for this)
+    }
+  }
+
+  List<Map> items(Map<String, dynamic>? d) => [...?((d?['subtitles'] as Map?)?['items'] as List?)?.whereType<Map>()];
+
+  final mine = switch (preferredLang().split('-').first) {
+    'pt' => 'pt,pt-BR',
+    'es' => 'es,es-419',
+    'zh' => 'zh,zh-TW',
+    final l => l,
+  };
+  final (own, first) = await (film ? Future.value(null) : ask('&lang=$mine'), ask('')).wait;
+  if (first == null && own == null) return const [];
+  if (film && (first?['title'] as Map?)?['media_type'] != 'movie') return const [];
+  final total = ((first?['subtitles'] as Map?)?['total'] as num?)?.toInt() ?? 0;
+  final rest = await Future.wait([
+    if (film && total > size) ask('&lang=$mine'),
+    for (var at = size; at < total && at < size * pages; at += size) ask('&offset=$at'),
+  ]);
+  final byId = <String, Map>{
+    for (final d in [own, first, ...rest])
+      for (final x in items(d))
+        if (x['download_url'] is String) x['download_url'] as String: x,
+  };
+  final all = subtitleDbFitting(byId.values.toList());
+
+  // of a language: people's before AI's, then those with about as many lines as the others
+  // (most lines of all is usually an anime's signs and songs)
+  final byLang = <String, List<Map>>{};
+  for (final x in all) {
+    (byLang['${x['language']}'] ??= []).add(x);
+  }
+  final out = <SubtitleTrack>[];
+  for (final MapEntry(key: lang, value: l) in byLang.entries) {
+    final usual = _median([for (final x in l) (x['cues'] as num?) ?? 0]);
+    num off(Map x) => (((x['cues'] as num?) ?? 0) - usual).abs();
+    l.sort((a, b) {
+      if ((a['ai'] == null) != (b['ai'] == null)) return a['ai'] == null ? -1 : 1;
+      return off(a).compareTo(off(b));
+    });
+    final isMine = _normLang(lang).code.split('-').first == preferredLang().split('-').first;
+    for (final x in l.take(isMine ? size : perLanguage)) {
+      final name = '${x['release_name'] ?? ''}'.trim();
+      final format = '${x['format'] ?? 'srt'}'.toLowerCase();
+      out.add(_track(
+        'tsdb-${x['id']}',
+        'SubtitleDB',
+        lang,
+        x['download_url'] as String,
+        release: [
+          if (name.isNotEmpty) name,
+          if (x['hearing_impaired'] == true && !RegExp(r'\b(sdh|hi|cc)\b', caseSensitive: false).hasMatch(name)) 'SDH',
+          if (x['ai'] == 'translated') '(machine translated)' else if (x['ai'] != null) '(AI transcribed)',
+        ].join(' '),
+        format: format == 'ssa' ? 'ass' : format,
+      ));
+    }
+  }
+  return out;
+}
+
+num _median(List<num> l) => l.isEmpty ? 0 : (l..sort())[l.length ~/ 2];
+
+/// [items] (as The Subtitle DB lists them) without the ones that run far longer or shorter than
+/// the rest: another title's file listed here by mistake, half of a film, an extra. Fewer than
+/// five say too little about how long the video is, so all of them stay.
+List<Map> subtitleDbFitting(List<Map> items) {
+  num length(Map x) => (x['duration_s'] as num?) ?? 0;
+  final known = [for (final x in items) if (length(x) > 0) length(x)];
+  if (known.length < 5) return items;
+  final usual = _median(known);
+  return [for (final x in items) if (length(x) == 0 || (length(x) > usual * 0.6 && length(x) < usual * 1.4)) x];
+}
+
+/// A file of The Subtitle DB's. Without a key each person has their own downloads an hour; the
+/// app's key, whose day's downloads everyone shares, is for when those are used up. The key goes
+/// to that address alone, never on to where the file is.
+Future<List<int>> _subtitleDbFile(Uri url) async {
+  Future<http.Response> ask([String? key]) async {
+    final rq = http.Request('GET', url)
+      ..followRedirects = false
+      ..headers.addAll({'User-Agent': _ua, 'Authorization': ?(key == null ? null : 'Bearer $key')});
+    return http.Response.fromStream(await netClient.send(rq).timeout(const Duration(seconds: 10))).timeout(const Duration(seconds: 10));
+  }
+
+  var r = await ask();
+  if (r.statusCode == 429 && secrets.subtitleDbKey.isNotEmpty) r = await ask(secrets.subtitleDbKey);
+  final to = r.headers['location'];
+  if (to != null && r.statusCode >= 300 && r.statusCode < 400) return _get(url.resolve(to).toString());
+  if (r.statusCode != 200) throw http.ClientException('HTTP ${r.statusCode}', url);
+  return r.bodyBytes;
 }
 
 /// A subtitle file that came with a stream (anime sources), its language read from [rawLang]
@@ -1333,6 +1475,8 @@ const Map<String, _Lang> _langMap = {
   'zh-hant': (name: 'Chinese (Traditional)', code: 'zh-tw'),
   'cht': (name: 'Chinese (Traditional)', code: 'zh-tw'),
   'zht': (name: 'Chinese (Traditional)', code: 'zh-tw'),
+  'zt': (name: 'Chinese (Traditional)', code: 'zh-tw'),
+  'ea': (name: 'Spanish (Latin America)', code: 'es-la'),
   'ze': (name: 'Chinese', code: 'zh'),
   'iw': (name: 'Hebrew', code: 'he'),
   'farsi': (name: 'Persian', code: 'fa'),

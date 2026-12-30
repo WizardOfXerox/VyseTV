@@ -20,24 +20,24 @@ void main() {
   setUpAll(() => Bed.boot(as: TargetPlatform.android));
   final screen = OnScreens(Screens.android);
 
-  testWidgets('a film: the controls and every tab of the menu', (t) async {
+  testWidgets('a film: the controls and the Settings menu', (t) async {
     await Bed.openPlayer(t);
     await Bed.down(t);
     // (a narrow screen has its own Play, in the middle of the picture)
-    final play = OnScreens.current == Screens.phone ? '_PhoneTransport' : 'PlayKey';
+    final play = OnScreens.current == Screens.phone ? '_PhonePlay' : 'PlayKey';
     expect(Bed.focused(), contains(play), reason: 'the controls come up with focus on Play');
     final controls = await _walk(t, 'controls');
     controls.expectClean();
     expect(controls.where(play), isNotEmpty);
     expect(controls.where('PlayerRail'), isNotEmpty);
-    expect(controls.where('_Tool').length, greaterThanOrEqualTo(3));
+    expect(controls.where('StagePhoneTools').length + controls.where('_MenuKey in StageDock').length, greaterThanOrEqualTo(4));
 
     await t.sendKeyEvent(LogicalKeyboardKey.keyS);
     await Bed.settle(t, rounds: 3);
     expect(FocusManager.instance.primaryFocus?.nearestScope?.debugLabel, 'player menu');
     final menu = await _walk(t, 'menu', ignore: (label) => !label.contains('player_menus.dart'));
     menu.expectClean();
-    expect(menu.where('MenuSegments<MenuTab>').length, 6, reason: 'every tab was reached');
+    expect(menu.where('MenuRow').length, greaterThan(3));
     await Bed.closePlayer(t);
   }, variant: screen);
 
@@ -47,10 +47,10 @@ void main() {
     (await _walk(t, 'controls')).expectClean();
     await t.sendKeyEvent(LogicalKeyboardKey.keyE);
     await Bed.settle(t, rounds: 4);
-    expect(Bed.focused(), contains('_EpisodeRow'));
-    final list = await _walk(t, 'episodes', ignore: (label) => !label.contains('EpisodesPanel'));
+    expect(Bed.focused(), contains('_EpisodeCard'));
+    final list = await _walk(t, 'episodes', ignore: (label) => !label.contains('player_episodes.dart'));
     list.expectClean();
-    expect(list.where('_EpisodeRow').length, greaterThan(3));
+    expect(list.where('_EpisodeCard').length, greaterThan(3));
     await Bed.closePlayer(t);
   }, variant: screen);
 }

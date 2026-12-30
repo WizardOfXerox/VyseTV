@@ -127,6 +127,116 @@ void main() {
     expect(t.elapsed, lessThan(const Duration(seconds: 2)));
   });
 
+  // ── a source that found nothing in the rush is asked again after it ──
+  // (the user, 2026-12-13: "a lot of sources show up as dead, but if i manually click them it
+  // works fine": a second ask by itself is what opening one in the Sources menu does)
+
+  group('asked again after the rush', () {
+    /// A source that finds nothing the first [shy] times it is asked, then [paths]; [asked]
+    /// keeps when each ask started.
+    FilmSource shySource(String id, List<String> paths, List<DateTime> asked, {int shy = 1, bool throws = false}) => FilmSource(
+      id: id,
+      name: id,
+      note: '',
+      scraper: (q) async {
+        asked.add(DateTime.now());
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+        if (asked.length <= shy) {
+          if (throws) throw const SocketException('turned away');
+          return const [];
+        }
+        return [for (final p in paths) FoundStream(url: '$base$p', server: id, quality: '1080p', type: 'mp4', headers: const {})];
+      },
+    );
+
+    test('it is asked once more when the rush is over, still looking meanwhile, and its links come in', () async {
+      final asked = <DateTime>[];
+      final s = session([
+        source('quick', const Duration(milliseconds: 30), ['/quick.mp4']),
+        shySource('shy', ['/shy.mp4'], asked),
+        source('slow', const Duration(milliseconds: 600), ['/slow.mp4']),
+      ]);
+      final started = DateTime.now();
+      final hit = await s.firstHitAll(stop: () => false);
+      expect(hit?.source.id, 'quick');
+      final shy = s.sources.firstWhere((x) => x.source.id == 'shy');
+      expect(shy.state, FilmState.trying, reason: 'not shown as dead while it waits for its second ask');
+      await Future<void>.delayed(const Duration(milliseconds: 1000));
+      expect(asked.length, 2);
+      expect(asked[1].difference(started), greaterThanOrEqualTo(const Duration(milliseconds: 550)), reason: 'asked again after the slowest lookup, not in the crowd');
+      expect(shy.state, FilmState.ready);
+      expect(shy.links.single.name, 'Link 1');
+    });
+
+    test('a source turned away (an error, not an empty answer) is asked again too', () async {
+      final asked = <DateTime>[];
+      final s = session([shySource('shy', ['/shy.mp4'], asked, throws: true), source('other', const Duration(milliseconds: 100), ['/dead.mp4'])]);
+      final hit = await s.firstHitAll(stop: () => false);
+      expect(hit?.source.id, 'shy', reason: 'nothing else plays: its second ask is what plays');
+      expect(asked.length, 2);
+    });
+
+    test('once only: still nothing on the second ask, nothing for this one', () async {
+      final asked = <DateTime>[];
+      final s = session([shySource('never', const [], asked, shy: 99), source('a', const Duration(milliseconds: 50), ['/a.mp4'])]);
+      expect((await s.firstHitAll(stop: () => false))?.source.id, 'a');
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      expect(asked.length, 2);
+      expect(s.sources.firstWhere((x) => x.source.id == 'never').state, FilmState.dead);
+    });
+
+    test('the best of the first seconds asks again the same way', () async {
+      final asked = <DateTime>[];
+      final s = session([shySource('shy', ['/shy.mp4'], asked), source('slow', const Duration(milliseconds: 300), ['/slow.mp4'])]);
+      final hit = await s.bestHitAll(stop: () => false, wait: const Duration(milliseconds: 200));
+      expect(hit?.source.id, 'slow');
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      expect(asked.length, 2);
+      expect(s.sources.firstWhere((x) => x.source.id == 'shy').state, FilmState.ready);
+    });
+
+    test('no second ask once told to stop (a link picked by hand, the player gone)', () async {
+      final asked = <DateTime>[];
+      var stopped = false;
+      final s = session([shySource('shy', ['/shy.mp4'], asked), source('slow', const Duration(milliseconds: 200), ['/dead.mp4'])]);
+      Timer(const Duration(milliseconds: 60), () => stopped = true);
+      expect(await s.firstHitAll(stop: () => stopped), isNull);
+      await Future<void>.delayed(const Duration(milliseconds: 500));
+      expect(asked.length, 1);
+      expect(s.sources.firstWhere((x) => x.source.id == 'shy').state, FilmState.dead, reason: 'opening it in the menu asks it again, as before');
+    });
+
+    test('one source at a time (the switch off): asked once, as before', () async {
+      final asked = <DateTime>[];
+      final s = session([shySource('shy', ['/shy.mp4'], asked), source('b', const Duration(milliseconds: 20), ['/b.mp4'])]);
+      expect((await s.firstHit(stop: () => false))?.source.id, 'b');
+      expect(asked.length, 1);
+      expect(s.sources.first.state, FilmState.dead);
+    });
+
+    test('no more than four second asks out at once', () async {
+      var out = 0, most = 0;
+      final calls = <String, int>{};
+      FilmSource busy(String id) => FilmSource(
+        id: id,
+        name: id,
+        note: '',
+        scraper: (q) async {
+          final n = calls[id] = (calls[id] ?? 0) + 1;
+          if (n == 1) return const [];
+          most = math.max(most, ++out);
+          await Future<void>.delayed(const Duration(milliseconds: 60));
+          out--;
+          return const [];
+        },
+      );
+      final s = session([for (var i = 0; i < 10; i++) busy('s$i')]);
+      expect(await s.firstHitAll(stop: () => false), isNull);
+      expect(calls.values.every((n) => n == 2), isTrue, reason: '$calls');
+      expect(most, 4);
+    });
+  });
+
   // ── the best of what answers (Preferred quality on Best there is, or a size) ──
 
   group('the best link of the first seconds', () {

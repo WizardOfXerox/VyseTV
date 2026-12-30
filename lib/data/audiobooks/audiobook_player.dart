@@ -1,13 +1,17 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io' show File;
 
 import 'package:flutter/foundation.dart';
+import '../../core/lang.dart';
 import '../../mpv/mpv.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../models/audiobook/audiobook_model.dart';
 import '../../services/audiobook/audiobook_scraper_service.dart';
+import '../downloads/downloads.dart';
 import '../playback/audio_focus.dart';
+import '../playback/stream_proxy.dart';
 
 /// Where a listener left off in a book.
 class BookProgress {
@@ -233,6 +237,24 @@ class AudiobookPlayer extends ChangeNotifier {
     if (hasNext) nextChapter();
   }
 
+  /// Chapter [i] of [b]: on this device when it was downloaded, else from its site.
+  Future<Media> _sound(Audiobook b, int i, Duration? start) async {
+    await Downloads.instance.initialize();
+    final d = Downloads.instance.savedBookChapter(b.uuid, i);
+    if (d != null) {
+      if (d.isFolder) return Media('${await StreamProxy.instance.serveFolder(d.path)}/index.m3u8', start: start);
+      if (await File(d.path).exists()) return Media(d.path, start: start);
+    }
+    var c = chapters[i];
+    if (c.url.isEmpty) {
+      // (opened from Downloads, at a chapter that isn't among them)
+      final all = await audiobookService.getChapters(b);
+      c = all[i];
+      if (identical(book, b)) chapters = all;
+    }
+    return Media(c.url, headers: c.httpHeaders, start: start);
+  }
+
   /// [keepDuration]: the same chapter again (back from [_parked]), whose length is known.
   Future<void> _openChapter({Duration? start, bool keepDuration = false}) async {
     final c = currentChapter;
@@ -248,13 +270,15 @@ class AudiobookPlayer extends ChangeNotifier {
     if (!keepDuration) duration.value = Duration.zero;
     notifyListeners();
     try {
-      await _player.open(Media(c.url, headers: c.httpHeaders, start: start), play: true);
+      final sound = await _sound(b, chapter, start);
+      if (gen != _generation) return;
+      await _player.open(sound, play: true);
       if (gen != _generation) return;
       await _player.setRate(speed);
       _lastSaved = start ?? Duration.zero;
       _saveProgress();
     } catch (e) {
-      if (gen == _generation) error = "Couldn't play ${c.title}";
+      if (gen == _generation) error = tr("Couldn't play {title}", {'title': c.title});
     } finally {
       if (gen == _generation) {
         loading = false;
@@ -265,7 +289,7 @@ class AudiobookPlayer extends ChangeNotifier {
 
   // ───────── persistence ─────────
 
-  static Map<String, dynamic> _bookJson(Audiobook b) => {
+  static Map<String, dynamic> bookJson(Audiobook b) => {
         'audioBookId': b.audioBookId,
         'author': b.author,
         'coverImage': b.coverImage,
@@ -276,7 +300,7 @@ class AudiobookPlayer extends ChangeNotifier {
         'uuid': b.uuid,
       };
 
-  static Audiobook _bookFrom(Map<String, dynamic> j) => Audiobook(
+  static Audiobook bookFrom(Map<String, dynamic> j) => Audiobook(
         audioBookId: j['audioBookId'] as String,
         author: j['author'] as String?,
         coverImage: j['coverImage'] as String,
@@ -302,7 +326,7 @@ class AudiobookPlayer extends ChangeNotifier {
       _recentsKey,
       jsonEncode([
         for (final r in recents.value)
-          {'book': _bookJson(r.book), 'chapter': r.chapter, 'ms': r.position.inMilliseconds, 'chapterTitle': r.chapterTitle},
+          {'book': bookJson(r.book), 'chapter': r.chapter, 'ms': r.position.inMilliseconds, 'chapterTitle': r.chapterTitle},
       ]),
     );
     syncRevision.value++;
@@ -334,7 +358,7 @@ class AudiobookPlayer extends ChangeNotifier {
           rest.insert(
             0,
             BookProgress(
-              _bookFrom(Map<String, dynamic>.from(data['book'] as Map)),
+              bookFrom(Map<String, dynamic>.from(data['book'] as Map)),
               (data['chapter'] as num).toInt(),
               Duration(milliseconds: (data['ms'] as num).toInt()),
               data['chapterTitle'] as String?,
@@ -375,7 +399,7 @@ class AudiobookPlayer extends ChangeNotifier {
       recents.value = [
         for (final j in (jsonDecode(raw) as List).cast<Map<String, dynamic>>())
           BookProgress(
-            _bookFrom(Map<String, dynamic>.from(j['book'] as Map)),
+            bookFrom(Map<String, dynamic>.from(j['book'] as Map)),
             j['chapter'] as int,
             Duration(milliseconds: j['ms'] as int),
             j['chapterTitle'] as String?,

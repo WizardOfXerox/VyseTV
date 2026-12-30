@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/lang.dart';
 import '../../core/theme.dart';
 import '../../data/account/account.dart';
 import '../../data/party/dms.dart';
@@ -11,6 +12,8 @@ import '../../widgets/common.dart';
 import 'dm_page.dart';
 import 'lounges_view.dart';
 import 'party_widgets.dart';
+import '../../widgets/liquid.dart';
+import '../../core/look.dart';
 
 enum _Tab { lounges, messages, online, all, pending, blocked, add }
 
@@ -38,14 +41,14 @@ class _PartyFriendsAreaState extends State<PartyFriendsArea> {
       final online = l.friends.where((f) => f.presence != 'offline').toList();
       final tab = _tab ?? (unread > 0 ? _Tab.messages : _Tab.lounges);
       List<Widget> friendButtons(PartyProfile p) => [
-        _RoundButton(icon: Icons.chat_bubble_outline_rounded, tooltip: 'Message', onTap: () => openDm(Navigator.of(context), p)),
+        _RoundButton(icon: Icons.chat_bubble_outline_rounded, tooltip: tr('Message'), onTap: () => openDm(Navigator.of(context), p)),
         const SizedBox(width: 4),
         _FriendMenu(profile: p),
       ];
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('Lounges, friends & messages', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, letterSpacing: -.4)),
+          Text(tr('Lounges, friends & messages'), style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, letterSpacing: tracking(-.4))),
           const SizedBox(height: 12),
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
@@ -53,30 +56,30 @@ class _PartyFriendsAreaState extends State<PartyFriendsArea> {
             child: DpadRail(child: Row(
               children: [
                 _TabPill(
-                  label: 'Lounges',
+                  label: tr('Lounges'),
                   count: seats.length,
                   badge: seats.fold<int>(0, (n, s) => n + s.replies),
                   selected: tab == _Tab.lounges,
                   onTap: () => setState(() => _tab = _Tab.lounges),
                 ),
                 _TabPill(
-                  label: 'Messages',
+                  label: tr('Messages'),
                   count: threads.length,
                   badge: unread,
                   selected: tab == _Tab.messages,
                   onTap: () => setState(() => _tab = _Tab.messages),
                 ),
-                _TabPill(label: 'Online', count: online.length, selected: tab == _Tab.online, onTap: () => setState(() => _tab = _Tab.online)),
-                _TabPill(label: 'All', count: l.friends.length, selected: tab == _Tab.all, onTap: () => setState(() => _tab = _Tab.all)),
+                _TabPill(label: tr('Online'), count: online.length, selected: tab == _Tab.online, onTap: () => setState(() => _tab = _Tab.online)),
+                _TabPill(label: tr('All'), count: l.friends.length, selected: tab == _Tab.all, onTap: () => setState(() => _tab = _Tab.all)),
                 _TabPill(
-                  label: 'Pending',
+                  label: tr('Pending'),
                   count: l.incoming.length + l.outgoing.length,
                   badge: l.incoming.length,
                   selected: tab == _Tab.pending,
                   onTap: () => setState(() => _tab = _Tab.pending),
                 ),
-                _TabPill(label: 'Blocked', selected: tab == _Tab.blocked, onTap: () => setState(() => _tab = _Tab.blocked)),
-                _TabPill(label: 'Add friend', accent: true, selected: tab == _Tab.add, onTap: () => setState(() => _tab = _Tab.add)),
+                _TabPill(label: tr('Blocked'), selected: tab == _Tab.blocked, onTap: () => setState(() => _tab = _Tab.blocked)),
+                _TabPill(label: tr('Add friend'), accent: true, selected: tab == _Tab.add, onTap: () => setState(() => _tab = _Tab.add)),
               ],
             )),
           ),
@@ -90,15 +93,15 @@ class _PartyFriendsAreaState extends State<PartyFriendsArea> {
                 _Tab.messages => _Threads(threads: threads),
                 _Tab.online => _List(
                   people: online,
-                  empty: l.friends.isEmpty ? 'No friends yet. Add someone by their username.' : 'None of your friends are online right now.',
+                  empty: l.friends.isEmpty ? tr('No friends yet. Add someone by their username.') : tr('None of your friends are online right now.'),
                   trailing: friendButtons,
                 ),
-                _Tab.all => _List(people: l.friends, empty: 'No friends yet. Add someone by their username.', trailing: friendButtons),
+                _Tab.all => _List(people: l.friends, empty: tr('No friends yet. Add someone by their username.'), trailing: friendButtons),
                 _Tab.pending => _Pending(lists: l),
                 _Tab.blocked => _List(
                   people: l.blocked,
-                  empty: "You haven't blocked anyone.",
-                  trailing: (p) => [_RowButton(label: 'Unblock', onTap: () => _act(context, () => Friends.unblock(p.id)))],
+                  empty: tr("You haven't blocked anyone."),
+                  trailing: (p) => [_RowButton(label: tr('Unblock'), onTap: () => _act(context, () => Friends.unblock(p.id)))],
                 ),
                 _Tab.add => Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -121,7 +124,7 @@ Future<void> _act(BuildContext context, Future<String> Function() action) async 
     if (context.mounted) {
       showToast(
         context,
-        Text(Account.describe(e), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+        ownText(Account.describe(e), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
         icon: Icons.error_outline_rounded,
       );
     }
@@ -139,15 +142,15 @@ class _TabPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(right: 6),
+    padding: const EdgeInsetsDirectional.only(end: 6),
     child: Pressable(
       onTap: onTap,
       autofocusFallback: selected, // where a D-pad comes into the row of tabs
       builder: (context, hovered, _) => AnimatedContainer(
         duration: const Duration(milliseconds: 150),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(10),
+        decoration: Look.box(
+          borderRadius: BorderRadius.circular(14),
           color: accent
               ? (selected ? VyseColors.accent : VyseColors.accent.withValues(alpha: hovered ? .25 : .15))
               : VyseColors.ink.withValues(alpha: selected ? .14 : (hovered ? .07 : .04)),
@@ -155,7 +158,7 @@ class _TabPill extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(
+            ownText(
               label,
               style: TextStyle(
                 fontSize: 13,
@@ -167,15 +170,15 @@ class _TabPill extends StatelessWidget {
               const SizedBox(width: 7),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-                decoration: BoxDecoration(color: const Color(0xFFFF4D4F), borderRadius: BorderRadius.circular(10)),
-                child: Text(
+                decoration: BoxDecoration(color: const Color(0xFFFF4D4F), borderRadius: BorderRadius.circular(14)),
+                child: ownText(
                   '$badge',
                   style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Colors.white),
                 ),
               ),
             ] else if (count != null && count! > 0) ...[
               const SizedBox(width: 6),
-              Text(
+              ownText(
                 '$count',
                 style: TextStyle(fontSize: 12, color: VyseColors.textFaint, fontWeight: FontWeight.w700),
               ),
@@ -199,8 +202,7 @@ class _List extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: partyCard,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: VyseColors.stroke),
+        borderRadius: BorderRadius.circular(18),
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(
@@ -222,35 +224,35 @@ class _Pending extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (lists.incoming.isEmpty && lists.outgoing.isEmpty) {
-      return const PartyNote(icon: Icons.mark_email_read_outlined, text: 'No requests waiting.');
+      return PartyNote(icon: Icons.mark_email_read_outlined, text: tr('No requests waiting.'));
     }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (lists.incoming.isNotEmpty) ...[
-          _Label('Incoming — ${lists.incoming.length}'),
+          _Label(tr('Incoming — {n}', {'n': lists.incoming.length})),
           _List(
             people: lists.incoming,
             empty: '',
             trailing: (p) => [
               _RoundButton(
                 icon: Icons.check_rounded,
-                tooltip: 'Accept',
+                tooltip: tr('Accept'),
                 color: const Color(0xFF3DDC97),
                 onTap: () => _act(context, () => Friends.accept(p.id)),
               ),
               const SizedBox(width: 6),
-              _RoundButton(icon: Icons.close_rounded, tooltip: 'Decline', onTap: () => _act(context, () => Friends.remove(p.id))),
+              _RoundButton(icon: Icons.close_rounded, tooltip: tr('Decline'), onTap: () => _act(context, () => Friends.remove(p.id))),
             ],
           ),
           const SizedBox(height: 18),
         ],
         if (lists.outgoing.isNotEmpty) ...[
-          _Label('Sent — ${lists.outgoing.length}'),
+          _Label(tr('Sent — {n}', {'n': lists.outgoing.length})),
           _List(
             people: lists.outgoing,
             empty: '',
-            trailing: (p) => [_RoundButton(icon: Icons.close_rounded, tooltip: 'Cancel request', onTap: () => _act(context, () => Friends.remove(p.id)))],
+            trailing: (p) => [_RoundButton(icon: Icons.close_rounded, tooltip: tr('Cancel request'), onTap: () => _act(context, () => Friends.remove(p.id)))],
           ),
         ],
       ],
@@ -264,10 +266,10 @@ class _Label extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(left: 4, bottom: 8),
-    child: Text(
-      text.toUpperCase(),
-      style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: .7, color: VyseColors.textDim),
+    padding: const EdgeInsetsDirectional.only(start: 4, bottom: 8),
+    child: ownText(
+      text,
+      style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: tracking(.7), color: VyseColors.textDim),
     ),
   );
 }
@@ -287,7 +289,7 @@ class _RoundButton extends StatelessWidget {
       duration: const Duration(milliseconds: 140),
       width: 36,
       height: 36,
-      decoration: BoxDecoration(
+      decoration: Look.box(
         shape: BoxShape.circle,
         color: VyseColors.ink.withValues(alpha: hovered ? .14 : .07),
       ),
@@ -304,7 +306,7 @@ class _RowButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) => TextButton(
     onPressed: onTap,
-    child: Text(
+    child: ownText(
       label,
       style: TextStyle(fontWeight: FontWeight.w700, color: VyseColors.accent),
     ),
@@ -317,10 +319,10 @@ class _FriendMenu extends StatelessWidget {
   final PartyProfile profile;
 
   @override
-  Widget build(BuildContext context) => PopupMenuButton<String>(
-    tooltip: 'More',
+  Widget build(BuildContext context) => VyseMenuButton<String>(
+    tooltip: tr('More'),
     color: VyseColors.surfaceHi,
-    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
     icon: Icon(Icons.more_horiz_rounded, color: VyseColors.textDim),
     onSelected: (v) async {
       switch (v) {
@@ -332,12 +334,12 @@ class _FriendMenu extends StatelessWidget {
           if (await confirmBlock(context, profile) && context.mounted) await _act(context, () => Friends.block(profile.id));
       }
     },
-    itemBuilder: (_) => const [
-      PopupMenuItem(value: 'profile', child: Text('View profile')),
-      PopupMenuItem(value: 'remove', child: Text('Remove friend')),
+    itemBuilder: (_) => [
+      PopupMenuItem(value: 'profile', child: Text(tr('View profile'))),
+      PopupMenuItem(value: 'remove', child: Text(tr('Remove friend'))),
       PopupMenuItem(
         value: 'block',
-        child: Text('Block', style: TextStyle(color: Color(0xFFFF8A8C))),
+        child: Text(tr('Block'), style: const TextStyle(color: Color(0xFFFF8A8C))),
       ),
     ],
   );
@@ -375,7 +377,7 @@ class _AddByUsernameState extends State<_AddByUsername> {
       if (!mounted) return;
       setState(() {
         _ok = true;
-        _note = status == 'friends' ? "You and @$name are now friends." : 'Request sent to @$name.';
+        _note = status == 'friends' ? tr("You and @{name} are now friends.", {'name': name}) : tr('Request sent to @{name}.', {'name': name});
         _c.clear();
       });
     } catch (e) {
@@ -395,11 +397,10 @@ class _AddByUsernameState extends State<_AddByUsername> {
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       Container(
-        padding: const EdgeInsets.fromLTRB(16, 6, 6, 6),
+        padding: const EdgeInsetsDirectional.fromSTEB(16, 6, 6, 6),
         decoration: BoxDecoration(
           color: partyCard,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: VyseColors.stroke),
+          borderRadius: BorderRadius.circular(18),
         ),
         child: Row(
           children: [
@@ -416,7 +417,7 @@ class _AddByUsernameState extends State<_AddByUsername> {
                 cursorColor: VyseColors.accent,
                 decoration: InputDecoration(
                   border: InputBorder.none,
-                  hintText: 'Add a friend by their username',
+                  hintText: tr('Add a friend by their username'),
                   hintStyle: TextStyle(color: VyseColors.textFaint),
                 ),
               ),
@@ -425,12 +426,12 @@ class _AddByUsernameState extends State<_AddByUsername> {
               style: FilledButton.styleFrom(
                 backgroundColor: Colors.white,
                 foregroundColor: Colors.black,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
               ),
               onPressed: _busy ? null : _send,
               child: _busy
                   ? const SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.black))
-                  : const Text('Send request', style: TextStyle(fontWeight: FontWeight.w800)),
+                  : Text(tr('Send request'), style: const TextStyle(fontWeight: FontWeight.w800)),
             ),
           ],
         ),
@@ -438,7 +439,7 @@ class _AddByUsernameState extends State<_AddByUsername> {
       if (_note != null)
         Padding(
           padding: const EdgeInsets.fromLTRB(6, 8, 6, 0),
-          child: Text(
+          child: ownText(
             _note!,
             style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: _ok ? const Color(0xFF3DDC97) : const Color(0xFFFF8A8C)),
           ),
@@ -448,15 +449,14 @@ class _AddByUsernameState extends State<_AddByUsername> {
 }
 
 /// Blocked people, from Settings.
-Future<void> showBlockedDialog(BuildContext context) => showDialog<void>(
+Future<void> showBlockedDialog(BuildContext context) => showVyseDialog<void>(
   context: context,
   barrierColor: Colors.black.withValues(alpha: .6),
-  builder: (context) => Dialog(
-    backgroundColor: VyseColors.bg,
+  builder: (context) => VyseDialog(
+    backgroundColor: VyseColors.surfaceHi,
     insetPadding: const EdgeInsets.all(20),
     shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(20),
-      side: BorderSide(color: VyseColors.stroke),
+      borderRadius: BorderRadius.circular(26),
     ),
     child: ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 460, maxHeight: 560),
@@ -468,11 +468,11 @@ Future<void> showBlockedDialog(BuildContext context) => showDialog<void>(
           children: [
             Row(
               children: [
-                const Expanded(
-                  child: Text('Blocked people', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900)),
+                Expanded(
+                  child: Text(tr('Blocked people'), style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900)),
                 ),
                 IconButton(
-                  tooltip: 'Close',
+                  tooltip: tr('Close'),
                   onPressed: () => Navigator.pop(context),
                   icon: Icon(Icons.close_rounded, color: VyseColors.textDim),
                 ),
@@ -485,8 +485,8 @@ Future<void> showBlockedDialog(BuildContext context) => showDialog<void>(
                   valueListenable: Friends.lists,
                   builder: (context, l, _) => _List(
                     people: l.blocked,
-                    empty: "You haven't blocked anyone.",
-                    trailing: (p) => [_RowButton(label: 'Unblock', onTap: () => _act(context, () => Friends.unblock(p.id)))],
+                    empty: tr("You haven't blocked anyone."),
+                    trailing: (p) => [_RowButton(label: tr('Unblock'), onTap: () => _act(context, () => Friends.unblock(p.id)))],
                   ),
                 ),
               ),
@@ -506,16 +506,15 @@ class _Threads extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (threads.isEmpty) {
-      return const PartyNote(
+      return PartyNote(
         icon: Icons.chat_bubble_outline_rounded,
-        text: 'No conversations yet. Message a friend from their profile or the Online tab. Messages disappear after 24 hours; the conversation stays.',
+        text: tr('No conversations yet. Message a friend from their profile or the Online tab. Messages disappear after 24 hours; the conversation stays.'),
       );
     }
     return Container(
       decoration: BoxDecoration(
         color: partyCard,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: VyseColors.stroke),
+        borderRadius: BorderRadius.circular(18),
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(
@@ -541,7 +540,7 @@ class _ThreadRow extends StatelessWidget {
     final last = t.last;
     final at = last?.created ?? t.lastAt;
     final d = at == null ? null : DateTime.now().difference(at);
-    final when = d == null ? '' : (d.inMinutes < 1 ? 'now' : (d.inHours < 1 ? '${d.inMinutes}m' : (d.inDays < 1 ? '${d.inHours}h' : '${d.inDays}d')));
+    final when = d == null ? '' : (d.inMinutes < 1 ? tr('now') : (d.inHours < 1 ? tr('{m}m', {'m': d.inMinutes}) : (d.inDays < 1 ? tr('{h}h', {'h': d.inHours}) : tr('{d}d', {'d': d.inDays}))));
     final live = Friends.lists.value.friends.where((f) => f.id == p.id).firstOrNull ?? p;
     return Pressable(
       onTap: () => openDm(Navigator.of(context), live),
@@ -557,7 +556,7 @@ class _ThreadRow extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
+                  ownText(
                     live.name,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -566,10 +565,10 @@ class _ThreadRow extends StatelessWidget {
                   const SizedBox(height: 2),
                   ValueListenableBuilder<Map<String, DateTime>>(
                     valueListenable: Dms.typing,
-                    builder: (context, typing, _) => Text(
+                    builder: (context, typing, _) => ownText(
                       typing.containsKey(p.id)
-                          ? 'typing…'
-                          : (last == null ? 'Messages from the last 24 hours show here' : '${last.mine ? 'You: ' : ''}${last.body.replaceAll('\n', ' ')}'),
+                          ? tr('typing…')
+                          : (last == null ? tr('Messages from the last 24 hours show here') : (last.mine ? tr('You: {message}', {'message': last.body.replaceAll('\n', ' ')}) : last.body.replaceAll('\n', ' '))),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
@@ -586,7 +585,7 @@ class _ThreadRow extends StatelessWidget {
             Column(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                Text(
+                ownText(
                   when,
                   style: TextStyle(fontSize: 11.5, color: VyseColors.textFaint, fontWeight: FontWeight.w600),
                 ),
@@ -594,14 +593,14 @@ class _ThreadRow extends StatelessWidget {
                 if (t.unread > 0)
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                    decoration: BoxDecoration(color: const Color(0xFFFF4D4F), borderRadius: BorderRadius.circular(10)),
-                    child: Text(
+                    decoration: BoxDecoration(color: const Color(0xFFFF4D4F), borderRadius: BorderRadius.circular(14)),
+                    child: ownText(
                       '${t.unread}',
                       style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Colors.white),
                     ),
                   )
                 else if (last != null && last.mine && last.readAt != null)
-                  Text('Seen', style: TextStyle(fontSize: 11, color: VyseColors.textFaint)),
+                  Text(tr('Seen'), style: TextStyle(fontSize: 11, color: VyseColors.textFaint)),
               ],
             ),
           ],

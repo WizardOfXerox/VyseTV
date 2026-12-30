@@ -38,6 +38,7 @@ import 'data/net.dart' show EncryptedDns;
 import 'data/catalog/tmdb.dart' show MyList;
 import 'data/catalog/tmdb_key.dart' show TmdbKey;
 import 'data/downloads/downloads.dart';
+import 'data/first_run.dart' show FirstRun;
 import 'data/music/music_downloads.dart' show MusicDownloads;
 import 'data/usenet/usenet.dart';
 import 'data/sources/torrents.dart' show Torrents;
@@ -55,9 +56,11 @@ import 'core/frame_timing.dart';
 import 'core/selftest.dart';
 import 'core/platform/smooth_motion.dart';
 import 'core/interface_scale.dart';
+import 'core/lang.dart';
 import 'core/layout.dart';
 import 'core/platform/window_background.dart';
 import 'core/lean.dart';
+import 'core/liquid.dart';
 import 'core/nav.dart' show rootNavigatorKey;
 import 'core/logs/perf.dart';
 import 'core/logs/stalls.dart';
@@ -151,6 +154,8 @@ Future<void> _prepare() async {
   // Apple TV: the plugins Flutter's tool does not register there, and the rest of what an
   // Apple TV needs first (core/platform/apple_tv.dart)
   AppleTv.install();
+  // a device's first start? Asked before anything below saves something of its own
+  await StartLog.step('the first start', FirstRun.look);
   // the profile picked last time is put in place before anything reads its data
   await Profiles.prepare().timeout(const Duration(seconds: 4), onTimeout: () {});
   // Android TV and Google TV: known before anything is drawn, so the app opens in D-pad mode
@@ -175,12 +180,15 @@ Future<void> _prepare() async {
   }
   await StartLog.step('the Live TV settings', IptvSettings.initialize);
   await StartLog.step('the settings', AppSettings.initialize);
+  // the interface's language (assets/lang), before anything says a word
+  await StartLog.step('the language', Lang.start);
   // 90/120 Hz screens on an Android phone: Settings > Appearance > Smooth motion
   _safely(SmoothMotion.start);
   // Settings > Playback > Network > Encrypted DNS: with a server chosen, every HttpClient made
   // from here on (package:http, images, WebSockets, the relays) looks names up with it
   // (data/net.dart). Before anything else goes online, so the long-lived clients get it too.
   _safely(EncryptedDns.start);
+  _safely(FirstRun.start); // (the languages of a first start, while the opening plays)
   _safely(NetImage.installCache);
   // On a TV the interface is drawn the lean way (fewer frames, less paint), unless Settings says not
   _safely(Lean.decide);
@@ -362,7 +370,12 @@ Future<void> _prepare() async {
   }
 
   if (isDesktopNative) {
-    await DesktopWindowLayout.initialize(backgroundColor: VyseColors.bg);
+    await DesktopWindowLayout.initialize(backgroundColor: VyseColors.bg, title: tr('VyseTV'));
+    if (isMacNative) {
+      windowManager.waitUntilReadyToShow().then((_) async {
+        macFullScreen.value = await windowManager.isFullScreen();
+      });
+    }
     if (isMacNative) windowManager.addListener(_MacFullScreenWatch());
     // (Windows and Linux: the window bar of pages without their own steps aside in full screen)
     windowManager.addListener(_FullScreenWatch());
@@ -375,9 +388,9 @@ void _tellOfRepair() {
   final repair = ComputerPrefs.repair;
   if (repair == null) return;
   final what = switch (repair.kind) {
-    PrefsRepairKind.salvaged => "VyseTV's settings file was damaged. What could be read from it was kept.",
-    PrefsRepairKind.fromCopy => "VyseTV's settings file was damaged. An earlier copy of it was put back.",
-    PrefsRepairKind.startedNew => "VyseTV's settings file was damaged and couldn't be read, so VyseTV started as new.",
+    PrefsRepairKind.salvaged => tr("VyseTV's settings file was damaged. What could be read from it was kept."),
+    PrefsRepairKind.fromCopy => tr("VyseTV's settings file was damaged. An earlier copy of it was put back."),
+    PrefsRepairKind.startedNew => tr("VyseTV's settings file was damaged and couldn't be read, so VyseTV started as new."),
   };
   var tries = 0;
   Timer.periodic(const Duration(seconds: 3), (t) {
@@ -393,6 +406,26 @@ void _tellOfRepair() {
     } catch (_) {}
   });
 }
+
+/// Whether the interface's language changed since the app was last built (Settings > Appearance >
+/// Language): its words are read as the pages build, so they are all drawn again.
+bool _languageChanged() {
+  final was = _language;
+  _language = Lang.code.value;
+  return was != _language;
+}
+
+String _language = Lang.code.value;
+
+/// Whether Liquid Glass went on or off since the app was last built: like a change of colours,
+/// it has every page drawn again.
+bool _glassChanged() {
+  final was = _glass;
+  _glass = Liquid.on;
+  return was != _glass;
+}
+
+bool _glass = Liquid.on;
 
 class VyseApp extends StatelessWidget {
   const VyseApp({super.key, this.home = const IntroScreen()});
@@ -410,16 +443,20 @@ class VyseApp extends StatelessWidget {
   Widget build(BuildContext context) => InputModeTracker(
         child: SystemColors(
           builder: (light, dark) => ListenableBuilder(
-            listenable: Listenable.merge([AppSettings.themeId, AppSettings.themeMode, AppSettings.themeStyle]),
+            listenable: Listenable.merge([AppSettings.themeId, AppSettings.themeMode, AppSettings.themeStyle, AppSettings.pageBack, Liquid.choice, Lang.code]),
             builder: (context, _) => MaterialApp(
-              title: 'VyseTV',
+              title: tr('VyseTV'),
               navigatorKey: rootNavigatorKey,
               // (which page is on top: the window bar for pages without their own, WindowBarLayer)
               navigatorObservers: [WindowBarLayer.pages],
               debugShowCheckedModeBanner: false,
+              locale: Lang.locale,
+              supportedLocales: [Lang.locale],
+              localizationsDelegates: Lang.delegates,
               theme: buildVyseTheme(brightness: Brightness.light, system: light),
               darkTheme: buildVyseTheme(brightness: Brightness.dark, system: dark),
-              themeMode: switch (tvLook ? 'dark' : AppSettings.themeMode.value) {
+              // (a background of your own says it: dark words on a light one, light on a dark)
+              themeMode: switch (tvLook ? 'dark' : pageBrightness?.name ?? AppSettings.themeMode.value) {
                 'light' => ThemeMode.light,
                 'system' => ThemeMode.system,
                 _ => ThemeMode.dark,
@@ -429,7 +466,7 @@ class VyseApp extends StatelessWidget {
               builder: (context, child) {
                 // the app's own colours follow the scheme in use: when it changes (a theme picked,
                 // light or dark, the system's colours), every page is drawn again once
-                if (VyseColors.use(Theme.of(context).colorScheme)) {
+                if (VyseColors.use(Theme.of(context).colorScheme) | _glassChanged() | _languageChanged()) {
                   WidgetsBinding.instance.addPostFrameCallback((_) => rebuildForTheme());
                 }
                 // (Windows: what the window shows while it's resized, before the picture catches up)

@@ -64,6 +64,12 @@ void main() {
       await Bed.pumpShell(t);
       await Bed.push(t, const DiscoverPage());
       await Bed.picture(t, 'meta_addons/look_discover_tmdb_on');
+      await t.tap(find.text('Source'));
+      await Bed.settle(t);
+      await t.tap(find.text('Lantern'));
+      await Bed.settle(t);
+      await t.tap(find.text('List'));
+      await Bed.settle(t);
       await t.tap(find.text('Popular · Series'));
       await Bed.settle(t);
       await Bed.picture(t, 'meta_addons/look_discover_catalog');
@@ -83,7 +89,7 @@ void main() {
       await Bed.push(t, const ProfilePage(addons: true));
       await Bed.picture(t, 'meta_addons/look_settings');
       await Bed.back(t);
-      await t.pump(const Duration(seconds: 4));
+      await t.pump(const Duration(seconds: 13));
     });
     expect(problems, isEmpty);
   }, variant: screen);

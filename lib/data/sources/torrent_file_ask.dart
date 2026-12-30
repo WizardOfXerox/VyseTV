@@ -1,3 +1,4 @@
+import '../../core/lang.dart';
 // Choosing a torrent's file by hand.
 //
 // Normally the file is found for you: an addon names it, or its name says which episode it is
@@ -16,7 +17,7 @@ typedef AskTorrentFile = Future<int?> Function(List<TorrentFileChoice> files);
 class TorrentFileNotChosen implements Exception {
   const TorrentFileNotChosen();
   @override
-  String toString() => 'No file was picked';
+  String toString() => tr('No file was picked');
 }
 
 const _video = ['.mkv', '.mp4', '.m4v', '.avi', '.webm', '.mov', '.ts', '.m2ts', '.wmv', '.flv', '.mpg', '.mpeg'];
@@ -64,7 +65,7 @@ Future<T> chooseTorrentFile<T>(
   required int Function(T) sizeOf,
   required AskTorrentFile ask,
 }) async {
-  if (files.isEmpty) throw StateError('The torrent has no files');
+  if (files.isEmpty) throw StateError(tr('The torrent has no files'));
   final list = offeredTorrentFiles(files, pathOf: pathOf, sizeOf: sizeOf);
   final i = await ask([for (final f in list) (name: pathOf(f), size: sizeOf(f))]);
   if (i == null || i < 0 || i >= list.length) throw const TorrentFileNotChosen();

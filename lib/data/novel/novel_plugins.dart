@@ -114,7 +114,7 @@ abstract final class NovelPlugins {
       final a = addons[i];
       final off = {...a.novelsOff, ...a.pluginsOff};
       for (final p in infos[i].plugins) {
-        if (!p.novel || off.contains(p.id)) continue;
+        if (!p.novel || off.contains(p.id) || !a.pluginOn(p)) continue;
         out.add(NovelSource(
           repoUrl: a.manifestUrl,
           pluginId: p.id,

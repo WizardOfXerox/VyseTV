@@ -41,6 +41,12 @@ final Map<String, String> _appClasses = () {
   // and nor does the TV look's surface (lib/widgets/tv.dart): a control is named by what it is
   // ("TvButton in _SaveButton"), not by the pill it is drawn on
   found.remove('TvSurface');
+  // nor what marks a choice for Liquid Glass's drop (lib/widgets/liquid.dart)
+  found.remove('LiquidSpot');
+  found.remove('LiquidTrack');
+  // nor what looks up a card's title in the interface's language
+  found.remove('InLanguage');
+  found.remove('Story');
   return found;
 }();
 
@@ -351,7 +357,7 @@ class Walker {
     }
 
     // R3: no traps. Work back from the navbar along the recorded moves.
-    bool navbar(Place p) => isNavbar?.call(p) ?? RegExp(r'_RailItem|_RailProfile|_BottomItem').hasMatch(p.label);
+    bool navbar(Place p) => isNavbar?.call(p) ?? RegExp(r'_RailItem|_RailProfile|_BottomItem|_SlideItem').hasMatch(p.label);
     final back = <String, Set<String>>{};
     report.moves.forEach((from, tos) {
       for (final to in tos.values) {

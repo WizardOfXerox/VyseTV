@@ -13,6 +13,8 @@ import '../screens/discover/discover_page.dart';
 import '../screens/details/person_page.dart';
 import '../screens/search/search_page.dart';
 import '../screens/shell/shell.dart' show AppShell;
+import '../widgets/ambient.dart';
+import 'lang.dart';
 
 /// The app's own navigator, under every tab's: full-screen pages (the player) open here, and
 /// what floats over every page (the mini player, the mini chat) sits in its overlay.
@@ -51,7 +53,7 @@ class ShellRoute<T> extends PageRouteBuilder<T> {
           transitionDuration: const Duration(milliseconds: 560),
           reverseTransitionDuration: const Duration(milliseconds: 420),
           // while another page is over this one, nothing in it can take focus (R7)
-          pageBuilder: (_, _, _) => CoveredRouteFocusBoundary(child: child),
+          pageBuilder: (_, _, _) => CoveredRouteFocusBoundary(child: Ambient(child: child)),
           transitionsBuilder: (_, a, s, child) => _depth(a, s, child),
         );
 }
@@ -60,10 +62,10 @@ class ShellRoute<T> extends PageRouteBuilder<T> {
 Future<void> openDiscover(
   BuildContext context, {
   required String title,
-  String subtitle = 'Movies and TV shows',
+  String? subtitle,
   required DiscoverQuery query,
 }) =>
-    besideRail(context).push(ShellRoute(child: DiscoverPage(title: title, subtitle: subtitle, initial: query)));
+    besideRail(context).push(ShellRoute(child: DiscoverPage(title: title, subtitle: subtitle ?? tr('Movies and TV shows'), initial: query)));
 
 /// Opens a Stremio link in VyseTV (`stremio:///detail/…`, a search, a catalog of one of your
 /// addons; the same after Stremio Web's `#`). False when it isn't one VyseTV can open.
@@ -88,7 +90,7 @@ Future<bool> openStremioLink(BuildContext context, String link) async {
 
 /// Opens Discover on one of your metadata addons' catalogs ([genre] picked, when given).
 Future<void> openCatalog(BuildContext context, CatalogRef ref, {String? genre}) => besideRail(context).push(ShellRoute(
-      child: DiscoverPage(title: genre ?? ref.title, subtitle: 'From ${ref.addon.name}', catalog: ref, genre: genre),
+      child: DiscoverPage(title: genre ?? ref.title, subtitle: tr('From {name}', {'name': ref.addon.name}), catalog: ref, genre: genre),
     ));
 
 Future<void> openPerson(BuildContext context, {required int id, required String name, String? profilePath, String? heroTag}) =>

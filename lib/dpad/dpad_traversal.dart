@@ -53,9 +53,13 @@ class DpadRegion extends StatelessWidget {
 
 /// A row or column of like things. See the top of this file.
 class DpadRail extends StatefulWidget {
-  const DpadRail({super.key, this.axis = Axis.horizontal, this.onEdge, required this.child});
+  const DpadRail({super.key, this.axis = Axis.horizontal, this.wholeLine = false, this.onEdge, required this.child});
 
   final Axis axis;
+
+  /// For a row with a gap in it (menus at one end, search and filters at the other): Up and
+  /// Down come into it from anywhere along its box, not only from in line with an item.
+  final bool wholeLine;
 
   /// Focus ran off an end of the rail (for a row: Left at its first item, Right at its last).
   /// True: dealt with. Otherwise the region's exit is asked, and failing that focus stays.
@@ -89,6 +93,7 @@ class _RailMarker extends InheritedWidget {
 /// Everything the rules need to know about one control.
 class _Stop {
   _Stop(this.node) : rect = node.rect;
+  _Stop.at(this.node, this.rect);
   final FocusNode node;
   final Rect rect;
 
@@ -278,6 +283,14 @@ abstract final class Dpad {
     return firstStop(scope);
   }
 
+  /// Whether [node] stands in something laid out from right to left (Arabic): what is first in a
+  /// row is then its right-most, and Left goes on.
+  static bool _fromRight(FocusNode node) {
+    final context = node.context;
+    return context != null && context.mounted && context.getInheritedWidgetOfExactType<Directionality>()?.textDirection == TextDirection.rtl;
+  }
+
+  /// (the top right one, where that is where a page starts)
   static FocusNode? _topLeft(Iterable<FocusNode> stops, FocusScopeNode scope, Rect? window) {
     FocusNode? best;
     for (final n in stops) {
@@ -292,7 +305,7 @@ abstract final class Dpad {
       final b = best.rect;
       // "the same line" has some give: buttons in one row are rarely pixel-aligned
       final sameLine = (r.top - b.top).abs() < math.min(r.height, b.height) / 2;
-      if (sameLine ? r.left < b.left : r.top < b.top) best = n;
+      if (sameLine ? (_fromRight(n) ? r.right > b.right : r.left < b.left) : r.top < b.top) best = n;
     }
     return best;
   }
@@ -410,7 +423,8 @@ abstract final class Dpad {
   /// Moves focus off [node] to whatever is next to it: below, else above, else beside. For
   /// Back in a text box (stop typing, stay on the page). False when it is alone.
   static bool stepOut(FocusNode node) {
-    for (final d in const [TraversalDirection.down, TraversalDirection.up, TraversalDirection.right, TraversalDirection.left]) {
+    final back = _fromRight(node);
+    for (final d in [TraversalDirection.down, TraversalDirection.up, back ? TraversalDirection.left : TraversalDirection.right, back ? TraversalDirection.right : TraversalDirection.left]) {
       final scope = node.nearestScope;
       final target = scope == null ? null : _target(node, d, scope);
       if (target != null) {
@@ -739,15 +753,19 @@ abstract final class Dpad {
     final outer = _container(from, scope);
     final rail = here.rail;
 
+    // (Left, where the row is laid out from right to left; and Right is back out)
+    final fromRight = horizontal && _fromRight(from);
+    final onward = fromRight ? TraversalDirection.left : TraversalDirection.right;
+
     // Into the controls inside this one: Right from a list row steps onto its first button
     // (or onto the one it says it starts on: the Play button of a player's tile).
-    if (stepIn && direction == TraversalDirection.right) {
+    if (stepIn && direction == onward) {
       final inside = [for (final s in all) if (identical(_container(s.node, scope), from)) s];
       if (inside.isNotEmpty) {
         for (final s in inside) {
           if (_startsWithin(s.node, from)) return s.node;
         }
-        inside.sort((a, b) => a.rect.left.compareTo(b.rect.left));
+        inside.sort((a, b) => fromRight ? b.rect.right.compareTo(a.rect.right) : a.rect.left.compareTo(b.rect.left));
         return inside.first.node;
       }
     }
@@ -757,7 +775,7 @@ abstract final class Dpad {
       final siblings = [for (final s in all) if (identical(_container(s.node, scope), outer)) s];
       final best = _best(here.rect, siblings, direction, beamOnly: true);
       if (best != null) return best.node;
-      if (direction == TraversalDirection.left) return outer;
+      if (direction != onward) return outer;
       // off the last one: carry on from the control we are inside (and not back into it)
       return _target(outer, direction, scope, stepIn: false);
     }
@@ -814,7 +832,14 @@ abstract final class Dpad {
     final nested = [for (final s in candidates) if (_container(s.node, scope) != null) s];
     _Stop? best;
     if (outer != null && !horizontal) best = _best(here.rect, nested, direction, beamOnly: true);
-    best ??= _best(here.rect, top, direction, beamOnly: horizontal);
+    _Stop asLine(_Stop s) {
+      final r = s.rail;
+      if (horizontal || r == null || !r.widget.wholeLine || identical(r, rail)) return s;
+      final box = _railBox(r);
+      return box == null ? s : _Stop.at(s.node, Rect.fromLTRB(box.left, s.rect.top, box.right, s.rect.bottom));
+    }
+
+    best ??= _best(here.rect, [for (final s in top) asLine(s)], direction, beamOnly: horizontal);
     // Sideways with nothing in line: a list beside us is entered as a whole. Its rows may all
     // be higher or lower than where we are (a chapter list beside a player's buttons), but
     // the list itself is beside us.
@@ -852,6 +877,10 @@ abstract final class Dpad {
           identical(was.nearestScope, scope) &&
           (into.widget.axis == Axis.vertical || _beamsOverlap(here.rect, was.rect, direction))) {
         return was;
+      }
+      if (into.widget.wholeLine) {
+        double off(_Stop s) => (s.rect.center.dx - here.rect.center.dx).abs();
+        return [for (final s in top) if (identical(s.rail, into)) s].reduce((a, b) => off(b) < off(a) ? b : a).node;
       }
     }
     return best.node;

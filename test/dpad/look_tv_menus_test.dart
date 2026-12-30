@@ -145,10 +145,10 @@ void main() {
     ),
     MenuTab.more => MorePane(
       sections: [
-        ('PICTURE', [MenuStepper(title: 'Zoom', detail: 'Crop the black bars, or shrink the picture', label: '100%', onMinus: () {}, onPlus: () {}, onReset: () {})]),
+        ('Picture', [MenuStepper(title: 'Zoom', detail: 'Crop the black bars, or shrink the picture', label: '100%', onMinus: () {}, onPlus: () {}, onReset: () {})]),
         ('SLEEP TIMER', [MenuChoice<int>(title: 'Stop playing in', value: 0, options: const [(0, 'Off'), (15, '15m'), (30, '30m'), (60, '1h'), (-1, 'Episode')], onChanged: (_) {})]),
-        ('DISPLAY', [MenuToggle(title: 'Match refresh rate', detail: "Switches the screen to the video's frame rate", value: true, onChanged: (_) {})]),
-        ('OPEN', [MenuRow(title: 'Copy link', detail: 'The stream address, to paste into another app', onTap: () {})]),
+        ('Display', [MenuToggle(title: 'Match refresh rate', detail: "Switches the screen to the video's frame rate", value: true, onChanged: (_) {})]),
+        ('Open', [MenuRow(title: 'Copy link', detail: 'The stream address, to paste into another app', onTap: () {})]),
       ],
     ),
     // (Stream info is drawn in look_tv_info_test.dart)
@@ -232,7 +232,7 @@ void main() {
       await Bed.down(t, times: 2);
       expect(ring(), 'French');
       await Bed.settle(t, rounds: 1);
-      expect(find.widgetWithText(TvRail, 'FRENCH'), findsOneWidget, reason: 'its subtitles show beside it at once');
+      expect(find.byWidgetPredicate((w) => w is TvRail && w.title == 'French'), findsOneWidget, reason: 'its subtitles show beside it at once');
       expect(find.textContaining('Ulysse'), findsOneWidget);
       await Bed.picture(t, 'tvmenus/subtitles_2_another_language');
 
@@ -284,7 +284,7 @@ void main() {
     final errors = await Bed.overflows(() async {
       await show(t, MenuTab.sources);
       expect((rail(), ring()), ('In your order', 'Movy'), reason: 'it opens on the source that is playing, with its links beside it');
-      expect(find.widgetWithText(TvRail, 'MOVY'), findsOneWidget);
+      expect(find.byWidgetPredicate((w) => w is TvRail && w.title == 'Movy'), findsOneWidget);
       await Bed.picture(t, 'tvmenus/sources_1_open');
       await Bed.right(t);
       expect((rail(), ring()), ('Movy', 'Tokyo'), reason: 'into its links: the first there is something to do with (Miami is playing)');
@@ -292,7 +292,7 @@ void main() {
       expect((rail(), ring()), ('In your order', 'Movy'));
       await Bed.down(t, times: 2);
       expect(ring(), '111477');
-      expect(find.widgetWithText(TvRail, 'MOVY'), findsOneWidget, reason: 'moving down the sources looks nothing up: the links stay the opened source\'s');
+      expect(find.byWidgetPredicate((w) => w is TvRail && w.title == 'Movy'), findsOneWidget, reason: 'moving down the sources looks nothing up: the links stay the opened source\'s');
       await Bed.ok(t);
       await Bed.settle(t, rounds: 2);
       expect((rail(), ring()), ('111477', 'Link 1'), reason: 'OK opens a source and goes on into its links');

@@ -520,6 +520,8 @@
     }
   };
 
+  // htmlparser2's DomHandler: a tree of tag/text/comment nodes with parent, prev, next and
+  // children, built from the parser's calls above (the stub before it built nothing)
   function __DomHandler(callback, options) {
     if (typeof callback === 'object' && callback !== null && typeof options !== 'function') {
       options = callback;
@@ -1016,6 +1018,7 @@
 
   function __getPlugin() {
     if (globalThis.__novelPlugin) return globalThis.__novelPlugin;
+    // (module.exports, or exports when the script replaced it; under up to three defaults)
     var modEx = globalThis.module && globalThis.module.exports;
     var ex = (modEx && (typeof modEx !== 'object' || Object.keys(modEx).length > 0 || modEx.default !== undefined))
       ? modEx

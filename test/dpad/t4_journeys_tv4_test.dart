@@ -68,12 +68,12 @@ void main() {
     await Bed.down(t, times: 2);
     expect(onSeason(), '03');
     await Bed.ok(t);
-    expect(find.textContaining('S03  ·  E01'), findsWidgets, reason: 'OK shows season 3');
+    expect(find.textContaining('Season 3, episode 1'), findsWidgets, reason: 'OK shows season 3');
     await Bed.down(t, times: 3);
     expect(onSeason(), '06');
     await Bed.right(t);
     expect(Bed.focused(), contains("'Play E1'"));
-    expect(find.textContaining('S03  ·  E01'), findsWidgets, reason: 'still season 3’s first episode');
+    expect(find.textContaining('Season 3, episode 1'), findsWidgets, reason: 'still season 3’s first episode');
     // on Play, Left and Right pick the episode; Left at the first goes back to the season showing
     await Bed.right(t);
     await Bed.settle(t, rounds: 2);
@@ -124,7 +124,7 @@ void main() {
     for (final (a, b) in [(ring.left, drawn.left), (ring.top, drawn.top), (ring.right, drawn.right), (ring.bottom, drawn.bottom)]) {
       expect(a, closeTo(b, .5), reason: 'the ring sits on the portrait’s edge ($ring against $drawn)');
     }
-    expect(chrome.shape!.radius, BorderRadius.circular(12), reason: 'with the frame’s corners (TV M3 cards: 12 dp)');
+    expect(chrome.shape!.radius, const BorderRadius.all(Radius.circular(16)), reason: 'with the frame’s corners (TV M3 cards: 16 dp)');
     await Bed.picture(t, 'tv4/cast_ring');
   }, variant: tv);
 
@@ -263,7 +263,7 @@ void main() {
     await Bed.settle(t, rounds: 3);
     expect(find.text('Anime4K · high quality'), findsNothing, reason: 'not named as in use anywhere');
     // (S is Settings on a TV: quality, speed and More side by side, with upscaling under More)
-    expect(find.text('UPSCALING'), findsOneWidget);
+    expect(find.text('Upscaling'), findsOneWidget);
     expect(find.text('NVIDIA Image Scaling'), findsOneWidget);
     for (final gone in const ['ArtCNN', 'ArtCNN · high quality', 'Anime4K', 'Anime4K · high quality']) {
       expect(find.text(gone), findsNothing, reason: '$gone is not offered on a TV');

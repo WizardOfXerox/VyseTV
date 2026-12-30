@@ -4,11 +4,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
+import '../../core/lang.dart';
 import '../../core/theme.dart';
 import '../../data/updates/updater.dart';
 import '../../dpad/dpad_traversal.dart' show DpadStart;
 import '../../core/platform/platform_detector.dart';
 import 'torrent_file_dialog.dart' show bytesLabel;
+import '../liquid.dart';
+import '../../core/look.dart';
 
 /// The update box: what's new, then the download and what happens after it. Sits over the whole
 /// app and fits a phone as well as a desktop window.
@@ -26,7 +29,7 @@ Future<void> showUpdateDialog(BuildContext context) async {
   _open = true;
   Updater.instance.shownThisRun = true;
   try {
-    await showDialog<void>(
+    await showVyseDialog<void>(
       context: context,
       useRootNavigator: true,
       barrierDismissible: false,
@@ -88,7 +91,7 @@ class _UpdateDialogState extends State<_UpdateDialog> {
         final List<Widget> actions;
         switch (stage) {
           case UpdateStage.downloading || UpdateStage.verifying:
-            title = stage == UpdateStage.verifying ? 'Checking the download' : 'Downloading VyseTV ${u?.version ?? ''}';
+            title = stage == UpdateStage.verifying ? tr('Checking the download') : tr('Downloading VyseTV {version}', {'version': u?.version ?? ''});
             final total = up.file?.size ?? 0;
             body = [
               ClipRRect(
@@ -101,56 +104,56 @@ class _UpdateDialogState extends State<_UpdateDialog> {
                 ),
               ),
               const SizedBox(height: 10),
-              Text(
+              ownText(
                 stage == UpdateStage.verifying
-                    ? 'Making sure it is exactly the release.'
+                    ? tr('Making sure it is exactly the release.')
                     : [
-                        if (total > 0) '${bytesLabel(up.received)} of ${bytesLabel(total)}' else bytesLabel(up.received),
+                        if (total > 0) tr('{bytesLabel} of {bytesLabel2}', {'bytesLabel': bytesLabel(up.received), 'bytesLabel2': bytesLabel(total)}) else bytesLabel(up.received),
                         if (up.progress != null) '${(up.progress! * 100).floor()}%',
                       ].where((s) => s.isNotEmpty).join('  ·  '),
                 style: TextStyle(fontSize: 12.5, color: VyseColors.textDim, fontFeatures: [FontFeature.tabularFigures()]),
               ),
             ];
-            actions = [if (stage == UpdateStage.downloading) TextButton(key: const ValueKey('cancel'), onPressed: up.cancel, child: const Text('Cancel'))];
+            actions = [if (stage == UpdateStage.downloading) TextButton(key: const ValueKey('cancel'), onPressed: up.cancel, child: Text(tr('Cancel')))];
           case UpdateStage.installing:
-            title = Platform.isWindows || Platform.isLinux ? 'Restarting VyseTV' : 'Installing';
+            title = Platform.isWindows || Platform.isLinux ? tr('Restarting VyseTV') : tr('Installing');
             body = [
               Row(
                 children: [
                   SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2.2, color: VyseColors.accent)),
                   SizedBox(width: 14),
-                  Expanded(child: Text('Putting the new version in place. VyseTV closes and opens again by itself.', style: TextStyle(color: VyseColors.textDim, height: 1.45))),
+                  Expanded(child: Text(tr('Putting the new version in place. VyseTV closes and opens again by itself.'), style: TextStyle(color: VyseColors.textDim, height: 1.45))),
                 ],
               ),
             ];
             actions = const [];
           case UpdateStage.handedOver:
-            title = 'Almost there';
+            title = tr('Almost there');
             body = [
-              Text(
+              ownText(
                 Platform.isAndroid && tv
-                    ? 'Android is asking whether to install the update: choose Install. If it first asks to allow installs from VyseTV, turn that on, then press Back.'
+                    ? tr('Android is asking whether to install the update: choose Install. If it first asks to allow installs from VyseTV, turn that on, then press Back.')
                     : Platform.isAndroid
-                    ? 'Android is asking whether to install the update. Tap Install there. If it asks to allow installs from VyseTV first, allow it and come back.'
+                    ? tr('Android is asking whether to install the update. Tap Install there. If it asks to allow installs from VyseTV first, allow it and come back.')
                     : Platform.isMacOS
-                    ? 'The disk image is open. Close VyseTV, drag the new VyseTV to Applications, then open it again.'
-                    : 'The download opened in your browser. Install it from there.',
+                    ? tr('The disk image is open. Close VyseTV, drag the new VyseTV to Applications, then open it again.')
+                    : tr('The download opened in your browser. Install it from there.'),
                 style: TextStyle(color: VyseColors.textDim, height: 1.5),
               ),
             ];
-            actions = [_primary('Done', close)];
+            actions = [_primary(tr('Done'), close)];
           case UpdateStage.failed:
-            title = "The update didn't go through";
-            body = [Text(up.error ?? 'Something went wrong.', style: TextStyle(color: VyseColors.textDim, height: 1.5))];
+            title = tr("The update didn't go through");
+            body = [ownText(up.error ?? tr('Something went wrong.'), style: TextStyle(color: VyseColors.textDim, height: 1.5))];
             actions = [
-              TextButton(key: const ValueKey('close'), onPressed: close, child: const Text('Close')),
-              if (up.newer != null) _primary('Try again', up.update),
+              TextButton(key: const ValueKey('close'), onPressed: close, child: Text(tr('Close'))),
+              if (up.newer != null) _primary(tr('Try again'), up.update),
             ];
           case UpdateStage.available when u != null:
-            title = 'VyseTV ${u.version} is ready';
+            title = tr('VyseTV {version} is ready', {'version': u.version});
             body = [
-              Text(
-                ['You have ${up.current}', if (u.date.isNotEmpty) 'released ${u.date}', if ((up.file?.size ?? 0) > 0) bytesLabel(up.file!.size)].join('  ·  '),
+              ownText(
+                [tr('You have {current}', {'current': up.current}), if (u.date.isNotEmpty) tr('released {date}', {'date': u.date}), if ((up.file?.size ?? 0) > 0) bytesLabel(up.file!.size)].join('  ·  '),
                 style: TextStyle(fontSize: 12.5, color: VyseColors.textDim),
               ),
               if (u.notes.isNotEmpty) ...[
@@ -158,13 +161,13 @@ class _UpdateDialogState extends State<_UpdateDialog> {
                 Flexible(
                   child: Container(
                     constraints: BoxConstraints(maxHeight: (size.height * .34).clamp(90, 280)),
-                    padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
-                    decoration: BoxDecoration(color: VyseColors.ink.withValues(alpha: .04), borderRadius: BorderRadius.circular(10)),
+                    padding: const EdgeInsetsDirectional.fromSTEB(14, 12, 10, 12),
+                    decoration: Look.box(color: VyseColors.ink.withValues(alpha: .04), borderRadius: BorderRadius.circular(14)),
                     child: _scrollbarOnTv(
                       tv,
                       SingleChildScrollView(
                         controller: _notes,
-                        child: Text(u.notes, style: TextStyle(fontSize: 13.5, height: 1.5, color: VyseColors.textSoft)),
+                        child: ownText(u.notes, style: TextStyle(fontSize: 13.5, height: 1.5, color: VyseColors.textSoft)),
                       ),
                     ),
                   ),
@@ -178,11 +181,11 @@ class _UpdateDialogState extends State<_UpdateDialog> {
                   children: [
                     _PhoneCode(up.phoneLink!),
                     const SizedBox(width: 16),
-                    Expanded(child: Text('${up.how}.', style: TextStyle(fontSize: 13, color: VyseColors.textDim, height: 1.45))),
+                    Expanded(child: ownText('${up.how}.', style: TextStyle(fontSize: 13, color: VyseColors.textDim, height: 1.45))),
                   ],
                 ),
               ] else
-                Text('${up.how}.', style: TextStyle(fontSize: 12.5, color: VyseColors.textFaint)),
+                ownText('${up.how}.', style: TextStyle(fontSize: 12.5, color: VyseColors.textFaint)),
             ];
             actions = Updater.byPhone ? [
               TextButton(
@@ -191,9 +194,9 @@ class _UpdateDialogState extends State<_UpdateDialog> {
                   up.skip(u.version);
                   close();
                 },
-                child: const Text('Skip this version'),
+                child: Text(tr('Skip this version')),
               ),
-              _primary('Done', close),
+              _primary(tr('Done'), close),
             ] : [
               TextButton(
                 key: const ValueKey('skip'),
@@ -201,29 +204,29 @@ class _UpdateDialogState extends State<_UpdateDialog> {
                   up.skip(u.version);
                   close();
                 },
-                child: const Text('Skip this version'),
+                child: Text(tr('Skip this version')),
               ),
-              TextButton(key: const ValueKey('later'), onPressed: close, child: const Text('Later')),
-              _primary('Update', up.update),
+              TextButton(key: const ValueKey('later'), onPressed: close, child: Text(tr('Later'))),
+              _primary(tr('Update'), up.update),
             ];
           default:
-            title = up.stage == UpdateStage.checking ? 'Checking for updates' : "You're up to date";
+            title = up.stage == UpdateStage.checking ? tr('Checking for updates') : tr("You're up to date");
             body = [
-              Text(
-                up.stage == UpdateStage.checking ? 'One moment.' : 'VyseTV ${up.current} is the newest version.',
+              ownText(
+                up.stage == UpdateStage.checking ? tr('One moment.') : tr('VyseTV {current} is the newest version.', {'current': up.current}),
                 style: TextStyle(color: VyseColors.textDim, height: 1.5),
               ),
             ];
-            actions = [TextButton(key: const ValueKey('close'), onPressed: close, child: const Text('Close'))];
+            actions = [TextButton(key: const ValueKey('close'), onPressed: close, child: Text(tr('Close')))];
         }
 
         return PopScope(
           // while it's fetching or installing there's nothing behind the box to go back to
           canPop: !up.busy || stage == UpdateStage.checking,
-          child: Dialog(
-            backgroundColor: VyseColors.surface,
+          child: VyseDialog(
+            backgroundColor: VyseColors.surfaceHi,
             insetPadding: EdgeInsets.symmetric(horizontal: size.width < 520 ? 16 : 24, vertical: 24),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: VyseColors.stroke)),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
             child: Focus(
               canRequestFocus: false,
               skipTraversal: true,
@@ -245,7 +248,7 @@ class _UpdateDialogState extends State<_UpdateDialog> {
                             child: Icon(stage == UpdateStage.failed ? Icons.error_outline_rounded : Icons.system_update_alt_rounded, color: VyseColors.accent, size: 20),
                           ),
                           const SizedBox(width: 12),
-                          Expanded(child: Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, height: 1.2))),
+                          Expanded(child: ownText(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, height: 1.2))),
                         ],
                       ),
                       const SizedBox(height: 14),
@@ -253,7 +256,7 @@ class _UpdateDialogState extends State<_UpdateDialog> {
                       const SizedBox(height: 14),
                       if (actions.isNotEmpty)
                         Align(
-                          alignment: Alignment.centerRight,
+                          alignment: AlignmentDirectional.centerEnd,
                           child: Wrap(alignment: WrapAlignment.end, crossAxisAlignment: WrapCrossAlignment.center, spacing: 4, runSpacing: 4, children: actions),
                         ),
                     ],
@@ -272,12 +275,12 @@ class _UpdateDialogState extends State<_UpdateDialog> {
   /// become another button: Cancel turning into "Skip this version").
   static Widget _primary(String label, VoidCallback onTap) => Padding(
     key: ValueKey(label),
-    padding: const EdgeInsets.only(left: 4),
+    padding: const EdgeInsetsDirectional.only(start: 4),
     child: DpadStart(
       child: FilledButton(
         style: FilledButton.styleFrom(backgroundColor: VyseColors.accent, foregroundColor: VyseColors.onAccent),
         onPressed: onTap,
-        child: Text(label, style: const TextStyle(fontWeight: FontWeight.w800)),
+        child: ownText(label, style: const TextStyle(fontWeight: FontWeight.w800)),
       ),
     ),
   );
@@ -299,13 +302,13 @@ class _PhoneCode extends StatelessWidget {
     width: _size,
     height: _size,
     padding: const EdgeInsets.all(10),
-    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12)),
+    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)),
     child: QrImageView(
       data: url,
       errorCorrectionLevel: QrErrorCorrectLevel.M,
       padding: EdgeInsets.zero,
       backgroundColor: Colors.white,
-      semanticsLabel: 'QR code for the new version',
+      semanticsLabel: tr('QR code for the new version'),
     ),
   );
 }

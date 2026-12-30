@@ -4,8 +4,8 @@ import 'dart:ui';
 
 import 'package:flutter/material.dart';
 
+import '../../core/lang.dart';
 import '../../core/layout.dart';
-import '../../core/lean.dart';
 import '../../core/nav.dart' show ShellRoute;
 import '../../core/theme.dart';
 import '../../data/merge/cross_source_merge.dart';
@@ -19,6 +19,9 @@ import '../../widgets/media_rows.dart';
 import '../../widgets/page_scrollbar.dart';
 import '../../widgets/section_chrome.dart';
 import 'novel_reader_page.dart';
+import '../../widgets/ambient.dart';
+import '../../core/look.dart';
+import '../../widgets/liquid.dart';
 
 /// A novel, built like a manga series' page: the cover blown up and blurred as a full-screen
 /// backdrop, cover + facts + actions over it, then every chapter as a grid of flat tiles. When
@@ -106,7 +109,7 @@ class _NovelDetailsPageState extends State<NovelDetailsPage> {
       final res = await AiTranslationService.instance.translateQuick(_active.summary);
       if (mounted) setState(() => _translatedSummary = res);
     } catch (e) {
-      if (mounted) showToast(context, Text('Translation failed: $e'), icon: Icons.error_outline_rounded);
+      if (mounted) showToast(context, Text(tr('Translation failed: {e}', {'e': e})), icon: Icons.error_outline_rounded);
     } finally {
       if (mounted) setState(() => _translating = false);
     }
@@ -121,7 +124,7 @@ class _NovelDetailsPageState extends State<NovelDetailsPage> {
     });
     try {
       final src = await NovelPlugins.sourceFor(_active);
-      if (src == null) throw StateError('The plugin for ${_active.sourceName.isEmpty ? 'this novel' : _active.sourceName} is not installed.');
+      if (src == null) throw StateError(_active.sourceName.isEmpty ? tr('The plugin for this novel is not installed.') : tr('The plugin for {name} is not installed.', {'name': _active.sourceName}));
       final results = await Future.wait([NovelPlugins.details(src, _active), NovelHistory.forNovel(_canonical)]);
       if (!mounted || gen != _gen) return;
       _apply(src, results[0] as NovelDetails, results[1] as NovelProgress?);
@@ -235,12 +238,12 @@ class _NovelDetailsPageState extends State<NovelDetailsPage> {
     if (mounted) setState(() => _progress = prog);
   }
 
-  Future<void> _openMirrors() => showModalBottomSheet<void>(
+  Future<void> _openMirrors() => showVyseSheet<void>(
     context: context,
     // (over the phone's navbar, not under it)
     useRootNavigator: true,
     isScrollControlled: true,
-    backgroundColor: VyseColors.surface,
+    backgroundColor: VyseColors.surfaceHi,
     shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
     builder: (_) => _MirrorSheet(canonical: _canonical),
   );
@@ -258,18 +261,18 @@ class _NovelDetailsPageState extends State<NovelDetailsPage> {
     final cover = _active.cover.isNotEmpty ? _active.cover : _canonical.cover;
 
     return ColoredBox(
-      color: VyseColors.bg,
+      color: Ambient.base(context),
       child: Stack(children: [
-        Positioned.fill(child: _Backdrop(url: cover.isEmpty ? null : cover, scroll: _scroll)),
+        Positioned.fill(child: LitBy(art: cover.isEmpty ? null : cover, child: const SizedBox.expand())),
         PageScrollbar(
           controller: _scroll,
           child: CustomScrollView(controller: _scroll, slivers: [
             SliverPadding(
-              padding: EdgeInsets.fromLTRB(inset - 8, Layout.topChrome(context) + (phone ? 10 : 22), right, phone ? 8 : 14),
-              sliver: SliverToBoxAdapter(child: Align(alignment: Alignment.centerLeft, child: BackLink(onTap: () => Navigator.of(context).maybePop()))),
+              padding: EdgeInsetsDirectional.fromSTEB(inset - 8, Layout.topChrome(context) + (phone ? 10 : 22), right, phone ? 8 : 14),
+              sliver: SliverToBoxAdapter(child: Align(alignment: AlignmentDirectional.centerStart, child: BackLink(onTap: () => Navigator.of(context).maybePop()))),
             ),
             SliverPadding(
-              padding: EdgeInsets.fromLTRB(inset, 0, right, phone ? 28 : 40),
+              padding: EdgeInsetsDirectional.fromSTEB(inset, 0, right, phone ? 28 : 40),
               sliver: SliverToBoxAdapter(child: phone ? _phoneHero(cover) : _wideHero(cover)),
             ),
             ..._chapterSlivers(inset, right),
@@ -284,9 +287,8 @@ class _NovelDetailsPageState extends State<NovelDetailsPage> {
     width: w,
     height: w * 1.5,
     decoration: BoxDecoration(
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(14),
       color: VyseColors.surface,
-      boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .55), blurRadius: 30, offset: const Offset(0, 14))],
     ),
     clipBehavior: Clip.antiAlias,
     child: Hero(
@@ -315,11 +317,11 @@ class _NovelDetailsPageState extends State<NovelDetailsPage> {
     return FadeSlideIn(
       offset: 14,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(
+        ownText(
           n.title,
           maxLines: 3,
           overflow: TextOverflow.ellipsis,
-          style: TextStyle(fontSize: phone ? 26 : 38, fontWeight: FontWeight.w800, letterSpacing: -1, height: 1.08),
+          style: Look.display(phone ? 34 : 50),
         ),
         const SizedBox(height: 10),
         Text.rich(
@@ -340,8 +342,8 @@ class _NovelDetailsPageState extends State<NovelDetailsPage> {
               builder: (context, _, _) => AnimatedSize(
                 duration: const Duration(milliseconds: 260),
                 curve: Curves.easeOutCubic,
-                alignment: Alignment.topLeft,
-                child: Text(
+                alignment: AlignmentDirectional.topStart,
+                child: ownText(
                   synopsis,
                   maxLines: _synopsisOpen ? null : 4,
                   overflow: _synopsisOpen ? null : TextOverflow.ellipsis,
@@ -353,7 +355,7 @@ class _NovelDetailsPageState extends State<NovelDetailsPage> {
           const SizedBox(height: 6),
           _TextLink(
             icon: Icons.translate_rounded,
-            label: _translating ? 'Translating…' : (_translatedSummary != null ? 'Show the original' : 'Translate the synopsis'),
+            label: _translating ? tr('Translating…') : (_translatedSummary != null ? tr('Show the original') : tr('Translate the synopsis')),
             busy: _translating,
             onTap: _toggleTranslate,
           ),
@@ -364,8 +366,8 @@ class _NovelDetailsPageState extends State<NovelDetailsPage> {
             for (final g in n.genres.take(12))
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), color: VyseColors.ink.withValues(alpha: .06)),
-                child: Text(g, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: VyseColors.textSoft)),
+                decoration: Look.box(borderRadius: BorderRadius.circular(18), color: VyseColors.ink.withValues(alpha: .06)),
+                child: Text(tr(g), style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: VyseColors.textSoft)),
               ),
           ]),
         ],
@@ -387,10 +389,10 @@ class _NovelDetailsPageState extends State<NovelDetailsPage> {
         primary: true,
         icon: Icons.auto_stories_rounded,
         label: _chapters.isEmpty
-            ? (_loading ? 'Loading…' : 'No chapters')
+            ? (_loading ? tr('Loading…') : tr('No chapters'))
             : resume
-            ? 'Continue chapter ${at + 1}'
-            : 'Start reading',
+            ? tr('Continue chapter {n}', {'n': at + 1})
+            : tr('Start reading'),
         // (nothing to open yet: a press does nothing)
         onTap: _chapters.isEmpty ? () {} : () => _openReader(at, fraction: resume ? p!.scrollFraction : 0, offset: resume ? p!.scrollOffset : null),
         ),
@@ -401,12 +403,12 @@ class _NovelDetailsPageState extends State<NovelDetailsPage> {
           final on = NovelFavorites.contains(_canonical);
           return PillButton(
             icon: on ? Icons.check_rounded : Icons.add_rounded,
-            label: on ? 'In Favorites' : 'Favorite',
+            label: on ? tr('In Favorites') : tr('Favorite'),
             onTap: () => NovelFavorites.toggle(_canonical),
           );
         },
       ),
-      PillButton(icon: Icons.merge_type_rounded, label: 'Find mirrors', onTap: _openMirrors),
+      PillButton(icon: Icons.merge_type_rounded, label: tr('Find mirrors'), onTap: _openMirrors),
     ]);
   }
 
@@ -420,12 +422,12 @@ class _NovelDetailsPageState extends State<NovelDetailsPage> {
       return Padding(
         padding: const EdgeInsets.only(top: 18),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('Read from', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: VyseColors.textSoft)),
+          Text(tr('Read from'), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: VyseColors.textSoft)),
           const SizedBox(height: 8),
           Wrap(spacing: 6, runSpacing: 6, children: [
             for (final s in all)
               FilterChipPill(
-                label: s.sourceName.isEmpty ? 'Source' : s.sourceName,
+                label: s.sourceName.isEmpty ? tr('Source') : s.sourceName,
                 icon: s.id == _active.id ? Icons.check_rounded : null,
                 selected: s.id == _active.id,
                 onTap: () => _switchSource(s),
@@ -440,7 +442,7 @@ class _NovelDetailsPageState extends State<NovelDetailsPage> {
     if (_loading) {
       return [
         SliverPadding(
-          padding: EdgeInsets.fromLTRB(inset, 0, right, 0),
+          padding: EdgeInsetsDirectional.fromSTEB(inset, 0, right, 0),
           sliver: SliverGrid.builder(
             gridDelegate: _grid,
             itemCount: 18,
@@ -453,17 +455,17 @@ class _NovelDetailsPageState extends State<NovelDetailsPage> {
       return [
         SliverToBoxAdapter(
           child: Column(children: [
-            EmptyState(icon: Icons.wifi_off_rounded, title: "Couldn't load the chapters", body: '$_error\nTry again, or read it from another source.'),
+            EmptyState(icon: Icons.wifi_off_rounded, title: tr("Couldn't load the chapters"), body: tr('{error}\nTry again, or read it from another source.', {'error': _error})),
             Wrap(spacing: 10, runSpacing: 10, alignment: WrapAlignment.center, children: [
-              PillButton(label: 'Try again', icon: Icons.refresh_rounded, onTap: () => _load(allowAutoFallback: false)),
-              PillButton(label: 'Find mirrors', icon: Icons.merge_type_rounded, onTap: _openMirrors),
+              PillButton(label: tr('Try again'), icon: Icons.refresh_rounded, onTap: () => _load(allowAutoFallback: false)),
+              PillButton(label: tr('Find mirrors'), icon: Icons.merge_type_rounded, onTap: _openMirrors),
             ]),
           ]),
         ),
       ];
     }
     if (_chapters.isEmpty) {
-      return const [SliverToBoxAdapter(child: EmptyState(icon: Icons.menu_book_outlined, title: 'No chapters yet', body: 'Check back later, or read it from another source.'))];
+      return [SliverToBoxAdapter(child: EmptyState(icon: Icons.menu_book_outlined, title: tr('No chapters yet'), body: tr('Check back later, or read it from another source.')))];
     }
     final current = _progress == null ? null : _resumeAt;
     final order = [for (var i = 0; i < _chapters.length; i++) _newestFirst ? _chapters.length - 1 - i : i];
@@ -495,11 +497,13 @@ class _NovelDetailsPageState extends State<NovelDetailsPage> {
     return [
       SliverToBoxAdapter(
         child: ShelfHeader(
-          title: more ? '${_chapters.length}+ chapters · Page $_loadedPage/$_totalPages' : '${_chapters.length} chapters',
+          title: more
+              ? '${tr('{n}+ chapters', {'n': _chapters.length})} · ${tr('Page {a}/{b}', {'a': _loadedPage, 'b': _totalPages})}'
+              : trn(_chapters.length, '{n} chapters', '{n} chapters'),
         ),
       ),
       SliverPadding(
-        padding: EdgeInsets.fromLTRB(inset, 0, right, 14),
+        padding: EdgeInsetsDirectional.fromSTEB(inset, 0, right, 14),
         sliver: SliverToBoxAdapter(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -508,7 +512,7 @@ class _NovelDetailsPageState extends State<NovelDetailsPage> {
                 DpadRail(
                   child: Wrap(spacing: 6, runSpacing: 6, children: [
                     FilterChipPill(
-                      label: 'Oldest first',
+                      label: tr('Oldest first'),
                       selected: !_newestFirst,
                       onTap: () => setState(() {
                         _newestFirst = false;
@@ -516,7 +520,7 @@ class _NovelDetailsPageState extends State<NovelDetailsPage> {
                       }),
                     ),
                     FilterChipPill(
-                      label: 'Newest first',
+                      label: tr('Newest first'),
                       selected: _newestFirst,
                       onTap: () => setState(() {
                         _newestFirst = true;
@@ -534,7 +538,7 @@ class _NovelDetailsPageState extends State<NovelDetailsPage> {
                 ),
                 ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 360),
-                  child: VyseSearchField(controller: _filter, hint: 'Search chapter name or #', height: 40),
+                  child: VyseSearchField(controller: _filter, hint: tr('Find a chapter'), height: 40),
                 ),
               ]),
               if (paged) ...[
@@ -546,10 +550,10 @@ class _NovelDetailsPageState extends State<NovelDetailsPage> {
         ),
       ),
       if (shown.isEmpty)
-        SliverToBoxAdapter(child: EmptyState(icon: Icons.search_off_rounded, title: 'No chapter called "$_chapterQuery"', body: 'Try a chapter number, title, or Load all pages above.'))
+        SliverToBoxAdapter(child: EmptyState(icon: Icons.search_off_rounded, title: tr('No chapter called "{chapterQuery}"', {'chapterQuery': _chapterQuery}), body: tr('Try a number or another word.')))
       else
         SliverPadding(
-          padding: EdgeInsets.fromLTRB(inset, 0, right, 0),
+          padding: EdgeInsetsDirectional.fromSTEB(inset, 0, right, 0),
           sliver: SliverGrid.builder(
             gridDelegate: _grid,
             itemCount: shown.length,
@@ -589,45 +593,6 @@ class _NovelDetailsPageState extends State<NovelDetailsPage> {
   );
 }
 
-/// Full-screen backdrop, the manga page's recipe: even dim, a heavier left side behind the
-/// text, a melt into the page at the bottom, and more dark as you scroll. On a TV the cover is
-/// a wash of its colours instead of a live blur (core/lean.dart).
-class _Backdrop extends StatelessWidget {
-  const _Backdrop({required this.url, required this.scroll});
-  final String? url;
-  final ScrollController scroll;
-
-  @override
-  Widget build(BuildContext context) {
-    final bg = VyseColors.bg;
-    return Stack(fit: StackFit.expand, children: [
-      if (Lean.on)
-        ScrollVeil(scroll: scroll, base: .62, builder: (context, dim) => ArtWash(url: url, sigma: 36, filter: ArtWash.veil(dim)))
-      else ...[
-        if (url != null)
-          ClipRect(
-            child: ImageFiltered(
-              imageFilter: ImageFilter.blur(sigmaX: 36, sigmaY: 36, tileMode: TileMode.clamp),
-              child: Transform.scale(scale: 1.15, child: NetImage(url: url)),
-            ),
-          ),
-        ColoredBox(color: bg.withValues(alpha: .62)),
-      ],
-      Scrim.left(alphas: const [.75, .2, 0], stops: const [0, .45, .8]),
-      Scrim.bottom(alphas: const [1, .6, 0], stops: const [0, .3, .65]),
-      if (!Lean.on)
-        IgnorePointer(
-          child: ListenableBuilder(
-            listenable: scroll,
-            builder: (context, _) {
-              final t = scroll.hasClients ? (scroll.offset / 500).clamp(0.0, 1.0) : 0.0;
-              return ColoredBox(color: bg.withValues(alpha: .55 * t));
-            },
-          ),
-        ),
-    ]);
-  }
-}
 
 /// A small link under the synopsis (Translate). A focus stop like any button.
 class _TextLink extends StatelessWidget {
@@ -642,15 +607,15 @@ class _TextLink extends StatelessWidget {
     onTap: onTap,
     builder: (context, hovered, _) => AnimatedContainer(
       duration: const Duration(milliseconds: 150),
-      padding: const EdgeInsets.fromLTRB(8, 6, 12, 6),
-      decoration: BoxDecoration(borderRadius: BorderRadius.circular(8), color: VyseColors.ink.withValues(alpha: hovered ? .1 : 0)),
+      padding: const EdgeInsetsDirectional.fromSTEB(8, 6, 12, 6),
+      decoration: Look.box(borderRadius: BorderRadius.circular(12), color: VyseColors.ink.withValues(alpha: hovered ? .1 : 0)),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
         if (busy)
           SizedBox.square(dimension: 14, child: CircularProgressIndicator(strokeWidth: 2, color: VyseColors.accent))
         else
           Icon(icon, size: 15, color: hovered ? VyseColors.text : VyseColors.textDim),
         const SizedBox(width: 7),
-        Text(label, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: hovered ? VyseColors.text : VyseColors.textDim)),
+        ownText(label, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: hovered ? VyseColors.text : VyseColors.textDim)),
       ]),
     ),
   );
@@ -678,7 +643,7 @@ class _ChapterTile extends StatelessWidget {
         const SizedBox(width: 13),
         Expanded(
           child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(
+            ownText(
               chapter.name,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
@@ -686,8 +651,8 @@ class _ChapterTile extends StatelessWidget {
             ),
             if (current || chapter.releaseTime.isNotEmpty) ...[
               const SizedBox(height: 2),
-              Text(
-                current ? 'Reading' : chapter.releaseTime,
+              ownText(
+                current ? trAs('Reading (this chapter)', 'Reading') : chapter.releaseTime,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(fontSize: 11.5, color: current ? VyseColors.accent : VyseColors.textFaint),
@@ -695,7 +660,7 @@ class _ChapterTile extends StatelessWidget {
             ],
           ]),
         ),
-        if (read) Padding(padding: const EdgeInsets.only(right: 12), child: Icon(Icons.check_rounded, size: 16, color: VyseColors.textFaint)),
+        if (read) Padding(padding: const EdgeInsetsDirectional.only(end: 12), child: Icon(Icons.check_rounded, size: 16, color: VyseColors.textFaint)),
       ]),
     ),
   );
@@ -741,18 +706,18 @@ class _MirrorSheetState extends State<_MirrorSheet> {
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Padding(
             padding: EdgeInsets.fromLTRB(pad, 18, pad, 4),
-            child: const Text('Find mirrors', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+            child: Text(tr('Find mirrors'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
           ),
           Padding(
             padding: EdgeInsets.fromLTRB(pad, 0, pad, 12),
             child: Text(
-              'The same novel on your other sources. A linked one is offered under "Read from", and tried when this one fails.',
+              tr('The same novel on your other sources. A linked one is offered under "Read from", and tried when this one fails.'),
               style: TextStyle(fontSize: 12.5, color: VyseColors.textDim),
             ),
           ),
           Padding(
             padding: EdgeInsets.fromLTRB(pad, 0, pad, 12),
-            child: VyseSearchField(controller: _query, hint: 'Another title to look for', onSubmit: _run, height: 44),
+            child: VyseSearchField(controller: _query, hint: tr('Another title to look for'), onSubmit: _run, height: 44),
           ),
           Divider(height: 1, color: VyseColors.stroke),
           Flexible(
@@ -771,7 +736,7 @@ class _MirrorSheetState extends State<_MirrorSheet> {
                     }
                     final items = [for (final n in snap.data ?? const <Novel>[]) if (n.id != widget.canonical.id) n];
                     if (items.isEmpty) {
-                      return const EmptyState(icon: Icons.search_off_rounded, title: 'No match on your other sources', body: 'Try the title as another site writes it.');
+                      return EmptyState(icon: Icons.search_off_rounded, title: tr('No match on your other sources'), body: tr('Try the title as another site writes it.'));
                     }
                     return ListView.separated(
                       shrinkWrap: true,
@@ -809,23 +774,22 @@ class _MirrorRow extends StatelessWidget {
     builder: (context, hovered, _) => AnimatedContainer(
       duration: const Duration(milliseconds: 160),
       padding: const EdgeInsets.all(8),
-      decoration: BoxDecoration(
+      decoration: Look.box(
         color: hovered ? VyseColors.surfaceHi : VyseColors.ink.withValues(alpha: .03),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: linked ? VyseColors.accent.withValues(alpha: .6) : VyseColors.stroke),
+        borderRadius: BorderRadius.circular(16),
       ),
       child: Row(children: [
         ClipRRect(
-          borderRadius: BorderRadius.circular(6),
+          borderRadius: BorderRadius.circular(10),
           child: SizedBox(width: 38, height: 54, child: NetImage(url: novel.cover, fallback: Icons.auto_stories_rounded, decodeWidth: 114)),
         ),
         const SizedBox(width: 12),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(novel.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
+            ownText(novel.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
             const SizedBox(height: 2),
-            Text(
-              exact ? '${novel.sourceName} · same title' : novel.sourceName,
+            ownText(
+              exact ? tr('{sourceName} · same title', {'sourceName': novel.sourceName}) : novel.sourceName,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(fontSize: 12, color: VyseColors.textDim),
@@ -835,8 +799,8 @@ class _MirrorRow extends StatelessWidget {
         const SizedBox(width: 10),
         Icon(linked ? Icons.link_rounded : Icons.add_link_rounded, size: 18, color: linked ? VyseColors.accent : VyseColors.textDim),
         const SizedBox(width: 6),
-        Text(
-          linked ? 'Linked' : 'Link',
+        ownText(
+          linked ? tr('Linked') : tr('Link'),
           style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: linked ? VyseColors.accent : VyseColors.textDim),
         ),
         const SizedBox(width: 6),

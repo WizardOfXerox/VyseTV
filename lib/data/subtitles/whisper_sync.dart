@@ -22,6 +22,7 @@ import 'package:http/http.dart' as http;
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
+import '../../core/lang.dart';
 import '../../core/platform/apple_tv.dart' show AppleTv;
 import '../../core/platform/platform_detector.dart' show PlatformDetector;
 import 'word_sync.dart' show SpokenWord;
@@ -33,21 +34,27 @@ class WhisperHeard {
   final List<SpokenWord> words;
 }
 
-/// A Whisper model the app can use: the multilingual ones, compressed (q5_1).
+/// A Whisper model the app can use: the multilingual ones, compressed. Tiny as q8_0: a little
+/// bigger than q5_1, and a third quicker (its numbers need no unpacking), which a TV needs.
 class WhisperModel {
-  const WhisperModel._(this.name, this.file, this.bytes, this.sha256, this.aheads);
+  const WhisperModel._(this.name, this.file, this.bytes, this.sha256, this.aheads, [this.before]);
   final String name;
   final String file;
   final int bytes;
   final String sha256;
 
-  /// whisper.cpp's alignment heads for this size (word times by DTW).
+  /// whisper.cpp's alignment heads for this size: the words' times by DTW. Whisper's own times
+  /// are off by seconds now and then, in the middle of words it heard perfectly.
   final int aheads;
+
+  /// The file earlier versions downloaded for this size: used while it is there.
+  final WhisperModel? before;
 
   String get url => 'https://huggingface.co/ggerganov/whisper.cpp/resolve/main/$file';
   String get size => '${(bytes / 1e6).round()} MB';
 
-  static const tiny = WhisperModel._('Tiny', 'ggml-tiny-q5_1.bin', 32152673, '818710568da3ca15689e31a743197b520007872ff9576237bda97bd1b469c3d7', 4);
+  static const tiny = WhisperModel._('Tiny', 'ggml-tiny-q8_0.bin', 43537433, 'c2085835d3f50733e2ff6e4b41ae8a2b8d8110461e18821b09a15c40c42d1cca', 4, _tinyBefore);
+  static const _tinyBefore = WhisperModel._('Tiny', 'ggml-tiny-q5_1.bin', 32152673, '818710568da3ca15689e31a743197b520007872ff9576237bda97bd1b469c3d7', 4);
   static const base = WhisperModel._('Base', 'ggml-base-q5_1.bin', 59707625, '422f1ae452ade6f30a004d7e5c6a43195e4433bc370bf23fac9cc591f01a8898', 6);
 
   /// The one for this device: Base on a computer, Tiny on a phone or a TV.
@@ -108,6 +115,9 @@ class WhisperEngine {
   final Isolate _isolate;
   Future<void> _queue = Future.value();
   bool _closed = false;
+
+  /// Used instead of a loaded model: tests only.
+  static WhisperEngine? debugEngine;
 
   /// [model]'s file at [path] loaded, or null (no library, or the file doesn't load).
   static Future<WhisperEngine?> open(String path, WhisperModel model) async {
@@ -173,8 +183,9 @@ WhisperHeard parseWhisper(String json, double start) {
   for (final w in (m['words'] as List? ?? const [])) {
     final l = w as List;
     final t0 = (l[0] as num).toDouble(), t1 = (l[1] as num).toDouble(), dtw = (l[2] as num).toDouble();
-    // (DTW's time, where there is one, is the word's own; t0 is the piece's, coarser)
-    words.add(SpokenWord(start + (dtw >= 0 ? dtw : t0), start + t1, l[3] as String, (l[4] as num).toDouble()));
+    // (DTW's time, where there is one, is the word's own, .3 s late on films; t0 is the
+    // piece's, now and then seconds off)
+    words.add(SpokenWord(start + (dtw >= 0 ? (dtw - .3).clamp(0, double.infinity) : t0), start + t1, l[3] as String, (l[4] as num).toDouble()));
   }
   return WhisperHeard(m['lang'] as String? ?? '', words);
 }
@@ -256,10 +267,12 @@ class WhisperModels {
 
   /// Looks for [m] (this device's, by default) on disk.
   Future<String?> find([WhisperModel? m]) async {
-    final f = await _file(m ?? WhisperModel.forDevice);
-    final here = await f.exists() && await f.length() == (m ?? WhisperModel.forDevice).bytes;
-    ready.value = here ? f.path : null;
-    return ready.value;
+    String? here;
+    for (WhisperModel? model = m ?? WhisperModel.forDevice; model != null && here == null; model = model.before) {
+      final f = await _file(model);
+      if (await f.exists() && await f.length() == model.bytes) here = f.path;
+    }
+    return ready.value = here;
   }
 
   /// Downloads [m] (this device's, by default) from whisper.cpp's page, checks it, keeps it.
@@ -272,7 +285,7 @@ class WhisperModels {
     final part = File('${target.path}.part');
     final client = _client = http.Client();
     progress.value = 0;
-    status.value = 'Connecting…';
+    status.value = tr('Connecting…');
     try {
       final res = await client.send(http.Request('GET', Uri.parse(model.url))).timeout(const Duration(seconds: 25));
       if (res.statusCode != 200) throw HttpException('the server said ${res.statusCode}');
@@ -281,18 +294,19 @@ class WhisperModels {
       final hash = crypto.sha256.startChunkedConversion(digest);
       var got = 0;
       try {
-        await for (final chunk in res.stream) {
+        // (a line that went quiet ends it: someone may be waiting on it with nothing else to press)
+        await for (final chunk in res.stream.timeout(const Duration(seconds: 30))) {
           sink.add(chunk);
           hash.add(chunk);
           got += chunk.length;
           progress.value = (got / model.bytes).clamp(0, 1);
-          status.value = 'Downloading ${(got / 1e6).round()} / ${model.size}';
+          status.value = tr('Downloading {done} / {size}', {'done': (got / 1e6).round(), 'size': model.size});
         }
       } finally {
         await sink.close();
         hash.close();
       }
-      if ('${digest.value}' != model.sha256) throw const FormatException('the file arrived damaged');
+      if ('${digest.value}' != model.sha256) throw FormatException(tr('the file arrived damaged'));
       if (await target.exists()) await target.delete();
       await part.rename(target.path);
       ready.value = target.path;
@@ -302,7 +316,7 @@ class WhisperModels {
       try {
         if (await part.exists()) await part.delete();
       } catch (_) {}
-      status.value = _client == null ? null : "Couldn't download it: ${e is HttpException ? e.message : e is FormatException ? e.message : 'no connection'}";
+      status.value = _client == null ? null : tr("Couldn't download it: {why}", {'why': e is HttpException ? e.message : e is FormatException ? e.message : tr('no connection')});
       return false;
     } finally {
       client.close();
@@ -318,8 +332,10 @@ class WhisperModels {
   }
 
   Future<void> delete([WhisperModel? m]) async {
-    final f = await _file(m ?? WhisperModel.forDevice);
-    if (await f.exists()) await f.delete();
+    for (WhisperModel? model = m ?? WhisperModel.forDevice; model != null; model = model.before) {
+      final f = await _file(model);
+      if (await f.exists()) await f.delete();
+    }
     ready.value = null;
   }
 }

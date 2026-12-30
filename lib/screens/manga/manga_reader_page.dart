@@ -8,6 +8,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../core/lang.dart';
 import '../../core/layout.dart';
 import '../../core/nav.dart';
 import '../../core/theme.dart';
@@ -28,6 +29,7 @@ import '../../widgets/common.dart';
 import '../../widgets/section_chrome.dart';
 import '../profile/profile_page.dart';
 import '../shell/shell.dart' show WindowBar;
+import '../../widgets/liquid.dart';
 
 enum ReaderMode { scroll, paged }
 
@@ -37,8 +39,9 @@ enum ReaderFit {
   width('Fit width', Icons.width_full_rounded),
   stretch('Stretch', Icons.aspect_ratio_rounded);
 
-  const ReaderFit(this.label, this.icon);
-  final String label;
+  const ReaderFit(this._label, this.icon);
+  final String _label;
+  String get label => tr(_label);
   final IconData icon;
 }
 
@@ -56,13 +59,13 @@ Future<void> openReader(
 
 /// Continue reading: straight into the saved chapter, at the saved page.
 Future<void> resumeReading(BuildContext context, MangaProgress p) async {
-  showToast(context, Text('Opening ${p.chapterLabel ?? 'Chapter ${p.chapterIndex + 1}'}…'), icon: Icons.auto_stories_rounded);
+  showToast(context, Text(tr('Opening {chapter}…', {'chapter': p.chapterLabel != null ? shownChapter(p.chapterLabel!) : tr('Chapter {n}', {'n': p.chapterIndex + 1})})), icon: Icons.auto_stories_rounded);
   try {
     final order = readingOrder(await chaptersOf(p.manga));
     if (!context.mounted || order.isEmpty) return;
     await openReader(context, manga: p.manga, chapters: order, index: p.indexIn(order).clamp(0, order.length - 1), startPage: p.page);
   } catch (_) {
-    if (context.mounted) showToast(context, const Text("Couldn't load this series"), icon: Icons.error_outline_rounded);
+    if (context.mounted) showToast(context, Text(tr("Couldn't load this series")), icon: Icons.error_outline_rounded);
   }
 }
 
@@ -282,7 +285,7 @@ class _MangaReaderPageState extends State<MangaReaderPage> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || _hinted || !DpadPicture.dpad) return;
       _hinted = true;
-      showToast(context, const Text('OK changes the fit. Hold OK for the menu.'), icon: Icons.settings_remote_rounded);
+      showToast(context, Text(tr('OK changes the fit. Hold OK for the menu.')), icon: Icons.settings_remote_rounded);
     });
   }
 
@@ -375,31 +378,31 @@ class _MangaReaderPageState extends State<MangaReaderPage> {
             _overlayVisible = true;
           });
           if (regions.isEmpty) {
-            showToast(context, const Text('No readable speech bubbles detected on this page'), icon: Icons.translate_rounded);
+            showToast(context, Text(tr('No readable speech bubbles detected on this page')), icon: Icons.translate_rounded);
           }
         case MangaPageTranslationMissingConfig():
-          await showDialog<void>(
+          await showVyseDialog<void>(
             context: context,
-            builder: (ctx) => AlertDialog(
+            builder: (ctx) => VyseAlertDialog(
               backgroundColor: VyseColors.surfaceHi,
-              title: const Text('Vision Provider Required'),
-              content: const Text(
-                'Manga bubble translation requires an image-capable AI provider (Gemini, OpenAI, OpenRouter, Mistral Vision, NVIDIA NIM, or Ollama Vision). Configure an API key or endpoint in AI Translation settings.',
+              title: Text(tr('Vision Provider Required')),
+              content: Text(
+                tr('Manga bubble translation requires an image-capable AI provider (Gemini, OpenAI, OpenRouter, Mistral Vision, NVIDIA NIM, or Ollama Vision). Configure an API key or endpoint in AI Translation settings.'),
               ),
               actions: [
-                TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('Cancel')),
+                TextButton(onPressed: () => Navigator.of(ctx).pop(), child: Text(tr('Cancel'))),
                 FilledButton(
                   onPressed: () {
                     Navigator.of(ctx).pop();
                     Navigator.of(context).push(ShellRoute(child: const ProfilePage(translation: true)));
                   },
-                  child: const Text('Open AI Settings'),
+                  child: Text(tr('Open AI Settings')),
                 ),
               ],
             ),
           );
         case MangaPageTranslationFailure(:final message):
-          showToast(context, Text(message), icon: Icons.error_outline_rounded);
+          showToast(context, ownText(message), icon: Icons.error_outline_rounded);
       }
     } finally {
       if (mounted) setState(() => _translatingPages.remove(idx));
@@ -504,7 +507,7 @@ class _MangaReaderPageState extends State<MangaReaderPage> {
     });
     if (persist) {
       SharedPreferences.getInstance().then((p) => p.setString(_modeKey, m.name)).catchError((Object _) => false);
-      showToast(context, Text(m == ReaderMode.paged ? 'Page mode' : 'Scroll mode'),
+      showToast(context, ownText(m == ReaderMode.paged ? tr('Page mode') : tr('Scroll mode')),
           icon: m == ReaderMode.paged ? Icons.auto_stories_rounded : Icons.view_day_rounded);
     }
   }
@@ -542,7 +545,7 @@ class _MangaReaderPageState extends State<MangaReaderPage> {
     }
     if (persist) {
       SharedPreferences.getInstance().then((p) => p.setString(_fitKey(mode), f.name)).catchError((Object _) => false);
-      showToast(context, Text(f.label), icon: f.icon);
+      showToast(context, ownText(f.label), icon: f.icon);
     }
   }
 
@@ -763,9 +766,9 @@ class _MangaReaderPageState extends State<MangaReaderPage> {
                 if (snap.hasError) {
                   return EmptyState(
                     icon: Icons.broken_image_outlined,
-                    title: "Couldn't load this chapter",
-                    body: 'Check your connection and try again.',
-                    action: ('Retry', () => setState(() {
+                    title: tr("Couldn't load this chapter"),
+                    body: tr('Check your connection and try again.'),
+                    action: (tr('Retry'), () => setState(() {
                           _pages = _load();
                         })),
                   );
@@ -806,8 +809,7 @@ class _MangaReaderPageState extends State<MangaReaderPage> {
                   height: 3,
                   width: size.width * progress,
                   decoration: BoxDecoration(
-                    gradient: LinearGradient(colors: [VyseColors.accentHot, VyseColors.accent]),
-                    boxShadow: [BoxShadow(color: VyseColors.accent.withValues(alpha: .6), blurRadius: 8)],
+                    color: VyseColors.accent,
                   ),
                 ),
               ),
@@ -886,7 +888,7 @@ class _MangaReaderPageState extends State<MangaReaderPage> {
       width: box.width,
       height: box.height,
       child: Center(
-        child: Text('${i + 1}', style: const TextStyle(color: VyseDark.textFaint, fontSize: 28, fontWeight: FontWeight.w800)),
+        child: ownText('${i + 1}', style: const TextStyle(color: VyseDark.textFaint, fontSize: 28, fontWeight: FontWeight.w800)),
       ),
     );
     Widget picture(BoxFit fit, {double? width, double? height}) {
@@ -982,29 +984,29 @@ class _MangaReaderPageState extends State<MangaReaderPage> {
         opacity: .7,
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
         child: DpadRail(onEdge: _picture.toWindowBar, child: Row(children: [
-          GlassIconButton(icon: Icons.arrow_back_rounded, label: 'Back (Esc)', size: 38, onTap: _close),
+          GlassIconButton(icon: Icons.arrow_back_rounded, label: tr('Back (Esc)'), size: 38, onTap: _close),
           const SizedBox(width: 12),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-              Text(widget.manga.title,
+              ownText(widget.manga.title,
                   maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700)),
-              Text(
-                [_chapter.label, ?_chapter.subtitle, if (_count > 0) '${_page + 1} / $_count'].join('  ·  '),
+              ownText(
+                [_chapter.shown, ?_chapter.subtitle, if (_count > 0) '${_page + 1} / $_count'].join('  ·  '),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(fontSize: 11.5, color: VyseDark.textDim),
               ),
             ]),
           ),
-          GlassIconButton(icon: Icons.zoom_out_rounded, label: 'Zoom out (-)', size: 38, onTap: () => _setZoom(_zoom - 0.15)),
+          GlassIconButton(icon: Icons.zoom_out_rounded, label: tr('Zoom out (-)'), size: 38, onTap: () => _setZoom(_zoom - 0.15)),
           const SizedBox(width: 4),
-          GlassIconButton(icon: Icons.zoom_in_rounded, label: 'Zoom in (+)', size: 38, onTap: () => _setZoom(_zoom + 0.15)),
+          GlassIconButton(icon: Icons.zoom_in_rounded, label: tr('Zoom in (+)'), size: 38, onTap: () => _setZoom(_zoom + 0.15)),
           const SizedBox(width: 6),
-          GlassIconButton(icon: _fit.icon, label: '${_fit.label} (Enter changes it)', size: 38, onTap: _cycleFit),
+          GlassIconButton(icon: _fit.icon, label: tr('{label} (Enter changes it)', {'label': _fit.label}), size: 38, onTap: _cycleFit),
           const SizedBox(width: 6),
           GlassIconButton(
             icon: paged ? Icons.view_day_rounded : Icons.auto_stories_rounded,
-            label: paged ? 'Switch to scroll mode (M)' : 'Switch to page mode (M)',
+            label: paged ? tr('Switch to scroll mode (M)') : tr('Switch to page mode (M)'),
             size: 38,
             onTap: () => _switchMode(paged ? ReaderMode.scroll : ReaderMode.paged),
           ),
@@ -1016,25 +1018,25 @@ class _MangaReaderPageState extends State<MangaReaderPage> {
                     ? (_overlayVisible ? Icons.subtitles_rounded : Icons.subtitles_off_rounded)
                     : Icons.translate_rounded),
             label: (_pageTranslations[_page]?.isNotEmpty ?? false)
-                ? (_overlayVisible ? 'Hide bubble translation' : 'Show bubble translation')
-                : 'AI translate this page',
+                ? (_overlayVisible ? tr('Hide bubble translation') : tr('Show bubble translation'))
+                : tr('AI translate this page'),
             size: 38,
             onTap: _translateCurrentPage,
           ),
           const SizedBox(width: 6),
-          GlassIconButton(
+          LeftToRight(child: Row(mainAxisSize: MainAxisSize.min, children: [GlassIconButton(
             icon: Icons.skip_previous_rounded,
-            label: 'Previous chapter',
+            label: tr('Previous chapter'),
             size: 38,
             onTap: _hasPrev ? () => _go(_index - 1) : () {},
           ),
           const SizedBox(width: 6),
           GlassIconButton(
             icon: Icons.skip_next_rounded,
-            label: 'Next chapter',
+            label: tr('Next chapter'),
             size: 38,
             onTap: _hasNext ? () => _go(_index + 1) : () {},
-          ),
+          )])),
         ])),
       ),
     );
@@ -1043,19 +1045,19 @@ class _MangaReaderPageState extends State<MangaReaderPage> {
   Widget _endCard() => Padding(
         padding: const EdgeInsets.fromLTRB(16, 40, 16, 40),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Text('End of ${_chapter.label}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+          Text(tr('End of {shown}', {'shown': _chapter.shown}), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
           const SizedBox(height: 16),
           if (_hasNext)
             PillButton(
               primary: true,
               icon: Icons.skip_next_rounded,
-              label: 'Next: ${widget.chapters[_index + 1].label}',
+              label: tr('Next: {shown}', {'shown': widget.chapters[_index + 1].shown}),
               onTap: () => _go(_index + 1),
             )
           else ...[
-            const Text("You're all caught up.", style: TextStyle(color: VyseDark.textDim)),
+            Text(tr("You're all caught up."), style: const TextStyle(color: VyseDark.textDim)),
             const SizedBox(height: 16),
-            PillButton(icon: Icons.arrow_back_rounded, label: 'Back to series', onTap: _close),
+            PillButton(icon: Icons.arrow_back_rounded, label: tr('Back to series'), onTap: _close),
           ],
         ]),
       );
@@ -1174,7 +1176,7 @@ class _StripPageState extends State<_StripPage> {
     }
     if (_failed) return const Center(child: Icon(Icons.broken_image_outlined, color: VyseDark.textFaint, size: 32));
     return Center(
-      child: Text('${widget.number}', style: const TextStyle(color: VyseDark.textFaint, fontSize: 28, fontWeight: FontWeight.w800)),
+      child: ownText('${widget.number}', style: const TextStyle(color: VyseDark.textFaint, fontSize: 28, fontWeight: FontWeight.w800)),
     );
   }
 }
@@ -1206,16 +1208,14 @@ class _MangaTranslationOverlay extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 3),
                     decoration: BoxDecoration(
                       color: const Color(0xF5FFFFFF),
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: const Color(0xCC111318), width: 1.1),
-                      boxShadow: const [BoxShadow(color: Color(0x44000000), blurRadius: 4, offset: Offset(0, 1))],
+                      borderRadius: BorderRadius.circular(12),
                     ),
                     alignment: Alignment.center,
                     child: FittedBox(
                       fit: BoxFit.scaleDown,
                       child: ConstrainedBox(
                         constraints: BoxConstraints(maxWidth: math.max(60.0, ((r.xmax - r.xmin) / 1000.0) * w)),
-                        child: Text(
+                        child: ownText(
                           r.text,
                           textAlign: TextAlign.center,
                           style: const TextStyle(

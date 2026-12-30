@@ -7,6 +7,7 @@ import '../../core/accent.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/compat.dart' show reorderTo;
+import '../../core/lang.dart';
 import '../../core/layout.dart';
 import '../../core/platform/platform_detector.dart';
 import '../../core/theme.dart';
@@ -30,6 +31,8 @@ import '../party/party_music_room.dart' show shareMusicWithRoom;
 import '../player/lan_handoff_sheet.dart' show showLanSwitchDeviceDialog;
 import '../shell/shell.dart' show WindowBar;
 import 'music_ui.dart' show LikeButton, showAddToPlaylist;
+import '../../widgets/liquid.dart';
+import '../../core/look.dart';
 
 /// Full-screen player: blurred artwork, big cover, seek bar and transport, with Lyrics and Up next
 /// beside it on wide screens (tabs on phones). Space plays / pauses, ← → seek, Esc closes. On a
@@ -250,26 +253,26 @@ class _MusicPlayerPageState extends State<MusicPlayerPage> {
   }
 
   Widget _topBar(MusicTrack t) => DpadRail(onEdge: _picture.toWindowBar, child: Row(children: [
-        GlassIconButton(icon: Icons.keyboard_arrow_down_rounded, label: 'Close (Esc)', size: 40, onTap: _close),
+        GlassIconButton(icon: Icons.keyboard_arrow_down_rounded, label: tr('Close (Esc)'), size: 40, onTap: _close),
         const Spacer(),
         Column(children: [
-          const Text('NOW PLAYING', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, letterSpacing: 1.2, color: VyseDark.textDim)),
+          Text(tr('NOW PLAYING'), style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, letterSpacing: tracking(1.2), color: VyseDark.textDim)),
           const SizedBox(height: 2),
-          Text(t.album, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
+          ownText(t.album, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
         ]),
         const Spacer(),
         // (in words, not an icon alone: a TV shows no tooltips)
         if (PlatformDetector.isTV()) ...[
-          PillButton(icon: Icons.bedtime_rounded, label: 'Screen off', onTap: _screenOff),
+          PillButton(icon: Icons.bedtime_rounded, label: tr('Screen off'), onTap: _screenOff),
           const SizedBox(width: 8),
         ],
         if (Rooms.mine.value != null && WatchParty.canControl && WatchParty.state.value?.isMusic != true) ...[
-          GlassIconButton(icon: Icons.groups_rounded, label: 'Play in my room', size: 40, onTap: () => shareMusicWithRoom(context)),
+          GlassIconButton(icon: Icons.groups_rounded, label: tr('Play in my room'), size: 40, onTap: () => shareMusicWithRoom(context)),
           const SizedBox(width: 8),
         ],
         GlassIconButton(
           icon: Icons.devices_rounded,
-          label: 'Switch device',
+          label: tr('Switch device'),
           size: 40,
           onTap: () => unawaited(
             showLanSwitchDeviceDialog(
@@ -281,7 +284,7 @@ class _MusicPlayerPageState extends State<MusicPlayerPage> {
         const SizedBox(width: 8),
         GlassIconButton(
           icon: Icons.more_horiz_rounded,
-          label: 'More',
+          label: tr('More'),
           size: 40,
           onTap: () {
             final size = MediaQuery.sizeOf(context);
@@ -309,9 +312,9 @@ class _MusicPlayerPageState extends State<MusicPlayerPage> {
         _Transport(player: _p),
         const SizedBox(height: 12),
         Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-          FilterChipPill(label: 'Lyrics', icon: Icons.lyrics_outlined, selected: _view == 1, onTap: () => setState(() => _view = _view == 1 ? 0 : 1)),
+          FilterChipPill(label: tr('Lyrics'), icon: Icons.lyrics_outlined, selected: _view == 1, onTap: () => setState(() => _view = _view == 1 ? 0 : 1)),
           const SizedBox(width: 8),
-          FilterChipPill(label: 'Up next', icon: Icons.queue_music_rounded, selected: _view == 2, onTap: () => setState(() => _view = _view == 2 ? 0 : 2)),
+          FilterChipPill(label: tr('Up next'), icon: Icons.queue_music_rounded, selected: _view == 2, onTap: () => setState(() => _view = _view == 2 ? 0 : 2)),
         ]),
       ]);
 
@@ -348,9 +351,9 @@ class _MusicPlayerPageState extends State<MusicPlayerPage> {
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
                 child: Row(children: [
-                  FilterChipPill(label: 'Lyrics', icon: Icons.lyrics_outlined, selected: _panel == 1, onTap: () => setState(() => _panel = 1)),
+                  FilterChipPill(label: tr('Lyrics'), icon: Icons.lyrics_outlined, selected: _panel == 1, onTap: () => setState(() => _panel = 1)),
                   const SizedBox(width: 8),
-                  FilterChipPill(label: 'Up next', icon: Icons.queue_music_rounded, selected: _panel == 2, onTap: () => setState(() => _panel = 2)),
+                  FilterChipPill(label: tr('Up next'), icon: Icons.queue_music_rounded, selected: _panel == 2, onTap: () => setState(() => _panel = 2)),
                 ]),
               ),
               Expanded(
@@ -404,17 +407,17 @@ class _ScreenOff extends StatelessWidget {
                       final t = p.current;
                       final time = MaterialLocalizations.of(context).formatTimeOfDay(TimeOfDay.now(), alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context));
                       return Column(mainAxisSize: MainAxisSize.min, children: [
-                        Text(time, style: TextStyle(fontSize: 34, fontWeight: FontWeight.w300, color: dim, fontFeatures: const [FontFeature.tabularFigures()])),
+                        ownText(time, style: TextStyle(fontSize: 34, fontWeight: FontWeight.w300, color: dim, fontFeatures: const [FontFeature.tabularFigures()])),
                         if (t != null) ...[
                           const SizedBox(height: 4),
                           ConstrainedBox(
                             constraints: const BoxConstraints(maxWidth: 420),
-                            child: Text('${t.title}  ·  ${t.artist}',
+                            child: ownText('${t.title}  ·  ${t.artist}',
                                 maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: TextStyle(fontSize: 13, color: dim)),
                           ),
                         ],
                         const SizedBox(height: 10),
-                        Text('Press any key', style: TextStyle(fontSize: 11, color: Colors.white.withValues(alpha: .14))),
+                        Text(tr('Press any key'), style: TextStyle(fontSize: 11, color: Colors.white.withValues(alpha: .14))),
                       ]);
                     },
                   ),
@@ -449,7 +452,7 @@ class _Backdrop extends StatelessWidget {
               gradient: LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
-                colors: [Color(0x99121212), Color(0xE6121212)],
+                colors: [Color(0x99000000), Color(0xE6000000)],
               ),
             ),
           ),
@@ -473,8 +476,7 @@ class _Cover extends StatelessWidget {
           child: Container(
             key: ValueKey(track.id),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(18),
-              boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .6), blurRadius: 50, offset: const Offset(0, 24))],
+              borderRadius: BorderRadius.circular(24),
             ),
             child: Hero(tag: 'music/art', child: Artwork(url: track.coverUrl, radius: 18)),
           ),
@@ -490,23 +492,28 @@ class _Info extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = MusicPlayer.instance;
     return Column(children: [
-      Text(track.title,
+      ownText(track.title,
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
           textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800, letterSpacing: -.6, height: 1.15)),
+          style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800, letterSpacing: tracking(-.6), height: leading(1.15))),
       const SizedBox(height: 6),
       Pressable(
         onTap: track.artistId.isEmpty
             ? null
             : () {
-                Navigator.of(context).maybePop();
+                // (opened from the navigator under the player: the player's own context is gone
+                // once it has closed, and the artist then never opened, so the press only
+                // minimized the player: a tester, 2026-12-14)
+                final nav = Navigator.of(context);
+                final under = nav.context;
+                nav.maybePop();
                 // Lands in whichever tab is showing; good enough for a jump to the artist.
                 Future.delayed(const Duration(milliseconds: 380), () {
-                  if (context.mounted) openArtist(context, track.artistId, track.artist);
+                  if (under.mounted) openArtist(under, track.artistId, track.artist);
                 });
               },
-        builder: (context, hovered, _) => Text(track.artist,
+        builder: (context, hovered, _) => ownText(track.artist,
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: hovered ? VyseDark.text : accentOf(context))),
       ),
@@ -515,14 +522,14 @@ class _Info extends StatelessWidget {
         LikeButton(track: track, size: 24),
         const SizedBox(width: 6),
         IconButton(
-          tooltip: 'Add to playlist',
+          tooltip: tr('Add to playlist'),
           iconSize: 22,
           color: VyseDark.textDim,
           onPressed: () => showAddToPlaylist(context, [track]),
           icon: const Icon(Icons.playlist_add_rounded),
         ),
         IconButton(
-          tooltip: 'Start radio from this song',
+          tooltip: tr('Start radio from this song'),
           iconSize: 21,
           color: VyseDark.textDim,
           onPressed: () => MusicPlayer.instance.startRadio(track),
@@ -533,7 +540,7 @@ class _Info extends StatelessWidget {
           builder: (context, preset, _) {
             final active = preset != 'off';
             return IconButton(
-              tooltip: 'Equalizer (${musicEqLabel(preset)})',
+              tooltip: tr('Equalizer ({preset})', {'preset': tr(musicEqLabel(preset))}),
               iconSize: 21,
               color: active ? accentOf(context) : VyseDark.textDim,
               onPressed: () => _pickEqPreset(context, preset),
@@ -544,7 +551,7 @@ class _Info extends StatelessWidget {
       ]),
       if (p.error != null) ...[
         const SizedBox(height: 6),
-        Text(p.error!, style: TextStyle(fontSize: 12, color: accentHotOf(context))),
+        ownText(p.error!, style: TextStyle(fontSize: 12, color: accentHotOf(context))),
       ],
     ]);
   }
@@ -555,7 +562,7 @@ class _Info extends StatelessWidget {
       builder: (dctx) => AlertDialog(
         backgroundColor: VyseDark.surfaceHi,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Text('Equalizer preset', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: VyseDark.text)),
+        title: Text(tr('Equalizer preset'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: VyseDark.text)),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -590,7 +597,9 @@ class _SeekState extends State<_Seek> {
   // D-pad: one focus stop. Left and Right seek five seconds (further when held), Up and Down
   // move on.
   @override
-  Widget build(BuildContext context) => DpadSeekStop(
+  Widget build(BuildContext context) => LeftToRight(child: Builder(builder: _build));
+
+  Widget _build(BuildContext context) => DpadSeekStop(
         position: () => widget.player.position.value,
         duration: () => widget.player.duration.value,
         onSeek: (to) => widget.player.seek(to),
@@ -617,7 +626,7 @@ class _SeekState extends State<_Seek> {
                   thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6),
                   trackShape: const RoundedRectSliderTrackShape(),
                 ),
-                child: Slider(
+                child: VyseSlider(
                   value: value,
                   max: max,
                   onChanged: (v) => setState(() => _drag = v),
@@ -630,9 +639,9 @@ class _SeekState extends State<_Seek> {
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 24),
                 child: Row(children: [
-                  Text(fmtClock(Duration(milliseconds: value.round())), style: style),
+                  ownText(fmtClock(Duration(milliseconds: value.round())), style: style),
                   const Spacer(),
-                  Text(fmtClock(total), style: style),
+                  ownText(fmtClock(total), style: style),
                 ]),
               ),
             ]);
@@ -655,10 +664,10 @@ class _Transport extends StatelessWidget {
           color: on ? accentOf(context) : VyseDark.textDim,
           icon: Icon(icon),
         );
-    return Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-      side(Icons.shuffle_rounded, 'Shuffle', p.shuffle, p.toggleShuffle),
+    return LeftToRight(child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+      side(Icons.shuffle_rounded, tr('Shuffle'), p.shuffle, p.toggleShuffle),
       const SizedBox(width: 10),
-      IconButton(tooltip: 'Previous', onPressed: p.previous, iconSize: 34, icon: const Icon(Icons.skip_previous_rounded)),
+      IconButton(tooltip: tr('Previous'), onPressed: p.previous, iconSize: 34, icon: const Icon(Icons.skip_previous_rounded)),
       const SizedBox(width: 10),
       // With a D-pad, the page starts here. It stays while the song loads (a spinner in it), so
       // focus is on it from the start: on a TV the player comes up as a song is picked, before
@@ -674,15 +683,15 @@ class _Transport extends StatelessWidget {
         ),
       ),
       const SizedBox(width: 10),
-      IconButton(tooltip: 'Next', onPressed: p.next, iconSize: 34, icon: const Icon(Icons.skip_next_rounded)),
+      IconButton(tooltip: tr('Next'), onPressed: p.next, iconSize: 34, icon: const Icon(Icons.skip_next_rounded)),
       const SizedBox(width: 10),
       side(
         p.repeat == LoopMode.one ? Icons.repeat_one_rounded : Icons.repeat_rounded,
-        switch (p.repeat) { LoopMode.off => 'Repeat', LoopMode.all => 'Repeat all', LoopMode.one => 'Repeat one' },
+        switch (p.repeat) { LoopMode.off => tr('Repeat'), LoopMode.all => tr('Repeat all'), LoopMode.one => tr('Repeat one') },
         p.repeat != LoopMode.off,
         p.cycleRepeat,
       ),
-    ]);
+    ]));
   }
 }
 
@@ -709,7 +718,7 @@ class _Volume extends StatelessWidget {
               max: 100,
               step: 5,
               onChanged: player.setVolume,
-              child: Slider(value: player.volume, max: 100, onChanged: player.setVolume),
+              child: VyseSlider(value: player.volume, max: 100, onChanged: player.setVolume),
             ),
           ),
         ),
@@ -776,12 +785,12 @@ class _LyricsViewState extends State<_LyricsView> {
           final d = snap.data;
           final synced = d != null && d.isSynced && d.syncedLines.isNotEmpty;
           if (d == null || (!synced && d.plainLyrics.trim().isEmpty)) {
-            return const EmptyState(icon: Icons.lyrics_outlined, title: 'No lyrics', body: "We couldn't find lyrics for this song.");
+            return EmptyState(icon: Icons.lyrics_outlined, title: tr('No lyrics'), body: tr("We couldn't find lyrics for this song."));
           }
           if (!synced) {
             return SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 40),
-              child: Text(d.plainLyrics, style: const TextStyle(fontSize: 17, height: 1.7, fontWeight: FontWeight.w600, color: Color(0xFFDCDCDC))),
+              child: ownText(d.plainLyrics, style: const TextStyle(fontSize: 17, height: 1.7, fontWeight: FontWeight.w600, color: Color(0xFFDCDCDC))),
             );
           }
           if (!identical(_lines, d.syncedLines)) {
@@ -813,18 +822,18 @@ class _LyricsViewState extends State<_LyricsView> {
                       padding: const EdgeInsets.symmetric(vertical: 7),
                       child: AnimatedDefaultTextStyle(
                         duration: const Duration(milliseconds: 260),
-                        style: TextStyle(
+                        style: DefaultTextStyle.of(context).style.merge(TextStyle(
                           fontSize: i == _current ? 24 : 20,
                           height: 1.3,
                           fontWeight: FontWeight.w800,
-                          letterSpacing: -.4,
+                          letterSpacing: tracking(-.4),
                           color: i == _current
                               ? VyseDark.text
                               : hovered
                                   ? Colors.white.withValues(alpha: .7)
                                   : Colors.white.withValues(alpha: i < _current ? .35 : .45),
-                        ),
-                        child: Text(_lines[i].text.isEmpty ? '♪' : _lines[i].text),
+                        )),
+                        child: ownText(_lines[i].text.isEmpty ? '♪' : _lines[i].text),
                       ),
                     ),
                   ),
@@ -847,7 +856,7 @@ class _QueueView extends StatelessWidget {
       builder: (context, _) {
         final up = p.upNext;
         if (up.isEmpty) {
-          return const EmptyState(icon: Icons.queue_music_rounded, title: 'Nothing up next', body: 'Use "Play next" or "Add to queue" on any song.');
+          return EmptyState(icon: Icons.queue_music_rounded, title: tr('Nothing up next'), body: tr('Use "Play next" or "Add to queue" on any song.'));
         }
         return ReorderableListView.builder(
           padding: const EdgeInsets.fromLTRB(8, 4, 8, 40),
@@ -863,8 +872,8 @@ class _QueueView extends StatelessWidget {
               builder: (context, hovered, _) => Container(
                 height: 58,
                 padding: const EdgeInsets.symmetric(horizontal: 8),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(10),
+                decoration: Look.box(
+                  borderRadius: BorderRadius.circular(14),
                   color: Colors.white.withValues(alpha: hovered ? .06 : 0),
                 ),
                 child: Row(children: [
@@ -879,20 +888,20 @@ class _QueueView extends StatelessWidget {
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(t.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
-                      Text(t.artist, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5, color: VyseDark.textDim)),
+                      ownText(t.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                      ownText(t.artist, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5, color: VyseDark.textDim)),
                     ]),
                   ),
                   // came on its own (autoplay or radio), not added by you
                   if (p.autoIds.contains(t.id))
                     Container(
-                      margin: const EdgeInsets.only(left: 6),
+                      margin: const EdgeInsetsDirectional.only(start: 6),
                       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                      decoration: BoxDecoration(borderRadius: BorderRadius.circular(5), color: Colors.white.withValues(alpha: .08)),
-                      child: const Text('Autoplay', style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w800, color: VyseDark.textFaint)),
+                      decoration: Look.box(borderRadius: BorderRadius.circular(5), color: Colors.white.withValues(alpha: .08)),
+                      child: Text(tr('Autoplay'), style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.w800, color: VyseDark.textFaint)),
                     ),
                   IconButton(
-                    tooltip: 'Remove',
+                    tooltip: tr('Remove'),
                     iconSize: 16,
                     color: VyseDark.textFaint,
                     onPressed: () => p.removeAt(p.index + 1 + i),

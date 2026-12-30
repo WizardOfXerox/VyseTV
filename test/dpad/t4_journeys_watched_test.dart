@@ -140,6 +140,7 @@ void main() {
 
     await Bed.down(t);
     expect(Bed.focused(), contains('_SeasonMarks'), reason: 'the season, under the timeline');
+    if (!Bed.focused().contains('Mark season watched')) await Bed.left(t);
     expect(Bed.focused(), contains('Mark season watched'));
     expect(Bed.focusInView(), isTrue);
     await Bed.ok(t);
@@ -241,6 +242,8 @@ void main() {
     await start(t);
     await Bed.openPlayer(t, series: true);
     final show = t.widget<PlayerPage>(find.byType(PlayerPage)).media;
+    final tv = OnScreens.current == Screens.tv;
+    final card = tv ? '_EpisodeRow' : '_EpisodeCard';
     await Bed.down(t);
     // (a phone's key has no keyboard letter)
     final tool = Bed.nodeOf(t, find.byWidgetPredicate((w) => w is Pressable && (w.tooltip == 'Episodes (E)' || w.tooltip == 'Episodes')));
@@ -257,18 +260,18 @@ void main() {
     expect(tool.hasPrimaryFocus, isTrue, reason: 'the arrows reach the Episodes key');
     await Bed.ok(t);
     await Bed.settle(t, rounds: 4);
-    expect(Bed.focused(), allOf(contains('_EpisodeRow'), contains('Chapter 2')), reason: 'it opens on the episode after the one playing');
+    expect(Bed.focused(), allOf(contains(card), contains('Chapter 2')), reason: 'it opens on the episode after the one playing');
     if (OnScreens.current == Screens.tv) {
       expect(find.descendant(of: find.byType(TvMenuFrame), matching: find.textContaining('Hold OK to mark watched')), findsOneWidget, reason: 'a TV says how');
     }
-    Finder inList(Finder what) => find.descendant(of: find.byType(EpisodesPanel), matching: what);
+    Finder inList(Finder what) => find.descendant(of: find.byType(tv ? EpisodesPanel : EpisodeStrip), matching: what);
     expect(inList(find.textContaining('Watched')), findsNothing);
 
     await holdOk(t);
     expect(WatchProgress.isSeen(show, season: 1, episode: 2), isTrue);
     expect(find.byType(PlayerPage), findsOneWidget, reason: 'holding OK played nothing');
-    expect(t.widget<EpisodesPanel>(find.byType(EpisodesPanel)).current.number, 1, reason: 'still on episode 1');
-    expect(Bed.focused(), allOf(contains('_EpisodeRow'), contains('Chapter 2')), reason: 'the ring stays on the row');
+    expect(tv ? t.widget<EpisodesPanel>(find.byType(EpisodesPanel)).current.number : t.widget<EpisodeStrip>(find.byType(EpisodeStrip)).current.number, 1, reason: 'still on episode 1');
+    expect(Bed.focused(), allOf(contains(card), contains('Chapter 2')), reason: 'the ring stays on the row');
     expect(inList(find.textContaining('Watched')), findsOneWidget, reason: 'the row says so');
     expect(
       t.widgetList<WatchedTick>(inList(find.byType(WatchedTick))).where((w) => w.seen),

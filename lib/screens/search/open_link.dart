@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../core/lang.dart';
 import '../../core/theme.dart';
 import '../../data/sources/debrid/debrid.dart';
 import '../../data/playback/outside_play.dart';
@@ -13,6 +14,7 @@ import '../../widgets/dialogs/p2p_consent.dart';
 import '../../widgets/dialogs/torrent_file_dialog.dart';
 import '../player/player_page.dart';
 import '../telegram/telegram_play.dart' show openTelegramLink;
+import '../../widgets/liquid.dart';
 
 /// Something pasted into Search that isn't a search: a link to a video, or a magnet link.
 class PastedLink {
@@ -43,16 +45,16 @@ class PastedLink {
   /// What plays, in a few words.
   String get what {
     final tg = telegram;
-    if (tg != null) return tg.isPrivate ? 'Telegram post ${tg.messageId}' : '@${tg.username} · post ${tg.messageId}';
-    return isMagnet ? (magnet!.name ?? 'Torrent ${magnet!.hash.substring(0, 8)}…') : titleOfLink(url!);
+    if (tg != null) return tg.isPrivate ? tr('Telegram post {messageId}', {'messageId': tg.messageId}) : tr('@{username} · post {messageId}', {'username': tg.username, 'messageId': tg.messageId});
+    return isMagnet ? (magnet!.name ?? tr('Torrent {hash}…', {'hash': magnet!.hash.substring(0, 8)})) : titleOfLink(url!);
   }
 
   /// How it will play.
   String get how {
-    if (telegram != null) return 'From Telegram';
+    if (telegram != null) return tr('From Telegram');
     if (!isMagnet) return Uri.tryParse(url!)?.host ?? 'A link';
-    if (Debrid.active) return 'Through ${Debrid.name}';
-    return 'Peer to peer';
+    if (Debrid.active) return tr('Through {name}', {'name': Debrid.name});
+    return tr('Peer to peer');
   }
 }
 
@@ -84,21 +86,21 @@ Future<void> playPastedLink(BuildContext context, PastedLink link) async {
   void failed(Object e) {
     if (!root.mounted) return;
     final text = switch (e) {
-      TimeoutException() => 'No peers answered for this torrent.',
+      TimeoutException() => tr('No peers answered for this torrent.'),
       StateError(:final message) => message,
       _ => e.toString().replaceFirst(RegExp(r'^(Exception|Error): ?'), ''),
     };
-    showToast(root.context, Text(text, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.error_outline_rounded);
+    showToast(root.context, ownText(text, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.error_outline_rounded);
   }
 
   if (Debrid.active) {
     final name = Debrid.name;
     try {
-      final file = await _busy(root, 'Asking $name for this torrent…', () => Debrid.resolveMagnet(m.uri, ask: (files) => ask(files, 'Through $name')), onCancel: () => calledOff = true);
+      final file = await _busy(root, tr('Asking {name} for this torrent…', {'name': name}), () => Debrid.resolveMagnet(m.uri, ask: (files) => ask(files, tr('Through {name}', {'name': name}))), onCancel: () => calledOff = true);
       if (file == null || !root.mounted) return;
       await playDirect(
         root.context,
-        DirectPlayback(title: _titleOf(file.filename, m), url: file.downloadUrl, hls: false, label: name, note: 'From your magnet link'),
+        DirectPlayback(title: _titleOf(file.filename, m), url: file.downloadUrl, hls: false, label: name, note: tr('From your magnet link')),
       );
     } on TorrentFileNotChosen {
       return;
@@ -109,7 +111,7 @@ Future<void> playPastedLink(BuildContext context, PastedLink link) async {
   }
 
   if (!Torrents.supported) {
-    showToast(context, const Text("This device can't stream torrents. Turn on a debrid service in Settings to play magnet links.", style: TextStyle(fontSize: 13)), icon: Icons.error_outline_rounded);
+    showToast(context, Text(tr("This device can't stream torrents. Turn on a debrid service in Settings to play magnet links."), style: const TextStyle(fontSize: 13)), icon: Icons.error_outline_rounded);
     return;
   }
   if (!await allowP2p(context)) return; // asks only when P2P streaming is off
@@ -119,13 +121,13 @@ Future<void> playPastedLink(BuildContext context, PastedLink link) async {
   try {
     final url = await _busy(
       root,
-      'Finding peers…',
+      tr('Finding peers…'),
       () => Torrents.open(
         m.hash,
         trackers: m.trackers,
         title: m.name,
         ask: (files) async {
-          final i = await ask(files, 'Peer to peer');
+          final i = await ask(files, tr('Peer to peer'));
           if (i != null) chosen = files[i].name;
           return i;
         },
@@ -144,7 +146,7 @@ Future<void> playPastedLink(BuildContext context, PastedLink link) async {
         url: url,
         hls: false,
         label: 'Torrent',
-        note: 'Peer to peer, from your magnet link',
+        note: tr('Peer to peer, from your magnet link'),
         onClose: () => Torrents.release(m.hash),
       ),
     );
@@ -169,7 +171,7 @@ Future<T?> _busy<T>(NavigatorState root, String text, Future<T> Function() work,
   var open = true;
   Object? error;
   StackTrace? trace;
-  final dialog = showDialog<T>(
+  final dialog = showVyseDialog<T>(
     context: root.context,
     useRootNavigator: true,
     barrierDismissible: false,
@@ -179,15 +181,15 @@ Future<T?> _busy<T>(NavigatorState root, String text, Future<T> Function() work,
       child: Center(
         child: Material(
           color: VyseColors.surface,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: VyseColors.stroke)),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 16, 10, 16),
+            padding: const EdgeInsetsDirectional.fromSTEB(20, 16, 10, 16),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2.2, color: VyseColors.accent)),
                 const SizedBox(width: 14),
-                Flexible(child: Text(text, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600))),
+                Flexible(child: ownText(text, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600))),
                 const SizedBox(width: 8),
                 TextButton(
                   onPressed: () {
@@ -197,7 +199,7 @@ Future<T?> _busy<T>(NavigatorState root, String text, Future<T> Function() work,
                       Navigator.of(ctx, rootNavigator: true).pop();
                     }
                   },
-                  child: const Text('Cancel'),
+                  child: Text(tr('Cancel')),
                 ),
               ],
             ),

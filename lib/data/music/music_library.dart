@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
 
@@ -166,6 +167,10 @@ class _Store {
 
   void load(SharedPreferences p) {
     _prefs = p;
+    // (what the sync had gathered belongs to what was there before: another profile's, say)
+    _flush?.cancel();
+    _flush = null;
+    _incoming = null;
     try {
       final raw = p.getString(_key);
       if (raw == null) return;
@@ -173,21 +178,65 @@ class _Store {
     } catch (_) {}
   }
 
-  void put(String key, Map<String, dynamic> data) => _set({...items.value, key: data});
-  void remove(String key) => _set({...items.value}..remove(key));
+  // (a change of yours goes into what the sync has gathered too, so the sync's write keeps it)
+  void put(String key, Map<String, dynamic> data) {
+    _incoming?[key] = data;
+    _set({...items.value, key: data});
+  }
+
+  void remove(String key) {
+    _incoming?.remove(key);
+    _set({...items.value}..remove(key));
+  }
 
   /// Several at once: one write, one change heard.
   void putAll(Map<String, Map<String, dynamic>> data) {
-    if (data.isNotEmpty) _set({...items.value, ...data});
+    if (data.isEmpty) return;
+    _incoming?.addAll(data);
+    _set({...items.value, ...data});
   }
 
   void removeAll(Iterable<String> keys) {
     final next = {...items.value};
     var changed = false;
     for (final k in keys) {
+      _incoming?.remove(k);
       changed = next.remove(k) != null || changed;
     }
     if (changed) _set(next);
+  }
+
+  /// What the account sync brought, gathered and written together within [_gather]. The sync
+  /// hands items over one at a time, and each used to copy the whole list, encode it and write
+  /// it, and redraw every page that shows it: thousands of liked songs from another device took
+  /// so long that Android closed the app, and again at each start until they were all in (a
+  /// tester, 2026-12-14: "it freezes then crashes 1 second after it fully loads into the home
+  /// page ... the liked songs count goes up each time").
+  Map<String, Map<String, dynamic>>? _incoming;
+  Timer? _flush;
+  static const _gather = Duration(milliseconds: 400);
+
+  void _fromSync(String key, Map<String, dynamic>? data) {
+    final next = _incoming ??= {...items.value};
+    if (data == null) {
+      next.remove(key);
+    } else {
+      next[key] = data;
+    }
+    _flush ??= Timer(_gather, () {
+      _flush = null;
+      final v = _incoming;
+      _incoming = null;
+      if (v != null) _set(v);
+    });
+  }
+
+  void flushIncoming() {
+    _flush?.cancel();
+    _flush = null;
+    final v = _incoming;
+    _incoming = null;
+    if (v != null) _set(v);
   }
 
   void _set(Map<String, Map<String, dynamic>> v) {
@@ -197,8 +246,8 @@ class _Store {
 
   SyncSource get source => SyncSource(
     kind: kind,
-    snapshot: () async => items.value,
-    apply: (key, data) async => data == null ? remove(key) : put(key, data),
+    snapshot: () async => _incoming ?? items.value,
+    apply: (key, data) async => _fromSync(key, data),
     changes: items,
     timeOf: (d) => (d['u'] as num?)?.toInt(),
     isReady: () => _prefs != null,
@@ -271,6 +320,13 @@ class MusicLibrary {
     _saved.source,
     _historySource,
   ];
+
+  /// Immediately applies any batched incoming sync updates.
+  static void flushPendingSync() {
+    for (final s in [_likes, _playlists, _albums, _artists, _saved]) {
+      s.flushIncoming();
+    }
+  }
 
   /// Reads it all again (another profile's is in place).
   static Future<void> reload() async {

@@ -51,7 +51,7 @@ void main() {
     await Bed.down(t);
     final down = await _hold(t, LogicalKeyboardKey.arrowDown);
     expect(down, greaterThan(10), reason: 'it travelled down the page');
-    expect(Bed.focused(), contains('Discord'), reason: 'and stopped at the bottom, not somewhere odd');
+    expect(Bed.focused(), contains('_Footer'), reason: 'and stopped at the bottom, not somewhere odd');
     await Bed.up(t, times: 2);
     expect(Bed.focused(), contains('All-time greats'));
     final right = await _hold(t, LogicalKeyboardKey.arrowRight);
@@ -96,7 +96,9 @@ void main() {
   testWidgets('Back pressed ten times fast does one thing per press and ends at rest', (t) async {
     await Bed.pumpShell(t);
     await Bed.openSection(t, 'discover');
-    await Bed.down(t, times: 3);
+    for (var n = 0; n < 7 && !Bed.focused().contains('_DiscoverCard'); n++) {
+      await Bed.down(t); // (past the deck, the genres and the order)
+    }
     await Bed.ok(t);
     expect(find.byType(DetailsPage), findsOneWidget);
     for (var i = 0; i < 10; i++) {

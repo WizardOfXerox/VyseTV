@@ -10,7 +10,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:window_manager/window_manager.dart';
 
+import '../../core/lang.dart';
 import '../../core/layout.dart';
+import '../../core/look.dart';
+import '../../core/liquid.dart';
 import '../../core/nav.dart' show rootNavigatorKey;
 import '../../core/logs/sub_log.dart';
 import '../../core/theme.dart';
@@ -46,6 +49,8 @@ import '../../data/playback/playback_report.dart';
 import '../../data/playback/player_engine.dart';
 import '../../data/sources/sources.dart';
 import '../../data/playback/stream_proxy.dart';
+import '../../data/playback/understood.dart';
+import '../../widgets/ambient.dart' show lightColour;
 import '../../mpv/mpv.dart' as pz;
 import '../../mpv/support/relay_log.dart';
 import '../../data/playback/watch_progress.dart';
@@ -62,6 +67,7 @@ import '../../data/subtitles/subtitle_tts.dart';
 import '../../data/subtitles/sync_memory.dart';
 import '../../data/subtitles/whisper_sync.dart';
 import '../../data/subtitles/word_sync.dart';
+import '../../data/subtitles/word_vote.dart';
 import '../../data/catalog/meta_addons.dart';
 import '../../data/catalog/tmdb.dart' hide Video;
 import '../../data/discord/discord_status.dart';
@@ -76,6 +82,8 @@ import '../../dpad/dpad_traversal.dart';
 import '../../dpad/focusable_wrapper.dart';
 import '../../dpad/input_mode_tracker.dart';
 import 'player_chrome.dart';
+import 'player_deck.dart';
+import 'player_stage.dart';
 import 'player_episodes.dart';
 import 'content_warning_overlay.dart';
 import '../../data/sources/last_source.dart';
@@ -100,6 +108,8 @@ import 'lan_handoff_sheet.dart';
 import 'subtitle_sync_panel.dart';
 import '../../core/platform/platform_detector.dart' show PlatformDetector;
 import '../../core/nav_sections.dart';
+import '../../widgets/liquid.dart';
+import '../../data/catalog/local_text.dart';
 
 /// Opens [PlayerPage] directly when receiving a LAN bubble playback handoff.
 Future<bool> openPlayerFromLanHandoff(HandoffPayload payload) async {
@@ -128,8 +138,8 @@ Future<bool> openPlayerFromLanHandoff(HandoffPayload payload) async {
         title: payload.title,
         url: url,
         headers: hdrs,
-        label: 'From ${payload.fromDeviceName}',
-        note: 'Streaming from device on LAN',
+        label: tr('From {device}', {'device': payload.fromDeviceName}),
+        note: tr('Streaming from device on LAN'),
         downloadable: false,
         poster: media.posterPath,
         backdrop: media.backdropPath,
@@ -219,7 +229,7 @@ Future<void> openPlayer(BuildContext context, Media media, {PlayerEpisode? episo
       a = await AniList.details(media.id);
     } catch (_) {
       if (context.mounted) {
-        showToast(context, const Text("Couldn't reach AniList", style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.error_outline_rounded);
+        showToast(context, Text(tr("Couldn't reach AniList"), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.error_outline_rounded);
       }
       return;
     }
@@ -245,8 +255,8 @@ Future<void> openPlayer(BuildContext context, Media media, {PlayerEpisode? episo
     }
     if (!context.mounted) return;
     if (twin == null || !twin.tmdbKnown) {
-      final why = unreachable ? "Couldn't reach TMDB to find ${media.title}" : "${media.title} isn't on TMDB";
-      return openSources(context, media, episode: episode, runtime: runtime, notice: '$why, so it plays from your addons');
+      final why = unreachable ? tr("Couldn't reach TMDB to find {title}", {'title': media.shown}) : tr("{title} isn't on TMDB", {'title': media.shown});
+      return openSources(context, media, episode: episode, runtime: runtime, notice: tr('{why}, so it plays from your addons', {'why': why}));
     }
     media = twin;
   }
@@ -329,7 +339,7 @@ typedef _Srv = SourceState;
 const _speeds = [.5, .75, 1.0, 1.25, 1.5, 2.0];
 const _moreSpeeds = [.25, 1.75, 2.5, 3.0, 4.0, 8.0]; // the player goes 0.25x to 8x
 
-String _speedLabel(double s) => s == 1 ? 'Normal' : '${s == s.roundToDouble() ? s.toInt() : s}×';
+String _speedLabel(double s) => s == 1 ? tr('Normal') : '${s == s.roundToDouble() ? s.toInt() : s}×';
 
 /// Full-screen player. Fetches sources, plays via the player in lib/mpv (mpv; on an Android TV,
 /// Media3 unless Settings says mpv: PlayerEngine). Shows controls, subtitle sync, episodes.
@@ -451,7 +461,7 @@ class MiniSession {
   final PlayerPage page; // what it plays
   final _key = GlobalKey();
 
-  String get title => page.media.title;
+  String get title => page.media.shown;
 
   Widget view({required bool mini, VoidCallback? onMinimize}) =>
       _PlayerView(page, key: _key, mini: mini, onMinimize: onMinimize, onRestore: MiniPlayer.restore, onClose: MiniPlayer.close);
@@ -600,9 +610,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
       ? Future.value(widget.server!.logo)
       : widget.anime != null
       ? Future.value()
-      : widget.media.isAddon
-      ? HomeFeed.instance.logo(widget.media)
-      : Tmdb.logo(widget.media).catchError((Object _) => null);
+      : HomeFeed.instance.logo(widget.media);
   late PlayerEpisode? _ep = widget.episode;
   late final EpisodeStore? _store = widget.server != null
       ? widget.server!.episodes
@@ -921,7 +929,9 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     _picture.attach();
     AppSettings.videoBrightness.addListener(_pictureBrightnessChanged);
     TitleFacts.language(widget.media).then((l) {
-      if (mounted && l != null) setState(() => _ownLanguage = l);
+      if (!mounted || l == null) return;
+      setState(() => _ownLanguage = l);
+      _subsFollowSound();
     });
     if (!widget.mini) {
       ContentWarning.of(widget.media).then((w) {
@@ -1051,7 +1061,9 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
       ..add(_player.streams.tracks.listen((t) {
         final audio = t.audio.where((a) => a.id != 'auto' && a.id != 'no').toList();
         if (mounted) setState(() => _audioTracks = audio);
+        if (audio.isNotEmpty) _soundKnownFor = _loadId;
         _audioByLanguage(audio);
+        _subsFollowSound();
         _scanTimer?.cancel();
         _scanTimer = Timer(const Duration(milliseconds: 300), _scanEmbedded);
         // after every load (a reopen for a seek, a quality or server switch), make sure the
@@ -1062,7 +1074,11 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
           _subCheckTimer = Timer(const Duration(milliseconds: 700), () => _checkSubs('tracks changed'));
         }
       }))
-      ..add(_player.streams.track.listen((t) { if (mounted) setState(() => _audioNow = t.audio); }))
+      ..add(_player.streams.track.listen((t) {
+        if (!mounted) return;
+        setState(() => _audioNow = t.audio);
+        _subsFollowSound();
+      }))
       ..add(_player.streams.log.listen(_mpvLog))
       ..add(_player.streams.log.listen(_watchForDroppedPart))
       ..add(_player.streams.log.listen(_watchForBusyServer))
@@ -1687,8 +1703,8 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     final b = by == 0 ? 100 : (_pictureBrightness + by).clamp(50, 200);
     AppSettings.videoBrightness.set(b);
     final note = b == 100
-        ? 'Brightness: as it comes'
-        : (_notMpv && b > 100 ? 'Brighter needs the mpv player (Settings > Playback)' : 'Brightness $b%');
+        ? tr('Brightness: as it comes')
+        : (_notMpv && b > 100 ? tr('Brighter needs the mpv player (Settings > Playback)') : tr('Brightness {b}%', {'b': b}));
     _switch(note, () {});
   }
 
@@ -1698,12 +1714,6 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
       unawaited(_player.setProperty('loop-file', _loop ? 'inf' : 'no').catchError((Object _) {}));
     }
     _switch(_loop ? 'Loop: On' : 'Loop: Off', () {});
-  }
-  void _setAudioDelay(int ms) {
-    final clamped = ms.clamp(-5000, 5000);
-    AppSettings.audioDelayMs.set(clamped);
-    final sign = clamped > 0 ? '+' : '';
-    _switch(clamped == 0 ? 'Audio sync: 0 ms' : 'Audio sync: $sign$clamped ms', () {});
   }
 
   void _skip85() {
@@ -1722,10 +1732,10 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
       final path = '${dir.path}${Platform.pathSeparator}$name';
       await _player.command(['screenshot-to-file', path, 'subtitles']);
       if (!mounted) return;
-      showToast(context, Text('Saved snapshot: $name', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.camera_alt_rounded);
+      showToast(context, Text(tr('Saved snapshot: {name}', {'name': name}), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.camera_alt_rounded);
     } catch (_) {
       if (!mounted) return;
-      showToast(context, const Text('Snapshot failed on this video output', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.error_outline_rounded);
+      showToast(context, Text(tr('Snapshot failed on this video output'), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.error_outline_rounded);
     }
   }
 
@@ -1739,15 +1749,15 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
         ? list.first
         : (list.where((p) => p.name.toLowerCase() == want).firstOrNull ?? list.first);
     final ep = _ep;
-    final title = ep == null ? widget.media.title : '${widget.media.title} · ${ep.code}';
+    final title = ep == null ? widget.media.shown : '${widget.media.shown} · ${ep.code}';
     final err = await chosen.open(m.uri, start: m.start ?? Duration.zero, title: title, headers: m.headers ?? const {});
     if (!mounted) return err == null;
     if (err == null) {
       _externalLaunched = true;
-      showToast(context, Text('Playing in ${chosen.name} · VyseTV paused', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.open_in_new_rounded);
+      showToast(context, Text(tr('Playing in {name} · VyseTV paused', {'name': chosen.name}), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.open_in_new_rounded);
       return true;
     }
-    showToast(context, Text(err, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.error_outline_rounded);
+    showToast(context, ownText(err, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.error_outline_rounded);
     return false;
   }
 
@@ -1810,7 +1820,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     if (i == _variant || _sources.isEmpty) return;
     final src = _sources[_source];
     final at = _position.value;
-    _switch(note ?? (i == null ? 'Picking quality' : 'Switching to ${_variants[i].label}'), () => _variant = i,
+    _switch(note ?? (i == null ? tr('Picking quality') : tr('Switching to {label}', {'label': _variants[i].label})), () => _variant = i,
         hold: note == null ? const Duration(milliseconds: 2400) : const Duration(seconds: 5));
     // (Auto on mpv: the highest quality, as mpv took from a whole master, but opened by itself:
     // mpv is never given a master with several qualities, see _playSource)
@@ -1840,7 +1850,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     if (i == _source) return;
     final resume = _resumeTimestamp(candidate: at);
     if (resume != null) _resumeAt = resume;
-    _switch('Switching to ${_sources[i].server}', () => _source = i);
+    _switch(tr('Switching to {server}', {'server': _sources[i].server}), () => _source = i);
     _playSource(_sources[i], at: resume);
     if (widget.anime != null) _useAnimeExtras(_sources[i], _loadId); // skip times from this stream, subs from all
   }
@@ -1880,13 +1890,19 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     return 'Track ${t.id}';
   }
 
+  /// [_audioName] for the screen (the name itself is compared, and sent to the room).
+  String _audioShown(pz.AudioTrack t) {
+    final name = _audioName(t);
+    return name == 'Track ${t.id}' ? tr('Track {id}', {'id': t.id}) : tr(name);
+  }
+
   String _audioInfo(pz.AudioTrack t, {required bool single}) {
     final ch = t.channels;
     return [
       if (t.title != null && t.title!.isNotEmpty && t.title != _audioName(t)) t.title!,
-      switch (ch) { 1 => 'Mono', 2 => 'Stereo', 6 => '5.1', 8 => '7.1', null => null, _ => '$ch channels' },
+      switch (ch) { 1 => trAs('Mono (sound)', 'Mono'), 2 => tr('Stereo'), 6 => '5.1', 8 => '7.1', null => null, _ => trn(ch, '{n} channels', '{n} channels') },
       if (t.codec != null && t.codec!.isNotEmpty) t.codec!.toUpperCase(),
-      if (single) 'the only audio on this server',
+      if (single) tr('the only audio on this server'),
     ].whereType<String>().join(' · ');
   }
 
@@ -1987,7 +2003,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     final to = _stepDownTarget(failedLines: failed);
     if (to == null) return false;
     final v = _variant;
-    final from = v != null && v < _variants.length ? _variants[v].label : (m == null ? 'this quality' : qualityLabel(int.parse(m[1]!), int.parse(m[2]!)));
+    final from = v != null && v < _variants.length ? _variants[v].label : (m == null ? tr('this quality') : qualityLabel(int.parse(m[1]!), int.parse(m[2]!)));
     final label = _variants[to].label;
     final src = _sources[_source];
     _gaveUp = false;
@@ -2005,7 +2021,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
         if (stats['videoDecoderLimit'] is String) stats['videoDecoderLimit'] as String,
       ].join('\n');
       _editReport((r) => r.withStepDown(from: from, to: label, why: said));
-      await _pickQuality(to, note: "This TV can't decode $from here · playing $label");
+      await _pickQuality(to, note: tr("This TV can't decode {from} here · playing {label}", {'from': from, 'label': label}));
       if (mounted && !_started && _sources.isNotEmpty && _sources[_source] == src) _watchStart(src, _openSeq);
     }());
     return true;
@@ -2095,13 +2111,13 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
 
   String get _delayLabel {
     final ms = AppSettings.audioDelayMs.value;
-    if (ms == 0) return 'In sync';
+    if (ms == 0) return tr('In sync');
     return '${ms > 0 ? '+' : '−'}${(ms.abs() / 1000).toStringAsFixed(2)} s';
   }
 
   // ── picture (More tab) ──
 
-  static final List<Listenable> _pictureSettings = [AppSettings.upscaler, AppSettings.ambientLight];
+  static final List<Listenable> _pictureSettings = [AppSettings.upscaler, AppSettings.ambientLight, ...AppSettings.glowLook];
 
   void _pictureChanged() {
     unawaited(_applyPicture());
@@ -2116,8 +2132,24 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
       // there are none of the picture's own)
       ambient: AppSettings.ambientLight.value && _shapeNow == PictureShape.fit,
       videoAspect: _videoW > 0 && _videoH > 0 ? _videoW / _videoH : null,
+      glow: _glow,
     );
   }
+
+  /// How that glow looks (Settings > Appearance > Ambient light).
+  static pz.BarGlow get _glow {
+    final c = lightColour(AppSettings.glowColour.value);
+    return pz.BarGlow(
+      power: AppSettings.glowPower.value / 100,
+      rich: AppSettings.glowRich.value / 100,
+      soft: AppSettings.glowSoft.value / 100,
+      fade: AppSettings.glowFade.value / 100,
+      colour: c == null ? null : (c.r, c.g, c.b),
+      amount: c == null ? 0 : AppSettings.glowColourAmount.value / 100,
+    );
+  }
+
+  void _stepGlow(int by) => AppSettings.glowPower.set(by == 0 ? 100 : (AppSettings.glowPower.value + by).clamp(20, 300));
 
   void _setZoom(int percent) {
     final z = percent.clamp(50, 200);
@@ -2137,7 +2169,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
   void _setShape(PictureShape s, {bool note = false}) {
     if (s.kept) AppSettings.pictureShape.set(s.id);
     if (note) {
-      _switch('Aspect ratio: ${s.label}', () => _shape = s);
+      _switch(tr('Aspect ratio: {label}', {'label': s.label}), () => _shape = s);
     } else {
       setState(() => _shape = s);
     }
@@ -2223,14 +2255,14 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
       _upNext = null;
     });
     _player.pause();
-    showToast(context, const Text('Sleep timer: paused', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.bedtime_rounded);
+    showToast(context, Text(tr('Sleep timer: paused'), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.bedtime_rounded);
   }
 
   String get _sleepTitle {
     final at = _sleepAt;
-    if (_sleepMinutes == -1) return 'Pauses when this episode ends';
-    if (at != null) return 'Pauses at ${TimeOfDay.fromDateTime(at).format(context)}';
-    return 'Pause playback after';
+    if (_sleepMinutes == -1) return tr('Pauses when this episode ends');
+    if (at != null) return tr('Pauses at {TimeOfDay}', {'TimeOfDay': TimeOfDay.fromDateTime(at).format(context)});
+    return tr('Pause playback after');
   }
 
   // ── display and other players ──
@@ -2289,7 +2321,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     });
     final err = await pz.Pip.enter(width: _videoW > 0 ? _videoW : 16, height: _videoH > 0 ? _videoH : 9);
     if (err != null && mounted) {
-      showToast(context, Text(err, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.picture_in_picture_alt_rounded);
+      showToast(context, ownText(err, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.picture_in_picture_alt_rounded);
     }
   }
 
@@ -2322,12 +2354,16 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     final u = Uri.tryParse(url.split('#').first);
     final detail = ep != null ? [ep.code, ?ep.name].join(' · ') : (widget.media.year ?? '');
     void say(String text, {IconData icon = Icons.download_rounded}) {
-      if (mounted) showToast(context, Text(text, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: icon);
+      if (mounted) showToast(context, ownText(text, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: icon);
     }
 
     try {
       final lookup = await _downloadLookup();
-      final meta = <String, Object?>{'lookup': ?lookup};
+      final meta = <String, Object?>{
+        'lookup': ?lookup,
+        if (widget.anime != null || widget.media.anime) 'anime': true,
+        if (ep != null) 'ep': {'s': ep.season, 'e': ep.number, 'name': ?ep.name},
+      };
       final DownloadRequest r;
       // through the torrent engine: its address is on this device and names the torrent and file
       final hash = _torrent ?? (_linkIsLocal ? u?.queryParameters['link'] : null);
@@ -2349,7 +2385,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
         );
       } else if (_linkIsLocal || u == null || !u.scheme.startsWith('http')) {
         // a manifest VyseTV wrote for this play (some of Movy's servers): nothing to fetch as it is
-        throw const DownloadRefused("This source can't be downloaded. Pick another one from Sources and try again.");
+        throw DownloadRefused(tr("This source can't be downloaded. Pick another one from Sources and try again."));
       } else {
         r = DownloadRequest(
           title: widget.media.title,
@@ -2365,13 +2401,13 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
         );
       }
       final item = await Downloads.instance.add(r);
-      say('Added to Downloads: ${[widget.media.title, ?ep?.code].join(' · ')}');
+      say(tr('Added to Downloads: {value}', {'value': [widget.media.title, ?ep?.code].join(' · ')}));
       unawaited(_saveSubtitleWith(item));
       if (mounted) setState(() => _panel = false); // the menu is done; the notice says the rest
     } on DownloadRefused catch (e) {
       say(e.message, icon: Icons.error_outline_rounded);
     } catch (_) {
-      say("Couldn't start the download.", icon: Icons.error_outline_rounded);
+      say(tr("Couldn't start the download."), icon: Icons.error_outline_rounded);
     }
   }
 
@@ -2429,13 +2465,13 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     if (!_canCopyLink) return;
     await Clipboard.setData(ClipboardData(text: _playUrl));
     if (!mounted) return;
-    showToast(context, const Text('Link copied', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.link_rounded);
+    showToast(context, Text(tr('Link copied'), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.link_rounded);
   }
 
   Future<void> _openExternal(pz.ExternalPlayer p) async {
     if (_playUrl.isEmpty || widget.party) return;
     final ep = _ep;
-    final title = ep == null ? widget.media.title : '${widget.media.title} · ${ep.code}';
+    final title = ep == null ? widget.media.shown : '${widget.media.shown} · ${ep.code}';
     final headers = _sources.isEmpty ? const <String, String>{} : _sources[_source].headers;
     final err = await p.open(_playUrl, start: _position.value, title: title, headers: headers);
     if (!mounted) return;
@@ -2445,7 +2481,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     }
     showToast(
       context,
-      Text(err ?? 'Playing in ${p.name} · VyseTV is paused', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+      ownText(err ?? tr('Playing in {name} · VyseTV is paused', {'name': p.name}), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
       icon: err == null ? Icons.open_in_new_rounded : Icons.error_outline_rounded,
     );
   }
@@ -2485,6 +2521,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     // carrying on with this film or episode: the subtitle and timing you had beat Settings
     final sameEp = saved != null && saved.season == ep?.season && saved.episode == ep?.number;
     _restoreSub = sameEp && !_follower ? saved.subtitle : null;
+    _autoSubOn = false;
     _autoOffset = null;
     if (_restoreSub != null && _restoreSub!['off'] != true) {
       _subOffset = saved!.subDelay;
@@ -2547,7 +2584,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     if (!widget.media.tmdbKnown) {
       setState(() {
         _loadingSources = false;
-        _error = "${widget.media.title} isn't on TMDB, so VyseTV's sources can't find it. Turn off Streaming mode to play it from your addons.";
+        _error = tr("{title} isn't on TMDB, so VyseTV's sources can't find it. Turn off Streaming mode to play it from your addons.", {'title': widget.media.shown});
       });
       return;
     }
@@ -2594,7 +2631,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
       final own = _ownLanguage ?? await TitleFacts.language(widget.media);
       if (!mounted || id != _loadId) return;
       if (!sameLanguage(own, want)) {
-        setState(() => _loadNote = 'Looking for a server in $want…');
+        setState(() => _loadNote = tr('Looking for a server in {want}…', {'want': want}));
         inLanguage = await session.firstHitIn(want, stop: stop);
         if (!mounted || id != _loadId) return;
         setState(() => _loadNote = null);
@@ -2603,10 +2640,10 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     // (every source asked at once, with a quality preferred: the best of the links that answer
     // in the first seconds, not the first; said while it waits)
     final gathering = inLanguage == null && _allAtOnce && AppSettings.preferredQuality.value != 'auto';
-    if (gathering) setState(() => _loadNote = 'Finding the best quality…');
+    if (gathering) setState(() => _loadNote = tr('Finding the best quality…'));
     final hit = inLanguage ?? await (_allAtOnce ? _hitAll(session, stop) : session.firstHit(first: first, stop: stop));
     if (!mounted || id != _loadId) return;
-    if (gathering && _loadNote == 'Finding the best quality…') setState(() => _loadNote = null);
+    if (gathering && _loadNote == tr('Finding the best quality…')) setState(() => _loadNote = null);
     if (!_userPicked) {
       if (hit == null) {
         if (widget.handoffFallback != null && !_handoffFallbackTried) {
@@ -2625,7 +2662,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
         setState(() {
           _loadNote = null;
           _loadingSources = false;
-          _error = 'No sources found';
+          _error = tr('No sources found');
         });
       } else {
         await _playLink(hit);
@@ -2659,7 +2696,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
 
     var l = link();
     if (l == null) {
-      setState(() => _loadNote = "Waiting for the host's stream…");
+      setState(() => _loadNote = tr("Waiting for the host's stream…"));
       final until = DateTime.now().add(const Duration(seconds: 25));
       while (l == null && DateTime.now().isBefore(until)) {
         await Future<void>.delayed(const Duration(milliseconds: 500));
@@ -2738,7 +2775,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
       if (!mounted || id != _loadId || _sharedUrl != url || _started) return;
       _sharedSkip = url;
       _sharedUrl = null;
-      _switch("The host's stream won't play here. Finding another", () {});
+      _switch(tr("The host's stream won't play here. Finding another"), () {});
       _loadAndPlay();
     }
 
@@ -2884,7 +2921,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     _animeSubJobs++;
     unawaited(() async {
       try {
-        final spot = await AnimeTmdb.find(a, n);
+        final spot = await AnimeTmdb.find(a, n).catchError((Object _) => null);
         SubLog.line(spot == null ? 'ANIME on TMDB: episode $n not found' : 'ANIME on TMDB: episode $n is $spot');
         if (!mounted || id != _loadId) return;
         final l = await sub.fetchSubtitlesFor(
@@ -2895,6 +2932,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
           imdbId: spot?.imdbId,
           anilistId: a.id,
           titles: titles,
+          anime: (id: a.id, episode: n),
         );
         if (!mounted || id != _loadId || l.isEmpty) return;
         _siteSubs = l;
@@ -2916,8 +2954,8 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
       if (t == null || !mounted || _torrent != hash) return;
       final speed = t.downloadSpeed >= 1e6 ? '${(t.downloadSpeed / 1e6).toStringAsFixed(1)} MB/s' : '${(t.downloadSpeed / 1e3).round()} KB/s';
       final note = t.fileStats.isEmpty
-          ? (t.activePeers > 0 ? 'Getting the file list from ${t.activePeers} peers…' : 'Finding peers…')
-          : '${t.activePeers} peers · $speed';
+          ? (t.activePeers > 0 ? tr('Getting the file list from {activePeers} peers…', {'activePeers': t.activePeers}) : tr('Finding peers…'))
+          : tr('{activePeers} peers · {speed}', {'activePeers': t.activePeers, 'speed': speed});
       if (note != _torrentNote) setState(() => _torrentNote = note);
     });
   }
@@ -2982,7 +3020,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
       final at = double.tryParse(await get('chapter-list/$i/time'));
       if (at == null) continue;
       final title = (await get('chapter-list/$i/title')).trim();
-      chapters.add(PlayerChapter(Duration(milliseconds: ((at + _offset) * 1000).round()), title.isEmpty ? 'Chapter ${i + 1}' : title));
+      chapters.add(PlayerChapter(Duration(milliseconds: ((at + _offset) * 1000).round()), title.isEmpty ? tr('Chapter {n}', {'n': i + 1}) : title));
     }
     if (!mounted || id != _loadId) return;
     final files = _builtIn.where((t) => !_isBuiltIn(t.url));
@@ -3058,10 +3096,96 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
       }
     }
     if (!AppSettings.subtitlesEnabled || _subsChosen || _follower || id != _loadId) return;
-    if (_activeSubTrack?.provider == 'Built in') return;
-    final mine = sub.inLanguage(_builtIn, sub.preferredLang());
-    final pick = mine.where((t) => !t.release.contains('Forced')).firstOrNull ?? mine.firstOrNull;
+    if (Understood.used) {
+      final knows = _soundUnderstood;
+      if (knows == null) return; // (the sound's language isn't known yet: _subsFollowSound decides)
+      if (knows) return _foreignParts();
+    }
+    if (_activeSubTrack?.provider == 'Built in' && !_partialOn) return;
+    final pick = _fullBuiltIn;
     if (pick != null) _setSubtitleTrack(pick);
+  }
+
+  /// The video's own subtitle to start with: a whole one in your language before one for its
+  /// signs or foreign parts only.
+  sub.SubtitleTrack? get _fullBuiltIn {
+    final mine = sub.inLanguage(_builtIn, sub.preferredLang());
+    return mine.where((t) => !Understood.partial(t)).firstOrNull ?? mine.firstOrNull;
+  }
+
+  // ── subtitles by what is heard (Settings > Playback > Subtitles: Languages you understand) ──
+
+  /// Whether what is heard is in a language you understand; null while that isn't known.
+  bool? get _soundUnderstood {
+    // (the tracks of what played before say nothing about this one)
+    final loaded = _soundKnownFor == _loadId;
+    final now = loaded ? _audioTracks.where((t) => t.id == _audioNow?.id).firstOrNull ?? _audioTracks.firstOrNull : null;
+    // the track's own word for it first
+    final said = Understood.knows(now?.language) ?? Understood.knows(languageOf(now?.title));
+    if (said != null) return said;
+    // then the link's (a dubbed one), an anime server's (none: as it was made), the title's own
+    final link = _films ? Understood.knows(languageOf(_playingLink?.audio)) : null;
+    if (link != null) return link;
+    if (widget.anime != null && _sources.isNotEmpty) return Understood.knows(_sources[_source].audio ?? 'Japanese');
+    final own = Understood.knows(_ownLanguage);
+    if (own != null) return own;
+    // (nothing says, with the video on: subtitles then, rather than none)
+    return loaded ? false : null;
+  }
+
+  int _soundKnownFor = -1; // the load whose sound tracks are in
+  String? _soundDecided; // the load, and what its subtitles were decided on
+  bool _autoSubOn = false; // the one on was put on for you
+  bool get _partialOn => _activeSubTrack != null && _activeSubTrack!.provider == 'Built in' && Understood.partial(_activeSubTrack!);
+
+  /// The sound's language became known, or another sound was picked: subtitles on for one you
+  /// don't understand, off (but for the foreign parts) for one you do. One you picked stays.
+  void _subsFollowSound() {
+    if (!Understood.used || _subsChosen || _follower || _restoreSub != null || !mounted) return;
+    final knows = _soundUnderstood;
+    if (knows == null) return;
+    final decided = '$_loadId/$knows';
+    if (_soundDecided == decided) return;
+    _soundDecided = decided;
+    if (knows) return _foreignParts();
+    final inside = _fullBuiltIn;
+    if (inside != null) {
+      _autoSubOn = true;
+      _setSubtitleTrack(inside);
+    } else if (_subtitleTracks.isNotEmpty) {
+      _pickFromFiles(_loadId);
+    }
+  }
+
+  /// You understand what is heard: only the video's own subtitle for its foreign parts, when it
+  /// has one in your language.
+  void _foreignParts() {
+    final part = AppSettings.foreignParts.value ? sub.inLanguage(_builtIn.where((t) => _isBuiltIn(t.url)).toList(), sub.preferredLang()).where(Understood.partial).firstOrNull : null;
+    if (part != null) {
+      if (_activeSubTrack?.url != part.url) {
+        _autoSubOn = true;
+        _setSubtitleTrack(part);
+      }
+    } else if (_autoSubOn) {
+      // (on already, or still on its way)
+      _autoSubOn = false;
+      _setSubtitleTrack(null);
+    } else if (_activeSubTrack == null && _subtitle != 'Off') {
+      setState(() => _subtitle = 'Off');
+    }
+  }
+
+  /// The first file in your language from the subtitle sites, once per load.
+  void _pickFromFiles(int id) {
+    final mine = sub.inLanguage(_subtitleTracks, sub.preferredLang());
+    final pick = mine.where((t) => !t.translated).firstOrNull ?? mine.firstOrNull;
+    if (pick != null) {
+      _subsPicked = id;
+      _autoSubOn = true;
+      unawaited(_autoSubtitle(id, mine));
+    } else if (_activeSubTrack == null && _subtitle != 'Off') {
+      setState(() => _subtitle = 'Off'); // the CC button stops claiming captions are on
+    }
   }
 
   /// Another source picked in the overlay: plays from where the video is now. (The old one's
@@ -3077,7 +3201,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     // picked by hand: the next episodes follow this one, not the best
     _bestPicked = false;
     _bestRest = const [];
-    _switch('Switching to ${p.stream.sourceName}', () {});
+    _switch(tr('Switching to {name}', {'name': p.stream.sourceName}), () {});
     _loadAndPlay();
   }
 
@@ -3142,7 +3266,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     showToast(
       context,
       Text(
-        'Best source: ${[if (s.quality != 'SD') s.quality, ?s.audio, ?s.channels, s.sourceName].join(' · ')}',
+        tr('Best source: {source}', {'source': [if (s.quality != 'SD') s.quality, ?s.audio, ?s.channels, s.sourceName].join(' · ')}),
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
         style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
@@ -3164,7 +3288,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
       setState(() {
         _error = null;
         _loadingSources = true;
-        _loadNote = "That one didn't play. Trying the next closest…";
+        _loadNote = tr("That one didn't play. Trying the next closest…");
       });
       unawaited(_loadPicked(id));
       return true;
@@ -3190,7 +3314,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     setState(() {
       _error = null;
       _loadingSources = true;
-      _loadNote = "That one didn't play. Trying the next source…";
+      _loadNote = tr("That one didn't play. Trying the next source…");
     });
     unawaited(_loadPicked(id));
     return true;
@@ -3220,12 +3344,12 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
   Future<bool> _swapAway(int id, {required bool stalled}) async {
     if (!mounted || id != _loadId || _reopening || !AppSettings.autoSourceSwap.value) return false;
     final like = _swapQuality;
-    final label = like.isEmpty || like == 'Auto' || like == 'SD' ? 'another source' : 'another $like source';
+    final label = like.isEmpty || like == 'Auto' || like == 'SD' ? tr('another source') : tr('another {quality} source', {'quality': like});
     void say() {
       if (!mounted) return;
       showToast(
         context,
-        Text(stalled ? 'Source stalled · switching to $label…' : "Source didn't start · switching to $label…", style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+        ownText(stalled ? tr('Source stalled · switching to {label}…', {'label': label}) : tr("Source didn't start · switching to {label}…", {'label': label}), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
         icon: Icons.swap_horiz_rounded,
       );
     }
@@ -3258,7 +3382,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
       _error = null;
       _failure = null;
       _loadingSources = true;
-      _loadNote = stalled ? 'That one stalled. Trying $label…' : "That one didn't start. Trying $label…";
+      _loadNote = stalled ? tr('That one stalled. Trying {label}…', {'label': label}) : tr("That one didn't start. Trying {label}…", {'label': label});
     });
     bool stop() => !mounted || id != _loadId || seq != _openSeq;
     final next = await session.firstHitLike(after: l, quality: like, stop: stop);
@@ -3287,7 +3411,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
       if (wantedAt != null) _resumeAt = wantedAt;
       _resumeOverride = wantedAt;
       if (_nextBest(id)) {
-        showToast(context, const Text('Flagged bad source · switching to next…', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.flag_rounded);
+        showToast(context, Text(tr('Flagged bad source · switching to next…'), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.flag_rounded);
         return;
       }
       if (!widget.embedded) {
@@ -3295,7 +3419,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
           _panel = false;
           _sourcesOverlay = true;
         });
-        showToast(context, const Text('Flagged bad source · choose another source', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.flag_rounded);
+        showToast(context, Text(tr('Flagged bad source · choose another source'), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.flag_rounded);
       }
       return;
     }
@@ -3312,7 +3436,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
       showToast(
         context,
         Text(
-          "Couldn't find a source for ${ep == null ? widget.media.title : episodeLabel(ep.season, ep.number)}",
+          tr("Couldn't find a source for {value}", {'value': ep == null ? widget.media.shown : episodeLabel(ep.season, ep.number)}),
           style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
         ),
         icon: Icons.error_outline_rounded,
@@ -3341,7 +3465,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
       if (_follower) return; // the host sends the next episode's source
       AddonPick? next;
       if (viaNext && _playsBest) {
-        setState(() => _loadNote = 'Finding the best source…');
+        setState(() => _loadNote = tr('Finding the best source…'));
         final found = await _findBest(ep, like: pick);
         if (!mounted || id != _loadId) return;
         _loadNote = null;
@@ -3368,7 +3492,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     if (pick.stream.findHere) {
       final ref = pick.stream.plugin!;
       _againRest = const [];
-      setState(() => _loadNote = "Finding the host's stream with ${ref.name}…");
+      setState(() => _loadNote = tr("Finding the host's stream with {name}…", {'name': ref.name}));
       final found = await Addons.pluginAgain(pick);
       if (!mounted || id != _loadId) return;
       if (found.isEmpty) {
@@ -3380,7 +3504,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
         setState(() {
           _loadNote = null;
           _loadingSources = false;
-          _error = "${ref.name} found nothing for this on your device. Ask the host to pick another source.";
+          _error = tr("{name} found nothing for this on your device. Ask the host to pick another source.", {'name': ref.name});
         });
         return;
       }
@@ -3402,14 +3526,14 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     if (pick.stream.usenet && widget.party) {
       setState(() {
         _loadingSources = false;
-        _error = "Usenet sources play from your own providers, so they can't be played in a room. Pick another source.";
+        _error = tr("Usenet sources play from your own providers, so they can't be played in a room. Pick another source.");
       });
       return;
     }
     if (pick.stream.torrent && AppSettings.disableTorrentDebrid.value) {
       setState(() {
         _loadingSources = false;
-        _error = 'Torrent and Debrid sources are disabled in Privacy settings.';
+        _error = tr('Torrent and Debrid sources are disabled in Privacy settings.');
       });
       return;
     }
@@ -3420,7 +3544,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
       if (!mounted || id != _loadId) return;
       setState(() {
         _loadingSources = false;
-        _error = 'P2P streaming is off. Pick another source.';
+        _error = tr('P2P streaming is off. Pick another source.');
       });
       return;
     }
@@ -3432,7 +3556,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
       if (!mounted || id != _loadId) return;
       setState(() {
         _loadingSources = false;
-        _error = 'Not shared with the room. Pick another source.';
+        _error = tr('Not shared with the room. Pick another source.');
       });
       return;
     }
@@ -3440,7 +3564,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     final StreamSource src;
     if (viaDebrid) {
       final st = pick.stream;
-      setState(() => _loadNote = 'Getting it from ${Debrid.name}…');
+      setState(() => _loadNote = tr('Getting it from {name}…', {'name': Debrid.name}));
       try {
         final f = await Debrid.resolve(st, season: widget.anime != null ? null : ep?.season, episode: ep?.number, episodeTitle: ep?.name);
         if (!mounted || id != _loadId) return;
@@ -3454,7 +3578,9 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
         setState(() {
           _loadNote = null;
           _loadingSources = false;
-          _error = "${Debrid.name} couldn't get this one${why.isEmpty || why.length > 140 ? '' : ': $why'}. Try another source.";
+          _error = why.isEmpty || why.length > 140
+              ? tr("{name} couldn't get this one. Try another source.", {'name': Debrid.name})
+              : tr("{name} couldn't get this one: {why}. Try another source.", {'name': Debrid.name, 'why': why});
         });
         return;
       }
@@ -3462,7 +3588,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
       // peer to peer: our engine fetches it and the player streams it from 127.0.0.1
       final st = pick.stream;
       _watchTorrent(st.infoHash!);
-      setState(() => _torrentNote = 'Finding peers…');
+      setState(() => _torrentNote = tr('Finding peers…'));
       try {
         // the season and episode are for a source that names no file (the built-in one): the
         // episode's file is then found by name. Anime has no season number here, as with debrid.
@@ -3486,8 +3612,8 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
         setState(() {
           _loadingSources = false;
           _error = e is EpisodeNotInTorrent
-              ? "This torrent doesn't have that episode. Try another source."
-              : 'No peers for this torrent right now. Try another source.';
+              ? tr("This torrent doesn't have that episode. Try another source.")
+              : tr('No peers for this torrent right now. Try another source.');
         });
         return;
       }
@@ -3535,7 +3661,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     var first = !goesOn;
     while (true) {
       final st = pick.stream;
-      setState(() => _loadNote = first ? 'Opening Usenet stream…' : fb.nextMessage());
+      setState(() => _loadNote = first ? tr('Opening Usenet stream…') : fb.nextMessage());
       final clock = Stopwatch()..start();
       final trace = UsenetStartupTrace();
       try {
@@ -3547,7 +3673,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
             setState(() {
               _loadNote = null;
               _loadingSources = false;
-              _error = 'No more working Usenet releases. Pick another source.\n${fb.failureMessage}';
+              _error = tr('No more working Usenet releases. Pick another source.\n{failureMessage}', {'failureMessage': fb.failureMessage});
             });
           }
           return null;
@@ -3584,8 +3710,8 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
   /// Why no Usenet release played, for the middle of the screen.
   static String _usenetWhy(Object e, UsenetFallback fb) {
     final why = UsenetPlay.explanation(e is UsenetEngineError ? e.kind : null);
-    if (fb.attempts > 0) return 'No more working Usenet releases. Pick another source.\n${why ?? fb.failureMessage}';
-    return why ?? '${UsenetPlay.shortReason(e).replaceAll(RegExp(r'[.\s]+$'), '')}. Try another source.';
+    if (fb.attempts > 0) return tr('No more working Usenet releases. Pick another source.\n{why}', {'why': why ?? fb.failureMessage});
+    return why ?? tr('{UsenetPlay}. Try another source.', {'UsenetPlay': UsenetPlay.shortReason(e).replaceAll(RegExp(r'[.\s]+$'), '')});
   }
 
   /// Subtitle files that came in the release, served by the engine.
@@ -3646,12 +3772,12 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     if (_usenetTrying) return;
     UsenetPlay.unplayable(s, kind);
     final fb = _usenetFallback;
-    fb?.failed(s, UsenetEngineError('Usenet stream stopped', kind: kind, scope: kind.startsWith('provider') ? UsenetFailureScope.provider : UsenetFailureScope.source), Duration.zero);
+    fb?.failed(s, UsenetEngineError(tr('Usenet stream stopped'), kind: kind, scope: kind.startsWith('provider') ? UsenetFailureScope.provider : UsenetFailureScope.source), Duration.zero);
     final next = fb?.next();
     if (next == null || _pick == null) {
       _startTimer?.cancel();
       setState(() {
-        _error = UsenetPlay.explanation(kind) ?? 'This Usenet release stopped. Try another source.';
+        _error = UsenetPlay.explanation(kind) ?? tr('This Usenet release stopped. Try another source.');
         _loadingSources = false;
         _loadNote = null;
         _buffering = false;
@@ -3666,7 +3792,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     _pick = AddonPick(next, _pick!.target);
     _usenetGoesOn = true;
     final why = UsenetPlay.shortReason(UsenetEngineError('', kind: kind)).replaceAll(RegExp(r'[.\s]+$'), '');
-    _switch('$why. Trying the next release…', () {});
+    _switch(tr('{why}. Trying the next release…', {'why': why}), () {});
     try {
       await _loadAndPlay();
     } finally {
@@ -3698,7 +3824,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
           ),
         ]
       : widget.anime != null
-      ? [for (final s in animeServersFor(widget.anime!.anime)) (name: s.name, audio: s.audio, note: s.note)]
+      ? [for (final s in animeServersFor(widget.anime!.anime)) (name: s.name, audio: s.audio, note: tr(s.note))]
       // films: Movy's servers, for the dubbed-audio rows (the Sources menu has its own pane)
       : [
           for (final l in _session?.links ?? const <FilmLink>[])
@@ -3718,7 +3844,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
       for (final l in session.links)
         if (l.source == now.source && l != now && l.audio != null && l.state != FilmState.dead && seen.add(l.audio!.toLowerCase()))
           MenuAudio(
-            title: audioLabel(l.audio!),
+            title: tr(audioLabel(l.audio!)),
             detail: [l.name, if (l.quality.isNotEmpty) l.quality, ?l.format].join(' · '),
             onTap: () => _tapLink(l),
           ),
@@ -3743,7 +3869,9 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
 
     final have = {
       for (final t in _audioTracks) _audioName(t).toLowerCase(),
-      for (final l in _linkLanguages) l.title.toLowerCase(),
+      if (now.source.scraper != null)
+        for (final l in session.links)
+          if (l.source == now.source && l != now && l.state != FilmState.dead && l.audio?.toLowerCase() != now.audio?.toLowerCase()) ?l.audio?.trim().toLowerCase(),
     };
     final found = <String, List<FilmLink>>{};
     for (final s in session.sources) {
@@ -3766,8 +3894,8 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
           final best = ([...links]..sort((a, b) => rank(a).compareTo(rank(b)))).first;
           final more = {for (final l in links) l.source}.length - 1;
           return MenuAudio(
-            title: name,
-            detail: [best.source.name, if (best.source.scraper == null || best.name.isNotEmpty) best.name, if (more > 0) 'and $more more ${more == 1 ? 'source' : 'sources'}'].join(' · '),
+            title: tr(name),
+            detail: [best.source.name, if (best.source.scraper == null || best.name.isNotEmpty) best.name, if (more > 0) trn(more, 'and {n} more source', 'and {n} more sources')].join(' · '),
             onTap: () {
               _audioWanted = name; // (put on when its tracks are known: _audioByLanguage)
               _audioSetFor = -1;
@@ -3786,13 +3914,13 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     if (_allAtOnce) {
       // (Movy isn't counted: it has nothing to look up, its servers are known from the start)
       final done = list.where((s) => !s.isMovy && (s.state == FilmState.ready || s.state == FilmState.dead)).length;
-      return 'Asking all ${list.length} sources at once  ·  $done answered';
+      return trn(list.length, 'Asking all {n} sources at once  ·  {done} answered', 'Asking all {n} sources at once  ·  {done} answered', {'done': done});
     }
     for (var i = 0; i < list.length; i++) {
       final s = list[i];
       final l = s.links.where((l) => l.state == FilmState.trying).firstOrNull;
       if (s.state == FilmState.trying || l != null) {
-        return 'Trying ${s.isMovy && l != null ? l.name : s.source.name}  ·  ${i + 1} of ${list.length}';
+        return tr('Trying {value}  ·  {n} of {n2}', {'value': s.isMovy && l != null ? l.name : s.source.name, 'n': i + 1, 'n2': list.length});
       }
     }
     return null;
@@ -3849,7 +3977,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
         _loadNote = null;
         _loadingSources = false;
         _subsLoading = false;
-        _error = 'No sources found';
+        _error = tr('No sources found');
       });
       return;
     }
@@ -3948,7 +4076,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     if (found == null) {
       showToast(
         context,
-        Text("${server.name} doesn't have this one", style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+        Text(tr("{name} doesn't have this one", {'name': server.name}), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
         icon: Icons.error_outline_rounded,
       );
       return;
@@ -3983,12 +4111,12 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     final t = widget.anime!, ep = _ep;
     final n = (ep?.number ?? 1) + 1;
     if (ep == null || (t.episodes != null && n > t.episodes!)) {
-      showToast(context, const Text("That's the latest episode", style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.check_rounded);
+      showToast(context, Text(tr("That's the latest episode"), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.check_rounded);
       return;
     }
     _saveProgress();
     _finishedOnMoving();
-    _switch('Loading E$n', () {
+    _switch(tr('Loading E{n}', {'n': n}), () {
       _ep = PlayerEpisode(season: 0, number: n, name: t.names[n]);
       _upNext = null;
       _episodes = false;
@@ -4044,9 +4172,9 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     if (!mounted || id != _loadId || _wanted != l) return;
     _wanted = null;
     if (src == null) {
-      final what = l.source.scraper == null ? l.name : '${l.name} on ${l.source.name}';
-      final msg = l.format == 'DASH' && !session.dash ? "$what is DASH, which this player can't play" : "$what isn't playing this one";
-      showToast(context, Text(msg, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.error_outline_rounded);
+      final what = l.source.scraper == null ? l.name : tr('{name} on {name2}', {'name': l.name, 'name2': l.source.name});
+      final msg = l.format == 'DASH' && !session.dash ? tr("{what} is DASH, which this player can't play", {'what': what}) : tr("{what} isn't playing this one", {'what': what});
+      showToast(context, ownText(msg, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.error_outline_rounded);
       return;
     }
     await _playLink(l, at: wantedAt);
@@ -4068,14 +4196,12 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
         _resumeSubtitle(id);
       } else if (AppSettings.subtitlesEnabled && !_subsChosen && _subsPicked != id && _activeSubTrack?.provider != 'Built in') {
         // once per episode: later refreshes (anime servers adding their tracks) keep what's on,
-        // or off
-        final mine = sub.inLanguage(_subtitleTracks, sub.preferredLang());
-        final pick = mine.where((t) => !t.translated).firstOrNull ?? mine.firstOrNull;
-        if (pick != null) {
-          _subsPicked = id;
-          unawaited(_autoSubtitle(id, mine));
-        } else if (_activeSubTrack == null && _subtitle != 'Off') {
-          setState(() => _subtitle = 'Off'); // the CC button stops claiming captions are on
+        // or off. (By what is heard: once its language is known, and only for one you don't know)
+        final knows = Understood.used ? _soundUnderstood : false;
+        if (knows == false) {
+          _pickFromFiles(id);
+        } else if (knows == true) {
+          _foreignParts();
         }
       }
     } catch (_) {}
@@ -4104,8 +4230,8 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     if (first == null || !mounted || id != _loadId) return;
     showToast(
       context,
-      Text(
-        tried == 1 ? "Couldn't load ${first.language} subtitles from ${first.provider}. Try another." : "Couldn't load any of $tried ${first.language} subtitles. Try another.",
+      ownText(
+        tried == 1 ? tr("Couldn't load {language} subtitles from {provider}. Try another.", {'language': tr(first.language), 'provider': first.provider}) : trn(tried, "Couldn't load any of {n} {language} subtitles. Try another.", "Couldn't load any of {n} {language} subtitles. Try another.", {'language': tr(first.language)}),
         style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
       ),
       icon: Icons.error_outline_rounded,
@@ -4241,7 +4367,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     }
     try {
       if (track.translated && !_subCache.containsKey(track.url) && mounted) {
-        showToast(context, Text('Translating subtitles to ${track.language}…', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.translate_rounded);
+        showToast(context, Text(tr('Translating subtitles to {tr}…', {'tr': tr(track.language)}), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.translate_rounded);
       }
       final sw = Stopwatch()..start();
       final cached = _subCache.containsKey(track.url);
@@ -4292,7 +4418,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
       if (mounted && seq == _subSeq && !quiet) {
         showToast(
           context,
-          Text("Couldn't load ${track.language} subtitles from ${track.provider}. Try another.", style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+          Text(tr("Couldn't load {language} subtitles from {provider}. Try another.", {'language': tr(track.language), 'provider': track.provider}), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
           icon: Icons.error_outline_rounded,
         );
       }
@@ -4449,7 +4575,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     if (!mounted) return;
     showToast(
       context,
-      Text('These subtitles stop at ${clock(end)} of ${clock(total)}. They are probably for another video; try another.', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+      Text(tr('These subtitles stop at {end} of {total}. They are probably for another video; try another.', {'end': clock(end), 'total': clock(total)}), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
       icon: Icons.warning_amber_rounded,
     );
   }
@@ -4471,7 +4597,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     final file = _syncFile = [for (final c in _cues) (c.start, c.end)];
     _syncSaid = false;
     _beforeSync = _subOffset;
-    _syncSay('Getting ready to time this file…');
+    _syncSay(tr('Getting ready to time this file…'));
     if (!_notMpv) {
       _autoSync = AutoSync(file);
       _autoSyncUrl = _playUrl;
@@ -4531,7 +4657,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     final sid = ref.url.substring('mpv-sid:'.length);
     if (sid == _autoSyncSid && _player.state.track.secondarySubtitle?.id == sid) return;
     _autoSyncSid = sid;
-    if (_syncMap == null) _syncSay("Following the video's own subtitles as it plays…");
+    if (_syncMap == null) _syncSay(tr("Following the video's own subtitles as it plays…"));
     SubLog.line('AUTO-SYNC listening to built-in #$sid (${ref.language}${ref.release.isEmpty ? '' : ' · ${ref.release}'}, ${ref.format})');
     try {
       await _player.setProperty('secondary-sub-visibility', 'no'); // first: it never shows
@@ -4547,7 +4673,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
   /// from then on, and the hidden track is taken off (there is nothing more to learn). With no
   /// index, by ear.
   Future<void> _autoSyncFromIndex(int run, String url, Map<String, String> headers, List<Span> file) async {
-    if (_syncMap == null) _syncSay("Reading the video's own subtitles…");
+    if (_syncMap == null) _syncSay(tr("Reading the video's own subtitles…"));
     final tracks = await MkvSubtitleIndex.read(url, headers: headers);
     if (run != _syncRun || !mounted) return;
     // a full text track (not only the forced lines), plain before styled (ASS signs and songs
@@ -4574,8 +4700,8 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     SubLog.line('AUTO-SYNC from the index ($ref): ${v.kind.name}: ${v.why}');
     if (v.kind != AutoSyncKind.fits) {
       // (mpv may still hear something as it plays)
-      if (_autoSyncSid != null) return _syncSay("Following the video's own subtitles as it plays…");
-      return _syncSay("No clear match with the video's own subtitles. Try another file", done: true);
+      if (_autoSyncSid != null) return _syncSay(tr("Following the video's own subtitles as it plays…"));
+      return _syncSay(tr("No clear match with the video's own subtitles. Try another file"), done: true);
     }
     _stopListening();
     _follow(v.map!, by: "the video's own subtitles");
@@ -4631,7 +4757,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
       if (mounted) setState(() => _secondarySubTrack = track);
     } catch (_) {
       if (mounted) {
-        showToast(context, Text("Couldn't load dual subtitle (${track.language}).", style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.error_outline_rounded);
+        showToast(context, Text(tr("Couldn't load dual subtitle ({tr}).", {'tr': tr(track.language)}), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.error_outline_rounded);
       }
     }
   }
@@ -4641,7 +4767,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
   /// document picker (vyse/files: the file comes back copied into the app's cache, so no storage
   /// permission is needed). Null when nothing was picked; throws where the device has none.
   Future<String?> _systemSubtitlePicker() => Platform.isWindows
-      ? const MethodChannel('vyse/folders').invokeMethod<String>('pickFile', {'title': 'Choose a subtitle file'})
+      ? const MethodChannel('vyse/folders').invokeMethod<String>('pickFile', {'title': tr('Choose a subtitle file')})
       : const MethodChannel('vyse/files').invokeMethod<String>('pickSubtitle');
 
   Future<String?> _pickLocalSubtitlePath() async {
@@ -4681,7 +4807,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     if (!mounted || picked == null || picked.isEmpty) return;
     final file = File(picked);
     if (!file.existsSync()) {
-      showToast(context, const Text('Subtitle file not found at that path.', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.error_outline_rounded);
+      showToast(context, Text(tr('Subtitle file not found at that path.'), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.error_outline_rounded);
       return;
     }
     SubLog.line('LOCAL: ${picked.split(RegExp(r'[\\/]')).last} (${file.lengthSync()} bytes)');
@@ -4703,11 +4829,11 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     _typing = true;
     String? picked;
     try {
-      picked = await showDialog<String>(
+      picked = await showVyseDialog<String>(
         context: context,
-        builder: (ctx) => AlertDialog(
-          backgroundColor: VyseDark.surfaceHi,
-          title: const Text('Load local subtitle', style: TextStyle(color: VyseDark.text, fontSize: 17, fontWeight: FontWeight.w700)),
+        builder: (ctx) => VyseAlertDialog(
+          backgroundColor: VyseColors.surfaceHi,
+          title: Text(tr('Load local subtitle'), style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w700)),
           content: SizedBox(
             width: 400,
             child: Column(
@@ -4716,23 +4842,23 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
               children: [
                 TextField(
                   controller: ctl,
-                  style: const TextStyle(color: VyseDark.text, fontSize: 14),
-                  decoration: const InputDecoration(
-                    labelText: 'Subtitle file path (.srt, .vtt, .ass)',
-                    labelStyle: TextStyle(color: VyseDark.textDim),
+                  style: const TextStyle(color: Colors.white, fontSize: 14),
+                  decoration: InputDecoration(
+                    labelText: tr('Subtitle file path (.srt, .vtt, .ass)'),
+                    labelStyle: const TextStyle(color: Colors.white70),
                   ),
                 ),
                 if (canBrowse) ...[
                   const SizedBox(height: 12),
                   Align(
-                    alignment: Alignment.centerLeft,
+                    alignment: AlignmentDirectional.centerStart,
                     child: OutlinedButton.icon(
                       onPressed: () async {
                         final path = await _pickLocalSubtitlePath();
                         if (path != null && ctx.mounted) ctl.text = path;
                       },
                       icon: const Icon(Icons.folder_open_rounded, size: 18),
-                      label: const Text('Browse…'),
+                      label: Text(tr('Browse…')),
                     ),
                   ),
                 ],
@@ -4740,8 +4866,8 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
             ),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-            FilledButton(onPressed: () => Navigator.pop(ctx, ctl.text.trim().replaceAll('"', '')), child: const Text('Load')),
+            TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('Cancel'))),
+            FilledButton(onPressed: () => Navigator.pop(ctx, ctl.text.trim().replaceAll('"', '')), child: Text(tr('Load'))),
           ],
         ),
       );
@@ -4782,12 +4908,12 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
   /// nothing).
   String get _autoSyncNote {
     final on = AppSettings.autoSyncSubtitles.value;
-    if (!on) return 'Lines them up with the video';
-    if (_cameWithVideo(_activeSubTrack)) return 'Not for built-in subtitles: they came timed for this video';
-    if (_hostTimed) return "The host's timing is used";
-    if (_subPath == null) return 'Pick a subtitle and it is lined up with the video';
-    if (_subOffset != 0 && _subOffset != _autoOffset && _syncMap == null) return 'Your own timing comes first. Sync now to replace it';
-    return _syncStatus ?? 'Lines them up with the video';
+    if (!on) return tr('Lines them up with the video');
+    if (_cameWithVideo(_activeSubTrack)) return tr('Not for built-in subtitles: they came timed for this video');
+    if (_hostTimed) return tr("The host's timing is used");
+    if (_subPath == null) return tr('Pick a subtitle and it is lined up with the video');
+    if (_subOffset != 0 && _subOffset != _autoOffset && _syncMap == null) return tr('Your own timing comes first. Sync now to replace it');
+    return _syncStatus ?? tr('Lines them up with the video');
   }
 
   /// The automatic sync says [s] under its switch. [done]: it has finished with this file (it
@@ -4852,7 +4978,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     if (_syncKey(_activeSubTrack) case final key?) SyncMemory.forget(key);
     _autoSyncStop();
     _autoOffset = null;
-    _syncSay('Undone. Sync now to time it again', done: true);
+    _syncSay(tr('Undone. Sync now to time it again'), done: true);
     setState(() => _subOffset = back);
     _applySubDelay();
     if (widget.party) _partyReport();
@@ -4898,67 +5024,53 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
       return _follow(remembered.map, by: remembered.by, listened: _torrent == null && !_tvPlayer);
     }
     if (_torrent != null) {
-      return _syncSay("Not for this torrent: it has no subtitles of its own to go by, and listening would slow its download", done: true);
+      return _syncSay(tr("Not for this torrent: it has no subtitles of its own to go by, and listening would slow its download"), done: true);
     }
     // (an LG TV has no second player to hear the film with: its one decoder is showing it)
-    if (_tvPlayer) return _syncSay("Not on this TV: its one player is busy showing the film", done: true);
+    if (_tvPlayer) return _syncSay(tr("Not on this TV: its one player is busy showing the film"), done: true);
     // (the film had to stop for it once: not again, unless you ask)
-    if (_earGaveWayFor == media.uri) return _syncSay('Stopped while the film loaded. Sync now to try again', done: true);
+    if (_earGaveWayFor == media.uri) return _syncSay(tr('Stopped while the film loaded. Sync now to try again'), done: true);
     final lines = spokenLines([for (final c in _cues) (c.start, c.end, c.text)]);
     final ear = await _earSource(media);
     if (run != _syncRun || !mounted) return;
     if (tooHeavyToHear(lines: ear.tall, tv: PlatformDetector.isTV())) {
       SubLog.line('AUTO-SYNC by ear: not on a TV for a ${ear.tall}p stream with no smaller version (it would take from the film)');
-      return _syncSay('Not on a TV for a ${ear.tall}p stream with no smaller version: listening would slow the film', done: true);
+      return _syncSay(tr('Not on a TV for a {tall}p stream with no smaller version: listening would slow the film', {'tall': ear.tall}), done: true);
     }
     final (:url, :headers, :offset) = (url: ear.url, headers: ear.headers, offset: ear.offset);
-    final spots = listenAt(lines, _duration.value.inMilliseconds / 1000, _position.value.inMilliseconds / 1000);
-    SubLog.line('AUTO-SYNC by ear: listening at ${spots.map((s) => '${s.round()}s').join(', ')}${ear.lighter == null ? '' : ' (to the ${ear.lighter} version)'}');
-    var whisper = await _whisperEngine();
+    final whisper = await _whisperEngine();
     if (run != _syncRun || !mounted) return;
-    var foreign = 0; // stretches heard in a language no file here is in (a dub)
+    final spots = listenAt(
+      lines,
+      _duration.value.inMilliseconds / 1000,
+      _position.value.inMilliseconds / 1000,
+      count: whisper == null ? 4 : 8,
+      length: whisper == null ? 45 : 30,
+    );
+    SubLog.line('AUTO-SYNC by ear: listening at ${spots.map((s) => '${s.round()}s').join(', ')}${ear.lighter == null ? '' : ' (to the ${ear.lighter} version)'}');
     final cues = [for (final c in _cues) (c.start, c.end, c.text)];
-    final bridges = <String, List<(double, double, String)>?>{}; // fetched once, by link
-    final heard = <Heard>[];
+    var heard = <Heard>[];
     try {
-      for (var k = 0; k < spots.length; k++) {
-        _syncSay('Listening to the dialogue${whisper == null ? '' : ' and its words'} (${k + 1} of ${spots.length})…');
-        _earAtWork = true;
-        final h = await _ear.hear(url, headers, spots[k] - offset, whisper: whisper);
-        _earAtWork = false;
-        if (_earGaveWayFor == media.uri) return;
-        if (run != _syncRun || !mounted || _syncMap != null) return;
-        SubLog.line('  heard ${spots[k].round()}s: ${h == null ? 'nothing' : '${(h.speech.where((x) => x == 1).length / h.speech.length * 100).round()}% speech'}'
-            '${h?.words == null ? '' : ', ${h!.words!.words.length} words (${h.words!.language})'}');
-        if (h != null) heard.add(Heard(spots[k], h.speech, words: h.words == null ? null : _filmWords(h.words!, offset)));
-        // a dub with no file in its language, here or to time through: Whisper has nothing to
-        // add (and works hard on it), so the rest is heard for speech only
-        final spoken = h?.words?.language ?? '';
-        if (whisper != null && spoken.length >= 2) {
-          final l = spoken.substring(0, 2);
-          final here = _subtitleTracks.any((t) => !t.translated && t.lang.toLowerCase().startsWith(l)) || (_activeSubTrack?.lang.toLowerCase().startsWith(l) ?? false);
-          if (!here && ++foreign >= 2) {
-            SubLog.line('  the sound is in $spoken, and no subtitle file is: listening for speech only');
-            whisper = null;
-          }
-        }
-        if (heard.length < 2 || (k != 1 && k != spots.length - 1)) continue;
-        // the words first (to the tenth of a second, and music does them no harm), then speech
-        final said = [for (final x in heard) ?x.words];
-        if (said.length >= 2) {
-          final w = await fitToWordsInBackground(said, cues);
+      if (whisper != null) {
+        final words = await _hearWords(run, media, url, headers, offset, spots, whisper, cues);
+        if (words == null) return; // in time, or stopped
+        heard = words;
+      } else {
+        for (var k = 0; k < spots.length; k++) {
+          _syncSay(tr('Listening to the dialogue ({n} of {total})…', {'n': k + 1, 'total': spots.length}));
+          _earAtWork = true;
+          final h = await _ear.hear(url, headers, spots[k] - offset);
+          _earAtWork = false;
+          if (_earGaveWayFor == media.uri) return;
+          if (run != _syncRun || !mounted || _syncMap != null) return;
+          SubLog.line('  heard ${spots[k].round()}s: ${h == null ? 'nothing' : '${(h.speech.where((x) => x == 1).length / h.speech.length * 100).round()}% speech'}');
+          if (h != null) heard.add(Heard(spots[k], h.speech));
+          if (heard.length < 2 || (k != 1 && k != spots.length - 1)) continue;
+          final v = await fitToSpeechInBackground(heard, lines);
           if (run != _syncRun || !mounted) return;
-          SubLog.line('AUTO-SYNC by the words: ${w.kind.name}: ${w.why}');
-          if (w.kind == AutoSyncKind.fits) return _follow(w.map!, by: 'the words spoken', places: said.length, listened: true);
-          // a file in another language than the film's: through one in the film's language
-          final bridged = await _syncThroughBridge(run, said, cues, bridges);
-          if (run != _syncRun || !mounted) return;
-          if (bridged != null) return _follow(bridged.map, by: bridged.by, places: said.length, listened: true);
+          SubLog.line('AUTO-SYNC by ear: ${v.kind.name}: ${v.why}');
+          if (v.kind == AutoSyncKind.fits) return _follow(v.map!, by: 'the dialogue', places: heard.length, listened: true);
         }
-        final v = await fitToSpeechInBackground(heard, lines);
-        if (run != _syncRun || !mounted) return;
-        SubLog.line('AUTO-SYNC by ear: ${v.kind.name}: ${v.why}');
-        if (v.kind == AutoSyncKind.fits) return _follow(v.map!, by: 'the dialogue', places: heard.length, listened: true);
       }
       if (run == _syncRun && mounted && _syncMap == null) {
         if (heard.isNotEmpty && await _tryOtherFiles(run, heard)) return;
@@ -4974,10 +5086,10 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
         final dub = sound != null && mine.length >= 2 && sound.substring(0, 2) != mine.substring(0, 2).toLowerCase();
         _syncSay(
           heard.isEmpty
-              ? "Couldn't get the film's sound to listen to. Sync now to try again"
+              ? tr("Couldn't get the film's sound to listen to. Sync now to try again")
               : dub
-              ? "No clear match: this stream's sound is in ${sub.languageName(sound)}, so a ${_activeSubTrack!.language} file timed for the original may not fit. Try another source"
-              : 'No clear match with the dialogue. Try another file',
+              ? tr("No clear match: this stream's sound is in {tr}, so a {tr2} file timed for the original may not fit. Try another source", {'tr': tr(sub.languageName(sound)), 'tr2': tr(_activeSubTrack!.language)})
+              : tr('No clear match with the dialogue. Try another file'),
           done: true,
         );
       }
@@ -4985,6 +5097,105 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
       _earAtWork = false;
       if (run == _syncRun && mounted) _ear.stop(); // nothing more to hear
     }
+  }
+
+  /// The words spoken, a quarter of a minute at a time (word_vote.dart): each piece of talk
+  /// heard is asked where the file belongs, and the first clear answer is followed at once,
+  /// usually from the first or second piece; one more stretch further on then checks it, and
+  /// finds a file made for another speed. The next stretch is fetched while Whisper hears the
+  /// last (not on a TV, where the film needs the line). What was heard when nothing fits; null
+  /// when a timing is followed, or the listening was stopped.
+  Future<List<Heard>?> _hearWords(
+    int run,
+    pz.Media media,
+    String url,
+    Map<String, String> headers,
+    double offset,
+    List<double> spots,
+    WhisperEngine whisper,
+    List<(double, double, String)> cues,
+  ) async {
+    final clock = Stopwatch()..start();
+    final tv = PlatformDetector.isTV();
+    final heard = <Heard>[];
+    final bridges = <String, List<(double, double, String)>?>{}; // fetched once, by link
+    var fetching = 0;
+    Future<Sound?> fetch(int k) {
+      fetching++;
+      _earAtWork = true;
+      return _ear.fetch(url, headers, spots[k] - offset).whenComplete(() {
+        if (--fetching == 0 && run == _syncRun) _earAtWork = false;
+      });
+    }
+
+    bool over() => run != _syncRun || !mounted || _earGaveWayFor == media.uri;
+    var language = _whisperCode(_audioNow?.language);
+    ({SyncMap map, String by, int agree})? found;
+    Future<Sound?>? ahead;
+    var foreign = 0;
+    for (var k = 0; k < spots.length; k++) {
+      if (found == null) _syncSay(tr('Listening to the dialogue and its words ({n} of {total})…', {'n': k + 1, 'total': spots.length}));
+      final sound = await (ahead ?? fetch(k));
+      ahead = null;
+      if (over()) return null;
+      final pieces = sound?.pieces() ?? const <Sound>[];
+      SubLog.line('  heard ${spots[k].round()}s (${clock.elapsedMilliseconds} ms in): ${sound == null ? 'nothing' : '${pieces.length} pieces with talk'}');
+      if (!tv && found == null && k + 1 < spots.length) ahead = fetch(k + 1);
+      final before = found?.agree ?? 0;
+      for (final piece in pieces) {
+        final said = await whisper.hear(piece.samples, piece.at, language: language);
+        if (over()) return null;
+        if (said == null) continue;
+        final sure = said.words.where((w) => w.sure >= .5).length;
+        SubLog.line('    ${(piece.at + offset).round()}s: ${said.words.length} words, $sure clear (${said.language}, ${clock.elapsedMilliseconds} ms in)');
+        // (known from the first clear talk on: finding it out costs a second look)
+        if (language == 'auto' && sure >= 8) language = said.language;
+        final at = piece.at + offset;
+        heard.add(Heard(at, piece.speech, words: _filmWords(HeardWords(piece.at, piece.at + piece.speech.length / 100, said.words, language: said.language), offset)));
+        final p = await placeInBackground(heard, cues);
+        if (over()) return null;
+        SubLog.line('AUTO-SYNC by the words: ${p.map ?? 'unclear'}: ${p.why}');
+        if (p.map != null) {
+          found = (map: p.map!, by: 'the words spoken', agree: p.agree);
+        } else if (found == null && heard.length >= 2) {
+          // a file in another language than the film's: through one in the film's language
+          final through = await _syncThroughBridge(run, heard, cues, bridges);
+          if (over()) return null;
+          if (through != null) found = (map: through.map, by: through.by, agree: 1);
+          if (through == null && sure >= 8 && !_filesIn(said.language)) foreign++;
+        }
+        if (found != null) {
+          _follow(found.map, by: found.by, places: found.agree, listened: true);
+          if (p.map == null || found.agree >= 2) break; // (the other piece has nothing to add)
+        }
+      }
+      // checked by a stretch well away from the first
+      if (found != null && (k > 0 && found.agree > before && found.agree >= 2 || found.by != 'the words spoken' || k >= 3)) break;
+      if (foreign >= 3) {
+        SubLog.line('  the sound is in ${heard.last.words?.language}, and no subtitle file is');
+        break;
+      }
+    }
+    SubLog.line('AUTO-SYNC by the words: ${found == null ? 'no fit' : 'done'} after ${clock.elapsedMilliseconds} ms');
+    return found == null ? heard : null;
+  }
+
+  /// Whether a subtitle file here is in [language].
+  bool _filesIn(String language) {
+    if (language.length < 2) return false;
+    final l = language.substring(0, 2);
+    return _subtitleTracks.any((t) => !t.translated && t.lang.toLowerCase().startsWith(l)) || (_activeSubTrack?.lang.toLowerCase().startsWith(l) ?? false);
+  }
+
+  /// A sound track's language as Whisper takes it, or 'auto' when it isn't said.
+  static String _whisperCode(String? language) {
+    final l = (language ?? '').toLowerCase().split(RegExp('[-_]')).first;
+    if (l.length == 2) return l;
+    return const {
+          'eng': 'en', 'ara': 'ar', 'fre': 'fr', 'fra': 'fr', 'ger': 'de', 'deu': 'de', 'spa': 'es', 'ita': 'it', 'por': 'pt', 'rus': 'ru',
+          'jpn': 'ja', 'kor': 'ko', 'chi': 'zh', 'zho': 'zh', 'hin': 'hi', 'tur': 'tr', 'pol': 'pl', 'dut': 'nl', 'nld': 'nl', 'swe': 'sv', //
+        }[l] ??
+        'auto';
   }
 
   /// The film stopped to load while its sound was being listened to: the listening ends there,
@@ -4995,7 +5206,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     _earGaveWayFor = _lastOpened?.uri;
     _ear.stop();
     SubLog.line('AUTO-SYNC by ear: the film stopped to load, so the listening stops for this video');
-    if (_syncMap == null) _syncSay('Stopped while the film loaded. Sync now to try again', done: true);
+    if (_syncMap == null) _syncSay(tr('Stopped while the film loaded. Sync now to try again'), done: true);
   }
 
   /// What a timing is remembered by (sync_memory.dart): the title and episode, the server
@@ -5018,10 +5229,9 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     final active = _activeSubTrack;
     if (active == null) return false;
     final others = _subtitleTracks.where((t) => t.lang == active.lang && t.url != active.url && !t.translated && !_cameWithVideo(t)).take(5).toList();
-    final said = [for (final x in heard) ?x.words];
     for (var i = 0; i < others.length; i++) {
       final t = others[i];
-      _syncSay('No clear match for this file. Trying another ${active.language} file (${i + 1} of ${others.length})…');
+      _syncSay(tr('No clear match for this file. Trying another {tr} file ({n} of {n2})…', {'tr': tr(active.language), 'n': i + 1, 'n2': others.length}));
       final List<SyncCue> cues;
       try {
         cues = parseCues(_subCache[t.url] ??= await sub.fetchSubtitleContent(t));
@@ -5031,9 +5241,13 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
       if (run != _syncRun || !mounted) return true;
       if (cues.length < 50) continue;
       final lines = [for (final c in cues) (c.start, c.end, c.text)];
-      var v = said.length >= 2 ? await fitToWordsInBackground(said, lines) : const AutoSyncVerdict(AutoSyncKind.unclear);
-      var by = 'the words spoken';
-      if (v.kind != AutoSyncKind.fits) {
+      final AutoSyncVerdict v;
+      final String by;
+      if (heard.any((h) => h.words != null)) {
+        final p = await placeInBackground(heard, lines);
+        v = AutoSyncVerdict(p.map == null ? AutoSyncKind.unclear : AutoSyncKind.fits, map: p.map, why: p.why);
+        by = 'the words spoken';
+      } else {
         v = await fitToSpeechInBackground(heard, spokenLines(lines));
         by = 'the dialogue';
       }
@@ -5043,10 +5257,10 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
       if (_syncKey(t) case final key?) SyncMemory.remember(key, v.map!, by);
       final name = t.release.isEmpty ? t.provider : t.release;
       if (_subsChosen) {
-        _syncSay('No clear match for this file. Another ${active.language} file fits this video: $name', done: true);
+        _syncSay(tr('No clear match for this file. Another {tr} file fits this video: {name}', {'tr': tr(active.language), 'name': name}), done: true);
         return true;
       }
-      showToast(context, Text('Switched to a ${active.language} subtitle that fits this video', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.subtitles_rounded);
+      showToast(context, Text(tr('Switched to a {tr} subtitle that fits this video', {'tr': tr(active.language)}), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.subtitles_rounded);
       unawaited(_setSubtitleTrack(t));
       return true;
     }
@@ -5058,13 +5272,14 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
   /// the language Whisper heard most are tried, each fetched once ([fetched]).
   Future<({SyncMap map, String by})?> _syncThroughBridge(
     int run,
-    List<HeardWords> said,
+    List<Heard> heard,
     List<(double, double, String)> cues,
     Map<String, List<(double, double, String)>?> fetched,
   ) async {
     final count = <String, int>{};
-    for (final w in said) {
-      if (w.language.length >= 2) count[w.language] = (count[w.language] ?? 0) + 1;
+    for (final h in heard) {
+      final w = h.words;
+      if (w != null && w.language.length >= 2) count[w.language] = (count[w.language] ?? 0) + 1;
     }
     if (count.isEmpty) return null;
     final spoken = (count.entries.toList()..sort((a, b) => b.value.compareTo(a.value))).first.key;
@@ -5076,7 +5291,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     for (var i = 0; i < bridges.length; i++) {
       final t = bridges[i];
       final file = '${RegExp('^[AEIOU]').hasMatch(t.language) ? 'an' : 'a'} ${t.language} file';
-      _syncSay('Timing it through $file (${i + 1} of ${bridges.length})…');
+      _syncSay(tr('Timing it through a {language} file ({n} of {total})…', {'language': tr(t.language), 'n': i + 1, 'total': bridges.length}));
       if (!fetched.containsKey(t.url)) {
         try {
           fetched[t.url] = [for (final c in parseCues(_subCache[t.url] ??= await sub.fetchSubtitleContent(t))) (c.start, c.end, c.text)];
@@ -5087,10 +5302,10 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
       if (run != _syncRun || !mounted) return null;
       final bridge = fetched[t.url];
       if (bridge == null || bridge.length < 50) continue;
-      final v = await fitThroughBridgeInBackground(said, bridge, cues);
+      final v = await placeInBackground(heard, bridge, then: cues);
       if (run != _syncRun || !mounted) return null;
-      SubLog.line('AUTO-SYNC through ${t.language} (${t.provider} ${t.release}): ${v.kind.name}: ${v.why}');
-      if (v.kind == AutoSyncKind.fits) return (map: v.map!, by: 'the words spoken, through $file');
+      SubLog.line('AUTO-SYNC through ${t.language} (${t.provider} ${t.release}): ${v.map ?? 'unclear'}: ${v.why}');
+      if (v.map != null) return (map: v.map!, by: 'the words spoken, through $file');
     }
     return null;
   }
@@ -5120,6 +5335,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
   /// Whisper, loaded once for this player when sync by the words spoken is on and its model is
   /// here (Settings > Subtitles > Timing); null otherwise.
   Future<WhisperEngine?> _whisperEngine() async {
+    if (WhisperEngine.debugEngine case final engine?) return engine;
     if (!AppSettings.subtitleSyncAi.value || !whisperOffered) return null;
     return _whisper ??= () async {
       final path = await WhisperModels.instance.find();
@@ -5154,12 +5370,12 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
       // nothing clear after a couple of hundred lines, and nothing found before: let it go
       if (heard >= AutoSync.maxLines && _syncMap == null) {
         _stopListening();
-        _syncSay("No clear match with the video's own subtitles. Try another file", done: true);
+        _syncSay(tr("No clear match with the video's own subtitles. Try another file"), done: true);
       }
     }, onError: (Object e) {
       _autoSyncBusy = false;
       SubLog.line('AUTO-SYNC failed: $e');
-      if (run == _syncRun && _syncMap == null) _syncSay('Something went wrong timing it. Sync now to try again', done: true);
+      if (run == _syncRun && _syncMap == null) _syncSay(tr('Something went wrong timing it. Sync now to try again'), done: true);
     });
   }
 
@@ -5183,8 +5399,15 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     final m = _syncMap;
     if (m == null) return;
     final shift = m.parts.last.$3;
-    final how = m.simple ? ' (${shift >= 0 ? '+' : '−'}${shift.abs().toStringAsFixed(1)}s)' : ', all the way through';
-    _syncSay('Synced by $_syncBy$how${_syncPlaces > 1 ? ', checked at $_syncPlaces places' : ''}', done: true);
+    // (what it was found by is kept in English, with the file's timing)
+    final through = RegExp(r'^the words spoken, through an? (.+) file$').firstMatch(_syncBy)?[1];
+    final by = through == null ? tr(_syncBy) : tr('the words spoken, through {language}', {'language': tr(through)});
+    _syncSay([
+      m.simple
+          ? tr('Synced by {by} ({shift}s)', {'by': by, 'shift': '${shift >= 0 ? '+' : '−'}${shift.abs().toStringAsFixed(1)}'})
+          : tr('Synced by {by}, all the way through', {'by': by}),
+      if (_syncPlaces > 1) trn(_syncPlaces, 'checked at {n} places', 'checked at {n} places'),
+    ].join(tr(', ')), done: true);
   }
 
   void _checkLater(int run, Duration wait) {
@@ -5222,17 +5445,33 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     if (run != _syncRun || !mounted || tooHeavyToHear(lines: ear.tall, tv: PlatformDetector.isTV())) return;
     final whisper = await _whisperEngine();
     _earAtWork = true;
-    final h = await _ear.hear(ear.url, ear.headers, at - ear.offset, length: 30, whisper: whisper);
-    _earAtWork = false;
-    if (run != _syncRun || !mounted || _syncMap == null || _earGaveWayFor == media.uri) return;
-    if (h == null) return _checkLater(run, const Duration(minutes: 5));
-    final heard = Heard(at, h.speech, words: h.words == null ? null : _filmWords(h.words!, ear.offset));
     final cues = [for (final c in _cues) (c.start, c.end, c.text)];
-    final local = heard.words != null ? checkWords(heard.words!, cues, m) ?? checkSpeech(heard, spokenLines(cues), m) : checkSpeech(heard, spokenLines(cues), m);
+    double? local;
+    if (whisper == null) {
+      final h = await _ear.hear(ear.url, ear.headers, at - ear.offset, length: 30);
+      _earAtWork = false;
+      if (run != _syncRun || !mounted || _syncMap == null || _earGaveWayFor == media.uri) return;
+      if (h == null) return _checkLater(run, const Duration(minutes: 5));
+      local = checkSpeech(Heard(at, h.speech), spokenLines(cues), m);
+    } else {
+      final sound = await _ear.fetch(ear.url, ear.headers, at - ear.offset);
+      _earAtWork = false;
+      if (run != _syncRun || !mounted || _syncMap == null || _earGaveWayFor == media.uri) return;
+      final piece = sound?.pieces().firstOrNull;
+      if (piece == null) return _checkLater(run, const Duration(minutes: 5));
+      final said = await whisper.hear(piece.samples, piece.at, language: _whisperCode(_audioNow?.language));
+      if (run != _syncRun || !mounted || _syncMap == null) return;
+      if (said != null) {
+        final words = _filmWords(HeardWords(piece.at, piece.at + piece.speech.length / 100, said.words, language: said.language), ear.offset);
+        local = await checkInBackground(Heard(piece.at + ear.offset, piece.speech, words: words), cues, m);
+        if (run != _syncRun || !mounted || _syncMap == null) return;
+      }
+    }
     final (speed, expected) = m.partAt(at);
+    const near = .35;
     SubLog.line('AUTO-SYNC ahead at ${at.round()}s: ${local == null ? 'unclear' : 'shift ${local.toStringAsFixed(2)}s, the map has ${expected.toStringAsFixed(2)}s'}');
     if (local == null) return _checkLater(run, const Duration(minutes: 4));
-    if ((local - expected).abs() <= .35) {
+    if ((local - expected).abs() <= near) {
       _syncPlaces++;
       _syncAgreed = at + 30;
       _syncDoubt = null;
@@ -5240,7 +5479,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
       return _checkLater(run, const Duration(minutes: 5));
     }
     final doubt = _syncDoubt;
-    if (doubt == null || (doubt.$1 - local).abs() > .35) {
+    if (doubt == null || (doubt.$1 - local).abs() > near) {
       // once could be a stray: heard again a minute on
       _syncDoubt = (local, at);
       return _checkLater(run, const Duration(minutes: 1));
@@ -5277,8 +5516,8 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     _syncSaid = true;
     showToast(
       context,
-      Text(
-        m.simple ? 'Subtitles synced to the video (${d >= 0 ? '+' : '−'}${d.abs().toStringAsFixed(1)}s)' : 'Subtitles synced to the video, all the way through',
+      ownText(
+        m.simple ? tr('Subtitles synced to the video ({value}{d}s)', {'value': d >= 0 ? '+' : '−', 'd': d.abs().toStringAsFixed(1)}) : tr('Subtitles synced to the video, all the way through'),
         style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
       ),
       icon: Icons.subtitles_rounded,
@@ -5307,7 +5546,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
         for (final c in _cues) {
           if (_plain(c.text) == p && (best == null || (c.start - at).abs() < (best.start - at).abs())) best = c;
         }
-        if (best != null) drift = ' · mpv is showing the line from ${best.start.toStringAsFixed(1)}s, ${(at - best.start).toStringAsFixed(1)}s off';
+        if (best != null) drift = tr(' · mpv is showing the line from {start}s, {value}s off', {'start': best.start.toStringAsFixed(1), 'value': (at - best.start).toStringAsFixed(1)});
       }
       SubLog.line('SYNC film ${film.toStringAsFixed(1)}s (mpv ${tp.toStringAsFixed(1)} + offset ${_offset.toStringAsFixed(1)}): '
           'shows "${SubLog.clip(shown, 45)}" · file says "${SubLog.clip(want, 45)}"${same ? '' : '  <-- DIFFERENT$drift'}');
@@ -5367,7 +5606,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     final secs = int.tryParse(RegExp(r'in (\d+) s').firstMatch(line)?[1] ?? '') ?? 30;
     SubLog.line('the server is busy: $line');
     _editReport((r) => r.withServerBusy(line));
-    _switch('The server is busy · trying again in $secs s', () {}, hold: Duration(seconds: secs < 3 ? 3 : (secs > 65 ? 65 : secs)));
+    _switch(tr('The server is busy · trying again in {secs} s', {'secs': secs}), () {}, hold: Duration(seconds: secs < 3 ? 3 : (secs > 65 ? 65 : secs)));
     final w = _watched;
     if (w != null && !_started) _watchStart(w.$1, w.$2, extra: Duration(seconds: secs + 5));
   }
@@ -5381,7 +5620,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
       if (!mounted || seq != _openSeq || widget.mini) return;
       showToast(
         context,
-        Text(line, maxLines: 3, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+        ownText(line, maxLines: 3, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
         icon: Icons.volume_off_rounded,
       );
     }
@@ -5392,9 +5631,9 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
         await _player.setAudioPassthrough(false);
         if (track != null && mounted && seq == _openSeq) await _player.selectAudioTrack(track);
       } catch (_) {}
-      return say('This device would not take the sound untouched · decoding it here for now');
+      return say(tr('This device would not take the sound untouched · decoding it here for now'));
     }
-    say("No sound: this device can't play this audio track · try another track or source");
+    say(tr("No sound: this device can't play this audio track · try another track or source"));
   }
 
   /// No picture, the sound playing on: said in the middle of the screen once mpv has in fact
@@ -5408,7 +5647,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
       vid = await _player.getProperty('vid');
     } catch (_) {}
     if (!mounted || seq != _openSeq || (vid != null && vid != 'no')) return;
-    const w = (title: 'No picture', why: "this device can't decode this video's picture", hint: 'Pick another source');
+    final w = (title: tr('No picture'), why: tr("this device can't decode this video's picture"), hint: tr('Pick another source'));
     _editReport((r) => r.withFailure('no picture'));
     setState(() {
       _failure = w;
@@ -5547,7 +5786,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
       _error = null;
       _failure = null;
       _loadingSources = true;
-      _loadNote = "That one didn't play. Trying the next…";
+      _loadNote = tr("That one didn't play. Trying the next…");
     });
     bool stop() => !mounted || id != _loadId || seq != _openSeq || _userPicked;
     final next = await _carryOn(session, l, stop);
@@ -5638,12 +5877,12 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     _reportFrame = false;
     _saidLesser = false;
     _report.value = PlaybackReport.begin(
-      title: ep == null ? widget.media.title : '${widget.media.title} · ${episodeLabel(ep.season, ep.number)}',
+      title: ep == null ? widget.media.shown : '${widget.media.shown} · ${episodeLabel(ep.season, ep.number)}',
       source: l?.source.name ?? addon ?? widget.server?.label ?? src.server,
       link: _torrent != null
-          ? 'Torrent'
+          ? tr('Torrent')
           : _usenet?.url == src.url
-          ? 'Usenet · ${_usenet!.filename}'
+          ? tr('Usenet · {filename}', {'filename': _usenet!.filename})
           : (l != null ? [l.name, l.quality, ?l.format].where((x) => x.isNotEmpty).join(' · ') : [if (addon != null || widget.server != null) src.server, src.quality].where((x) => x.isNotEmpty).toSet().join(' · ')),
       url: src.url,
       // (a Media3 player that has handed one video to mpv plays the next ones on mpv too)
@@ -5682,7 +5921,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     _saidLesser = true;
     showToast(
       context,
-      Text(line, maxLines: 4, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+      ownText(line, maxLines: 4, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
       icon: Icons.info_outline_rounded,
     );
   }
@@ -5907,7 +6146,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     _player.setRate(next);
     _partyReport();
     if (announce && mounted) {
-      showToast(context, Text('Speed ${_speedLabel(next)}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.speed_rounded);
+      showToast(context, Text(tr('Speed {speedLabel}', {'speedLabel': _speedLabel(next)}), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.speed_rounded);
     }
   }
 
@@ -5915,7 +6154,10 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     // On a TV each menu is a screen of its own, and Settings is three of them side by side
     // (tv_menus.dart): asked for by itself, it opens on the first of the three.
     if (tvMenus) tab ??= _Tab.quality;
+    // (on the player's own layout each menu has its own key, and Settings is the rest of them)
+    if (_stage) tab ??= _panel ? _tab : _Tab.more;
     setState(() {
+      if (_stage) _episodes = false;
       if (_panel && (tab == null || tab == _tab)) {
         _panel = false;
       } else {
@@ -5958,6 +6200,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
       _sync = false;
       _episodes = !_episodes;
     });
+    if (_stage) _poke(); // (the tools are its menu bar)
   }
 
   /// Finds the next episode ahead of time; the card itself waits for the end of this one.
@@ -6042,7 +6285,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     if (_follower) return _hostOnly();
     _saveProgress();
     if (next) _finishedOnMoving();
-    _switch('Loading ${episodeLabel(e.season, e.number)}', () {
+    _switch(tr('Loading {episodeLabel}', {'episodeLabel': episodeLabel(e.season, e.number)}), () {
       _ep = e.toPlayer();
       _upNext = null;
       _episodes = false;
@@ -6096,7 +6339,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     final next = await store.after(ep).catchError((Object _) => null);
     if (!mounted) return;
     if (next == null || next.upcoming) {
-      showToast(context, const Text("That's the latest episode", style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.check_rounded);
+      showToast(context, Text(tr("That's the latest episode"), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.check_rounded);
     } else {
       _goTo(next, next: true);
     }
@@ -6111,7 +6354,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     final prev = await store.before(ep).catchError((Object _) => null);
     if (!mounted) return;
     if (prev == null) {
-      showToast(context, const Text("That's the first episode", style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.first_page_rounded);
+      showToast(context, Text(tr("That's the first episode"), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.first_page_rounded);
     } else {
       _goTo(prev);
     }
@@ -6266,11 +6509,11 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
 
   void _hostOnly() => showToast(
     context,
-    const Text('The host controls playback in a watch party', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+    Text(tr('The host controls playback in a watch party'), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
     icon: Icons.groups_rounded,
   );
 
-  void _say(String text) => showToast(context, Text(text, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.groups_rounded);
+  void _say(String text) => showToast(context, ownText(text, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.groups_rounded);
 
   /// A follower with control asks the host's player to play, pause or seek.
   void _sendCommand(String action, {double? position}) {
@@ -6286,21 +6529,21 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
       case 'pause':
         _autoPaused = false;
         _player.pause();
-        _say('${c.byName} paused');
+        _say(tr('{byName} paused', {'byName': c.byName}));
       case 'play':
         if (_autoPaused) {
           _autoPaused = false;
           WatchParty.skipWaiting();
         }
         _player.play();
-        _say('${c.byName} pressed play');
+        _say(tr('{byName} pressed play', {'byName': c.byName}));
       case 'seek':
         final p = c.position;
         if (p == null) return;
         final to = Duration(milliseconds: (p * 1000).round());
         _seekTo(to);
         _partyReport(position: to);
-        _say('${c.byName} skipped to ${_clockOf(to)}');
+        _say(tr('{byName} skipped to {to}', {'byName': c.byName, 'to': _clockOf(to)}));
     }
   }
 
@@ -6374,7 +6617,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     if (s == null) {
       if (_follower) {
         _player.pause();
-        showToast(context, const Text('The watch party ended', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.groups_rounded);
+        showToast(context, Text(tr('The watch party ended'), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.groups_rounded);
       }
       return;
     }
@@ -6403,7 +6646,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     }
     if (widget.media.isTv && s.season != null && s.episode != null && (s.season != _ep?.season || s.episode != _ep?.number)) {
       _saveProgress();
-      _switch('Loading ${episodeLabel(s.season, s.episode!)}', () {
+      _switch(tr('Loading {episodeLabel}', {'episodeLabel': episodeLabel(s.season, s.episode!)}), () {
         _ep = PlayerEpisode(season: s.season!, number: s.episode!, name: s.episodeName);
         _upNext = null;
         _episodes = false;
@@ -6418,7 +6661,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     if (hostUrl is String && hostUrl != _sharedUrl && hostUrl != _sharedSkip) {
       if (s.source != null) _pick = WatchParty.sourcePick(s) ?? _pick;
       _resumeOverride = Duration(milliseconds: (s.now * 1000).round());
-      _switch("Playing the host's stream", () {});
+      _switch(tr("Playing the host's stream"), () {});
       _loadAndPlay();
       return;
     }
@@ -6429,7 +6672,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
       if (shared?.stream.partyKey != _pick?.stream.partyKey) {
         _pick = shared;
         _resumeOverride = Duration(milliseconds: (s.now * 1000).round());
-        _switch('Switching source', () {});
+        _switch(tr('Switching source'), () {});
         _loadAndPlay();
         return;
       }
@@ -6475,8 +6718,8 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
       if (stale() || _partySubSaid == want) return;
       _partySubSaid = want;
       _say(shown
-          ? "The host's subtitles didn't load here. Showing other ${host.language} ones."
-          : "The host's ${host.language} subtitles didn't load here. Pick others in Subtitles.");
+          ? tr("The host's subtitles didn't load here. Showing other {tr} ones.", {'tr': tr(host.language)})
+          : tr("The host's {tr} subtitles didn't load here. Pick others in Subtitles.", {'tr': tr(host.language)}));
     } finally {
       if (_partySubBusy == id) _partySubBusy = null;
       if (answered && id == _loadId) _partySubFor = want;
@@ -6895,8 +7138,10 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     // and the user wanted it back, 2026-12-11); a double click is full screen; Space pauses
     if (_sync || _episodes) {
       setState(() => _sync = _episodes = false);
+      if (_stage) _poke();
     } else if (_panel) {
       setState(() => _panel = false);
+      if (_stage) _poke();
     } else if (!_touch && _isDoubleTap()) {
       _toggleFullscreen();
     } else if (_chrome) {
@@ -6941,12 +7186,21 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
 
 
   /// Shows the controls and restarts the idle timer. They stay while the panel is open.
+  /// The list behind the player's More key is open: the controls stay up under it.
+  bool _moreOpen = false;
+
+  void _onMore(bool open) {
+    if (!mounted) return;
+    _moreOpen = open;
+    _poke();
+  }
+
   void _poke() {
     if (_locked) return;
     _hide?.cancel();
     if (!_chrome) setState(() => _chrome = true);
     _hide = Timer(const Duration(seconds: 4), () {
-      if (mounted && !_panel && !_sync && !_episodes && !_tileHeld) {
+      if (mounted && !_panel && !_sync && !_episodes && !_tileHeld && !_moreOpen) {
         setState(() => _chrome = false);
         _focusPicture(); // a control that is no longer shown must not keep focus
       }
@@ -6954,16 +7208,16 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
   }
 
   String _value(_Tab t) => switch (t) {
-    _Tab.sources => _sources.isEmpty ? 'Loading…' : [_nowQuality, _sources[_source].server].where((x) => x.isNotEmpty).join(' · '),
-    _Tab.quality => _variant != null ? _variants[_variant!].label : (_variants.length > 1 ? 'Auto' : _nowQuality),
-    _Tab.audio => _audioNow == null ? '' : _audioName(_audioNow!),
-    _Tab.subtitles => _subOffset == 0 ? _subtitle : '$_subtitle · ${_subOffset > 0 ? '+' : ''}${_subOffset}s',
+    _Tab.sources => _sources.isEmpty ? tr('Loading…') : [_nowQuality, _sources[_source].server].where((x) => x.isNotEmpty).join(' · '),
+    _Tab.quality => _variant != null ? _variants[_variant!].label : (_variants.length > 1 ? tr('Auto') : _nowQuality),
+    _Tab.audio => _audioNow == null ? '' : _audioShown(_audioNow!),
+    _Tab.subtitles => _subOffset == 0 ? tr(_subtitle) : '${tr(_subtitle)} · ${_subOffset > 0 ? '+' : ''}${_subOffset}s',
     _Tab.speed => _speedLabel(_speed),
     _Tab.more => [
-        if (!_notMpv && !pz.Upscaler.chosen(AppSettings.upscaler.value).isOff) pz.Upscaler.chosen(AppSettings.upscaler.value).label,
+        if (!_notMpv && !pz.Upscaler.chosen(AppSettings.upscaler.value).isOff) tr(pz.Upscaler.chosen(AppSettings.upscaler.value).label),
         if (_shape != PictureShape.fit) _shape.label,
         if (_zoom != 100) '$_zoom%',
-        if (_sleepMinutes != null) 'Sleep',
+        if (_sleepMinutes != null) tr('Sleep'),
       ].join(' · '),
     _Tab.info => _report.value?.title ?? '',
   };
@@ -6984,10 +7238,24 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     final rightInset = widget.embedded && !widget.expanded ? side : side + safe.right;
     // the rail and the dock; and with what's playing above them
     final showInfo = !widget.embedded || widget.expanded;
-    final dockH = (phone ? 112.0 : 118.0) + bottomInset;
-    final barH = dockH + (showInfo ? (phone ? 96.0 : 124.0) : 0);
+    // (VyseTV's own layout: what's playing is at the top, so the foot is the rail and the tools)
+    final stage = _stage;
+    final upright = phone && size.height >= size.width;
+    final short = size.height < 520;
+    // a menu is open on the player's own layout: it stands over the tools, in place of the title
+    // and the transport (player_deck.dart)
+    final deck = stage && (_panel || _episodes);
+    // the title large over the rail, where the window has the height for it
+    final card = stage && !phone && !short && showInfo;
+    // (Liquid Glass: a phone's keys are on the rail's own line, with no row under it)
+    final quiet = stage && Liquid.on;
+    final dockH = (stage ? (phone ? (quiet ? 92.0 : (upright ? 148.0 : 126.0)) : (quiet ? 128.0 : 142.0)) : (phone ? 112.0 : 118.0)) + bottomInset;
+    // (a short window gives a menu everything but the tools)
+    final deckFoot = deck && short ? (phone ? (quiet ? 12.0 : 68.0) : 80.0) + bottomInset : dockH + 10;
+    final deckTop = top + (short ? 8.0 : (phone ? 76.0 : 84.0));
+    final barH = dockH + (showInfo && !stage ? (phone ? 96.0 : 124.0) : (card ? 170.0 : 0));
     // (a TV's menu takes the whole screen: the dock steps aside, as for the episodes)
-    _panelOverDock = _panel && (size.height < 520 || tvMenus);
+    _panelOverDock = _panel && (tvMenus || (short && !stage));
     if (_mpvSubtitles && size.height > 0) {
       final rest = SubtitleStyle.basePosition;
       // bottom subtitles clear the controls while they show; top ones stay put
@@ -7125,10 +7393,10 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
                 if (!_started)
                   Positioned.fill(child: RepaintBoundary(child: _Backdrop(media: widget.media))),
                 // on a phone the middle button turns into the spinner while the controls are up
-                if (_loadingSources || (_buffering && (!phone || !_chromeUp)))
+                if (stage ? (_loadingSources || _buffering) && !_chromeUp : _loadingSources || (_buffering && (!phone || !_chromeUp)))
                   Center(child: RepaintBoundary(child: _Spinner(note: _error ?? _note ?? _loadNote ?? (_torrent != null ? _torrentNote : _searchNote))))
                 // the player gave the video up: why, where the spinner was
-                else if (_failureNow case final f? when !(phone && _chromeUp))
+                else if (_failureNow case final f? when !(phone && _chromeUp) && !deck)
                   Center(child: RepaintBoundary(child: PlaybackProblem(title: f.title, why: f.why, hint: f.hint))),
                 // a phone or a tablet: what taps on a side skipped, and 2x while held
                 if (_tapSkip != 0)
@@ -7143,9 +7411,9 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
                 // the content warning, top left, where it clears the title bar: it stays put
                 // when the controls come and go (it used to drop down as they came up)
                 if (_warning case final w?)
-                  Positioned(
-                    left: leftInset + 12,
-                    top: top + (phone ? 70 : 104),
+                  PositionedDirectional(
+                    start: side + 12 + startToEnd(MediaQuery.paddingOf(context)).left,
+                    top: top + (stage ? (phone || short ? 122 : 92) : (phone ? 70 : 104)),
                     child: AnimatedOpacity(
                       opacity: _warningUp && !_panel && !_episodes && !_sync ? 1 : 0,
                       duration: const Duration(milliseconds: 450),
@@ -7173,12 +7441,12 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
                   ),
                 ),
                 _fade(
-                  const Align(
+                  Align(
                     alignment: Alignment.topCenter,
                     child: SizedBox(
-                      height: 130,
+                      height: stage && showInfo ? top + 190 : 130,
                       width: double.infinity,
-                      child: DecoratedBox(
+                      child: const DecoratedBox(
                         decoration: BoxDecoration(
                           gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x8C000000), Color(0x00000000)]),
                         ),
@@ -7201,37 +7469,78 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
                       videoHeight: _videoH,
                     ),
                   ),
+                if (stage) Positioned.fill(child: DeckShade(open: deck)),
                 // Top: back, and the room's and the lock's buttons.
                 _fade(
+                  shown: !(deck && short),
                   Align(
                     alignment: Alignment.topCenter,
                     child: Padding(
                       padding: EdgeInsets.fromLTRB(math.max(0.0, leftInset - 10), top + (phone ? 10 : 18), math.max(0.0, rightInset - 10), 0),
-                      child: DpadRail(onEdge: _picture.toWindowBar, child: Row(children: [
+                      child: stage
+                          ? StageTop(
+                              onEdge: _picture.toWindowBar,
+                              phone: phone,
+                              leading: [
                         if (!widget.embedded || widget.expanded) ...[
-                          _IconBtn(icon: Icons.arrow_back_rounded, tooltip: widget.embedded ? 'Back to the room (Esc)' : 'Back (Esc)', onTap: _back),
+                          _IconBtn(icon: Icons.arrow_back_rounded, tooltip: widget.embedded ? tr('Back to the room (Esc)') : tr('Back (Esc)'), onTap: _back),
+                          const SizedBox(width: 8),
+                        ],
+                              ],
+                              trailing: [
+                        if (widget.party) const _VoiceButtons(),
+                        if (_touch) _IconBtn(icon: Icons.lock_open_rounded, tooltip: tr('Lock'), onTap: () => _setLocked(true)),
+                        if (widget.onMinimize != null)
+                          _IconBtn(icon: Icons.keyboard_arrow_down_rounded, tooltip: tr('Minimize: keep watching in a small window (M)'), size: 28, onTap: _minimize),
+                              ],
+                              title: showInfo && !card ? widget.media.shown : null,
+                              logo: _logo,
+                              episode: _ep == null ? null : '${episodeLabel(_ep!.season, _ep!.number)}${_ep!.name == null ? '' : '  ·  ${LocalText.name(_ep!.name!)}'}',
+                              source: _value(_Tab.sources),
+                              addon: _pick?.stream.addon,
+                              badges: _nowBadges,
+                              // (Liquid Glass: in More, with what it is)
+                              onSource: showInfo && !deck && !quiet ? () => _openPanel(_Tab.sources) : null,
+                            )
+                          : DpadRail(onEdge: _picture.toWindowBar, child: Row(children: [
+                        if (!widget.embedded || widget.expanded) ...[
+                          _IconBtn(icon: Icons.arrow_back_rounded, tooltip: widget.embedded ? tr('Back to the room (Esc)') : tr('Back (Esc)'), onTap: _back),
                           const SizedBox(width: 8),
                         ],
                         if (widget.onMinimize != null)
-                          _IconBtn(icon: Icons.keyboard_arrow_down_rounded, tooltip: 'Minimize: keep watching in a small window (M)', size: 28, onTap: _minimize),
+                          _IconBtn(icon: Icons.keyboard_arrow_down_rounded, tooltip: tr('Minimize: keep watching in a small window (M)'), size: 28, onTap: _minimize),
                         const Spacer(),
                         if (widget.party) const _VoiceButtons(),
-                        if (_touch) _IconBtn(icon: Icons.lock_open_rounded, tooltip: 'Lock', onTap: () => _setLocked(true)),
+                        if (_touch) _IconBtn(icon: Icons.lock_open_rounded, tooltip: tr('Lock'), onTap: () => _setLocked(true)),
                       ])),
                     ),
                   ),
                 ),
-                if (phone && !_loadingSources)
+                if (stage ? phone || _failureNow == null : phone && !_loadingSources)
                   _fade(
+                    shown: !deck,
                     Center(
-                      child: _PhoneTransport(
-                        paused: !_playing,
-                        buffering: _buffering,
-                        note: _error ?? _note,
-                        onPause: _togglePause,
-                        onSeek: _seek,
-                        position: _position,
-                      ),
+                      child: stage
+                          ? StageTransport(
+                              scale: phone ? 1 : (size.height < 620 ? 1.15 : 1.4),
+                              play: phone
+                                  ? _PhonePlay(paused: !_playing && !_loadingSources, buffering: _buffering || _loadingSources, onPause: _togglePause, size: 74)
+                                  : PlayKey(paused: !_playing, waiting: _loadingSources || (_buffering && _playing), onTap: _togglePause, size: size.height < 620 ? 76 : 98),
+                              seekSeconds: AppSettings.seekSeconds.value,
+                              onBack: () => _seek(_position.value - Duration(seconds: AppSettings.seekSeconds.value)),
+                              onForward: () => _seek(_position.value + Duration(seconds: AppSettings.seekSeconds.value)),
+                              onPrevious: _store == null ? null : _playPrevious,
+                              onNext: _store == null && widget.anime == null ? null : _playNext,
+                              note: _error ?? _note ?? (_loadingSources || _buffering ? _loadNote ?? (_torrent != null ? _torrentNote : _searchNote) : null),
+                            )
+                          : _PhoneTransport(
+                              paused: !_playing,
+                              buffering: _buffering,
+                              note: _error ?? _note,
+                              onPause: _togglePause,
+                              onSeek: _seek,
+                              position: _position,
+                            ),
                     ),
                   ),
                 // Bottom: what's playing, the rail, the dock.
@@ -7244,13 +7553,13 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
                         mainAxisSize: MainAxisSize.min,
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          if (showInfo) ...[
+                          if (showInfo && !stage) ...[
                             ConstrainedBox(
                               constraints: BoxConstraints(maxWidth: phone ? double.infinity : size.width * .55),
                               child: NowPlaying(
-                                title: widget.media.title,
+                                title: widget.media.shown,
                                 logo: _logo,
-                                episode: _ep == null ? null : '${episodeLabel(_ep!.season, _ep!.number)}${_ep!.name == null ? '' : '  ·  ${_ep!.name}'}',
+                                episode: _ep == null ? null : '${episodeLabel(_ep!.season, _ep!.number)}${_ep!.name == null ? '' : '  ·  ${LocalText.name(_ep!.name!)}'}',
                                 source: _value(_Tab.sources),
                                 addon: _pick?.stream.addon,
                                 addonLabel: _pick?.stream.sourceName,
@@ -7261,18 +7570,71 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
                             ),
                             SizedBox(height: phone ? 10 : 16),
                           ],
-                          RailCaption(position: _position, duration: _duration, chapters: _chapters, rate: _speed),
-                          PlayerRail(
-                            position: _position,
-                            duration: _duration,
-                            buffered: _buffered,
-                            chapters: _chapters,
-                            marks: _segments,
-                            thumbs: _thumbs,
-                            onSeek: _seek,
-                            seekSeconds: AppSettings.seekSeconds.value,
-                          ),
-                          if (phone)
+                          if (card && !deck)
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 16),
+                              child: ConstrainedBox(
+                                constraints: BoxConstraints(maxWidth: math.min(620, size.width * .45)),
+                                child: StageTitle(
+                                  title: widget.media.shown,
+                                  logo: _logo,
+                                  episode: _ep == null ? null : '${episodeLabel(_ep!.season, _ep!.number)}${_ep!.name == null ? '' : '  ·  ${LocalText.name(_ep!.name!)}'}',
+                                  about: _started && !_playing && size.height >= 680 ? widget.media.overview : null,
+                                  media: widget.server == null && widget.anime == null ? widget.media : null,
+                                ),
+                              ),
+                            ),
+                          if (stage && deck && short)
+                            const SizedBox.shrink()
+                          else if (stage)
+                            StageRail(
+                              position: _position,
+                              duration: _duration,
+                              chapters: _chapters,
+                              rate: _speed,
+                              phone: phone,
+                              aside: [if (upright && !quiet) ..._tools(phone: true, landscape: false).where((t) => t.aside)],
+                              keys: quiet && phone ? StageKeys(tools: _tools(phone: true, landscape: !upright), onMore: _onMore, width: 44) : null,
+                              rail: _rail(),
+                            )
+                          else ...[
+                            RailCaption(position: _position, duration: _duration, chapters: _chapters, rate: _speed),
+                            _rail(),
+                          ],
+                          if (quiet && phone)
+                            const SizedBox.shrink()
+                          else if (stage && phone)
+                            ValueListenableBuilder<CastDevice?>(
+                              valueListenable: CastController.instance.activeDevice,
+                              builder: (_, castDev, _) => StagePhoneTools(
+                                tools: [
+                                  for (final t in _tools(phone: true, landscape: !upright, casting: castDev != null))
+                                    // (upright, Sources is the button under the title)
+                                    if (!upright || (!t.aside && !(showInfo && t.label == tr('Sources')))) t,
+                                ],
+                              ),
+                            )
+                          else if (stage)
+                            ValueListenableBuilder<CastDevice?>(
+                              valueListenable: CastController.instance.activeDevice,
+                              builder: (_, castDev, _) => StageDock(
+                                // (none on a device whose own keys set it)
+                                volume: !playersHaveVolume
+                                    ? null
+                                    : (slider) => PlayerVolume(
+                                        volume: _volume,
+                                        max: volumeTopOf(_player), // (130: the boost, where mpv plays)
+                                        slider: slider,
+                                        onVolume: (v) {
+                                          setState(() => _volume = v);
+                                          _player.setVolume(v);
+                                        },
+                                      ),
+                                tools: _tools(phone: false, landscape: size.width > size.height, casting: castDev != null),
+                                onMore: _onMore,
+                              ),
+                            )
+                          else if (phone)
                             ValueListenableBuilder<CastDevice?>(
                               valueListenable: CastController.instance.activeDevice,
                               builder: (_, castDev, _) => PhoneTools(
@@ -7371,25 +7733,31 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
                         open: _panel,
                         tab: _tab,
                         side: math.max(leftInset, rightInset),
-                        top: top,
+                        top: stage ? deckTop : top,
                         dockH: dockH,
                         onTab: (t) => setState(() => _tab = t),
                         body: _body,
                         // (a TV's screens: any menu's contents, and what each has in use)
                         bodyOf: _pane,
-                        value: _value,
+                        // (a link that will not play, picked here: said here)
+                        value: (t) => stage && t == _Tab.sources && _failureNow != null ? _error! : _value(t),
+                        deck: stage ? deckFoot : null,
+                        onClose: () {
+                          setState(() => _panel = false);
+                          _poke();
+                        },
                       ),
                     ),
                   ),
                 ),
                 // Subtitle sync, from the right edge like the home rail.
-                AnimatedPositioned(
+                AnimatedPositionedDirectional(
                   duration: const Duration(milliseconds: 340),
                   curve: Curves.easeOutCubic,
                   top: 0,
                   bottom: 0,
                   width: syncW,
-                  right: _sync || tvMenus ? 0 : -syncW,
+                  end: _sync || tvMenus ? 0 : -syncW,
                   child: IgnorePointer(
                     ignoring: !_sync,
                     child: AnimatedOpacity(
@@ -7425,14 +7793,36 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
                     ),
                   ),
                 ),
-                if (_store != null && _ep != null)
-                  AnimatedPositioned(
+                if (stage && _store != null && _ep != null)
+                  Positioned.fill(
+                    child: ExcludeFocus(
+                      excluding: !_episodes,
+                      child: DpadRegion(
+                        node: _episodesRegion,
+                        child: DeckFrame(
+                            open: _episodes,
+                            title: tr('Episodes'),
+                            wide: true,
+                            side: side,
+                            top: deckTop,
+                            bottom: deckFoot,
+                            onClose: () {
+                              setState(() => _episodes = false);
+                              _poke();
+                            },
+                            body: (fit) => EpisodeStrip(store: _store, current: _ep!, onPick: _goTo, height: fit.maxBody),
+                          ),
+                      ),
+                    ),
+                  )
+                else if (_store != null && _ep != null)
+                  AnimatedPositionedDirectional(
                     duration: const Duration(milliseconds: 340),
                     curve: Curves.easeOutCubic,
                     top: 0,
                     bottom: 0,
                     width: episodesW,
-                    right: _episodes || tvMenus ? 0 : -episodesW,
+                    end: _episodes || tvMenus ? 0 : -episodesW,
                     child: IgnorePointer(
                       ignoring: !_episodes,
                       child: AnimatedOpacity(
@@ -7472,8 +7862,8 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
                   ),
                 // The room: who's in the call, its chat, and a talk button on phones.
                 if (widget.party && (!widget.embedded || widget.expanded))
-                  Positioned(
-                    left: leftInset,
+                  PositionedDirectional(
+                    start: side + startToEnd(MediaQuery.paddingOf(context)).left,
                     top: top + (phone ? 104 : 124),
                     child: Offstage(
                       offstage: size.width < 640 && (_sync || _episodes || _panel), // they fill a narrow screen
@@ -7481,16 +7871,16 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
                     ),
                   ),
                 // Skip intro / recap / preview / credits.
-                AnimatedPositioned(
+                AnimatedPositionedDirectional(
                   duration: const Duration(milliseconds: 320),
                   curve: Curves.easeOutCubic,
-                  right: rightInset,
+                  end: rightInset,
                   bottom: _chrome && !_locked ? dockH + 10 : 24 + bottomInset,
                   child: AnimatedSwitcher(
                     duration: const Duration(milliseconds: 260),
                     transitionBuilder: (child, a) => FadeTransition(
                       opacity: a,
-                      child: SlideTransition(position: Tween(begin: const Offset(.15, 0), end: Offset.zero).animate(a), child: child),
+                      child: SlideTransition(position: Tween(begin: Offset(.15 * onward, 0), end: Offset.zero).animate(a), child: child),
                     ),
                     child: _segNow == null || _upNext != null || _sync || _episodes || _locked || _panel
                         ? const SizedBox.shrink()
@@ -7505,18 +7895,18 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
                   ),
                 ),
                 // Up next: rides above the controls, drops lower when they hide.
-                AnimatedPositioned(
+                AnimatedPositionedDirectional(
                   duration: const Duration(milliseconds: 320),
                   curve: Curves.easeOutCubic,
-                  right: rightInset,
-                  left: phone ? leftInset : null,
+                  end: rightInset,
+                  start: phone ? leftInset : null,
                   width: phone ? null : 440,
                   bottom: _chrome ? dockH + 10 : 24 + bottomInset,
                   child: AnimatedSwitcher(
                     duration: const Duration(milliseconds: 320),
                     transitionBuilder: (child, a) => FadeTransition(
                       opacity: a,
-                      child: SlideTransition(position: Tween(begin: const Offset(.12, 0), end: Offset.zero).animate(a), child: child),
+                      child: SlideTransition(position: Tween(begin: Offset(.12 * onward, 0), end: Offset.zero).animate(a), child: child),
                     ),
                     child: _upNext == null || _sync || _episodes || _locked
                         ? const SizedBox.shrink()
@@ -7588,8 +7978,8 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
                   },
                 ),
                 if (_locked)
-                  Positioned(
-                    left: leftInset,
+                  PositionedDirectional(
+                    start: leftInset,
                     top: 0,
                     bottom: 0,
                     child: Center(
@@ -7636,21 +8026,114 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     );
   }
 
-  bool get _chromeUp => _chrome && !_sync && !_episodes && !_panelOverDock;
+  /// The player's own layout (a TV has its own, whatever is chosen).
+  bool get _stage => AppSettings.playerStage && !tvMenus;
 
-  Widget _fade(Widget child) => IgnorePointer(
-    ignoring: !_chromeUp,
+  // (on the player's own layout the episodes are a menu over the tools, which stay)
+  bool get _chromeUp => _chrome && !_sync && (!_episodes || _stage) && !_panelOverDock;
+
+  Widget _rail() => PlayerRail(
+    position: _position,
+    duration: _duration,
+    buffered: _buffered,
+    chapters: _chapters,
+    marks: _segments,
+    thumbs: _thumbs,
+    onSeek: _seek,
+    seekSeconds: AppSettings.seekSeconds.value,
+  );
+
+  /// Everything the classic dock's keys do, for VyseTV's own layout (player_stage.dart).
+  List<StageTool> _tools({required bool phone, required bool landscape, bool casting = false}) => [
+    if (_store != null) StageTool(label: tr('Episodes'), main: true, icon: Icons.video_library_outlined, tooltip: phone ? tr('Episodes') : tr('Episodes (E)'), open: _episodes, onTap: _toggleEpisodes),
+    StageTool(
+      label: tr('Subtitles'),
+      main: true,
+      icon: _subtitle != 'Off' ? Icons.closed_caption_rounded : Icons.closed_caption_off_outlined,
+      tooltip: phone ? tr('Subtitles') : tr('Subtitles (C)'),
+      on: _subtitle != 'Off',
+      open: _panel && _tab == _Tab.subtitles,
+      onTap: () => _openPanel(_Tab.subtitles),
+    ),
+    StageTool(label: tr('Audio'), detail: _value(_Tab.audio), icon: Icons.graphic_eq_rounded, tooltip: tr('Audio'), open: _panel && _tab == _Tab.audio, onTap: () => _openPanel(_Tab.audio)),
+    StageTool(label: tr('Quality'), detail: _value(_Tab.quality), icon: Icons.high_quality_outlined, tooltip: tr('Quality'), open: _panel && _tab == _Tab.quality, onTap: () => _openPanel(_Tab.quality)),
+    StageTool(label: tr('Sources'), detail: _value(_Tab.sources), icon: Icons.stream_rounded, tooltip: tr('Sources'), open: _panel && _tab == _Tab.sources, onTap: () => _openPanel(_Tab.sources)),
+    StageTool(label: _speed == 1 ? tr('Speed') : _speedLabel(_speed), detail: _value(_Tab.speed), icon: Icons.speed_rounded, tooltip: tr('Speed'), on: _speed != 1, open: _panel && _tab == _Tab.speed, onTap: () => _openPanel(_Tab.speed)),
+    if (!widget.party)
+      StageTool(
+        label: tr('Skip +85s'),
+        icon: Icons.double_arrow_rounded,
+        tooltip: phone ? tr('Skip +85s') : tr('Skip +85s (K)'),
+        onTap: _skip85,
+      ),
+    if (!widget.party)
+      StageTool(
+        label: _loop ? tr('Loop: On') : tr('Loop: Off'),
+        icon: _loop ? Icons.repeat_one_rounded : Icons.repeat_rounded,
+        tooltip: phone ? (_loop ? tr('Loop: On') : tr('Loop: Off')) : (_loop ? tr('Loop: On (R)') : tr('Loop: Off (R)')),
+        on: _loop,
+        onTap: _toggleLoop,
+      ),
+    if (!widget.embedded && !widget.mini)
+      StageTool(
+        label: tr('Cast'),
+        icon: casting ? Icons.cast_connected_rounded : Icons.cast_rounded,
+        tooltip: phone ? tr('Cast / Devices') : tr('Cast / Switch device (D)'),
+        on: casting,
+        onTap: _openSwitchDevice,
+      ),
+    StageTool(
+      label: _shape == PictureShape.fit ? tr('Picture') : _shape.label,
+      detail: _shape.label,
+      icon: Icons.aspect_ratio_rounded,
+      tooltip: phone ? tr('Aspect ratio') : tr('Aspect ratio (A)'),
+      on: _shape != PictureShape.fit,
+      aside: true,
+      wordless: true,
+      onTap: () {
+        _setShape(_shape.next, note: true);
+        _poke(); // (the controls stay up to read what it changed to)
+      },
+    ),
+    if (_turnable && !widget.embedded && !widget.mini)
+      StageTool(
+        label: tr('Rotate'),
+        main: true,
+        icon: landscape ? Icons.stay_current_portrait_rounded : Icons.screen_rotation_rounded,
+        tooltip: landscape ? tr('Turn upright') : tr('Turn sideways'),
+        aside: true,
+        wordless: true,
+        onTap: _turn,
+      ),
+    StageTool(label: tr('Settings'), icon: Icons.tune_rounded, tooltip: phone ? tr('Settings') : tr('Settings (S)'), open: _panel && (_tab == _Tab.more || _tab == _Tab.info), onTap: () => _openPanel(_panel && _tab == _Tab.info ? _Tab.info : _Tab.more)),
+    if (_pipOk && !widget.embedded) StageTool(label: tr('Pop out'), icon: Icons.picture_in_picture_alt_rounded, tooltip: tr('Picture-in-picture (I)'), wordless: true, aside: true, onTap: _enterPip),
+    if (!phone && isDesktopNative)
+      StageTool(
+        label: tr('Full screen'),
+        main: true,
+        icon: _fullscreen ? Icons.fullscreen_exit_rounded : Icons.fullscreen_rounded,
+        tooltip: tr('Full screen (F)'),
+        wordless: true,
+        onTap: _toggleFullscreen,
+      ),
+  ];
+
+  Widget _fade(Widget child, {bool shown = true}) {
+    final up = _chromeUp && shown;
+    return IgnorePointer(
+    ignoring: !up,
     // hidden controls take no taps, and no focus either
     child: ExcludeFocus(
-      excluding: !_chromeUp,
+      excluding: !up,
       // quick to appear, slower to fade away
       child: AnimatedOpacity(
-        opacity: _chromeUp ? 1 : 0,
-        duration: Duration(milliseconds: _chromeUp ? 110 : 280),
+        opacity: up ? 1 : 0,
+        duration: Duration(milliseconds: up ? 110 : 280),
         child: RepaintBoundary(child: child),
       ),
     ),
   );
+  }
 
   /// Films and shows: each source in the order it's asked, opening to its links.
   Widget _filmSourcesPane(FilmSession session) {
@@ -7668,7 +8151,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
           MenuFilmSource(
             id: s.source.id,
             name: s.source.name,
-            note: s.source.note,
+            note: tr(s.source.note),
             servers: s.isMovy,
             state: s.isMovy ? SourceState.ready : shown(s.state),
             pingMs: s.pingMs,
@@ -7732,7 +8215,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
             final current = i >= 0 && i == _source && !_loadingSources;
             return MenuSource(
               name: s.name,
-              note: s.note,
+              note: s.note == null ? null : tr(s.note!),
               quality: i < 0 ? null : switch (current ? _nowQuality : _sources[i].quality) { '' => null, final q => q },
               pingMs: _serverPing[s.name],
               state: _serverState[s.name] ?? _Srv.ready,
@@ -7745,8 +8228,8 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     _Tab.quality => QualityPane(
       auto: _variants.length > 1 && _hasAuto
           ? MenuQuality(
-              label: 'Auto',
-              detail: 'Highest this server has (${_variants.first.label})',
+              label: tr('Auto'),
+              detail: tr('Highest this server has ({label})', {'label': _variants.first.label}),
               selected: _variant == null,
               onTap: () => _pickQuality(null),
             )
@@ -7754,10 +8237,10 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
       only: _variants.length > 1
           ? null
           : MenuQuality(
-              label: _nowQuality.isEmpty ? 'Loading…' : _nowQuality,
+              label: _nowQuality.isEmpty ? tr('Loading…') : _nowQuality,
               detail: [
                 if (_videoW > 0) '$_videoW×$_videoH',
-                if (_sources.isNotEmpty) 'the only quality on ${_sources[_source].server}',
+                if (_sources.isNotEmpty) tr('the only quality on {server}', {'server': _sources[_source].server}),
               ].join(' · '),
             ),
       items: [
@@ -7767,8 +8250,8 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
               label: _variants[i].label,
               detail: [
                 if (_variants[i].width > 0) '${_variants[i].width}×${_variants[i].height}',
-                if (_variants[i].bandwidth > 0 && _variants[i].width > 0) '${(_variants[i].bandwidth / 1e6).toStringAsFixed(1)} Mbps',
-                if (_variants[i].decoderDoubt) "this TV's decoder may not play it",
+                if (_variants[i].bandwidth > 0 && _variants[i].width > 0) tr('{value} Mbps', {'value': (_variants[i].bandwidth / 1e6).toStringAsFixed(1)}),
+                if (_variants[i].decoderDoubt) tr("this TV's decoder may not play it"),
               ].join(' · '),
               selected: _variant == i,
               onTap: () => _pickQuality(i),
@@ -7779,13 +8262,13 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
       tracks: [
         for (final t in _audioTracks)
           MenuAudio(
-            title: _audioName(t),
+            title: _audioShown(t),
             detail: _audioInfo(t, single: _audioTracks.length == 1),
             current: t.id == _audioNow?.id,
             onTap: () {
               if (t.id == _audioNow?.id) return;
               if (_follower) _ownAudio = true; // theirs from now on (Follow the host takes it back)
-              _switch('Switching to ${_audioName(t)}', () {});
+              _switch(tr('Switching to {audioShown}', {'audioShown': _audioShown(t)}), () {});
               _audioWanted = _audioName(t); // (and kept through reopens and the next episodes)
               _audioSetFor = _openSeq;
               _player.selectAudioTrack(t);
@@ -7798,9 +8281,9 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
       others: _follower ? const [] : _otherSourceLanguages,
       hostPicks: _follower ? [for (final l in [..._linkLanguages, ..._otherSourceLanguages]) l.title] : const [],
       follow: _follower && _ownAudio
-          ? MenuAudio(title: "Follow the host's audio", detail: WatchParty.state.value?.audio ?? 'Your own preference, as the host picked none', onTap: _followHostAudio)
+          ? MenuAudio(title: tr("Follow the host's audio"), detail: WatchParty.state.value?.audio ?? tr('Your own preference, as the host picked none'), onTap: _followHostAudio)
           : null,
-      linksCaption: 'ALSO ON ${(_playingLink?.source.name ?? '').toUpperCase()}',
+      linksCaption: tr('Also on {name}', {'name': _playingLink?.source.name ?? ''}),
       elsewhere: [
         // other languages live on their own servers
         for (final s in _servers)
@@ -7808,17 +8291,17 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
               (_sources.isEmpty || _sources[_source].server != s.name) &&
               s.audio!.toLowerCase() != _playingLink?.audio?.toLowerCase() &&
               _servers.where((x) => x.audio == s.audio && _serverState[x.name] != _Srv.dead).firstOrNull == s)
-            MenuAudio(title: s.audio!, detail: 'Dubbed · switches to ${s.name}', onTap: () => _pickNamed(s.name)),
+            MenuAudio(title: tr(s.audio!), detail: tr('Dubbed · switches to {name}', {'name': s.name}), onTap: () => _pickNamed(s.name)),
         // on an anime dub: back to the original
         if (widget.anime != null && _sources.isNotEmpty && _sources[_source].audio != null)
           for (final s in _servers.where((s) => s.audio == null && _serverState[s.name] != _Srv.dead).take(1))
-            MenuAudio(title: 'Japanese', detail: 'Original audio · switches to ${s.name}', onTap: () => _pickNamed(s.name)),
+            MenuAudio(title: tr('Japanese'), detail: tr('Original audio · switches to {name}', {'name': s.name}), onTap: () => _pickNamed(s.name)),
       ],
       // (none of it on an LG TV: the sound is the TV's own to decode or pass on, see _applySound)
       sound: _tvPlayer ? const [] : [
         MenuStepper(
-          title: 'Audio sync',
-          detail: 'Fixes lip-sync · + plays the sound later',
+          title: tr('Audio sync'),
+          detail: tr('Fixes lip-sync · + plays the sound later'),
           label: _delayLabel,
           changed: AppSettings.audioDelayMs.value != 0,
           onMinus: () => _nudgeDelay(-50),
@@ -7826,23 +8309,23 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
           onReset: () => AppSettings.audioDelayMs.set(0),
         ),
         MenuChoice<String>(
-          title: 'Channels',
-          detail: 'Stereo folds surround down for headphones and TV speakers',
+          title: tr('Channels'),
+          detail: tr('Stereo folds surround down for headphones and TV speakers'),
           // (Media3 has no 5.1 limit: it plays that choice as Original)
           value: _media3 && AppSettings.audioChannels.value == 'surround51' ? 'original' : AppSettings.audioChannels.value,
-          options: [const ('original', 'Original'), if (!_media3) const ('surround51', '5.1'), const ('stereo', 'Stereo')],
+          options: [('original', tr('Original')), if (!_media3) const ('surround51', '5.1'), ('stereo', tr('Stereo'))],
           onChanged: AppSettings.audioChannels.set,
         ),
         MenuToggle(
-          title: 'Volume levelling',
-          detail: 'Evens out quiet talk and loud action',
+          title: tr('Volume levelling'),
+          detail: tr('Evens out quiet talk and loud action'),
           value: AppSettings.volumeLevelling.value,
           onChanged: AppSettings.volumeLevelling.set,
         ),
         if (!Platform.isIOS)
           MenuToggle(
-            title: 'Passthrough',
-            detail: 'Sends Dolby and DTS, Atmos too, untouched to a TV or receiver that takes them · not with levelling, stereo or other speeds',
+            title: tr('Passthrough'),
+            detail: tr('Sends Dolby and DTS, Atmos too, untouched to a TV or receiver that takes them · not with levelling, stereo or other speeds'),
             value: AppSettings.audioPassthrough.value,
             onChanged: AppSettings.audioPassthrough.set,
           ),
@@ -7883,17 +8366,17 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     ),
     _Tab.more => MorePane(
       sections: [
-        ('PICTURE', [
+        (tr('Picture'), [
           MenuChoice<PictureShape>(
-            title: 'Aspect ratio',
-            detail: 'Fill crops it to the screen, Stretch pulls it to it. 16:9, 4:3 and 21:9 last until the player closes',
+            title: tr('Aspect ratio'),
+            detail: tr('Fill crops it to the screen, Stretch pulls it to it. 16:9, 4:3 and 21:9 last until the player closes'),
             value: _shape,
             options: [for (final s in PictureShape.values) (s, s.label)],
             onChanged: _setShape,
           ),
           MenuStepper(
-            title: 'Zoom',
-            detail: 'Crop the black bars, or shrink the picture',
+            title: tr('Zoom'),
+            detail: tr('Crop the black bars, or shrink the picture'),
             label: '$_zoom%',
             changed: _zoom != 100,
             onMinus: () => _setZoom(_zoom - 5),
@@ -7901,8 +8384,8 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
             onReset: () => _setZoom(100),
           ),
           MenuStepper(
-            title: 'Brightness',
-            detail: 'Adjust picture luminance (50%–200%)',
+            title: tr('Brightness'),
+            detail: tr('Adjust picture luminance (50%–200%)'),
             label: '$_pictureBrightness%',
             changed: _pictureBrightness != 100,
             onMinus: () => _stepBrightness(-10),
@@ -7913,8 +8396,8 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
           // an LG TV's)
           if (!_notMpv)
             MenuToggle(
-              title: 'Ambient lighting',
-              detail: 'Fills the black bars with a soft glow of the picture',
+              title: tr('Ambient lighting'),
+              detail: tr('Fills the black bars with a soft glow of the picture'),
               value: AppSettings.ambientLight.value,
               onChanged: (on) {
                 AppSettings.ambientLight.set(on);
@@ -7922,39 +8405,48 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
                 if (on && _shape != PictureShape.fit) _setShape(PictureShape.fit);
               },
             ),
+          if (!_notMpv && AppSettings.ambientLight.value)
+            MenuStepper(
+              title: tr('Glow brightness'),
+              detail: tr('Its colours and the rest are in Settings, under Ambient light'),
+              label: '${AppSettings.glowPower.value}%',
+              changed: AppSettings.glowPower.value != 100,
+              onMinus: () => _stepGlow(-20),
+              onPlus: () => _stepGlow(20),
+              onReset: () => _stepGlow(0),
+            ),
         ]),
-        ('CONTROLS', [
+        (tr('Controls'), [
+          if (!tvMenus)
+            MenuChoice<String>(
+              title: tr('Player layout'),
+              detail: tr('VyseTV: Play in the middle, menus over the picture. Classic: the one before it'),
+              value: AppSettings.playerStage ? 'stage' : 'classic',
+              options: [('stage', tr('VyseTV')), ('classic', tr('Classic'))],
+              onChanged: (v) => setState(() => AppSettings.playerLook.set(v)),
+            ),
           if (!widget.party)
             MenuToggle(
-              title: 'Loop video',
-              detail: 'Replay automatically when this video ends (R)',
+              title: tr('Loop video'),
+              detail: tr('Replay automatically when this video ends (R)'),
               value: _loop,
               onChanged: (_) => _toggleLoop(),
             ),
           if (!widget.party)
             MenuRow(
-              title: 'Skip +85s',
-              detail: 'Jump forward past openings or recaps (K)',
+              title: tr('Skip +85s'),
+              detail: tr('Jump forward past openings or recaps (K)'),
               onTap: _skip85,
             ),
-          MenuStepper(
-            title: 'Audio sync',
-            detail: 'Shift audio forward/back for Bluetooth speakers or headphones',
-            label: _delayLabel,
-            changed: AppSettings.audioDelayMs.value != 0,
-            onMinus: () => _setAudioDelay(AppSettings.audioDelayMs.value - 50),
-            onPlus: () => _setAudioDelay(AppSettings.audioDelayMs.value + 50),
-            onReset: () => _setAudioDelay(0),
-          ),
           if (!_notMpv)
             MenuRow(
-              title: 'Take snapshot',
-              detail: 'Save the current video frame as a PNG image',
+              title: tr('Take snapshot'),
+              detail: tr('Save the current video frame as a PNG image'),
               onTap: _takeSnapshot,
             ),
           MenuRow(
-            title: _locked ? 'Unlock controls' : 'Lock screen controls',
-            detail: 'Prevent accidental taps or key presses (L)',
+            title: _locked ? tr('Unlock controls') : tr('Lock screen controls'),
+            detail: tr('Prevent accidental taps or key presses (L)'),
             onTap: () {
               setState(() => _panel = false);
               _setLocked(!_locked);
@@ -7962,33 +8454,33 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
           ),
         ]),
         if (!_notMpv)
-          ('UPSCALING', [
+          (tr('Upscaling'), [
             // (on a TV only the ones its graphics chip runs smoothly: see Upscaler.offered)
             for (final u in pz.Upscaler.offered)
-              MenuRow(title: u.label, detail: u.detail, selected: pz.Upscaler.chosen(AppSettings.upscaler.value).id == u.id, start: false, onTap: () => AppSettings.upscaler.set(u.id)),
+              MenuRow(title: tr(u.label), detail: tr(u.detail), selected: pz.Upscaler.chosen(AppSettings.upscaler.value).id == u.id, start: false, onTap: () => AppSettings.upscaler.set(u.id)),
           ]),
         if (!widget.party)
-          ('SLEEP TIMER', [
+          (tr('Sleep timer'), [
             MenuChoice<int>(
               title: _sleepTitle,
               value: _sleepMinutes ?? 0,
-              options: const [(0, 'Off'), (15, '15m'), (30, '30m'), (60, '1h'), (90, '1½h'), (-1, 'Episode')],
+              options: [(0, tr('Off')), (15, tr('{m}m', {'m': 15})), (30, tr('{m}m', {'m': 30})), (60, tr('{h}h', {'h': 1})), (90, tr('{h}h', {'h': '1½'})), (-1, tr('Episode'))],
               onChanged: _setSleep,
             ),
           ]),
-        ('DISPLAY', [
+        (tr('Display'), [
           // (an LG TV says it is Linux; its player and panel do HDR by themselves)
           if ((Platform.isWindows || Platform.isLinux) && !_tvPlayer)
             MenuToggle(
-              title: 'HDR',
-              detail: 'Real HDR on an HDR screen · off maps it to SDR',
+              title: tr('HDR'),
+              detail: tr('Real HDR on an HDR screen · off maps it to SDR'),
               value: AppSettings.hdrOutput.value,
               onChanged: AppSettings.hdrOutput.set,
             ),
           if (Platform.isWindows || Platform.isAndroid)
             MenuToggle(
-              title: 'Match refresh rate',
-              detail: Platform.isWindows ? "Switches the screen to the video's frame rate in full screen" : "Switches the screen to the video's frame rate",
+              title: tr('Match refresh rate'),
+              detail: Platform.isWindows ? tr("Switches the screen to the video's frame rate in full screen") : tr("Switches the screen to the video's frame rate"),
               value: AppSettings.matchRefreshRate.value,
               onChanged: (on) {
                 AppSettings.matchRefreshRate.set(on);
@@ -8002,42 +8494,42 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
               },
             ),
         ]),
-        ('OPEN', [
+        (tr('Open'), [
           if (!widget.embedded && !widget.mini)
             MenuRow(
-              title: 'Cast to TV / Switch device',
-              detail: 'Stream to Chromecast, DLNA TVs, or another VyseTV device (D)',
+              title: tr('Cast to TV / Switch device'),
+              detail: tr('Stream to Chromecast, DLNA TVs, or another VyseTV device (D)'),
               chevron: true,
               onTap: () {
                 setState(() => _panel = false);
                 _openSwitchDevice();
               },
             ),
-          if (_pipOk) MenuRow(title: 'Picture-in-picture', detail: 'Keep watching in a small window', chevron: true, onTap: _enterPip),
+          if (_pipOk) MenuRow(title: tr('Picture-in-picture'), detail: tr('Keep watching in a small window'), chevron: true, onTap: _enterPip),
           if (_canDownload)
             MenuRow(
-              title: 'Download',
-              detail: 'Saves it to this device · see Downloads',
+              title: tr('Download'),
+              detail: tr('Saves it to this device · see Downloads'),
               onTap: _download,
             ),
           if (_canCopyLink)
             MenuRow(
-              title: 'Copy link',
+              title: tr('Copy link'),
               // (a portal's address has its sign-in in it: said here, before it is pasted somewhere)
               detail: _linkIsLocal
-                  ? 'Plays on this device only, while VyseTV stays open'
-                  : (widget.server is IptvPlayback ? "The stream address · it holds your portal's sign-in" : 'The stream address, to paste into another app'),
+                  ? tr('Plays on this device only, while VyseTV stays open')
+                  : (widget.server is IptvPlayback ? tr("The stream address · it holds your portal's sign-in") : tr('The stream address, to paste into another app')),
               onTap: _copyLink,
             ),
           // not in a watch party: another app would be handed the room's link
           if (!widget.party)
             for (final p in _externals)
-              MenuRow(title: 'Open in ${p.name}', detail: 'From where you are · VyseTV pauses', chevron: true, onTap: () => _openExternal(p)),
+              MenuRow(title: tr('Open in {name}', {'name': p.name}), detail: tr('From where you are · VyseTV pauses'), chevron: true, onTap: () => _openExternal(p)),
         ]),
-        ('THIS VIDEO', [
+        (tr('This video'), [
           MenuRow(
-            title: 'Stream info',
-            detail: 'What is playing, and a card for reporting a problem',
+            title: tr('Stream info'),
+            detail: tr('What is playing, and a card for reporting a problem'),
             chevron: true,
             start: false,
             onTap: () => setState(() => _tab = _Tab.info),
@@ -8102,8 +8594,8 @@ class _SkipBadge extends StatelessWidget {
         decoration: BoxDecoration(color: Colors.black.withValues(alpha: .55), borderRadius: BorderRadius.circular(28)),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           if (!forward) ...[icon, const SizedBox(width: 6)],
-          Text(
-            '${forward ? '+' : '−'}${seconds}s',
+          ownText(
+            tr('{n}s', {'n': '${forward ? '+' : '−'}$seconds'}),
             style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: Colors.white, fontFeatures: [FontFeature.tabularFigures()]),
           ),
           if (forward) ...[const SizedBox(width: 6), icon],
@@ -8121,7 +8613,7 @@ class _FastBadge extends StatelessWidget {
   Widget build(BuildContext context) => IgnorePointer(
     child: Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-      decoration: BoxDecoration(color: Colors.black.withValues(alpha: .55), borderRadius: BorderRadius.circular(18)),
+      decoration: BoxDecoration(color: Colors.black.withValues(alpha: .55), borderRadius: BorderRadius.circular(24)),
       child: const Row(mainAxisSize: MainAxisSize.min, children: [
         Text('2x', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: Colors.white)),
         SizedBox(width: 4),
@@ -8148,7 +8640,7 @@ class _Spinner extends StatelessWidget {
             ? const SizedBox(width: 0)
             : Padding(
                 padding: const EdgeInsets.only(top: 16),
-                child: Text(note!, style: const TextStyle(fontSize: 13, color: VyseDark.textDim)),
+                child: ownText(note!, style: const TextStyle(fontSize: 13, color: VyseDark.textDim)),
               ),
       ),
     ]),
@@ -8172,7 +8664,7 @@ class PlaybackProblem extends StatelessWidget {
         if (box.maxHeight < 260 || box.maxWidth < 300) {
           return Padding(
             padding: const EdgeInsets.all(12),
-            child: Text(
+            child: ownText(
               why.isEmpty ? title : '$title: $why',
               textAlign: TextAlign.center,
               maxLines: 3,
@@ -8188,12 +8680,12 @@ class PlaybackProblem extends StatelessWidget {
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               const Icon(Icons.error_outline_rounded, size: 34, color: Colors.white),
               const SizedBox(height: 12),
-              Text(title, textAlign: TextAlign.center, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: Colors.white)),
+              ownText(title, textAlign: TextAlign.center, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: Colors.white)),
               for (final line in [why, hint])
                 if (line.isNotEmpty)
                   Padding(
                     padding: const EdgeInsets.only(top: 8),
-                    child: Text(_sentence(line), textAlign: TextAlign.center, maxLines: 3, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13.5, height: 1.35, color: VyseDark.textDim)),
+                    child: ownText(_sentence(line), textAlign: TextAlign.center, maxLines: 3, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13.5, height: 1.35, color: VyseDark.textDim)),
                   ),
             ]),
           ),
@@ -8201,6 +8693,53 @@ class PlaybackProblem extends StatelessWidget {
       },
     ),
   );
+}
+
+/// A phone's Play / pause.
+class _PhonePlay extends StatelessWidget {
+  const _PhonePlay({required this.paused, required this.buffering, required this.onPause, this.size = 62});
+  final bool paused;
+  final bool buffering;
+  final VoidCallback onPause;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => Pressable(
+          onTap: onPause,
+          autofocus: true, // with a D-pad, the controls start here when they come up
+          builder: (context, _, pressed) => Squish(
+            scale: pressed ? .92 : 1,
+            duration: const Duration(milliseconds: 120),
+            // buffering: the spinner takes the button's place (it still pauses), not a ring
+            // squeezed round its corners
+            child: SizedBox.square(
+              dimension: size + 10,
+              child: Center(
+                child: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 160),
+                  child: buffering && !paused
+                      ? const SizedBox.square(
+                          key: ValueKey('wait'),
+                          dimension: 46,
+                          child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white, strokeCap: StrokeCap.round),
+                        )
+                      : Liquid.on
+                      ? VideoGlass(
+                          key: const ValueKey('button'),
+                          child: SizedBox.square(dimension: size, child: Icon(paused ? Icons.play_arrow_rounded : Icons.pause_rounded, size: size * .62, color: Colors.white)),
+                        )
+                      : Container(
+                          key: const ValueKey('button'),
+                          width: size,
+                          height: size,
+                          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(size * .42)),
+                          child: Icon(paused ? Icons.play_arrow_rounded : Icons.pause_rounded, size: size * .58, color: Colors.black),
+                        ),
+                ),
+              ),
+            ),
+          ),
+        );
 }
 
 class _PhoneTransport extends StatelessWidget {
@@ -8212,59 +8751,27 @@ class _PhoneTransport extends StatelessWidget {
   final ValueChanged<Duration> onSeek;
   final ValueListenable<Duration> position;
 
+  // (the same way round in every language, as the picture and the seek bar are)
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => LeftToRight(child: Builder(builder: _build));
+
+  Widget _build(BuildContext context) {
     final seek = AppSettings.seekSeconds.value;
-    final (back, fwd) = switch (seek) {
-      5 => (Icons.replay_5_rounded, Icons.forward_5_rounded),
-      10 => (Icons.replay_10_rounded, Icons.forward_10_rounded),
-      30 => (Icons.replay_30_rounded, Icons.forward_30_rounded),
-      _ => (Icons.fast_rewind_rounded, Icons.fast_forward_rounded), // no numbered icon for 15
-    };
+    final (back, fwd) = skipIcons(seek);
     return Column(mainAxisSize: MainAxisSize.min, children: [
       Row(mainAxisSize: MainAxisSize.min, children: [
-        _IconBtn(icon: back, tooltip: 'Back ${seek}s', size: 30, onTap: () => onSeek(position.value - Duration(seconds: seek))),
+        _IconBtn(icon: back, tooltip: tr('Back {seek}s', {'seek': seek}), size: 30, onTap: () => onSeek(position.value - Duration(seconds: seek))),
         const SizedBox(width: 36),
-        Pressable(
-          onTap: onPause,
-          autofocus: true, // with a D-pad, the controls start here when they come up
-          builder: (context, _, pressed) => AnimatedScale(
-            scale: pressed ? .92 : 1,
-            duration: const Duration(milliseconds: 120),
-            // buffering: the spinner takes the button's place (it still pauses), not a ring
-            // squeezed round its corners
-            child: SizedBox.square(
-              dimension: 72,
-              child: Center(
-                child: AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 160),
-                  child: buffering && !paused
-                      ? const SizedBox.square(
-                          key: ValueKey('wait'),
-                          dimension: 46,
-                          child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white, strokeCap: StrokeCap.round),
-                        )
-                      : Container(
-                          key: const ValueKey('button'),
-                          width: 62,
-                          height: 62,
-                          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20)),
-                          child: Icon(paused ? Icons.play_arrow_rounded : Icons.pause_rounded, size: 36, color: Colors.black),
-                        ),
-                ),
-              ),
-            ),
-          ),
-        ),
+        _PhonePlay(paused: paused, buffering: buffering, onPause: onPause),
         const SizedBox(width: 36),
-        _IconBtn(icon: fwd, tooltip: 'Forward ${seek}s', size: 30, onTap: () => onSeek(position.value + Duration(seconds: seek))),
+        _IconBtn(icon: fwd, tooltip: tr('Forward {seek}s', {'seek': seek}), size: 30, onTap: () => onSeek(position.value + Duration(seconds: seek))),
       ]),
       if (note != null) ...[
         const SizedBox(height: 14),
         // (a short note sits as it did; a long one, why a link did not play, wraps in the middle)
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 28),
-          child: Text(note!, textAlign: TextAlign.center, style: const TextStyle(fontSize: 12.5, color: VyseDark.textDim)),
+          child: ownText(note!, textAlign: TextAlign.center, style: const TextStyle(fontSize: 12.5, color: VyseDark.textDim)),
         ),
       ],
     ]);
@@ -8282,13 +8789,15 @@ class _IconBtn extends StatelessWidget {
   Widget build(BuildContext context) => Pressable(
     tooltip: tooltip,
     onTap: onTap,
-    builder: (context, hovered, pressed) => AnimatedScale(
+    builder: (context, hovered, pressed) => Squish(
       scale: pressed ? .88 : (hovered ? 1.12 : 1),
       duration: const Duration(milliseconds: 130),
-      child: SizedBox.square(
-        dimension: size + 20,
-        child: Icon(icon, size: size, color: hovered ? Colors.white : const Color(0xFFE8E9F0)),
-      ),
+      child: Liquid.on
+          ? Padding(
+              padding: const EdgeInsetsDirectional.only(end: 8),
+              child: VideoGlass(lit: hovered, child: SizedBox.square(dimension: math.max(44, size + 16), child: Icon(icon, size: size, color: Colors.white))),
+            )
+          : SizedBox.square(dimension: size + 20, child: Icon(icon, size: size, color: hovered ? Colors.white : const Color(0xFFE8E9F0))),
     ),
   );
 }
@@ -8306,22 +8815,21 @@ class _SkipButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Pressable(
     onTap: onTap,
-    builder: (context, hovered, pressed) => AnimatedScale(
+    builder: (context, hovered, pressed) => Squish(
       scale: pressed ? .95 : (hovered ? 1.03 : 1),
       duration: const Duration(milliseconds: 140),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(compact ? 22 : 26),
         child: Container(
-          decoration: BoxDecoration(
-            color: hovered ? const Color(0xF51A1C26) : const Color(0xE6101118),
-            border: Border.all(color: Colors.white.withValues(alpha: hovered ? .28 : .14)),
+          decoration: Look.box(
+            color: hovered ? const Color(0xF51D1D20) : (Liquid.on ? const Color(0xB3161618) : const Color(0xE6161618)),
             borderRadius: BorderRadius.circular(compact ? 22 : 26),
           ),
           child: Stack(children: [
             Padding(
-              padding: EdgeInsets.fromLTRB(compact ? 16 : 20, compact ? 10 : 13, compact ? 14 : 18, compact ? 10 : 13),
+              padding: EdgeInsetsDirectional.fromSTEB(compact ? 16 : 20, compact ? 10 : 13, compact ? 14 : 18, compact ? 10 : 13),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
-                Text(
+                ownText(
                   segment.kind.action,
                   style: TextStyle(fontSize: compact ? 13.5 : 15, fontWeight: FontWeight.w800, letterSpacing: -.1),
                 ),
@@ -8341,7 +8849,7 @@ class _SkipButton extends StatelessWidget {
                   final span = (end - segment.start).inMilliseconds;
                   final f = span <= 0 ? 0.0 : ((p - segment.start).inMilliseconds / span).clamp(0.0, 1.0);
                   return Align(
-                    alignment: Alignment.centerLeft,
+                    alignment: AlignmentDirectional.centerStart,
                     child: FractionallySizedBox(
                       widthFactor: f,
                       child: Container(height: 2.5, color: VyseColors.accent.withValues(alpha: .85)),
@@ -8363,18 +8871,18 @@ class _UnlockButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Pressable(
-    tooltip: 'Unlock',
+    tooltip: tr('Unlock'),
     onTap: onTap,
-    builder: (context, _, pressed) => AnimatedScale(
+    builder: (context, _, pressed) => Squish(
       scale: pressed ? .92 : 1,
       duration: const Duration(milliseconds: 120),
       child: Container(
-        padding: const EdgeInsets.fromLTRB(14, 12, 18, 12),
-        decoration: BoxDecoration(color: Colors.black.withValues(alpha: .6), borderRadius: BorderRadius.circular(28)),
-        child: const Row(mainAxisSize: MainAxisSize.min, children: [
-          Icon(Icons.lock_rounded, size: 22),
-          SizedBox(width: 8),
-          Text('Tap to unlock', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700)),
+        padding: const EdgeInsetsDirectional.fromSTEB(14, 12, 18, 12),
+        decoration: Look.box(color: Colors.black.withValues(alpha: .6), borderRadius: BorderRadius.circular(28)),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          const Icon(Icons.lock_rounded, size: 22),
+          const SizedBox(width: 8),
+          Text(tr('Tap to unlock'), style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700)),
         ]),
       ),
     ),
@@ -8402,7 +8910,7 @@ class _SwipeHud extends StatelessWidget {
     return Container(
       width: 200,
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-      decoration: BoxDecoration(color: Colors.black.withValues(alpha: .62), borderRadius: BorderRadius.circular(24)),
+      decoration: BoxDecoration(color: Colors.black.withValues(alpha: .62), borderRadius: BorderRadius.circular(30)),
       child: Row(children: [
         Icon(icon, size: 20, color: boosted ? VyseColors.accent : null),
         const SizedBox(width: 12),
@@ -8414,12 +8922,12 @@ class _SwipeHud extends StatelessWidget {
         ),
         const SizedBox(width: 12),
         // as wide as "100%" at any text size, so the number never drops to a second line
-        Stack(alignment: Alignment.centerRight, children: [
+        Stack(alignment: AlignmentDirectional.centerEnd, children: [
           const Opacity(opacity: 0, child: Text('100%', softWrap: false, style: _number)),
-          Text(
+          ownText(
             '${percent.round()}%',
             softWrap: false,
-            semanticsLabel: brightness ? 'Brightness ${percent.round()}%' : 'Volume ${percent.round()}%',
+            semanticsLabel: brightness ? tr('Brightness {percent}%', {'percent': percent.round()}) : tr('Volume {percent}%', {'percent': percent.round()}),
             style: boosted ? _number.copyWith(color: VyseColors.accent) : _number,
           ),
         ]),
@@ -8449,14 +8957,16 @@ class _PartyPill extends StatelessWidget {
         children: [
           Icon(n > 0 ? Icons.hourglass_top_rounded : Icons.groups_rounded, size: 16, color: VyseColors.accent),
           const SizedBox(width: 8),
-          Text(
+          ownText(
             n > 0
-                ? 'Waiting for ${n == 1 ? waitingFor.first : '${waitingFor.first} and ${n - 1} more'} to load…'
+                ? (n == 1
+                      ? tr('Waiting for {name} to load…', {'name': waitingFor.first})
+                      : trn(n - 1, 'Waiting for {name} and {n} more to load…', 'Waiting for {name} and {n} more to load…', {'name': waitingFor.first}))
                 : host
-                ? "Watch party · you're the host"
+                ? tr("Watch party · you're the host")
                 : control
-                ? 'Watch party · you can play and pause for everyone'
-                : 'Watch party · the host controls playback',
+                ? tr('Watch party · you can play and pause for everyone')
+                : tr('Watch party · the host controls playback'),
             style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
           ),
         ],
@@ -8493,10 +9003,10 @@ class _VoiceButtons extends StatelessWidget {
           else
             _IconBtn(
               icon: Voice.micOn.value && !deaf ? Icons.mic_rounded : Icons.mic_off_rounded,
-              tooltip: Voice.micOn.value && !deaf ? 'Mute' : 'Unmute',
+              tooltip: Voice.micOn.value && !deaf ? tr('Mute') : tr('Unmute'),
               onTap: Voice.toggleMic,
             ),
-          _IconBtn(icon: deaf ? Icons.headset_off_rounded : Icons.headset_rounded, tooltip: deaf ? 'Undeafen' : 'Deafen', onTap: Voice.toggleDeafen),
+          _IconBtn(icon: deaf ? Icons.headset_off_rounded : Icons.headset_rounded, tooltip: deaf ? tr('Undeafen') : tr('Deafen'), onTap: Voice.toggleDeafen),
           const SizedBox(width: 6),
         ],
       );
@@ -8562,14 +9072,14 @@ class _MiniPlayerState extends State<_MiniPlayer> {
                     ),
                   ),
                 ),
-                Positioned(
+                PositionedDirectional(
                   top: 6,
-                  right: 6,
+                  end: 6,
                   child: Row(
                     children: [
-                      _MiniButton(icon: widget.playing ? Icons.pause_rounded : Icons.play_arrow_rounded, tip: widget.playing ? 'Pause' : 'Play', onTap: widget.onTogglePause),
+                      _MiniButton(icon: widget.playing ? Icons.pause_rounded : Icons.play_arrow_rounded, tip: widget.playing ? tr('Pause') : tr('Play'), onTap: widget.onTogglePause),
                       const SizedBox(width: 4),
-                      _MiniButton(icon: Icons.open_in_full_rounded, tip: 'Back to the full window', onTap: () => widget.onExpand()),
+                      _MiniButton(icon: Icons.open_in_full_rounded, tip: tr('Back to the full window'), onTap: () => widget.onExpand()),
                     ],
                   ),
                 ),
@@ -8703,7 +9213,7 @@ class _MiniWindowState extends State<_MiniWindow> {
             Center(
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 12),
-                child: Text(
+                child: ownText(
                   widget.error!,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
@@ -8722,12 +9232,12 @@ class _MiniWindowState extends State<_MiniWindow> {
                 fit: StackFit.expand,
                 children: [
                   const ColoredBox(color: Color(0x73000000)),
-                  Positioned(top: 6, left: 6, child: _MiniButton(icon: Icons.open_in_full_rounded, tip: 'Back to full size', onTap: widget.onRestore)),
-                  Positioned(top: 6, right: 6, child: _MiniButton(icon: Icons.close_rounded, tip: 'Close', onTap: widget.onClose)),
+                  PositionedDirectional(top: 6, start: 6, child: _MiniButton(icon: Icons.open_in_full_rounded, tip: tr('Back to full size'), onTap: widget.onRestore)),
+                  PositionedDirectional(top: 6, end: 6, child: _MiniButton(icon: Icons.close_rounded, tip: tr('Close'), onTap: widget.onClose)),
                   Center(
                     child: _MiniButton(
                       icon: widget.playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
-                      tip: widget.playing ? 'Pause' : 'Play',
+                      tip: widget.playing ? tr('Pause') : tr('Play'),
                       size: 44,
                       start: true,
                       onTap: () {
@@ -8740,7 +9250,7 @@ class _MiniWindowState extends State<_MiniWindow> {
               ),
             ),
           ),
-          if (widget.next != null) Positioned(right: 6, bottom: 8, child: widget.next!),
+          if (widget.next != null) PositionedDirectional(end: 6, bottom: 8, child: widget.next!),
           Positioned(
             left: 0,
             right: 0,
@@ -8808,11 +9318,11 @@ class _MiniNextState extends State<_MiniNext> with SingleTickerProviderStateMixi
 
   @override
   Widget build(BuildContext context) => Pressable(
-    tooltip: 'Play the next episode',
+    tooltip: tr('Play the next episode'),
     onTap: widget.onPlay,
     builder: (context, hovered, _) => Container(
-      padding: const EdgeInsets.fromLTRB(6, 5, 10, 5),
-      decoration: BoxDecoration(color: Colors.black.withValues(alpha: hovered ? .88 : .72), borderRadius: BorderRadius.circular(16)),
+      padding: const EdgeInsetsDirectional.fromSTEB(6, 5, 10, 5),
+      decoration: BoxDecoration(color: Colors.black.withValues(alpha: hovered ? .88 : .72), borderRadius: BorderRadius.circular(22)),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -8831,7 +9341,7 @@ class _MiniNextState extends State<_MiniNext> with SingleTickerProviderStateMixi
             ),
           ),
           const SizedBox(width: 6),
-          Text(widget.label, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Colors.white)),
+          ownText(widget.label, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Colors.white)),
         ],
       ),
     ),

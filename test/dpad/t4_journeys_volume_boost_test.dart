@@ -3,6 +3,7 @@
 // Up key goes there too.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:vyse_tv/data/app_settings.dart';
 import 'package:vyse_tv/core/theme.dart';
 import 'package:vyse_tv/screens/party/party_live_player.dart';
 import 'package:vyse_tv/screens/player/player_chrome.dart';
@@ -17,7 +18,11 @@ List<double> volumes() => [
 ];
 
 void main() {
-  setUpAll(() => Bed.boot(as: TargetPlatform.windows));
+  setUpAll(() async {
+    await Bed.boot(as: TargetPlatform.windows);
+    // (the classic layout: VyseTV's own has journeys of its own, t4_journeys_player_stage_test)
+    AppSettings.playerLook.set('classic');
+  });
   final screen = OnScreens([Screens.laptop]);
 
   test('a slider or a swipe let go close to 100% rests on it, only where there is a boost', () {

@@ -10,6 +10,8 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import '../../core/lang.dart';
+
 /// What a provider test or a tuner connection came to.
 enum NntpResult {
   success,
@@ -33,12 +35,12 @@ enum NntpResult {
 
 /// What a test says, in Settings' words.
 String nntpResultText(NntpResult r, {bool anonymous = false}) => switch (r) {
-  NntpResult.success => anonymous ? 'Connected. This provider needs no sign-in.' : 'Connected and signed in.',
-  NntpResult.unreachable => "Couldn't connect. Check the host, the port and the TLS setting.",
-  NntpResult.tls => 'The secure connection failed. Check the TLS setting and the port (usually 563 with TLS, 119 without).',
-  NntpResult.auth => 'Sign-in failed. Check the username and the password.',
-  NntpResult.refused => 'The provider refused the connection. It may be at its connection limit, or the account may not be active.',
-  NntpResult.privateNetwork => 'This is an address on your local network. Turn on Allow self-hosted servers to use it.',
+  NntpResult.success => anonymous ? tr('Connected. This provider needs no sign-in.') : tr('Connected and signed in.'),
+  NntpResult.unreachable => tr("Couldn't connect. Check the host, the port and the TLS setting."),
+  NntpResult.tls => tr('The secure connection failed. Check the TLS setting and the port (usually 563 with TLS, 119 without).'),
+  NntpResult.auth => tr('Sign-in failed. Check the username and the password.'),
+  NntpResult.refused => tr('The provider refused the connection. It may be at its connection limit, or the account may not be active.'),
+  NntpResult.privateNetwork => tr('This is an address on your local network. Turn on Allow self-hosted servers to use it.'),
 };
 
 /// Which addresses may be dialled ("Allow self-hosted servers", the engine's own rule).

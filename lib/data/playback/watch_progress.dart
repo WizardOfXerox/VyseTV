@@ -168,6 +168,12 @@ class WatchProgress {
   static Future<void> initialize() async {
     final p = _prefs = await SharedPreferences.getInstance();
     try {
+      final raw = p.getString(_seenKey);
+      if (raw != null) {
+        _seen = {for (final MapEntry(:key, :value) in (json.decode(raw) as Map<String, dynamic>).entries) key: {for (final i in value as List) '$i'}};
+      }
+    } catch (_) {}
+    try {
       final raw = p.getString(_key);
       if (raw == null) return;
       entries.value = [for (final e in (json.decode(raw) as List).cast<Map<String, dynamic>>()) ?_tryParse(e)];
@@ -177,7 +183,71 @@ class WatchProgress {
   /// Reads it again (another profile's is in place).
   static Future<void> reload() async {
     entries.value = const [];
+    _seen = {};
     await initialize();
+  }
+
+  // ── watched, beyond History ──
+  //
+  // History keeps [_max] titles; a tracker's library can hold thousands. What was watched is
+  // also kept here, by title key ("tv/1399") and item ("S1E2", or [film]), with no cap: titles
+  // that fell off History, and watches from a service that never needed a History entry. A
+  // title's History entry, when it has one, still decides (its unwatched marks win).
+
+  static const _seenKey = 'watch.seen';
+  static Map<String, Set<String>> _seen = {};
+
+  /// How many titles have watched items kept beyond History.
+  @visibleForTesting
+  static int get seenTitles => _seen.length;
+
+  static void _saveSeen() => _prefs?.setString(_seenKey, json.encode({for (final MapEntry(:key, :value) in _seen.entries) if (value.isNotEmpty) key: value.toList()}));
+
+  /// Tells the ticks on screen (they listen to [entries]) without writing History again.
+  static void _seenChanged() {
+    _saveSeen();
+    entries.value = List.of(entries.value);
+  }
+
+  static void _keepSeen(String key, Iterable<String> items) {
+    if (items.isEmpty) return;
+    (_seen[key] ??= {}).addAll(items);
+  }
+
+  static Iterable<String> _seenIn(WatchEntry e) => [
+    if (e.finished) film,
+    for (final MapEntry(:key, :value) in e.episodes.entries)
+      if (value >= finishedAt) key,
+  ];
+
+  /// [list] down to [_max] titles; what those that fall off had watched stays ticked.
+  static List<WatchEntry> _cap(List<WatchEntry> list) {
+    if (list.length <= _max) return list;
+    for (final e in list.skip(_max)) {
+      _keepSeen(e.media.key, _seenIn(e));
+    }
+    _saveSeen();
+    return list.take(_max).toList();
+  }
+
+  /// Watches from a service for titles History doesn't need to hold (no details fetched): by
+  /// title key and item. One marked unwatched here after that watch stays unwatched. Returns
+  /// how many titles gained a tick.
+  static int keepWatched(Map<String, Map<String, DateTime>> byKey) {
+    final here = {for (final e in entries.value) e.media.key: e};
+    var n = 0;
+    for (final MapEntry(key: k, value: items) in byKey.entries) {
+      final e = here[k];
+      final took = [
+        for (final MapEntry(key: item, value: at) in items.entries)
+          if (!(e?.seen(item) ?? false) && !(_seen[k]?.contains(item) ?? false) && !((e?.marks[item] ?? 0) < 0 && -(e!.marks[item]!) >= _ms(at))) item,
+      ];
+      if (took.isEmpty) continue;
+      _keepSeen(k, took);
+      n++;
+    }
+    if (n > 0) _seenChanged();
+    return n;
   }
 
   static WatchEntry? _tryParse(Map<String, dynamic> j) {
@@ -285,7 +355,7 @@ class WatchProgress {
     if (k != film && f > (episodes[k] ?? 0)) episodes[k] = f;
     // watched to the end after it was marked unwatched: watched again, as of now
     if (f >= finishedAt && (marks[k] ?? 0) < 0) marks[k] = DateTime.now().millisecondsSinceEpoch;
-    _set([
+    _set(_cap([
       WatchEntry(
         media: cleanMedia,
         season: season,
@@ -301,7 +371,7 @@ class WatchProgress {
         server: server ?? old?.server,
       ),
       ...entries.value.where((e) => !_same(e.media, cleanMedia)),
-    ].take(_max).toList());
+    ]));
   }
 
   // ── watched and unwatched, by hand ──
@@ -313,7 +383,17 @@ class WatchProgress {
   static String itemKey({int? season, int? episode}) => season == null || episode == null ? film : 'S${season}E$episode';
 
   /// Whether [media] (that episode, for a show) counts as watched here.
-  static bool isSeen(Media media, {int? season, int? episode}) => find(media)?.seen(itemKey(season: season, episode: episode)) ?? false;
+  static bool isSeen(Media media, {int? season, int? episode}) => seenIn(find(media), media.key, itemKey(season: season, episode: episode));
+
+  /// [item] of the title [key] watched: by its History entry [e] when it has one that says so
+  /// (an unwatched mark there wins), else by what's kept beyond History.
+  static bool seenIn(WatchEntry? e, String key, String item) {
+    if (e != null) {
+      if (e.seen(item)) return true;
+      if ((e.marks[item] ?? 0) < 0) return false;
+    }
+    return _seen[key]?.contains(item) ?? false;
+  }
 
   static int _ms(DateTime t) => t.millisecondsSinceEpoch;
 
@@ -323,7 +403,14 @@ class WatchProgress {
   static bool markFilm(Media media, {required bool watched, int? runtime, DateTime? at}) {
     final now = at ?? DateTime.now();
     final old = find(media);
-    if ((old?.finished ?? false) == watched) return false;
+    if (isSeen(media) == watched) return false;
+    if (!watched && (_seen[media.key]?.remove(film) ?? false)) {
+      _saveSeen();
+      if (old == null || !old.finished) {
+        _seenChanged();
+        return true;
+      }
+    }
     final d = old != null && old.duration > Duration.zero ? old.duration : Duration(minutes: runtime ?? 100);
     final mark = {film: watched ? _ms(now) : -_ms(now)};
     _put(
@@ -344,18 +431,26 @@ class WatchProgress {
     final episodes = {...?old?.episodes};
     final marks = {...?old?.marks};
     final changed = <EpisodeMark>[];
+    final kept = _seen[media.key];
     for (final e in list) {
       final k = itemKey(season: e.season, episode: e.number);
-      if (((episodes[k] ?? 0) >= finishedAt) == watched) continue;
+      if (seenIn(old, media.key, k) == watched) continue;
       if (watched) {
         episodes[k] = 1;
       } else {
         episodes.remove(k);
+        kept?.remove(k);
       }
       marks[k] = watched ? _ms(now) : -_ms(now);
       changed.add(e);
     }
     if (changed.isEmpty) return changed;
+    if (!watched && kept != null) _saveSeen();
+    if (!watched && old == null) {
+      // only kept beyond History: nothing there to change
+      _seenChanged();
+      return changed;
+    }
     final last = changed.reduce((a, b) => b.season > a.season || (b.season == a.season && b.number > a.number) ? b : a);
     final current = old?.season == null || old?.episode == null ? null : itemKey(season: old!.season, episode: old.episode);
     final onIt = changed.any((e) => itemKey(season: e.season, episode: e.number) == current);
@@ -389,7 +484,7 @@ class WatchProgress {
     final rest = entries.value.where((x) => !_same(x.media, e.media)).toList();
     final i = rest.indexWhere((x) => !x.updated.isAfter(e.updated));
     rest.insert(i < 0 ? rest.length : i, e);
-    _set(rest.take(_max).toList());
+    _set(_cap(rest));
   }
 
   // ── watched elsewhere ──
@@ -412,7 +507,7 @@ class WatchProgress {
     }
     if (n == 0) return 0;
     list.sort((a, b) => b.updated.compareTo(a.updated));
-    _set(list.take(_max).toList());
+    _set(_cap(list));
     return n;
   }
 
@@ -540,9 +635,16 @@ class WatchProgress {
       _set([for (final e in entries.value) _same(e.media, media) ? e.copyWith(hidden: true) : e]);
 
   /// Out of History altogether.
-  static void remove(Media media) => _set(entries.value.where((e) => !_same(e.media, media)).toList());
+  static void remove(Media media) {
+    if (_seen.remove(media.key) != null) _saveSeen();
+    _set(entries.value.where((e) => !_same(e.media, media)).toList());
+  }
 
-  static void clear() => _set(const []);
+  static void clear() {
+    _seen = {};
+    _saveSeen();
+    _set(const []);
+  }
 
   /// Titles brought in from another service (Trakt, Simkl, AniList). One only
   /// replaces what's here when it's newer, and keeps the episodes already watched here. The
@@ -576,7 +678,7 @@ class WatchProgress {
       );
     }
     final list = byKey.values.toList()..sort((a, b) => b.updated.compareTo(a.updated));
-    _set(list.take(_max).toList());
+    _set(_cap(list));
   }
 
   // ── account sync ──
@@ -594,7 +696,7 @@ class WatchProgress {
       list.add(old == null ? w : combine(old, w));
       list.sort((a, b) => b.updated.compareTo(a.updated));
     }
-    _set(list.take(_max).toList());
+    _set(_cap(list));
   }
 
   /// This device's copy and the account's, combined, for the first sync after signing in.

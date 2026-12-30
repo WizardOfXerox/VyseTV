@@ -182,7 +182,7 @@ void main() {
     expect(find.text('Aspect ratio'), findsOneWidget, reason: 'the shape and zoom are worked out in the app, so they stay');
     expect(find.text('Zoom'), findsOneWidget);
     expect(find.text('Ambient lighting'), findsNothing, reason: 'an mpv shader');
-    expect(find.text('UPSCALING'), findsNothing, reason: 'mpv shaders');
+    expect(find.text('Upscaling'), findsNothing, reason: 'mpv shaders');
     expect(find.text('HDR'), findsNothing, reason: "a desktop's switch: the TV does HDR by itself");
     expect(find.text('Picture-in-picture'), findsNothing);
     expect(find.text('Stream info'), findsOneWidget);

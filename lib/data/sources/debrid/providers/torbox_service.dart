@@ -2,6 +2,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
+import '../../../../core/lang.dart';
 import '../debrid_keys.dart';
 
 import '../models/debrid_file.dart';
@@ -53,7 +54,7 @@ class TorBoxService {
   }) async {
     final apiKey = await getKey();
     if (apiKey == null || apiKey.isEmpty) {
-      throw Exception('TorBox API Key is missing. Please configure it in Settings.');
+      throw Exception(tr('TorBox API Key is missing. Please configure it in Settings.'));
     }
 
     final headers = {'Authorization': 'Bearer $apiKey'};
@@ -88,7 +89,7 @@ class TorBoxService {
             break;
           }
           if (info['download_state'] == 'error') {
-            throw Exception('TorBox Download failed with error status');
+            throw Exception(tr('TorBox Download failed with error status'));
           }
         }
       }
@@ -97,11 +98,11 @@ class TorBoxService {
     }
 
     if (info == null) {
-      throw Exception('TorBox failed to retrieve torrent info');
+      throw Exception(tr('TorBox failed to retrieve torrent info'));
     }
 
     final List rawFiles = (info['files'] as List?) ?? const [];
-    if (rawFiles.isEmpty) throw Exception('TorBox returned no files');
+    if (rawFiles.isEmpty) throw Exception(tr('TorBox returned no files'));
 
     // 3. Pick file
     final picked = await DebridMediaMatcher.pickOrAsk<dynamic>(
@@ -117,7 +118,7 @@ class TorBoxService {
     );
 
     if (picked == null) {
-      throw Exception('No suitable media file found in TorBox torrent');
+      throw Exception(tr('No suitable media file found in TorBox torrent'));
     }
 
     final permalink =

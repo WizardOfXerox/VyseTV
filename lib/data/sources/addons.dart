@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 
+import '../../core/lang.dart';
 import '../anime/anilist.dart';
 import '../app_settings.dart';
 import 'badges.dart';
@@ -164,6 +165,7 @@ class Addon {
     this.comicsOff = const [],
     this.novelsOff = const [],
     this.pluginsOff = const [],
+    this.adultOn = const [],
     this.catalogsOff = const [],
     this.adult = false,
   });
@@ -223,6 +225,16 @@ class Addon {
   /// Any plugins in this repository turned off individually (Settings > Addons > Enabled plugins).
   /// Applies to stream resolution, Home/Discover catalogs, comics, and light novels.
   final List<String> pluginsOff;
+
+  /// A plugin repository's 18+ plugins you turned on. Each starts off, also in a repository added
+  /// before this was kept, or one its maker adds later.
+  final List<String> adultOn;
+
+  /// Plugin [p] of this repository is on: its catalogs show, and an 18+ one is asked for videos.
+  bool pluginOn(PluginEntry p) =>
+      !pluginsOff.contains(p.id) &&
+      (!p.isAdult || adultOn.contains(p.id)) &&
+      (p.comic ? !comicsOff.contains(p.id) : p.novel ? !novelsOff.contains(p.id) : browse?.contains(p.id) ?? true);
 
   /// Its catalogs you turned off (Settings > Addons, "Rows on Home"), by [catalogKey]: they leave
   /// Home and Discover, and the next ones take their place. A plugin repository's are picked by
@@ -308,7 +320,7 @@ class Addon {
     name: 'Knaben',
     description: 'Built in. Finds torrents for films and shows on Knaben, a torrent search engine. They play with P2P streaming or your debrid service.',
     streams: true,
-    streamTypes: ['movie', 'series'],
+    streamTypes: const ['movie', 'series'],
   );
 
   /// VyseTV's own catalog and details: Home, Discover, the details pages and search come from
@@ -319,7 +331,7 @@ class Addon {
     name: 'TMDB',
     description: 'Built in. Home, Discover, details and search from The Movie Database. Turn it off to browse only your metadata addons.',
     meta: true,
-    metaTypes: ['movie', 'series'],
+    metaTypes: const ['movie', 'series'],
   );
 
   /// VyseTV's own Usenet source: your Newznab indexers searched from this device, and what they
@@ -331,7 +343,7 @@ class Addon {
     name: 'Usenet',
     description: 'Built in. Searches your own Newznab indexers and plays what they find from your own Usenet providers, straight from this device. Set it up in Settings > Sources > Usenet.',
     streams: true,
-    streamTypes: ['movie', 'series'],
+    streamTypes: const ['movie', 'series'],
   );
 
   /// Every built-in addon, in the order a fresh install lists them (after your own).
@@ -344,6 +356,7 @@ class Addon {
     List<String>? comicsOff,
     List<String>? novelsOff,
     List<String>? pluginsOff,
+    List<String>? adultOn,
   }) => Addon(
     manifestUrl: manifestUrl,
     id: id,
@@ -372,6 +385,7 @@ class Addon {
     comicsOff: comicsOff ?? this.comicsOff,
     novelsOff: novelsOff ?? this.novelsOff,
     pluginsOff: pluginsOff ?? this.pluginsOff,
+    adultOn: adultOn ?? this.adultOn,
     adult: adult,
   );
 
@@ -384,8 +398,9 @@ class Addon {
     List<String> comicsOff = const [],
     List<String> novelsOff = const [],
     List<String> pluginsOff = const [],
+    List<String> adultOn = const [],
   }) {
-    final on = browse ?? [for (final p in r.plugins) if (!p.vega && !p.comic && !p.novel && p.catalogs.isNotEmpty) p.id];
+    final on = browse ?? [for (final p in r.plugins) if ((!p.isAdult || adultOn.contains(p.id)) && !p.vega && !p.comic && !p.novel && p.catalogs.isNotEmpty) p.id];
     final videoPlugins = [for (final p in r.plugins) if (!p.comic && !p.novel && !pluginsOff.contains(p.id)) p];
     final hasVideo = videoPlugins.isNotEmpty;
     final derivedTypes = <String>{};
@@ -430,7 +445,7 @@ class Addon {
       // (comic and novel plugins belong in Manga / Novels instead)
       catalogs: [
         for (final p in r.plugins)
-          if (on.contains(p.id) && !pluginsOff.contains(p.id) && !p.comic && !p.novel)
+          if (on.contains(p.id) && !pluginsOff.contains(p.id) && !p.comic && !p.novel && (!p.isAdult || adultOn.contains(p.id)))
             for (final c in p.catalogs) PluginCatalogs.addonCatalog(p, c),
       ],
       // (its titles' details stay, with their catalogs off: they are in your history)
@@ -440,6 +455,7 @@ class Addon {
       comicsOff: comicsOff,
       novelsOff: novelsOff,
       pluginsOff: pluginsOff,
+      adultOn: adultOn,
       adult: Addons.isAdultRepo('${r.name} ${r.url}') ||
           (videoPlugins.isNotEmpty && videoPlugins.every((p) => p.isAdult)),
     );
@@ -449,7 +465,9 @@ class Addon {
   static String pluginsAbout(List<PluginEntry> l) {
     final names = l.map((p) => p.name).toList();
     final shown = names.take(3).join(', ');
-    return '${l.length} plugin${l.length == 1 ? '' : 's'}: $shown${names.length > 3 ? ' and ${names.length - 3} more' : ''}';
+    return names.length > 3
+        ? trn(l.length, '{n} plugin: {names} and {more} more', '{n} plugins: {names} and {more} more', {'names': shown, 'more': names.length - 3})
+        : trn(l.length, '{n} plugin: {names}', '{n} plugins: {names}', {'names': shown});
   }
 
   /// From a manifest (https://github.com/Stremio/stremio-addon-sdk/blob/master/docs/api/responses/manifest.md).
@@ -513,6 +531,7 @@ class Addon {
     if (comicsOff.isNotEmpty) 'co': comicsOff,
     if (novelsOff.isNotEmpty) 'no': novelsOff,
     if (pluginsOff.isNotEmpty) 'po': pluginsOff,
+    if (adultOn.isNotEmpty) 'ao': adultOn,
     if (catalogsOff.isNotEmpty) 'cf': catalogsOff,
     if (adult) 'ad': true,
   };
@@ -546,6 +565,7 @@ class Addon {
         comicsOff: l('co'),
         novelsOff: l('no'),
         pluginsOff: l('po'),
+        adultOn: l('ao'),
         catalogsOff: l('cf'),
         adult: j['ad'] == true,
       );
@@ -1146,7 +1166,7 @@ class AutoplayStep {
   bool matches(AddonStream s) =>
       (quality == null || s.bucket == quality) && (audio == null || (s.audio ?? '').contains(audio!)) && (channels == null || s.channels == channels);
 
-  String get label => quality == null && audio == null && channels == null ? 'Anything' : [?quality, ?audio, ?channels].join(' · ');
+  String get label => quality == null && audio == null && channels == null ? tr('Anything') : [?quality, ?audio, ?channels].join(' · ');
 
   Map<String, String> toJson() => {'q': ?quality, 'a': ?audio, 'c': ?channels};
 
@@ -1314,16 +1334,14 @@ class Addons {
       if (!a.plugins) continue;
       final info = await PluginRepos.local(a.manifestUrl);
       if (info == null) continue;
-      final rebuilt = Addon.ofPlugins(info, browse: a.browse, comicsOff: a.comicsOff, novelsOff: a.novelsOff, pluginsOff: a.pluginsOff)
+      final rebuilt = Addon.ofPlugins(info, browse: a.browse, comicsOff: a.comicsOff, novelsOff: a.novelsOff, pluginsOff: a.pluginsOff, adultOn: a.adultOn)
           .copyWith(enabled: a.enabled, catalogsOff: a.catalogsOff);
       final sameTypes =
           rebuilt.streamTypes.length == a.streamTypes.length &&
           rebuilt.streamTypes.every((t) => a.streamTypes.contains(t));
-      if (!sameTypes ||
-          rebuilt.streams != a.streams ||
-          rebuilt.meta != a.meta ||
-          rebuilt.adult != a.adult ||
-          rebuilt.catalogs.length != a.catalogs.length) {
+      // (a repository added before its 18+ plugins started off: their catalogs leave)
+      final sameCatalogs = listEquals([for (final c in rebuilt.catalogs) Addon.catalogKey(c)], [for (final c in a.catalogs) Addon.catalogKey(c)]);
+      if (!sameTypes || !sameCatalogs || rebuilt.streams != a.streams || rebuilt.meta != a.meta || rebuilt.adult != a.adult) {
         cur[i] = rebuilt;
         changed = true;
       }
@@ -1357,6 +1375,7 @@ class Addons {
                   comicsOff: cur.comicsOff,
                   novelsOff: cur.novelsOff,
                   pluginsOff: cur.pluginsOff,
+                  adultOn: cur.adultOn,
                 )
               : Addon.fromManifest(a.manifestUrl, await _manifest(a.manifestUrl));
           _setHealth(a.manifestUrl, AddonHealth.ok);
@@ -1378,6 +1397,7 @@ class Addons {
               comicsOff: a.comicsOff,
               novelsOff: a.novelsOff,
               pluginsOff: a.pluginsOff,
+              adultOn: a.adultOn,
             ) ??
             a,
     ]);
@@ -1522,8 +1542,8 @@ class Addons {
       } catch (e) {
         if (!given.endsWith('/manifest.json')) {
           throw e is HttpError && (e.status == 404 || e.status == 410)
-              ? "That link is gone (404): the file was deleted or moved."
-              : "Couldn't read that link. Check it (a repo.json, or an addon's manifest.json).";
+              ? tr('That link is gone (404): the file was deleted or moved.')
+              : tr("Couldn't read that link. Check it (a repo.json, or an addon's manifest.json).");
         }
       }
       if (isPluginRepo(j)) return _installPlugins(given, text!);
@@ -1535,14 +1555,14 @@ class Addons {
           ? Map<String, dynamic>.from(prefetchedJson)
           : await _manifest(url);
     } catch (_) {
-      throw "Couldn't read that addon. Check the link (it ends in manifest.json).";
+      throw tr("Couldn't read that addon. Check the link (it ends in manifest.json).");
     }
     final a = Addon.fromManifest(url, j);
     if ((j['behaviorHints'] is Map) && (j['behaviorHints'] as Map)['configurationRequired'] == true) {
-      throw '${a.name} needs setting up first: open its configure page, then paste the link it gives you.';
+      throw tr('{name} needs setting up first: open its configure page, then paste the link it gives you.', {'name': a.name});
     }
     if (!a.streams && !a.subtitles && !a.metadata && a.addonCatalogs.isEmpty) {
-      throw "${a.name} doesn't offer catalogs, details, streams or subtitles, so it has nothing to add here.";
+      throw tr("{name} doesn't offer catalogs, details, streams or subtitles, so it has nothing to add here.", {'name': a.name});
     }
     final l = [...list.value];
     final i = l.indexWhere((x) => x.manifestUrl == url || x.id == a.id);
@@ -1575,6 +1595,7 @@ class Addons {
       comicsOff: i >= 0 ? l[i].comicsOff : const [],
       novelsOff: i >= 0 ? l[i].novelsOff : const [],
       pluginsOff: i >= 0 ? l[i].pluginsOff : const [],
+      adultOn: i >= 0 ? l[i].adultOn : const [],
     );
     if (i >= 0) {
       l[i] = a.copyWith(enabled: l[i].enabled);
@@ -1599,8 +1620,9 @@ class Addons {
   }
 
   /// Plugin repository [a]'s catalogs: those of the plugins in [on] (Settings > Addons), of its
-  /// comic plugins all but [comicsOff], and of its novel plugins all but [novelsOff].
-  static Future<void> setBrowse(Addon a, List<String> on, {List<String>? comicsOff, List<String>? novelsOff, List<String>? pluginsOff}) async {
+  /// comic plugins all but [comicsOff], and of its novel plugins all but [novelsOff]; of its 18+
+  /// ones only those in [adultOn].
+  static Future<void> setBrowse(Addon a, List<String> on, {List<String>? comicsOff, List<String>? novelsOff, List<String>? pluginsOff, List<String>? adultOn}) async {
     final info = await PluginRepos.local(a.manifestUrl) ?? await PluginRepos.install(a.manifestUrl);
     final l = [...list.value];
     final i = l.indexWhere((x) => x.manifestUrl == a.manifestUrl);
@@ -1611,6 +1633,7 @@ class Addons {
       comicsOff: comicsOff ?? l[i].comicsOff,
       novelsOff: novelsOff ?? l[i].novelsOff,
       pluginsOff: pluginsOff ?? l[i].pluginsOff,
+      adultOn: adultOn ?? l[i].adultOn,
     ).copyWith(enabled: l[i].enabled);
     _save(l);
   }
@@ -1800,6 +1823,7 @@ class Addons {
         PluginRepos.find(
           a.manifestUrl,
           otherQuery,
+          adultOn: a.adultOn,
           disabled: disabledOthers,
           onSome: (l) {
             otherHits = l;
@@ -1815,6 +1839,7 @@ class Addons {
     final hits = await PluginRepos.find(
       a.manifestUrl,
       ask.query,
+      adultOn: a.adultOn,
       disabled: a.pluginsOff.toSet(),
       onSome: onSome == null ? null : (l) => onSome(streams(l)),
     );
@@ -1938,7 +1963,7 @@ class Addons {
     final size = bytes <= 0 ? null : (bytes >= 1e9 ? '${(bytes / 1e9).toStringAsFixed(bytes >= 1e10 ? 0 : 1)} GB' : '${(bytes / 1e6).round()} MB');
     final description = [
       h.name,
-      ['👤 ${h.seeders}', if (size != null) '💾 $size', if (h.pack) 'Season pack'].join(' · '),
+      ['👤 ${h.seeders}', if (size != null) '💾 $size', if (h.pack) tr('Season pack')].join(' · '),
     ].join('\n');
     return AddonStream(
       addon: a,

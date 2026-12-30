@@ -83,6 +83,9 @@ final simklGate = RateGate(spacing: const Duration(seconds: 1), serial: true);
 /// second apart, one at a time.
 final traktGate = RateGate(spacing: const Duration(milliseconds: 1100), serial: true);
 
+/// WeTrakr allows 60 writes a minute and two at once per user, and asks for one after another.
+final wetrakrGate = RateGate(spacing: const Duration(milliseconds: 1100), serial: true);
+
 /// Reads AniList's rate-limit headers so the gate follows the real limit if it changes.
 void observeAniListHeaders(Map<String, String> headers) {
   final limit = int.tryParse(headers['x-ratelimit-limit'] ?? '');

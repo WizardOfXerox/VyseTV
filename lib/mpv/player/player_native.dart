@@ -297,10 +297,10 @@ class PlayerNative extends PlayerBase {
         if (Platform.isAndroid) 'logLevel': _requestedLogLevel,
         'instanceId': nativeInstanceId,
       });
+      if (_nativeCoreUnavailable) throw StateError('Player was disposed during initialization');
       if (result != true) {
         throw const PlayerInitializationException();
       }
-      if (_nativeCoreUnavailable) throw StateError('Player was disposed during initialization');
 
       // Subscribe to MPV properties before flipping `initialized` so partial
       // failures don't leave us in a half-initialized state that the memoized
@@ -354,6 +354,9 @@ class PlayerNative extends PlayerBase {
         // is). mpv's own default is 130 too; said here so no build's default can stop it at
         // 100. Direct invoke, as above.
         await invoke('setProperty', {'name': 'volume-max', 'value': maxVolume.round().toString()});
+        // VyseTV: the page may have laid the video out before there was a core to place (a title
+        // page's trailer does): that place was lost, and the video played in a corner, unseen.
+        if (videoPlace case final place?) await invoke('setVideoRect', place);
       }
 
       if (_nativeCoreUnavailable) throw StateError('Player was disposed during initialization');

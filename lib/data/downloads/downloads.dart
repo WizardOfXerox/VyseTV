@@ -10,7 +10,8 @@
 //    which fetches it peer to peer as it's read;
 //  * a manga chapter: its pages, fetched as the reader fetches them (with their site's
 //    headers; pages a site serves cut up are put back first), kept as a folder of pictures the
-//    reader opens instead of the site's.
+//    reader opens instead of the site's;
+//  * an audiobook's chapter: its sound file, numbered, in a folder of the book's own.
 //
 // Everything lands in one folder (Downloads/VyseTV on a computer, the app's own folder on a
 // phone). The list of them is a small JSON file next to the app's other data.
@@ -22,6 +23,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../../core/lang.dart';
 import '../../models/manga/manga_chapter.dart';
 import '../manga/plugin_comics.dart' show pagesOf, pictureHeaders;
 import '../manga/sites/fixed_picture.dart' show SitePictures, untangledPng;
@@ -33,7 +35,7 @@ import '../subtitles/subtitles.dart'
     show SubtitleTrack, exactLanguage, fetchSubtitleContent, fetchSubtitlesFor, inLanguage, preferredLang;
 import '../sources/torrents.dart';
 
-enum DownloadKind { file, hls, torrent, manga, music }
+enum DownloadKind { file, hls, torrent, manga, music, audiobook }
 
 enum DownloadState { queued, running, paused, done, failed }
 
@@ -123,7 +125,9 @@ class DownloadItem {
   final String title;
   final String detail;
   final String? poster;
-  final DownloadKind kind;
+
+  /// A link filed as a file that turns out to be an HLS playlist becomes [DownloadKind.hls].
+  DownloadKind kind;
   final String url;
   final Map<String, String> headers;
   final bool exactHeaders;
@@ -135,7 +139,7 @@ class DownloadItem {
   final String? subtitleLanguage;
 
   /// The finished file, or for an HLS stream or a manga chapter its folder.
-  final String path;
+  String path;
   final DateTime added;
 
   /// What else its kind keeps (a manga chapter: `series` (id, title, url, cover, type),
@@ -149,6 +153,11 @@ class DownloadItem {
   /// The TMDB title, season and episode it is, for looking up more subtitles when it plays:
   /// `tmdb`, `tv`, `season`, `episode` (none for a link that was pasted).
   Map<String, Object?>? get subtitleLookup => meta['lookup'] is Map ? Map<String, Object?>.from(meta['lookup'] as Map) : null;
+
+  /// The audiobook it is a chapter of, and which (counted from 0); null for anything else. (By what
+  /// was kept with it, not by its kind: a chapter that comes as a stream is saved as one.)
+  String? get bookId => meta['book'] is Map ? '${(meta['book'] as Map)['uuid']}' : null;
+  int? get bookChapter => (meta['chapter'] is num) ? (meta['chapter'] as num).toInt() : null;
 
   DownloadState state;
 
@@ -393,6 +402,17 @@ class Downloads extends ChangeNotifier {
     _initFuture = Future<void>.value();
   }
 
+  /// For tests: these are what there is, and nothing of them is looked for or fetched.
+  @visibleForTesting
+  void debugSet(List<DownloadItem> items) {
+    _loaded = true;
+    _initFuture = Future<void>.value();
+    _items
+      ..clear()
+      ..addAll(items);
+    notifyListeners();
+  }
+
   /// Reads the saved list. Safe to call more than once concurrently.
   Future<void> initialize() {
     if (_loaded) return Future<void>.value();
@@ -457,18 +477,19 @@ class Downloads extends ChangeNotifier {
     final uri = Uri.tryParse(r.url.split('#').first);
     if (r.kind == DownloadKind.manga) return _addChapter(r);
     if (r.kind == DownloadKind.music) return _addMusic(r);
+    if (r.kind == DownloadKind.audiobook) return _addBookChapter(r);
     if (r.kind != DownloadKind.torrent && (uri == null || (uri.scheme != 'http' && uri.scheme != 'https'))) {
-      throw const DownloadRefused("This source can't be downloaded. Pick another one from Sources and try again.");
+      throw DownloadRefused(tr("This source can't be downloaded. Pick another one from Sources and try again."));
     }
     if (r.kind == DownloadKind.file && RegExp(r'\.mpd($|\?)', caseSensitive: false).hasMatch(r.url)) {
-      throw const DownloadRefused("This source can't be downloaded. Pick another one from Sources and try again.");
+      throw DownloadRefused(tr("This source can't be downloaded. Pick another one from Sources and try again."));
     }
     if (r.kind == DownloadKind.torrent && (r.torrentHash == null || r.torrentFile == null)) {
-      throw const DownloadRefused("This torrent can't be downloaded from here.");
+      throw DownloadRefused(tr("This torrent can't be downloaded from here."));
     }
     final same = _items.where((d) => d.title == r.title && d.detail == r.detail && d.state != DownloadState.failed).firstOrNull;
     if (same != null) {
-      throw DownloadRefused(same.state == DownloadState.done ? "It's already in Downloads." : "It's already downloading.");
+      throw DownloadRefused(same.state == DownloadState.done ? tr("It's already in Downloads.") : tr("It's already downloading."));
     }
     final dir = await root();
     final name = _safeName([r.title, if (r.detail.isNotEmpty) r.detail.split(' · ').first].join(' '));
@@ -575,6 +596,54 @@ class Downloads extends ChangeNotifier {
     return d;
   }
 
+  DownloadItem? _book(String? id, int? chapter) => id == null ? null : _items.where((d) => d.bookChapter == chapter && d.bookId == id).firstOrNull;
+
+  /// Chapter [chapter] of audiobook [id] on this device, when it is all here.
+  DownloadItem? savedBookChapter(String id, int chapter) => switch (_book(id, chapter)) {
+    final d? when d.state == DownloadState.done => d,
+    _ => null,
+  };
+
+  /// An audiobook's chapter, in Audiobooks/(book)/(01 - chapter).(ext).
+  Future<DownloadItem> _addBookChapter(DownloadRequest r) async {
+    final id = '${(r.meta['book'] as Map)['uuid']}', n = (r.meta['chapter'] as num).toInt();
+    final same = _book(id, n);
+    if (same != null) {
+      if (same.state == DownloadState.failed || same.state == DownloadState.paused) resume(same);
+      return same;
+    }
+    final sep = Platform.pathSeparator;
+    // (a book goes on in the folder it has)
+    final before = _items.where((d) => d.bookId == id).firstOrNull;
+    final dir = before != null ? File(before.path).parent : Directory('${(await root()).path}${sep}Audiobooks$sep${_safeName(r.title)}');
+    final many = '${(r.meta['chapters'] as num?)?.toInt() ?? 0}'.length;
+    final ext = RegExp(r'\.([A-Za-z0-9]{2,4})$').firstMatch(Uri.tryParse(r.url)?.path ?? '')?[1]?.toLowerCase();
+    final d = DownloadItem._(
+      id: '${DateTime.now().microsecondsSinceEpoch}${_items.length}',
+      title: r.title,
+      detail: r.detail,
+      poster: r.poster,
+      kind: DownloadKind.audiobook,
+      url: r.url,
+      headers: r.headers,
+      exactHeaders: false,
+      torrentHash: null,
+      torrentFile: null,
+      trackers: const [],
+      torrentTitle: null,
+      audioLanguage: null,
+      subtitleLanguage: null,
+      // (numbered, so any player puts them in order)
+      path: await _free(dir, '${'${n + 1}'.padLeft(many < 2 ? 2 : many, '0')} - ${_safeName(r.detail)}', const {'mp3', 'm4a', 'm4b', 'aac', 'ogg', 'opus', 'flac', 'wav', 'mp4'}.contains(ext) ? ext : 'mp3'),
+      added: DateTime.now(),
+      meta: r.meta,
+    );
+    _items.insert(0, d);
+    _changed(save: true);
+    _pump();
+    return d;
+  }
+
   /// Many chapters or music tracks at once: each one not here yet joins the queue.
   Future<int> addAll(List<DownloadRequest> requests) async {
     await initialize();
@@ -584,6 +653,12 @@ class Downloads extends ChangeNotifier {
         if (_items.any((d) => d.kind == DownloadKind.music && d.url == r.url && d.state != DownloadState.failed)) continue;
         await _addMusic(r);
         added++;
+        continue;
+      }
+      if (r.kind == DownloadKind.audiobook) {
+        final there = _book('${(r.meta['book'] as Map)['uuid']}', (r.meta['chapter'] as num).toInt());
+        await _addBookChapter(r);
+        if (there == null) added++;
         continue;
       }
       if (_items.any((d) => d.kind == DownloadKind.manga && d.url == r.url && d.state != DownloadState.failed)) continue;
@@ -867,28 +942,38 @@ class Downloads extends ChangeNotifier {
 
   static String _reason(Object e) => switch (e) {
     DownloadRefused(:final message) => message,
-    FileSystemException(:final osError) when osError?.errorCode == 28 || osError?.errorCode == 112 => "There's no room left on this device.",
-    FileSystemException() => "Couldn't write the file to this device.",
-    TimeoutException() => 'It stopped answering. Try again.',
-    SocketException() || HandshakeException() || HttpException() => "Couldn't reach it. The link may have run out: download it again from the player.",
+    FileSystemException(:final osError) when osError?.errorCode == 28 || osError?.errorCode == 112 => tr("There's no room left on this device."),
+    FileSystemException() => tr("Couldn't write the file to this device."),
+    TimeoutException() => tr('It stopped answering. Try again.'),
+    SocketException() || HandshakeException() || HttpException() => tr("Couldn't reach it. The link may have run out: download it again from the player."),
     StateError(:final message) => message,
-    _ => "It couldn't be downloaded. Try again, or pick another source.",
+    _ => tr("It couldn't be downloaded. Try again, or pick another source."),
   };
 
   // ── a file, or a torrent's file read through the engine ──
 
   Future<void> _music(DownloadItem d, _Job job) async {
     final resolver = resolveMusic;
-    if (resolver == null) throw const DownloadRefused('Music downloads are not initialized yet.');
+    if (resolver == null) throw DownloadRefused(tr('Music downloads are not initialized yet.'));
     final resolved = await resolver(d);
     if (job.stopped) return;
     if (resolved == null || resolved.url.isEmpty) {
-      throw const DownloadRefused("Couldn't find a downloadable audio stream for this song.");
+      throw DownloadRefused(tr("Couldn't find a downloadable audio stream for this song."));
     }
     await _file(d, job, overrideUrl: resolved.url, overrideHeaders: resolved.headers);
   }
 
   Future<void> _file(DownloadItem d, _Job job, {String? overrideUrl, Map<String, String>? overrideHeaders}) async {
+    try {
+      await _fileOnce(d, job, overrideUrl: overrideUrl, overrideHeaders: overrideHeaders);
+    } on _IsPlaylist {
+      if (job.stopped) return;
+      await _becomeHls(d, File('${d.path}.part'));
+      await _hls(d, job);
+    }
+  }
+
+  Future<void> _fileOnce(DownloadItem d, _Job job, {String? overrideUrl, Map<String, String>? overrideHeaders}) async {
     final torrent = d.kind == DownloadKind.torrent;
     final url = overrideUrl ??
         (torrent ? await Torrents.holdForDownload(d.torrentHash!, d.torrentFile!, trackers: d.trackers, title: d.torrentTitle) : d.url);
@@ -930,9 +1015,22 @@ class Downloads extends ChangeNotifier {
         throw HttpException('HTTP ${res.statusCode}');
       }
       final type = (res.headers.contentType?.mimeType ?? '').toLowerCase();
-      if (type.contains('mpegurl') || type == 'text/html') {
+      if (type == 'text/html') {
         await res.drain<void>().catchError((Object _) {});
-        throw const DownloadRefused("This link isn't a video file. Pick another source and try again.");
+        throw DownloadRefused(d.kind == DownloadKind.audiobook ? tr("This chapter's file isn't there any more. Try another result for this book.") : tr("This link isn't a video file. Pick another source and try again."));
+      }
+      // a stream's playlist at an address that doesn't say so (some addons' hardsub links):
+      // known by its type, or by what it starts with
+      final body = StreamIterator<List<int>>(res.timeout(Duration(minutes: torrent ? 10 : 2)));
+      var playlist = type.contains('mpegurl');
+      List<int>? first;
+      if (!playlist && !torrent && have == 0 && await body.moveNext()) {
+        first = body.current;
+        playlist = _startsAsPlaylist(first);
+      }
+      if (playlist) {
+        await body.cancel();
+        throw const _IsPlaylist();
       }
       final whole = RegExp(r'/(\d+)$').firstMatch(res.headers.value(HttpHeaders.contentRangeHeader) ?? '')?[1];
       d
@@ -942,7 +1040,9 @@ class Downloads extends ChangeNotifier {
       var unflushed = 0;
       try {
         // a slow swarm can leave a torrent's file waiting on pieces for a long while
-        await for (final chunk in res.timeout(Duration(minutes: torrent ? 10 : 2))) {
+        while (first != null || await body.moveNext()) {
+          final chunk = first ?? body.current;
+          first = null;
           if (job.stopped) break;
           sink.add(chunk);
           d.received += chunk.length;
@@ -966,6 +1066,30 @@ class Downloads extends ChangeNotifier {
     }
   }
 
+  static bool _startsAsPlaylist(List<int> head) {
+    var i = 0;
+    if (head.length >= 3 && head[0] == 0xEF && head[1] == 0xBB && head[2] == 0xBF) i = 3; // a byte-order mark
+    while (i < head.length && (head[i] == 0x20 || head[i] == 0x09 || head[i] == 0x0D || head[i] == 0x0A)) {
+      i++;
+    }
+    const tag = '#EXTM3U';
+    if (head.length - i < tag.length) return false;
+    return String.fromCharCodes(head.sublist(i, i + tag.length)) == tag;
+  }
+
+  /// [d], filed as a file, is an HLS stream: it gets a folder of its own and is saved as one.
+  Future<void> _becomeHls(DownloadItem d, File part) async {
+    if (await part.exists()) await part.delete().catchError((Object _) => part);
+    final file = File(d.path);
+    final name = d.path.split(Platform.pathSeparator).last.replaceFirst(RegExp(r'\.[A-Za-z0-9]{2,4}$'), '');
+    d
+      ..kind = DownloadKind.hls
+      ..path = await _free(file.parent, name, null)
+      ..received = 0
+      ..total = 0;
+    _changed(save: true);
+  }
+
   // ── an HLS stream ──
 
   /// A manga chapter: its pages, three at a time, each saved as it reads (001.jpg, 002.png...),
@@ -976,7 +1100,7 @@ class Downloads extends ChangeNotifier {
     final dir = Directory(d.path);
     await dir.create(recursive: true);
     final pages = await pagesOf(MangaChapter(id: d.url, rawName: d.detail, url: ''));
-    if (pages.isEmpty) throw const DownloadRefused('This chapter has no pages to download (it may be locked on its site).');
+    if (pages.isEmpty) throw DownloadRefused(tr('This chapter has no pages to download (it may be locked on its site).'));
     d
       ..parts = pages.length
       ..partsDone = 0
@@ -1191,7 +1315,7 @@ class _HlsPlan {
     final only = url.contains('#only=') ? Uri.decodeComponent(url.substring(url.indexOf('#only=') + 6)) : null;
     final source = url.split('#').first;
     final text = await _proxy.fetchText(source);
-    if (!text.contains('#EXTM3U')) throw const DownloadRefused("This source can't be downloaded. Pick another one from Sources and try again.");
+    if (!text.contains('#EXTM3U')) throw DownloadRefused(tr("This source can't be downloaded. Pick another one from Sources and try again."));
     if (!text.contains('#EXT-X-STREAM-INF')) {
       await _media(source, text, '', 'index.m3u8');
       return;
@@ -1216,7 +1340,7 @@ class _HlsPlan {
         pick = v;
       }
     }
-    if (pick == null) throw const DownloadRefused("This source can't be downloaded. Pick another one from Sources and try again.");
+    if (pick == null) throw DownloadRefused(tr("This source can't be downloaded. Pick another one from Sources and try again."));
     final audioGroup = _attr(pick.inf, 'AUDIO'), subGroup = _attr(pick.inf, 'SUBTITLES');
     final media = [for (final l in lines) if (l.startsWith('#EXT-X-MEDIA:')) l];
     List<String> ofGroup(String type, String? group) =>
@@ -1274,8 +1398,8 @@ class _HlsPlan {
   /// One quality's (or one language's) playlist: its pieces go on the list, and it's written
   /// to [file] with each piece named as it will be on disk, beside it in [folder].
   Future<void> _media(String url, String text, String folder, String file) async {
-    if (!text.contains('#EXTM3U')) throw const DownloadRefused("This source can't be downloaded. Pick another one from Sources and try again.");
-    if (!text.contains('#EXT-X-ENDLIST')) throw const DownloadRefused("Live streams can't be downloaded.");
+    if (!text.contains('#EXTM3U')) throw DownloadRefused(tr("This source can't be downloaded. Pick another one from Sources and try again."));
+    if (!text.contains('#EXT-X-ENDLIST')) throw DownloadRefused(tr("Live streams can't be downloaded."));
     final base = Uri.parse(url);
     final fragmented = text.contains('#EXT-X-MAP');
     final names = <String, String>{}; // address → name on disk, so a piece listed twice is fetched once
@@ -1318,4 +1442,9 @@ class _HlsPlan {
 
 extension _Let<T extends Object> on T {
   R let<R>(R Function(T) f) => f(this);
+}
+
+/// A link filed as a file answered with an HLS playlist.
+class _IsPlaylist implements Exception {
+  const _IsPlaylist();
 }

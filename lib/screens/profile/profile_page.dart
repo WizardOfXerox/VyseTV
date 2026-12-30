@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:flutter/services.dart' show Clipboard, ClipboardData, FilteringTextInputFormatter, LengthLimitingTextInputFormatter, TextInputFormatter;
 import 'package:url_launcher/url_launcher.dart';
@@ -32,6 +33,9 @@ import '../../core/platform/tizen_tv.dart';
 import '../../data/phone_edit/phone_session.dart';
 import '../../data/playback/playback_report.dart';
 import '../../data/playback/player_engine.dart';
+import '../../data/playback/understood.dart';
+import '../../data/playback/watch_progress.dart' show WatchProgress;
+import '../../data/catalog/tmdb.dart' show MyList, Tmdb;
 import '../player/player_info.dart' show showReportCard;
 import '../../data/party/party.dart';
 import '../../data/party/friends.dart';
@@ -45,9 +49,12 @@ import '../../data/usenet/usenet.dart' show Usenet;
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderAbstractViewport;
 
 import '../../core/accent.dart';
 import '../../core/compat.dart' show reorderTo;
+import '../../core/format.dart';
+import '../../core/lang.dart';
 import '../../core/layout.dart';
 import '../../core/nav_sections.dart';
 import '../telegram/telegram_settings.dart';
@@ -67,14 +74,17 @@ import '../../data/trackers/tracker.dart';
 import '../../data/trackers/tracker_hub.dart';
 import '../../widgets/trackers/import_dialog.dart';
 import '../../widgets/trackers/tracker_signin.dart';
+import '../../widgets/liquid_lens.dart' show LiquidLens;
 import '../../widgets/service_logos.dart';
 import '../../data/manga/manga_library.dart';
 import '../../data/novel/novel_library.dart' show NovelFontFamily, NovelHistory, NovelReaderSettings, NovelReaderTheme;
+import '../../dpad/dpad_seek.dart' show DpadSlider;
 import '../../dpad/dpad_traversal.dart';
 import '../../dpad/gamepad.dart' show Gamepad;
 import '../../dpad/dpad_root.dart' show DpadBackScope, backBindings;
 import '../../dpad/input_mode_tracker.dart' show InputMode, InputModeTracker;
 import '../../widgets/common.dart';
+import '../../widgets/trailer_frame.dart';
 import '../../widgets/voice_search.dart';
 import '../../widgets/page_scrollbar.dart';
 import '../../widgets/section_chrome.dart';
@@ -98,11 +108,17 @@ import '../../data/translation/local_llama_ffi.dart';
 import '../../data/translation/local_model_manager.dart';
 import '../../data/translation/translation_settings.dart';
 import '../../data/translation/translation_service.dart';
+import '../../widgets/ambient.dart';
+import '../../core/look.dart';
+import '../../widgets/liquid.dart';
+import '../../core/liquid.dart';
 
+part 'ambient_settings.dart';
+part 'liquid_glass_settings.dart';
 part 'usenet_settings.dart';
 part 'ai_translation_settings.dart';
 
-Color get _card => VyseColors.surface;
+Color get _card => Look.fill;
 const _danger = Color(0xFFF26B6B);
 
 /// Settings' tabs: seven (2026-12-11, the user: Settings "feel overwhelming, its cluttered"; it
@@ -116,9 +132,11 @@ enum _Tab {
   devices('Devices & backup', 'Your other devices on this network, and backups of your settings and libraries.', Icons.devices_rounded),
   about('About', 'VyseTV, its version and where to find us, and resets.', Icons.info_outline_rounded);
 
-  const _Tab(this.label, this.blurb, this.icon);
-  final String label;
-  final String blurb;
+  const _Tab(this._label, this._blurb, this.icon);
+  final String _label;
+  String get label => tr(_label);
+  final String _blurb;
+  String get blurb => tr(_blurb);
   final IconData icon;
 }
 
@@ -196,12 +214,12 @@ class _ProfilePageState extends State<ProfilePage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(_tab.label,
+          ownText(_tab.label,
               style: tvLook
                   ? Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)
-                  : const TextStyle(fontSize: 26, fontWeight: FontWeight.w800, letterSpacing: -.8)),
+                  : TextStyle(fontSize: 26, fontWeight: FontWeight.w800, letterSpacing: tracking(-.8))),
           const SizedBox(height: 6),
-          Text(_tab.blurb, style: TextStyle(fontSize: 13, color: VyseColors.textDim)),
+          ownText(_tab.blurb, style: TextStyle(fontSize: 13, color: VyseColors.textDim)),
           const SizedBox(height: 26),
           switch (_tab) {
             _Tab.account => _Parts(tab: 'Account', open: _askedOf(_Tab.account), parts: [
@@ -243,17 +261,16 @@ class _ProfilePageState extends State<ProfilePage> {
     final top = Layout.topChrome(context) + (phone ? 12 : 30);
 
     return Material(
-      color: VyseColors.bg,
+      color: Ambient.base(context),
       child: Stack(
         children: [
-          const Positioned(top: -220, right: -160, child: PageGlow()),
           PageScrollbar(
             controller: _scroll,
             child: CustomScrollView(
               controller: _scroll,
               slivers: [
                 SliverPadding(
-                  padding: EdgeInsets.fromLTRB(inset, top, right, 0),
+                  padding: EdgeInsetsDirectional.fromSTEB(inset, top, right, 0),
                   sliver: SliverToBoxAdapter(
                     // One layer for the page: it is a single scrolled child (not a list, whose
                     // rows each get a layer), so without this every frame of a scroll drew the
@@ -267,7 +284,7 @@ class _ProfilePageState extends State<ProfilePage> {
                           children: [
                             if (Navigator.of(context).canPop()) ...[
                               Transform.translate(
-                                offset: const Offset(-8, 0),
+                                offset: Offset(-8 * onward, 0),
                                 child: BackLink(onTap: () => Navigator.of(context).maybePop()),
                               ),
                               const SizedBox(height: 14),
@@ -284,7 +301,7 @@ class _ProfilePageState extends State<ProfilePage> {
                                     children: [
                                       for (final t in _Tab.values)
                                         Padding(
-                                          padding: const EdgeInsets.only(right: 6),
+                                          padding: const EdgeInsetsDirectional.only(end: 6),
                                           child: FilterChipPill(label: t.label, selected: _tab == t, tab: true, onTap: () => _pick(t)),
                                         ),
                                     ],
@@ -338,7 +355,7 @@ class _Header extends StatelessWidget {
     final phone = Layout.isPhone(context);
     final size = phone ? 84.0 : 116.0;
     final avatar = Pressable(
-      tooltip: 'Change avatar',
+      tooltip: tr('Change avatar'),
       onTap: () => showAvatarPicker(context),
       builder: (context, hovered, _) => Stack(
         clipBehavior: Clip.none,
@@ -346,14 +363,14 @@ class _Header extends StatelessWidget {
           AnimatedContainer(
             duration: const Duration(milliseconds: 180),
             padding: const EdgeInsets.all(3),
-            decoration: BoxDecoration(
+            decoration: Look.box(
               shape: BoxShape.circle,
-              border: Border.all(color: VyseColors.ink.withValues(alpha: hovered ? 1 : .85), width: 2),
+              color: Look.fill,
             ),
             child: ProfileAvatar(size: size - 10),
           ),
-          Positioned(
-            right: 2,
+          PositionedDirectional(
+            end: 2,
             bottom: 2,
             child: Container(
               width: 28,
@@ -377,14 +394,14 @@ class _Header extends StatelessWidget {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
+            ownText(
               AppSettings.displayName.value,
-              style: TextStyle(fontSize: phone ? 28 : 40, fontWeight: FontWeight.w800, letterSpacing: -1.2, height: 1.05),
+              style: Look.display(phone ? 34 : 50),
             ),
             const SizedBox(height: 8),
-            Text(u == null ? 'Local profile  ·  not signed in' : '@${u.username}', style: TextStyle(fontSize: 14, color: VyseColors.textDim)),
+            ownText(u == null ? tr('Local profile  ·  not signed in') : '@${u.username}', style: TextStyle(fontSize: 14, color: VyseColors.textDim)),
             const SizedBox(height: 3),
-            Text(u == null ? 'Sign in to use your profile on every device' : u.email, style: TextStyle(fontSize: 12.5, color: VyseColors.textFaint)),
+            ownText(u == null ? tr('Sign in to use your profile on every device') : u.email, style: TextStyle(fontSize: 12.5, color: VyseColors.textFaint)),
           ],
         );
       },
@@ -398,12 +415,12 @@ class _Header extends StatelessWidget {
         children: [
           // On a TV: change everything here from a phone instead of with the remote.
           if (PlatformDetector.isTV() && PhoneSession.available)
-            _SmallButton(label: 'Edit on your phone', icon: Icons.qr_code_2_rounded, onTap: () => showPhoneEditDialog(context)),
+            _SmallButton(label: tr('Edit on your phone'), icon: Icons.qr_code_2_rounded, onTap: () => showPhoneEditDialog(context)),
           if (u == null) ...[
-            _SmallButton(label: 'Create account', onTap: () => showAccountSheet(context, register: true)),
-            _SmallButton(label: 'Sign in', onTap: () => showAccountSheet(context), primary: true),
+            _SmallButton(label: tr('Create account'), onTap: () => showAccountSheet(context, register: true)),
+            _SmallButton(label: tr('Sign in'), onTap: () => showAccountSheet(context), primary: true),
           ] else
-            _SmallButton(label: 'Sign out', icon: Icons.logout_rounded, onTap: Account.signOut),
+            _SmallButton(label: tr('Sign out'), icon: Icons.logout_rounded, onTap: Account.signOut),
         ],
       ),
     );
@@ -447,9 +464,9 @@ class ProfileAvatar extends StatelessWidget {
       final fallback = Container(
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          gradient: LinearGradient(colors: [VyseColors.violet, VyseColors.accentHot]),
+          color: VyseColors.surfaceHi,
         ),
-        child: Icon(Icons.person_rounded, size: size * .6, color: Colors.white),
+        child: Icon(Icons.person_rounded, size: size * .6, color: VyseColors.textDim),
       );
       return SizedBox.square(
         dimension: size,
@@ -494,14 +511,14 @@ class _SmallButton extends StatelessWidget {
     onTap: onTap,
     builder: (context, hovered, pressed) {
       final fg = primary ? VyseColors.onPill : (danger ? _danger : VyseColors.text);
-      return AnimatedScale(
+      return Squish(
         scale: pressed ? .95 : 1,
         duration: const Duration(milliseconds: 120),
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 160),
-          padding: EdgeInsets.fromLTRB(icon == null ? 18 : 14, 11, 18, 11),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(10),
+          padding: EdgeInsetsDirectional.fromSTEB(icon == null ? 18 : 14, 11, 18, 11),
+          decoration: Look.box(
+            borderRadius: BorderRadius.circular(14),
             color: primary
                 ? VyseColors.pill(hovered, rest: const Color(0xFFF1F1F5), lit: Colors.white)
                 : danger
@@ -512,7 +529,7 @@ class _SmallButton extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               if (icon != null) ...[Icon(icon, size: 16, color: fg), const SizedBox(width: 7)],
-              Text(
+              ownText(
                 label,
                 style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: fg),
               ),
@@ -576,27 +593,23 @@ class _SideItem extends StatelessWidget {
         duration: const Duration(milliseconds: 180),
         margin: const EdgeInsets.only(bottom: 4),
         padding: const EdgeInsets.fromLTRB(12, 11, 12, 11),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(10),
-          color: selected ? VyseColors.ink.withValues(alpha: .08) : VyseColors.ink.withValues(alpha: hovered ? .04 : 0),
+        decoration: Look.box(
+          borderRadius: BorderRadius.circular(Liquid.on ? 22 : 14),
+          color: VyseColors.ink.withValues(alpha: Liquid.on && selected ? .14 : (hovered && !selected ? .06 : 0)),
         ),
         child: Row(
           children: [
-            AnimatedContainer(
-              duration: const Duration(milliseconds: 220),
-              width: 3,
-              height: selected ? 18 : 0,
-              margin: const EdgeInsets.only(right: 10),
-              decoration: BoxDecoration(color: VyseColors.accent, borderRadius: BorderRadius.circular(2)),
-            ),
+            Padding(padding: const EdgeInsetsDirectional.only(end: 12), child: Liquid.on ? const SizedBox(width: 4) : Visor(on: selected, axis: Axis.vertical, length: 20, thickness: 4)),
             Icon(tab.icon, size: 19, color: fg),
             const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                tab.label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 14, fontWeight: selected ? FontWeight.w700 : FontWeight.w600, color: hovered ? VyseColors.text : fg),
+            // (a long name in another language: a little smaller rather than cut)
+            Flexible(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: ownText(
+                  tab.label,
+                  style: TextStyle(fontSize: 15.5, letterSpacing: -.2, fontWeight: FontWeight.w600, color: hovered ? VyseColors.text : fg),
+                ),
               ),
             ),
           ],
@@ -619,18 +632,18 @@ class _StreamingModeNote extends StatelessWidget {
       final text = Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(on ? 'Streaming mode is on' : 'Streaming mode is off', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+          ownText(on ? tr('Streaming mode is on') : tr('Streaming mode is off'), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
           const SizedBox(height: 4),
-          Text(
+          ownText(
             on
-                ? "Videos play from VyseTV's own sources, so your addons and plugins aren't used for sources. To use them, turn Streaming mode off."
-                : 'When you play something, you pick a source from your addons and plugins.',
+                ? tr("Videos play from VyseTV's own sources, so your addons and plugins aren't used for sources. To use them, turn Streaming mode off.")
+                : tr('When you play something, you pick a source from your addons and plugins.'),
             style: TextStyle(fontSize: 13, color: VyseColors.textDim, height: 1.35),
           ),
         ],
       );
       final button = _SmallButton(
-        label: on ? 'Turn off Streaming mode' : 'Turn Streaming mode back on',
+        label: on ? tr('Turn off Streaming mode') : tr('Turn Streaming mode back on'),
         icon: on ? Icons.toggle_off_outlined : Icons.toggle_on_outlined,
         primary: on,
         onTap: () => AppSettings.streamingMode.set(!on),
@@ -639,10 +652,9 @@ class _StreamingModeNote extends StatelessWidget {
       return Container(
         margin: const EdgeInsets.only(bottom: 30),
         padding: const EdgeInsets.all(18),
-        decoration: BoxDecoration(
+        decoration: Look.box(
           color: on ? VyseColors.accent.withValues(alpha: .1) : Colors.white.withValues(alpha: .03),
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: on ? VyseColors.accent.withValues(alpha: .45) : VyseColors.stroke),
+          borderRadius: BorderRadius.circular(18),
         ),
         child: LayoutBuilder(
           builder: (context, c) => c.maxWidth >= 560
@@ -685,19 +697,18 @@ class _Section extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(title,
+        ownText(title,
             style: tvLook
                 ? Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600)
-                : const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, letterSpacing: -.4)),
-        if (subtitle != null) ...[const SizedBox(height: 5), Text(subtitle!, style: TextStyle(fontSize: 13, color: VyseColors.textDim))],
+                : Look.heading),
+        if (subtitle != null) ...[const SizedBox(height: 5), ownText(subtitle!, style: TextStyle(fontSize: 13, color: VyseColors.textDim))],
         const SizedBox(height: 14),
         Container(
-          decoration: BoxDecoration(
+          decoration: Look.box(
             color: _card,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: VyseColors.stroke),
+            borderRadius: BorderRadius.circular(Look.panel),
           ),
-          padding: const EdgeInsets.symmetric(horizontal: 22),
+          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 4),
           child: Column(
             children: [
               for (var i = 0; i < children.length; i++) ...[if (i > 0) Divider(height: 1, thickness: 1, color: VyseColors.stroke), children[i]],
@@ -736,10 +747,10 @@ class _Row extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+                  ownText(title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
                   if (subtitleWidget != null || subtitle != null) ...[
                     const SizedBox(height: 4),
-                    subtitleWidget ?? Text(subtitle!, style: TextStyle(fontSize: 13, color: VyseColors.textDim, height: 1.35)),
+                    subtitleWidget ?? ownText(subtitle!, style: TextStyle(fontSize: 13, color: VyseColors.textDim, height: 1.35)),
                   ],
                 ],
               ),
@@ -793,16 +804,16 @@ class _SyncByWordsRowState extends State<_SyncByWordsRow> {
       final busy = _models.progress.value != null;
       final note = _models.status.value ??
           (_models.ready.value != null
-              ? 'Speech model on this device (${model.size}). Turn off to remove it'
-              : 'Hears the words spoken and matches them to the lines: exact, even under music. Downloads a ${model.size} speech model once; it runs on this device');
+              ? tr('Speech model on this device ({size}). Turn off to remove it', {'size': model.size})
+              : tr('Hears the words spoken and matches them to the lines: exact, even under music. Downloads a {size} speech model once; it runs on this device', {'size': model.size}));
       return _Row(
-        title: 'Recognise the words spoken',
+        title: tr('Recognise the words spoken'),
         subtitle: busy ? null : note,
         subtitleWidget: busy
             ? Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(note, style: TextStyle(fontSize: 12.5, color: VyseColors.textDim)),
+                  ownText(note, style: TextStyle(fontSize: 12.5, color: VyseColors.textDim)),
                   const SizedBox(height: 6),
                   LinearProgressIndicator(value: _models.progress.value, minHeight: 3),
                 ],
@@ -838,6 +849,7 @@ class _Switch extends StatelessWidget {
 
   Widget _vyse(BuildContext context) {
     final on = value;
+    if (Liquid.on) return Pressable(onTap: () => onChanged(!on), focusRadius: 14, builder: (context, _, _) => LiquidSwitch(value: on, onChanged: onChanged));
     return Pressable(
       onTap: () => onChanged(!on),
       builder: (context, hovered, _) => AnimatedContainer(
@@ -846,9 +858,9 @@ class _Switch extends StatelessWidget {
         width: 50,
         height: 28,
         padding: const EdgeInsets.all(3),
-        alignment: on ? Alignment.centerRight : Alignment.centerLeft,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(14),
+        alignment: on ? AlignmentDirectional.centerEnd : AlignmentDirectional.centerStart,
+        decoration: Look.box(
+          borderRadius: BorderRadius.circular(18),
           color: on ? VyseColors.accent : VyseColors.ink.withValues(alpha: hovered ? .2 : .12),
         ),
         child: Container(
@@ -890,27 +902,33 @@ class _Choice<T> extends StatelessWidget {
 
   Widget _vyse(BuildContext context) => Container(
     padding: const EdgeInsets.all(4),
-    decoration: BoxDecoration(color: VyseColors.ink.withValues(alpha: .05), borderRadius: BorderRadius.circular(10)),
-    child: Row(
+    decoration: Look.box(color: VyseColors.ink.withValues(alpha: .05), borderRadius: BorderRadius.circular(Liquid.on ? 22 : 14)),
+    child: LiquidTrack(
+     selected: value,
+     child: Row(
       mainAxisSize: MainAxisSize.min,
       children: [
         for (final o in options)
-          Pressable(
+         LiquidSpot(
+          id: o,
+          child: Pressable(
             onTap: () => onChanged(o),
             builder: (context, hovered, _) => AnimatedContainer(
               duration: const Duration(milliseconds: 180),
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(7),
-                color: o == value ? VyseColors.ink.withValues(alpha: .16) : VyseColors.ink.withValues(alpha: hovered ? .06 : 0),
+              decoration: Look.box(
+                borderRadius: BorderRadius.circular(Liquid.on ? 17 : 11),
+                color: o == value && !Liquid.on ? VyseColors.ink.withValues(alpha: .16) : VyseColors.ink.withValues(alpha: hovered && o != value ? .06 : 0),
               ),
-              child: Text(
+              child: ownText(
                 label(o),
                 style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: o == value ? VyseColors.text : VyseColors.textDim),
               ),
             ),
           ),
+         ),
       ],
+     ),
     ),
   );
 }
@@ -1016,7 +1034,8 @@ class _PartsState extends State<_Parts> {
     if (part == null) {
       return Container(
         margin: const EdgeInsets.only(bottom: 34),
-        decoration: BoxDecoration(color: _card, borderRadius: BorderRadius.circular(14), border: Border.all(color: VyseColors.stroke)),
+        padding: const EdgeInsets.all(6),
+        decoration: Look.box(color: _card, borderRadius: BorderRadius.circular(Look.panel)),
         child: DpadRail(
           axis: Axis.vertical,
           child: Column(children: [
@@ -1039,18 +1058,18 @@ class _PartsState extends State<_Parts> {
         child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Transform.translate(offset: const Offset(-8, 0), child: _PartBack(label: 'Back to ${widget.tab}', focusNode: _back, onTap: _close)),
+          Transform.translate(offset: Offset(-8 * onward, 0), child: _PartBack(label: tr('Back to {name}', {'name': tr(widget.tab)}), focusNode: _back, onTap: _close)),
           const SizedBox(height: 10),
           Row(children: [
-            Icon(part.icon, size: 22, color: VyseColors.accent),
-            const SizedBox(width: 10),
-            Text(part.title,
-                style: tvLook
-                    ? Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)
-                    : const TextStyle(fontSize: 21, fontWeight: FontWeight.w800, letterSpacing: -.4)),
+            Flexible(
+              child: Text(tr(part.title),
+                  style: tvLook
+                      ? Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)
+                      : Look.display(28)),
+            ),
           ]),
           const SizedBox(height: 4),
-          Text(part.blurb, style: TextStyle(fontSize: 13, color: VyseColors.textDim)),
+          Text(tr(part.blurb), style: TextStyle(fontSize: 13, color: VyseColors.textDim)),
           const SizedBox(height: 20),
             Focus(focusNode: _inside, child: part.build(context)),
           ],
@@ -1070,22 +1089,22 @@ class _PartRow extends StatelessWidget {
   Widget build(BuildContext context) => Pressable(
     onTap: onTap,
     focusNode: focusNode,
-    focusRadius: 12,
+    focusRadius: 20,
     builder: (context, hovered, _) => AnimatedContainer(
       duration: const Duration(milliseconds: 160),
       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
-      decoration: BoxDecoration(
-        color: hovered ? VyseColors.ink.withValues(alpha: .05) : Colors.transparent,
-        borderRadius: BorderRadius.circular(12),
+      decoration: Look.box(
+        color: hovered ? Look.fill : Colors.transparent,
+        borderRadius: BorderRadius.circular(20),
       ),
       child: Row(children: [
-        Icon(part.icon, size: 22, color: hovered ? VyseColors.accent : VyseColors.textDim),
+        Icon(part.icon, size: 22, color: hovered ? VyseColors.text : VyseColors.textDim),
         const SizedBox(width: 16),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(part.title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+            Text(tr(part.title), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
             const SizedBox(height: 3),
-            Text(part.blurb, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, color: VyseColors.textDim, height: 1.3)),
+            Text(tr(part.blurb), maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, color: VyseColors.textDim, height: 1.3)),
           ]),
         ),
         const SizedBox(width: 10),
@@ -1109,11 +1128,11 @@ class _PartBack extends StatelessWidget {
     focusRadius: 8,
     builder: (context, hovered, _) => AnimatedContainer(
       duration: const Duration(milliseconds: 150),
-      padding: const EdgeInsets.fromLTRB(6, 5, 12, 5),
-      decoration: BoxDecoration(borderRadius: BorderRadius.circular(8), color: hovered ? VyseColors.ink.withValues(alpha: .1) : Colors.transparent),
+      padding: const EdgeInsetsDirectional.fromSTEB(6, 5, 12, 5),
+      decoration: Look.box(borderRadius: BorderRadius.circular(12), color: hovered ? VyseColors.ink.withValues(alpha: .1) : Colors.transparent),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
         Icon(Icons.chevron_left_rounded, size: 20, color: hovered ? VyseColors.text : VyseColors.textDim),
-        Text(label, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: hovered ? VyseColors.text : VyseColors.textDim)),
+        ownText(label, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: hovered ? VyseColors.text : VyseColors.textDim)),
       ]),
     ),
   );
@@ -1129,17 +1148,17 @@ class _Dropdown<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ValueListenableBuilder<T>(
     valueListenable: setting,
-    builder: (context, value, _) => PopupMenuButton<T>(
+    builder: (context, value, _) => VyseMenuButton<T>(
       tooltip: '',
       color: VyseColors.surfaceHi,
       initialValue: value,
       onSelected: setting.set,
-      itemBuilder: (_) => [for (final o in options) PopupMenuItem(value: o, height: 38, child: Text(label(o)))],
+      itemBuilder: (_) => [for (final o in options) PopupMenuItem(value: o, height: 38, child: ownText(label(o)))],
       child: Container(
-        padding: const EdgeInsets.fromLTRB(16, 10, 10, 10),
-        decoration: BoxDecoration(color: VyseColors.ink.withValues(alpha: .07), borderRadius: BorderRadius.circular(10)),
+        padding: const EdgeInsetsDirectional.fromSTEB(16, 10, 10, 10),
+        decoration: Look.box(color: VyseColors.ink.withValues(alpha: .07), borderRadius: BorderRadius.circular(14)),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
-          Text(label(value), style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700)),
+          ownText(label(value), style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700)),
           const SizedBox(width: 6),
           Icon(Icons.expand_more_rounded, size: 18, color: VyseColors.textDim),
         ]),
@@ -1155,12 +1174,12 @@ class _AccountTab extends StatelessWidget {
 
   Future<void> _rename(BuildContext context) async {
     final c = TextEditingController(text: AppSettings.displayName.value);
-    final name = await showDialog<String>(
+    final name = await showVyseDialog<String>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: VyseColors.surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Text('Display name', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+      builder: (ctx) => VyseAlertDialog(
+        backgroundColor: VyseColors.surfaceHi,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
+        title: Text(tr('Display name'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
         content: SizedBox(
           width: 360,
           child: TextField(
@@ -1168,12 +1187,12 @@ class _AccountTab extends StatelessWidget {
             autofocus: true,
             maxLength: 24,
             onSubmitted: (v) => Navigator.pop(ctx, v),
-            decoration: const InputDecoration(hintText: 'Your name'),
+            decoration: InputDecoration(hintText: tr('Your name')),
           ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-          TextButton(onPressed: () => Navigator.pop(ctx, c.text), child: const Text('Save')),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('Cancel'))),
+          TextButton(onPressed: () => Navigator.pop(ctx, c.text), child: Text(tr('Save'))),
         ],
       ),
     );
@@ -1185,19 +1204,19 @@ class _AccountTab extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     children: [
       _Section(
-        title: 'Profile',
+        title: tr('Profile'),
         children: [
           ValueListenableBuilder(
             valueListenable: AppSettings.avatarLabel,
             builder: (context, label, _) => _Row(
-              title: 'Avatar',
-              subtitle: label ?? 'Default',
+              title: tr('Avatar'),
+              subtitle: tr(label ?? 'Default'),
               trailing: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   const ProfileAvatar(size: 44),
                   const SizedBox(width: 12),
-                  _SmallButton(label: 'Change avatar', onTap: () => showAvatarPicker(context)),
+                  _SmallButton(label: tr('Change avatar'), onTap: () => showAvatarPicker(context)),
                 ],
               ),
             ),
@@ -1205,20 +1224,20 @@ class _AccountTab extends StatelessWidget {
           ValueListenableBuilder(
             valueListenable: AppSettings.displayName,
             builder: (context, name, _) => _Row(
-              title: 'Display name',
+              title: tr('Display name'),
               subtitle: name,
-              trailing: _SmallButton(label: 'Rename', onTap: () => _rename(context)),
+              trailing: _SmallButton(label: tr('Rename'), onTap: () => _rename(context)),
             ),
           ),
           // Who's watching? (profiles/profiles_page.dart)
           ValueListenableBuilder<List<Profile>>(
             valueListenable: Profiles.list,
             builder: (context, list, _) => _Row(
-              title: 'Profiles',
+              title: tr('Profiles'),
               subtitle: list.isEmpty
-                  ? 'Up to ${Profiles.most} people, each with their own Continue watching, lists, settings and Trakt, Simkl and AniList'
-                  : 'Watching as ${Profiles.current?.name ?? 'you'} · ${list.length} of ${Profiles.most} profiles',
-              trailing: _SmallButton(label: list.isEmpty ? 'Add a profile' : 'Switch', onTap: () => openProfiles(context)),
+                  ? tr('Up to {most} people, each with their own Continue watching, lists, settings and connected services', {'most': Profiles.most})
+                  : tr('Watching as {name} · {n} of {most} profiles', {'name': Profiles.current?.name ?? tr('you'), 'n': list.length, 'most': Profiles.most}),
+              trailing: _SmallButton(label: list.isEmpty ? tr('Add a profile') : tr('Switch'), onTap: () => openProfiles(context)),
             ),
           ),
         ],
@@ -1226,21 +1245,21 @@ class _AccountTab extends StatelessWidget {
       ValueListenableBuilder<AccountUser?>(
         valueListenable: Account.user,
         builder: (context, u, _) => _Section(
-          title: 'Account',
+          title: tr('Account'),
           subtitle: u == null
-              ? 'Sign in to keep My List, history and reading progress on all your devices.'
-              : 'Your profile follows this account to every device.',
+              ? tr('Sign in to keep My List, history and reading progress on all your devices.')
+              : tr('Your profile follows this account to every device.'),
           children: [
             if (u == null)
               _Row(
-                title: 'Not signed in',
-                subtitle: 'Everything is saved on this device for now.',
+                title: tr('Not signed in'),
+                subtitle: tr('Everything is saved on this device for now.'),
                 trailing: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    _SmallButton(label: 'Create account', onTap: () => showAccountSheet(context, register: true)),
+                    _SmallButton(label: tr('Create account'), onTap: () => showAccountSheet(context, register: true)),
                     const SizedBox(width: 8),
-                    _SmallButton(label: 'Sign in', primary: true, onTap: () => showAccountSheet(context)),
+                    _SmallButton(label: tr('Sign in'), primary: true, onTap: () => showAccountSheet(context)),
                   ],
                 ),
               )
@@ -1250,10 +1269,10 @@ class _AccountTab extends StatelessWidget {
                 subtitleWidget: ValueListenableBuilder<String>(
                   valueListenable: AccountSync.status,
                   builder: (context, s, _) =>
-                      Text(s.isEmpty ? u.email : '${u.email}  ·  $s', style: TextStyle(fontSize: 12.5, color: VyseColors.textDim)),
+                      ownText(s.isEmpty ? u.email : '${u.email}  ·  ${tr(s)}', style: TextStyle(fontSize: 12.5, color: VyseColors.textDim)),
                 ),
                 subtitle: u.email,
-                trailing: _SmallButton(label: 'Sign out', icon: Icons.logout_rounded, onTap: Account.signOut),
+                trailing: _SmallButton(label: tr('Sign out'), icon: Icons.logout_rounded, onTap: Account.signOut),
               ),
           ],
         ),
@@ -1261,14 +1280,14 @@ class _AccountTab extends StatelessWidget {
       ValueListenableBuilder<AccountUser?>(
         valueListenable: Account.user,
         builder: (context, u, _) => _Section(
-          title: 'Password',
+          title: tr('Password'),
           children: [
             _Row(
-              title: 'Change password',
-              subtitle: u == null ? 'Sign in to change your password.' : 'Your other devices get signed out when you change it.',
+              title: tr('Change password'),
+              subtitle: u == null ? tr('Sign in to change your password.') : tr('Your other devices get signed out when you change it.'),
               trailing: u == null
-                  ? _SmallButton(label: 'Sign in', onTap: () => showAccountSheet(context))
-                  : _SmallButton(label: 'Change', onTap: () => showAccountSheet(context, changePassword: true)),
+                  ? _SmallButton(label: tr('Sign in'), onTap: () => showAccountSheet(context))
+                  : _SmallButton(label: tr('Change'), onTap: () => showAccountSheet(context, changePassword: true)),
             ),
           ],
         ),
@@ -1288,16 +1307,16 @@ class _DiscordSection extends StatelessWidget {
   Widget build(BuildContext context) => ValueListenableBuilder<bool>(
     valueListenable: AppSettings.discord,
     builder: (context, on, _) => _Section(
-      title: 'Discord',
-      subtitle: 'Your Discord status shows what you watch, listen to and read here while the Discord app is open on this computer. '
-          'Private Parties never show. Saved on this device.',
+      title: tr('Discord'),
+      subtitle: tr('Your Discord status shows what you watch, listen to and read here while the Discord app is open on this computer. '
+          'Private Parties never show. Saved on this device.'),
       children: [
         _Row(
-          title: 'Show on Discord',
+          title: tr('Show on Discord'),
           subtitleWidget: ValueListenableBuilder<bool>(
             valueListenable: DiscordPresence.connected,
-            builder: (context, linked, _) => Text(
-              !on ? 'Off: nothing from VyseTV on your status' : (linked ? 'Connected to Discord' : 'Waiting for the Discord app'),
+            builder: (context, linked, _) => ownText(
+              !on ? tr('Off: nothing from VyseTV on your status') : (linked ? tr('Connected to Discord') : tr('Waiting for the Discord app')),
               style: TextStyle(fontSize: 13, color: VyseColors.textDim, height: 1.35),
             ),
           ),
@@ -1305,8 +1324,8 @@ class _DiscordSection extends StatelessWidget {
         ),
         if (on)
           _Row(
-            title: 'Show titles',
-            subtitle: 'Names and posters of films, shows, songs, books and manga. Off: only "Watching a movie", "Listening to music" and the like',
+            title: tr('Show titles'),
+            subtitle: tr('Names and posters of films, shows, songs, books and manga. Off: only "Watching a movie", "Listening to music" and the like'),
             trailing: _Toggle(AppSettings.discordTitles),
           ),
       ],
@@ -1314,30 +1333,30 @@ class _DiscordSection extends StatelessWidget {
   );
 }
 
-/// AniList, Simkl and Trakt: what you watch here keeps your lists there up to
+/// AniList, Simkl, Trakt and WeTrakr: what you watch here keeps your lists there up to
 /// date. Each sign-in stays on this device.
 class _ConnectedServices extends StatelessWidget {
   const _ConnectedServices();
 
   static String _ago(DateTime t) {
     final d = DateTime.now().difference(t);
-    if (d.inMinutes < 1) return 'just now';
-    if (d.inHours < 1) return '${d.inMinutes} min ago';
-    if (d.inDays < 1) return '${d.inHours} h ago';
-    return '${d.inDays} d ago';
+    if (d.inMinutes < 1) return tr('just now');
+    if (d.inHours < 1) return trn(d.inMinutes, '{n} min ago', '{n} min ago');
+    if (d.inDays < 1) return trn(d.inHours, '{n} h ago', '{n} h ago');
+    return trn(d.inDays, '{n} d ago', '{n} d ago');
   }
 
   static String _status(TrackerState s) {
-    if (!s.configured) return 'Not set up yet';
-    if (!s.connected) return 'Not connected';
-    if (s.reconnect) return 'Sign in again to keep it updated${s.pending > 0 ? ' · ${s.pending} waiting' : ''}';
+    if (!s.configured) return tr('Not set up yet');
+    if (!s.connected) return tr('Not connected');
+    if (s.reconnect) return [tr('Sign in again to keep it updated'), if (s.pending > 0) trn(s.pending, '{n} waiting', '{n} waiting')].join(' · ');
     return [
-      s.userName.isEmpty ? 'Connected' : 'Connected as ${s.userName}',
-      if (s.expiresSoon) 'sign-in ends soon',
-      if (s.pending > 0) '${s.pending} waiting' else if (s.lastSync != null) 'updated ${_ago(s.lastSync!)}',
+      s.userName.isEmpty ? tr('Connected') : tr('Connected as {userName}', {'userName': s.userName}),
+      if (s.expiresSoon) tr('sign-in ends soon'),
+      if (s.pending > 0) trn(s.pending, '{n} waiting', '{n} waiting') else if (s.lastSync != null) tr('updated {ago}', {'ago': _ago(s.lastSync!)}),
       if (s.note != null && s.pending > 0) s.note!,
-      if (s.unmatched > 0) '${s.unmatched} not found there',
-      if (s.problem != null) "last update didn't go through: ${s.problem}",
+      if (s.unmatched > 0) trn(s.unmatched, '{n} not found there', '{n} not found there'),
+      if (s.problem != null) tr("last update didn't go through: {problem}", {'problem': s.problem}),
     ].join(' · ');
   }
 
@@ -1347,78 +1366,91 @@ class _ConnectedServices extends StatelessWidget {
     builder: (context, states, _) {
       final anime = states[TrackerId.anilist]?.connected ?? false;
       return _Section(
-        title: 'Connected services',
-        subtitle: 'What you watch in VyseTV keeps your lists there up to date. Signing in stays on this device.',
+        title: tr('Connected services'),
+        subtitle: tr('What you watch in VyseTV keeps your lists there up to date. Signing in stays on this device.'),
         children: [
           for (final id in TrackerId.values) ...[
-            if (states[id] case final s?) ...[
+            // (WeTrakr without a key of VyseTV's: nothing to see)
+            if (states[id] case final s? when s.configured || id != TrackerId.wetrakr) ...[
               _Row(
                 leading: ServiceLogo(switch (id) {
                   TrackerId.anilist => Service.anilist,
                   TrackerId.simkl => Service.simkl,
                   TrackerId.trakt => Service.trakt,
+                  TrackerId.wetrakr => Service.wetrakr,
                 }, size: 38),
                 title: id.label,
                 subtitle: _status(s),
                 trailing: !s.configured
                     ? null
                     : !s.connected
-                    ? _SmallButton(label: 'Connect', onTap: () => connectTracker(context, id))
+                    ? _SmallButton(label: tr('Connect'), onTap: () => connectTracker(context, id))
                     : Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           if (s.reconnect || s.expiresSoon) ...[
-                            _SmallButton(label: 'Reconnect', primary: true, onTap: () => connectTracker(context, id)),
+                            _SmallButton(label: tr('Reconnect'), primary: true, onTap: () => connectTracker(context, id)),
                             const SizedBox(width: 8),
                           ],
-                          _SmallButton(label: 'Disconnect', onTap: () => TrackerHub.disconnect(id)),
+                          _SmallButton(label: tr('Disconnect'), onTap: () => TrackerHub.disconnect(id)),
                         ],
                       ),
               ),
               if (s.connected && !s.reconnect)
                 _Row(
-                  title: 'Import from ${id.label}',
-                  subtitle: id == TrackerId.simkl
-                      ? 'Plan to watch, watching and on hold into My List; every film and episode you watched ticked in History'
-                      : 'Your watchlist into My List, what you watched into History',
-                  trailing: _SmallButton(label: 'Import', onTap: () => importFromTracker(context, id)),
+                  title: tr('Import from {label}', {'label': id.label}),
+                  subtitle: switch (id) {
+                    TrackerId.simkl => tr('Plan to watch, watching and on hold into My List; every film and episode you watched ticked in History'),
+                    TrackerId.wetrakr => tr('Your planning list into My List; every film and episode you watched ticked in History'),
+                    _ => tr('Your watchlist into My List, what you watched into History'),
+                  },
+                  trailing: _SmallButton(label: tr('Import'), onTap: () => importFromTracker(context, id)),
                 ),
               if (s.connected && id == TrackerId.anilist)
                 _Row(
-                  title: 'Update ${id.label} progress',
-                  subtitle: 'Anime episodes you finish here count there',
+                  title: tr('Update {label} progress', {'label': id.label}),
+                  subtitle: tr('Anime episodes you finish here count there'),
                   trailing: _Toggle(AppSettings.trackAniList),
                 ),
               if (s.connected && id == TrackerId.anilist)
                 _Row(
-                  title: 'Update ${id.label} manga progress',
-                  subtitle: 'Manga chapters you read to the end here count on your manga list there',
+                  title: tr('Update {label} manga progress', {'label': id.label}),
+                  subtitle: tr('Manga chapters you read to the end here count on your manga list there'),
                   trailing: _Toggle(AppSettings.trackAniListManga),
                 ),
               if (s.connected && id == TrackerId.simkl) ...[
-                _Row(title: 'Scrobble what I watch', subtitle: 'Films, shows and anime, as you play them', trailing: _Toggle(AppSettings.simklScrobble)),
-                _Row(title: 'Sync My List', subtitle: 'Adding here puts it on your Simkl plan to watch', trailing: _Toggle(AppSettings.simklList)),
+                _Row(title: tr('Scrobble what I watch'), subtitle: tr('Films, shows and anime, as you play them'), trailing: _Toggle(AppSettings.simklScrobble)),
+                _Row(title: tr('Sync My List'), subtitle: tr('Adding here puts it on your Simkl plan to watch'), trailing: _Toggle(AppSettings.simklList)),
                 _Row(
-                  title: 'History removals reach Simkl',
-                  subtitle: 'Removing a title from History here also clears its watch history on Simkl',
+                  title: tr('History removals reach Simkl'),
+                  subtitle: tr('Removing a title from History here also clears its watch history on Simkl'),
                   trailing: _Toggle(AppSettings.simklHistory),
                 ),
               ],
               if (s.connected && id == TrackerId.trakt) ...[
-                _Row(title: 'Scrobble what I watch', subtitle: 'Films, shows and anime, as you play them', trailing: _Toggle(AppSettings.traktScrobble)),
-                _Row(title: 'Sync My List', subtitle: 'Adding here puts it on your Trakt watchlist', trailing: _Toggle(AppSettings.traktList)),
+                _Row(title: tr('Scrobble what I watch'), subtitle: tr('Films, shows and anime, as you play them'), trailing: _Toggle(AppSettings.traktScrobble)),
+                _Row(title: tr('Sync My List'), subtitle: tr('Adding here puts it on your Trakt watchlist'), trailing: _Toggle(AppSettings.traktList)),
                 _Row(
-                  title: 'History removals reach Trakt',
-                  subtitle: 'Removing a title from History here also removes the plays VyseTV sent to Trakt',
+                  title: tr('History removals reach Trakt'),
+                  subtitle: tr('Removing a title from History here also removes the plays VyseTV sent to Trakt'),
                   trailing: _Toggle(AppSettings.traktHistory),
+                ),
+              ],
+              if (s.connected && id == TrackerId.wetrakr) ...[
+                _Row(title: tr('Scrobble what I watch'), subtitle: tr('Films, shows and anime, as you play them'), trailing: _Toggle(AppSettings.wetrakrScrobble)),
+                _Row(title: tr('Sync My List'), subtitle: tr('Adding here puts it on your WeTrakr planning list'), trailing: _Toggle(AppSettings.wetrakrList)),
+                _Row(
+                  title: tr('History removals reach WeTrakr'),
+                  subtitle: tr('Removing a title from History here also clears its watch history on WeTrakr'),
+                  trailing: _Toggle(AppSettings.wetrakrHistory),
                 ),
               ],
             ],
           ],
           if (anime)
             _Row(
-              title: 'Count rewatches',
-              subtitle: 'Finishing episode 1 of something you completed starts a rewatch there',
+              title: tr('Count rewatches'),
+              subtitle: tr('Finishing episode 1 of something you completed starts a rewatch there'),
               trailing: _Toggle(AppSettings.trackRewatches),
             ),
         ],
@@ -1436,13 +1468,13 @@ class _PartyTab extends StatelessWidget {
     builder: (context, u, _) {
       if (u == null) {
         return _Section(
-          title: 'Your Party profile',
-          subtitle: 'Bio, banner, privacy and status belong to your account.',
+          title: tr('Your Party profile'),
+          subtitle: tr('Bio, banner, privacy and status belong to your account.'),
           children: [
             _Row(
-              title: 'Not signed in',
-              subtitle: 'Sign in to set up how others see you.',
-              trailing: _SmallButton(label: 'Sign in', primary: true, onTap: () => showAccountSheet(context)),
+              title: tr('Not signed in'),
+              subtitle: tr('Sign in to set up how others see you.'),
+              trailing: _SmallButton(label: tr('Sign in'), primary: true, onTap: () => showAccountSheet(context)),
             ),
           ],
         );
@@ -1456,8 +1488,8 @@ class _PartyTab extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'PREVIEW',
-            style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: .8, color: VyseColors.textDim),
+            tr('PREVIEW'),
+            style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: tracking(.8), color: VyseColors.textDim),
           ),
           const SizedBox(height: 10),
           ConstrainedBox(
@@ -1466,39 +1498,39 @@ class _PartyTab extends StatelessWidget {
           ),
           const SizedBox(height: 34),
           _Section(
-            title: 'Look',
+            title: tr('Look'),
             children: [
               ValueListenableBuilder(
                 valueListenable: AppSettings.avatarLabel,
                 builder: (context, label, _) => _Row(
-                  title: 'Avatar',
-                  subtitle: label ?? 'Default',
-                  trailing: _SmallButton(label: 'Change', onTap: () => showAvatarPicker(context)),
+                  title: tr('Avatar'),
+                  subtitle: tr(label ?? 'Default'),
+                  trailing: _SmallButton(label: tr('Change'), onTap: () => showAvatarPicker(context)),
                 ),
               ),
               _Row(
-                title: 'Banner',
-                subtitle: u.bannerUrl.isEmpty ? 'None yet. A colour from your username shows instead.' : 'Shown across the top of your profile.',
-                trailing: _SmallButton(label: u.bannerUrl.isEmpty ? 'Add' : 'Change', onTap: () => showBannerDialog(context)),
+                title: tr('Banner'),
+                subtitle: u.bannerUrl.isEmpty ? tr('None yet. A colour from your username shows instead.') : tr('Shown across the top of your profile.'),
+                trailing: _SmallButton(label: u.bannerUrl.isEmpty ? tr('Add') : tr('Change'), onTap: () => showBannerDialog(context)),
               ),
               _Row(
-                title: 'Bio',
-                subtitle: u.bio.isEmpty ? 'A few words about you.' : u.bio,
+                title: tr('Bio'),
+                subtitle: u.bio.isEmpty ? tr('A few words about you.') : u.bio,
                 trailing: _SmallButton(
-                  label: 'Edit',
+                  label: tr('Edit'),
                   onTap: () async {
-                    final v = await showTextEditDialog(context, title: 'Bio', initial: u.bio, maxLength: 190, maxLines: 4, hint: 'Movies, shows, vibes…');
+                    final v = await showTextEditDialog(context, title: tr('Bio'), initial: u.bio, maxLength: 190, maxLines: 4, hint: tr('Movies, shows, vibes…'));
                     if (v != null && v != u.bio && context.mounted) await saveProfile(context, {'bio': v});
                   },
                 ),
               ),
               _Row(
-                title: 'Status line',
-                subtitle: u.customStatus.isEmpty ? 'Shows under your name, e.g. "rewatching Dark".' : u.customStatus,
+                title: tr('Status line'),
+                subtitle: u.customStatus.isEmpty ? tr('Shows under your name, e.g. "rewatching Dark".') : u.customStatus,
                 trailing: _SmallButton(
-                  label: 'Edit',
+                  label: tr('Edit'),
                   onTap: () async {
-                    final v = await showTextEditDialog(context, title: 'Status line', initial: u.customStatus, maxLength: 80, hint: 'What are you up to?');
+                    final v = await showTextEditDialog(context, title: tr('Status line'), initial: u.customStatus, maxLength: 80, hint: tr('What are you up to?'));
                     if (v != null && v != u.customStatus && context.mounted) await saveProfile(context, {'customStatus': v});
                   },
                 ),
@@ -1506,113 +1538,113 @@ class _PartyTab extends StatelessWidget {
             ],
           ),
           _Section(
-            title: 'Privacy',
+            title: tr('Privacy'),
             children: [
               _Row(
-                title: 'Profile',
+                title: tr('Profile'),
                 subtitle: u.private
-                    ? "Private. Nobody can add you or message you, and only friends see your bio, banner, status line and what you watch. You can still add people, and once you're friends it works both ways."
-                    : 'Public. Anyone can add you and see your profile and what you watch. Friends can message you.',
+                    ? tr("Private. Nobody can add you or message you, and only friends see your bio, banner, status line and what you watch. You can still add people, and once you're friends it works both ways.")
+                    : tr('Public. Anyone can add you and see your profile and what you watch. Friends can message you.'),
                 below: _Choice<bool>(
                   value: u.private,
                   options: const [false, true],
-                  label: (v) => v ? 'Private' : 'Public',
+                  label: (v) => v ? tr('Private') : tr('Public'),
                   onChanged: (v) => saveProfile(context, {'visibility': v ? 'private' : 'public'}),
                 ),
               ),
               _Row(
-                title: 'Online list',
+                title: tr('Online list'),
                 subtitle: u.onlineListHidden
-                    ? "Hidden. You never appear in Party's online list, but your profile still shows when you're online. To look offline everywhere, set Status to Invisible."
+                    ? tr("Hidden. You never appear in Party's online list, but your profile still shows when you're online. To look offline everywhere, set Status to Invisible.")
                     : u.private
-                    ? "Shown. You appear in Party's online list with your name and avatar; your status line and what you watch stay with friends."
-                    : "Shown. You appear in Party's online list, with what you're watching.",
+                    ? tr("Shown. You appear in Party's online list with your name and avatar; your status line and what you watch stay with friends.")
+                    : tr("Shown. You appear in Party's online list, with what you're watching."),
                 below: _Choice<bool>(
                   value: u.onlineListHidden,
                   options: const [false, true],
-                  label: (v) => v ? 'Hide' : 'Show',
+                  label: (v) => v ? tr('Hide') : tr('Show'),
                   onChanged: (v) => saveProfile(context, {'onlineList': v ? 'hide' : 'show'}),
                 ),
               ),
               _Row(
-                title: 'Who can message me',
-                subtitle: 'Messages disappear 24 hours after they are sent.',
+                title: tr('Who can message me'),
+                subtitle: tr('Messages disappear 24 hours after they are sent.'),
                 below: _Choice<bool>(
                   value: u.dmsOff,
                   options: const [false, true],
-                  label: (v) => v ? 'Nobody' : 'Friends',
+                  label: (v) => v ? tr('Nobody') : tr('Friends'),
                   onChanged: (v) => saveProfile(context, {'dmPolicy': v ? 'nobody' : 'friends'}),
                 ),
               ),
               _Row(
-                title: "Show what I'm watching",
+                title: tr("Show what I'm watching"),
                 subtitle: u.private
-                    ? 'Only your friends see the title you have playing while your profile is private.'
-                    : 'Your profile and the online list show the title you have playing.',
+                    ? tr('Only your friends see the title you have playing while your profile is private.')
+                    : tr('Your profile and the online list show the title you have playing.'),
                 trailing: _Switch(value: !u.hideActivity, onChanged: (v) => saveProfile(context, {'hideActivity': !v})),
               ),
               _Row(
-                title: 'Show my library',
+                title: tr('Show my library'),
                 subtitle: u.private
-                    ? 'Friends can open your My List, liked songs, public playlists and the artists you follow from your profile.'
-                    : 'People can open your My List, liked songs, public playlists and the artists you follow from your profile.',
+                    ? tr('Friends can open your My List, liked songs, public playlists and the artists you follow from your profile.')
+                    : tr('People can open your My List, liked songs, public playlists and the artists you follow from your profile.'),
                 trailing: _Toggle(AppSettings.partyLibrary),
               ),
               _Row(
-                title: 'Music autoplay',
-                subtitle: 'When your queue runs out, keep playing songs like the last one.',
+                title: tr('Music autoplay'),
+                subtitle: tr('When your queue runs out, keep playing songs like the last one.'),
                 trailing: _Toggle(AppSettings.musicAutoplay),
               ),
               _Row(
-                title: 'Hide spoilers (Spoiler Guard)',
-                subtitle: 'Hides episode descriptions, overviews and ratings until you turn it off.',
+                title: tr('Hide spoilers (Spoiler Guard)'),
+                subtitle: tr('Hides episode descriptions, overviews and ratings until you turn it off.'),
                 trailing: _Toggle(AppSettings.hideSpoilers),
               ),
               _Row(
-                title: 'Hide Copy Link & Download buttons',
-                subtitle: 'Removes Copy link, Copy magnet and Download actions from the player and sources list.',
+                title: tr('Hide Copy Link & Download buttons'),
+                subtitle: tr('Removes Copy link, Copy magnet and Download actions from the player and sources list.'),
                 trailing: _Toggle(AppSettings.hideCopyAndDownload),
               ),
               _Row(
-                title: 'Disable Torrent & Debrid sources',
-                subtitle: 'Shows only direct streaming sources and disables P2P/Debrid torrent playback.',
+                title: tr('Disable Torrent & Debrid sources'),
+                subtitle: tr('Shows only direct streaming sources and disables P2P/Debrid torrent playback.'),
                 trailing: _Toggle(AppSettings.disableTorrentDebrid),
               ),
               _Row(
-                title: 'Hide Live TV tab & sources',
-                subtitle: 'Removes Live TV from the navigation bar on this profile.',
+                title: tr('Hide Live TV tab & sources'),
+                subtitle: tr('Removes Live TV from the navigation bar on this profile.'),
                 trailing: _Toggle(AppSettings.disableLiveTvSources),
               ),
               ValueListenableBuilder<FriendLists>(
                 valueListenable: Friends.lists,
                 builder: (context, l, _) => _Row(
-                  title: 'Blocked people',
+                  title: tr('Blocked people'),
                   subtitle: l.blocked.isEmpty
-                      ? "Nobody. Blocked people can't add you, message you or see your profile."
-                      : '${l.blocked.length} blocked. They can\'t add you, message you or see your profile.',
-                  trailing: _SmallButton(label: 'Manage', onTap: () => showBlockedDialog(context)),
+                      ? tr("Nobody. Blocked people can't add you, message you or see your profile.")
+                      : tr('{n} blocked. They can\'t add you, message you or see your profile.', {'n': l.blocked.length}),
+                  trailing: _SmallButton(label: tr('Manage'), onTap: () => showBlockedDialog(context)),
                 ),
               ),
               _Row(
-                title: 'Party rules',
+                title: tr('Party rules'),
                 subtitle: switch (u.termsAt) {
-                  final d? => 'You accepted these on ${d.day} ${const ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.month - 1]} ${d.year}.',
-                  null => 'What everyone in Party agrees to.',
+                  final d? => tr('You accepted these on {day} {month} {year}.', {'day': d.day, 'month': fmtMonth(d.month), 'year': d.year}),
+                  null => tr('What everyone in Party agrees to.'),
                 },
-                trailing: _SmallButton(label: 'Read', onTap: () => showPartyRules(context)),
+                trailing: _SmallButton(label: tr('Read'), onTap: () => showPartyRules(context)),
               ),
             ],
           ),
           _Section(
-            title: 'Status',
+            title: tr('Status'),
             children: [
               _Row(
-                title: 'Show me as',
+                title: tr('Show me as'),
                 subtitle: switch (u.statusMode) {
-                  'idle' => 'Idle: you look away from keyboard.',
-                  'dnd' => 'Do not disturb: no message pop-ups.',
-                  'invisible' => 'Invisible: you appear offline but can use everything.',
-                  _ => 'Online: everyone sees when you are around.',
+                  'idle' => tr('Idle: you look away from keyboard.'),
+                  'dnd' => tr('Do not disturb: no message pop-ups.'),
+                  'invisible' => tr('Invisible: you appear offline but can use everything.'),
+                  _ => tr('Online: everyone sees when you are around.'),
                 },
                 below: SingleChildScrollView(
                   scrollDirection: Axis.horizontal, // four options don't fit a phone's width
@@ -1620,10 +1652,10 @@ class _PartyTab extends StatelessWidget {
                     value: u.statusMode,
                     options: const ['online', 'idle', 'dnd', 'invisible'],
                     label: (v) => switch (v) {
-                      'idle' => 'Idle',
-                      'dnd' => 'Do not disturb',
-                      'invisible' => 'Invisible',
-                      _ => 'Online',
+                      'idle' => tr('Idle'),
+                      'dnd' => tr('Do not disturb'),
+                      'invisible' => tr('Invisible'),
+                      _ => tr('Online'),
                     },
                     onChanged: (v) => saveProfile(context, {'statusMode': v}),
                   ),
@@ -1646,45 +1678,63 @@ class _AppearanceTab extends StatelessWidget {
     tab: 'Appearance',
     open: open,
     parts: [
-      _Part('Look', 'Style, light or dark, interface size and the theme', Icons.palette_outlined, (context) => Column(
+      _Part('Look', 'Style, Liquid Glass, the background, light or dark, interface size and the accent', Icons.palette_outlined, (context) => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-            _Section(title: 'Look', children: [
-              // VyseTV's own (navy, the theme glowing behind) or Solid (the theme colours everything)
+            _Section(title: tr('Look'), children: [
+              // VyseTV's own controls, or Solid (Material 3's)
               ValueListenableBuilder<String>(
                 valueListenable: AppSettings.themeStyle,
                 builder: (context, style, _) => _Row(
-                  title: 'Style',
+                  title: tr('Style'),
                   subtitle: style == 'solid'
-                      ? "Solid: the whole app in your theme's colours, no glow"
-                      : 'VyseTV: deep navy, your theme in the accents and glowing behind the pages',
+                      ? tr("Solid: Material 3's controls, in your accent")
+                      : tr("VyseTV: its own controls. Either way pages are black, lit by the artwork they're about"),
                   below: _Segmented<String>(
                     setting: AppSettings.themeStyle,
                     options: const ['glow', 'solid'],
-                    label: (s) => s == 'solid' ? 'Solid' : 'VyseTV',
+                    label: (s) => s == 'solid' ? tr('Solid') : tr('VyseTV'),
                   ),
                 ),
               ),
-              // light or dark (a TV is always dark)
-              if (!PlatformDetector.isTV())
+              // over either style; a TV's switch is its own, and off
                 _Row(
-                  title: 'Light or dark',
-                  subtitle: 'Dark by default. System follows your device',
+                  title: tr('Liquid Glass'),
+                  subtitle: tr('The navbar, buttons, menus, player and notifications turn to clear glass that bends, stretches and settles as you use it'),
+                  trailing: _Toggle(Liquid.choice),
+                  below: !Liquid.on
+                      ? null
+                      : Pressable(
+                          onTap: () => context.findAncestorStateOfType<_ProfilePageState>()?._openPart(_Tab.appearance, 'Liquid Glass'),
+                          focusRadius: 18,
+                          builder: (context, hovered, _) => Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+                            decoration: Look.box(color: hovered ? Look.fillHover : Look.fill, borderRadius: BorderRadius.circular(18)),
+                            child: Text(tr('Customise'), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+                          ),
+                        ),
+                ),
+              const _BackgroundRow(),
+              // light or dark (a TV is always dark, and a background of your own says it itself)
+              if (!PlatformDetector.isTV() && pageColour == null)
+                _Row(
+                  title: tr('Light or dark'),
+                  subtitle: tr('Dark by default. System follows your device'),
                   below: _Segmented<String>(
                     setting: AppSettings.themeMode,
                     options: const ['dark', 'light', 'system'],
                     label: (m) => switch (m) {
-                      'light' => 'Light',
-                      'system' => 'System',
-                      _ => 'Dark',
+                      'light' => trAs('Light (not dark)', 'Light'),
+                      'system' => tr('System'),
+                      _ => tr('Dark'),
                     },
                   ),
                 ),
               const _ScaleRow(),
               if (SmoothMotion.offered)
                 _Row(
-                  title: 'Smooth motion',
-                  subtitle: "Draws VyseTV at your screen's fastest refresh rate (90 or 120 Hz) when it has one. Uses a little more battery",
+                  title: tr('Smooth motion'),
+                  subtitle: tr("Draws VyseTV at your screen's fastest refresh rate (90 or 120 Hz) when it has one. Uses a little more battery"),
                   trailing: _Toggle(AppSettings.smoothMotion),
                 ),
             ]),
@@ -1714,26 +1764,40 @@ class _AppearanceTab extends StatelessWidget {
             ),
         ],
       )),
+      _Part('Language', 'The language of the menus, buttons and settings', Icons.language_rounded, (context) => const _LanguageSection()),
+      _Part('Liquid Glass', 'Blur, bending, light, colour, movement and quality', Icons.water_drop_outlined, (context) => const _GlassSettings()),
+      _Part('Ambient light', 'The light behind the pages and around a video: brightness, colours and movement', Icons.wb_twilight_rounded, (context) => const _AmbientSettings()),
       _Part('Home', 'Cards, rows, the hero, and titles not out yet', Icons.home_outlined, (context) => const Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [_HomeLookSection(), _UnreleasedSection()],
       )),
       _Part('Title pages', 'What a film or show page shows', Icons.movie_outlined, (context) => const _TitlePagesSection()),
       _Part('Player', 'What shows over the video', Icons.smart_display_outlined, (context) => _Section(
-        title: 'Player',
+        title: tr('Player'),
         children: [
           _Row(
-            title: 'Content warning',
-            subtitle: "For a few seconds when a film or an episode starts: its age rating and what's in it "
-                '(violence, language, nudity, drugs), top left',
+            title: tr('Content warning'),
+            subtitle: tr("For a few seconds when a film or an episode starts: its age rating and what's in it "
+                '(violence, language, nudity, drugs), top left'),
             trailing: _Toggle(AppSettings.contentWarning),
           ),
           if (_handheld) const _SidewaysRow(),
+          // (a TV's is laid out for its remote: one layout)
+          if (!PlatformDetector.isTV())
+            _Row(
+              title: tr('Player layout'),
+              subtitle: tr('VyseTV: what is playing at the top, tools in words. Classic: everything at the bottom, tools as icons. Both do the same things'),
+              below: _Segmented<String>(
+                setting: AppSettings.playerLook,
+                options: const ['stage', 'classic'],
+                label: (l) => l == 'classic' ? tr('Classic') : tr('VyseTV'),
+              ),
+            ),
         ],
       )),
       if (PlatformDetector.isTV())
         _Part('Interface', 'Animations, frame timing and the renderer on this TV', Icons.tv_rounded, (context) => _Section(
-          title: 'Interface',
+          title: tr('Interface'),
           children: [const _LeanRow(), const _FrameTimingRow(), if (defaultTargetPlatform == TargetPlatform.android) const _RendererRow()],
         )),
       _Part('Navigation', 'The tabs in the navigation bar and their order', Icons.view_sidebar_outlined, (context) => const _Navigation()),
@@ -1751,10 +1815,10 @@ class _UnreleasedSection extends StatelessWidget {
     builder: (context, _, _) {
       final mode = Unreleased.mode;
       return _Section(
-        title: 'Not out yet',
+        title: tr('Not out yet'),
         children: [
           _Row(
-            title: 'Unreleased titles',
+            title: tr('Unreleased titles'),
             subtitle: mode.blurb,
             below: SingleChildScrollView(
               scrollDirection: Axis.horizontal,
@@ -1772,17 +1836,166 @@ class _UnreleasedSection extends StatelessWidget {
   );
 }
 
+/// Settings > Appearance > Look: what is behind the pages.
+class _BackgroundRow extends StatelessWidget {
+  const _BackgroundRow();
+
+  static const _dark = [('black', 'Black'), ('0B1020', 'Midnight'), ('101418', 'Graphite'), ('0D1A14', 'Forest'), ('1A0F1E', 'Plum'), ('1C1210', 'Cocoa')];
+  static const _light = [('white', 'White'), ('F3EFE6', 'Paper'), ('E8EEF7', 'Mist')];
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<String>(
+    valueListenable: AppSettings.pageBack,
+    builder: (context, value, _) {
+      final all = [('', 'The artwork'), ..._dark, if (!PlatformDetector.isTV()) ..._light];
+      final own = value.isNotEmpty && !all.any((c) => c.$1 == value);
+      return _Row(
+        title: tr('Background'),
+        subtitle: value.isEmpty
+            ? tr('The light of the artwork a page is about, blurred. Or pick one colour for every page')
+            : own
+                ? tr('Your own colour, #{value}, on every page', {'value': value})
+                : tr('{colour}, on every page', {'colour': tr(all.firstWhere((c) => c.$1 == value).$2)}),
+        below: Wrap(
+          spacing: 10,
+          runSpacing: 10,
+          children: [
+            for (final (c, name) in all) _BackSwatch(value: c, name: tr(name), on: c == value),
+            _BackSwatch(value: own ? value : null, name: tr('Your own colour'), on: own, onTap: () => _own(context, value)),
+            if (value.isEmpty) _Pill(tr('Customise'), () => context.findAncestorStateOfType<_ProfilePageState>()?._openPart(_Tab.appearance, 'Ambient light')),
+          ],
+        ),
+      );
+    },
+  );
+
+  Future<void> _own(BuildContext context, String now) async {
+    final v = await showVyseDialog<String>(context: context, builder: (context) => _ColourDialog(start: now));
+    if (v != null) unawaited(Future.microtask(() => AppSettings.pageBack.set(v)));
+  }
+}
+
+class _BackSwatch extends StatelessWidget {
+  const _BackSwatch({required this.value, required this.name, required this.on, this.onTap});
+  final String? value;
+  final String name;
+  final bool on;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final v = value;
+    final fill = switch (v) { null || '' => null, 'black' => Colors.black, 'white' => Colors.white, _ => Color(0xFF000000 | (int.tryParse(v, radix: 16) ?? 0)) };
+    final rim = VyseColors.ink.withValues(alpha: .22);
+    return Pressable(
+      onTap: onTap ?? () => AppSettings.pageBack.set(v ?? ''),
+      tooltip: name,
+      focusRadius: 20,
+      builder: (context, hovered, _) => Container(
+        width: 40,
+        height: 40,
+        // (a line round it, or the one the page has already would be a hole)
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: fill ?? (v == '' ? null : VyseColors.ink.withValues(alpha: hovered ? .16 : .08)),
+          gradient: v == '' ? const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF8E3B5E), Color(0xFF3A3A78), Color(0xFF1C5C5A)]) : null,
+          border: fill == null ? null : Border.all(color: rim),
+        ),
+        child: on || (v == null)
+            ? Icon(on ? Icons.check_rounded : Icons.colorize_rounded, size: 19, color: fill == null ? (v == '' ? Colors.white : VyseColors.text) : (fill.computeLuminance() > .3 ? Colors.black : Colors.white))
+            : null,
+      ),
+    );
+  }
+}
+
+/// A colour by its hue, its richness and its lightness. Pops its six hex digits.
+class _ColourDialog extends StatefulWidget {
+  const _ColourDialog({required this.start});
+  final String start;
+
+  @override
+  State<_ColourDialog> createState() => _ColourDialogState();
+}
+
+class _ColourDialogState extends State<_ColourDialog> {
+  late HSLColor _c = HSLColor.fromColor(switch (int.tryParse(widget.start, radix: 16)) { null => const Color(0xFF12203A), final v => Color(0xFF000000 | v) });
+
+  String get _hex => (_c.toColor().toARGB32() & 0xFFFFFF).toRadixString(16).padLeft(6, '0').toUpperCase();
+
+  Widget _slider(String title, double value, double max, double step, HSLColor Function(double) to) => Row(
+    children: [
+      SizedBox(width: 78, child: ownText(title, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600))),
+      Expanded(
+        child: DpadSlider(
+          value: value,
+          max: max,
+          step: step,
+          onChanged: (v) => setState(() => _c = to(v)),
+          child: Slider(value: value, max: max, onChanged: (v) => setState(() => _c = to(v))),
+        ),
+      ),
+    ],
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final colour = _c.toColor();
+    final words = colour.computeLuminance() > .3 ? Colors.black : Colors.white;
+    return VyseAlertDialog(
+      title: Text(tr('Your own colour')),
+      content: SizedBox(
+        width: 360,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              height: 84,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(color: colour, borderRadius: BorderRadius.circular(20)),
+              child: ownText('#$_hex', style: TextStyle(color: words, fontSize: 16, fontWeight: FontWeight.w700)),
+            ),
+            const SizedBox(height: 14),
+            _slider(tr('Colour'), _c.hue, 360, 10, _c.withHue),
+            _slider(tr('Richness'), _c.saturation, 1, .05, _c.withSaturation),
+            _slider(tr('Lightness'), _c.lightness, 1, .02, _c.withLightness),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('Cancel'))),
+        FilledButton(onPressed: () => Navigator.pop(context, _hex), child: Text(tr('Use it'))),
+      ],
+    );
+  }
+}
+
 /// Settings > Appearance > Title pages.
 class _TitlePagesSection extends StatelessWidget {
   const _TitlePagesSection();
 
   @override
   Widget build(BuildContext context) => _Section(
-    title: 'Title pages',
+    title: tr('Title pages'),
     children: [
       _Row(
-        title: 'Complete franchise',
-        subtitle: "A film's page lists every film of its series, numbered in release order, in a Franchise tab",
+        title: tr('Layout'),
+        subtitle: tr('New: the artwork in a frame beside the words. Old: the artwork behind the whole page'),
+        below: _Segmented<String>(
+          setting: AppSettings.detailsPage,
+          options: const ['new', 'old'],
+          label: (l) => l == 'old' ? tr('Old') : tr('New'),
+        ),
+      ),
+      if (TrailerFrame.offered)
+        _Row(
+          title: tr('Play trailers by themselves'),
+          subtitle: tr('On the new page, in the frame, with no sound until you turn it on'),
+          trailing: _Toggle(AppSettings.trailerAuto),
+        ),
+      _Row(
+        title: tr('Complete franchise'),
+        subtitle: tr("A film's page lists every film of its series, numbered in release order, in a Franchise tab"),
         trailing: _Toggle(AppSettings.franchise),
       ),
     ],
@@ -1803,7 +2016,7 @@ class _WebNovelSection extends StatelessWidget {
         _RoundIcon(icon: Icons.remove_rounded, onTap: value > min + 1e-6 ? () => onChanged(to(value - by)) : null),
         SizedBox(
           width: 78,
-          child: Text(label(value), textAlign: TextAlign.center, maxLines: 1, style: const TextStyle(fontWeight: FontWeight.w700)),
+          child: ownText(label(value), textAlign: TextAlign.center, maxLines: 1, style: const TextStyle(fontWeight: FontWeight.w700)),
         ),
         _RoundIcon(icon: Icons.add_rounded, onTap: value < max - 1e-6 ? () => onChanged(to(value + by)) : null),
       ],
@@ -1816,90 +2029,90 @@ class _WebNovelSection extends StatelessWidget {
     builder: (context, s, _) {
       void save(NovelReaderSettings n) => NovelReaderSettings.save(n);
       return _Section(
-        title: 'WebNovel reader',
-        subtitle: 'How chapters open: the page, the text and the reading controls. The reader changes them for itself too.',
+        title: tr('WebNovel reader'),
+        subtitle: tr('How chapters open: the page, the text and the reading controls. The reader changes them for itself too.'),
         children: [
           _Row(
-            title: 'Theme',
-            subtitle: 'The page and the text colours',
+            title: tr('Theme'),
+            subtitle: tr('The page and the text colours'),
             below: SingleChildScrollView(
               scrollDirection: Axis.horizontal, // six themes don't fit a phone's width
               child: _Choice<NovelReaderTheme>(value: s.theme, options: NovelReaderTheme.values, label: (t) => t.label, onChanged: (t) => save(s.copyWith(theme: t))),
             ),
           ),
           _Row(
-            title: 'Font',
-            subtitle: "The chapters' typeface",
+            title: tr('Font'),
+            subtitle: tr("The chapters' typeface"),
             below: SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               child: _Choice<NovelFontFamily>(value: s.fontFamily, options: NovelFontFamily.values, label: (f) => f.label, onChanged: (f) => save(s.copyWith(fontFamily: f))),
             ),
           ),
           _Row(
-            title: 'Text size',
-            subtitle: 'How big the text is',
-            trailing: _step(value: s.fontSize, min: 13, max: 30, by: 1, label: (v) => '${v.round()} px', onChanged: (v) => save(s.copyWith(fontSize: v))),
+            title: tr('Text size'),
+            subtitle: tr('How big the text is'),
+            trailing: _step(value: s.fontSize, min: 13, max: 30, by: 1, label: (v) => tr('{v} px', {'v': v.round()}), onChanged: (v) => save(s.copyWith(fontSize: v))),
           ),
           _Row(
-            title: 'Line height',
-            subtitle: 'Space between lines',
+            title: tr('Line height'),
+            subtitle: tr('Space between lines'),
             trailing: _step(value: s.lineHeight, min: 1.25, max: 2.25, by: .05, label: (v) => v.toStringAsFixed(2), onChanged: (v) => save(s.copyWith(lineHeight: v))),
           ),
           _Row(
-            title: 'Paragraph spacing',
-            subtitle: 'Space between paragraphs',
-            trailing: _step(value: s.paragraphSpacing, min: 6, max: 32, by: 2, label: (v) => '${v.round()} px', onChanged: (v) => save(s.copyWith(paragraphSpacing: v))),
+            title: tr('Paragraph spacing'),
+            subtitle: tr('Space between paragraphs'),
+            trailing: _step(value: s.paragraphSpacing, min: 6, max: 32, by: 2, label: (v) => tr('{v} px', {'v': v.round()}), onChanged: (v) => save(s.copyWith(paragraphSpacing: v))),
           ),
           _Row(
-            title: 'Column width',
-            subtitle: 'How wide the text runs at most',
-            trailing: _step(value: s.maxWidth, min: 540, max: 1080, by: 30, label: (v) => '${v.round()} px', onChanged: (v) => save(s.copyWith(maxWidth: v))),
+            title: tr('Column width'),
+            subtitle: tr('How wide the text runs at most'),
+            trailing: _step(value: s.maxWidth, min: 540, max: 1080, by: 30, label: (v) => tr('{v} px', {'v': v.round()}), onChanged: (v) => save(s.copyWith(maxWidth: v))),
           ),
           _Row(
-            title: 'Brightness',
-            subtitle: 'The page dimmed for reading in the dark',
+            title: tr('Brightness'),
+            subtitle: tr('The page dimmed for reading in the dark'),
             trailing: _step(value: s.brightness, min: .35, max: 1, by: .05, label: (v) => '${(v * 100).round()}%', onChanged: (v) => save(s.copyWith(brightness: v))),
           ),
           _Row(
-            title: 'Justify text',
-            subtitle: 'Paragraphs straight on both sides',
+            title: tr('Justify text'),
+            subtitle: tr('Paragraphs straight on both sides'),
             trailing: _Switch(value: s.justifyText, onChanged: (v) => save(s.copyWith(justifyText: v))),
           ),
           _Row(
-            title: 'Tap the edges to scroll',
-            subtitle: 'A tap on the left or right margin moves a page; in the middle it shows the controls',
+            title: tr('Tap the edges to scroll'),
+            subtitle: tr('A tap on the left or right margin moves a page; in the middle it shows the controls'),
             trailing: _Switch(value: s.tapToScroll, onChanged: (v) => save(s.copyWith(tapToScroll: v))),
           ),
           _Row(
-            title: 'Smooth page turns',
-            subtitle: 'A page glides into place instead of jumping',
+            title: tr('Smooth page turns'),
+            subtitle: tr('A page glides into place instead of jumping'),
             trailing: _Switch(value: s.pageTurnAnimation, onChanged: (v) => save(s.copyWith(pageTurnAnimation: v))),
           ),
           if (PlatformDetector.isMobile(context))
             _Row(
-              title: 'Volume buttons turn pages',
-              subtitle: 'Volume up and down move a page',
+              title: tr('Volume buttons turn pages'),
+              subtitle: tr('Volume up and down move a page'),
               trailing: _Switch(value: s.volumeKeyTurn, onChanged: (v) => save(s.copyWith(volumeKeyTurn: v))),
             ),
           _Row(
-            title: 'Auto-scroll speed',
-            subtitle: 'How fast the page moves by itself',
-            trailing: _step(value: s.autoScrollSpeed, min: 10, max: 120, by: 5, label: (v) => '${v.round()} px/s', onChanged: (v) => save(s.copyWith(autoScrollSpeed: v))),
+            title: tr('Auto-scroll speed'),
+            subtitle: tr('How fast the page moves by itself'),
+            trailing: _step(value: s.autoScrollSpeed, min: 10, max: 120, by: 5, label: (v) => tr('{v} px/s', {'v': v.round()}), onChanged: (v) => save(s.copyWith(autoScrollSpeed: v))),
           ),
           _Row(
-            title: 'Keep the screen on',
-            subtitle: "The screen doesn't go to sleep while you read",
+            title: tr('Keep the screen on'),
+            subtitle: tr("The screen doesn't go to sleep while you read"),
             trailing: _Switch(value: s.keepScreenAwake, onChanged: (v) => save(s.copyWith(keepScreenAwake: v))),
           ),
           _Row(
-            title: 'Progress bar',
-            subtitle: "A thin line along the bottom: how far into the chapter you are",
+            title: tr('Progress bar'),
+            subtitle: tr("A thin line along the bottom: how far into the chapter you are"),
             trailing: _Switch(value: s.showProgressBar, onChanged: (v) => save(s.copyWith(showProgressBar: v))),
           ),
           _Row(
-            title: 'Back to the defaults',
-            subtitle: 'Every choice above as it first was',
-            trailing: _SmallButton(label: 'Reset', icon: Icons.restart_alt_rounded, onTap: NovelReaderSettings.reset),
+            title: tr('Back to the defaults'),
+            subtitle: tr('Every choice above as it first was'),
+            trailing: _SmallButton(label: tr('Reset'), icon: Icons.restart_alt_rounded, onTap: NovelReaderSettings.reset),
           ),
         ],
       );
@@ -1916,12 +2129,15 @@ class _ControllersSection extends StatelessWidget {
   Widget build(BuildContext context) => ValueListenableBuilder<String?>(
     valueListenable: Gamepad.instance.connected,
     builder: (context, name, _) => _Section(
-      title: 'Controllers',
+      title: tr('Controllers'),
       children: [
         _Row(
-          title: 'Game controllers',
-          subtitle: '${name != null ? '$name connected. ' : ''}A or Cross selects, B or Circle goes back, X or Square opens the menu, '
-              'Y or Start plays and pauses, the bumpers skip episodes and the triggers seek',
+          title: tr('Game controllers'),
+          subtitle: [
+            if (name != null) tr('{name} connected.', {'name': name}),
+            tr('A or Cross selects, B or Circle goes back, X or Square opens the menu, '
+              'Y or Start plays and pauses, the bumpers skip episodes and the triggers seek'),
+          ].join(' '),
           trailing: _Toggle(AppSettings.gamepad),
         ),
       ],
@@ -1940,11 +2156,11 @@ class _HomeLookSection extends StatelessWidget {
     builder: (context, _) {
       final cards = HomeLook.cards;
       return _Section(
-        title: 'Home',
-        subtitle: 'How Home lays out its rows of films and shows.',
+        title: tr('Home'),
+        subtitle: tr('How Home lays out its rows of films and shows.'),
         children: [
           _Row(
-            title: 'Cards',
+            title: tr('Cards'),
             subtitle: cards.blurb,
             below: SingleChildScrollView(
               scrollDirection: Axis.horizontal, // four options don't fit a phone's width
@@ -1957,8 +2173,8 @@ class _HomeLookSection extends StatelessWidget {
             ),
           ),
           _Row(
-            title: 'Card size',
-            subtitle: 'Larger reads better from across the room; smaller fits more on the screen',
+            title: tr('Card size'),
+            subtitle: tr('Larger reads better from across the room; smaller fits more on the screen'),
             below: SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               child: _Choice<HomeCardSize>(
@@ -1970,41 +2186,41 @@ class _HomeLookSection extends StatelessWidget {
             ),
           ),
           _Row(
-            title: 'Hero carousel',
-            subtitle: 'The big slideshow of featured titles at the top. Off: Home is only rows',
+            title: tr('Hero carousel'),
+            subtitle: tr('The big slideshow of featured titles at the top. Off: Home is only rows'),
             trailing: _Toggle(AppSettings.homeHero),
           ),
           _Row(
-            title: 'Genre and collection cards',
-            subtitle: "Explore genres, and each addon's More from cards. Off: they're still in Discover",
+            title: tr('Genre and collection cards'),
+            subtitle: tr("Explore genres, and each addon's More from cards. Off: they're still in Discover"),
             trailing: _Toggle(AppSettings.homeCategories),
           ),
           // (each shows once there is something of its kind with rows on Home)
           if (Addons.list.value.any((a) => !a.builtIn && !a.plugins && a.catalogs.isNotEmpty))
             _Row(
-              title: 'Addon rows',
-              subtitle: "Your Stremio addons' catalogs as rows on Home. Off: Home leaves them out; they're still in Discover",
+              title: tr('Addon rows'),
+              subtitle: tr("Your Stremio addons' catalogs as rows on Home. Off: Home leaves them out; they're still in Discover"),
               trailing: _Toggle(AppSettings.homeAddonRows),
             ),
           if (Addons.list.value.any((a) => a.plugins && a.catalogs.isNotEmpty))
             _Row(
-              title: 'Plugin rows',
-              subtitle: "Your plugin repositories' catalogs as rows on Home. Off: Home leaves them out; they're still in Discover",
+              title: tr('Plugin rows'),
+              subtitle: tr("Your plugin repositories' catalogs as rows on Home. Off: Home leaves them out; they're still in Discover"),
               trailing: _Toggle(AppSettings.homePluginRows),
             ),
           _Row(
-            title: 'On backdrop cards',
-            subtitle: "The title's logo art, or its name in plain letters",
+            title: tr('On backdrop cards'),
+            subtitle: tr("The title's logo art, or its name in plain letters"),
             trailing: _Choice<bool>(
               value: HomeLook.logos,
               options: const [true, false],
-              label: (v) => v ? 'Logo' : 'Name',
+              label: (v) => v ? tr('Logo') : tr('Name'),
               onChanged: AppSettings.homeLogos.set,
             ),
           ),
           _Row(
-            title: 'Names under posters',
-            subtitle: "The title and its year under every poster: Home, Discover, Movies, TV Shows, Anime, My List and a title's rows. On a TV they're always there",
+            title: tr('Names under posters'),
+            subtitle: tr("The title and its year under every poster: Home, Discover, Movies, TV Shows, Anime, My List and a title's rows. On a TV they're always there"),
             trailing: _Toggle(AppSettings.homeNames),
           ),
         ],
@@ -2025,8 +2241,8 @@ class _SidewaysRow extends StatelessWidget {
   Widget build(BuildContext context) => ValueListenableBuilder<bool>(
     valueListenable: AppSettings.playSideways,
     builder: (context, on, _) => _Row(
-      title: 'Play videos sideways',
-      subtitle: 'The player turns the screen sideways by itself. Off: it follows how you hold your phone',
+      title: tr('Play videos sideways'),
+      subtitle: tr('The player turns the screen sideways by itself. Off: it follows how you hold your phone'),
       trailing: _Switch(value: on, onChanged: AppSettings.playSideways.set),
     ),
   );
@@ -2046,11 +2262,11 @@ class _AutoPipRow extends StatelessWidget {
   Widget build(BuildContext context) => ValueListenableBuilder<bool>(
     valueListenable: AppSettings.autoPip,
     builder: (context, on, _) => _Row(
-      title: 'Picture-in-picture when you leave',
+      title: tr('Picture-in-picture when you leave'),
       subtitle: defaultTargetPlatform == TargetPlatform.macOS
-          ? "A playing video carries on in a small window when VyseTV's window is covered, minimised or hidden. "
-                'Off: it stays where it is'
-          : 'A playing video carries on in a small window when you go to the home screen. Off: it stays in the app',
+          ? tr("A playing video carries on in a small window when VyseTV's window is covered, minimised or hidden. "
+                'Off: it stays where it is')
+          : tr('A playing video carries on in a small window when you go to the home screen. Off: it stays in the app'),
       trailing: _Switch(value: on, onChanged: AppSettings.autoPip.set),
     ),
   );
@@ -2064,8 +2280,8 @@ class _LeanRow extends StatelessWidget {
   Widget build(BuildContext context) => ValueListenableBuilder<bool>(
     valueListenable: Lean.changes,
     builder: (context, on, _) => _Row(
-      title: 'Lighter interface',
-      subtitle: 'Fewer animations and effects, so VyseTV stays quick on this TV. Switch it off for the full look if your TV keeps up',
+      title: tr('Lighter interface'),
+      subtitle: tr('Fewer animations and effects, so VyseTV stays quick on this TV. Switch it off for the full look if your TV keeps up'),
       trailing: _Switch(value: on, onChanged: Lean.choose),
     ),
   );
@@ -2078,8 +2294,8 @@ class _FrameTimingRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => _Row(
-    title: 'Show frame timing',
-    subtitle: 'Graphs of how long each frame takes to draw, over every page, with the renderer, the picture memory in use and the screen size. For testing: a photo of it shows how this TV copes',
+    title: tr('Show frame timing'),
+    subtitle: tr('Graphs of how long each frame takes to draw, over every page, with the renderer, the picture memory in use and the screen size. For testing: a photo of it shows how this TV copes'),
     trailing: _Toggle(AppSettings.frameTiming),
   );
 }
@@ -2093,7 +2309,7 @@ class _RendererRow extends StatelessWidget {
   static String _label(String v) => switch (v) {
     'skia' => 'Skia',
     'impeller' => 'Impeller',
-    _ => 'Automatic',
+    _ => tr('Automatic'),
   };
 
   @override
@@ -2102,10 +2318,12 @@ class _RendererRow extends StatelessWidget {
     builder: (context, chosen, _) {
       final auto = DevicePerformance.rendererAutomatic, now = DevicePerformance.renderer;
       return _Row(
-        title: 'Renderer',
-        subtitle: 'What draws VyseTV. One can be quicker than the other on a given TV: compare them with the frame timing. '
-            'Automatic picks for this TV${auto == null ? '' : ' ($auto here)'}. A change applies the next time VyseTV starts'
-            '${now == null ? '' : '; $now draws it now'}',
+        title: tr('Renderer'),
+        subtitle: [
+          tr('What draws VyseTV. One can be quicker than the other on a given TV: compare them with the frame timing.'),
+          auto == null ? tr('Automatic picks for this TV.') : tr('Automatic picks for this TV ({name} here).', {'name': auto}),
+          now == null ? tr('A change applies the next time VyseTV starts') : tr('A change applies the next time VyseTV starts; {name} draws it now', {'name': now}),
+        ].join(' '),
         below: _Choice<String>(
           value: const ['skia', 'impeller'].contains(chosen) ? chosen : '',
           options: const ['', 'skia', 'impeller'],
@@ -2130,7 +2348,6 @@ class _Navigation extends StatelessWidget {
       final list = NavLayout.all;
       final more = AppSettings.phoneNav.value == 'more';
       final shown = NavLayout.visible;
-      final accent = accentOf(context);
       void move(int from, int to) {
         final next = [...list];
         next.insert(to, next.removeAt(from));
@@ -2138,20 +2355,18 @@ class _Navigation extends StatelessWidget {
       }
 
       return _Section(
-        title: 'Navigation',
-        subtitle: 'The sections in the navbar, in order: top to bottom on the rail; on a phone, ${more ? 'the first three in the bar and the rest under More' : 'left to right in a bar that slides'}. '
-            'Drag a row or use the arrows to move it; switch one off to hide it. '
-            'VyseTV opens on the first one showing, and Back returns to it. Profile and settings are always there.',
+        title: tr('Navigation'),
+        subtitle: '${more ? tr('The sections in the navbar, in order: top to bottom on the rail; on a phone, the first three in the bar and the rest under More.') : tr('The sections in the navbar, in order: top to bottom on the rail; on a phone, left to right in a bar that slides.')} ${tr('Drag a row or use the arrows to move it; switch one off to hide it. VyseTV opens on the first one showing, and Back returns to it. Profile and settings are always there.')}',
         children: [
           // a phone's bar: every section sliding sideways, or the first few and More
           if (!PlatformDetector.isTV())
             _Row(
-              title: 'Phone navbar',
-              subtitle: more ? 'The first sections, and the rest behind More' : 'Every section, in a bar you slide sideways',
+              title: tr('Phone navbar'),
+              subtitle: more ? tr('The first sections, and the rest behind More') : tr('Every section, in a bar you slide sideways'),
               below: _Segmented<String>(
                 setting: AppSettings.phoneNav,
                 options: const ['slide', 'more'],
-                label: (v) => v == 'more' ? 'More button' : 'Sliding',
+                label: (v) => v == 'more' ? tr('More button') : tr('Sliding'),
               ),
             ),
           ReorderableListView.builder(
@@ -2166,9 +2381,7 @@ class _Navigation extends StatelessWidget {
               child: DecoratedBox(
                 decoration: BoxDecoration(
                   color: VyseColors.surfaceHi,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: accent.withValues(alpha: .35)),
-                  boxShadow: const [BoxShadow(color: Color(0x66000000), blurRadius: 18, offset: Offset(0, 6))],
+                  borderRadius: BorderRadius.circular(16),
                 ),
                 child: child,
               ),
@@ -2189,9 +2402,9 @@ class _Navigation extends StatelessWidget {
             },
           ),
           _Row(
-            title: 'Default order',
-            subtitle: 'Home first and every section showing',
-            trailing: _SmallButton(label: 'Reset', icon: Icons.restart_alt_rounded, onTap: NavLayout.reset),
+            title: tr('Default order'),
+            subtitle: tr('Home first and every section showing'),
+            trailing: _SmallButton(label: tr('Reset'), icon: Icons.restart_alt_rounded, onTap: NavLayout.reset),
           ),
         ],
       );
@@ -2231,7 +2444,7 @@ class _NavRow extends StatelessWidget {
       child: MouseRegion(
         cursor: SystemMouseCursors.grab,
         child: Padding(
-          padding: EdgeInsets.only(right: 10),
+          padding: EdgeInsetsDirectional.only(end: 10),
           child: Icon(Icons.drag_indicator_rounded, size: 20, color: VyseColors.textFaint),
         ),
       ),
@@ -2242,8 +2455,8 @@ class _NavRow extends StatelessWidget {
       width: 34,
       height: 34,
       alignment: Alignment.center,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(9),
+      decoration: Look.box(
+        borderRadius: BorderRadius.circular(13),
         color: on ? accent.withValues(alpha: .16) : VyseColors.ink.withValues(alpha: .06),
       ),
       child: item.glyph != null
@@ -2255,19 +2468,19 @@ class _NavRow extends StatelessWidget {
       runSpacing: 6,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        Text(item.label, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: on ? VyseColors.text : VyseColors.textDim)),
-        if (first) const _Kind('Opens first', Icons.flag_rounded),
-        if (!on) const _Kind('Hidden', Icons.visibility_off_outlined),
+        ownText(item.label, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: on ? VyseColors.text : VyseColors.textDim)),
+        if (first) _Kind(tr('Opens first'), Icons.flag_rounded),
+        if (!on) _Kind(tr('Hidden'), Icons.visibility_off_outlined),
       ],
     );
     final controls = Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        _IconAction(icon: Icons.arrow_upward_rounded, tooltip: 'Move up', onTap: index == 0 ? null : () => onMove(-1)),
-        _IconAction(icon: Icons.arrow_downward_rounded, tooltip: 'Move down', onTap: index == count - 1 ? null : () => onMove(1)),
+        _IconAction(icon: Icons.arrow_upward_rounded, tooltip: tr('Move up'), onTap: index == 0 ? null : () => onMove(-1)),
+        _IconAction(icon: Icons.arrow_downward_rounded, tooltip: tr('Move down'), onTap: index == count - 1 ? null : () => onMove(1)),
         const SizedBox(width: 8),
         Tooltip(
-          message: locked ? 'At least one section stays on' : (on ? 'Hide this section' : 'Show this section'),
+          message: locked ? tr('At least one section stays on') : (on ? tr('Hide this section') : tr('Show this section')),
           child: _Switch(value: on, onChanged: (v) => NavLayout.setOn(item, v)),
         ),
       ],
@@ -2284,7 +2497,7 @@ class _NavRow extends StatelessWidget {
                   children: [
                     Row(children: [handle, badge, const SizedBox(width: 14), Expanded(child: info)]),
                     const SizedBox(height: 6),
-                    Align(alignment: Alignment.centerRight, child: controls),
+                    Align(alignment: AlignmentDirectional.centerEnd, child: controls),
                   ],
                 )
               : Row(children: [handle, badge, const SizedBox(width: 16), Expanded(child: info), const SizedBox(width: 16), controls]),
@@ -2292,6 +2505,41 @@ class _NavRow extends StatelessWidget {
       ],
     );
   }
+}
+
+/// Settings > Appearance > Language: the device's, or any language there is a file for in
+/// assets/lang, each under its own name. Applies at once.
+class _LanguageSection extends StatefulWidget {
+  const _LanguageSection();
+  @override
+  State<_LanguageSection> createState() => _LanguageSectionState();
+}
+
+class _LanguageSectionState extends State<_LanguageSection> {
+  @override
+  void initState() {
+    super.initState();
+    unawaited(Lang.findNames());
+  }
+
+  @override
+  Widget build(BuildContext context) => _Section(
+    title: tr('Language'),
+    children: [
+      ValueListenableBuilder<List<AppLanguage>>(
+        valueListenable: Lang.languages,
+        builder: (context, languages, _) => _Row(
+          title: tr('Interface language'),
+          subtitle: tr("Menus, buttons and settings. Titles, descriptions and source names stay as they come"),
+          trailing: _Dropdown<String>(
+            setting: AppSettings.language,
+            options: ['', for (final l in languages) l.code],
+            label: (code) => languages.where((l) => l.code == code).firstOrNull?.name ?? tr('System default'),
+          ),
+        ),
+      ),
+    ],
+  );
 }
 
 /// Settings > Appearance > Interface size: the whole interface bigger or smaller, like a zoom
@@ -2303,8 +2551,8 @@ class _ScaleRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => _Row(
-    title: 'Interface size',
-    subtitle: 'Everything bigger or smaller, on this device. Smaller fits more on the screen; bigger reads better from across the room',
+    title: tr('Interface size'),
+    subtitle: tr('Everything bigger or smaller, on this device. Smaller fits more on the screen; bigger reads better from across the room'),
     below: SingleChildScrollView(
       scrollDirection: Axis.horizontal, // six options don't fit a phone's width
       child: _Segmented<int>(
@@ -2328,15 +2576,9 @@ class _ThemeCard extends StatelessWidget {
     builder: (context, hovered, _) => AnimatedContainer(
       duration: const Duration(milliseconds: 180),
       padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: _card,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: selected ? (theme.id == 'vyse' && AppSettings.solidStyle ? Theme.of(context).colorScheme.primary : theme.swatch) : VyseColors.ink.withValues(alpha: hovered ? .2 : .06),
-          width: selected ? 1.5 : 1,
-        ),
-        // (the TV look: nothing blurred to draw at rest)
-        boxShadow: selected && !tvLook ? [BoxShadow(color: theme.swatch.withValues(alpha: .25), blurRadius: 24, spreadRadius: -6)] : null,
+      decoration: Look.box(
+        color: selected ? Look.fillStrong : Look.fillFor(hovered),
+        borderRadius: BorderRadius.circular(Look.panel),
       ),
       child: Row(
         children: [
@@ -2345,8 +2587,7 @@ class _ThemeCard extends StatelessWidget {
             height: 46,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              gradient: SweepGradient(colors: [theme.swatch, theme.swatch.withValues(alpha: .35), VyseColors.bg, theme.swatch]),
-              border: Border.all(color: VyseColors.ink.withValues(alpha: .15)),
+              color: theme.swatch,
             ),
             child: selected ? Icon(Icons.check_rounded, size: 20, color: theme.swatch.computeLuminance() > .5 ? Colors.black : Colors.white) : null,
           ),
@@ -2355,9 +2596,9 @@ class _ThemeCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(theme.name, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
+                ownText(theme.name, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
                 const SizedBox(height: 3),
-                Text(
+                ownText(
                   theme.about,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -2379,9 +2620,9 @@ class _PlaybackTab extends StatelessWidget {
   static const _qualities = ['auto', 'best', '2160', '1080', '720', '480'];
 
   static String _quality(String q) => switch (q) {
-    'best' => 'Best there is',
+    'best' => tr('Best there is'),
     '2160' => '4K',
-    'auto' => 'Automatic',
+    'auto' => tr('Automatic'),
     _ => '${q}p',
   };
 
@@ -2391,25 +2632,25 @@ class _PlaybackTab extends StatelessWidget {
     open: open,
     parts: [
       _Part('Player', 'The engine, streaming mode, picture-in-picture and brightness', Icons.play_circle_outline_rounded, (context) => _Section(
-        title: 'Player',
+        title: tr('Player'),
         children: [
           if (PlayerEngine.offered) const _EngineRow(),
           if (_AutoPipRow.offered) const _AutoPipRow(),
           if (!kIsWeb && !LinuxTv.isTv) ...[
             _Row(
-              title: 'Prefer external player',
-              subtitle: 'Open streams directly in VLC, MPC-HC, PotPlayer or your device player and keep VyseTV paused',
+              title: tr('Prefer external player'),
+              subtitle: tr('Open streams directly in VLC, MPC-HC, PotPlayer or your device player and keep VyseTV paused'),
               trailing: _Toggle(AppSettings.preferExternalPlayer),
             ),
             ValueListenableBuilder<String>(
               valueListenable: AppSettings.externalPlayerName,
               builder: (context, picked, _) => _Row(
-                title: 'External player app',
-                subtitle: picked.isEmpty ? 'Automatic (first available app on this device)' : 'Prefers $picked when available',
+                title: tr('External player app'),
+                subtitle: picked.isEmpty ? tr('Automatic (first available app on this device)') : tr('Prefers {picked} when available', {'picked': tr(picked)}),
                 trailing: _Dropdown<String>(
                   setting: AppSettings.externalPlayerName,
-                  options: const ['', 'VLC', 'MPC-HC', 'MPC-BE', 'PotPlayer', 'Infuse', 'Another app'],
-                  label: (v) => v.isEmpty ? 'Automatic' : v,
+                  options: ['', 'VLC', 'MPC-HC', 'MPC-BE', 'PotPlayer', 'Infuse', 'Another app'],
+                  label: (v) => v.isEmpty ? tr('Automatic') : tr(v),
                 ),
               ),
             ),
@@ -2417,50 +2658,50 @@ class _PlaybackTab extends StatelessWidget {
           // (a Samsung TV: what it can't play as it is goes through the converter in the app)
           if (TizenTv.isTv)
             _Row(
-              title: 'Convert films for the TV',
-              subtitle: "Film files play the way this TV plays best. Sound it can't play (DTS, TrueHD) becomes Dolby Digital. "
-                  'Off: files go to the TV as they are',
+              title: tr('Convert films for the TV'),
+              subtitle: tr("Film files play the way this TV plays best. Sound it can't play (DTS, TrueHD) becomes Dolby Digital. "
+                  'Off: files go to the TV as they are'),
               trailing: _Toggle(AppSettings.tvConverter),
             ),
           _Row(
-            title: 'Streaming mode',
-            subtitle: "On: videos play right away from VyseTV's servers. Off: pick a source from your addons first",
+            title: tr('Streaming mode'),
+            subtitle: tr("On: videos play right away from VyseTV's servers. Off: pick a source from your addons first"),
             trailing: _Toggle(AppSettings.streamingMode),
           ),
           _Row(
-            title: 'Autoplay the best source',
-            subtitle: 'With streaming mode off: the Next episode button plays the best match from your addons. '
+            title: tr('Autoplay the best source'),
+            subtitle: tr('With streaming mode off: the Next episode button plays the best match from your addons. '
                 'Nothing starts by itself, and opening a title still shows its sources first. '
-                'What counts as best is yours to set: Autoplay order',
+                'What counts as best is yours to set: Autoplay order'),
             trailing: _Toggle(AppSettings.autoplayBest),
           ),
           _Row(
-            title: 'Auto-swap stalled sources',
-            subtitle: 'Move on to the next source automatically when a stream fails to start or stalls while loading',
+            title: tr('Auto-swap stalled sources'),
+            subtitle: tr('Move on to the next source automatically when a stream fails to start or stalls while loading'),
             trailing: _Toggle(AppSettings.autoSourceSwap),
           ),
           _Row(
-            title: 'Keep awake while paused / idle',
-            subtitle: 'Prevent the screen from sleeping while playback is paused or browsing the app',
+            title: tr('Keep awake while paused / idle'),
+            subtitle: tr('Prevent the screen from sleeping while playback is paused or browsing the app'),
             trailing: _Toggle(AppSettings.keepAwakeIdle),
           ),
           _Row(
-            title: 'Hide CAM / TS copies',
-            subtitle: 'Hide camera and telesync releases from addon source lists and autoplay',
+            title: tr('Hide CAM / TS copies'),
+            subtitle: tr('Hide camera and telesync releases from addon source lists and autoplay'),
             trailing: _Toggle(AppSettings.hideCamStreams),
           ),
           _Row(
-            title: 'P2P streaming',
-            subtitle: 'Play torrent sources. You connect directly to other people, who can see your IP address',
+            title: tr('P2P streaming'),
+            subtitle: tr('Play torrent sources. You connect directly to other people, who can see your IP address'),
             trailing: _Toggle(AppSettings.p2pStreaming),
           ),
           ValueListenableBuilder<int>(
             valueListenable: AppSettings.videoBrightness,
             builder: (context, b, _) => _Row(
-              title: 'Brightness',
+              title: tr('Brightness'),
               subtitle: b == 100
-                  ? 'The picture as it comes. Brighter helps dark films, dimmer helps at night. On this device'
-                  : 'The picture at $b%. Also in the player: [ dimmer, ] brighter, \\ as it comes',
+                  ? tr('The picture as it comes. Brighter helps dark films, dimmer helps at night. On this device')
+                  : tr('The picture at {b}%. Also in the player: [ dimmer, ] brighter, \\ as it comes', {'b': b}),
               below: SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
                 child: _Segmented<int>(setting: AppSettings.videoBrightness, options: const [70, 85, 100, 115, 130, 160, 200], label: (v) => '$v%'),
@@ -2471,20 +2712,20 @@ class _PlaybackTab extends StatelessWidget {
         ],
       )),
       _Part('Quality and sound', 'The quality a video starts in, and its language', Icons.high_quality_outlined, (context) => _Section(
-        title: 'Quality and sound',
+        title: tr('Quality and sound'),
         children: [
           ValueListenableBuilder<String>(
             valueListenable: AppSettings.preferredQuality,
             builder: (context, q, _) => _Row(
-              title: 'Preferred quality',
+              title: tr('Preferred quality'),
               subtitle: switch (q) {
-                'auto' => 'Each source starts where it plays best (most on 1080p). The player\'s Quality menu changes it',
+                'auto' => tr('Each source starts where it plays best (most on 1080p). The player\'s Quality menu changes it'),
                 'best' => askAllSourcesAtOnce
-                    ? 'The highest there is, 4K when a source has it. Links are gathered for a few seconds and the best of them plays'
-                    : 'The highest a source has, 4K when there is one',
+                    ? tr('The highest there is, 4K when a source has it. Links are gathered for a few seconds and the best of them plays')
+                    : tr('The highest a source has, 4K when there is one'),
                 _ => askAllSourcesAtOnce
-                    ? '${_quality(q)} when a source has it, or the nearest below. Links are gathered for a few seconds and the nearest plays'
-                    : '${_quality(q)} when a source has it, or the nearest below',
+                    ? tr('{quality} when a source has it, or the nearest below. Links are gathered for a few seconds and the nearest plays', {'quality': _quality(q)})
+                    : tr('{quality} when a source has it, or the nearest below', {'quality': _quality(q)}),
               },
               trailing: _Dropdown<String>(setting: AppSettings.preferredQuality, options: _qualities, label: _quality),
             ),
@@ -2493,8 +2734,8 @@ class _PlaybackTab extends StatelessWidget {
             ValueListenableBuilder<int>(
               valueListenable: AppSettings.defaultVolume,
               builder: (context, v, _) => _Row(
-                title: 'Default volume',
-                subtitle: 'Volume videos start at on this device ($v%)',
+                title: tr('Default volume'),
+                subtitle: tr('Volume videos start at on this device ({v}%)', {'v': v}),
                 below: SingleChildScrollView(
                   scrollDirection: Axis.horizontal,
                   child: _Segmented<int>(setting: AppSettings.defaultVolume, options: const [50, 75, 80, 100], label: (n) => '$n%'),
@@ -2502,12 +2743,12 @@ class _PlaybackTab extends StatelessWidget {
               ),
             ),
           _Row(
-            title: 'Audio language',
-            subtitle: "The sound a video starts in when it has several. If it doesn't have that language, its own default plays",
+            title: tr('Audio language'),
+            subtitle: tr("The sound a video starts in when it has several. If it doesn't have that language, its own default plays"),
             trailing: _Dropdown<String>(
               setting: AppSettings.audioLanguage,
               options: const ['', ...subtitleLanguages],
-              label: (l) => l.isEmpty ? "The video's own" : l,
+              label: (l) => l.isEmpty ? tr("The video's own") : tr(l),
             ),
           ),
           // (only with a language picked: with "The video's own" there is nothing to look for)
@@ -2516,8 +2757,8 @@ class _PlaybackTab extends StatelessWidget {
             builder: (context, l, _) => l.isEmpty
                 ? const SizedBox.shrink()
                 : _Row(
-                    title: 'Servers in $l first',
-                    subtitle: "When a title isn't in $l already, the servers that say they're in it (a dubbed server, a $l link) are tried before the rest",
+                    title: tr('Servers in {l} first', {'l': l}),
+                    subtitle: tr("When a title isn't in {l} already, the servers that say they're in it (a dubbed server, a {l} link) are tried before the rest", {'l': l}),
                     trailing: _Toggle(AppSettings.audioServers),
                   ),
           ),
@@ -2525,23 +2766,23 @@ class _PlaybackTab extends StatelessWidget {
       )),
       _Part('Subtitles', 'The language they start in, how they look, and their timing', Icons.closed_caption_outlined, (context) => const _SubtitlesTab()),
       _Part('Episodes', 'Next episode, its countdown, skip buttons and seeking', Icons.video_library_outlined, (context) => _Section(
-        title: 'Episodes',
+        title: tr('Episodes'),
         children: [
-          _Row(title: 'Auto next episode', subtitle: 'Play the next episode when one ends', trailing: _Toggle(AppSettings.autoNext)),
+          _Row(title: tr('Auto next episode'), subtitle: tr('Play the next episode when one ends'), trailing: _Toggle(AppSettings.autoNext)),
           ValueListenableBuilder<int>(
             valueListenable: AppSettings.autoNextSeconds,
             builder: (context, s, _) => _Row(
-              title: 'Next episode countdown',
-              subtitle: 'The next episode starts ${s}s after the card comes up',
-              below: _Segmented<int>(setting: AppSettings.autoNextSeconds, options: const [5, 10, 15, 30, 60], label: (v) => '${v}s'),
+              title: tr('Next episode countdown'),
+              subtitle: tr('The next episode starts {s}s after the card comes up', {'s': s}),
+              below: _Segmented<int>(setting: AppSettings.autoNextSeconds, options: const [5, 10, 15, 30, 60], label: (v) => tr('{n}s', {'n': v})),
             ),
           ),
           ValueListenableBuilder(
             valueListenable: AppSettings.seekSeconds,
             builder: (context, s, _) => _Row(
-              title: 'Seek amount',
-              subtitle: '${s}s per skip (← → in the player)',
-              below: _Segmented<int>(setting: AppSettings.seekSeconds, options: const [5, 10, 15, 30], label: (v) => '${v}s'),
+              title: tr('Seek amount'),
+              subtitle: tr('{s}s per skip (← → in the player)', {'s': s}),
+              below: _Segmented<int>(setting: AppSettings.seekSeconds, options: const [5, 10, 15, 30], label: (v) => tr('{n}s', {'n': v})),
             ),
           ),
           const _SkipButtons(),
@@ -2550,6 +2791,7 @@ class _PlaybackTab extends StatelessWidget {
       _Part('Autoplay order', 'What counts as the best source for the Next episode button', Icons.format_list_numbered_rounded, (context) => const _AutoplayOrder()),
       _Part('Controllers', 'Xbox, PlayStation and other game controllers', Icons.sports_esports_outlined, (context) => const _ControllersSection()),
       if (Torrents.supported) _Part('Torrents', 'The torrent engine and its limits', Icons.swap_vert_rounded, (context) => const _TorrentSection()),
+      if (!AppSettings.disableLiveTvSources.value) _Part('Live TV', 'The 12-hour or 24-hour clock', Icons.live_tv_rounded, (context) => const _LiveTvSection()),
       _Part('Network', 'Encrypted DNS', Icons.lan_outlined, (context) => const _NetworkSection()),
       if (NavLayout.downloadsHere && DownloadFolder.changeable)
         _Part('Downloads', 'The folder or drive new downloads go in', Icons.download_outlined, (context) => const _DownloadsSection()),
@@ -2598,45 +2840,47 @@ class _DownloadsSectionState extends State<_DownloadsSection> {
     }
   }
 
-  void _said(String text, IconData icon) => showToast(context, Text(text, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: icon);
+  void _said(String text, IconData icon) => showToast(context, ownText(text, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: icon);
 
   Future<void> _pick() async {
     final picked = await DownloadFolder.pick(start: _inUse);
     if (picked == null || !mounted) return;
     if (!await Downloads.reachable(picked)) {
-      if (mounted) _said("VyseTV can't save to that folder. Pick another one", Icons.block_rounded);
+      if (mounted) _said(tr("VyseTV can't save to that folder. Pick another one"), Icons.block_rounded);
       return;
     }
     DownloadFolder.use(picked);
-    if (mounted) _said('New downloads go to $picked', Icons.check_circle_rounded);
+    if (mounted) _said(tr('New downloads go to {picked}', {'picked': picked}), Icons.check_circle_rounded);
   }
 
   @override
   Widget build(BuildContext context) {
     final chosen = AppSettings.downloadFolder.value;
-    final note = Text(
-      'What was downloaded before stays where it went.${DownloadFolder.drives ? ' A drive keeps VyseTV\'s downloads in its own VyseTV folder, which Android removes if VyseTV is uninstalled' : ''}',
+    final note = ownText(
+      DownloadFolder.drives
+          ? tr("What was downloaded before stays where it went. A drive keeps VyseTV's downloads in its own VyseTV folder, which Android removes if VyseTV is uninstalled")
+          : tr('What was downloaded before stays where it went.'),
       style: TextStyle(fontSize: 12.5, color: VyseColors.textFaint, height: 1.4),
     );
     return _Section(
-      title: 'Downloads',
+      title: tr('Downloads'),
       children: [
         if (DownloadFolder.picks)
           _Row(
-            title: 'Folder',
+            title: tr('Folder'),
             subtitle: [
               _inUse ?? '…',
-              if (chosen.isEmpty) '(the usual one)',
-              if (!_reachable) "· the folder you picked can't be reached now, so the usual one is used",
+              if (chosen.isEmpty) tr('(the usual one)'),
+              if (!_reachable) tr("· the folder you picked can't be reached now, so the usual one is used"),
             ].join(' '),
             trailing: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 if (chosen.isNotEmpty) ...[
-                  _SmallButton(label: 'Usual folder', icon: Icons.undo_rounded, onTap: () => DownloadFolder.use('')),
+                  _SmallButton(label: tr('Usual folder'), icon: Icons.undo_rounded, onTap: () => DownloadFolder.use('')),
                   const SizedBox(width: 8),
                 ],
-                _SmallButton(label: 'Change', icon: Icons.folder_open_rounded, primary: true, onTap: _pick),
+                _SmallButton(label: tr('Change'), icon: Icons.folder_open_rounded, primary: true, onTap: _pick),
               ],
             ),
             below: note,
@@ -2648,14 +2892,14 @@ class _DownloadsSectionState extends State<_DownloadsSection> {
               final drives = snap.data ?? const <DownloadDrive>[];
               final known = drives.any((d) => d.path == chosen);
               return _Row(
-                title: 'Drive',
+                title: tr('Drive'),
                 subtitle: !_reachable || (chosen.isNotEmpty && snap.hasData && !known)
-                    ? "The drive you picked isn't plugged in, so downloads go on this device until it's back"
+                    ? tr("The drive you picked isn't plugged in, so downloads go on this device until it's back")
                     : drives.length > 1
-                    ? 'Where new downloads go'
-                    : 'Plug in a USB drive or put in a memory card to save downloads on it',
+                    ? tr('Where new downloads go')
+                    : tr('Plug in a USB drive or put in a memory card to save downloads on it'),
                 trailing: _SmallButton(
-                  label: 'Look again',
+                  label: tr('Look again'),
                   icon: Icons.refresh_rounded,
                   onTap: () => setState(() => _drives = DownloadFolder.androidDrives()),
                 ),
@@ -2698,9 +2942,9 @@ class _NetworkSection extends StatelessWidget {
   }
 
   Future<void> _ask(BuildContext context) async {
-    final saved = await showDialog<bool>(context: context, builder: (_) => const _DnsAddressDialog());
+    final saved = await showVyseDialog<bool>(context: context, builder: (_) => const _DnsAddressDialog());
     if (saved != true || !context.mounted) return;
-    showToast(context, const Text('Names are looked up with your server now', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.check_circle_rounded);
+    showToast(context, Text(tr('Names are looked up with your server now'), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.check_circle_rounded);
   }
 
   @override
@@ -2709,12 +2953,12 @@ class _NetworkSection extends StatelessWidget {
     builder: (context, _) {
       final choice = EncryptedDns.choice;
       return _Section(
-        title: 'Network',
+        title: tr('Network'),
         children: [
           _Row(
-            title: 'Encrypted DNS',
-            subtitle: "Look up the sites VyseTV uses over HTTPS with the service you pick, instead of your network's DNS. "
-                "It gets past DNS blocks and keeps the lookups private. Off: your network's DNS",
+            title: tr('Encrypted DNS'),
+            subtitle: tr("Look up the sites VyseTV uses over HTTPS with the service you pick, instead of your network's DNS. "
+                "It gets past DNS blocks and keeps the lookups private. Off: your network's DNS"),
             below: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -2723,12 +2967,12 @@ class _NetworkSection extends StatelessWidget {
                   child: _Choice<String>(
                     value: choice,
                     options: EncryptedDns.choices,
-                    label: (c) => c == EncryptedDns.custom ? 'Custom…' : EncryptedDns.label(c),
+                    label: (c) => c == EncryptedDns.custom ? tr('Custom…') : EncryptedDns.label(c),
                     onChanged: (c) => _pick(context, c),
                   ),
                 ),
                 const SizedBox(height: 12),
-                Text(
+                ownText(
                   EncryptedDns.coverage(media3: PlayerEngine.isMedia3, tvPlayer: LinuxTv.isTv),
                   style: TextStyle(fontSize: 12.5, color: VyseColors.textFaint, height: 1.4),
                 ),
@@ -2737,9 +2981,9 @@ class _NetworkSection extends StatelessWidget {
           ),
           if (choice == EncryptedDns.custom)
             _Row(
-              title: 'Your server',
-              subtitle: EncryptedDns.server?.toString() ?? "No address saved, so your network's DNS is used",
-              trailing: _SmallButton(label: 'Change', icon: Icons.edit_outlined, onTap: () => _ask(context)),
+              title: tr('Your server'),
+              subtitle: EncryptedDns.server?.toString() ?? tr("No address saved, so your network's DNS is used"),
+              trailing: _SmallButton(label: tr('Change'), icon: Icons.edit_outlined, onTap: () => _ask(context)),
             ),
         ],
       );
@@ -2785,10 +3029,10 @@ class _DnsAddressDialogState extends State<_DnsAddressDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
-    backgroundColor: VyseColors.surface,
-    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-    title: const Text('DNS over HTTPS address', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+  Widget build(BuildContext context) => VyseAlertDialog(
+    backgroundColor: VyseColors.surfaceHi,
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
+    title: Text(tr('DNS over HTTPS address'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
     content: SizedBox(
       width: 420,
       child: Column(
@@ -2796,7 +3040,7 @@ class _DnsAddressDialogState extends State<_DnsAddressDialog> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            "Your DNS service's DNS-over-HTTPS address. An IP address alone becomes https://<that address>/dns-query.",
+            tr("Your DNS service's DNS-over-HTTPS address. An IP address alone becomes https://<that address>/dns-query."),
             style: TextStyle(color: VyseColors.textDim, height: 1.35),
           ),
           const SizedBox(height: 16),
@@ -2822,10 +3066,10 @@ class _DnsAddressDialogState extends State<_DnsAddressDialog> {
       ),
     ),
     actions: [
-      TextButton(onPressed: _busy ? null : () => Navigator.pop(context), child: const Text('Cancel')),
+      TextButton(onPressed: _busy ? null : () => Navigator.pop(context), child: Text(tr('Cancel'))),
       TextButton(
         onPressed: _busy || _address.text.trim().isEmpty ? null : _check,
-        child: Text(_busy ? 'Checking…' : 'Check and save', style: const TextStyle(fontWeight: FontWeight.w700)),
+        child: ownText(_busy ? tr('Checking…') : tr('Check and save'), style: const TextStyle(fontWeight: FontWeight.w700)),
       ),
     ],
   );
@@ -2840,12 +3084,12 @@ class _TorrentSection extends StatelessWidget {
 
   Future<void> _editTrackers(BuildContext context) async {
     final c = TextEditingController(text: Torrents.yourTrackers.join('\n'));
-    final text = await showDialog<String>(
+    final text = await showVyseDialog<String>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: VyseColors.surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Text('Your trackers', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+      builder: (ctx) => VyseAlertDialog(
+        backgroundColor: VyseColors.surfaceHi,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
+        title: Text(tr('Your trackers'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
         content: SizedBox(
           width: 460,
           child: TextField(
@@ -2855,12 +3099,12 @@ class _TorrentSection extends StatelessWidget {
             maxLines: 8,
             keyboardType: TextInputType.multiline,
             style: const TextStyle(fontSize: 13.5, height: 1.4),
-            decoration: const InputDecoration(hintText: 'One per line, like udp://tracker.example.org:1337/announce'),
+            decoration: InputDecoration(hintText: tr('One per line, like udp://tracker.example.org:1337/announce')),
           ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-          TextButton(onPressed: () => Navigator.pop(ctx, c.text), child: const Text('Save')),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('Cancel'))),
+          TextButton(onPressed: () => Navigator.pop(ctx, c.text), child: Text(tr('Save'))),
         ],
       ),
     );
@@ -2871,10 +3115,10 @@ class _TorrentSection extends StatelessWidget {
     final words = text.split(RegExp(r'[\s,]+')).where((w) => w.isNotEmpty).toSet();
     final bad = words.length - list.length;
     if (!context.mounted) return;
-    final saved = list.isEmpty ? 'No trackers of your own' : '${list.length} ${list.length == 1 ? 'tracker' : 'trackers'} saved';
+    final saved = list.isEmpty ? tr('No trackers of your own') : trn(list.length, '{n} tracker saved', '{n} trackers saved');
     showToast(
       context,
-      Text(bad > 0 ? '$saved. Left out $bad that ${bad == 1 ? "isn't a tracker" : "aren't trackers"}' : saved, style: const TextStyle(fontSize: 13)),
+      ownText(bad > 0 ? '$saved. ${trn(bad, "Left out {n} that isn't a tracker", "Left out {n} that aren't trackers")}' : saved, style: const TextStyle(fontSize: 13)),
       icon: bad > 0 ? Icons.info_outline_rounded : Icons.check_circle_rounded,
     );
   }
@@ -2885,30 +3129,30 @@ class _TorrentSection extends StatelessWidget {
     builder: (context, _) {
       final yours = Torrents.yourTrackers.length;
       return _Section(
-        title: 'Torrents',
-        subtitle: 'For torrent sources, with P2P streaming on. Changes apply from the next torrent you play',
+        title: tr('Torrents'),
+        subtitle: tr('For torrent sources, with P2P streaming on. Changes apply from the next torrent you play'),
         children: [
           _Row(
-            title: 'Memory',
-            subtitle: 'How much of the video is kept ready. More plays smoother; too much can close VyseTV on a device with little memory',
+            title: tr('Memory'),
+            subtitle: tr('How much of the video is kept ready. More plays smoother; too much can close VyseTV on a device with little memory'),
             below: _Choice<int>(value: Torrents.memory, options: Torrents.memoryChoices, label: _size, onChanged: AppSettings.torrentMemory.set),
           ),
           _Row(
-            title: 'Load before playing',
-            subtitle: 'More takes longer to start, with fewer stops early on',
+            title: tr('Load before playing'),
+            subtitle: tr('More takes longer to start, with fewer stops early on'),
             below: _Choice<int>(value: Torrents.preload, options: Torrents.preloadChoices, label: _size, onChanged: AppSettings.torrentPreload.set),
           ),
           _Row(
-            title: 'Connections',
-            subtitle: 'Peers per torrent at once. Fewer can help a slow router',
+            title: tr('Connections'),
+            subtitle: tr('Peers per torrent at once. Fewer can help a slow router'),
             below: _Choice<int>(value: Torrents.connections, options: Torrents.connectionChoices, label: (v) => '$v', onChanged: AppSettings.torrentConnections.set),
           ),
-          _Row(title: 'Upload while watching', subtitle: 'Peers send more to those who share. Off: download only', trailing: _Toggle(AppSettings.torrentUpload)),
-          _Row(title: 'Public trackers', subtitle: 'Add well-known public trackers to every torrent, to find more peers', trailing: _Toggle(AppSettings.publicTrackers)),
+          _Row(title: tr('Upload while watching'), subtitle: tr('Peers send more to those who share. Off: download only'), trailing: _Toggle(AppSettings.torrentUpload)),
+          _Row(title: tr('Public trackers'), subtitle: tr('Add well-known public trackers to every torrent, to find more peers'), trailing: _Toggle(AppSettings.publicTrackers)),
           _Row(
-            title: 'Your trackers',
-            subtitle: yours == 0 ? 'Trackers of your own, added to every torrent' : '$yours added to every torrent',
-            trailing: _SmallButton(label: yours == 0 ? 'Add' : 'Edit', icon: yours == 0 ? Icons.add_rounded : Icons.edit_outlined, onTap: () => _editTrackers(context)),
+            title: tr('Your trackers'),
+            subtitle: yours == 0 ? tr('Trackers of your own, added to every torrent') : tr('{yours} added to every torrent', {'yours': yours}),
+            trailing: _SmallButton(label: yours == 0 ? tr('Add') : tr('Edit'), icon: yours == 0 ? Icons.add_rounded : Icons.edit_outlined, onTap: () => _editTrackers(context)),
           ),
         ],
       );
@@ -2926,31 +3170,31 @@ class _EngineRow extends StatelessWidget {
     builder: (context, _) => Column(
       children: [
         _Row(
-          title: 'Player engine',
+          title: tr('Player engine'),
           subtitle: PlayerEngine.isMedia3
-              ? "Media3 is Android's own player. "
-                    'Upscaling, ambient lighting, the 5.1 limit and some subtitle styling need mpv. Applies from the next video'
-              : 'mpv has upscaling, ambient lighting, the 5.1 limit and every subtitle style. Applies from the next video',
+              ? tr("Media3 is Android's own player. "
+                    'Upscaling, ambient lighting, the 5.1 limit and some subtitle styling need mpv. Applies from the next video')
+              : tr('mpv has upscaling, ambient lighting, the 5.1 limit and every subtitle style. Applies from the next video'),
           below: _Choice<String>(
             value: PlayerEngine.current,
             options: const [PlayerEngine.media3, PlayerEngine.mpv],
-            label: (v) => v == PlayerEngine.media3 ? 'Media3' : 'mpv',
+            label: (v) => v == PlayerEngine.media3 ? tr('Media3') : 'mpv',
             onChanged: PlayerEngine.choose,
           ),
         ),
         // (only Media3 hands a video over)
         if (PlayerEngine.isMedia3)
           _Row(
-            title: "Switch to mpv when Media3 can't play",
-            subtitle: 'mpv carries on from the same spot. Off: the video is said not to play, and you pick another source',
+            title: tr("Switch to mpv when Media3 can't play"),
+            subtitle: tr('mpv carries on from the same spot. Off: the video is said not to play, and you pick another source'),
             trailing: _Toggle(AppSettings.mpvHandOver),
           ),
         if (PlayerEngine.isMedia3)
           ValueListenableBuilder<String>(
             valueListenable: AppSettings.videoDecoding,
             builder: (context, _, _) => _Row(
-              title: 'Video decoding',
-              subtitle: '${PlayerEngine.decodingNote(PlayerEngine.videoDecoding)}. Applies from the next video',
+              title: tr('Video decoding'),
+              subtitle: tr('{PlayerEngine}. Applies from the next video', {'PlayerEngine': PlayerEngine.decodingNote(PlayerEngine.videoDecoding)}),
               below: _Choice<String>(
                 value: PlayerEngine.videoDecoding,
                 options: PlayerEngine.decodings,
@@ -2960,8 +3204,8 @@ class _EngineRow extends StatelessWidget {
             ),
           ),
         _Row(
-          title: 'Prefer H.264 over software AV1',
-          subtitle: 'Automatically skips CPU-heavy 1080p/4K/48fps AV1 streams when this device has no hardware AV1 decoder',
+          title: tr('Prefer H.264 over software AV1'),
+          subtitle: tr('Automatically skips CPU-heavy 1080p/4K/48fps AV1 streams when this device has no hardware AV1 decoder'),
           trailing: _Toggle(AppSettings.avoidSoftwareAv1),
         ),
       ],
@@ -2991,10 +3235,10 @@ class _RecentPlaybacksRowState extends State<_RecentPlaybacksRow> {
   Widget build(BuildContext context) => ValueListenableBuilder(
     valueListenable: PlaybackReport.recent,
     builder: (context, reports, _) => _Row(
-      title: 'Recent playbacks',
+      title: tr('Recent playbacks'),
       subtitle: reports.isEmpty
-          ? 'Nothing played yet. The last ${PlaybackReport.keepCount} videos you open are kept here, each with a report card to photograph when one will not play'
-          : 'The last ${PlaybackReport.keepCount} videos you opened. Pick one for its report card, and take a photo of it when you report a problem',
+          ? trn(PlaybackReport.keepCount, 'Nothing played yet. The last {n} videos you open are kept here, each with a report card to photograph when one will not play', 'Nothing played yet. The last {n} videos you open are kept here, each with a report card to photograph when one will not play')
+          : trn(PlaybackReport.keepCount, 'The last {n} videos you opened. Pick one for its report card, and take a photo of it when you report a problem', 'The last {n} videos you opened. Pick one for its report card, and take a photo of it when you report a problem'),
       below: reports.isEmpty ? null : RecentPlaybackList(reports: reports, onOpen: (r) => showReportCard(context, r)),
     ),
   );
@@ -3024,29 +3268,29 @@ class _SkipButtons extends StatelessWidget {
       }
 
       return _Row(
-        title: 'Skip buttons',
-        subtitle: 'Which ones the player offers. A part you turn off just plays',
+        title: tr('Skip buttons'),
+        subtitle: tr('Which ones the player offers. A part you turn off just plays'),
         below: Container(
           padding: const EdgeInsets.all(4),
-          decoration: BoxDecoration(color: VyseColors.ink.withValues(alpha: .05), borderRadius: BorderRadius.circular(10)),
+          decoration: Look.box(color: VyseColors.ink.withValues(alpha: .05), borderRadius: BorderRadius.circular(14)),
           child: Wrap(spacing: 2, runSpacing: 2, children: [
             for (final k in SegmentKind.values)
               Pressable(
-                tooltip: '${off.contains(k.name) ? 'Offer' : 'Stop offering'} ${k.action}',
+                tooltip: '${off.contains(k.name) ? tr('Offer') : tr('Stop offering')} ${k.action}',
                 onTap: () => flip(k),
                 builder: (context, hovered, _) {
                   final on = !off.contains(k.name);
                   return AnimatedContainer(
                     duration: const Duration(milliseconds: 180),
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(7),
+                    decoration: Look.box(
+                      borderRadius: BorderRadius.circular(11),
                       color: on ? VyseColors.ink.withValues(alpha: .16) : VyseColors.ink.withValues(alpha: hovered ? .06 : 0),
                     ),
                     child: Row(mainAxisSize: MainAxisSize.min, children: [
                       Icon(on ? Icons.check_rounded : Icons.close_rounded, size: 15, color: on ? VyseColors.accent : VyseColors.textFaint),
                       const SizedBox(width: 6),
-                      Text(_names[k]!, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: on ? VyseColors.text : VyseColors.textDim)),
+                      Text(tr(_names[k]!), style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: on ? VyseColors.text : VyseColors.textDim)),
                     ]),
                   );
                 },
@@ -3084,10 +3328,10 @@ class _AutoplayOrder extends StatelessWidget {
       }
 
       return _Section(
-        title: 'Autoplay order',
-        subtitle: 'What "Autoplay the best source" goes for, from the top down: the first step your addons have a source for plays, '
+        title: tr('Autoplay order'),
+        subtitle: tr('What "Autoplay the best source" goes for, from the top down: the first step your addons have a source for plays, '
             "and if that one doesn't play, the next one down does. Leave a box on Any to take whatever it is. "
-            'Dolby Digital also takes Dolby Digital+, and DTS takes DTS-HD.',
+            'Dolby Digital also takes Dolby Digital+, and DTS takes DTS-HD.'),
         children: [
           if (steps.isNotEmpty)
             ReorderableListView.builder(
@@ -3101,10 +3345,8 @@ class _AutoplayOrder extends StatelessWidget {
                 color: Colors.transparent,
                 child: DecoratedBox(
                   decoration: BoxDecoration(
-                    color: const Color(0xFF151826),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: VyseColors.accent.withValues(alpha: .35)),
-                    boxShadow: const [BoxShadow(color: Color(0x66000000), blurRadius: 18, offset: Offset(0, 6))],
+                    color: const Color(0xFF1D1D20),
+                    borderRadius: BorderRadius.circular(16),
                   ),
                   child: child,
                 ),
@@ -3120,26 +3362,26 @@ class _AutoplayOrder extends StatelessWidget {
               ),
             ),
           _Row(
-            title: steps.isEmpty ? 'No steps yet' : 'Another step',
-            subtitle: steps.isEmpty ? 'Autoplay decides by itself: 4K first, then the best sound' : 'It goes at the bottom: set it, then move it to where it belongs',
-            trailing: _SmallButton(label: 'Add a step', icon: Icons.add_rounded, primary: steps.isEmpty, onTap: () => AutoplayOrder.save([...steps, const AutoplayStep()])),
+            title: steps.isEmpty ? tr('No steps yet') : tr('Another step'),
+            subtitle: steps.isEmpty ? tr('Autoplay decides by itself: 4K first, then the best sound') : tr('It goes at the bottom: set it, then move it to where it belongs'),
+            trailing: _SmallButton(label: tr('Add a step'), icon: Icons.add_rounded, primary: steps.isEmpty, onTap: () => AutoplayOrder.save([...steps, const AutoplayStep()])),
           ),
           if (steps.isEmpty)
             _Row(
-              title: 'Start from an example',
-              subtitle: '4K, then 1080p with Atmos 7.1, then with Dolby Digital 7.1, then with 5.1, then any 1080p',
-              trailing: _SmallButton(label: 'Use it', icon: Icons.auto_awesome_rounded, onTap: () => AutoplayOrder.save(_example)),
+              title: tr('Start from an example'),
+              subtitle: tr('4K, then 1080p with Atmos 7.1, then with Dolby Digital 7.1, then with 5.1, then any 1080p'),
+              trailing: _SmallButton(label: tr('Use it'), icon: Icons.auto_awesome_rounded, onTap: () => AutoplayOrder.save(_example)),
             )
           else ...[
             _Row(
-              title: 'When no step has a source',
-              subtitle: 'On: play the best of what there is. Off: open the sources list to pick from',
+              title: tr('When no step has a source'),
+              subtitle: tr('On: play the best of what there is. Off: open the sources list to pick from'),
               trailing: _Toggle(AppSettings.autoplayRest),
             ),
             _Row(
-              title: 'Clear the order',
-              subtitle: 'Back to deciding by itself',
-              trailing: _SmallButton(label: 'Clear', icon: Icons.restart_alt_rounded, onTap: () => AutoplayOrder.save(const [])),
+              title: tr('Clear the order'),
+              subtitle: tr('Back to deciding by itself'),
+              trailing: _SmallButton(label: tr('Clear'), icon: Icons.restart_alt_rounded, onTap: () => AutoplayOrder.save(const [])),
             ),
           ],
         ],
@@ -3166,7 +3408,7 @@ class _StepRow extends StatelessWidget {
       child: MouseRegion(
         cursor: SystemMouseCursors.grab,
         child: Padding(
-          padding: EdgeInsets.only(right: 10),
+          padding: EdgeInsetsDirectional.only(end: 10),
           child: Icon(Icons.drag_indicator_rounded, size: 20, color: VyseColors.textFaint),
         ),
       ),
@@ -3175,31 +3417,31 @@ class _StepRow extends StatelessWidget {
       width: 34,
       height: 34,
       alignment: Alignment.center,
-      decoration: BoxDecoration(borderRadius: BorderRadius.circular(9), color: VyseColors.accent.withValues(alpha: .16)),
-      child: Text('${index + 1}', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: VyseColors.accent)),
+      decoration: BoxDecoration(borderRadius: BorderRadius.circular(13), color: VyseColors.accent.withValues(alpha: .16)),
+      child: ownText('${index + 1}', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: VyseColors.accent)),
     );
     final picks = Wrap(
       spacing: 8,
       runSpacing: 8,
       children: [
         _StepPick(
-          any: 'Any quality',
+          any: tr('Any quality'),
           value: s.quality,
           options: AutoplayStep.qualities,
           onPick: (v) => onChange(AutoplayStep(quality: v, audio: s.audio, channels: s.channels)),
         ),
         _StepPick(
-          any: 'Any sound',
+          any: tr('Any sound'),
           value: s.audio,
           options: AutoplayStep.audios,
-          label: (a) => a == 'Atmos' ? 'Dolby Atmos' : a,
+          label: (a) => a == 'Atmos' ? tr('Dolby Atmos') : a,
           onPick: (v) => onChange(AutoplayStep(quality: s.quality, audio: v, channels: s.channels)),
         ),
         _StepPick(
-          any: 'Any channels',
+          any: tr('Any channels'),
           value: s.channels,
           options: AutoplayStep.layouts,
-          label: (c) => c == '2.0' ? 'Stereo' : c,
+          label: (c) => c == '2.0' ? tr('Stereo') : c,
           onPick: (v) => onChange(AutoplayStep(quality: s.quality, audio: s.audio, channels: v)),
         ),
       ],
@@ -3207,10 +3449,10 @@ class _StepRow extends StatelessWidget {
     final controls = Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        _IconAction(icon: Icons.arrow_upward_rounded, tooltip: 'Try it sooner', onTap: index == 0 ? null : () => onMove(-1)),
-        _IconAction(icon: Icons.arrow_downward_rounded, tooltip: 'Try it later', onTap: index == count - 1 ? null : () => onMove(1)),
+        _IconAction(icon: Icons.arrow_upward_rounded, tooltip: tr('Try it sooner'), onTap: index == 0 ? null : () => onMove(-1)),
+        _IconAction(icon: Icons.arrow_downward_rounded, tooltip: tr('Try it later'), onTap: index == count - 1 ? null : () => onMove(1)),
         const SizedBox(width: 4),
-        _IconAction(icon: Icons.close_rounded, tooltip: 'Remove this step', danger: true, onTap: onRemove),
+        _IconAction(icon: Icons.close_rounded, tooltip: tr('Remove this step'), danger: true, onTap: onRemove),
       ],
     );
     return Column(
@@ -3225,7 +3467,7 @@ class _StepRow extends StatelessWidget {
                   children: [
                     Row(children: [handle, badge, const SizedBox(width: 14), Expanded(child: picks)]),
                     const SizedBox(height: 8),
-                    Align(alignment: Alignment.centerRight, child: controls),
+                    Align(alignment: AlignmentDirectional.centerEnd, child: controls),
                   ],
                 )
               : Row(children: [handle, badge, const SizedBox(width: 16), Expanded(child: picks), const SizedBox(width: 16), controls]),
@@ -3247,25 +3489,25 @@ class _StepPick extends StatelessWidget {
   String _name(String o) => label?.call(o) ?? o;
 
   @override
-  Widget build(BuildContext context) => PopupMenuButton<String>(
+  Widget build(BuildContext context) => VyseMenuButton<String>(
     tooltip: '',
     color: VyseColors.surfaceHi,
     initialValue: value ?? '',
     onSelected: (v) => onPick(v.isEmpty ? null : v),
     itemBuilder: (_) => [
-      PopupMenuItem(value: '', height: 38, child: Text(any)),
-      for (final o in options) PopupMenuItem(value: o, height: 38, child: Text(_name(o))),
+      PopupMenuItem(value: '', height: 38, child: ownText(any)),
+      for (final o in options) PopupMenuItem(value: o, height: 38, child: ownText(_name(o))),
     ],
     child: Container(
-      padding: const EdgeInsets.fromLTRB(14, 9, 8, 9),
-      decoration: BoxDecoration(
+      padding: const EdgeInsetsDirectional.fromSTEB(14, 9, 8, 9),
+      decoration: Look.box(
         color: value == null ? VyseColors.ink.withValues(alpha: .06) : VyseColors.accent.withValues(alpha: .16),
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(14),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(
+          ownText(
             value == null ? any : _name(value!),
             style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: value == null ? VyseColors.textDim : VyseColors.text),
           ),
@@ -3291,16 +3533,16 @@ class _SubtitlesTab extends StatelessWidget {
   Widget _body(BuildContext context, bool m3) => Column(
     children: [
       _Section(
-        title: 'Language',
+        title: tr('Language'),
         children: [
           _Row(
-            title: 'Default language',
-            subtitle: "If a video doesn't have it, no subtitles are loaded. Off: every video starts without subtitles",
+            title: tr('Default language'),
+            subtitle: tr("If a video doesn't have it, no subtitles are loaded. Off: every video starts without subtitles"),
             trailing: ListenableBuilder(
               listenable: Listenable.merge([AppSettings.subtitleLanguage, AppSettings.autoSubtitles]),
               builder: (context, _) {
                 final lang = AppSettings.subtitlesEnabled ? AppSettings.subtitleLanguage.value : 'Off';
-                return PopupMenuButton<String>(
+                return VyseMenuButton<String>(
                 tooltip: '',
                 color: VyseColors.surfaceHi,
                 initialValue: lang,
@@ -3309,14 +3551,14 @@ class _SubtitlesTab extends StatelessWidget {
                   AppSettings.autoSubtitles.set(l != 'Off');
                   if (l != 'Off') AppSettings.subtitleLanguage.set(l);
                 },
-                itemBuilder: (_) => [for (final l in ['Off', ...subtitleLanguages]) PopupMenuItem(value: l, height: 38, child: Text(l == 'Off' ? 'None (Off)' : l))],
+                itemBuilder: (_) => [for (final l in ['Off', ...subtitleLanguages]) PopupMenuItem(value: l, height: 38, child: ownText(l == 'Off' ? tr('None (Off)') : tr(l)))],
                 child: Container(
-                  padding: const EdgeInsets.fromLTRB(16, 10, 10, 10),
-                  decoration: BoxDecoration(color: VyseColors.ink.withValues(alpha: .07), borderRadius: BorderRadius.circular(10)),
+                  padding: const EdgeInsetsDirectional.fromSTEB(16, 10, 10, 10),
+                  decoration: Look.box(color: VyseColors.ink.withValues(alpha: .07), borderRadius: BorderRadius.circular(14)),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text(lang, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700)),
+                      Text(tr(lang), style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700)),
                       const SizedBox(width: 6),
                       Icon(Icons.expand_more_rounded, size: 18, color: VyseColors.textDim),
                     ],
@@ -3326,64 +3568,65 @@ class _SubtitlesTab extends StatelessWidget {
               },
             ),
           ),
+          const _UnderstoodRow(),
         ],
       ),
       _Section(
-        title: 'Timing',
+        title: tr('Timing'),
         children: [
           _Row(
-            title: 'Sync automatically',
-            subtitle: "Lines downloaded subtitles up with the video's own, or with the voices in it",
+            title: tr('Sync automatically'),
+            subtitle: tr("Lines downloaded subtitles up with the video's own, or with the voices in it"),
             trailing: _Toggle(AppSettings.autoSyncSubtitles),
           ),
           if (whisperOffered) const _SyncByWordsRow(),
         ],
       ),
       _Section(
-        title: 'Sources & API keys',
-        subtitle: 'Built-in keyless sources (OpenSubtitles mirrors, Vdrk, Movy, CineSrc, Cinejoy, YIFYSubtitles, Kitsunekko, SubtitleCat) always run. Optional keys below unlock extra providers and sync across your devices.',
+        title: tr('Sources & API keys'),
+        subtitle: tr('Built-in keyless sources (OpenSubtitles mirrors, Vdrk, Movy, CineSrc, Cinejoy, YIFYSubtitles, Kitsunekko, SubtitleCat, The Subtitle DB) always run. Optional keys below unlock extra providers and sync across your devices.'),
         children: [
           _SubtitleApiKeyRow(
             title: 'Wyzie',
-            hint: 'Paste your sub.wyzie.ru API key',
+            hint: tr('Paste your sub.wyzie.ru API key'),
             setting: AppSettings.wyzieApiKey,
           ),
           _SubtitleApiKeyRow(
             title: 'Jimaku (Anime)',
-            hint: 'Paste your jimaku.cc API key for Japanese & anime subtitles',
+            hint: tr('Paste your jimaku.cc API key for Japanese & anime subtitles'),
             setting: AppSettings.jimakuApiKey,
           ),
           _SubtitleApiKeyRow(
             title: 'OpenSubtitles API',
-            hint: 'Paste your opensubtitles.com REST API v1 key',
+            hint: tr('Paste your opensubtitles.com REST API v1 key'),
             setting: AppSettings.openSubtitlesApiKey,
           ),
           _SubtitleApiKeyRow(
             title: 'SubDL',
-            hint: 'Paste your subdl.com API key',
+            hint: tr('Paste your subdl.com API key'),
             setting: AppSettings.subdlApiKey,
           ),
         ],
       ),
       _Section(
-        title: 'Caption style',
+        title: tr('Caption style'),
         subtitle: m3 || LinuxTv.isTv
-            ? 'Drawn by the player, so the preview is close but not exact.'
-            : "Drawn by the player's subtitle engine (libass), so the preview is close but not exact.",
+            ? tr('Drawn by the player, so the preview is close but not exact.')
+            : tr("Drawn by the player's subtitle engine (libass), so the preview is close but not exact."),
         children: [
           const Padding(padding: EdgeInsets.only(top: 18, bottom: 4), child: _SubtitlePreview()),
           if (!m3)
             _Row(
-              title: 'Font',
-              subtitle: 'Go Noto covers every language. Other fonts fall back to it for letters they lack.',
+              title: tr('Font'),
+              subtitle: tr('Go Noto covers every language. Other fonts fall back to it for letters they lack.'),
               trailing: const _FontButton(),
             ),
-          _Row(title: 'Bold', trailing: _Toggle(AppSettings.subtitleBold)),
-          _Row(title: 'Italic', trailing: _Toggle(AppSettings.subtitleItalic)),
+          _Row(title: tr('Bold'), trailing: _Toggle(AppSettings.subtitleBold)),
+          _Row(title: tr('Italic'), trailing: _Toggle(AppSettings.subtitleItalic)),
           ValueListenableBuilder(
             valueListenable: AppSettings.subtitleSize,
             builder: (context, size, _) => _Row(
-              title: 'Text size',
+              title: tr('Text size'),
               trailing: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -3391,7 +3634,7 @@ class _SubtitlesTab extends StatelessWidget {
                   SizedBox(
                     width: 62,
                     child: Text(
-                      '${size}px',
+                      tr('{size}px', {'size': size}),
                       textAlign: TextAlign.center,
                       style: const TextStyle(fontWeight: FontWeight.w700),
                     ),
@@ -3401,74 +3644,84 @@ class _SubtitlesTab extends StatelessWidget {
               ),
             ),
           ),
-          _Row(title: 'Text colour', trailing: _Swatches(setting: AppSettings.subtitleColor, colors: _captionColors)),
+          _Row(title: tr('Text colour'), trailing: _Swatches(setting: AppSettings.subtitleColor, colors: _captionColors)),
           if (!m3)
             _Row(
-              title: 'Letter spacing',
-              trailing: _Stepper(setting: AppSettings.subtitleSpacing, min: -20, max: 50, step: 5, label: (v) => v == 0 ? 'Normal' : _tenths(v)),
+              title: tr('Brightness in HDR'),
+              subtitle: tr('How bright subtitles are over an HDR video. Dim is easier on the eyes, and on OLED screens. SDR videos are not affected.'),
+              below: _Segmented<int>(
+                setting: AppSettings.subtitleHdrPeak,
+                options: const [60, 100, 0],
+                label: (v) => switch (v) { 60 => tr('Dimmer'), 100 => tr('Dim'), _ => tr('Standard') },
+              ),
+            ),
+          if (!m3)
+            _Row(
+              title: tr('Letter spacing'),
+              trailing: _Stepper(setting: AppSettings.subtitleSpacing, min: -20, max: 50, step: 5, label: (v) => v == 0 ? tr('Normal') : _tenths(v)),
             ),
         ],
       ),
       _Section(
-        title: 'Background box',
+        title: tr('Background box'),
         children: [
           _Row(
-            title: 'Box',
-            subtitle: m3 ? 'A box behind the text. With no box, the outline below is used.' : 'A box behind the text. With no box, the outline and shadow below are used.',
-            below: _Segmented<int>(setting: AppSettings.subtitleBackground, options: captionBoxLevels, label: (v) => v == 0 ? 'None' : '$v%'),
+            title: tr('Box'),
+            subtitle: m3 ? tr('A box behind the text. With no box, the outline below is used.') : tr('A box behind the text. With no box, the outline and shadow below are used.'),
+            below: _Segmented<int>(setting: AppSettings.subtitleBackground, options: captionBoxLevels, label: (v) => v == 0 ? tr('None') : '$v%'),
           ),
-          _Row(title: 'Box colour', trailing: _Swatches(setting: AppSettings.subtitleBackColor, colors: captionBoxColors)),
+          _Row(title: tr('Box colour'), trailing: _Swatches(setting: AppSettings.subtitleBackColor, colors: captionBoxColors)),
         ],
       ),
       ValueListenableBuilder(
         valueListenable: AppSettings.subtitleBackground,
         builder: (context, back, _) => _Section(
-          title: m3 ? 'Outline' : 'Outline & shadow',
-          subtitle: back > 0 ? (m3 ? 'Turn the background box off to use it.' : 'Turn the background box off to use these.') : null,
+          title: m3 ? tr('Outline') : tr('Outline & shadow'),
+          subtitle: back > 0 ? (m3 ? tr('Turn the background box off to use it.') : tr('Turn the background box off to use these.')) : null,
           children: [
             _Row(
-              title: 'Outline',
-              subtitle: m3 ? 'On or off: Media3 draws it at one thickness' : null,
-              trailing: _Stepper(setting: AppSettings.subtitleOutline, min: 0, max: 80, step: 5, label: (v) => v == 0 ? 'None' : (m3 ? 'On' : _tenths(v))),
+              title: tr('Outline'),
+              subtitle: m3 ? tr('On or off: Media3 draws it at one thickness') : null,
+              trailing: _Stepper(setting: AppSettings.subtitleOutline, min: 0, max: 80, step: 5, label: (v) => v == 0 ? tr('None') : (m3 ? tr('On') : _tenths(v))),
             ),
-            _Row(title: 'Outline colour', trailing: _Swatches(setting: AppSettings.subtitleOutlineColor, colors: captionOutlineColors)),
+            _Row(title: tr('Outline colour'), trailing: _Swatches(setting: AppSettings.subtitleOutlineColor, colors: captionOutlineColors)),
             if (!m3) ...[
               _Row(
-                title: 'Shadow',
-                trailing: _Stepper(setting: AppSettings.subtitleShadow, min: 0, max: 60, step: 5, label: (v) => v == 0 ? 'None' : _tenths(v)),
+                title: tr('Shadow'),
+                trailing: _Stepper(setting: AppSettings.subtitleShadow, min: 0, max: 60, step: 5, label: (v) => v == 0 ? tr('None') : _tenths(v)),
               ),
               _Row(
-                title: 'Shadow strength',
+                title: tr('Shadow strength'),
                 below: _Segmented<int>(
                   setting: AppSettings.subtitleShadowColor,
                   options: const [0x60000000, 0xA0000000, 0xFF000000],
-                  label: (v) => switch (v) { 0x60000000 => 'Soft', 0xA0000000 => 'Medium', _ => 'Strong' },
+                  label: (v) => switch (v) { 0x60000000 => tr('Soft'), 0xA0000000 => tr('Medium'), _ => tr('Strong') },
                 ),
               ),
               _Row(
-                title: 'Soft edges',
-                subtitle: 'Blurs the outline a little',
-                trailing: _Stepper(setting: AppSettings.subtitleBlur, min: 0, max: 30, step: 5, label: (v) => v == 0 ? 'Off' : _tenths(v)),
+                title: tr('Soft edges'),
+                subtitle: tr('Blurs the outline a little'),
+                trailing: _Stepper(setting: AppSettings.subtitleBlur, min: 0, max: 30, step: 5, label: (v) => v == 0 ? tr('Off') : _tenths(v)),
               ),
             ],
           ],
         ),
       ),
       _Section(
-        title: 'Position',
+        title: tr('Position'),
         children: [
           _Row(
-            title: 'Place at',
-            trailing: _Segmented<bool>(setting: AppSettings.subtitleTop, options: const [false, true], label: (v) => v ? 'Top' : 'Bottom'),
+            title: tr('Place at'),
+            trailing: _Segmented<bool>(setting: AppSettings.subtitleTop, options: const [false, true], label: (v) => v ? tr('Top') : tr('Bottom')),
           ),
           _Row(
-            title: 'Distance from the edge',
-            subtitle: "Of the screen's height. Bottom subtitles still move up while the controls show.",
-            trailing: _Stepper(setting: AppSettings.subtitleLift, min: 0, max: 45, step: 1, label: (v) => v == 0 ? 'Edge' : '$v%'),
+            title: tr('Distance from the edge'),
+            subtitle: tr("Of the screen's height. Bottom subtitles still move up while the controls show."),
+            trailing: _Stepper(setting: AppSettings.subtitleLift, min: 0, max: 45, step: 1, label: (v) => v == 0 ? tr('Edge') : '$v%'),
           ),
           _Row(
-            title: 'Keep on the picture',
-            subtitle: "Never put subtitles in a film's black bars",
+            title: tr('Keep on the picture'),
+            subtitle: tr("Never put subtitles in a film's black bars"),
             trailing: _Toggle(AppSettings.subtitleOnPicture),
           ),
         ],
@@ -3478,32 +3731,32 @@ class _SubtitlesTab extends StatelessWidget {
       if (!m3 && !LinuxTv.isTv) ValueListenableBuilder(
         valueListenable: AppSettings.subtitleAss,
         builder: (context, mode, _) => _Section(
-          title: 'Styled subtitles',
-          subtitle: 'Anime fansubs (ASS/SSA) often bring their own fonts, colours, signs and karaoke.',
+          title: tr('Styled subtitles'),
+          subtitle: tr('Anime fansubs (ASS/SSA) often bring their own fonts, colours, signs and karaoke.'),
           children: [
             _Row(
-              title: 'Show them',
+              title: tr('Show them'),
               subtitle: switch (mode) {
-                'force' => 'Your font and colours on everything. Signs and karaoke can look wrong.',
-                'strip' => 'Plain text in your style: no signs, karaoke or positions.',
-                _ => 'As their makers styled them, only scaled to the screen.',
+                'force' => tr('Your font and colours on everything. Signs and karaoke can look wrong.'),
+                'strip' => tr('Plain text in your style: no signs, karaoke or positions.'),
+                _ => tr('As their makers styled them, only scaled to the screen.'),
               },
               below: _Segmented<String>(
                 setting: AppSettings.subtitleAss,
                 options: const ['scale', 'force', 'strip'],
-                label: (v) => switch (v) { 'force' => 'Use my style', 'strip' => 'Plain', _ => 'Keep as made' },
+                label: (v) => switch (v) { 'force' => tr('Use my style'), 'strip' => tr('Plain'), _ => tr('Keep as made') },
               ),
             ),
           ],
         ),
       ),
       _Section(
-        title: 'Reset',
+        title: tr('Reset'),
         children: [
           _Row(
-            title: 'Caption style',
-            subtitle: 'Back to how VyseTV draws subtitles out of the box',
-            trailing: _SmallButton(label: 'Reset', icon: Icons.restart_alt_rounded, onTap: SubtitleStyle.resetCaption),
+            title: tr('Caption style'),
+            subtitle: tr('Back to how VyseTV draws subtitles out of the box'),
+            trailing: _SmallButton(label: tr('Reset'), icon: Icons.restart_alt_rounded, onTap: SubtitleStyle.resetCaption),
           ),
         ],
       ),
@@ -3532,7 +3785,7 @@ class _Swatches extends StatelessWidget {
             onTap: () => setting.set(c),
             builder: (context, hovered, _) => AnimatedContainer(
               duration: const Duration(milliseconds: 150),
-              margin: const EdgeInsets.only(left: 8),
+              margin: const EdgeInsetsDirectional.only(start: 8),
               width: 28,
               height: 28,
               decoration: BoxDecoration(
@@ -3566,7 +3819,7 @@ class _Stepper extends StatelessWidget {
         _RoundIcon(icon: Icons.remove_rounded, onTap: v > min ? () => setting.set((v - step).clamp(min, max)) : null),
         SizedBox(
           width: 70,
-          child: Text(label(v), textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w700)),
+          child: ownText(label(v), textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w700)),
         ),
         _RoundIcon(icon: Icons.add_rounded, onTap: v < max ? () => setting.set((v + step).clamp(min, max)) : null),
       ],
@@ -3587,7 +3840,7 @@ class _SubtitleApiKeyRow extends StatelessWidget {
       builder: (ctx) => AlertDialog(
         backgroundColor: VyseColors.surface,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: Text('$title API key', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+        title: Text(tr('{title} API key', {'title': title}), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
         content: SizedBox(
           width: 420,
           child: Column(
@@ -3670,7 +3923,7 @@ class _SubtitlePreview extends StatelessWidget {
         fontStyle: AppSettings.subtitleItalic.value ? FontStyle.italic : FontStyle.normal,
         letterSpacing: m3 ? 0 : AppSettings.subtitleSpacing.value / 10 * 1.2,
       );
-      const sample = 'This is how subtitles will look';
+      final sample = tr('This is how subtitles will look');
       Widget text = Stack(
         children: [
           if (outline > 0)
@@ -3701,7 +3954,7 @@ class _SubtitlePreview extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
           decoration: BoxDecoration(
             color: Color(AppSettings.subtitleBackColor.value).withValues(alpha: back / 100),
-            borderRadius: BorderRadius.circular(6),
+            borderRadius: BorderRadius.circular(10),
           ),
           child: text,
         );
@@ -3709,9 +3962,9 @@ class _SubtitlePreview extends StatelessWidget {
       return Container(
         height: h,
         alignment: top ? Alignment.topCenter : Alignment.bottomCenter,
-        padding: EdgeInsets.only(top: top ? edge : 0, bottom: top ? 0 : edge, left: 16, right: 16),
+        padding: EdgeInsetsDirectional.only(top: top ? edge : 0, bottom: top ? 0 : edge, start: 16, end: 16),
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(14),
           gradient: const LinearGradient(colors: [Color(0xFF2A1F3D), Color(0xFF16263A), Color(0xFF3A1F1F)]),
         ),
         child: text,
@@ -3733,13 +3986,13 @@ class _FontButton extends StatelessWidget {
         onTap: () => _pickFont(context),
         builder: (context, hovered, _) => Container(
           constraints: const BoxConstraints(maxWidth: 240),
-          padding: const EdgeInsets.fromLTRB(16, 10, 10, 10),
-          decoration: BoxDecoration(color: VyseColors.ink.withValues(alpha: hovered ? .11 : .07), borderRadius: BorderRadius.circular(10)),
+          padding: const EdgeInsetsDirectional.fromSTEB(16, 10, 10, 10),
+          decoration: Look.box(color: VyseColors.ink.withValues(alpha: hovered ? .11 : .07), borderRadius: BorderRadius.circular(14)),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
               Flexible(
-                child: Text(
+                child: ownText(
                   choice.name,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -3756,7 +4009,7 @@ class _FontButton extends StatelessWidget {
   );
 
   static Future<void> _pickFont(BuildContext context) async {
-    final picked = await showDialog<String>(context: context, builder: (_) => const _FontDialog());
+    final picked = await showVyseDialog<String>(context: context, builder: (_) => const _FontDialog());
     if (picked == null) return;
     AppSettings.subtitleFont.set(picked == SubtitleStyle.defaultFamily ? '' : picked);
   }
@@ -3782,9 +4035,9 @@ class _FontDialogState extends State<_FontDialog> {
   @override
   Widget build(BuildContext context) {
     final current = SubtitleStyle.family;
-    return Dialog(
+    return VyseDialog(
       backgroundColor: VyseColors.surfaceHi,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: VyseColors.stroke)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 460, maxHeight: 560),
         child: Padding(
@@ -3792,7 +4045,7 @@ class _FontDialogState extends State<_FontDialog> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Text('Subtitle font', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+              Text(tr('Subtitle font'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
               const SizedBox(height: 12),
               TextField(
                 controller: _search,
@@ -3800,13 +4053,13 @@ class _FontDialogState extends State<_FontDialog> {
                 onChanged: (_) => setState(() {}),
                 style: const TextStyle(fontSize: 14),
                 decoration: InputDecoration(
-                  hintText: 'Search fonts',
+                  hintText: tr('Search fonts'),
                   isDense: true,
                   prefixIcon: const Icon(Icons.search_rounded, size: 18),
-                  suffixIcon: withVoiceSearch(null, controller: _search, onHeard: (_) => setState(() {}), prompt: 'Search fonts'), // (a TV only)
+                  suffixIcon: withVoiceSearch(null, controller: _search, onHeard: (_) => setState(() {}), prompt: tr('Search fonts')), // (a TV only)
                   filled: true,
                   fillColor: VyseColors.ink.withValues(alpha: .06),
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
                 ),
               ),
               const SizedBox(height: 10),
@@ -3826,14 +4079,14 @@ class _FontDialogState extends State<_FontDialog> {
                           onTap: () => Navigator.of(context).pop(f.family),
                           builder: (context, hovered, _) => Container(
                             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
-                            decoration: BoxDecoration(
+                            decoration: Look.box(
                               color: on ? VyseColors.accent.withValues(alpha: .14) : VyseColors.ink.withValues(alpha: hovered ? .06 : 0),
-                              borderRadius: BorderRadius.circular(9),
+                              borderRadius: BorderRadius.circular(13),
                             ),
                             child: Row(
                               children: [
                                 Expanded(
-                                  child: Text(
+                                  child: ownText(
                                     f.name,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
@@ -3869,7 +4122,7 @@ class _RoundIcon extends StatelessWidget {
     builder: (context, hovered, _) => Container(
       width: 36,
       height: 36,
-      decoration: BoxDecoration(
+      decoration: Look.box(
         shape: BoxShape.circle,
         color: VyseColors.ink.withValues(alpha: onTap == null ? .03 : (hovered ? .16 : .08)),
       ),
@@ -3921,21 +4174,21 @@ class _AboutTab extends StatelessWidget {
           final up = Updater.instance;
           final newer = up.newer;
           return _Section(
-            title: 'VyseTV',
+            title: tr('VyseTV'),
             children: [
               _Row(
-                title: 'Version',
-                subtitle: 'Tap Changelog to view recent fixes and additions',
+                title: tr('Version'),
+                subtitle: tr('Tap Changelog to view recent fixes and additions'),
                 trailing: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(
+                    ownText(
                       up.current.isEmpty ? '…' : up.current,
                       style: TextStyle(fontWeight: FontWeight.w700, color: VyseColors.textDim),
                     ),
                     const SizedBox(width: 10),
                     _SmallButton(
-                      label: 'Changelog',
+                      label: tr('Changelog'),
                       icon: Icons.history_rounded,
                       onTap: () => _showChangelog(context, up),
                     ),
@@ -3943,16 +4196,16 @@ class _AboutTab extends StatelessWidget {
                 ),
               ),
               _Row(
-                title: 'Updates',
+                title: tr('Updates'),
                 subtitle: switch (up.stage) {
-                  UpdateStage.checking => 'Checking…',
-                  UpdateStage.failed => up.error ?? "Couldn't check for updates.",
-                  _ when newer != null => 'Version ${newer.version} is ready',
-                  UpdateStage.upToDate => "You're on the newest version",
-                  _ => 'Not checked yet',
+                  UpdateStage.checking => tr('Checking…'),
+                  UpdateStage.failed => up.error ?? tr("Couldn't check for updates."),
+                  _ when newer != null => tr('Version {version} is ready', {'version': newer.version}),
+                  UpdateStage.upToDate => tr("You're on the newest version"),
+                  _ => tr('Not checked yet'),
                 },
                 trailing: _SmallButton(
-                  label: newer != null ? 'Update' : 'Check now',
+                  label: newer != null ? tr('Update') : tr('Check now'),
                   icon: newer != null ? Icons.system_update_alt_rounded : Icons.refresh_rounded,
                   primary: newer != null,
                   onTap: () async {
@@ -3963,29 +4216,29 @@ class _AboutTab extends StatelessWidget {
                 ),
               ),
               _Row(
-                title: 'Check automatically',
-                subtitle: 'Looks for a new version when VyseTV starts, and tells you',
+                title: tr('Check automatically'),
+                subtitle: tr('Looks for a new version when VyseTV starts, and tells you'),
                 trailing: _Toggle(AppSettings.updateAuto),
               ),
               // (only where there is a server to count: a build of someone else's has none)
               if (UsageCount.available)
                 _Row(
-                  title: 'Count this device',
-                  subtitle: 'Lets VyseTV know how many devices use it: a random number, the kind of device and the version. No account, nothing you watch',
+                  title: tr('Count this device'),
+                  subtitle: tr('Lets VyseTV know how many devices use it: a random number, the kind of device and the version. No account, nothing you watch'),
                   trailing: _Toggle(AppSettings.usageCount),
                 ),
-              const _Row(title: 'Movies, Music, Manga, Audiobooks and Live TV', subtitle: 'Everything you watch, read and listen to in one place.'),
+              _Row(title: tr('Movies, Music, Manga, Audiobooks and Live TV'), subtitle: tr('Everything you watch, read and listen to in one place.')),
             ],
           );
         },
       ),
       _Section(
-        title: 'Community',
+        title: tr('Community'),
         children: [
           _Row(
-            title: 'Discord',
-            subtitle: 'News, help and a place to say what you want next.',
-            trailing: _SmallButton(label: 'Join', icon: Icons.open_in_new_rounded, onTap: () => openDiscord(context)),
+            title: tr('Discord'),
+            subtitle: tr('News, help and a place to say what you want next.'),
+            trailing: _SmallButton(label: tr('Join'), icon: Icons.open_in_new_rounded, onTap: () => openDiscord(context)),
           ),
         ],
       ),
@@ -3997,18 +4250,18 @@ class _DangerTab extends StatelessWidget {
   const _DangerTab();
 
   Future<bool> _confirm(BuildContext context, String title, String body, String action) async =>
-      await showDialog<bool>(
+      await showVyseDialog<bool>(
         context: context,
-        builder: (ctx) => AlertDialog(
-          backgroundColor: VyseColors.surface,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-          title: Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-          content: Text(body, style: TextStyle(color: VyseColors.textDim)),
+        builder: (ctx) => VyseAlertDialog(
+          backgroundColor: VyseColors.surfaceHi,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
+          title: ownText(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+          content: ownText(body, style: TextStyle(color: VyseColors.textDim)),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Cancel'))),
             TextButton(
               onPressed: () => Navigator.pop(ctx, true),
-              child: Text(action, style: const TextStyle(color: _danger, fontWeight: FontWeight.w700)),
+              child: ownText(action, style: const TextStyle(color: _danger, fontWeight: FontWeight.w700)),
             ),
           ],
         ),
@@ -4016,83 +4269,86 @@ class _DangerTab extends StatelessWidget {
       false;
 
   static void _done(BuildContext context, String message, IconData icon) {
-    if (context.mounted) showToast(context, Text(message, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: icon);
+    if (context.mounted) showToast(context, ownText(message, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: icon);
   }
 
   @override
   Widget build(BuildContext context) => Column(
     children: [
       _Section(
-        title: 'Reset',
+        title: tr('Reset'),
         children: [
           _Row(
-            title: 'Reset preferences',
-            subtitle: 'Appearance, home, playback, subtitle and sync settings go back to defaults. Your name, avatar and addons stay.',
+            title: tr('Reset preferences'),
+            subtitle: tr('Appearance, home, playback, subtitle and sync settings go back to defaults. Your name, avatar and addons stay.'),
             trailing: _SmallButton(
-              label: 'Reset',
+              label: tr('Reset'),
               danger: true,
               onTap: () async {
-                if (!await _confirm(context, 'Reset preferences?', 'Every setting goes back to its default. Your name, avatar and addons stay.', 'Reset')) return;
+                if (!await _confirm(context, tr('Reset preferences?'), tr('Every setting goes back to its default. Your name, avatar and addons stay.'), tr('Reset'))) return;
                 AppSettings.resetPreferences();
-                if (context.mounted) _done(context, 'Preferences reset', Icons.restart_alt_rounded);
+                if (context.mounted) _done(context, tr('Preferences reset'), Icons.restart_alt_rounded);
               },
             ),
           ),
           _Row(
-            title: 'Forget Usenet setup',
-            subtitle: 'Removes your Usenet providers and indexers, with their passwords and API keys, from this device, and forgets what releases did and the statistics.',
+            title: tr('Forget Usenet setup'),
+            subtitle: tr('Removes your Usenet providers and indexers, with their passwords and API keys, from this device, and forgets what releases did and the statistics.'),
             trailing: _SmallButton(
-              label: 'Forget',
+              label: tr('Forget'),
               danger: true,
               onTap: () async {
                 final u = UsenetSourcesStore.current.value;
-                if (u.providers.isEmpty && u.indexers.isEmpty) return _done(context, 'No Usenet setup on this device', Icons.dns_outlined);
+                if (u.providers.isEmpty && u.indexers.isEmpty) return _done(context, tr('No Usenet setup on this device'), Icons.dns_outlined);
                 if (!await _confirm(
                   context,
-                  'Forget Usenet setup?',
-                  'Your ${u.providers.length} ${u.providers.length == 1 ? 'provider' : 'providers'} and ${u.indexers.length} ${u.indexers.length == 1 ? 'indexer' : 'indexers'} are removed from this device, with what releases did and the statistics.',
-                  'Forget',
+                  tr('Forget Usenet setup?'),
+                  tr('Your {providers} and {indexers} are removed from this device, with what releases did and the statistics.', {
+                    'providers': trn(u.providers.length, '{n} provider', '{n} providers'),
+                    'indexers': trn(u.indexers.length, '{n} indexer', '{n} indexers'),
+                  }),
+                  tr('Forget'),
                 )) {
                   return;
                 }
                 await Usenet.reset();
-                if (context.mounted) _done(context, 'Usenet setup forgotten', Icons.dns_outlined);
+                if (context.mounted) _done(context, tr('Usenet setup forgotten'), Icons.dns_outlined);
               },
             ),
           ),
           _Row(
-            title: 'Clear manga reading history',
-            subtitle: 'Empties Continue reading and forgets every saved page.',
+            title: tr('Clear manga reading history'),
+            subtitle: tr('Empties Continue reading and forgets every saved page.'),
             trailing: _SmallButton(
-              label: 'Clear',
+              label: tr('Clear'),
               danger: true,
               onTap: () async {
                 final all = await MangaHistory.load();
                 if (!context.mounted) return;
-                if (all.isEmpty) return _done(context, 'No reading history to clear', Icons.menu_book_rounded);
-                if (!await _confirm(context, 'Clear reading history?', 'Continue reading will be empty (${all.length} ${all.length == 1 ? 'title' : 'titles'}).', 'Clear')) return;
+                if (all.isEmpty) return _done(context, tr('No reading history to clear'), Icons.menu_book_rounded);
+                if (!await _confirm(context, tr('Clear reading history?'), trn(all.length, 'Continue reading will be empty ({n} title).', 'Continue reading will be empty ({n} titles).'), tr('Clear'))) return;
                 for (final p in all) {
                   await MangaHistory.remove(p.manga);
                 }
-                if (context.mounted) _done(context, 'Reading history cleared', Icons.menu_book_rounded);
+                if (context.mounted) _done(context, tr('Reading history cleared'), Icons.menu_book_rounded);
               },
             ),
           ),
           _Row(
-            title: 'Clear novel reading history',
-            subtitle: 'Empties Continue reading and forgets every saved chapter position.',
+            title: tr('Clear novel reading history'),
+            subtitle: tr('Empties Continue reading and forgets every saved chapter position.'),
             trailing: _SmallButton(
-              label: 'Clear',
+              label: tr('Clear'),
               danger: true,
               onTap: () async {
                 final all = await NovelHistory.load();
                 if (!context.mounted) return;
-                if (all.isEmpty) return _done(context, 'No novel history to clear', Icons.auto_stories_rounded);
-                if (!await _confirm(context, 'Clear novel reading history?', 'Continue reading will be empty (${all.length} ${all.length == 1 ? 'novel' : 'novels'}).', 'Clear')) return;
+                if (all.isEmpty) return _done(context, tr('No novel history to clear'), Icons.auto_stories_rounded);
+                if (!await _confirm(context, tr('Clear novel reading history?'), trn(all.length, 'Continue reading will be empty ({n} novel).', 'Continue reading will be empty ({n} novels).'), tr('Clear'))) return;
                 for (final p in all) {
                   await NovelHistory.remove(p.novel);
                 }
-                if (context.mounted) _done(context, 'Novel reading history cleared', Icons.auto_stories_rounded);
+                if (context.mounted) _done(context, tr('Novel reading history cleared'), Icons.auto_stories_rounded);
               },
             ),
           ),
@@ -4103,17 +4359,17 @@ class _DangerTab extends StatelessWidget {
         builder: (context, u, _) => u == null
             ? const SizedBox.shrink()
             : _Section(
-                title: 'Account',
+                title: tr('Account'),
                 children: [
                   _Row(
-                    title: 'Delete account',
-                    subtitle: 'Deletes @${u.username} with your profile, friends, messages and synced data. This can\'t be undone.',
+                    title: tr('Delete account'),
+                    subtitle: tr('Deletes @{username} with your profile, friends, messages and synced data. This can\'t be undone.', {'username': u.username}),
                     trailing: _SmallButton(
-                      label: 'Delete',
+                      label: tr('Delete'),
                       danger: true,
                       onTap: () async {
-                        final gone = await showDialog<bool>(context: context, builder: (_) => const _DeleteAccountDialog());
-                        if (gone == true && context.mounted) _done(context, 'Account deleted', Icons.person_off_rounded);
+                        final gone = await showVyseDialog<bool>(context: context, builder: (_) => const _DeleteAccountDialog());
+                        if (gone == true && context.mounted) _done(context, tr('Account deleted'), Icons.person_off_rounded);
                       },
                     ),
                   ),
@@ -4159,10 +4415,10 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
-    backgroundColor: VyseColors.surface,
-    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-    title: const Text('Delete your account?', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+  Widget build(BuildContext context) => VyseAlertDialog(
+    backgroundColor: VyseColors.surfaceHi,
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
+    title: Text(tr('Delete your account?'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
     content: SizedBox(
       width: 380,
       child: Column(
@@ -4170,7 +4426,7 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            "Your profile, friends, messages and everything synced to your account are deleted from the server. What's saved on this device stays.",
+            tr("Your profile, friends, messages and everything synced to your account are deleted from the server. What's saved on this device stays."),
             style: TextStyle(color: VyseColors.textDim, height: 1.35),
           ),
           const SizedBox(height: 16),
@@ -4183,7 +4439,7 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
             onSubmitted: (_) => _delete(),
             cursorColor: VyseColors.accent,
             decoration: InputDecoration(
-              hintText: 'Your password',
+              hintText: tr('Your password'),
               hintStyle: TextStyle(color: VyseColors.textFaint, fontSize: 14),
               errorText: _error,
             ),
@@ -4192,11 +4448,11 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
       ),
     ),
     actions: [
-      TextButton(onPressed: _busy ? null : () => Navigator.pop(context, false), child: const Text('Cancel')),
+      TextButton(onPressed: _busy ? null : () => Navigator.pop(context, false), child: Text(tr('Cancel'))),
       TextButton(
         onPressed: _busy || _password.text.isEmpty ? null : _delete,
-        child: Text(
-          _busy ? 'Deleting…' : 'Delete for good',
+        child: ownText(
+          _busy ? tr('Deleting…') : tr('Delete for good'),
           style: TextStyle(color: _busy || _password.text.isEmpty ? VyseColors.textFaint : _danger, fontWeight: FontWeight.w700),
         ),
       ),
@@ -4242,11 +4498,14 @@ class _AddonsTabState extends State<_AddonsTab> {
       final a = await Addons.install(text);
       _link.clear();
       _failed = false;
-      final gives = [if (a.catalogs.isNotEmpty) 'catalogs', if (a.meta) 'details', if (a.streams) 'sources', if (a.subtitles) 'subtitles'];
-      final what = gives.length < 2 ? gives.join() : '${gives.take(gives.length - 1).join(', ')} and ${gives.last}';
+      final gives = [if (a.catalogs.isNotEmpty) tr('catalogs'), if (a.meta) tr('details'), if (a.streams) tr('sources'), if (a.subtitles) tr('subtitles')];
+      final what = gives.length < 2 ? gives.join() : tr('{list} and {last}', {'list': gives.take(gives.length - 1).join(tr(', ')), 'last': gives.last});
       _message = a.plugins
-          ? '${a.name} is installed (${a.description}). Their sources show with your other addons.'
-          : '${a.name} is installed ($what).${a.catalogs.isNotEmpty ? ' Its catalogs are on Home, Discover and search.' : ''}';
+          ? tr('{name} is installed ({description}). Their sources show with your other addons.', {'name': a.name, 'description': a.description})
+          : [
+              tr('{name} is installed ({what}).', {'name': a.name, 'what': what}),
+              if (a.catalogs.isNotEmpty) tr('Its catalogs are on Home, Discover and search.'),
+            ].join(' ');
     } catch (e) {
       _failed = true;
       _message = '$e';
@@ -4259,9 +4518,9 @@ class _AddonsTabState extends State<_AddonsTab> {
     children: [
       const _StreamingModeNote(),
       _Section(
-        title: 'Add an addon',
-        subtitle: 'Paste a Stremio addon link, or a plugin repository (a repo.json or a scraper list). Metadata addons add their catalogs to Home, Discover and search; '
-            'stream addons and plugins fill the sources screen (with Streaming mode off); subtitle addons add their files to every video.',
+        title: tr('Add an addon'),
+        subtitle: tr('Paste a Stremio addon link, or a plugin repository (a repo.json or a scraper list). Metadata addons add their catalogs to Home, Discover and search; '
+            'stream addons and plugins fill the sources screen (with Streaming mode off); subtitle addons add their files to every video.'),
         children: [
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 18),
@@ -4277,17 +4536,17 @@ class _AddonsTabState extends State<_AddonsTab> {
                         onSubmitted: (_) => _install(),
                         style: const TextStyle(fontSize: 14),
                         decoration: InputDecoration(
-                          hintText: 'https://…/manifest.json,  stremio://…  or a repo.json',
+                          hintText: tr('https://…/manifest.json,  stremio://…  or a repo.json'),
                           hintStyle: TextStyle(color: VyseColors.textFaint),
                           isDense: true,
                           filled: true,
                           fillColor: VyseColors.ink.withValues(alpha: .05),
                           contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
                           prefixIcon: Icon(Icons.link_rounded, size: 18, color: VyseColors.textDim),
-                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: VyseColors.stroke)),
-                          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: VyseColors.stroke)),
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: VyseColors.stroke)),
+                          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: VyseColors.stroke)),
                           focusedBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(10),
+                            borderRadius: BorderRadius.circular(14),
                             borderSide: BorderSide(color: VyseColors.accent.withValues(alpha: .7)),
                           ),
                         ),
@@ -4296,7 +4555,7 @@ class _AddonsTabState extends State<_AddonsTab> {
                     const SizedBox(width: 10),
                     _busy
                         ? const SizedBox(width: 92, child: Center(child: SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2))))
-                        : _SmallButton(label: 'Install', icon: Icons.add_rounded, primary: true, onTap: _install),
+                        : _SmallButton(label: tr('Install'), icon: Icons.add_rounded, primary: true, onTap: _install),
                   ],
                 ),
                 // a plugin repository's scripts coming down
@@ -4307,7 +4566,7 @@ class _AddonsTabState extends State<_AddonsTab> {
                         ? const SizedBox.shrink()
                         : Padding(
                             padding: const EdgeInsets.only(top: 10),
-                            child: Text('Downloading its plugins: ${i.done} of ${i.total}', style: TextStyle(fontSize: 13, color: VyseColors.textDim)),
+                            child: Text(tr('Downloading its plugins: {done} of {total}', {'done': i.done, 'total': i.total}), style: TextStyle(fontSize: 13, color: VyseColors.textDim)),
                           ),
                   ),
                 if (_message != null) ...[
@@ -4317,7 +4576,7 @@ class _AddonsTabState extends State<_AddonsTab> {
                     children: [
                       Icon(_failed ? Icons.error_outline_rounded : Icons.check_circle_rounded, size: 16, color: _failed ? _danger : const Color(0xFF3DDC97)),
                       const SizedBox(width: 8),
-                      Expanded(child: Text(_message!, style: TextStyle(fontSize: 13, color: _failed ? _danger : VyseColors.textDim, height: 1.35))),
+                      Expanded(child: ownText(_message!, style: TextStyle(fontSize: 13, color: _failed ? _danger : VyseColors.textDim, height: 1.35))),
                     ],
                   ),
                 ],
@@ -4327,15 +4586,15 @@ class _AddonsTabState extends State<_AddonsTab> {
         ],
       ),
       _Section(
-        title: 'Find plugins',
-        subtitle: 'Scraper repositories from the community, checked every day. Search them and add one with a press.',
+        title: tr('Find plugins'),
+        subtitle: tr('Scraper repositories from the community, checked every day. Search them and add one with a press.'),
         children: [
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 18),
             child: Align(
-              alignment: Alignment.centerLeft,
+              alignment: AlignmentDirectional.centerStart,
               child: _SmallButton(
-                label: 'Browse plugins',
+                label: tr('Browse plugins'),
                 icon: Icons.travel_explore_rounded,
                 primary: true,
                 onTap: () => Navigator.of(context).push(ShellRoute<void>(child: const PluginIndexPage())),
@@ -4345,22 +4604,22 @@ class _AddonsTabState extends State<_AddonsTab> {
         ],
       ),
       _Section(
-        title: 'Sources mode',
+        title: tr('Sources mode'),
         children: [
           _Row(
-            title: 'Use your own sources only',
-            subtitle: 'Hides built-in film, anime, manga, and novel scrapers so only repositories and addons you add are used (supports repo.json, manifest.json, and vyse://plugin?repo=… links)',
+            title: tr('Use your own sources only'),
+            subtitle: tr('Hides built-in film, anime, manga, and novel scrapers so only repositories and addons you add are used (supports repo.json, manifest.json, and vyse://plugin?repo=… links)'),
             trailing: _Toggle(AppSettings.userSourcesOnly),
           ),
         ],
       ),
       const _TmdbKeySection(),
       _Section(
-        title: 'Content visibility',
+        title: tr('Content visibility'),
         children: [
           _Row(
-            title: 'Show 18+ extension rows on Home',
-            subtitle: 'Off keeps 18+ extensions out of Home while leaving them in Search and Discover',
+            title: tr('Show 18+ extension rows on Home'),
+            subtitle: tr('Off keeps 18+ extensions out of Home while leaving them in Search and Discover'),
             trailing: _Toggle(AppSettings.showAdultHomeCatalogs),
           ),
         ],
@@ -4368,22 +4627,22 @@ class _AddonsTabState extends State<_AddonsTab> {
       ValueListenableBuilder<List<Addon>>(
         valueListenable: Addons.list,
         builder: (context, list, _) => _Section(
-          title: 'Your addons',
+          title: tr('Your addons'),
           subtitle: list.isEmpty
               ? null
-              : 'Home rows and sources follow this order. Torrent results play with P2P streaming (Playback) or your debrid service (Debrid).',
+              : tr('Home rows and sources follow this order. Torrent results play with P2P streaming (Playback) or your debrid service (Debrid).'),
           children: [
             _Row(
-              title: 'Auto-update addons & repos on launch',
-              subtitle: 'Checks installed addon manifests and plugin repositories once a day automatically',
+              title: tr('Auto-update addons & repos on launch'),
+              subtitle: tr('Checks installed addon manifests and plugin repositories once a day automatically'),
               trailing: _Toggle(AppSettings.addonsAutoUpdate),
             ),
             if (list.any((a) => !a.builtIn))
               _Row(
-                title: 'Addon health & updates',
-                subtitle: 'Refresh manifests and check whether each remote addon responds',
+                title: tr('Addon health & updates'),
+                subtitle: tr('Refresh manifests and check whether each remote addon responds'),
                 trailing: _SmallButton(
-                  label: 'Check updates now',
+                  label: tr('Check updates now'),
                   icon: Icons.refresh_rounded,
                   onTap: () => unawaited(Addons.refresh(force: true)),
                 ),
@@ -4391,7 +4650,7 @@ class _AddonsTabState extends State<_AddonsTab> {
             if (list.isEmpty)
               Padding(
                 padding: EdgeInsets.symmetric(vertical: 22),
-                child: Text('No addons yet. Paste one above.', style: TextStyle(fontSize: 13.5, color: VyseColors.textDim)),
+                child: Text(tr('No addons yet. Paste one above.'), style: TextStyle(fontSize: 13.5, color: VyseColors.textDim)),
               )
             else
               for (final (i, a) in list.indexed) _AddonRow(addon: a, first: i == 0, last: i == list.length - 1),
@@ -4409,9 +4668,9 @@ class _TmdbKeySection extends StatelessWidget {
   const _TmdbKeySection();
 
   Future<void> _ask(BuildContext context) async {
-    final saved = await showDialog<bool>(context: context, builder: (_) => const _TmdbKeyDialog());
+    final saved = await showVyseDialog<bool>(context: context, builder: (_) => const _TmdbKeyDialog());
     if (saved != true || !context.mounted) return;
-    showToast(context, const Text('Your TMDB key is used now', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.check_circle_rounded);
+    showToast(context, Text(tr('Your TMDB key is used now'), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.check_circle_rounded);
   }
 
   @override
@@ -4421,23 +4680,23 @@ class _TmdbKeySection extends StatelessWidget {
       final own = TmdbKey.own.value;
       final stale = TmdbKey.stale.value;
       return _Section(
-        title: 'TMDB key',
-        subtitle: "Use your own key from themoviedb.org (Settings > API) instead of VyseTV's. It stays in this device's keychain and never goes to your VyseTV account.",
+        title: tr('TMDB key'),
+        subtitle: tr("Use your own key from themoviedb.org (Settings > API) instead of VyseTV's. It stays in this device's keychain and never goes to your VyseTV account."),
         children: [
           _Row(
-            title: !own ? "VyseTV's key is used" : (stale ? 'Key not accepted' : 'Your key'),
+            title: !own ? tr("VyseTV's key is used") : (stale ? tr('Key not accepted') : tr('Your key')),
             subtitle: !own
-                ? 'Add yours to use it instead'
-                : (stale ? "TMDB no longer accepts your key, so VyseTV's is used. Add a new one" : 'TMDB is asked with your key'),
-            trailing: own ? null : _SmallButton(label: 'Add your key', icon: Icons.key_rounded, primary: true, onTap: () => _ask(context)),
+                ? tr('Add yours to use it instead')
+                : (stale ? tr("TMDB no longer accepts your key, so VyseTV's is used. Add a new one") : tr('TMDB is asked with your key')),
+            trailing: own ? null : _SmallButton(label: tr('Add your key'), icon: Icons.key_rounded, primary: true, onTap: () => _ask(context)),
             below: !own
                 ? null
                 : Wrap(
                     spacing: 8,
                     runSpacing: 8,
                     children: [
-                      _SmallButton(label: 'Change key', icon: Icons.key_rounded, onTap: () => _ask(context)),
-                      _SmallButton(label: 'Remove', icon: Icons.delete_outline_rounded, danger: true, onTap: TmdbKey.remove),
+                      _SmallButton(label: tr('Change key'), icon: Icons.key_rounded, onTap: () => _ask(context)),
+                      _SmallButton(label: tr('Remove'), icon: Icons.delete_outline_rounded, danger: true, onTap: TmdbKey.remove),
                     ],
                   ),
           ),
@@ -4475,11 +4734,11 @@ class _TmdbKeyDialogState extends State<_TmdbKeyDialog> {
       _error = null;
     });
     var saved = false;
-    var problem = "TMDB didn't accept that key. Check you copied all of it";
+    var problem = tr("TMDB didn't accept that key. Check you copied all of it");
     try {
       saved = await TmdbKey.save(text);
     } catch (_) {
-      problem = "Couldn't reach TMDB. Try again in a moment";
+      problem = tr("Couldn't reach TMDB. Try again in a moment");
     }
     if (!mounted) return;
     if (saved) return Navigator.pop(context, true);
@@ -4490,10 +4749,10 @@ class _TmdbKeyDialogState extends State<_TmdbKeyDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
-    backgroundColor: VyseColors.surface,
-    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-    title: const Text('TMDB key', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+  Widget build(BuildContext context) => VyseAlertDialog(
+    backgroundColor: VyseColors.surfaceHi,
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
+    title: Text(tr('TMDB key'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
     content: SizedBox(
       width: 420,
       child: Column(
@@ -4501,7 +4760,7 @@ class _TmdbKeyDialogState extends State<_TmdbKeyDialog> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Sign in at themoviedb.org, open Settings > API, and copy your API key or your API Read Access Token.',
+            tr('Sign in at themoviedb.org, open Settings > API, and copy your API key or your API Read Access Token.'),
             style: TextStyle(color: VyseColors.textDim, height: 1.35),
           ),
           const SizedBox(height: 16),
@@ -4516,7 +4775,7 @@ class _TmdbKeyDialogState extends State<_TmdbKeyDialog> {
             cursorColor: VyseColors.accent,
             style: const TextStyle(fontSize: 14),
             decoration: InputDecoration(
-              hintText: 'Paste your API key or API Read Access Token',
+              hintText: tr('Paste your API key or API Read Access Token'),
               hintStyle: TextStyle(color: VyseColors.textFaint, fontSize: 14),
               errorText: _error,
               errorMaxLines: 3,
@@ -4526,10 +4785,10 @@ class _TmdbKeyDialogState extends State<_TmdbKeyDialog> {
       ),
     ),
     actions: [
-      TextButton(onPressed: _busy ? null : () => Navigator.pop(context), child: const Text('Cancel')),
+      TextButton(onPressed: _busy ? null : () => Navigator.pop(context), child: Text(tr('Cancel'))),
       TextButton(
         onPressed: _busy || _key.text.trim().isEmpty ? null : _check,
-        child: Text(_busy ? 'Checking…' : 'Check and save', style: const TextStyle(fontWeight: FontWeight.w700)),
+        child: ownText(_busy ? tr('Checking…') : tr('Check and save'), style: const TextStyle(fontWeight: FontWeight.w700)),
       ),
     ],
   );
@@ -4612,8 +4871,8 @@ class _AddonListsState extends State<_AddonLists> {
       }
       bool has(Addon a) => installed.any((x) => x.manifestUrl == a.manifestUrl || x.id == a.id);
       return _Section(
-        title: 'Find addons',
-        subtitle: 'From the lists your addons offer. Installing one adds it to Your addons.',
+        title: tr('Find addons'),
+        subtitle: tr('From the lists your addons offer. Installing one adds it to Your addons.'),
         children: [
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 16),
@@ -4639,7 +4898,7 @@ class _AddonListsState extends State<_AddonLists> {
               if (snap.hasError) {
                 return Padding(
                   padding: const EdgeInsets.symmetric(vertical: 20),
-                  child: Text("Couldn't load this list from ${picked.$1.name}.", style: TextStyle(fontSize: 13.5, color: VyseColors.textDim)),
+                  child: Text(tr("Couldn't load this list from {name}.", {'name': picked.$1.name}), style: TextStyle(fontSize: 13.5, color: VyseColors.textDim)),
                 );
               }
               final found = snap.data;
@@ -4652,7 +4911,7 @@ class _AddonListsState extends State<_AddonLists> {
               if (found.isEmpty) {
                 return Padding(
                   padding: EdgeInsets.symmetric(vertical: 20),
-                  child: Text('This list is empty.', style: TextStyle(fontSize: 13.5, color: VyseColors.textDim)),
+                  child: Text(tr('This list is empty.'), style: TextStyle(fontSize: 13.5, color: VyseColors.textDim)),
                 );
               }
               final q = _query.toLowerCase();
@@ -4675,7 +4934,7 @@ class _AddonListsState extends State<_AddonLists> {
                       cursorColor: VyseColors.accent,
                       style: const TextStyle(fontSize: 14),
                       decoration: InputDecoration(
-                        hintText: 'Search ${picked.$2.name} (${found.length} addons)',
+                        hintText: trn(found.length, 'Search {name} ({n} addons)', 'Search {name} ({n} addons)', {'name': picked.$2.name}),
                         hintStyle: TextStyle(color: VyseColors.textFaint, fontSize: 13.5),
                         prefixIcon: Icon(Icons.search_rounded, size: 18, color: VyseColors.textDim),
                         suffixIcon: _query.isEmpty
@@ -4689,15 +4948,15 @@ class _AddonListsState extends State<_AddonLists> {
                         fillColor: VyseColors.bg,
                         contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                         border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(10),
+                          borderRadius: BorderRadius.circular(14),
                           borderSide: BorderSide(color: VyseColors.stroke),
                         ),
                         enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(10),
+                          borderRadius: BorderRadius.circular(14),
                           borderSide: BorderSide(color: VyseColors.stroke),
                         ),
                         focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(10),
+                          borderRadius: BorderRadius.circular(14),
                           borderSide: BorderSide(color: VyseColors.accent),
                         ),
                       ),
@@ -4706,7 +4965,7 @@ class _AddonListsState extends State<_AddonLists> {
                   if (filtered.isEmpty)
                     Padding(
                       padding: const EdgeInsets.symmetric(vertical: 20),
-                      child: Text('No addons match "$_query".', style: TextStyle(fontSize: 13.5, color: VyseColors.textDim)),
+                      child: Text(tr('No addons match "{query}".', {'query': _query}), style: TextStyle(fontSize: 13.5, color: VyseColors.textDim)),
                     ),
                   for (final (i, a) in shown.indexed) ...[
                     if (i > 0) Divider(height: 1, thickness: 1, color: VyseColors.stroke),
@@ -4723,8 +4982,8 @@ class _AddonListsState extends State<_AddonLists> {
                     Padding(
                       padding: const EdgeInsets.symmetric(vertical: 14),
                       child: Align(
-                        alignment: Alignment.centerLeft,
-                        child: _SmallButton(label: 'Show all ${filtered.length}', onTap: () => setState(() => _all = true)),
+                        alignment: AlignmentDirectional.centerStart,
+                        child: _SmallButton(label: tr('Show all {n}', {'n': filtered.length}), onTap: () => setState(() => _all = true)),
                       ),
                     ),
                   ],
@@ -4753,23 +5012,23 @@ class _ListedAddon extends StatelessWidget {
     final a = addon;
     final phone = Layout.isPhone(context);
     final logo = ClipRRect(
-      borderRadius: BorderRadius.circular(11),
+      borderRadius: BorderRadius.circular(15),
       child: SizedBox.square(
         dimension: 42,
         child: a.logo == null ? _Initial(a.name) : CachedNetworkImage(imageUrl: a.logo!, fit: BoxFit.cover, errorWidget: (_, _, _) => _Initial(a.name)),
       ),
     );
     final Widget action = installed
-        ? const _Kind('Installed', Icons.check_rounded)
+        ? _Kind(tr('Installed'), Icons.check_rounded)
         : busy
         ? const SizedBox(width: 92, child: Center(child: SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2))))
         : a.needsSetup
         ? _SmallButton(
-            label: 'Set up',
+            label: tr('Set up'),
             icon: Icons.tune_rounded,
             onTap: () => launchUrl(Uri.parse(a.configureUrl ?? '${a.base}/configure'), mode: LaunchMode.externalApplication),
           )
-        : _SmallButton(label: 'Install', icon: Icons.add_rounded, primary: true, onTap: onInstall);
+        : _SmallButton(label: tr('Install'), icon: Icons.add_rounded, primary: true, onTap: onInstall);
     final info = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -4778,21 +5037,21 @@ class _ListedAddon extends StatelessWidget {
           runSpacing: 6,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            Text(a.name, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700)),
-            if (a.version.isNotEmpty) Text('v${a.version}', style: TextStyle(fontSize: 12, color: VyseColors.textFaint)),
-            if (a.catalogs.isNotEmpty) const _Kind('Catalogs', Icons.view_carousel_outlined),
-            if (a.meta) const _Kind('Details', Icons.info_outline_rounded),
-            if (a.streams) const _Kind('Sources', Icons.play_circle_outline_rounded),
-            if (a.subtitles) const _Kind('Subtitles', Icons.closed_caption_outlined),
+            ownText(a.name, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700)),
+            if (a.version.isNotEmpty) ownText('v${a.version}', style: TextStyle(fontSize: 12, color: VyseColors.textFaint)),
+            if (a.catalogs.isNotEmpty) _Kind(tr('Catalogs'), Icons.view_carousel_outlined),
+            if (a.meta) _Kind(tr('Details'), Icons.info_outline_rounded),
+            if (a.streams) _Kind(tr('Sources'), Icons.play_circle_outline_rounded),
+            if (a.subtitles) _Kind(tr('Subtitles'), Icons.closed_caption_outlined),
           ],
         ),
         if (a.description.isNotEmpty) ...[
           const SizedBox(height: 5),
-          Text(a.description, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, color: VyseColors.textDim, height: 1.35)),
+          Text(tr(a.description), maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, color: VyseColors.textDim, height: 1.35)),
         ],
         if (error != null) ...[
           const SizedBox(height: 6),
-          Text(error!, style: const TextStyle(fontSize: 12.5, color: _danger, height: 1.35)),
+          ownText(error!, style: const TextStyle(fontSize: 12.5, color: _danger, height: 1.35)),
         ],
       ],
     );
@@ -4804,7 +5063,7 @@ class _ListedAddon extends StatelessWidget {
               children: [
                 Row(crossAxisAlignment: CrossAxisAlignment.start, children: [logo, const SizedBox(width: 14), Expanded(child: info)]),
                 const SizedBox(height: 10),
-                Align(alignment: Alignment.centerRight, child: action),
+                Align(alignment: AlignmentDirectional.centerEnd, child: action),
               ],
             )
           : Row(children: [logo, const SizedBox(width: 16), Expanded(child: info), const SizedBox(width: 16), action]),
@@ -4814,12 +5073,12 @@ class _ListedAddon extends StatelessWidget {
 
 /// What the plugins said on their last runs, newest at the bottom: what they found, their own
 /// lines, what failed.
-Future<void> _showPluginLog(BuildContext context) => showDialog<void>(
+Future<void> _showPluginLog(BuildContext context) => showVyseDialog<void>(
   context: context,
-  builder: (ctx) => AlertDialog(
-    backgroundColor: VyseColors.surface,
-    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-    title: const Text('Plugin log', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+  builder: (ctx) => VyseAlertDialog(
+    backgroundColor: VyseColors.surfaceHi,
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
+    title: Text(tr('Plugin log'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
     content: SizedBox(
       width: double.maxFinite,
       height: 360,
@@ -4827,7 +5086,7 @@ Future<void> _showPluginLog(BuildContext context) => showDialog<void>(
         valueListenable: PluginLog.lines,
         builder: (context, lines, _) => lines.isEmpty
             ? Center(
-                child: Text('Nothing yet. Plugins write here when they look for a title.', textAlign: TextAlign.center, style: TextStyle(color: VyseColors.textDim)),
+                child: Text(tr('Nothing yet. Plugins write here when they look for a title.'), textAlign: TextAlign.center, style: TextStyle(color: VyseColors.textDim)),
               )
             : ListView(
                 reverse: true, // (opens on the newest)
@@ -4835,15 +5094,15 @@ Future<void> _showPluginLog(BuildContext context) => showDialog<void>(
                   for (final l in lines.reversed)
                     Padding(
                       padding: const EdgeInsets.symmetric(vertical: 2),
-                      child: Text(l, style: TextStyle(fontSize: 12, height: 1.35, fontFamily: 'monospace', color: VyseColors.textDim)),
+                      child: ownText(l, style: TextStyle(fontSize: 12, height: 1.35, fontFamily: 'monospace', color: VyseColors.textDim)),
                     ),
                 ],
               ),
       ),
     ),
     actions: [
-      _SmallButton(label: 'Clear', icon: Icons.delete_sweep_outlined, onTap: PluginLog.clear),
-      _SmallButton(label: 'Close', icon: Icons.close_rounded, primary: true, onTap: () => Navigator.pop(ctx)),
+      _SmallButton(label: tr('Clear'), icon: Icons.delete_sweep_outlined, onTap: PluginLog.clear),
+      _SmallButton(label: tr('Close'), icon: Icons.close_rounded, primary: true, onTap: () => Navigator.pop(ctx)),
     ],
   ),
 );
@@ -4925,7 +5184,7 @@ class _PluginEnableListState extends State<_PluginEnableList> {
     builder: (context, snap) {
       if (snap.hasError) {
         return Center(
-          child: Text("Couldn't read its plugins: ${snap.error}", textAlign: TextAlign.center, style: TextStyle(color: VyseColors.textDim)),
+          child: Text(tr("Couldn't read its plugins: {err}", {'err': '${snap.error}'}), textAlign: TextAlign.center, style: TextStyle(color: VyseColors.textDim)),
         );
       }
       final info = snap.data;
@@ -4939,7 +5198,7 @@ class _PluginEnableListState extends State<_PluginEnableList> {
                 const SizedBox.square(dimension: 22, child: CircularProgressIndicator(strokeWidth: 2)),
                 const SizedBox(height: 14),
                 Text(
-                  i == null || i.total == 0 ? 'Reading its plugins…' : 'Reading its plugins: ${i.done} of ${i.total}',
+                  i == null || i.total == 0 ? tr('Reading its plugins…') : tr('Reading its plugins: {done} of {total}', {'done': i.done, 'total': i.total}),
                   style: TextStyle(fontSize: 13, color: VyseColors.textDim),
                 ),
               ],
@@ -4949,7 +5208,7 @@ class _PluginEnableListState extends State<_PluginEnableList> {
       }
       final all = info.plugins;
       if (all.isEmpty) {
-        return Center(child: Text('No plugins in this repository.', style: TextStyle(color: VyseColors.textDim)));
+        return Center(child: Text(tr('No plugins in this repository.'), style: TextStyle(color: VyseColors.textDim)));
       }
       final q = _query.trim().toLowerCase();
       final filtered = q.isEmpty
@@ -4968,11 +5227,11 @@ class _PluginEnableListState extends State<_PluginEnableList> {
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               Text(
-                '$enabledCount of ${all.length} plugin${all.length == 1 ? '' : 's'} enabled',
+                trn(all.length, '{enabled} of {total} plugin enabled', '{enabled} of {total} plugins enabled', {'enabled': enabledCount, 'total': all.length}),
                 style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: VyseColors.textDim),
               ),
-              _SmallButton(label: 'All on', onTap: () => _setAll(filtered, true)),
-              _SmallButton(label: 'All off', onTap: () => _setAll(filtered, false)),
+              _SmallButton(label: tr('All on'), onTap: () => _setAll(filtered, true)),
+              _SmallButton(label: tr('All off'), onTap: () => _setAll(filtered, false)),
             ],
           ),
           if (all.length > 6) ...[
@@ -4982,7 +5241,7 @@ class _PluginEnableListState extends State<_PluginEnableList> {
               style: const TextStyle(fontSize: 13.5),
               decoration: InputDecoration(
                 isDense: true,
-                hintText: 'Search ${all.length} plugins…',
+                hintText: tr('Search {count} plugins…', {'count': all.length}),
                 prefixIcon: const Icon(Icons.search_rounded, size: 18),
                 filled: true,
                 fillColor: VyseColors.text.withValues(alpha: .06),
@@ -4994,7 +5253,7 @@ class _PluginEnableListState extends State<_PluginEnableList> {
           const SizedBox(height: 10),
           Expanded(
             child: filtered.isEmpty
-                ? Center(child: Text('No plugins match "$_query".', style: TextStyle(color: VyseColors.textDim)))
+                ? Center(child: Text(tr('No plugins match "{q}".', {'q': _query}), style: TextStyle(color: VyseColors.textDim)))
                 : ListView(
                     children: [
                       for (final (i, p) in filtered.indexed)
@@ -5053,14 +5312,14 @@ class _PluginEnableRow extends StatelessWidget {
 
 /// A plugin repository's plugins that list titles to browse, each on or off: those on put their
 /// catalogs on Home, Discover and search, and their titles' pages come from them.
-Future<void> _showPluginCatalogs(BuildContext context, Addon a) => showDialog<void>(
+Future<void> _showPluginCatalogs(BuildContext context, Addon a) => showVyseDialog<void>(
   context: context,
-  builder: (ctx) => AlertDialog(
-    backgroundColor: VyseColors.surface,
-    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-    title: const Text('Catalogs to browse', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+  builder: (ctx) => VyseAlertDialog(
+    backgroundColor: VyseColors.surfaceHi,
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
+    title: Text(tr('Catalogs to browse'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
     content: SizedBox(width: double.maxFinite, height: 420, child: _PluginCatalogList(addon: a)),
-    actions: [_SmallButton(label: 'Done', icon: Icons.check_rounded, primary: true, onTap: () => Navigator.pop(ctx))],
+    actions: [_SmallButton(label: tr('Done'), icon: Icons.check_rounded, primary: true, onTap: () => Navigator.pop(ctx))],
   ),
 );
 
@@ -5080,6 +5339,9 @@ class _PluginCatalogListState extends State<_PluginCatalogList> {
   late final Set<String> _comicsOff = {...widget.addon.comicsOff};
   late final Set<String> _novelsOff = {...widget.addon.novelsOff};
 
+  /// Its 18+ plugins turned on (each starts off).
+  late final Set<String> _adultOn = {...widget.addon.adultOn};
+
   /// The repository as this device has it; read again when the copy here predates its plugins'
   /// catalogs (a Vega provider's come down again with them).
   Future<PluginRepoInfo> _read() async {
@@ -5094,14 +5356,22 @@ class _PluginCatalogListState extends State<_PluginCatalogList> {
     return info;
   }
 
-  bool _isOn(PluginEntry p) => p.comic ? !_comicsOff.contains(p.id) : p.novel ? !_novelsOff.contains(p.id) : _on.contains(p.id);
+  bool _isOn(PluginEntry p) => (!p.isAdult || _adultOn.contains(p.id)) && _listed(p);
+
+  bool _listed(PluginEntry p) => p.comic ? !_comicsOff.contains(p.id) : p.novel ? !_novelsOff.contains(p.id) : _on.contains(p.id);
 
   void _flip(PluginEntry p) {
     setState(() {
-      final set = p.comic ? _comicsOff : p.novel ? _novelsOff : _on;
-      set.contains(p.id) ? set.remove(p.id) : set.add(p.id);
+      final on = !_isOn(p);
+      if (p.isAdult) on ? _adultOn.add(p.id) : _adultOn.remove(p.id);
+      if (p.comic || p.novel) {
+        final off = p.comic ? _comicsOff : _novelsOff;
+        on ? off.remove(p.id) : off.add(p.id);
+      } else {
+        on ? _on.add(p.id) : _on.remove(p.id);
+      }
     });
-    unawaited(Addons.setBrowse(widget.addon, [..._on], comicsOff: [..._comicsOff], novelsOff: [..._novelsOff]));
+    unawaited(Addons.setBrowse(widget.addon, [..._on], comicsOff: [..._comicsOff], novelsOff: [..._novelsOff], adultOn: [..._adultOn]));
   }
 
   @override
@@ -5110,7 +5380,7 @@ class _PluginCatalogListState extends State<_PluginCatalogList> {
     builder: (context, snap) {
       if (snap.hasError) {
         return Center(
-          child: Text("Couldn't read its plugins: ${snap.error}", textAlign: TextAlign.center, style: TextStyle(color: VyseColors.textDim)),
+          child: Text(tr("Couldn't read its plugins: {error}", {'error': snap.error}), textAlign: TextAlign.center, style: TextStyle(color: VyseColors.textDim)),
         );
       }
       final info = snap.data;
@@ -5123,8 +5393,8 @@ class _PluginCatalogListState extends State<_PluginCatalogList> {
               children: [
                 const SizedBox.square(dimension: 22, child: CircularProgressIndicator(strokeWidth: 2)),
                 const SizedBox(height: 14),
-                Text(
-                  i == null || i.total == 0 ? 'Reading its plugins…' : 'Reading its plugins: ${i.done} of ${i.total}',
+                ownText(
+                  i == null || i.total == 0 ? tr('Reading its plugins…') : tr('Reading its plugins: {done} of {total}', {'done': i.done, 'total': i.total}),
                   style: TextStyle(fontSize: 13, color: VyseColors.textDim),
                 ),
               ],
@@ -5136,7 +5406,7 @@ class _PluginCatalogListState extends State<_PluginCatalogList> {
       if (listing.isEmpty) {
         return Center(
           child: Text(
-            "None of its plugins lists titles to browse. They still find sources for what you play.",
+            tr("None of its plugins lists titles to browse. They still find sources for what you play."),
             textAlign: TextAlign.center,
             style: TextStyle(color: VyseColors.textDim, height: 1.35),
           ),
@@ -5146,7 +5416,7 @@ class _PluginCatalogListState extends State<_PluginCatalogList> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            "Turned on, a plugin's catalogs show on Home, Discover and search, and its titles open on their own pages. Comic and novel plugins show in Manga and Novels.",
+            tr("Turned on, a plugin's catalogs show on Home, Discover and search, and its titles open on their own pages. Comic and novel plugins show in Manga and Novels."),
             style: TextStyle(fontSize: 13, color: VyseColors.textDim, height: 1.35),
           ),
           const SizedBox(height: 12),
@@ -5177,8 +5447,8 @@ class _PluginBrowseRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final names = [for (final c in plugin.catalogs) if (!c.searchOnly) c.name];
     final what = [
-      if (plugin.comic) 'In Manga',
-      if (names.isNotEmpty) '${names.length} catalog${names.length == 1 ? '' : 's'}: ${names.take(4).join(', ')}${names.length > 4 ? '…' : ''}',
+      if (plugin.comic) tr('In Manga'),
+      if (names.isNotEmpty) trn(names.length, '{n} catalog: {names}{value}', '{n} catalogs: {names}{value}', {'names': names.take(4).join(', '), 'value': names.length > 4 ? '…' : ''}),
       if (plugin.catalogs.any((c) => c.search)) 'search',
     ].join(' · ');
     return Pressable(
@@ -5187,18 +5457,18 @@ class _PluginBrowseRow extends StatelessWidget {
       builder: (context, hovered, _) => AnimatedContainer(
         duration: const Duration(milliseconds: 160),
         margin: const EdgeInsets.only(bottom: 6),
-        padding: const EdgeInsets.fromLTRB(14, 11, 12, 11),
-        decoration: BoxDecoration(borderRadius: BorderRadius.circular(10), color: VyseColors.text.withValues(alpha: hovered ? .08 : .04)),
+        padding: const EdgeInsetsDirectional.fromSTEB(14, 11, 12, 11),
+        decoration: Look.box(borderRadius: BorderRadius.circular(14), color: Colors.white.withValues(alpha: hovered ? .08 : .04)),
         child: Row(
           children: [
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(PluginCatalogs.plainName(plugin.name), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700)),
+                  ownText(PluginCatalogs.plainName(plugin.name), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700)),
                   if (what.isNotEmpty) ...[
                     const SizedBox(height: 3),
-                    Text(what, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, color: VyseColors.textDim, height: 1.3)),
+                    ownText(what, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, color: VyseColors.textDim, height: 1.3)),
                   ],
                 ],
               ),
@@ -5217,14 +5487,14 @@ class _PluginBrowseRow extends StatelessWidget {
 /// the rest are cards under "More from …") and its lists on Discover. The same as a plugin
 /// repository's "Catalogs to browse", for the user, 2026-11-27: "make the same happen for stremio
 /// addons".
-Future<void> _showAddonCatalogs(BuildContext context, Addon a) => showDialog<void>(
+Future<void> _showAddonCatalogs(BuildContext context, Addon a) => showVyseDialog<void>(
   context: context,
-  builder: (ctx) => AlertDialog(
-    backgroundColor: VyseColors.surface,
-    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-    title: Text('Rows on Home · ${a.name}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+  builder: (ctx) => VyseAlertDialog(
+    backgroundColor: VyseColors.surfaceHi,
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
+    title: Text(tr('Rows on Home · {name}', {'name': a.name}), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
     content: SizedBox(width: double.maxFinite, height: 420, child: _AddonCatalogList(addon: a)),
-    actions: [_SmallButton(label: 'Done', icon: Icons.check_rounded, primary: true, onTap: () => Navigator.pop(ctx))],
+    actions: [_SmallButton(label: tr('Done'), icon: Icons.check_rounded, primary: true, onTap: () => Navigator.pop(ctx))],
   ),
 );
 
@@ -5254,12 +5524,12 @@ class _AddonCatalogListState extends State<_AddonCatalogList> {
     // where each one that is on lands: the first rows on Home, then cards
     var rows = 0;
     String where(AddonCatalog c) {
-      if (_off.contains(Addon.catalogKey(c))) return 'Off';
+      if (_off.contains(Addon.catalogKey(c))) return tr('Off');
       if (c.board && rows < AddonHome.rows) {
         rows++;
-        return 'A row on Home';
+        return tr('A row on Home');
       }
-      return 'A card under "More from ${widget.addon.name}", and on Discover';
+      return tr('A card under "More from {name}", and on Discover', {'name': widget.addon.name});
     }
 
     final rowsOf = [for (final c in all.where((c) => c.board)) (c, where(c)), for (final c in all.where((c) => !c.board)) (c, where(c))];
@@ -5268,7 +5538,7 @@ class _AddonCatalogListState extends State<_AddonCatalogList> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Turned off, a catalog leaves Home and Discover, and the next one takes its place. Search still asks it.',
+          tr('Turned off, a catalog leaves Home and Discover, and the next one takes its place. Search still asks it.'),
           style: TextStyle(fontSize: 13, color: VyseColors.textDim, height: 1.35),
         ),
         const SizedBox(height: 12),
@@ -5308,18 +5578,18 @@ class _CatalogSwitchRow extends StatelessWidget {
     builder: (context, hovered, _) => AnimatedContainer(
       duration: const Duration(milliseconds: 160),
       margin: const EdgeInsets.only(bottom: 6),
-      padding: const EdgeInsets.fromLTRB(14, 11, 12, 11),
-      decoration: BoxDecoration(borderRadius: BorderRadius.circular(10), color: VyseColors.text.withValues(alpha: hovered ? .08 : .04)),
+      padding: const EdgeInsetsDirectional.fromSTEB(14, 11, 12, 11),
+      decoration: Look.box(borderRadius: BorderRadius.circular(14), color: Colors.white.withValues(alpha: hovered ? .08 : .04)),
       child: Row(
         children: [
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700)),
+                ownText(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700)),
                 if (what.isNotEmpty) ...[
                   const SizedBox(height: 3),
-                  Text(what, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, color: VyseColors.textDim, height: 1.3)),
+                  ownText(what, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, color: VyseColors.textDim, height: 1.3)),
                 ],
               ],
             ),
@@ -5345,7 +5615,7 @@ class _AddonRow extends StatelessWidget {
     final usenet = a.manifestUrl == Addon.usenet.manifestUrl;
     final phone = Layout.isPhone(context);
     final logo = ClipRRect(
-      borderRadius: BorderRadius.circular(11),
+      borderRadius: BorderRadius.circular(15),
       child: SizedBox.square(
         dimension: 46,
         child: a.logo == null
@@ -5356,33 +5626,33 @@ class _AddonRow extends StatelessWidget {
     final controls = Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        _IconAction(icon: Icons.arrow_upward_rounded, tooltip: 'Move up', onTap: first ? null : () => Addons.move(a, -1)),
-        _IconAction(icon: Icons.arrow_downward_rounded, tooltip: 'Move down', onTap: last ? null : () => Addons.move(a, 1)),
+        _IconAction(icon: Icons.arrow_upward_rounded, tooltip: tr('Move up'), onTap: first ? null : () => Addons.move(a, -1)),
+        _IconAction(icon: Icons.arrow_downward_rounded, tooltip: tr('Move down'), onTap: last ? null : () => Addons.move(a, 1)),
         if (a.configureUrl != null)
           _IconAction(
             icon: Icons.tune_rounded,
-            tooltip: 'Configure (then paste the new link above)',
+            tooltip: tr('Configure (then paste the new link above)'),
             onTap: () => launchUrl(Uri.parse(a.configureUrl!), mode: LaunchMode.externalApplication),
           ),
         // which of its plugins are enabled, which catalogs to browse, and what its plugins said (a TV has no log of
         // its own to read)
-        if (a.plugins) _IconAction(icon: Icons.checklist_rounded, tooltip: 'Enabled plugins', onTap: () => _showEnabledPlugins(context, a)),
-        if (a.plugins) _IconAction(icon: Icons.view_carousel_outlined, tooltip: 'Catalogs to browse', onTap: () => _showPluginCatalogs(context, a)),
+        if (a.plugins) _IconAction(icon: Icons.checklist_rounded, tooltip: tr('Enabled plugins'), onTap: () => _showEnabledPlugins(context, a)),
+        if (a.plugins) _IconAction(icon: Icons.view_carousel_outlined, tooltip: tr('Catalogs to browse'), onTap: () => _showPluginCatalogs(context, a)),
         // which of a Stremio addon's catalogs are rows on Home (as a plugin repository's, above)
         if (!a.plugins && !a.builtIn && _AddonCatalogList.listed(a).isNotEmpty)
-          _IconAction(icon: Icons.view_carousel_outlined, tooltip: 'Rows on Home', onTap: () => _showAddonCatalogs(context, a)),
-        if (a.plugins) _IconAction(icon: Icons.receipt_long_rounded, tooltip: 'Plugin log', onTap: () => _showPluginLog(context)),
+          _IconAction(icon: Icons.view_carousel_outlined, tooltip: tr('Rows on Home'), onTap: () => _showAddonCatalogs(context, a)),
+        if (a.plugins) _IconAction(icon: Icons.receipt_long_rounded, tooltip: tr('Plugin log'), onTap: () => _showPluginLog(context)),
         // built-in Usenet is set up on a tab of its own
-        if (usenet) _IconAction(icon: Icons.tune_rounded, tooltip: 'Usenet settings', onTap: () => _openUsenetTab(context)),
+        if (usenet) _IconAction(icon: Icons.tune_rounded, tooltip: tr('Usenet settings'), onTap: () => _openUsenetTab(context)),
         // a built-in addon is part of the app: it is turned off, not removed
         if (!a.builtIn)
           _IconAction(
             icon: Icons.delete_outline_rounded,
-            tooltip: 'Remove',
+            tooltip: tr('Remove'),
             danger: true,
             onTap: () {
               Addons.remove(a);
-              showToast(context, Text('Removed ${a.name}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.delete_outline_rounded);
+              showToast(context, Text(tr('Removed {name}', {'name': a.name}), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.delete_outline_rounded);
             },
           ),
         const SizedBox(width: 8),
@@ -5398,9 +5668,9 @@ class _AddonRow extends StatelessWidget {
           runSpacing: 6,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            Text(a.name, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: a.enabled ? VyseColors.text : VyseColors.textDim)),
-            if (a.version.isNotEmpty) Text('v${a.version}', style: TextStyle(fontSize: 12, color: VyseColors.textFaint)),
-            for (final tag in a.categoryTags) _Kind(tag.label, _categoryIcon(tag.label), accent: tag.adult),
+            ownText(a.name, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: a.enabled ? VyseColors.text : VyseColors.textDim)),
+            if (a.version.isNotEmpty) ownText('v${a.version}', style: TextStyle(fontSize: 12, color: VyseColors.textFaint)),
+            for (final tag in a.categoryTags) _Kind(tr(tag.label), _categoryIcon(tag.label), accent: tag.adult),
             if (!a.builtIn)
               ValueListenableBuilder<Map<String, AddonHealth>>(
                 valueListenable: Addons.health,
@@ -5417,31 +5687,31 @@ class _AddonRow extends StatelessWidget {
                         decoration: BoxDecoration(shape: BoxShape.circle, color: ok ? const Color(0xFF3DDC97) : const Color(0xFFFF6B6B)),
                       ),
                       const SizedBox(width: 4),
-                      Text(ok ? 'Reachable' : 'Unreachable', style: TextStyle(fontSize: 11.5, color: ok ? const Color(0xFF3DDC97) : const Color(0xFFFF6B6B), fontWeight: FontWeight.w600)),
+                      ownText(ok ? tr('Reachable') : tr('Unreachable'), style: TextStyle(fontSize: 11.5, color: ok ? const Color(0xFF3DDC97) : const Color(0xFFFF6B6B), fontWeight: FontWeight.w600)),
                     ],
                   );
                 },
               ),
-            if (a.builtIn) const _Kind('Built in', Icons.verified_outlined),
-            if (a.plugins) const _Kind('Plugins', Icons.code_rounded),
-            if (a.catalogs.isNotEmpty || a.manifestUrl == Addon.tmdb.manifestUrl) const _Kind('Catalogs', Icons.view_carousel_outlined),
-            if (a.meta) const _Kind('Details', Icons.info_outline_rounded),
-            if (a.streams) const _Kind('Sources', Icons.play_circle_outline_rounded),
-            if (a.subtitles) const _Kind('Subtitles', Icons.closed_caption_outlined),
+            if (a.builtIn) _Kind(tr('Built in'), Icons.verified_outlined),
+            if (a.plugins) _Kind(tr('Plugins'), Icons.code_rounded),
+            if (a.catalogs.isNotEmpty || a.manifestUrl == Addon.tmdb.manifestUrl) _Kind(tr('Catalogs'), Icons.view_carousel_outlined),
+            if (a.meta) _Kind(tr('Details'), Icons.info_outline_rounded),
+            if (a.streams) _Kind(tr('Sources'), Icons.play_circle_outline_rounded),
+            if (a.subtitles) _Kind(tr('Subtitles'), Icons.closed_caption_outlined),
           ],
         ),
         if (a.description.isNotEmpty) ...[
           const SizedBox(height: 5),
-          Text(a.description, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, color: VyseColors.textDim, height: 1.35)),
+          Text(tr(a.description), maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, color: VyseColors.textDim, height: 1.35)),
         ],
         // built-in Usenet: what it still needs before it can search
         if (usenet) _UsenetAddonNote(on: a.enabled),
         // TMDB off with nothing in its place: say what that leaves
         if (a.manifestUrl == Addon.tmdb.manifestUrl && !a.enabled && Addons.catalogAddons.isEmpty) ...[
           const SizedBox(height: 6),
-          const Text(
-            'With TMDB off and no metadata addon on, Home, Discover and search have nothing to show.',
-            style: TextStyle(fontSize: 12.5, color: _danger, height: 1.35),
+          Text(
+            tr('With TMDB off and no metadata addon on, Home, Discover and search have nothing to show.'),
+            style: const TextStyle(fontSize: 12.5, color: _danger, height: 1.35),
           ),
         ],
       ],
@@ -5454,7 +5724,7 @@ class _AddonRow extends StatelessWidget {
               children: [
                 Row(crossAxisAlignment: CrossAxisAlignment.start, children: [logo, const SizedBox(width: 14), Expanded(child: info)]),
                 const SizedBox(height: 10),
-                Align(alignment: Alignment.centerRight, child: controls),
+                Align(alignment: AlignmentDirectional.centerEnd, child: controls),
               ],
             )
           : Row(
@@ -5478,7 +5748,7 @@ class _Initial extends StatelessWidget {
   Widget build(BuildContext context) => ColoredBox(
     color: VyseColors.accent.withValues(alpha: .18),
     child: Center(
-      child: Text(name.isEmpty ? '?' : name.characters.first.toUpperCase(), style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
+      child: ownText(name.isEmpty ? '?' : name.characters.first.toUpperCase(), style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
     ),
   );
 }
@@ -5506,14 +5776,14 @@ class _Kind extends StatelessWidget {
     final fg = accent ? VyseColors.accent : VyseColors.textDim;
     final bg = accent ? VyseColors.accent.withValues(alpha: .16) : VyseColors.ink.withValues(alpha: .07);
     return Container(
-      padding: const EdgeInsets.fromLTRB(7, 3, 9, 3),
-      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(20)),
+      padding: const EdgeInsetsDirectional.fromSTEB(7, 3, 9, 3),
+      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(26)),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(icon, size: 12, color: fg),
           const SizedBox(width: 4),
-          Text(label, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: fg)),
+          ownText(label, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: fg)),
         ],
       ),
     );
@@ -5535,8 +5805,8 @@ class _IconAction extends StatelessWidget {
       builder: (context, hovered, _) => Container(
         width: 34,
         height: 34,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(9),
+        decoration: Look.box(
+          borderRadius: BorderRadius.circular(13),
           color: onTap != null && hovered ? (danger ? _danger.withValues(alpha: .14) : VyseColors.ink.withValues(alpha: .08)) : Colors.transparent,
         ),
         child: Icon(
@@ -5577,19 +5847,19 @@ class _SourcesTab extends StatelessWidget {
       return Column(children: [
         const _FebBoxSection(),
         _Section(
-        title: 'Film and TV sources',
+        title: tr('Film and TV sources'),
         subtitle: together
-            ? 'When a film or episode starts, every source that is on is asked at once, and the best link of the first few seconds '
+            ? tr('When a film or episode starts, every source that is on is asked at once, and the best link of the first few seconds '
                 'plays (Playback > Preferred quality; on Automatic, the first that plays). '
-                'Switch a source off to leave it out; the order is the one the player lists them in. Anime has servers of its own.'
-            : 'When a film or episode starts these are asked from the top down, and the first to answer plays. '
-                'Drag a row or use the arrows to change the order; switch one off to skip it. Anime has servers of its own.',
+                'Switch a source off to leave it out; the order is the one the player lists them in. Anime has servers of its own.')
+            : tr('When a film or episode starts these are asked from the top down, and the first to answer plays. '
+                'Drag a row or use the arrows to change the order; switch one off to skip it. Anime has servers of its own.'),
         children: [
           _Row(
-            title: 'Ask every source at once',
-            subtitle: 'Instead of one after another. Links are gathered for up to five seconds and the best plays, and the other '
+            title: tr('Ask every source at once'),
+            subtitle: tr('Instead of one after another. Links are gathered for up to five seconds and the best plays, and the other '
                 "sources keep looking while you watch: their links show up in the player's Sources menu as they come. "
-                'Uses more data at the start. This device only',
+                'Uses more data at the start. This device only'),
             trailing: _Toggle(AppSettings.sourcesAllAtOnce),
           ),
           ReorderableListView.builder(
@@ -5603,10 +5873,8 @@ class _SourcesTab extends StatelessWidget {
               color: Colors.transparent,
               child: DecoratedBox(
                 decoration: BoxDecoration(
-                  color: VyseColors.surfaceHi,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: VyseColors.accent.withValues(alpha: .35)),
-                  boxShadow: const [BoxShadow(color: Color(0x66000000), blurRadius: 18, offset: Offset(0, 6))],
+                  color: const Color(0xFF1D1D20),
+                  borderRadius: BorderRadius.circular(16),
                 ),
                 child: child,
               ),
@@ -5623,10 +5891,10 @@ class _SourcesTab extends StatelessWidget {
             ),
           ),
           _Row(
-            title: 'Default order',
-            subtitle: 'Movy first and every source on',
+            title: tr('Default order'),
+            subtitle: tr('Movy first and every source on'),
             trailing: _SmallButton(
-              label: 'Reset',
+              label: tr('Reset'),
               icon: Icons.restart_alt_rounded,
               onTap: () {
                 AppSettings.sourceOrder.set('');
@@ -5670,10 +5938,10 @@ class _FebBoxSectionState extends State<_FebBoxSection> {
   }
 
   Future<void> _ask() async {
-    final u = await showDialog<FebBoxUser>(context: context, builder: (_) => const _FebBoxTokenDialog());
+    final u = await showVyseDialog<FebBoxUser>(context: context, builder: (_) => const _FebBoxTokenDialog());
     if (u == null || !mounted) return;
     setState(() => _stale = false);
-    showToast(context, const Text('FebBox is on and asked first', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.check_circle_rounded);
+    showToast(context, Text(tr('FebBox is on and asked first'), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.check_circle_rounded);
   }
 
   @override
@@ -5683,26 +5951,26 @@ class _FebBoxSectionState extends State<_FebBoxSection> {
       final on = FebBox.signedIn.value;
       final u = FebBox.user.value;
       return _Section(
-        title: 'FebBox',
-        subtitle: "Films and shows from your own FebBox account. Its token stays in this device's keychain and never goes to your VyseTV account.",
+        title: tr('FebBox'),
+        subtitle: tr("Films and shows from your own FebBox account. Its token stays in this device's keychain and never goes to your VyseTV account."),
         children: [
           _Row(
-            title: !on ? 'FebBox UI token' : (_stale ? 'Token not accepted' : (u == null ? 'Token saved' : 'Signed in')),
+            title: !on ? tr('FebBox UI token') : (_stale ? tr('Token not accepted') : (u == null ? tr('Token saved') : tr('Signed in'))),
             subtitle: !on
-                ? 'Add it, and FebBox is switched on and asked first'
+                ? tr('Add it, and FebBox is switched on and asked first')
                 : _stale
-                ? 'FebBox no longer takes the saved token. Add a new one'
-                : (u?.describe ?? 'FebBox is asked with it'),
-            trailing: on ? null : _SmallButton(label: 'Add token', icon: Icons.key_rounded, primary: true, onTap: _ask),
+                ? tr('FebBox no longer takes the saved token. Add a new one')
+                : (u?.describe ?? tr('FebBox is asked with it')),
+            trailing: on ? null : _SmallButton(label: tr('Add token'), icon: Icons.key_rounded, primary: true, onTap: _ask),
             below: !on
                 ? null
                 : Wrap(
                     spacing: 8,
                     runSpacing: 8,
                     children: [
-                      _SmallButton(label: 'Change token', icon: Icons.key_rounded, onTap: _ask),
+                      _SmallButton(label: tr('Change token'), icon: Icons.key_rounded, onTap: _ask),
                       _SmallButton(
-                        label: 'Remove',
+                        label: tr('Remove'),
                         icon: Icons.logout_rounded,
                         danger: true,
                         onTap: () {
@@ -5747,11 +6015,11 @@ class _FebBoxTokenDialogState extends State<_FebBoxTokenDialog> {
       _error = null;
     });
     FebBoxUser? u;
-    var problem = "FebBox didn't accept that token. Check you copied all of it";
+    var problem = tr("FebBox didn't accept that token. Check you copied all of it");
     try {
       u = await FebBox.signIn(text);
     } catch (_) {
-      problem = "Couldn't reach FebBox. Try again in a moment";
+      problem = tr("Couldn't reach FebBox. Try again in a moment");
     }
     if (!mounted) return;
     if (u != null) return Navigator.pop(context, u);
@@ -5762,10 +6030,10 @@ class _FebBoxTokenDialogState extends State<_FebBoxTokenDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
-    backgroundColor: VyseColors.surface,
-    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-    title: const Text('FebBox UI token', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+  Widget build(BuildContext context) => VyseAlertDialog(
+    backgroundColor: VyseColors.surfaceHi,
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
+    title: Text(tr('FebBox UI token'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
     content: SizedBox(
       width: 420,
       child: Column(
@@ -5773,7 +6041,7 @@ class _FebBoxTokenDialogState extends State<_FebBoxTokenDialog> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Sign in at febbox.com in a browser, then copy the value of its "ui" cookie and paste it here.',
+            tr('Sign in at febbox.com in a browser, then copy the value of its "ui" cookie and paste it here.'),
             style: TextStyle(color: VyseColors.textDim, height: 1.35),
           ),
           const SizedBox(height: 16),
@@ -5788,7 +6056,7 @@ class _FebBoxTokenDialogState extends State<_FebBoxTokenDialog> {
             cursorColor: VyseColors.accent,
             style: const TextStyle(fontSize: 14),
             decoration: InputDecoration(
-              hintText: 'Paste your FebBox UI token',
+              hintText: tr('Paste your FebBox UI token'),
               hintStyle: TextStyle(color: VyseColors.textFaint, fontSize: 14),
               errorText: _error,
               errorMaxLines: 3,
@@ -5798,10 +6066,10 @@ class _FebBoxTokenDialogState extends State<_FebBoxTokenDialog> {
       ),
     ),
     actions: [
-      TextButton(onPressed: _busy ? null : () => Navigator.pop(context), child: const Text('Cancel')),
+      TextButton(onPressed: _busy ? null : () => Navigator.pop(context), child: Text(tr('Cancel'))),
       TextButton(
         onPressed: _busy || _token.text.trim().isEmpty ? null : _check,
-        child: Text(_busy ? 'Checking…' : 'Check and save', style: const TextStyle(fontWeight: FontWeight.w700)),
+        child: ownText(_busy ? tr('Checking…') : tr('Check and save'), style: const TextStyle(fontWeight: FontWeight.w700)),
       ),
     ],
   );
@@ -5835,7 +6103,7 @@ class _SourceRow extends StatelessWidget {
       child: MouseRegion(
         cursor: SystemMouseCursors.grab,
         child: Padding(
-          padding: EdgeInsets.only(right: 10),
+          padding: EdgeInsetsDirectional.only(end: 10),
           child: Icon(Icons.drag_indicator_rounded, size: 20, color: VyseColors.textFaint),
         ),
       ),
@@ -5845,11 +6113,11 @@ class _SourceRow extends StatelessWidget {
       width: 34,
       height: 34,
       alignment: Alignment.center,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(9),
+      decoration: Look.box(
+        borderRadius: BorderRadius.circular(13),
         color: on ? VyseColors.accent.withValues(alpha: .16) : VyseColors.ink.withValues(alpha: .06),
       ),
-      child: Text(
+      child: ownText(
         '${index + 1}',
         style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: on ? VyseColors.accent : VyseColors.textFaint),
       ),
@@ -5862,25 +6130,25 @@ class _SourceRow extends StatelessWidget {
           runSpacing: 6,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            Text(s.name, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: on ? VyseColors.text : VyseColors.textDim)),
-            if (first) const _Kind('Asked first', Icons.bolt_rounded),
-            if (s.filmsOnly) const _Kind('Films only', Icons.movie_outlined),
-            if (s.showsOnly) const _Kind('Shows only', Icons.live_tv_rounded),
-            if (!ready) const _Kind('Needs its token', Icons.key_rounded) else if (!on) const _Kind('Off', Icons.block_rounded),
+            ownText(s.name, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: on ? VyseColors.text : VyseColors.textDim)),
+            if (first) _Kind(tr('Asked first'), Icons.bolt_rounded),
+            if (s.filmsOnly) _Kind(tr('Films only'), Icons.movie_outlined),
+            if (s.showsOnly) _Kind(tr('Shows only'), Icons.live_tv_rounded),
+            if (!ready) _Kind(tr('Needs its token'), Icons.key_rounded) else if (!on) _Kind(tr('Off'), Icons.block_rounded),
           ],
         ),
         const SizedBox(height: 4),
-        Text(s.note, style: TextStyle(fontSize: 12.5, color: VyseColors.textDim, height: 1.35)),
+        Text(tr(s.note), style: TextStyle(fontSize: 12.5, color: VyseColors.textDim, height: 1.35)),
       ],
     );
     final controls = Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        _IconAction(icon: Icons.arrow_upward_rounded, tooltip: 'Move up', onTap: index == 0 ? null : () => onMove(-1)),
-        _IconAction(icon: Icons.arrow_downward_rounded, tooltip: 'Move down', onTap: index == count - 1 ? null : () => onMove(1)),
+        _IconAction(icon: Icons.arrow_upward_rounded, tooltip: tr('Move up'), onTap: index == 0 ? null : () => onMove(-1)),
+        _IconAction(icon: Icons.arrow_downward_rounded, tooltip: tr('Move down'), onTap: index == count - 1 ? null : () => onMove(1)),
         const SizedBox(width: 8),
         Tooltip(
-          message: !ready ? 'Add its token above first' : (locked ? 'At least one source stays on' : (on ? 'Skip this source' : 'Use this source')),
+          message: !ready ? tr('Add its token above first') : (locked ? tr('At least one source stays on') : (on ? tr('Skip this source') : tr('Use this source'))),
           child: _Switch(value: on, onChanged: (v) => locked || !ready ? null : setFilmSourceOn(s, v)),
         ),
       ],
@@ -5897,7 +6165,7 @@ class _SourceRow extends StatelessWidget {
                   children: [
                     Row(children: [handle, badge, const SizedBox(width: 14), Expanded(child: info)]),
                     const SizedBox(height: 8),
-                    Align(alignment: Alignment.centerRight, child: controls),
+                    Align(alignment: AlignmentDirectional.centerEnd, child: controls),
                   ],
                 )
               : Row(children: [handle, badge, const SizedBox(width: 16), Expanded(child: info), const SizedBox(width: 16), controls]),
@@ -5956,7 +6224,7 @@ class _DebridTabState extends State<_DebridTab> {
     setState(() {
       _account = user == null ? null : Debrid.describe(user);
       _failed = user == null;
-      _message = user == null ? "${p.label} didn't accept the saved key. Paste a new one." : null;
+      _message = user == null ? tr("{label} didn't accept the saved key. Paste a new one.", {'label': p.label}) : null;
     });
   }
 
@@ -5977,17 +6245,17 @@ class _DebridTabState extends State<_DebridTab> {
       await Debrid.saveKey(p, '');
       _account = null;
       _failed = false;
-      _message = 'Key removed.';
+      _message = tr('Key removed.');
     } else {
       final user = await Debrid.verify(p, k);
       if (user == null) {
         _failed = true;
-        _message = "${p.label} didn't accept that key. Check you copied all of it.";
+        _message = tr("{label} didn't accept that key. Check you copied all of it.", {'label': p.label});
       } else {
         await Debrid.saveKey(p, k);
         _failed = false;
         _account = Debrid.describe(user);
-        _message = 'Connected to ${p.label}.';
+        _message = tr('Connected to {label}.', {'label': p.label});
       }
     }
     if (mounted) setState(() => _busy = false);
@@ -6001,8 +6269,8 @@ class _DebridTabState extends State<_DebridTab> {
       return Column(
         children: [
           _Section(
-            title: 'Service',
-            subtitle: 'A debrid service downloads the torrent on its own servers and streams it to you over HTTPS. Nothing is shared peer to peer from your device.',
+            title: tr('Service'),
+            subtitle: tr('A debrid service downloads the torrent on its own servers and streams it to you over HTTPS. Nothing is shared peer to peer from your device.'),
             children: [
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 18),
@@ -6018,13 +6286,12 @@ class _DebridTabState extends State<_DebridTab> {
                           return AnimatedContainer(
                             duration: const Duration(milliseconds: 160),
                             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(10),
+                            decoration: Look.box(
+                              borderRadius: BorderRadius.circular(14),
                               color: on ? VyseColors.ink.withValues(alpha: .16) : VyseColors.ink.withValues(alpha: hovered ? .08 : .04),
-                              border: Border.all(color: on ? VyseColors.accent.withValues(alpha: .6) : VyseColors.stroke),
                             ),
                             child: Row(mainAxisSize: MainAxisSize.min, children: [
-                              Text(o?.label ?? 'None', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: on ? VyseColors.text : VyseColors.textDim)),
+                              ownText(o?.label ?? tr('None'), style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: on ? VyseColors.text : VyseColors.textDim)),
                               if (o != null && Debrid.keyed.value.contains(o)) ...[
                                 const SizedBox(width: 8),
                                 const Icon(Icons.check_circle_rounded, size: 15, color: Color(0xFF3DDC97)),
@@ -6040,8 +6307,8 @@ class _DebridTabState extends State<_DebridTab> {
           ),
           if (p != null)
             _Section(
-              title: '${p.label} key',
-              subtitle: "Kept in this device's keychain. It never goes to your VyseTV account.",
+              title: tr('{label} key', {'label': p.label}),
+              subtitle: tr("Kept in this device's keychain. It never goes to your VyseTV account."),
               children: [
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 18),
@@ -6059,7 +6326,7 @@ class _DebridTabState extends State<_DebridTab> {
                               onChanged: (_) => setState(() {}),
                               style: const TextStyle(fontSize: 14),
                               decoration: InputDecoration(
-                                hintText: 'Paste your ${p.label} API key',
+                                hintText: tr('Paste your {label} API key', {'label': p.label}),
                                 hintStyle: TextStyle(color: VyseColors.textFaint),
                                 isDense: true,
                                 filled: true,
@@ -6067,15 +6334,15 @@ class _DebridTabState extends State<_DebridTab> {
                                 contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
                                 prefixIcon: Icon(Icons.key_rounded, size: 18, color: VyseColors.textDim),
                                 suffixIcon: IconButton(
-                                  tooltip: _show ? 'Hide' : 'Show',
+                                  tooltip: _show ? tr('Hide') : tr('Show'),
                                   iconSize: 18,
                                   color: VyseColors.textDim,
                                   onPressed: () => setState(() => _show = !_show),
                                   icon: Icon(_show ? Icons.visibility_off_rounded : Icons.visibility_rounded),
                                 ),
-                                border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: VyseColors.stroke)),
-                                enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: VyseColors.stroke)),
-                                focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: VyseColors.accent.withValues(alpha: .7))),
+                                border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: VyseColors.stroke)),
+                                enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: VyseColors.stroke)),
+                                focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: VyseColors.accent.withValues(alpha: .7))),
                               ),
                             ),
                           ),
@@ -6083,7 +6350,7 @@ class _DebridTabState extends State<_DebridTab> {
                           _busy
                               ? const SizedBox(width: 92, child: Center(child: SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2))))
                               : _SmallButton(
-                                  label: _key.text.trim().isEmpty && Debrid.keyed.value.contains(p) ? 'Remove' : 'Save',
+                                  label: _key.text.trim().isEmpty && Debrid.keyed.value.contains(p) ? tr('Remove') : tr('Save'),
                                   icon: Icons.check_rounded,
                                   primary: true,
                                   onTap: _save,
@@ -6095,7 +6362,7 @@ class _DebridTabState extends State<_DebridTab> {
                         Pressable(
                           onTap: () => launchUrl(Uri.parse(p.keyPage), mode: LaunchMode.externalApplication),
                           builder: (context, hovered, _) => Text(
-                            'Get your key from ${p.label} ↗',
+                            tr('Get your key from {label} ↗', {'label': p.label}),
                             style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: hovered ? VyseColors.text : VyseColors.accent),
                           ),
                         ),
@@ -6104,7 +6371,7 @@ class _DebridTabState extends State<_DebridTab> {
                           Row(mainAxisSize: MainAxisSize.min, children: [
                             const Icon(Icons.verified_rounded, size: 16, color: Color(0xFF3DDC97)),
                             const SizedBox(width: 6),
-                            Text(_account!, style: TextStyle(fontSize: 13, color: VyseColors.textDim)),
+                            ownText(_account!, style: TextStyle(fontSize: 13, color: VyseColors.textDim)),
                           ]),
                       ]),
                       if (_message != null) ...[
@@ -6114,7 +6381,7 @@ class _DebridTabState extends State<_DebridTab> {
                           children: [
                             Icon(_failed ? Icons.error_outline_rounded : Icons.check_circle_rounded, size: 16, color: _failed ? _danger : const Color(0xFF3DDC97)),
                             const SizedBox(width: 8),
-                            Expanded(child: Text(_message!, style: TextStyle(fontSize: 13, color: _failed ? _danger : VyseColors.textDim, height: 1.35))),
+                            Expanded(child: ownText(_message!, style: TextStyle(fontSize: 13, color: _failed ? _danger : VyseColors.textDim, height: 1.35))),
                           ],
                         ),
                       ],
@@ -6124,22 +6391,22 @@ class _DebridTabState extends State<_DebridTab> {
               ],
             ),
           _Section(
-            title: 'Streaming',
+            title: tr('Streaming'),
             children: [
               _Row(
-                title: 'Play torrents through debrid',
+                title: tr('Play torrents through debrid'),
                 subtitle: Debrid.active
-                    ? 'On: torrents play from ${Debrid.name} instead of peer to peer. In a watch party you host, everyone streams your link.'
+                    ? tr('On: torrents play from {name} instead of peer to peer. In a watch party you host, everyone streams your link.', {'name': Debrid.name})
                     : p == null
-                    ? 'Pick a service and save its key first.'
+                    ? tr('Pick a service and save its key first.')
                     : !Debrid.keyed.value.contains(p)
-                    ? 'Save your ${p.label} key first.'
-                    : 'Off: torrents play peer to peer (when P2P streaming is allowed in Playback).',
+                    ? tr('Save your {label} key first.', {'label': p.label})
+                    : tr('Off: torrents play peer to peer (when P2P streaming is allowed in Playback).'),
                 trailing: _Toggle(AppSettings.debridOn),
               ),
               _Row(
-                title: 'Sync debrid keys across my devices',
-                subtitle: 'Opt-in: saves your debrid API keys to your VyseTV account so other signed-in devices receive them automatically',
+                title: tr('Sync debrid keys across my devices'),
+                subtitle: tr('Opt-in: saves your debrid API keys to your VyseTV account so other signed-in devices receive them automatically'),
                 trailing: ValueListenableBuilder<bool>(
                   valueListenable: AppSettings.syncDebridKeys,
                   builder: (context, v, _) => _Switch(

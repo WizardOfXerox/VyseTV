@@ -141,6 +141,14 @@ jobs:
           fi
           printf '%s' "$SERVER_CONFIG" | base64 -d > lib/data/server_config.dart
           grep -q updateListAddresses lib/data/server_config.dart
+      - name: Write the tracker keys
+        shell: bash
+        env:
+          TRACKER_SECRETS: ${{ secrets.TRACKER_SECRETS }}
+        run: |
+          # (lib/data/tracker_secrets.dart in base64; without it the build has no WeTrakr, and says so)
+          if [ -n "$TRACKER_SECRETS" ]; then printf '%s' "$TRACKER_SECRETS" | base64 -d > lib/data/tracker_secrets.dart
+          else echo "::warning::No TRACKER_SECRETS secret: this build has no WeTrakr."; cp lib/data/tracker_secrets.example.dart lib/data/tracker_secrets.dart; fi
       - run: flutter pub get
 
       # (Flutter shows only "linker command failed" when a native part fails: the whole of its
@@ -334,6 +342,14 @@ jobs:
           fi
           printf '%s' "$SERVER_CONFIG" | base64 -d > lib/data/server_config.dart
           grep -q updateListAddresses lib/data/server_config.dart
+      - name: Write the tracker keys
+        shell: bash
+        env:
+          TRACKER_SECRETS: ${{ secrets.TRACKER_SECRETS }}
+        run: |
+          # (lib/data/tracker_secrets.dart in base64; without it the build has no WeTrakr, and says so)
+          if [ -n "$TRACKER_SECRETS" ]; then printf '%s' "$TRACKER_SECRETS" | base64 -d > lib/data/tracker_secrets.dart
+          else echo "::warning::No TRACKER_SECRETS secret: this build has no WeTrakr."; cp lib/data/tracker_secrets.example.dart lib/data/tracker_secrets.dart; fi
       - run: flutter pub get
       # flutter build passes -skipPackageUpdates, so MPVKit has to be fetched first.
       - name: Resolve Swift packages (MPVKit)
@@ -453,6 +469,14 @@ jobs:
           fi
           printf '%s' "$SERVER_CONFIG" | base64 -d > lib/data/server_config.dart
           grep -q updateListAddresses lib/data/server_config.dart
+      - name: Write the tracker keys
+        shell: bash
+        env:
+          TRACKER_SECRETS: ${{ secrets.TRACKER_SECRETS }}
+        run: |
+          # (lib/data/tracker_secrets.dart in base64; without it the build has no WeTrakr, and says so)
+          if [ -n "$TRACKER_SECRETS" ]; then printf '%s' "$TRACKER_SECRETS" | base64 -d > lib/data/tracker_secrets.dart
+          else echo "::warning::No TRACKER_SECRETS secret: this build has no WeTrakr."; cp lib/data/tracker_secrets.example.dart lib/data/tracker_secrets.dart; fi
       - run: flutter pub get
       - name: Resolve Swift packages (MPVKit)
         run: |
@@ -510,6 +534,14 @@ jobs:
           fi
           printf '%s' "$SERVER_CONFIG" | base64 -d > lib/data/server_config.dart
           grep -q updateListAddresses lib/data/server_config.dart
+      - name: Write the tracker keys
+        shell: bash
+        env:
+          TRACKER_SECRETS: ${{ secrets.TRACKER_SECRETS }}
+        run: |
+          # (lib/data/tracker_secrets.dart in base64; without it the build has no WeTrakr, and says so)
+          if [ -n "$TRACKER_SECRETS" ]; then printf '%s' "$TRACKER_SECRETS" | base64 -d > lib/data/tracker_secrets.dart
+          else echo "::warning::No TRACKER_SECRETS secret: this build has no WeTrakr."; cp lib/data/tracker_secrets.example.dart lib/data/tracker_secrets.dart; fi
       - run: flutter pub get
       - run: flutter build apk --release --split-per-abi
       # whisper.cpp (speech to words, for automatic subtitle sync): the bridge's functions exported
@@ -579,6 +611,14 @@ jobs:
           fi
           printf '%s' "$SERVER_CONFIG" | base64 -d > lib/data/server_config.dart
           grep -q updateListAddresses lib/data/server_config.dart
+      - name: Write the tracker keys
+        shell: bash
+        env:
+          TRACKER_SECRETS: ${{ secrets.TRACKER_SECRETS }}
+        run: |
+          # (lib/data/tracker_secrets.dart in base64; without it the build has no WeTrakr, and says so)
+          if [ -n "$TRACKER_SECRETS" ]; then printf '%s' "$TRACKER_SECRETS" | base64 -d > lib/data/tracker_secrets.dart
+          else echo "::warning::No TRACKER_SECRETS secret: this build has no WeTrakr."; cp lib/data/tracker_secrets.example.dart lib/data/tracker_secrets.dart; fi
       - run: flutter pub get
       - run: flutter build windows --release
       - uses: actions/upload-artifact@v4
@@ -624,6 +664,14 @@ jobs:
           fi
           printf '%s' "$SERVER_CONFIG" | base64 -d > lib/data/server_config.dart
           grep -q updateListAddresses lib/data/server_config.dart
+      - name: Write the tracker keys
+        shell: bash
+        env:
+          TRACKER_SECRETS: ${{ secrets.TRACKER_SECRETS }}
+        run: |
+          # (lib/data/tracker_secrets.dart in base64; without it the build has no WeTrakr, and says so)
+          if [ -n "$TRACKER_SECRETS" ]; then printf '%s' "$TRACKER_SECRETS" | base64 -d > lib/data/tracker_secrets.dart
+          else echo "::warning::No TRACKER_SECRETS secret: this build has no WeTrakr."; cp lib/data/tracker_secrets.example.dart lib/data/tracker_secrets.dart; fi
       # (the party's voice on an LG TV is Go: packages/vyse_webos/voice)
       - uses: actions/setup-go@v5
         with:
@@ -720,6 +768,14 @@ jobs:
           fi
           printf '%s' "$SERVER_CONFIG" | base64 -d > lib/data/server_config.dart
           grep -q updateListAddresses lib/data/server_config.dart
+      - name: Write the tracker keys
+        shell: bash
+        env:
+          TRACKER_SECRETS: ${{ secrets.TRACKER_SECRETS }}
+        run: |
+          # (lib/data/tracker_secrets.dart in base64; without it the build has no WeTrakr, and says so)
+          if [ -n "$TRACKER_SECRETS" ]; then printf '%s' "$TRACKER_SECRETS" | base64 -d > lib/data/tracker_secrets.dart
+          else echo "::warning::No TRACKER_SECRETS secret: this build has no WeTrakr."; cp lib/data/tracker_secrets.example.dart lib/data/tracker_secrets.dart; fi
       - run: flutter pub get
       # The project and the plugin copies in it are made by scripts; what is committed must be
       # what they make from this checkout, or the app would build with stale pieces.
@@ -862,6 +918,14 @@ jobs:
           fi
           printf '%s' "$SERVER_CONFIG" | base64 -d > lib/data/server_config.dart
           grep -q updateListAddresses lib/data/server_config.dart
+      - name: Write the tracker keys
+        shell: bash
+        env:
+          TRACKER_SECRETS: ${{ secrets.TRACKER_SECRETS }}
+        run: |
+          # (lib/data/tracker_secrets.dart in base64; without it the build has no WeTrakr, and says so)
+          if [ -n "$TRACKER_SECRETS" ]; then printf '%s' "$TRACKER_SECRETS" | base64 -d > lib/data/tracker_secrets.dart
+          else echo "::warning::No TRACKER_SECRETS secret: this build has no WeTrakr."; cp lib/data/tracker_secrets.example.dart lib/data/tracker_secrets.dart; fi
       - run: flutter pub get
       # (the committed engine library is for the device: the simulator's is built here, from the
       # same source, as one Go program with both engines)
@@ -1090,6 +1154,14 @@ jobs:
           fi
           printf '%s' "$SERVER_CONFIG" | base64 -d > lib/data/server_config.dart
           grep -q updateListAddresses lib/data/server_config.dart
+      - name: Write the tracker keys
+        shell: bash
+        env:
+          TRACKER_SECRETS: ${{ secrets.TRACKER_SECRETS }}
+        run: |
+          # (lib/data/tracker_secrets.dart in base64; without it the build has no WeTrakr, and says so)
+          if [ -n "$TRACKER_SECRETS" ]; then printf '%s' "$TRACKER_SECRETS" | base64 -d > lib/data/tracker_secrets.dart
+          else echo "::warning::No TRACKER_SECRETS secret: this build has no WeTrakr."; cp lib/data/tracker_secrets.example.dart lib/data/tracker_secrets.dart; fi
       # (the app's Tizen side is C#: a Samsung TV takes no C++ app)
       - uses: actions/setup-dotnet@v4
         with:

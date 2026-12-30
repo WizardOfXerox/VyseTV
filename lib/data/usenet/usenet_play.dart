@@ -5,6 +5,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import '../../core/lang.dart';
 import '../app_settings.dart';
 import '../sources/addons.dart';
 import '../updates/updater.dart';
@@ -84,9 +85,9 @@ class UsenetPlay {
   ///
   /// [trace]: the steps it took, for Settings > Usenet > Diagnostics.
   static Future<UsenetSession> open(AddonStream s, {int? season, int? episode, Duration allowance = const Duration(seconds: 120), UsenetStartupTrace? trace}) async {
-    if (!UsenetEngine.supported) throw UsenetEngineError('Usenet engine is missing for this device', scope: UsenetFailureScope.engine);
+    if (!UsenetEngine.supported) throw UsenetEngineError(tr('Usenet engine is missing for this device'), scope: UsenetFailureScope.engine);
     if (serversFor(s).isEmpty) {
-      throw UsenetEngineError('No Usenet provider is set up. Add one in Settings > Sources > Usenet.', scope: UsenetFailureScope.engine, kind: 'provider');
+      throw UsenetEngineError(tr('No Usenet provider is set up. Add one in Settings > Sources > Usenet.'), scope: UsenetFailureScope.engine, kind: 'provider');
     }
     trace?.mark('resolve_lock_acquired');
     // opened ahead on the sources list (Prefetch results): taken as it is, if still fresh
@@ -202,35 +203,35 @@ class UsenetPlay {
       final k = e.kind;
       switch (k) {
         case 'missing-article':
-          return 'Articles missing on your providers';
+          return tr('Articles missing on your providers');
         case 'hole-limit':
-          return 'Too many missing articles';
+          return tr('Too many missing articles');
         case 'invalid-article':
-          return 'Damaged articles';
+          return tr('Damaged articles');
         case 'provider-authentication':
-          return 'Provider sign-in failed';
+          return tr('Provider sign-in failed');
         case 'provider-quota':
-          return 'Provider quota reached';
+          return tr('Provider quota reached');
         case 'provider':
-          return 'Provider unavailable';
+          return tr('Provider unavailable');
         case 'blank-content':
-          return 'Empty release';
+          return tr('Empty release');
       }
-      if (e.message.contains('timed out')) return 'Took too long to open';
+      if (e.message.contains('timed out') || e.message == tr('Usenet source preparation timed out')) return tr('Took too long to open');
       final first = e.message.split('\n').first.trim();
       return first.length > 80 ? '${first.substring(0, 79)}…' : first;
     }
-    if (e is TimeoutException) return 'Took too long to open';
-    return 'Usenet stream could not be opened';
+    if (e is TimeoutException) return tr('Took too long to open');
+    return tr('Usenet stream could not be opened');
   }
 
   /// What the player says when a release stopped for good, by the engine's failure kind.
   static String? explanation(String? kind) => switch (kind) {
-    'missing-article' || 'hole-limit' => 'This release is missing parts on your Usenet provider (removed, or an incomplete upload). Try another release.',
-    'invalid-article' => "Parts of this release are damaged on your Usenet provider, or packed in a way that can't be streamed. Try another release.",
-    'provider-authentication' => "Your Usenet provider refused the sign-in. Check its username and password in Settings > Sources > Usenet.",
-    'provider-quota' => "Your Usenet provider's download quota is used up. Check your account with the provider.",
-    'blank-content' => 'This release has no real video in it. Try another release.',
+    'missing-article' || 'hole-limit' => tr('This release is missing parts on your Usenet provider (removed, or an incomplete upload). Try another release.'),
+    'invalid-article' => tr("Parts of this release are damaged on your Usenet provider, or packed in a way that can't be streamed. Try another release."),
+    'provider-authentication' => tr("Your Usenet provider refused the sign-in. Check its username and password in Settings > Sources > Usenet."),
+    'provider-quota' => tr("Your Usenet provider's download quota is used up. Check your account with the provider."),
+    'blank-content' => tr('This release has no real video in it. Try another release.'),
     _ => null,
   };
 
@@ -272,7 +273,9 @@ class UsenetPlay {
       'Providers': [
         for (final r in byBytes) asked.length > 1 && someMissing ? '${nameOf(n(r, 'server'))} ${pct(n(r, 'articles'), n(r, 'missing'))}' : nameOf(n(r, 'server')),
       ].join(', '),
-      if (served + missing > 0) 'Articles': '${pct(served, missing)}  ($missing missing${filled > 0 ? ', $filled filled' : ''})',
+      if (served + missing > 0) 'Articles': filled > 0
+            ? tr('{percent}  ({missing} missing, {filled} filled)', {'percent': pct(served, missing), 'missing': missing, 'filled': filled})
+            : tr('{percent}  ({missing} missing)', {'percent': pct(served, missing), 'missing': missing}),
       if (ttfb != null) 'First byte': '${ttfb.round()} ms',
       if (errors > 0) 'Errors': '$errors · ${[for (final r in asked) if (n(r, 'errors') > 0) nameOf(n(r, 'server'))].join(', ')}',
       if (kind.isNotEmpty) 'Stopped': shortReason(UsenetEngineError('', kind: kind)),
@@ -350,7 +353,7 @@ class UsenetFallback {
   /// [s] failed to open with [e] after [took]: what that says about the rest.
   void failed(AddonStream s, Object e, Duration took) {
     spent += took;
-    lastFailure = e is UsenetEngineError ? e.message : 'Usenet preparation failed';
+    lastFailure = e is UsenetEngineError ? e.message : tr('Usenet preparation failed');
     lastReason = UsenetPlay.shortReason(e);
     if (e is UsenetEngineError) {
       if (e.scope == UsenetFailureScope.engine) _engineFailed = true;
@@ -364,11 +367,11 @@ class UsenetFallback {
   /// "Damaged articles. Trying the next release (2)…"
   String nextMessage() {
     final r = lastReason?.replaceAll(RegExp(r'[.\s]+$'), '');
-    return r == null || r.isEmpty ? 'Trying the next release ($attempts)…' : '$r. Trying the next release ($attempts)…';
+    return r == null || r.isEmpty ? tr('Trying the next release ({attempts})…', {'attempts': attempts}) : tr('{r}. Trying the next release ({attempts})…', {'r': r, 'attempts': attempts});
   }
 
   /// Why nothing played.
-  String get failureMessage => spent >= total ? 'Usenet preparation time budget exhausted: ${lastFailure ?? ''}'.trim() : (lastFailure ?? 'Usenet stream could not be opened');
+  String get failureMessage => spent >= total ? tr('Usenet preparation time budget exhausted: {lastFailure}', {'lastFailure': lastFailure ?? ''}).trim() : (lastFailure ?? tr('Usenet stream could not be opened'));
 
   // ── from the sources list to the player ──
 

@@ -1,21 +1,25 @@
 import 'package:flutter/foundation.dart' show defaultTargetPlatform, TargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../core/lang.dart';
 import '../core/platform/platform_detector.dart' show PlatformDetector;
 
-/// One look for the app: the accent shown on the Appearance cards and the ambient glow the shell
-/// lays over every page. [glow] null keeps each page's own haze untouched.
+/// One accent for the app: progress, the visor and a remote's ring. (These were whole looks, each
+/// with its own coloured background. The ids are the same, so a saved choice keeps its colour;
+/// the background is black, or the artwork's light: widgets/ambient.dart.)
 class AppTheme {
-  const AppTheme(this.id, this.name, this.blurb, this.color, {this.glow = true, this.solidColor, this.solidBlurb});
+  const AppTheme(this.id, this._name, this._blurb, this.color, {this.solidColor, String? solidBlurb}) : _solidBlurb = solidBlurb;
   final String id;
-  final String name;
-  final String blurb;
+  final String _name;
+  String get name => tr(_name);
+  final String _blurb;
+  String get blurb => tr(_blurb);
   final Color color;
-  final bool glow;
 
   /// In the Solid style ([AppSettings.themeStyle]): its own colour and words, where they differ.
   final Color? solidColor;
-  final String? solidBlurb;
+  final String? _solidBlurb;
+  String? get solidBlurb => _solidBlurb == null ? null : tr(_solidBlurb);
 
   /// Its colour and words in the style picked.
   Color get swatch => AppSettings.solidStyle ? (solidColor ?? color) : color;
@@ -23,16 +27,16 @@ class AppTheme {
 }
 
 const appThemes = [
-  // VyseTV's own: amber on deep navy, a violet haze. In the Solid style: your system's colours
+  // VyseTV's own: amber. In the Solid style: your system's colours
   // (Material You), or monochrome like the logo, and on a TV the logo's white on dark.
-  AppTheme('vyse', 'Vyse', 'Amber light, violet haze', Color(0xFFFFA53A), glow: false, solidColor: Color(0xFFF1F1F1), solidBlurb: 'Your system colours, or monochrome like the logo'),
-  AppTheme('crimson', 'Crimson', 'Low red glow, like a cinema', Color(0xFFE5383B)),
-  AppTheme('abyss', 'Abyss', 'Deep navy, blue haze', Color(0xFF3B82F6)),
-  AppTheme('amber', 'Amber', 'Warm gold undertones', Color(0xFFF59E0B)),
-  AppTheme('bloom', 'Bloom', 'Dark rose, soft pink light', Color(0xFFEC4899)),
-  AppTheme('canopy', 'Canopy', 'Emerald mist', Color(0xFF10B981)),
-  AppTheme('glacier', 'Glacier', 'Steel blue, cyan frost', Color(0xFF06B6D4)),
-  AppTheme('violet', 'Violet', 'Purple dusk', Color(0xFF8B5CF6)),
+  AppTheme('vyse', 'Vyse', 'The amber of the visor', Color(0xFFFFA53A), solidColor: Color(0xFFF1F1F1), solidBlurb: 'Your system colours, or monochrome like the logo'),
+  AppTheme('crimson', 'Crimson', 'Cinema red', Color(0xFFE5383B)),
+  AppTheme('abyss', 'Abyss', 'Clear blue', Color(0xFF3B82F6)),
+  AppTheme('amber', 'Amber', 'Warm gold', Color(0xFFF59E0B)),
+  AppTheme('bloom', 'Bloom', 'Soft rose', Color(0xFFEC4899)),
+  AppTheme('canopy', 'Canopy', 'Emerald', Color(0xFF10B981)),
+  AppTheme('glacier', 'Glacier', 'Cyan frost', Color(0xFF06B6D4)),
+  AppTheme('violet', 'Violet', 'Dusk purple', Color(0xFF8B5CF6)),
 ];
 
 /// A saved preference you can listen to.
@@ -67,6 +71,9 @@ class AppSettings {
   static final avatarLabel = Setting<String?>('profile.avatarLabel', null);
 
   // Appearance
+  /// The interface's language: '' (the device's, where there is a file for it) or a file's name
+  /// in assets/lang ('en', 'ar'). Read through Lang (core/lang.dart).
+  static final language = Setting<String>('look.language', '');
   static final themeId = Setting<String>('look.theme', 'vyse');
   static AppTheme get theme => appThemes.firstWhere((t) => t.id == themeId.value, orElse: () => appThemes.first);
 
@@ -79,6 +86,99 @@ class AppSettings {
   /// colours, Material You's tones, no glow).
   static final themeStyle = Setting<String>('look.style', 'glow');
   static bool get solidStyle => themeStyle.value == 'solid';
+
+  /// What is behind the pages: '' (the light of the artwork they are about, VyseTV's own),
+  /// 'black', 'white', or a colour of your own in six hex digits. Read through pageColour
+  /// (core/theme.dart).
+  static final pageBack = Setting<String>('look.back', '');
+
+  /// Settings > Appearance > Ambient light: the light behind the pages (widgets/ambient.dart), in
+  /// percent of how VyseTV draws it (100: as it comes): how bright, how far down the page, how
+  /// rich its colours, how soft; and how much it moves (0: still).
+  static final ambientPower = Setting<int>('look.ambient.light', 100);
+  static final ambientReach = Setting<int>('look.ambient.reach', 100);
+  static final ambientRich = Setting<int>('look.ambient.rich', 100);
+  static final ambientSoft = Setting<int>('look.ambient.soft', 100);
+  static final ambientDrift = Setting<int>('look.ambient.drift', 0);
+
+  /// Colours of your own in that light: '' (the artwork's), 'accent', or six hex digits; a second
+  /// one for the far corner ('' the same); and how much of them there is over the artwork's (100:
+  /// nothing else).
+  static final ambientColour = Setting<String>('look.ambient.colour', '');
+  static final ambientColour2 = Setting<String>('look.ambient.colour2', '');
+  static final ambientColourAmount = Setting<int>('look.ambient.colourAmount', 60);
+
+  static final List<Setting<Object?>> ambientLook = [ambientPower, ambientReach, ambientRich, ambientSoft, ambientDrift, ambientColour, ambientColour2, ambientColourAmount];
+
+  /// The same for the glow in a video's black bars ([ambientLight], mpv/extras/picture_effects.dart),
+  /// and how much it fades toward the edge of the screen (0: not at all).
+  static final glowPower = Setting<int>('play.ambient.light', 100);
+  static final glowRich = Setting<int>('play.ambient.rich', 100);
+  static final glowSoft = Setting<int>('play.ambient.soft', 100);
+  static final glowFade = Setting<int>('play.ambient.fade', 0);
+  static final glowColour = Setting<String>('play.ambient.colour', '');
+  static final glowColourAmount = Setting<int>('play.ambient.colourAmount', 60);
+
+  static final List<Setting<Object?>> glowLook = [glowPower, glowRich, glowSoft, glowFade, glowColour, glowColourAmount];
+
+  /// Live TV's times of day on the 12-hour clock ("5:05 PM"), read through guideTime.
+  static final clock12 = Setting<bool>('live.clock12', false);
+
+  /// Liquid Glass over whichever style is picked (core/liquid.dart).
+  static final liquidGlass = Setting<bool>('look.liquid', false);
+
+  /// The same for this TV, off until it is turned on there: [liquidGlass] follows the account,
+  /// and turning it on on a phone does not turn it on in the living room. And how finely it is
+  /// drawn there: as well as the TV can.
+  static final glassTv = Setting<bool>('device.glass.tv', false);
+  static final glassTvQuality = Setting<String>('device.glass.tvQuality', 'auto');
+
+  /// Settings > Appearance > Liquid Glass, in percent of how VyseTV draws it (100: as it comes),
+  /// but for the light's angle: degrees, clockwise from the top.
+  static final glassBlur = Setting<int>('look.glass.blur', 100);
+  static final glassPanelBlur = Setting<int>('look.glass.panelBlur', 100);
+  static final glassBend = Setting<int>('look.glass.bend', 100);
+  static final glassEdge = Setting<int>('look.glass.edge', 100);
+  static final glassSplit = Setting<int>('look.glass.split', 100);
+  static final glassZoom = Setting<int>('look.glass.zoom', 100);
+  static final glassLight = Setting<int>('look.glass.light', 100);
+  static final glassRound = Setting<int>('look.glass.round', 100);
+  static final glassAngle = Setting<int>('look.glass.angle', 330);
+  static final glassSecond = Setting<int>('look.glass.second', 100);
+  static final glassBleed = Setting<int>('look.glass.bleed', 100);
+  static final glassReact = Setting<int>('look.glass.react', 100);
+
+  /// The tab that is open in the glass navbar: how large, how round, how dark and how blurred.
+  static final glassTabSize = Setting<int>('look.glass.tabSize', 100);
+  static final glassTabRound = Setting<int>('look.glass.tabRound', 100);
+  static final glassTabDark = Setting<int>('look.glass.tabDark', 100);
+  static final glassTabBlur = Setting<int>('look.glass.tabBlur', 100);
+
+  /// How much a page blurs as it goes under the status bar.
+  static final glassTop = Setting<int>('look.glass.top', 100);
+  static final glassTint = Setting<int>('look.glass.tint', 100);
+  static final glassBright = Setting<int>('look.glass.bright', 100);
+  static final glassRich = Setting<int>('look.glass.rich', 100);
+  static final glassVideo = Setting<int>('look.glass.video', 100);
+  static final glassSpeed = Setting<int>('look.glass.speed', 100);
+  static final glassBounce = Setting<int>('look.glass.bounce', 100);
+
+  /// A colour in the glass: '' none, 'accent', or six hex digits; and how much of it.
+  static final glassColour = Setting<String>('look.glass.colour', '');
+  static final glassColourAmount = Setting<int>('look.glass.colourAmount', 30);
+
+  /// How finely this device draws it: 'auto', 'painted', 'standard', 'high' or 'ultra' (as it comes); and
+  /// whether it goes on when frames are late. The device's own: a strong phone's choice is not a
+  /// weak one's.
+  static final glassQuality = Setting<String>('device.glass.quality', 'ultra');
+  static final glassKeep = Setting<bool>('device.glass.keep', false);
+
+  /// What the glass looks like and how it moves, wherever it is drawn.
+  static final List<Setting<Object?>> glassLook = [
+    glassBlur, glassPanelBlur, glassBend, glassEdge, glassSplit, glassZoom, glassLight, glassRound, glassAngle, glassSecond, glassBleed, glassReact, //
+    glassTint, glassBright, glassRich, glassTabSize, glassTabRound, glassTabDark, glassTabBlur, glassTop, //
+    glassVideo, glassSpeed, glassBounce, glassColour, glassColourAmount,
+  ];
 
   /// A phone's navbar: 'slide' (every section in a bar that slides sideways) or 'more' (the
   /// first few, and the rest behind More).
@@ -117,6 +217,13 @@ class AppSettings {
   /// own (Settings > Appearance). Off: no Franchise tab.
   static final franchise = Setting<bool>('look.franchise', true);
 
+  /// A title's page (Settings > Appearance > Title pages): 'new' (its artwork in a frame beside the
+  /// words) or 'old' (its artwork behind the whole page).
+  static final detailsPage = Setting<String>('look.details', 'new');
+
+  /// The new page, on a computer: its trailer plays in the frame by itself, with no sound.
+  static final trailerAuto = Setting<bool>('look.details.trailer', true);
+
   /// Where titles not out yet show (Settings > Appearance > Unreleased titles): 'browse' (not on
   /// Home, Discover or catalog rows, but Search finds them), 'everywhere' (not in Search
   /// either) or 'show' (everything). Read through Unreleased (data/catalog/unreleased.dart).
@@ -145,7 +252,7 @@ class AppSettings {
   // Stremio addons you installed (JSON list; their links can hold your debrid keys, so they
   // travel only to your own account)
   static final addons = Setting<String>('addons.list', '[]');
-  static final showAdultHomeCatalogs = Setting<bool>('addons.adultHome', true);
+  static final showAdultHomeCatalogs = Setting<bool>('addons.adultHome', false);
 
   /// User Sources Only (Issue #5): hides built-in film, anime, manga, and novel scrapers so only
   /// user-installed JS plugins, Stremio addons, media servers, IPTV, and local libraries run.
@@ -214,6 +321,12 @@ class AppSettings {
   /// film or an episode starts (Settings > Appearance > Player).
   static final contentWarning = Setting<bool>('look.contentWarning', true);
 
+  /// The player's layout on phones and computers: 'stage' (VyseTV's: what is playing along the
+  /// top, tools in words) or 'classic' (all of it along the bottom, tools as icons). Both do the
+  /// same things. A TV has a layout of its own for its remote.
+  static final playerLook = Setting<String>('look.player', 'stage');
+  static bool get playerStage => playerLook.value != 'classic';
+
   /// Streaming mode off: the source each title was last played from (data/sources/last_source.dart),
   /// on this device only.
   static final lastSources = Setting<String>('device.lastSources', '{}');
@@ -249,9 +362,23 @@ class AppSettings {
   static final traktScrobble = Setting<bool>('trackers.trakt', true);
   static final traktList = Setting<bool>('trackers.trakt.list', true);
   static final traktHistory = Setting<bool>('trackers.trakt.history', false);
+  // WeTrakr: the same three (My List as its planning list; History removals clear that title's
+  // watch history there)
+  static final wetrakrScrobble = Setting<bool>('trackers.wetrakr', true);
+  static final wetrakrList = Setting<bool>('trackers.wetrakr.list', true);
+  static final wetrakrHistory = Setting<bool>('trackers.wetrakr.history', false);
 
   // Subtitles
   static final subtitleLanguage = Setting<String>('subs.lang', 'English');
+
+  /// The languages you understand, by name with commas between ('English,Arabic'), read through
+  /// Understood (data/playback/understood.dart). With any picked, subtitles start by themselves
+  /// only when what is heard is in none of them; '' (none picked): whatever is heard.
+  static final understood = Setting<String>('subs.understood', '');
+
+  /// And when you do understand it: the video's own subtitles for the parts spoken in another
+  /// language, or for its signs.
+  static final foreignParts = Setting<bool>('subs.foreignParts', true);
   // A downloaded subtitle lined up with the video's own subtitles, when it has some
   static final autoSyncSubtitles = Setting<bool>('subs.autoSync', true);
   // ...and also by the words spoken in the film (Whisper, on this device, after its model is
@@ -267,6 +394,9 @@ class AppSettings {
   // (on a TV, read from across the room, they start larger; a size the user chose is kept)
   static final subtitleSize = Setting<int>('subs.size', PlatformDetector.isTV() ? 44 : 28);
   static final subtitleColor = Setting<int>('subs.color', 0xFFFFFFFF);
+  // How bright subtitles are over an HDR video, in nits (mpv's sub-hdr-peak); 0: SDR white
+  // (203 nits, mpv's own). Every colour is about as bright there, so this is what dims them.
+  static final subtitleHdrPeak = Setting<int>('subs.hdrPeak', 100);
   static final subtitleBackground = Setting<int>('subs.bg', 75);
   // How mpv/libass draws them (Settings > Subtitles). Tenths are stored as ints (25 = 2.5).
   static final subtitleFont = Setting<String>('subs.font', ''); // '' = Go Noto, bundled
@@ -413,17 +543,17 @@ class AppSettings {
   static final usageCount = Setting<bool>('device.usageCount', true);
 
   static List<Setting<Object?>> get _all => [
-        displayName, avatarUrl, avatarLabel, themeId, themeMode, themeStyle, phoneNav, uiScale, navOrder, navOff,
-        homeCards, homeCardSize, homeHero, homeCategories, homeLogos, homeNames, homeAddonRows, homePluginRows, franchise, unreleased,
+        displayName, avatarUrl, avatarLabel, language, themeId, themeMode, themeStyle, pageBack, ...ambientLook, liquidGlass, ...glassLook, glassQuality, glassKeep, glassTv, glassTvQuality, phoneNav, uiScale, navOrder, navOff,
+        homeCards, homeCardSize, homeHero, homeCategories, homeLogos, homeNames, homeAddonRows, homePluginRows, franchise, detailsPage, trailerAuto, unreleased, playerLook,
         addons, userSourcesOnly, showAdultHomeCatalogs, streamingMode, autoNext, autoplayBest, autoplayOrder, autoplayRest, hideCamStreams, autoSourceSwap, reportedBadStreams, autoSubtitles, keepAwakeIdle, avoidSoftwareAv1, seekSeconds, skipButtonsOff, p2pStreaming, sourceOrder, sourcesOff, sourcesAllAtOnce, trackAniList, trackAniListManga, trackRewatches, simklScrobble, simklList, simklHistory,
-        traktScrobble, traktList, traktHistory,
+        traktScrobble, traktList, traktHistory, wetrakrScrobble, wetrakrList, wetrakrHistory,
         subtitleLanguage, autoSyncSubtitles, subtitleSyncAi, subtitleSyncMemory,
         wyzieApiKey, jimakuApiKey, openSubtitlesApiKey, subdlApiKey,
-        subtitleSize, subtitleColor,
+        subtitleSize, subtitleColor, subtitleHdrPeak,
         subtitleBackground, subtitleFont, subtitleBold, subtitleItalic, subtitleBackColor, subtitleOutline, subtitleOutlineColor,
         subtitleShadow, subtitleShadowColor, subtitleBlur, subtitleSpacing, subtitleTop, subtitleLift, subtitleOnPicture, subtitleAss,
         audioDelayMs, audioPassthrough, audioChannels, hdrOutput, matchRefreshRate, playerEngine, mpvHandOver, tvConverter, videoDecoding, leanMotion, frameTiming, renderer, pictureShape, playSideways, autoPip, preferExternalPlayer, externalPlayerName, volumeLevelling,
-        upscaler, ambientLight, partyLibrary, musicAutoplay, musicEqPreset, debridProvider, debridOn, syncDebridKeys, addonsAutoUpdate, updateAuto, updateSkipped, addonsRefreshed,
+        upscaler, ambientLight, ...glowLook, clock12, understood, foreignParts, partyLibrary, musicAutoplay, musicEqPreset, debridProvider, debridOn, syncDebridKeys, addonsAutoUpdate, updateAuto, updateSkipped, addonsRefreshed,
         hideSpoilers, hideCopyAndDownload, disableTorrentDebrid, disableLiveTvSources,
         torrentMemory, torrentPreload, torrentConnections, torrentUpload, torrentTrackers, publicTrackers, myListGrid, myListSort, partyMembers, partySounds, partyMuted, animeAdult, animeAudio,
         usenetAllowPrivate, usenetSearchUserAgent, usenetDownloadUserAgent, usenetFallback, usenetFallbackMax, usenetHoleFilling, usenetMaxMissing,

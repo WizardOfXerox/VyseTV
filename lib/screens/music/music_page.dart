@@ -5,6 +5,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/accent.dart';
+import '../../core/lang.dart';
 import '../../core/layout.dart';
 import '../../core/theme.dart';
 import '../../data/music/music_library.dart';
@@ -23,6 +24,9 @@ import 'music_pages.dart';
 import 'music_shell.dart' show MusicShellScope;
 import 'music_ui.dart';
 import 'playlist_import.dart';
+import '../../widgets/ambient.dart';
+import '../../core/look.dart';
+import '../../widgets/liquid.dart';
 
 /// Music tab, from YouTube Music. Idle: made for you, your library at a glance, what you played,
 /// then YouTube Music's own home. Typing: everything for the query, or one kind of it.
@@ -111,7 +115,7 @@ class _MusicPageState extends State<MusicPage> {
     final scope = widget.embedded ? MusicShellScope.of(context) : null;
     if (scope != null) {
       return ColoredBox(
-        color: VyseColors.bg,
+        color: Ambient.base(context),
         child: ValueListenableBuilder<String>(
           valueListenable: scope.query,
           builder: (context, q, _) => PageScrollbar(
@@ -131,39 +135,39 @@ class _MusicPageState extends State<MusicPage> {
     final top = Layout.topChrome(context) + (phone ? 12 : 34);
 
     return ColoredBox(
-      color: VyseColors.bg,
+      color: Ambient.base(context),
       child: Stack(children: [
-        const Positioned(top: -220, right: -160, child: PageGlow()),
+        const PositionedDirectional(top: -220, end: -160, child: PageGlow()),
         PageScrollbar(
           controller: _scroll,
           child: CustomScrollView(controller: _scroll, slivers: [
             SliverPadding(
-              padding: EdgeInsets.fromLTRB(inset, top, right, 18),
+              padding: EdgeInsetsDirectional.fromSTEB(inset, top, right, 18),
               sliver: SliverToBoxAdapter(
                 child: MusicTitle(
-                  title: 'Music',
-                  subtitle: 'Every song on YouTube Music. Likes and playlists follow you everywhere.',
+                  title: tr('Music'),
+                  subtitle: tr('Every song on YouTube Music. Likes and playlists follow you everywhere.'),
                   trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-                    RoundAction(icon: Icons.library_music_rounded, tooltip: 'Your library', onTap: () => openMusicLibrary(context)),
+                    RoundAction(icon: Icons.library_music_rounded, tooltip: tr('Your library'), onTap: () => openMusicLibrary(context)),
                     const SizedBox(width: 8),
-                    RoundAction(icon: Icons.history_rounded, tooltip: 'History', onTap: () => openMusicHistory(context)),
+                    RoundAction(icon: Icons.history_rounded, tooltip: tr('History'), onTap: () => openMusicHistory(context)),
                   ]),
                 ),
               ),
             ),
             // on a TV, the song playing (no bar floats over the pages there)
-            SliverPadding(padding: EdgeInsets.fromLTRB(inset, 0, right, 0), sliver: const SliverToBoxAdapter(child: TvNowPlaying(books: false))),
+            SliverPadding(padding: EdgeInsetsDirectional.fromSTEB(inset, 0, right, 0), sliver: const SliverToBoxAdapter(child: TvNowPlaying(books: false))),
             SliverPadding(
-              padding: EdgeInsets.fromLTRB(inset, 0, right, _suggestions.isNotEmpty && _text.text.trim().isNotEmpty ? 10 : 26),
+              padding: EdgeInsetsDirectional.fromSTEB(inset, 0, right, _suggestions.isNotEmpty && _text.text.trim().isNotEmpty ? 10 : 26),
               sliver: SliverToBoxAdapter(
                 child: Align(
-                  alignment: Alignment.centerLeft,
+                  alignment: AlignmentDirectional.centerStart,
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 620),
                     child: FadeSlideIn(
                       delay: const Duration(milliseconds: 90),
                       offset: 10,
-                      child: VyseSearchField(controller: _text, hint: 'Search music, or paste a playlist link', onSubmit: _pick),
+                      child: VyseSearchField(controller: _text, hint: tr('Search music, or paste a playlist link'), onSubmit: _pick),
                     ),
                   ),
                 ),
@@ -171,7 +175,7 @@ class _MusicPageState extends State<MusicPage> {
             ),
             if (_suggestions.isNotEmpty && _text.text.trim().isNotEmpty)
               SliverPadding(
-                padding: EdgeInsets.fromLTRB(inset, 0, right, 22),
+                padding: EdgeInsetsDirectional.fromSTEB(inset, 0, right, 22),
                 sliver: SliverToBoxAdapter(
                   child: Wrap(spacing: 8, runSpacing: 8, children: [
                     for (final s in _suggestions)
@@ -179,15 +183,14 @@ class _MusicPageState extends State<MusicPage> {
                         onTap: () => _pick(s),
                         builder: (context, hovered, _) => Container(
                           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-                          decoration: BoxDecoration(
+                          decoration: Look.box(
                             borderRadius: BorderRadius.circular(99),
                             color: VyseColors.ink.withValues(alpha: hovered ? .12 : .06),
-                            border: Border.all(color: VyseColors.stroke),
                           ),
                           child: Row(mainAxisSize: MainAxisSize.min, children: [
                             Icon(Icons.north_west_rounded, size: 13, color: VyseColors.textFaint),
                             const SizedBox(width: 6),
-                            Text(s, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
+                            ownText(s, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
                           ]),
                         ),
                       ),
@@ -213,7 +216,13 @@ class _Home extends StatefulWidget {
 }
 
 class _HomeState extends State<_Home> {
-  late Future<YtHome> _home = YtMusic.instance.home();
+  late Future<YtHome> _home = _loadHome();
+
+  static Future<YtHome> _loadHome() {
+    final f = YtMusic.instance.home();
+    f.then((_) {}, onError: (Object _) {}).ignore();
+    return f;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -229,16 +238,16 @@ class _HomeState extends State<_Home> {
           const _QuickTiles(),
           const _Recent(),
           if (h != null && h.moods.isNotEmpty) ...[
-            const ShelfHeader(title: 'Moods'),
+            ShelfHeader(title: tr('Moods')),
             SizedBox(
               height: 40,
               child: ListView.separated(
                 scrollDirection: Axis.horizontal,
-                padding: EdgeInsets.fromLTRB(inset, 0, right, 0),
+                padding: EdgeInsetsDirectional.fromSTEB(inset, 0, right, 0),
                 itemCount: h.moods.length + 1,
                 separatorBuilder: (_, _) => const SizedBox(width: 8),
                 itemBuilder: (context, i) => i == h.moods.length
-                    ? _Chip(label: 'All moods & genres', icon: Icons.grid_view_rounded, onTap: () => openMusicBrowse(context))
+                    ? _Chip(label: tr('All moods & genres'), icon: Icons.grid_view_rounded, onTap: () => openMusicBrowse(context))
                     : _Chip(label: h.moods[i].title, onTap: () => openMood(context, h.moods[i])),
               ),
             ),
@@ -248,9 +257,13 @@ class _HomeState extends State<_Home> {
           if (snap.hasError)
             EmptyState(
               icon: Icons.wifi_off_rounded,
-              title: "Couldn't reach YouTube Music",
-              body: 'Your library still works. Check your connection and try again.',
-              action: ('Retry', () => setState(() => _home = YtMusic.instance.home())),
+              title: tr("Couldn't reach YouTube Music"),
+              body: tr('Your library still works. Check your connection and try again.'),
+              action: (tr('Retry'), () {
+                setState(() {
+                  _home = _loadHome();
+                });
+              }),
             )
           else if (h == null)
             const RowsSkeleton(rows: 4)
@@ -275,14 +288,13 @@ class _Chip extends StatelessWidget {
       duration: const Duration(milliseconds: 150),
       padding: const EdgeInsets.symmetric(horizontal: 15),
       alignment: Alignment.center,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(10),
+      decoration: Look.box(
+        borderRadius: BorderRadius.circular(14),
         color: VyseColors.ink.withValues(alpha: hovered ? .14 : .07),
-        border: Border.all(color: VyseColors.stroke),
       ),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
         if (icon != null) ...[Icon(icon, size: 15, color: VyseColors.textDim), const SizedBox(width: 6)],
-        Text(label, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+        ownText(label, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
       ]),
     ),
   );
@@ -340,7 +352,7 @@ class _MadeForYouState extends State<_MadeForYou> with SingleTickerProviderState
         if (picks.isNotEmpty) {
           await p.playQueue(ytTracks(picks), shuffled: true);
         } else if (mounted) {
-          showToast(context, const Text('Nothing to pick from yet'), icon: Icons.info_outline_rounded);
+          showToast(context, Text(tr('Nothing to pick from yet')), icon: Icons.info_outline_rounded);
         }
       });
 
@@ -365,9 +377,9 @@ class _MadeForYouState extends State<_MadeForYou> with SingleTickerProviderState
     final cardH = cardW * 1.32;
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Padding(
-        padding: EdgeInsets.fromLTRB(Layout.inset(context), 0, pageRight(context), 8),
+        padding: EdgeInsetsDirectional.fromSTEB(Layout.inset(context), 0, pageRight(context), 8),
         child: Row(children: [
-          Expanded(child: Text('Made for you', style: TextStyle(fontSize: phone ? 26 : 34, fontWeight: FontWeight.w800, letterSpacing: -1.1))),
+          Expanded(child: Text(tr('Made for you'), style: Look.display(phone ? 34 : 44))),
           if (!phone && picks.isNotEmpty) ...[
             _Arrow(icon: Icons.chevron_left_rounded, onTap: () => _go(_pos.value - 1)),
             const SizedBox(width: 8),
@@ -380,12 +392,12 @@ class _MadeForYouState extends State<_MadeForYou> with SingleTickerProviderState
         child: LayoutBuilder(
           builder: (context, c) => Listener(
             onPointerSignal: (e) {
-              if (e is PointerScrollEvent && e.scrollDelta.dx.abs() > e.scrollDelta.dy.abs()) _go(_pos.value + e.scrollDelta.dx.sign);
+              if (e is PointerScrollEvent && e.scrollDelta.dx.abs() > e.scrollDelta.dy.abs()) _go(_pos.value + e.scrollDelta.dx.sign * onward);
             },
             child: GestureDetector(
               behavior: HitTestBehavior.translucent,
-              onHorizontalDragUpdate: (d) => _pos.value = (_pos.value - d.delta.dx / (cardW * .8)).clamp(-.4, _count - .6),
-              onHorizontalDragEnd: (d) => _go(_pos.value - (d.primaryVelocity ?? 0) / 1800),
+              onHorizontalDragUpdate: (d) => _pos.value = (_pos.value - d.delta.dx * onward / (cardW * .8)).clamp(-.4, _count - .6),
+              onHorizontalDragEnd: (d) => _go(_pos.value - (d.primaryVelocity ?? 0) * onward / 1800),
               child: AnimatedBuilder(
                 animation: _pos,
                 builder: (context, _) {
@@ -412,9 +424,9 @@ class _MadeForYouState extends State<_MadeForYou> with SingleTickerProviderState
     // each step out moves a little less, so the far cards tuck in
     final x = d.sign * (math.min(ad, 1) * cardW * .86 + math.max(ad - 1, 0) * cardW * .62);
     final fade = ad < 4 ? 1.0 : (5.2 - ad) / 1.2;
-    return Positioned(
+    return PositionedDirectional(
       key: ValueKey('deck/$i'),
-      left: mid + x - w / 2,
+      start: mid + x - w / 2,
       top: 10 + (cardH - h) * .62,
       width: w,
       height: h,
@@ -430,8 +442,8 @@ class _MadeForYouState extends State<_MadeForYou> with SingleTickerProviderState
          },
          child: _DeckCard(
           dim: math.min(ad, 3) * .14,
-          title: card?.title ?? 'Surprise me',
-          subtitle: card == null ? 'Pick something for me' : (card.subtitle.isNotEmpty ? card.subtitle : card.artistNames),
+          title: card?.title ?? tr('Surprise me'),
+          subtitle: card == null ? tr('Pick something for me') : (card.subtitle.isNotEmpty ? card.subtitle : card.artistNames),
           art: card != null ? sizedArt(card.thumb, 600) : (picks.isEmpty ? null : sizedArt(picks[math.min(half, picks.length - 1)].thumb, 600)),
           surprise: card == null,
           onTap: ad > .5 ? () => _go(i.toDouble()) : (card != null ? () => openYtItem(context, card) : _surprise),
@@ -454,7 +466,7 @@ class _Arrow extends StatelessWidget {
     builder: (context, hovered, _) => Container(
       width: 36,
       height: 36,
-      decoration: BoxDecoration(shape: BoxShape.circle, color: VyseColors.ink.withValues(alpha: hovered ? .16 : .08), border: Border.all(color: VyseColors.stroke)),
+      decoration: Look.box(shape: BoxShape.circle, color: VyseColors.ink.withValues(alpha: hovered ? .16 : .08)),
       child: Icon(icon, size: 22),
     ),
   );
@@ -473,8 +485,7 @@ class _DeckCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => DecoratedBox(
     decoration: BoxDecoration(
-      borderRadius: BorderRadius.circular(14),
-      boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .55), blurRadius: 26, offset: const Offset(0, 12))],
+      borderRadius: BorderRadius.circular(18),
     ),
     child: OutlineCard(
       label: title,
@@ -486,7 +497,7 @@ class _DeckCard extends StatelessWidget {
           duration: const Duration(milliseconds: 600),
           curve: Curves.easeOutCubic,
           child: art == null
-              ? const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(colors: [Color(0xFF3A2A6E), Color(0xFF151829)])))
+              ? const DecoratedBox(decoration: BoxDecoration(color: Color(0xFF1D1D20)))
               : NetImage(url: art, fallback: Icons.queue_music_rounded),
         ),
         DecoratedBox(
@@ -506,8 +517,7 @@ class _DeckCard extends StatelessWidget {
               height: 58,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                gradient: LinearGradient(colors: [accentOf(context), accentHotOf(context)]),
-                boxShadow: [BoxShadow(color: accentHotOf(context).withValues(alpha: .55), blurRadius: 22, offset: const Offset(0, 6))],
+                color: accentOf(context),
               ),
               child: Icon(Icons.shuffle_rounded, color: onAccentOf(context), size: 28),
             ),
@@ -519,16 +529,16 @@ class _DeckCard extends StatelessWidget {
           child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: Colors.white)),
+                ownText(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: Colors.white)),
                 const SizedBox(height: 2),
-                Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5, color: Color(0xCCFFFFFF))),
+                ownText(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5, color: Color(0xCCFFFFFF))),
               ]),
             ),
             if (onPlay != null)
               AnimatedOpacity(
                 opacity: hovered ? 1 : 0,
                 duration: const Duration(milliseconds: 160),
-                child: Padding(padding: const EdgeInsets.only(left: 8), child: PlayBubble(onTap: onPlay!, size: 36)),
+                child: Padding(padding: const EdgeInsetsDirectional.only(start: 8), child: PlayBubble(onTap: onPlay!, size: 36)),
               ),
           ]),
         ),
@@ -547,15 +557,15 @@ class _QuickTiles extends StatelessWidget {
     builder: (context, _) {
       final saved = MusicLibrary.playlists.length + MusicLibrary.albums.length + MusicLibrary.artists.length + MusicLibrary.savedPlaylists.length;
       final tiles = [
-        (Icons.library_music_rounded, 'Library', '$saved saved', () => openMusicLibrary(context)),
-        (Icons.explore_rounded, 'Browse', 'Charts, moods, new releases', () => openMusicBrowse(context)),
-        (Icons.podcasts_rounded, 'Podcasts', 'Shows & episodes', () => openMusicPodcasts(context)),
-        (Icons.history_rounded, 'History', '${MusicLibrary.plays} plays', () => openMusicHistory(context)),
-        (Icons.favorite_rounded, 'Liked songs', songCount(MusicLibrary.likes.length), () => openLikedSongs(context)),
+        (Icons.library_music_rounded, tr('Library'), trn(saved, '{n} saved', '{n} saved'), () => openMusicLibrary(context)),
+        (Icons.explore_rounded, tr('Browse'), tr('Charts, moods, new releases'), () => openMusicBrowse(context)),
+        (Icons.podcasts_rounded, tr('Podcasts'), tr('Shows & episodes'), () => openMusicPodcasts(context)),
+        (Icons.history_rounded, tr('History'), trn(MusicLibrary.plays, '{n} plays', '{n} plays'), () => openMusicHistory(context)),
+        (Icons.favorite_rounded, tr('Liked songs'), songCount(MusicLibrary.likes.length), () => openLikedSongs(context)),
       ];
       final phone = Layout.isPhone(context);
       return Padding(
-        padding: EdgeInsets.fromLTRB(Layout.inset(context), 0, pageRight(context), 28),
+        padding: EdgeInsetsDirectional.fromSTEB(Layout.inset(context), 0, pageRight(context), 28),
         child: LayoutBuilder(builder: (context, c) {
           final cols = phone ? 2 : (c.maxWidth >= 900 ? 5 : 3);
           final w = (c.maxWidth - 12 * (cols - 1)) / cols;
@@ -565,30 +575,29 @@ class _QuickTiles extends StatelessWidget {
                 width: w,
                 child: Pressable(
                   onTap: tap,
-                  builder: (context, hovered, pressed) => AnimatedScale(
+                  builder: (context, hovered, pressed) => Squish(
                     scale: pressed ? .98 : 1,
                     duration: const Duration(milliseconds: 120),
                     child: AnimatedContainer(
                       duration: const Duration(milliseconds: 160),
                       padding: const EdgeInsets.all(14),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(14),
+                      decoration: Look.box(
+                        borderRadius: BorderRadius.circular(18),
                         color: VyseColors.ink.withValues(alpha: hovered ? .09 : .05),
-                        border: Border.all(color: hovered ? VyseColors.strokeHi : VyseColors.stroke),
                       ),
                       child: Row(children: [
                         Container(
                           width: 40,
                           height: 40,
-                          decoration: BoxDecoration(borderRadius: BorderRadius.circular(11), color: accentOf(context).withValues(alpha: .14)),
+                          decoration: BoxDecoration(borderRadius: BorderRadius.circular(15), color: accentOf(context).withValues(alpha: .14)),
                           child: Icon(icon, size: 20, color: accentOf(context)),
                         ),
                         const SizedBox(width: 12),
                         Expanded(
                           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800)),
+                            ownText(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800)),
                             const SizedBox(height: 2),
-                            Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: VyseColors.textDim)),
+                            ownText(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: VyseColors.textDim)),
                           ]),
                         ),
                       ]),
@@ -614,9 +623,9 @@ class _Recent extends StatelessWidget {
       if (list.isEmpty) return const SizedBox.shrink();
       final tracks = [for (final h in list.take(16)) h.track];
       return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const ShelfHeader(title: 'Recently played'),
+        ShelfHeader(title: tr('Recently played')),
         Padding(
-          padding: EdgeInsets.fromLTRB(Layout.inset(context) - 8, 0, pageRight(context) - 8, 26),
+          padding: EdgeInsetsDirectional.fromSTEB(Layout.inset(context) - 8, 0, pageRight(context) - 8, 26),
           child: LayoutBuilder(builder: (context, c) {
             final cols = c.maxWidth > 1100 ? 4 : (c.maxWidth > 760 ? 3 : (c.maxWidth > 480 ? 2 : 1));
             final shown = tracks.take(cols * 2).toList();
@@ -657,14 +666,14 @@ class _RecentTile extends StatelessWidget {
               duration: const Duration(milliseconds: 140),
               height: 62,
               padding: const EdgeInsets.symmetric(horizontal: 8),
-              decoration: BoxDecoration(borderRadius: BorderRadius.circular(10), color: VyseColors.ink.withValues(alpha: hovered ? .06 : 0)),
+              decoration: Look.box(borderRadius: BorderRadius.circular(14), color: VyseColors.ink.withValues(alpha: hovered ? .06 : 0)),
               child: Row(children: [
                 Stack(children: [
                   Artwork(url: track.coverUrl, size: 46, radius: 6),
                   if (current)
                     Positioned.fill(
                       child: Container(
-                        decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(6)),
+                        decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(10)),
                         child: Center(child: Equalizer(active: p.playing)),
                       ),
                     ),
@@ -672,9 +681,9 @@ class _RecentTile extends StatelessWidget {
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(track.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: current ? accentOf(context) : VyseColors.text)),
+                    ownText(track.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: current ? accentOf(context) : VyseColors.text)),
                     const SizedBox(height: 2),
-                    Text(track.artist, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, color: VyseColors.textDim)),
+                    ownText(track.artist, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, color: VyseColors.textDim)),
                   ]),
                 ),
                 AnimatedScale(
@@ -708,7 +717,7 @@ class _Yours extends StatelessWidget {
         if (lists.isNotEmpty || likes.isNotEmpty)
           Shelf<Object>(
             key: ValueKey('yours/${lists.length}/${likes.length}'),
-            title: 'Your playlists',
+            title: tr('Your playlists'),
             load: () async => [likes, ...lists],
             maxItems: 40,
             itemWidth: w,
@@ -718,7 +727,7 @@ class _Yours extends StatelessWidget {
         if (artists.isNotEmpty)
           Shelf<SavedRef>(
             key: ValueKey('artists/${artists.length}'),
-            title: 'Artists you follow',
+            title: tr('Artists you follow'),
             load: () async => artists,
             maxItems: 40,
             itemWidth: aw,
@@ -751,18 +760,18 @@ class _ResultsState extends State<_Results> {
     final right = pageRight(context);
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Padding(
-        padding: EdgeInsets.fromLTRB(inset, 0, right, 18),
+        padding: EdgeInsetsDirectional.fromSTEB(inset, 0, right, 18),
         child: MusicChips<YtKind?>(
           value: _kind,
-          options: const [
-            (null, 'All'),
-            (YtKind.song, 'Songs'),
-            (YtKind.album, 'Albums'),
-            (YtKind.artist, 'Artists'),
-            (YtKind.playlist, 'Playlists'),
-            (YtKind.podcast, 'Podcasts'),
-            (YtKind.episode, 'Episodes'),
-            (YtKind.video, 'Videos'),
+          options: [
+            (null, tr('All')),
+            (YtKind.song, tr('Songs')),
+            (YtKind.album, tr('Albums')),
+            (YtKind.artist, tr('Artists')),
+            (YtKind.playlist, tr('Playlists')),
+            (YtKind.podcast, tr('Podcasts')),
+            (YtKind.episode, tr('Episodes')),
+            (YtKind.video, tr('Videos')),
           ],
           onChanged: (k) => setState(() => _kind = k),
         ),
@@ -771,7 +780,7 @@ class _ResultsState extends State<_Results> {
     ]);
   }
 
-  Widget _error() => const EmptyState(icon: Icons.wifi_off_rounded, title: "Couldn't search right now", body: 'Check your connection and try again.');
+  Widget _error() => EmptyState(icon: Icons.wifi_off_rounded, title: tr("Couldn't search right now"), body: tr('Check your connection and try again.'));
 
   Widget _everything() => FutureBuilder<YtSearch>(
     future: _all,
@@ -780,7 +789,7 @@ class _ResultsState extends State<_Results> {
       final d = snap.data;
       if (d == null) return const RowsSkeleton(rows: 6);
       if (d.top == null && d.shelves.isEmpty) {
-        return EmptyState(icon: Icons.search_off_rounded, title: 'No results for "${widget.query}"', body: 'Check the spelling, or try fewer words.');
+        return EmptyState(icon: Icons.search_off_rounded, title: tr('No results for "{query}"', {'query': widget.query}), body: tr('Check the spelling, or try fewer words.'));
       }
       final inset = Layout.inset(context);
       final right = pageRight(context);
@@ -789,7 +798,7 @@ class _ResultsState extends State<_Results> {
       return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         if (d.top != null)
           Padding(
-            padding: EdgeInsets.fromLTRB(inset, 0, right, 26),
+            padding: EdgeInsetsDirectional.fromSTEB(inset, 0, right, 26),
             child: Flex(
               direction: phone ? Axis.vertical : Axis.horizontal,
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -811,7 +820,7 @@ class _ResultsState extends State<_Results> {
           if (s.items.every((i) => i.playable) && (s.items.first.kind == YtKind.song || s.items.first.kind == YtKind.episode)) ...[
             ShelfHeader(title: s.title),
             Padding(
-              padding: EdgeInsets.fromLTRB(inset - 10, 0, right - 10, 24),
+              padding: EdgeInsetsDirectional.fromSTEB(inset - 10, 0, right - 10, 24),
               child: Column(children: [
                 for (var i = 0; i < s.items.length && i < 6; i++) TrackRow(track: ytTrack(s.items[i]), queue: ytTracks(s.items), index: i),
               ]),
@@ -828,20 +837,20 @@ class _ResultsState extends State<_Results> {
       if (snap.hasError) return _error();
       final items = snap.data;
       if (items == null) return const RowsSkeleton(rows: 8);
-      if (items.isEmpty) return EmptyState(icon: Icons.search_off_rounded, title: 'Nothing like "${widget.query}"', body: 'Try All, or other words.');
+      if (items.isEmpty) return EmptyState(icon: Icons.search_off_rounded, title: tr('Nothing like "{query}"', {'query': widget.query}), body: tr('Try All, or other words.'));
       final inset = Layout.inset(context);
       final right = pageRight(context);
       if (kind == YtKind.song || kind == YtKind.video || kind == YtKind.episode) {
         final tracks = ytTracks(items);
         return Padding(
-          padding: EdgeInsets.fromLTRB(inset - 10, 0, right - 10, 0),
+          padding: EdgeInsetsDirectional.fromSTEB(inset - 10, 0, right - 10, 0),
           child: Column(children: [for (var i = 0; i < tracks.length; i++) FadeSlideIn(delay: Duration(milliseconds: 18 * i), offset: 6, child: TrackRow(track: tracks[i], queue: tracks, index: i))]),
         );
       }
       final artists = kind == YtKind.artist;
       final w = artists ? (Layout.isPhone(context) ? 120.0 : 150.0) : musicTileW(context);
       return Padding(
-        padding: EdgeInsets.fromLTRB(inset, 0, right, 0),
+        padding: EdgeInsetsDirectional.fromSTEB(inset, 0, right, 0),
         child: GridView.builder(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
@@ -869,36 +878,35 @@ class _TopResult extends StatelessWidget {
       builder: (context, hovered, _) => AnimatedContainer(
         duration: const Duration(milliseconds: 160),
         padding: const EdgeInsets.all(18),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(18),
+        decoration: Look.box(
+          borderRadius: BorderRadius.circular(24),
           color: VyseColors.ink.withValues(alpha: hovered ? .09 : .055),
-          border: Border.all(color: hovered ? VyseColors.strokeHi : VyseColors.stroke),
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Artwork(url: sizedArt(i.thumb, 400), size: 104, radius: 10, circle: round),
           const SizedBox(height: 16),
-          Text(i.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800, letterSpacing: -.6)),
+          ownText(i.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800, letterSpacing: tracking(-.6))),
           const SizedBox(height: 6),
           Row(children: [
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-              decoration: BoxDecoration(borderRadius: BorderRadius.circular(99), color: VyseColors.ink.withValues(alpha: .1)),
-              child: Text(
+              decoration: Look.box(borderRadius: BorderRadius.circular(99), color: VyseColors.ink.withValues(alpha: .1)),
+              child: ownText(
                 switch (i.kind) {
-                  YtKind.artist => 'Artist',
-                  YtKind.album => i.albumType ?? 'Album',
-                  YtKind.playlist => 'Playlist',
-                  YtKind.podcast => 'Podcast',
-                  YtKind.episode => 'Episode',
-                  YtKind.video => 'Video',
-                  _ => 'Song',
+                  YtKind.artist => tr('Artist'),
+                  YtKind.album => i.albumType ?? tr('Album'),
+                  YtKind.playlist => tr('Playlist'),
+                  YtKind.podcast => tr('Podcast'),
+                  YtKind.episode => tr('Episode'),
+                  YtKind.video => tr('Video'),
+                  _ => tr('Song'),
                 },
                 style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800),
               ),
             ),
             const SizedBox(width: 8),
             Expanded(
-              child: Text(
+              child: ownText(
                 i.subtitle.replaceFirst(RegExp(r'^(Artist|Album|Single|EP|Playlist|Song|Video) · '), ''),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,

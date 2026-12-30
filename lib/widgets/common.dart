@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb;
@@ -8,6 +9,8 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import '../core/baked_gradient.dart';
+import '../core/lang.dart';
+import '../core/look.dart';
 import '../core/platform/tizen_tv.dart';
 import '../core/theme.dart';
 import '../core/lean.dart';
@@ -19,6 +22,9 @@ import '../dpad/focusable_wrapper.dart';
 import '../dpad/input_mode_tracker.dart';
 import 'm3.dart';
 import 'tv.dart' show TvButton;
+import 'liquid.dart';
+import '../core/liquid.dart';
+import 'liquid_notice.dart';
 
 /// Extra HTTP headers required by hotlink-protected media/image hosts.
 Map<String, String>? Function(String url)? netImageHeadersFor;
@@ -48,7 +54,7 @@ class Pressable extends StatefulWidget {
     this.focusRadius,
     this.focusScale = 1,
     this.focusInset = EdgeInsets.zero,
-    this.focusGlow = true,
+    this.focusGlow = false,
     this.focusColor,
     this.focusBorderWidth,
     this.onFocusChange,
@@ -90,9 +96,9 @@ class Pressable extends StatefulWidget {
 
   /// How far inside the control's edges the ring sits; negative draws it outside, for a
   /// control with no room of its own (a text link).
-  final EdgeInsets focusInset;
+  final EdgeInsetsGeometry focusInset;
 
-  /// The soft glow around the ring.
+  /// A soft glow around the ring (no control of VyseTV's own has one).
   final bool focusGlow;
 
   /// The ring's colour (transparent: no ring, for a control whose colour shows its focus) and
@@ -187,18 +193,23 @@ const discordInvite = 'https://discord.gg/4y9bnav8hx';
 Future<void> openDiscord(BuildContext context) async {
   final ok = await launchUrl(Uri.parse(discordInvite), mode: LaunchMode.externalApplication).catchError((Object _) => false);
   if (!ok && context.mounted) {
-    showToast(context, const Text("Couldn't open Discord. The invite is discord.gg/4y9bnav8hx", style: TextStyle(fontSize: 13)), icon: Icons.error_outline);
+    showToast(context, Text(tr("Couldn't open Discord. The invite is discord.gg/4y9bnav8hx"), style: const TextStyle(fontSize: 13)), icon: Icons.error_outline);
   }
+}
+
+/// The Subtitle DB's site, opened in the browser (the foot of Home).
+Future<void> openSubtitleDb(BuildContext context) async {
+  final ok = await launchUrl(Uri.parse('https://thesubtitledb.org'), mode: LaunchMode.externalApplication).catchError((Object _) => false);
+  if (!ok && context.mounted) showToast(context, Text(tr("Couldn't open the link"), style: const TextStyle(fontSize: 13)), icon: Icons.error_outline);
 }
 
 void comingSoon(BuildContext context, String what) => showToast(
       context,
       Text.rich(
-        TextSpan(children: [
-          TextSpan(text: what, style: const TextStyle(fontWeight: FontWeight.w700)),
-          TextSpan(text: '  is coming soon', style: TextStyle(color: VyseColors.textDim)),
-        ]),
-        style: TextStyle(fontSize: 13, color: VyseColors.text),
+        TextSpan(children: trSpans(tr('{what}  is coming soon'), {
+          'what': TextSpan(text: own(what), style: TextStyle(fontWeight: FontWeight.w700, color: VyseColors.text)),
+        })),
+        style: TextStyle(fontSize: 13, color: VyseColors.textDim),
       ),
     );
 
@@ -208,7 +219,14 @@ void showToast(BuildContext context, Widget message, {IconData icon = Icons.auto
   // A snack bar is drawn by the page's Scaffold, and only the main pages have one: from the
   // player, a watch party or a dialog it would come up underneath, unseen. There the toast goes
   // on top of everything instead.
-  final above = Scaffold.maybeOf(context) == null ? Overlay.maybeOf(context, rootOverlay: true) : null;
+  final bare = Scaffold.maybeOf(context) == null;
+  final above = bare ? Overlay.maybeOf(context, rootOverlay: true) : null;
+  if (Liquid.on) {
+    final overlay = above ?? Overlay.maybeOf(context, rootOverlay: true);
+    if (overlay != null) {
+      return LiquidNotices.show(overlay, message, icon: icon, onTap: onTap, stay: stay ?? Duration(milliseconds: onTap == null ? 3000 : 5200), overVideo: bare);
+    }
+  }
   if (above != null) {
     _toastAbove(above, message, icon: icon, onTap: onTap, stay: stay);
     return;
@@ -217,17 +235,16 @@ void showToast(BuildContext context, Widget message, {IconData icon = Icons.auto
   messenger.hideCurrentSnackBar();
   // Solid, not see-through: toasts also pop up over bright video (watch party, live sports).
   final Widget panel = Glass(
-    radius: 14,
+    radius: 22,
     solid: true,
-    borderColor: VyseColors.ink.withValues(alpha: .14),
-    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+    padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
     child: Row(children: [
       Icon(icon, size: 18, color: VyseColors.accent),
       const SizedBox(width: 10),
       // The SnackBar's own text style is dark (made for a light bar); ours is a dark panel.
       Expanded(
         child: DefaultTextStyle.merge(
-          style: const TextStyle(color: Colors.white, fontSize: 13, height: 1.3),
+          style: TextStyle(color: VyseColors.text, fontSize: 13, height: 1.3),
           child: message,
         ),
       ),
@@ -273,16 +290,15 @@ void _toastAbove(OverlayState overlay, Widget message, {required IconData icon, 
 
   clear();
   final Widget panel = Glass(
-    radius: 14,
+    radius: 22,
     solid: true,
-    borderColor: VyseColors.ink.withValues(alpha: .14),
-    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+    padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
     child: Row(mainAxisSize: MainAxisSize.min, children: [
       Icon(icon, size: 18, color: VyseColors.accent),
       const SizedBox(width: 10),
       Flexible(
         child: DefaultTextStyle.merge(
-          style: const TextStyle(color: Colors.white, fontSize: 13, height: 1.3),
+          style: TextStyle(color: VyseColors.text, fontSize: 13, height: 1.3),
           child: message,
         ),
       ),
@@ -342,7 +358,6 @@ class Glass extends StatelessWidget {
     this.padding,
     this.opacity = .55,
     this.blur = 22,
-    this.borderColor,
     this.solid = false,
   });
 
@@ -351,7 +366,6 @@ class Glass extends StatelessWidget {
   final EdgeInsetsGeometry? padding;
   final double opacity;
   final double blur;
-  final Color? borderColor;
 
   /// The no-blur look (as on Android). For panels over the video: the player draws it on a
   /// native surface behind Flutter, where a BackdropFilter can't see it.
@@ -359,6 +373,9 @@ class Glass extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (Liquid.on) {
+      return LiquidPane(radius: math.max(radius, math.min(radius * 1.5, 26)), painted: solid, tint: solid ? .9 : .22, padding: padding ?? EdgeInsets.zero, child: child);
+    }
     final r = BorderRadius.circular(radius);
     final light = lightEffects || solid;
     final panel = Container(
@@ -366,8 +383,7 @@ class Glass extends StatelessWidget {
       decoration: BoxDecoration(
         borderRadius: r,
         // without the blur behind it, a denser tint keeps text just as readable
-        color: VyseColors.surface.withValues(alpha: light ? (opacity + .35).clamp(0, .96) : opacity),
-        border: Border.all(color: borderColor ?? VyseColors.stroke),
+        color: (solid ? VyseColors.surfaceHi : VyseColors.surface).withValues(alpha: light ? (opacity + .35).clamp(0, 1) : opacity),
       ),
       child: child,
     );
@@ -390,8 +406,8 @@ final bool lightEffects = !kIsWeb && (defaultTargetPlatform == TargetPlatform.an
 /// are just fewer of them.
 class Scrim extends StatelessWidget {
   const Scrim.left({super.key, required this.alphas, required this.stops, this.color})
-    : _from = Alignment.centerLeft,
-      _to = Alignment.centerRight;
+    : _from = AlignmentDirectional.centerStart,
+      _to = AlignmentDirectional.centerEnd;
   const Scrim.bottom({super.key, required this.alphas, required this.stops, this.color})
     : _from = Alignment.bottomCenter,
       _to = Alignment.topCenter;
@@ -408,13 +424,13 @@ class Scrim extends StatelessWidget {
 
   /// The page's colour unless given.
   final Color? color;
-  final Alignment _from, _to;
+  final AlignmentGeometry _from, _to;
 
   @override
   Widget build(BuildContext context) {
     assert(alphas.last == 0 && alphas.length == stops.length);
     final reach = stops.last;
-    final across = _from.y == 0;
+    final across = _from.resolve(TextDirection.ltr).y == 0;
     return FractionallySizedBox(
       alignment: _from,
       widthFactor: across ? reach : null,
@@ -582,13 +598,14 @@ class VyseWordmark extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Text.rich(
         TextSpan(children: [
-          TextSpan(text: 'Vyse'),
-          TextSpan(text: 'TV', style: TextStyle(color: VyseColors.accent)),
+          TextSpan(text: tr('Vyse')),
+          // (apart from a name in letters of another kind)
+          TextSpan(text: tr('Vyse') == 'Vyse' ? 'TV' : ' TV', style: TextStyle(color: VyseColors.accent)),
         ]),
         maxLines: 1,
         softWrap: false,
         overflow: TextOverflow.clip,
-        style: TextStyle(fontSize: fontSize, fontWeight: FontWeight.w900, letterSpacing: -.6),
+        style: TextStyle(fontSize: fontSize, fontWeight: FontWeight.w900, letterSpacing: tracking(-.6)),
       );
 }
 
@@ -702,7 +719,7 @@ class _Slide extends GradientTransform {
 }
 
 class SkeletonBox extends StatelessWidget {
-  const SkeletonBox({super.key, required this.width, required this.height, this.radius = 12});
+  const SkeletonBox({super.key, required this.width, required this.height, this.radius = Look.card});
   final double width;
   final double height;
   final double radius;
@@ -727,17 +744,16 @@ class GlassIconButton extends StatelessWidget {
   Widget build(BuildContext context) => Pressable(
         tooltip: label,
         onTap: onTap ?? () => comingSoon(context, label),
-        builder: (context, hovered, pressed) => AnimatedScale(
+        builder: (context, hovered, pressed) => Squish(
           scale: pressed ? .92 : 1,
           duration: const Duration(milliseconds: 120),
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 180),
             width: size,
             height: size,
-            decoration: BoxDecoration(
+            decoration: Look.box(
               shape: BoxShape.circle,
-              color: VyseColors.ink.withValues(alpha: hovered ? .2 : .1),
-              border: Border.all(color: VyseColors.ink.withValues(alpha: hovered ? .35 : .14)),
+              color: VyseColors.ink.withValues(alpha: hovered ? .24 : .12),
             ),
             child: Icon(icon, size: size * .45, color: VyseColors.text),
           ),
@@ -786,25 +802,21 @@ class PillButton extends StatelessWidget {
         builder: (context, hovered, pressed) {
           final a = primary ? accent : null;
           final fg = a != null ? (a.computeLuminance() > .3 ? Colors.black : Colors.white) : (primary ? VyseColors.onPill : VyseColors.text);
-          return AnimatedScale(
+          return Squish(
             scale: pressed ? .95 : (hovered ? 1.03 : 1),
             duration: const Duration(milliseconds: 160),
             curve: Curves.easeOut,
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 180),
-              height: 46,
+              height: 48,
               padding: const EdgeInsets.symmetric(horizontal: 24),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(12),
+              decoration: Look.box(
+                borderRadius: BorderRadius.circular(Look.control),
                 color: a != null
                     ? (hovered ? Color.lerp(a, Colors.white, .15) : a)
                     : primary
                     ? VyseColors.pill(hovered, rest: const Color(0xFFF1F1F5), lit: Colors.white)
                     : VyseColors.ink.withValues(alpha: hovered ? .2 : .1),
-                border: primary ? null : Border.all(color: VyseColors.ink.withValues(alpha: .14)),
-                boxShadow: primary && hovered
-                    ? [BoxShadow(color: (a ?? Colors.white).withValues(alpha: a != null ? .45 : .25), blurRadius: 24)]
-                    : null,
               ),
               child: Row(
                 mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
@@ -812,7 +824,7 @@ class PillButton extends StatelessWidget {
                 children: [
                   Icon(icon, size: 20, color: fg),
                   const SizedBox(width: 8),
-                  Text(label, style: TextStyle(color: fg, fontWeight: FontWeight.w700, fontSize: 14)),
+                  ownText(label, style: TextStyle(color: fg, fontWeight: FontWeight.w700, fontSize: 14)),
                 ],
               ),
             ),

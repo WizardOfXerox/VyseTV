@@ -4,7 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/format.dart';
+import '../../core/lang.dart';
 import '../../core/layout.dart';
+import '../../core/look.dart';
 import '../../core/nav.dart';
 import '../../core/theme.dart';
 import '../../data/live_tv/channel_catalog.dart';
@@ -16,8 +18,10 @@ import '../../models/iptv/iptv_models.dart';
 import '../../models/iptv/m3u_models.dart';
 import '../../services/iptv/hardcoded_channels.dart';
 import '../../services/iptv/iptv_network.dart' show CatalogSource;
-import '../../dpad/dpad_traversal.dart';
 import '../../widgets/common.dart';
+import 'live_front.dart';
+import '../../widgets/cover_deck.dart';
+import '../../core/tv_theme.dart' show tvLook;
 import 'live_tv_widgets.dart';
 import '../../widgets/media_rows.dart';
 import '../../widgets/page_scrollbar.dart';
@@ -26,6 +30,8 @@ import 'live_tv_pages.dart';
 import 'live_tv_player_page.dart' show openLivePlayer;
 import 'matches_view.dart';
 import 'portal_browser_page.dart';
+import '../../widgets/ambient.dart';
+import '../../widgets/liquid.dart';
 
 /// Live TV: featured channels found across portals, the portal manager, and M3U playlists.
 class LiveTvPage extends StatefulWidget {
@@ -36,13 +42,16 @@ class LiveTvPage extends StatefulWidget {
 }
 
 class _LiveTvPageState extends State<LiveTvPage> {
-  // The tab you were on, for this run of the app. Before you have picked one: Favorites if you
-  // have any (the quick way back to the channels you starred), else Matches.
+  // The tab you were on, for this run of the app. Before you have picked one: the front page
+  // (live_front.dart), which has the channels you starred and today's matches on it.
   static int? _lastTab;
   final _scroll = ScrollController();
   final _searchFieldKey = GlobalKey();
   final _m3uSearchFieldKey = GlobalKey();
-  int _tab = _lastTab ?? (LiveFavorites.saved.value.isNotEmpty ? 4 : 3);
+  int _tab = _lastTab ?? 5;
+
+  /// Channels: one kind of them only.
+  String? _kind;
   String? _favGroup;
   final _search = TextEditingController();
   final _m3uSearch = TextEditingController();
@@ -65,9 +74,7 @@ class _LiveTvPageState extends State<LiveTvPage> {
     _m3uSearch.addListener(_onSearchTyped);
     PortalNames.load();
     LiveSmartChannels.load();
-    LiveFavorites.load().then((_) {
-      if (mounted && _lastTab == null && _tab != 4 && LiveFavorites.saved.value.isNotEmpty) setState(() => _tab = 4);
-    });
+    LiveFavorites.load();
   }
 
   @override
@@ -94,58 +101,64 @@ class _LiveTvPageState extends State<LiveTvPage> {
     final top = Layout.topChrome(context) + (phone ? 12 : 34);
 
     return ColoredBox(
-      color: VyseColors.bg,
+      color: Ambient.base(context),
       child: Stack(children: [
-        const Positioned(top: -220, right: -160, child: PageGlow()),
+        const PositionedDirectional(top: -220, end: -160, child: PageGlow()),
         PageScrollbar(
           controller: _scroll,
           child: ListenableBuilder(
             listenable: Listenable.merge([iptv, LiveFavorites.saved, PortalNames.changes, LiveSmartChannels.rules]),
             builder: (context, _) => CustomScrollView(controller: _scroll, slivers: [
               SliverPadding(
-                padding: EdgeInsets.fromLTRB(inset, top, right, 18),
-                sliver: const SliverToBoxAdapter(
-                  child: SectionHeader(title: 'Live TV', subtitle: 'Channels, IPTV portals and your M3U playlists'),
+                padding: EdgeInsetsDirectional.fromSTEB(inset, top, right, 18),
+                sliver: SliverToBoxAdapter(
+                  child: SectionHeader(title: tr('Live TV'), subtitle: tr('Channels, IPTV portals and your M3U playlists')),
                 ),
               ),
               SliverPadding(
-                padding: EdgeInsets.fromLTRB(inset, 0, right, 24),
+                padding: const EdgeInsets.only(bottom: 26),
                 sliver: SliverToBoxAdapter(
                   child: FadeSlideIn(
                     delay: const Duration(milliseconds: 80),
                     offset: 8,
-                    // the page's tabs: one row to a D-pad, entered on the tab that is showing
-                    child: DpadRail(child: Wrap(spacing: 8, runSpacing: 8, children: [
-                      FilterChipPill(
-                        label: 'Favorites${LiveFavorites.saved.value.isEmpty ? '' : ' · ${LiveFavorites.saved.value.length}'}',
-                        icon: Icons.star_rounded,
-                        selected: _tab == 4,
-                        tab: true, onTap: () => _pick(4),
-                      ),
-                      FilterChipPill(label: 'Matches', icon: Icons.sports_soccer_rounded, selected: _tab == 3, tab: true, onTap: () => _pick(3)),
-                      FilterChipPill(label: 'Channels', icon: Icons.live_tv_rounded, selected: _tab == 0, tab: true, onTap: () => _pick(0)),
-                      FilterChipPill(
-                        label: 'Portals${iptv.verified.isEmpty ? '' : ' · ${iptv.verified.length}'}',
-                        icon: Icons.dns_rounded,
-                        selected: _tab == 1,
-                        tab: true, onTap: () => _pick(1),
-                      ),
-                      FilterChipPill(
-                        label: 'Playlists${iptv.m3uPlaylists.isEmpty ? '' : ' · ${iptv.m3uPlaylists.length}'}',
-                        icon: Icons.playlist_play_rounded,
-                        selected: _tab == 2,
-                        tab: true, onTap: () => _pick(2),
-                      ),
-                    ])),
+                    child: WordTabs<int>(
+                      selected: _tab,
+                      onPick: _pick,
+                      padding: EdgeInsetsDirectional.only(start: inset - 9, end: right),
+                      options: [
+                        (5, tr('On now'), 0),
+                        (4, tr('Favorites'), LiveFavorites.saved.value.length),
+                        (3, tr('Matches'), 0),
+                        (0, tr('Channels'), 0),
+                        (1, tr('Portals'), iptv.verified.length),
+                        (2, tr('Playlists'), iptv.m3uPlaylists.length),
+                      ],
+                    ),
                   ),
                 ),
               ),
               if (iptv.error != null)
                 SliverPadding(
-                  padding: EdgeInsets.fromLTRB(inset, 0, right, 16),
+                  padding: EdgeInsetsDirectional.fromSTEB(inset, 0, right, 16),
                   sliver: SliverToBoxAdapter(child: StatusLine(text: iptv.error!, busy: false)),
                 ),
               ...switch (_tab) {
+                5 => [
+                  SliverToBoxAdapter(
+                    child: LiveFront(
+                      inset: inset,
+                      right: right,
+                      hasSources: iptv.verified.isNotEmpty || iptv.manualVerified.isNotEmpty || iptv.m3uPlaylists.isNotEmpty,
+                      onMatches: () => _pick(3),
+                      onFavorites: () => _pick(4),
+                      onPortals: () => _pick(1),
+                      onChannels: (kind) {
+                        _kind = kind;
+                        _pick(0);
+                      },
+                    ),
+                  ),
+                ],
                 4 => _favorites(context, inset, right),
                 3 => [const SliverToBoxAdapter(child: MatchesView())],
                 1 => _portals(context, inset, right),
@@ -168,11 +181,11 @@ class _LiveTvPageState extends State<LiveTvPage> {
     final all = LiveFavorites.saved.value;
     if (all.isEmpty) {
       return [
-        const SliverToBoxAdapter(
+        SliverToBoxAdapter(
           child: EmptyState(
             icon: Icons.star_border_rounded,
-            title: 'No favorites yet',
-            body: 'Star a channel while it plays, or in a portal\'s list. Every channel you star is kept here.',
+            title: tr('No favorites yet'),
+            body: tr('Star a channel while it plays, or in a portal\'s list. Every channel you star is kept here.'),
           ),
         ),
       ];
@@ -184,17 +197,17 @@ class _LiveTvPageState extends State<LiveTvPage> {
     return [
       if (groups.length > 1 || (groups.isNotEmpty && groups.first != 'General'))
         SliverPadding(
-          padding: EdgeInsets.fromLTRB(inset, 0, right, 16),
+          padding: EdgeInsetsDirectional.fromSTEB(inset, 0, right, 16),
           sliver: SliverToBoxAdapter(
             child: SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               child: Row(
                 children: [
-                  _GroupChip(label: 'All (${all.length})', selected: activeGroup == null, onTap: () => setState(() => _favGroup = null)),
+                  _GroupChip(label: tr('All ({n})', {'n': all.length}), selected: activeGroup == null, onTap: () => setState(() => _favGroup = null)),
                   for (final g in groups) ...[
                     const SizedBox(width: 8),
                     _GroupChip(
-                      label: '$g (${all.where((c) => c.group == g).length})',
+                      label: '${tr(g)} (${all.where((c) => c.group == g).length})',
                       selected: activeGroup == g,
                       onTap: () => setState(() => _favGroup = g),
                     ),
@@ -205,8 +218,15 @@ class _LiveTvPageState extends State<LiveTvPage> {
           ),
         ),
       SliverPadding(
-        padding: EdgeInsets.fromLTRB(inset, 0, right, 0),
-        sliver: SliverList.builder(
+        padding: EdgeInsetsDirectional.fromSTEB(inset, 0, right, 0),
+        // (one under another on a phone and a TV, where Up and Down go through them)
+        sliver: SliverGrid.builder(
+          gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
+            maxCrossAxisExtent: tvLook || Layout.isPhone(context) ? 4000 : 560,
+            mainAxisExtent: 84,
+            mainAxisSpacing: 10,
+            crossAxisSpacing: 10,
+          ),
           itemCount: list.length,
           itemBuilder: (context, i) => _FavoriteRow(
             channel: list[i],
@@ -221,11 +241,11 @@ class _LiveTvPageState extends State<LiveTvPage> {
   Future<void> _pickFavoriteGroup(FavoriteChannel channel) async {
     final ctl = TextEditingController(text: channel.group == 'General' ? '' : channel.group);
     final options = {...LiveFavorites.defaultGroups, ...LiveFavorites.groups}.toList();
-    final picked = await showDialog<String>(
+    final picked = await showVyseDialog<String>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => VyseAlertDialog(
         backgroundColor: VyseColors.surfaceHi,
-        title: Text('Group for ${channel.title}', style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w700)),
+        title: Text(tr('Group for {title}', {'title': channel.title}), style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w700)),
         content: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -237,7 +257,7 @@ class _LiveTvPageState extends State<LiveTvPage> {
                 children: [
                   for (final g in options)
                     ActionChip(
-                      label: Text(g),
+                      label: Text(tr(g)),
                       onPressed: () => Navigator.pop(ctx, g),
                     ),
                 ],
@@ -246,15 +266,15 @@ class _LiveTvPageState extends State<LiveTvPage> {
               TextField(
                 controller: ctl,
                 style: const TextStyle(color: Colors.white, fontSize: 14),
-                decoration: const InputDecoration(labelText: 'Or type a custom category', labelStyle: TextStyle(color: Colors.white70)),
+                decoration: InputDecoration(labelText: tr('Or type a custom category'), labelStyle: const TextStyle(color: Colors.white70)),
                 onSubmitted: (v) => Navigator.pop(ctx, v),
               ),
             ],
           ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, ctl.text), child: const Text('Save')),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('Cancel'))),
+          FilledButton(onPressed: () => Navigator.pop(ctx, ctl.text), child: Text(tr('Save'))),
         ],
       ),
     );
@@ -268,28 +288,28 @@ class _LiveTvPageState extends State<LiveTvPage> {
   Future<void> _addSmartKeyword(BuildContext context) async {
     final labelCtrl = TextEditingController();
     final kwCtrl = TextEditingController();
-    final saved = await showDialog<bool>(
+    final saved = await showVyseDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: VyseColors.surface,
-        title: const Text('Smart channel group', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+      builder: (ctx) => VyseAlertDialog(
+        backgroundColor: VyseColors.surfaceHi,
+        title: Text(tr('Smart channel group'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             TextField(
               controller: labelCtrl,
-              decoration: const InputDecoration(labelText: 'Name (e.g. Motorsports)'),
+              decoration: InputDecoration(labelText: tr('Name (e.g. Motorsports)')),
             ),
             const SizedBox(height: 10),
             TextField(
               controller: kwCtrl,
-              decoration: const InputDecoration(labelText: 'Keywords, comma-separated (e.g. F1, MotoGP)'),
+              decoration: InputDecoration(labelText: tr('Keywords, comma-separated (e.g. F1, MotoGP)')),
             ),
           ],
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Save')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Cancel'))),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(tr('Save'))),
         ],
       ),
     );
@@ -329,23 +349,27 @@ class _LiveTvPageState extends State<LiveTvPage> {
     for (final c in liveChannels) {
       if (hit(c)) byCategory.putIfAbsent(c.category, () => []).add(c);
     }
+    final kinds = {for (final c in liveChannels) c.category}.toList();
+    // (a search, or a group of your own, looks through all of them)
+    final kind = q.isEmpty && activeRule == null && kinds.contains(_kind) ? _kind : null;
+    if (kind != null) byCategory.removeWhere((k, _) => k != kind);
     final phone = Layout.isPhone(context);
     final tileW = phone ? 230.0 : (MediaQuery.sizeOf(context).width * .2).clamp(250.0, 380.0);
     return [
       SliverPadding(
-        padding: EdgeInsets.fromLTRB(inset, 0, right, 12),
+        padding: EdgeInsetsDirectional.fromSTEB(inset, 0, right, 12),
         sliver: SliverToBoxAdapter(
           child: Row(
             children: [
               Flexible(
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 620),
-                  child: VyseSearchField(key: _searchFieldKey, controller: _search, hint: 'Search channels'),
+                  child: VyseSearchField(key: _searchFieldKey, controller: _search, hint: tr('Search channels')),
                 ),
               ),
               const SizedBox(width: 10),
               FilterChipPill(
-                label: 'Cricket',
+                label: tr('Cricket'),
                 selected: _cricketOnly,
                 onTap: () => setState(() {
                   _cricketOnly = !_cricketOnly;
@@ -357,14 +381,25 @@ class _LiveTvPageState extends State<LiveTvPage> {
         ),
       ),
       SliverPadding(
-        padding: EdgeInsets.fromLTRB(inset, 0, right, 18),
+        padding: const EdgeInsets.only(bottom: 12),
+        sliver: SliverToBoxAdapter(
+          child: QuickPicks(
+            padding: EdgeInsetsDirectional.only(start: inset, end: right),
+            options: ['All channels', ...kinds],
+            isOn: (o) => o == (kind ?? 'All channels'),
+            onPick: (o) => setState(() => _kind = o == 'All channels' ? null : o),
+          ),
+        ),
+      ),
+      SliverPadding(
+        padding: EdgeInsetsDirectional.fromSTEB(inset, 0, right, 18),
         sliver: SliverToBoxAdapter(
           child: Wrap(
             spacing: 8,
             runSpacing: 8,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              ToolButton(icon: Icons.auto_awesome_rounded, label: 'New smart group', onTap: () => _addSmartKeyword(context)),
+              ToolButton(icon: Icons.auto_awesome_rounded, label: tr('New smart group'), onTap: () => _addSmartKeyword(context)),
               for (final r in rules)
                 FilterChipPill(
                   label: r.label,
@@ -380,23 +415,23 @@ class _LiveTvPageState extends State<LiveTvPage> {
                     LiveSmartChannels.removeRule(activeRule.id);
                     setState(() => _smartRuleId = null);
                   },
-                  child: const Text('Remove group'),
+                  child: Text(tr('Remove group')),
                 ),
             ],
           ),
         ),
       ),
       if (smartItems.isNotEmpty) ...[
-        SliverToBoxAdapter(child: ShelfHeader(title: '${activeRule!.label} · Playlists & Favorites')),
+        SliverToBoxAdapter(child: ShelfHeader(title: tr('{label} · Playlists & Favorites', {'label': activeRule!.label}))),
         SliverPadding(
-          padding: EdgeInsets.fromLTRB(inset, 4, right, 18),
+          padding: EdgeInsetsDirectional.fromSTEB(inset, 4, right, 18),
           sliver: SliverList.builder(
             itemCount: smartItems.length,
             itemBuilder: (context, i) => ListTile(
               contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.live_tv_rounded, size: 20),
-              title: Text(smartItems[i].title, maxLines: 1, overflow: TextOverflow.ellipsis),
-              subtitle: smartItems[i].subtitle == null ? null : Text(smartItems[i].subtitle!, maxLines: 1, overflow: TextOverflow.ellipsis),
+              title: ownText(smartItems[i].title, maxLines: 1, overflow: TextOverflow.ellipsis),
+              subtitle: smartItems[i].subtitle == null ? null : ownText(smartItems[i].subtitle!, maxLines: 1, overflow: TextOverflow.ellipsis),
               onTap: () => openLivePlayer(context, smartItems, i),
             ),
           ),
@@ -404,23 +439,28 @@ class _LiveTvPageState extends State<LiveTvPage> {
       ],
       if (byCategory.isEmpty && smartItems.isEmpty)
         SliverToBoxAdapter(
-          child: EmptyState(icon: Icons.search_off_rounded, title: 'No channels match "$q"', body: 'Try a shorter name, like "sky" or "espn".'),
+          child: EmptyState(icon: Icons.search_off_rounded, title: tr('No channels match "{q}"', {'q': q}), body: tr('Try a shorter name, like "sky" or "espn".')),
         ),
       if (iptv.verified.isEmpty)
         SliverPadding(
-          padding: EdgeInsets.fromLTRB(inset, 0, right, 20),
+          padding: EdgeInsetsDirectional.fromSTEB(inset, 0, right, 20),
           sliver: SliverToBoxAdapter(
             child: StatusLine(
               busy: false,
-              text: 'Channels are found by searching your IPTV portals. Add or find portals in the Portals tab first.',
+              text: tr('Channels are found by searching your IPTV portals. Add or find portals in the Portals tab first.'),
               onStop: null,
             ),
           ),
         ),
       for (final e in byCategory.entries) ...[
-        SliverToBoxAdapter(child: ShelfHeader(title: e.key)),
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.only(bottom: 4),
+            child: ShelfHeader(title: tr(e.key)),
+          ),
+        ),
         SliverPadding(
-          padding: EdgeInsets.fromLTRB(inset, 4, right, 26),
+          padding: EdgeInsetsDirectional.fromSTEB(inset, 0, right, 26),
           sliver: SliverGrid.builder(
             gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
               maxCrossAxisExtent: tileW,
@@ -455,28 +495,28 @@ class _LiveTvPageState extends State<LiveTvPage> {
 
     return [
       SliverPadding(
-        padding: EdgeInsets.fromLTRB(inset, 0, right, 14),
+        padding: EdgeInsetsDirectional.fromSTEB(inset, 0, right, 14),
         sliver: SliverToBoxAdapter(
           child: Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
-            ToolButton(icon: Icons.add_rounded, label: 'Add portal', onTap: iptv.isAdding ? null : () => _addPortal(context)),
+            ToolButton(icon: Icons.add_rounded, label: tr('Add portal'), onTap: iptv.isAdding ? null : () => _addPortal(context)),
             _SourcePicker(),
-            ToolButton(icon: Icons.travel_explore_rounded, label: 'Find portals', onTap: busy ? null : iptv.scrape),
-            ToolButton(icon: Icons.verified_rounded, label: 'Re-verify', onTap: busy || portals.isEmpty ? null : iptv.runVerification),
-            ToolButton(icon: Icons.file_upload_outlined, label: 'Import JSON', onTap: iptv.isImporting ? null : () => _import(context)),
-            if (portals.isNotEmpty) ToolButton(icon: edit ? Icons.check_rounded : Icons.edit_rounded, label: edit ? 'Done' : 'Edit', onTap: iptv.toggleEditMode),
+            ToolButton(icon: Icons.travel_explore_rounded, label: tr('Find portals'), onTap: busy ? null : iptv.scrape),
+            ToolButton(icon: Icons.verified_rounded, label: tr('Re-verify'), onTap: busy || portals.isEmpty ? null : iptv.runVerification),
+            ToolButton(icon: Icons.file_upload_outlined, label: tr('Import JSON'), onTap: iptv.isImporting ? null : () => _import(context)),
+            if (portals.isNotEmpty) ToolButton(icon: edit ? Icons.check_rounded : Icons.edit_rounded, label: edit ? tr('Done') : tr('Edit'), onTap: iptv.toggleEditMode),
           ]),
         ),
       ),
       if (edit)
         SliverPadding(
-          padding: EdgeInsets.fromLTRB(inset, 0, right, 14),
+          padding: EdgeInsetsDirectional.fromSTEB(inset, 0, right, 14),
           sliver: SliverToBoxAdapter(
             child: Wrap(spacing: 8, runSpacing: 8, children: [
-              ToolButton(icon: Icons.select_all_rounded, label: 'Select all', onTap: iptv.selectAllPortals),
-              ToolButton(icon: Icons.deselect_rounded, label: 'Select none', onTap: iptv.deselectAllPortals),
+              ToolButton(icon: Icons.select_all_rounded, label: tr('Select all'), onTap: iptv.selectAllPortals),
+              ToolButton(icon: Icons.deselect_rounded, label: tr('Select none'), onTap: iptv.deselectAllPortals),
               ToolButton(
                 icon: Icons.delete_outline_rounded,
-                label: 'Delete ${iptv.selected.length}',
+                label: trn(iptv.selected.length, 'Delete {n}', 'Delete {n}'),
                 danger: true,
                 onTap: iptv.selected.isEmpty ? null : () => iptv.deletePortalsByKeys({...iptv.selected}),
               ),
@@ -485,25 +525,25 @@ class _LiveTvPageState extends State<LiveTvPage> {
         ),
       if (busy || iptv.statusText.isNotEmpty)
         SliverPadding(
-          padding: EdgeInsets.fromLTRB(inset, 0, right, 14),
-          sliver: SliverToBoxAdapter(child: StatusLine(text: iptv.statusText.isEmpty ? 'Working…' : iptv.statusText, busy: busy)),
+          padding: EdgeInsetsDirectional.fromSTEB(inset, 0, right, 14),
+          sliver: SliverToBoxAdapter(child: StatusLine(text: iptv.statusText.isEmpty ? tr('Working…') : iptv.statusText, busy: busy)),
         ),
       if (iptv.addError != null)
         SliverPadding(
-          padding: EdgeInsets.fromLTRB(inset, 0, right, 14),
+          padding: EdgeInsetsDirectional.fromSTEB(inset, 0, right, 14),
           sliver: SliverToBoxAdapter(child: StatusLine(text: iptv.addError!, busy: false)),
         ),
       if (portals.isEmpty && !busy)
-        const SliverToBoxAdapter(
+        SliverToBoxAdapter(
           child: EmptyState(
             icon: Icons.dns_outlined,
-            title: 'No portals yet',
-            body: 'Add one with its URL and login, import a JSON list, or let VyseTV find some.',
+            title: tr('No portals yet'),
+            body: tr('Add one with its URL and login, import a JSON list, or let VyseTV find some.'),
           ),
         )
       else
         SliverPadding(
-          padding: EdgeInsets.fromLTRB(inset, 0, right, 0),
+          padding: EdgeInsetsDirectional.fromSTEB(inset, 0, right, 0),
           sliver: SliverGrid.builder(
             gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
               maxCrossAxisExtent: 420,
@@ -521,9 +561,9 @@ class _LiveTvPageState extends State<LiveTvPage> {
         ),
       if (iptv.canGetMore)
         SliverPadding(
-          padding: EdgeInsets.fromLTRB(inset, 16, right, 0),
+          padding: EdgeInsetsDirectional.fromSTEB(inset, 16, right, 0),
           sliver: SliverToBoxAdapter(
-            child: Center(child: ToolButton(icon: Icons.expand_more_rounded, label: 'Find more', onTap: busy ? null : iptv.getMore)),
+            child: Center(child: ToolButton(icon: Icons.expand_more_rounded, label: tr('Find more'), onTap: busy ? null : iptv.getMore)),
           ),
         ),
     ];
@@ -532,19 +572,19 @@ class _LiveTvPageState extends State<LiveTvPage> {
   Future<void> _addPortal(BuildContext context) async {
     final v = await showFieldsDialog(
       context,
-      title: 'Add a portal',
-      message: 'Xtream Codes login from your provider.',
-      confirm: 'Add',
+      title: tr('Add a portal'),
+      message: tr('Xtream Codes login from your provider.'),
+      confirm: tr('Add'),
       fields: [
-        ('Server URL', 'http://example.com:8080', multiline: false, obscure: false),
-        ('Username', 'username', multiline: false, obscure: false),
-        ('Password', 'password', multiline: false, obscure: true),
+        (tr('Server URL'), 'http://example.com:8080', multiline: false, obscure: false),
+        (tr('Username'), 'username', multiline: false, obscure: false),
+        (tr('Password'), 'password', multiline: false, obscure: true),
       ],
     );
     if (v == null || v[0].isEmpty) return;
     final ok = await iptv.addManual(url: v[0], username: v[1], password: v[2]);
     if (context.mounted) {
-      showToast(context, Text(ok ? 'Portal added' : (iptv.addError ?? "Couldn't verify that portal")),
+      showToast(context, ownText(ok ? tr('Portal added') : (iptv.addError ?? tr("Couldn't verify that portal"))),
           icon: ok ? Icons.check_circle_rounded : Icons.error_outline_rounded);
     }
   }
@@ -552,9 +592,9 @@ class _LiveTvPageState extends State<LiveTvPage> {
   Future<void> _import(BuildContext context) async {
     final v = await showFieldsDialog(
       context,
-      title: 'Import portals',
-      message: 'Paste a JSON export of portals.',
-      confirm: 'Import',
+      title: tr('Import portals'),
+      message: tr('Paste a JSON export of portals.'),
+      confirm: tr('Import'),
       fields: [('JSON', '[{"url": …, "username": …, "password": …}]', multiline: true, obscure: false)],
     );
     if (v == null || v[0].isEmpty) return;
@@ -562,7 +602,7 @@ class _LiveTvPageState extends State<LiveTvPage> {
     if (context.mounted) {
       showToast(
         context,
-        Text(r.error ?? 'Added ${r.added}, skipped ${r.skipped}, failed ${r.failed}'),
+        ownText(r.error ?? tr('Added {added}, skipped {skipped}, failed {failed}', {'added': r.added, 'skipped': r.skipped, 'failed': r.failed})),
         icon: r.error == null ? Icons.check_circle_rounded : Icons.error_outline_rounded,
       );
     }
@@ -582,13 +622,13 @@ class _LiveTvPageState extends State<LiveTvPage> {
     ];
     return [
       SliverPadding(
-        padding: EdgeInsets.fromLTRB(inset, 0, right, 14),
+        padding: EdgeInsetsDirectional.fromSTEB(inset, 0, right, 14),
         sliver: SliverToBoxAdapter(
           child: Wrap(spacing: 8, runSpacing: 8, children: [
-            ToolButton(icon: Icons.link_rounded, label: 'Add from URL', onTap: iptv.isM3uLoading ? null : () => _addM3u(context, url: true)),
-            ToolButton(icon: Icons.content_paste_rounded, label: 'Paste M3U', onTap: iptv.isM3uLoading ? null : () => _addM3u(context, url: false)),
+            ToolButton(icon: Icons.link_rounded, label: tr('Add from URL'), onTap: iptv.isM3uLoading ? null : () => _addM3u(context, url: true)),
+            ToolButton(icon: Icons.content_paste_rounded, label: tr('Paste M3U'), onTap: iptv.isM3uLoading ? null : () => _addM3u(context, url: false)),
             if (lists.isNotEmpty)
-              ToolButton(icon: Icons.delete_sweep_outlined, label: 'Delete all', danger: true, onTap: () => _confirmDeleteAll(context)),
+              ToolButton(icon: Icons.delete_sweep_outlined, label: tr('Delete all'), danger: true, onTap: () => _confirmDeleteAll(context)),
           ]),
         ),
       ),
@@ -600,22 +640,22 @@ class _LiveTvPageState extends State<LiveTvPage> {
               alignment: Alignment.centerLeft,
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 620),
-                child: VyseSearchField(key: _m3uSearchFieldKey, controller: _m3uSearch, hint: 'Search channels across all M3U playlists'),
+                child: VyseSearchField(key: _m3uSearchFieldKey, controller: _m3uSearch, hint: tr('Search channels across all M3U playlists')),
               ),
             ),
           ),
         ),
       if (iptv.isM3uLoading)
         SliverPadding(
-          padding: EdgeInsets.fromLTRB(inset, 0, right, 14),
-          sliver: const SliverToBoxAdapter(child: StatusLine(text: 'Loading playlist…')),
+          padding: EdgeInsetsDirectional.fromSTEB(inset, 0, right, 14),
+          sliver: SliverToBoxAdapter(child: StatusLine(text: tr('Loading playlist…'))),
         ),
       if (mq.isNotEmpty)
         if (matched.isEmpty)
-          const SliverToBoxAdapter(child: EmptyState(icon: Icons.search_off_rounded, title: 'No matching IPTV channels', body: 'Try another channel or group name.'))
+          SliverToBoxAdapter(child: EmptyState(icon: Icons.search_off_rounded, title: tr('No matching IPTV channels'), body: tr('Try another channel or group name.')))
         else
           SliverPadding(
-            padding: EdgeInsets.fromLTRB(inset, 0, right, 16),
+            padding: EdgeInsetsDirectional.fromSTEB(inset, 0, right, 16),
             sliver: SliverGrid.builder(
               gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
                 maxCrossAxisExtent: 260,
@@ -632,16 +672,16 @@ class _LiveTvPageState extends State<LiveTvPage> {
             ),
           )
       else if (lists.isEmpty && !iptv.isM3uLoading)
-        const SliverToBoxAdapter(
+        SliverToBoxAdapter(
           child: EmptyState(
             icon: Icons.playlist_add_rounded,
-            title: 'No playlists',
-            body: 'Add an M3U / M3U8 playlist by URL, or paste its contents.',
+            title: tr('No playlists'),
+            body: tr('Add an M3U / M3U8 playlist by URL, or paste its contents.'),
           ),
         )
       else
         SliverPadding(
-          padding: EdgeInsets.fromLTRB(inset, 0, right, 0),
+          padding: EdgeInsetsDirectional.fromSTEB(inset, 0, right, 0),
           sliver: SliverGrid.builder(
             gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
               maxCrossAxisExtent: 420,
@@ -659,39 +699,39 @@ class _LiveTvPageState extends State<LiveTvPage> {
   Future<void> _addM3u(BuildContext context, {required bool url}) async {
     final v = await showFieldsDialog(
       context,
-      title: url ? 'Add playlist' : 'Paste playlist',
-      confirm: 'Add',
+      title: url ? tr('Add playlist') : tr('Paste playlist'),
+      confirm: tr('Add'),
       fields: [
-        ('Name', 'My channels', multiline: false, obscure: false),
+        (tr('Name'), tr('My channels'), multiline: false, obscure: false),
         url
-            ? ('Playlist URL', 'https://…/playlist.m3u', multiline: false, obscure: false)
+            ? (tr('Playlist URL'), 'https://…/playlist.m3u', multiline: false, obscure: false)
             : ('M3U contents', '#EXTM3U …', multiline: true, obscure: false),
       ],
     );
     if (v == null || v[1].isEmpty) return;
-    final name = v[0].isEmpty ? 'Playlist' : v[0];
+    final name = v[0].isEmpty ? tr('Playlist') : v[0];
     try {
       url ? await iptv.addM3uFromUrl(name, v[1]) : await iptv.addM3uFromContent(name, v[1]);
       if (context.mounted) {
-        showToast(context, Text('Added "$name"', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.playlist_add_check_rounded);
+        showToast(context, Text(tr('Added "{name}"', {'name': name}), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.playlist_add_check_rounded);
       }
     } catch (e) {
       if (context.mounted) {
-        showToast(context, Text("Couldn't add playlist: $e", maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.error_outline_rounded);
+        showToast(context, Text(tr("Couldn't add playlist: {e}", {'e': e}), maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.error_outline_rounded);
       }
     }
   }
 
   Future<void> _confirmDeleteAll(BuildContext context) async {
-    final ok = await showDialog<bool>(
+    final ok = await showVyseDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => VyseAlertDialog(
         backgroundColor: VyseColors.surfaceHi,
-        title: const Text('Delete all playlists?'),
-        content: const Text('This removes every saved M3U playlist from this device.'),
+        title: Text(tr('Delete all playlists?')),
+        content: Text(tr('This removes every saved M3U playlist from this device.')),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-          TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Delete', style: TextStyle(color: Color(0xFFFF7A7C)))),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Cancel'))),
+          TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text(tr('Delete'), style: const TextStyle(color: Color(0xFFFF7A7C)))),
         ],
       ),
     );
@@ -701,21 +741,21 @@ class _LiveTvPageState extends State<LiveTvPage> {
 
 class _SourcePicker extends StatelessWidget {
   @override
-  Widget build(BuildContext context) => PopupMenuButton<CatalogSource>(
-        tooltip: 'Where to look for portals',
+  Widget build(BuildContext context) => VyseMenuButton<CatalogSource>(
+        tooltip: tr('Where to look for portals'),
         color: VyseColors.surfaceHi,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: BorderSide(color: VyseColors.stroke)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         onSelected: iptv.setScrapeSource,
         itemBuilder: (_) => [
           for (final s in CatalogSource.values)
             PopupMenuItem(
               value: s,
               height: 38,
-              child: Text(_label(s.name), style: TextStyle(color: s == iptv.scrapeSource ? VyseColors.accent : VyseColors.text)),
+              child: ownText(_label(s.name), style: TextStyle(color: s == iptv.scrapeSource ? VyseColors.accent : VyseColors.text)),
             ),
         ],
         // the tool button is the menu button's face: taps and focus are the menu button's
-        child: IgnorePointer(child: ExcludeFocus(child: ToolButton(icon: Icons.tune_rounded, label: 'Source: ${_label(iptv.scrapeSource.name)}', onTap: () {}))),
+        child: IgnorePointer(child: ExcludeFocus(child: ToolButton(icon: Icons.tune_rounded, label: tr('Source: {label}', {'label': _label(iptv.scrapeSource.name)}), onTap: () {}))),
       );
 
   /// camelCase enum name → "Camel case".
@@ -732,10 +772,10 @@ class _PortalCard extends StatelessWidget {
   Future<void> _rename(BuildContext context) async {
     final v = await showFieldsDialog(
       context,
-      title: 'Rename portal',
-      message: 'A name of your own for this portal, on this device. Leave it empty to go back to its own.',
-      confirm: 'Save',
-      fields: [('Name', portalLabel(portal), multiline: false, obscure: false)],
+      title: tr('Rename portal'),
+      message: tr('A name of your own for this portal, on this device. Leave it empty to go back to its own.'),
+      confirm: tr('Save'),
+      fields: [(tr('Name'), portalLabel(portal), multiline: false, obscure: false)],
     );
     if (v != null) PortalNames.set(portal.key, v[0]);
   }
@@ -751,8 +791,8 @@ class _PortalCard extends StatelessWidget {
       lines: [
         portal.portal.url,
         [
-          if (portal.expiry.isNotEmpty) 'Expires ${portal.expiry}',
-          if (portal.maxConnections.isNotEmpty) '${portal.activeConnections}/${portal.maxConnections} connections',
+          if (portal.expiry.isNotEmpty) tr('Expires {expiry}', {'expiry': portal.expiry}),
+          if (portal.maxConnections.isNotEmpty) tr('{activeConnections}/{maxConnections} connections', {'activeConnections': portal.activeConnections, 'maxConnections': portal.maxConnections}),
         ].join('  ·  '),
       ],
       onTap: () => edit ? iptv.toggleSelect(portal.key) : Navigator.of(context).push(ShellRoute(child: PortalBrowserPage(portal: portal))),
@@ -766,14 +806,14 @@ class _PortalCard extends StatelessWidget {
               children: [
                 // a name of your own for it (its own is often just the account's user name)
                 IconButton(
-                  tooltip: 'Rename',
+                  tooltip: tr('Rename'),
                   visualDensity: VisualDensity.compact,
                   onPressed: () => _rename(context),
                   icon: Icon(Icons.edit_outlined, size: 18, color: VyseColors.textFaint),
                 ),
                 // the login in one line, to paste into another app or send to someone
                 IconButton(
-                  tooltip: 'Copy login (url:username:password)',
+                  tooltip: tr('Copy login (url:username:password)'),
                   visualDensity: VisualDensity.compact,
                   onPressed: () {
                     final p = portal.portal;
@@ -781,14 +821,14 @@ class _PortalCard extends StatelessWidget {
                     Clipboard.setData(ClipboardData(text: '$url:$username:$password'));
                     showToast(
                       context,
-                      const Text('Portal login copied', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                      Text(tr('Portal login copied'), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
                       icon: Icons.copy_rounded,
                     );
                   },
                   icon: Icon(Icons.copy_rounded, size: 18, color: VyseColors.textFaint),
                 ),
                 IconButton(
-                  tooltip: fav ? 'Unfavorite' : 'Favorite',
+                  tooltip: fav ? tr('Unfavorite') : tr('Favorite'),
                   visualDensity: VisualDensity.compact,
                   onPressed: () => iptv.toggleFavoritePortal(portal.key),
                   icon: Icon(fav ? Icons.star_rounded : Icons.star_border_rounded, size: 20, color: fav ? VyseColors.star : VyseColors.textFaint),
@@ -807,30 +847,29 @@ class _FavoriteRow extends StatelessWidget {
   final VoidCallback? onEditGroup;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 8),
-    child: Pressable(
+  Widget build(BuildContext context) => Pressable(
       onTap: onTap,
+      focusRadius: Look.panel - 4,
       builder: (context, hovered, _) => AnimatedContainer(
         duration: const Duration(milliseconds: 150),
-        padding: const EdgeInsets.fromLTRB(12, 10, 6, 10),
-        decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), color: VyseColors.ink.withValues(alpha: hovered ? .06 : 0)),
+        padding: const EdgeInsetsDirectional.fromSTEB(12, 10, 6, 10),
+        decoration: Look.box(borderRadius: BorderRadius.circular(Look.panel - 4), color: Look.fillFor(hovered)),
         child: Row(children: [
           Container(
-            width: 56,
-            height: 38,
-            padding: const EdgeInsets.all(4),
-            decoration: BoxDecoration(color: VyseColors.surfaceHi, borderRadius: BorderRadius.circular(7)),
-            child: NetImage(url: channel.logo, fit: BoxFit.contain, fallback: Icons.live_tv_rounded, decodeWidth: NetImage.decodeWidthFor(context, 48)),
+            width: 88,
+            height: 58,
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(color: VyseColors.surfaceHi, borderRadius: BorderRadius.circular(14)),
+            child: NetImage(url: channel.logo, fit: BoxFit.contain, fallback: Icons.live_tv_rounded, decodeWidth: NetImage.decodeWidthFor(context, 76)),
           ),
           const SizedBox(width: 12),
           Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(channel.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700)),
+            child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              ownText(channel.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15.5, letterSpacing: -.2, fontWeight: FontWeight.w700)),
               if ((channel.from != null && channel.from!.isNotEmpty) || channel.group != 'General') ...[
                 const SizedBox(height: 2),
-                Text(
-                  [if (channel.group != 'General') channel.group, if (channel.from != null && channel.from!.isNotEmpty) channel.from!].join(' · '),
+                ownText(
+                  [if (channel.group != 'General') tr(channel.group), if (channel.from != null && channel.from!.isNotEmpty) channel.from!].join(' · '),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(fontSize: 11.5, color: VyseColors.textDim),
@@ -840,12 +879,12 @@ class _FavoriteRow extends StatelessWidget {
           ),
           if (onEditGroup != null)
             IconButton(
-              tooltip: 'Category (${channel.group})',
+              tooltip: tr('Category ({group})', {'group': tr(channel.group)}),
               onPressed: onEditGroup,
               icon: Icon(Icons.folder_outlined, color: VyseColors.textDim, size: 20),
             ),
           IconButton(
-            tooltip: 'Remove from favorites',
+            tooltip: tr('Remove from favorites'),
             onPressed: () => LiveFavorites.toggleChannel(channel),
             icon: const Icon(Icons.star_rounded, color: VyseColors.star),
           ),
@@ -853,7 +892,6 @@ class _FavoriteRow extends StatelessWidget {
           const SizedBox(width: 8),
         ]),
       ),
-    ),
   );
 }
 
@@ -869,11 +907,11 @@ class _GroupChip extends StatelessWidget {
     builder: (context, hovered, _) => AnimatedContainer(
       duration: const Duration(milliseconds: 140),
       padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 7),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(18),
+      decoration: Look.box(
+        borderRadius: BorderRadius.circular(24),
         color: selected ? VyseColors.accent : VyseColors.ink.withValues(alpha: hovered ? .12 : .06),
       ),
-      child: Text(
+      child: ownText(
         label,
         style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: selected ? Colors.black : VyseColors.text),
       ),
@@ -888,10 +926,10 @@ class _PlaylistCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => InfoTile(
         title: playlist.name,
-        lines: [playlist.sourceUrl ?? 'Pasted playlist', '${fmtThousands(playlist.channels.length)} channels'],
+        lines: [playlist.sourceUrl ?? tr('Pasted playlist'), trn(playlist.channels.length, '{n} channels', '{n} channels', {'n': fmtThousands(playlist.channels.length)})],
         onTap: () => Navigator.of(context).push(ShellRoute(child: M3uPlaylistPage(playlist: playlist))),
         trailing: IconButton(
-          tooltip: 'Delete',
+          tooltip: tr('Delete'),
           onPressed: () => iptv.deleteM3uPlaylist(playlist.id),
           icon: Icon(Icons.delete_outline_rounded, size: 19, color: VyseColors.textFaint),
         ),

@@ -34,7 +34,7 @@ class FranchiseSource {
   final Future<List<Media>> Function(String query) searchMovies;
 
   static final tmdb = FranchiseSource(
-    collection: (id) => Tmdb.get('/collection/$id'),
+    collection: (id) => Tmdb.titles('/collection/$id'),
     searchCollections: (q) async => [
       for (final r in ((await Tmdb.get('/search/collection', {'query': q}))['results'] as List?) ?? const [])
         if (r is Map<String, dynamic>) r,

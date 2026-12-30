@@ -132,6 +132,7 @@ abstract final class SubtitleStyle {
   static void resetCaption() {
     AppSettings.subtitleSize.set(AppSettings.subtitleSize.fallback);
     AppSettings.subtitleColor.set(AppSettings.subtitleColor.fallback);
+    AppSettings.subtitleHdrPeak.set(AppSettings.subtitleHdrPeak.fallback);
     AppSettings.subtitleBackground.set(AppSettings.subtitleBackground.fallback);
     AppSettings.subtitleFont.set(AppSettings.subtitleFont.fallback);
     AppSettings.subtitleBold.set(AppSettings.subtitleBold.fallback);
@@ -156,6 +157,7 @@ abstract final class SubtitleStyle {
   static final List<Listenable> settings = [
     AppSettings.subtitleSize,
     AppSettings.subtitleColor,
+    AppSettings.subtitleHdrPeak,
     AppSettings.subtitleBackground,
     AppSettings.subtitleFont,
     AppSettings.subtitleBold,
@@ -276,6 +278,7 @@ abstract final class SubtitleStyle {
     final back = AppSettings.subtitleBackground.value.clamp(0, 100);
     final box = back > 0;
     final alpha = (back * 255 / 100).round();
+    final hdrPeak = AppSettings.subtitleHdrPeak.value <= 0 ? 'sdr' : '${AppSettings.subtitleHdrPeak.value.clamp(10, 10000)}';
     final props = <(String, String)>[
       if (fontsDir != null) ('sub-fonts-dir', fontsDir),
       ('sub-font', family),
@@ -285,6 +288,9 @@ abstract final class SubtitleStyle {
       ('sub-bold', AppSettings.subtitleBold.value ? 'yes' : 'no'),
       ('sub-italic', AppSettings.subtitleItalic.value ? 'yes' : 'no'),
       ('sub-color', _hex(AppSettings.subtitleColor.value)),
+      // over HDR video (SDR video is untouched): text subtitles, and picture ones (PGS, VobSub)
+      ('sub-hdr-peak', hdrPeak),
+      ('image-subs-hdr-peak', hdrPeak),
       ('sub-border-style', box ? 'background-box' : 'outline-and-shadow'),
       ('sub-back-color', _hex((AppSettings.subtitleBackColor.value & 0x00FFFFFF) | (alpha << 24))),
       ('sub-border-size', box ? '0' : _tenths(AppSettings.subtitleOutline.value)),
@@ -330,6 +336,7 @@ abstract final class SubtitleStyle {
   /// font, and leaves styled subtitles as their author made them). Settings, the phone page and
   /// the preview leave these out while Media3 is the engine.
   static final Set<Setting<Object?>> media3Skips = {
+    AppSettings.subtitleHdrPeak,
     AppSettings.subtitleFont,
     AppSettings.subtitleSpacing,
     AppSettings.subtitleShadow,

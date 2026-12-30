@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../core/lang.dart';
 import '../../core/layout.dart';
 import '../../core/nav.dart' show ShellRoute;
 import '../../core/theme.dart';
@@ -23,6 +24,9 @@ import 'server_library_page.dart';
 import 'server_sign_in.dart';
 import 'server_widgets.dart';
 import 'network_shares_view.dart';
+import '../../widgets/ambient.dart';
+import '../../core/look.dart';
+import '../../widgets/liquid.dart';
 
 /// Kinds of library and item the section shows: films and series (music and photos stay out).
 bool isVideoKind(MediaKind k) => const {MediaKind.movie, MediaKind.show, MediaKind.season, MediaKind.episode, MediaKind.clip}.contains(k);
@@ -50,7 +54,7 @@ class _ServersPageState extends State<ServersPage> {
 
   @override
   Widget build(BuildContext context) => ColoredBox(
-    color: VyseColors.bg,
+    color: Ambient.base(context),
     child: ListenableBuilder(
       listenable: _servers,
       builder: (context, _) {
@@ -95,24 +99,24 @@ class _WelcomeState extends State<_Welcome> {
     final right = pageRight(context);
     final top = Layout.topChrome(context) + (phone ? 12 : 34);
     return Stack(children: [
-      const Positioned(top: -220, right: -160, child: PageGlow()),
+      const PositionedDirectional(top: -220, end: -160, child: PageGlow()),
       PageScrollbar(
         controller: _scroll,
         child: CustomScrollView(controller: _scroll, slivers: [
           SliverPadding(
-            padding: EdgeInsets.fromLTRB(inset, top, right, 26),
-            sliver: const SliverToBoxAdapter(
-              child: SectionHeader(title: 'Your servers', subtitle: 'Plex, Jellyfin and Emby, right inside VyseTV'),
+            padding: EdgeInsetsDirectional.fromSTEB(inset, top, right, 26),
+            sliver: SliverToBoxAdapter(
+              child: SectionHeader(title: tr('Your servers'), subtitle: tr('Plex, Jellyfin and Emby, right inside VyseTV')),
             ),
           ),
           SliverPadding(
-            padding: EdgeInsets.fromLTRB(inset, 0, right, 0),
+            padding: EdgeInsetsDirectional.fromSTEB(inset, 0, right, 0),
             sliver: SliverToBoxAdapter(
               child: FadeSlideIn(offset: 12, child: _Pitch(phone: phone)),
             ),
           ),
           SliverPadding(
-            padding: EdgeInsets.fromLTRB(inset, 22, right, 0),
+            padding: EdgeInsetsDirectional.fromSTEB(inset, 22, right, 0),
             sliver: SliverToBoxAdapter(
               child: LayoutBuilder(builder: (context, c) {
                 final cols = c.maxWidth > 900 ? 3 : (c.maxWidth > 560 ? 2 : 1);
@@ -140,7 +144,7 @@ class _WelcomeState extends State<_Welcome> {
             ),
           ),
           SliverPadding(
-            padding: EdgeInsets.fromLTRB(inset, 26, right, 0),
+            padding: EdgeInsetsDirectional.fromSTEB(inset, 26, right, 0),
             sliver: SliverToBoxAdapter(
               child: FutureBuilder<List<DiscoveredJellyfinServer>>(
                 future: _nearby,
@@ -153,8 +157,8 @@ class _WelcomeState extends State<_Welcome> {
                       Row(children: [
                         Icon(Icons.wifi_tethering_rounded, size: 16, color: VyseColors.textDim),
                         const SizedBox(width: 8),
-                        Text(
-                          list.isEmpty ? 'Looking for servers on your network…' : 'Found on your network',
+                        ownText(
+                          list.isEmpty ? tr('Looking for servers on your network…') : tr('Found on your network'),
                           style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: VyseColors.textDim),
                         ),
                       ]),
@@ -171,19 +175,19 @@ class _WelcomeState extends State<_Welcome> {
             ),
           ),
           SliverPadding(
-            padding: EdgeInsets.fromLTRB(inset, 22, right, 0),
+            padding: EdgeInsetsDirectional.fromSTEB(inset, 22, right, 0),
             sliver: const SliverToBoxAdapter(child: NetworkSharesCard()),
           ),
           SliverPadding(
-            padding: EdgeInsets.fromLTRB(inset, 30, right, pageBottom(context)),
+            padding: EdgeInsetsDirectional.fromSTEB(inset, 30, right, pageBottom(context)),
             sliver: SliverToBoxAdapter(
               child: Row(children: [
                 Icon(Icons.lock_outline_rounded, size: 14, color: VyseColors.textFaint),
                 SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    'Your sign-ins stay on this device, in its secure keychain. What you watch is saved on your server, '
-                    'so it picks up anywhere you use Plex, Jellyfin or Emby.',
+                    tr('Your sign-ins stay on this device, in its secure keychain. What you watch is saved on your server, '
+                    'so it picks up anywhere you use Plex, Jellyfin or Emby.'),
                     style: TextStyle(fontSize: 12, height: 1.45, color: VyseColors.textFaint),
                   ),
                 ),
@@ -204,36 +208,31 @@ class _Pitch extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     padding: EdgeInsets.all(phone ? 20 : 30),
-    decoration: BoxDecoration(
-      borderRadius: BorderRadius.circular(22),
-      gradient: LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: [VyseColors.accent.withValues(alpha: .16), VyseColors.violet.withValues(alpha: .12), VyseColors.ink.withValues(alpha: .02)],
-      ),
-      border: Border.all(color: VyseColors.ink.withValues(alpha: .08)),
+    decoration: Look.box(
+      borderRadius: BorderRadius.circular(28),
+      color: Look.fill,
     ),
     child: Row(children: [
       Expanded(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(
-            'Bring your own library',
-            style: TextStyle(fontSize: phone ? 24 : 32, height: 1.1, fontWeight: FontWeight.w900, letterSpacing: -.5),
+            tr('Bring your own library'),
+            style: TextStyle(fontSize: phone ? 24 : 32, height: leading(1.1), fontWeight: FontWeight.w900, letterSpacing: tracking(-.5)),
           ),
           const SizedBox(height: 10),
           ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 560),
             child: Text(
-              'Sign in once and your server lives here: Continue watching, every library, every season. '
-              'It all plays on VyseTV\'s player, and your progress goes back to your server.',
+              tr('Sign in once and your server lives here: Continue watching, every library, every season. '
+              'It all plays on VyseTV\'s player, and your progress goes back to your server.'),
               style: TextStyle(fontSize: 14, height: 1.5, color: VyseColors.textDim),
             ),
           ),
           const SizedBox(height: 18),
-          const Wrap(spacing: 18, runSpacing: 8, children: [
-            _Perk(icon: Icons.bolt_rounded, text: 'Direct play, no transcoding'),
-            _Perk(icon: Icons.subtitles_outlined, text: 'Your subtitle styles'),
-            _Perk(icon: Icons.sync_rounded, text: 'Progress synced back'),
+          Wrap(spacing: 18, runSpacing: 8, children: [
+            _Perk(icon: Icons.bolt_rounded, text: tr('Direct play, no transcoding')),
+            _Perk(icon: Icons.subtitles_outlined, text: tr('Your subtitle styles')),
+            _Perk(icon: Icons.sync_rounded, text: tr('Progress synced back')),
           ]),
         ]),
       ),
@@ -254,7 +253,7 @@ class _Perk extends StatelessWidget {
   Widget build(BuildContext context) => Row(mainAxisSize: MainAxisSize.min, children: [
     Icon(icon, size: 16, color: VyseColors.accent),
     const SizedBox(width: 6),
-    Text(text, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: VyseColors.text)),
+    ownText(text, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: VyseColors.text)),
   ]);
 }
 
@@ -301,13 +300,13 @@ class _ProviderCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = brandColors(backend);
     final (blurb, how) = switch (backend) {
-      MediaBackend.plex => ('Every server on your Plex account, with Plex Home profiles.', 'Sign in on plex.tv'),
-      MediaBackend.emby => ('Your Emby server and everything on it.', 'Address and login'),
-      _ => ('Your Jellyfin server, with Quick Connect.', 'Address, login or Quick Connect'),
+      MediaBackend.plex => (tr('Every server on your Plex account, with Plex Home profiles.'), tr('Sign in on plex.tv')),
+      MediaBackend.emby => (tr('Your Emby server and everything on it.'), tr('Address and login')),
+      _ => (tr('Your Jellyfin server, with Quick Connect.'), tr('Address, login or Quick Connect')),
     };
     return Pressable(
       onTap: onTap,
-      builder: (context, hovered, pressed) => AnimatedScale(
+      builder: (context, hovered, pressed) => Squish(
         scale: pressed ? .98 : 1,
         duration: const Duration(milliseconds: 180),
         curve: Curves.easeOutCubic,
@@ -318,15 +317,8 @@ class _ProviderCard extends StatelessWidget {
           transform: Matrix4.translationValues(0, hovered ? -3 : 0, 0),
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(18),
+            borderRadius: BorderRadius.circular(24),
             color: VyseColors.surface,
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [c.first.withValues(alpha: hovered ? .2 : .1), VyseColors.surface],
-            ),
-            border: Border.all(color: hovered ? c.first.withValues(alpha: .55) : VyseColors.ink.withValues(alpha: .07)),
-            boxShadow: [if (hovered) BoxShadow(color: c.last.withValues(alpha: .22), blurRadius: 30, offset: const Offset(0, 10))],
           ),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
@@ -336,17 +328,17 @@ class _ProviderCard extends StatelessWidget {
                 duration: const Duration(milliseconds: 200),
                 width: 36,
                 height: 36,
-                decoration: BoxDecoration(shape: BoxShape.circle, color: hovered ? Colors.white : VyseColors.ink.withValues(alpha: .08)),
+                decoration: Look.box(shape: BoxShape.circle, color: hovered ? Colors.white : VyseColors.ink.withValues(alpha: .08)),
                 child: Icon(Icons.arrow_forward_rounded, size: 19, color: hovered ? Colors.black : VyseColors.textDim),
               ),
             ]),
             const SizedBox(height: 18),
-            Text(brandName(backend), style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w900)),
+            ownText(brandName(backend), style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w900)),
             const SizedBox(height: 5),
-            Text(blurb, style: TextStyle(fontSize: 13, height: 1.45, color: VyseColors.textDim)),
+            ownText(blurb, style: TextStyle(fontSize: 13, height: 1.45, color: VyseColors.textDim)),
             const SizedBox(height: 14),
             const Spacer(), // the "how" line sits on the bottom edge of every card
-            Text(how, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: c.first)),
+            ownText(how, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: c.first)),
           ]),
         ),
       ),
@@ -364,18 +356,17 @@ class _NearbyChip extends StatelessWidget {
     onTap: onTap,
     builder: (context, hovered, _) => AnimatedContainer(
       duration: const Duration(milliseconds: 160),
-      padding: const EdgeInsets.fromLTRB(10, 9, 16, 9),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(14),
+      padding: const EdgeInsetsDirectional.fromSTEB(10, 9, 16, 9),
+      decoration: Look.box(
+        borderRadius: BorderRadius.circular(18),
         color: VyseColors.ink.withValues(alpha: hovered ? .08 : .04),
-        border: Border.all(color: VyseColors.ink.withValues(alpha: hovered ? .16 : .07)),
       ),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
         BrandMark(server.dialect.backend, size: 30),
         const SizedBox(width: 10),
         Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-          Text(server.name, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800)),
-          Text(server.address, style: TextStyle(fontSize: 11, color: VyseColors.textFaint)),
+          ownText(server.name, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800)),
+          ownText(server.address, style: TextStyle(fontSize: 11, color: VyseColors.textFaint)),
         ]),
         const SizedBox(width: 14),
         Icon(Icons.add_circle_outline_rounded, size: 18, color: hovered ? VyseColors.accent : VyseColors.textDim),
@@ -492,28 +483,28 @@ class _ServerHomeState extends State<_ServerHome> {
     final right = pageRight(context);
     final top = Layout.topChrome(context) + (phone ? 12 : 34);
     return Stack(children: [
-      Positioned(top: -220, right: -160, child: _BrandGlow(server.backend)),
+      PositionedDirectional(top: -220, end: -160, child: _BrandGlow(server.backend)),
       PageScrollbar(
         controller: _scroll,
         child: CustomScrollView(controller: _scroll, slivers: [
           SliverPadding(
-            padding: EdgeInsets.fromLTRB(inset, top, right, 14),
+            padding: EdgeInsetsDirectional.fromSTEB(inset, top, right, 14),
             sliver: SliverToBoxAdapter(
               child: FadeSlideIn(offset: 8, child: _Header(server: server, onRefresh: () => _refresh(reconnect: true))),
             ),
           ),
           SliverPadding(
-            padding: EdgeInsets.fromLTRB(inset, 0, right, 22),
+            padding: EdgeInsetsDirectional.fromSTEB(inset, 0, right, 22),
             sliver: SliverToBoxAdapter(
               child: Align(
-                alignment: Alignment.centerLeft,
+                alignment: AlignmentDirectional.centerStart,
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 560),
                   child: FutureBuilder<List<MediaItem>>(
                     future: _results,
                     builder: (context, snap) => VyseSearchField(
                       controller: _query,
-                      hint: 'Search ${server.name}',
+                      hint: tr('Search {name}', {'name': server.name}),
                       busy: _results != null && snap.connectionState == ConnectionState.waiting,
                       onSubmit: _search,
                     ),
@@ -531,7 +522,7 @@ class _ServerHomeState extends State<_ServerHome> {
 
   List<Widget> _searchSlivers(double inset, double right) => [
     SliverPadding(
-      padding: EdgeInsets.fromLTRB(inset, 0, right, 0),
+      padding: EdgeInsetsDirectional.fromSTEB(inset, 0, right, 0),
       sliver: FutureBuilder<List<MediaItem>>(
         future: _results,
         builder: (context, snap) {
@@ -541,7 +532,7 @@ class _ServerHomeState extends State<_ServerHome> {
           final list = snap.data ?? const [];
           if (list.isEmpty) {
             return SliverToBoxAdapter(
-              child: EmptyState(icon: Icons.search_off_rounded, title: 'Nothing for "$_searched"', body: 'Try another title, or check the spelling.'),
+              child: EmptyState(icon: Icons.search_off_rounded, title: tr('Nothing for "{searched}"', {'searched': _searched}), body: tr('Try another title, or check the spelling.')),
             );
           }
           return FutureBuilder<MediaServerClient>(
@@ -574,9 +565,9 @@ class _ServerHomeState extends State<_ServerHome> {
             padding: const EdgeInsets.only(top: 30),
             child: EmptyState(
               icon: Icons.cloud_off_rounded,
-              title: "Can't reach ${server.name}",
-              body: '${serverError(snap.error!)}. Check that the server is on and this device can reach it.',
-              action: ('Try again', () => _refresh(reconnect: true)),
+              title: tr("Can't reach {name}", {'name': server.name}),
+              body: tr('{serverError}. Check that the server is on and this device can reach it.', {'serverError': serverError(snap.error!)}),
+              action: (tr('Try again'), () => _refresh(reconnect: true)),
             ),
           ),
         );
@@ -601,15 +592,15 @@ class _ServerHomeState extends State<_ServerHome> {
       return [
         EmptyState(
           icon: Icons.video_library_outlined,
-          title: 'Nothing here yet',
-          body: '${server.name} has no films or shows you can see. Add some on the server and they show up here.',
+          title: tr('Nothing here yet'),
+          body: tr('{name} has no films or shows you can see. Add some on the server and they show up here.', {'name': server.name}),
         ),
       ];
     }
     return [
       if (spotlight != null)
         Padding(
-          padding: EdgeInsets.fromLTRB(Layout.inset(context), 0, pageRight(context), 30),
+          padding: EdgeInsetsDirectional.fromSTEB(Layout.inset(context), 0, pageRight(context), 30),
           child: FadeSlideIn(
             offset: 14,
             child: _Spotlight(server: server, client: client, item: spotlight, resuming: d.resume.isNotEmpty),
@@ -617,7 +608,7 @@ class _ServerHomeState extends State<_ServerHome> {
         ),
       if (d.resume.isNotEmpty)
         Shelf<MediaItem>(
-          title: 'Continue watching',
+          title: tr('Continue watching'),
           load: () => Future.value(d.resume),
           itemWidth: sizes.wide,
           itemHeight: sizes.wide * 9 / 16,
@@ -630,7 +621,7 @@ class _ServerHomeState extends State<_ServerHome> {
         ),
       if (d.libraries.isNotEmpty)
         Shelf<MediaLibrary>(
-          title: 'Libraries',
+          title: tr('Libraries'),
           load: () => Future.value(d.libraries),
           itemWidth: Layout.isPhone(context) ? 150 : 210,
           itemHeight: Layout.isPhone(context) ? 92 : 118,
@@ -669,7 +660,6 @@ class _BrandGlow extends StatelessWidget {
       height: 620,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        gradient: RadialGradient(colors: [brandColors(backend).first.withValues(alpha: .13), Colors.transparent]),
       ),
     ),
   );
@@ -684,7 +674,7 @@ class _Skeleton extends StatelessWidget {
     final sizes = shelfSizes(context);
     return Shimmer(
       child: Padding(
-        padding: EdgeInsets.fromLTRB(inset, 0, pageRight(context), 0),
+        padding: EdgeInsetsDirectional.fromSTEB(inset, 0, pageRight(context), 0),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           SkeletonBox(width: double.infinity, height: Layout.isPhone(context) ? 220 : 360, radius: 20),
           const SizedBox(height: 34),
@@ -725,15 +715,15 @@ class _Header extends StatelessWidget {
         SizedBox(width: phone ? 12 : 16),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(
+            ownText(
               server.name,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: phone ? 24 : 34, height: 1.05, fontWeight: FontWeight.w900, letterSpacing: -.6),
+              style: TextStyle(fontSize: phone ? 24 : 34, height: leading(1.05), fontWeight: FontWeight.w900, letterSpacing: tracking(-.6)),
             ),
             const SizedBox(height: 4),
-            Text(
-              [server.product, if (server.shared) 'shared with you', 'watching as ${a.who}'].join(' · '),
+            ownText(
+              [server.product, if (server.shared) tr('shared with you'), tr('watching as {who}', {'who': a.who})].join(' · '),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(fontSize: 13, color: VyseColors.textDim, fontWeight: FontWeight.w600),
@@ -741,10 +731,10 @@ class _Header extends StatelessWidget {
           ]),
         ),
         const SizedBox(width: 10),
-        GlassIconButton(icon: Icons.refresh_rounded, label: 'Refresh', size: 40, onTap: onRefresh),
+        GlassIconButton(icon: Icons.refresh_rounded, label: tr('Refresh'), size: 40, onTap: onRefresh),
         const SizedBox(width: 8),
         Tooltip(
-          message: 'Accounts and profiles',
+          message: tr('Accounts and profiles'),
           child: Pressable(
             onTap: () => showServerAccounts(context),
             builder: (context, hovered, _) => AnimatedScale(
@@ -764,7 +754,7 @@ class _Header extends StatelessWidget {
           children: [
             for (final s in all)
               Padding(
-                padding: const EdgeInsets.only(right: 8),
+                padding: const EdgeInsetsDirectional.only(end: 8),
                 child: _ServerPill(server: s, selected: s.key == server.key, onTap: () => MediaServers.instance.select(s)),
               ),
             _AddPill(onTap: () => showServerSignIn(context)),
@@ -786,16 +776,15 @@ class _ServerPill extends StatelessWidget {
     onTap: onTap,
     builder: (context, hovered, _) => AnimatedContainer(
       duration: const Duration(milliseconds: 200),
-      padding: const EdgeInsets.fromLTRB(7, 6, 14, 6),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(20),
+      padding: const EdgeInsetsDirectional.fromSTEB(7, 6, 14, 6),
+      decoration: Look.box(
+        borderRadius: BorderRadius.circular(26),
         color: selected ? Colors.white : VyseColors.ink.withValues(alpha: hovered ? .1 : .05),
-        border: Border.all(color: selected ? Colors.white : VyseColors.ink.withValues(alpha: .08)),
       ),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
         BrandMark(server.backend, size: 22),
         const SizedBox(width: 8),
-        Text(
+        ownText(
           server.name,
           style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: selected ? Colors.black : VyseColors.text),
         ),
@@ -815,14 +804,14 @@ class _AddPill extends StatelessWidget {
       duration: const Duration(milliseconds: 200),
       padding: const EdgeInsets.symmetric(horizontal: 14),
       alignment: Alignment.center,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: hovered ? VyseColors.accent.withValues(alpha: .7) : VyseColors.ink.withValues(alpha: .14)),
+      decoration: Look.box(
+        borderRadius: BorderRadius.circular(26),
+        color: Look.fillFor(hovered),
       ),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
-        Icon(Icons.add_rounded, size: 17, color: hovered ? VyseColors.accent : VyseColors.textDim),
+        Icon(Icons.add_rounded, size: 17, color: hovered ? VyseColors.text : VyseColors.textDim),
         const SizedBox(width: 6),
-        Text('Add server', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: hovered ? VyseColors.accent : VyseColors.textDim)),
+        Text(tr('Add server'), style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: hovered ? VyseColors.text : VyseColors.textDim)),
       ]),
     ),
   );
@@ -852,7 +841,7 @@ class _Spotlight extends StatelessWidget {
     ].where((s) => s.isNotEmpty).join('  ·  ');
     final logo = item.kind == MediaKind.episode ? null : client.art(item.clearLogoPath, width: 700);
     return ClipRRect(
-      borderRadius: BorderRadius.circular(20),
+      borderRadius: BorderRadius.circular(26),
       child: SizedBox(
         height: h,
         child: Stack(fit: StackFit.expand, children: [
@@ -865,7 +854,7 @@ class _Spotlight extends StatelessWidget {
           ),
           DecoratedBox(
             decoration: BoxDecoration(
-              gradient: LinearGradient(colors: [VyseColors.bg.withValues(alpha: 0.95), Color(0x99050609), Color(0x00050609)], stops: [0, .45, .85]),
+              gradient: LinearGradient(begin: AlignmentDirectional.centerStart, end: AlignmentDirectional.centerEnd, colors: [VyseColors.bg.withValues(alpha: 0.95), Color(0x99000000), Color(0x00000000)], stops: [0, .45, .85]),
             ),
           ),
           const DecoratedBox(
@@ -879,46 +868,46 @@ class _Spotlight extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisAlignment: MainAxisAlignment.end,
               children: [
-                Text(
-                  resuming ? 'CONTINUE WATCHING' : 'NEW ON ${server.name.toUpperCase()}',
-                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900, letterSpacing: 1.6, color: VyseColors.accent),
+                ownText(
+                  resuming ? tr('CONTINUE WATCHING') : tr('NEW ON {name}', {'name': server.name.toUpperCase()}),
+                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900, letterSpacing: tracking(1.6), color: VyseColors.accent),
                 ),
                 const SizedBox(height: 10),
                 ConstrainedBox(
                   constraints: BoxConstraints(maxWidth: phone ? 260 : 460, maxHeight: phone ? 70 : 110),
                   child: logo != null
                       ? Align(
-                          alignment: Alignment.centerLeft,
-                          child: serverImage(logo, fit: BoxFit.contain, alignment: Alignment.centerLeft),
+                          alignment: AlignmentDirectional.centerStart,
+                          child: serverImage(logo, fit: BoxFit.contain, alignment: AlignmentDirectional.centerStart.resolve(Lang.direction)),
                         )
-                      : Text(
+                      : ownText(
                           item.displayTitle,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(fontSize: phone ? 26 : 40, height: 1.05, fontWeight: FontWeight.w900, letterSpacing: -.8),
+                          style: TextStyle(fontSize: phone ? 26 : 40, height: leading(1.05), fontWeight: FontWeight.w900, letterSpacing: tracking(-.8)),
                         ),
                 ),
                 if (meta.isNotEmpty) ...[
                   const SizedBox(height: 10),
-                  Text(meta, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: VyseColors.textDim)),
+                  ownText(meta, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: VyseColors.textDim)),
                 ],
                 if (!phone && (item.summary ?? '').isNotEmpty) ...[
                   const SizedBox(height: 8),
                   ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 520),
-                    child: Text(item.summary!, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13.5, height: 1.45, color: VyseColors.textDim)),
+                    child: ownText(item.summary!, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13.5, height: 1.45, color: VyseColors.textDim)),
                   ),
                 ],
                 const SizedBox(height: 18),
                 Row(children: [
                   PillButton(
-                    label: p != null ? 'Resume' : 'Play',
+                    label: p != null ? tr('Resume') : tr('Play'),
                     icon: Icons.play_arrow_rounded,
                     primary: true,
                     onTap: () => playFromServer(context, server, item),
                   ),
                   const SizedBox(width: 10),
-                  PillButton(label: 'Details', icon: Icons.info_outline_rounded, onTap: () => openServerItem(context, server, item)),
+                  PillButton(label: tr('Details'), icon: Icons.info_outline_rounded, onTap: () => openServerItem(context, server, item)),
                 ]),
                 if (p != null) ...[
                   const SizedBox(height: 16),
@@ -939,23 +928,23 @@ class _Spotlight extends StatelessWidget {
 Future<void> showServerAccounts(BuildContext context) {
   const body = _Accounts();
   if (Layout.isPhone(context)) {
-    return showModalBottomSheet<void>(
+    return showVyseSheet<void>(
       context: context,
       useRootNavigator: true, // over the navbar, not under it
       isScrollControlled: true,
       useSafeArea: true,
-      backgroundColor: VyseColors.bg,
+      backgroundColor: VyseColors.surfaceHi,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
       builder: (context) => const SingleChildScrollView(child: body),
     );
   }
-  return showDialog<void>(
+  return showVyseDialog<void>(
     context: context,
     barrierColor: Colors.black.withValues(alpha: .65),
-    builder: (context) => Dialog(
-      backgroundColor: VyseColors.bg,
+    builder: (context) => VyseDialog(
+      backgroundColor: VyseColors.surfaceHi,
       insetPadding: const EdgeInsets.all(24),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22), side: BorderSide(color: VyseColors.stroke)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
       clipBehavior: Clip.antiAlias,
       child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 480), child: const SingleChildScrollView(child: body)),
     ),
@@ -974,17 +963,17 @@ class _Accounts extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(24, 22, 24, 24),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
-            const Expanded(child: Text('Accounts', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900, letterSpacing: -.3))),
-            GlassIconButton(icon: Icons.close_rounded, label: 'Close', size: 34, onTap: () => Navigator.of(context).pop()),
+            Expanded(child: Text(tr('Accounts'), style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900, letterSpacing: -.3))),
+            GlassIconButton(icon: Icons.close_rounded, label: tr('Close'), size: 34, onTap: () => Navigator.of(context).pop()),
           ]),
           const SizedBox(height: 4),
-          Text('Switch profiles, find new servers, or sign out.', style: TextStyle(fontSize: 13.5, color: VyseColors.textDim)),
+          Text(tr('Switch profiles, find new servers, or sign out.'), style: TextStyle(fontSize: 13.5, color: VyseColors.textDim)),
           const SizedBox(height: 18),
           for (final (i, a) in accounts.indexed)
             FadeSlideIn(delay: Duration(milliseconds: 50 * i), offset: 8, child: _AccountCard(account: a)),
           const SizedBox(height: 6),
           PillButton(
-            label: 'Connect another server',
+            label: tr('Connect another server'),
             icon: Icons.add_rounded,
             expand: true,
             onTap: () {
@@ -1034,23 +1023,23 @@ class _AccountCardState extends State<_AccountCard> {
     await _run(() async {
       await MediaServers.instance.switchPlexProfile(acc, u, pin: pin);
       if (mounted) {
-        showToast(context, Text('Watching as ${u.displayName}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.person_rounded);
+        showToast(context, Text(tr('Watching as {displayName}', {'displayName': u.displayName}), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.person_rounded);
       }
     });
   }
 
   Future<void> _signOut() async {
-    final ok = await showDialog<bool>(
+    final ok = await showVyseDialog<bool>(
       context: context,
       barrierColor: Colors.black.withValues(alpha: .6),
-      builder: (context) => AlertDialog(
-        backgroundColor: VyseColors.bg,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: BorderSide(color: VyseColors.stroke)),
-        title: Text('Sign out of ${a is PlexAccount ? 'Plex' : (a as JellyfinAccount).conn.serverName}?', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
-        content: Text('Your progress stays on the server. You can sign in again any time.', style: TextStyle(fontSize: 13.5, color: VyseColors.textDim)),
+      builder: (context) => VyseAlertDialog(
+        backgroundColor: VyseColors.surfaceHi,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
+        title: Text(tr('Sign out of {name}?', {'name': a is PlexAccount ? 'Plex' : (a as JellyfinAccount).conn.serverName}), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+        content: Text(tr('Your progress stays on the server. You can sign in again any time.'), style: TextStyle(fontSize: 13.5, color: VyseColors.textDim)),
         actions: [
-          TextButton(onPressed: () => Navigator.of(context).pop(false), child: Text('Cancel', style: TextStyle(color: VyseColors.textDim))),
-          TextButton(onPressed: () => Navigator.of(context).pop(true), child: const Text('Sign out', style: TextStyle(color: Color(0xFFFF8A93), fontWeight: FontWeight.w800))),
+          TextButton(onPressed: () => Navigator.of(context).pop(false), child: Text(tr('Cancel'), style: TextStyle(color: VyseColors.textDim))),
+          TextButton(onPressed: () => Navigator.of(context).pop(true), child: Text(tr('Sign out'), style: const TextStyle(color: Color(0xFFFF8A93), fontWeight: FontWeight.w800))),
         ],
       ),
     );
@@ -1064,10 +1053,9 @@ class _AccountCardState extends State<_AccountCard> {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(16),
+      decoration: Look.box(
+        borderRadius: BorderRadius.circular(22),
         color: VyseColors.ink.withValues(alpha: .04),
-        border: Border.all(color: VyseColors.ink.withValues(alpha: .07)),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
@@ -1075,12 +1063,12 @@ class _AccountCardState extends State<_AccountCard> {
           const SizedBox(width: 12),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(acc is PlexAccount ? acc.conn.accountLabel : (acc as JellyfinAccount).conn.serverName,
+              ownText(acc is PlexAccount ? acc.conn.accountLabel : (acc as JellyfinAccount).conn.serverName,
                   maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900)),
-              Text(
+              ownText(
                 acc is PlexAccount
-                    ? '${servers.length == 1 ? '1 server' : '${servers.length} servers'} · watching as ${acc.who}'
-                    : 'Signed in as ${acc.who}',
+                    ? '${trn(servers.length, '{n} server', '{n} servers')} · ${tr('watching as {who}', {'who': acc.who})}'
+                    : tr('Signed in as {who}', {'who': acc.who}),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(fontSize: 12, color: VyseColors.textDim),
@@ -1099,7 +1087,7 @@ class _AccountCardState extends State<_AccountCard> {
               return Padding(
                 padding: const EdgeInsets.only(top: 16),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text("WHO'S WATCHING", style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900, letterSpacing: 1.4, color: VyseColors.textFaint)),
+                  Text(tr("WHO'S WATCHING"), style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900, letterSpacing: tracking(1.4), color: VyseColors.textFaint)),
                   const SizedBox(height: 10),
                   Wrap(spacing: 14, runSpacing: 12, children: [
                     for (final u in users)
@@ -1122,14 +1110,14 @@ class _AccountCardState extends State<_AccountCard> {
                                   ),
                                 ),
                                 if (u.protected)
-                                  Positioned(
-                                    right: -2,
+                                  PositionedDirectional(
+                                    end: -2,
                                     bottom: -2,
                                     child: CircleAvatar(radius: 9, backgroundColor: VyseColors.bg, child: Icon(Icons.lock_rounded, size: 11, color: VyseColors.textDim)),
                                   ),
                               ]),
                               const SizedBox(height: 6),
-                              Text(
+                              ownText(
                                 u.displayName,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
@@ -1147,8 +1135,8 @@ class _AccountCardState extends State<_AccountCard> {
         const SizedBox(height: 14),
         Wrap(spacing: 8, runSpacing: 8, children: [
           if (acc is PlexAccount)
-            _SmallButton(icon: Icons.travel_explore_rounded, label: 'Look for new servers', onTap: _busy ? null : () => _run(() => MediaServers.instance.refreshPlex(acc))),
-          _SmallButton(icon: Icons.logout_rounded, label: 'Sign out', danger: true, onTap: _busy ? null : _signOut),
+            _SmallButton(icon: Icons.travel_explore_rounded, label: tr('Look for new servers'), onTap: _busy ? null : () => _run(() => MediaServers.instance.refreshPlex(acc))),
+          _SmallButton(icon: Icons.logout_rounded, label: tr('Sign out'), danger: true, onTap: _busy ? null : _signOut),
         ]),
       ]),
     );
@@ -1170,15 +1158,14 @@ class _SmallButton extends StatelessWidget {
       return AnimatedContainer(
         duration: const Duration(milliseconds: 160),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(10),
+        decoration: Look.box(
+          borderRadius: BorderRadius.circular(14),
           color: hovered ? fg.withValues(alpha: .12) : VyseColors.ink.withValues(alpha: .05),
-          border: Border.all(color: hovered ? fg.withValues(alpha: .3) : VyseColors.ink.withValues(alpha: .07)),
         ),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           Icon(icon, size: 15, color: fg),
           const SizedBox(width: 7),
-          Text(label, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: fg)),
+          ownText(label, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: fg)),
         ]),
       );
     },
@@ -1188,13 +1175,13 @@ class _SmallButton extends StatelessWidget {
 /// The four-digit PIN of a protected Plex Home profile.
 Future<String?> _askPin(BuildContext context, String name) {
   final c = TextEditingController();
-  return showDialog<String>(
+  return showVyseDialog<String>(
     context: context,
     barrierColor: Colors.black.withValues(alpha: .6),
-    builder: (context) => AlertDialog(
-      backgroundColor: VyseColors.bg,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: BorderSide(color: VyseColors.stroke)),
-      title: Text("$name's PIN", style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+    builder: (context) => VyseAlertDialog(
+      backgroundColor: VyseColors.surfaceHi,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
+      title: Text(tr("{name}'s PIN", {'name': name}), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
       content: TextField(
         controller: c,
         autofocus: true,
@@ -1208,10 +1195,10 @@ Future<String?> _askPin(BuildContext context, String name) {
         onSubmitted: (v) => Navigator.of(context).pop(v.trim().isEmpty ? null : v.trim()),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.of(context).pop(), child: Text('Cancel', style: TextStyle(color: VyseColors.textDim))),
+        TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(tr('Cancel'), style: TextStyle(color: VyseColors.textDim))),
         TextButton(
           onPressed: () => Navigator.of(context).pop(c.text.trim().isEmpty ? null : c.text.trim()),
-          child: Text('Switch', style: TextStyle(color: VyseColors.accent, fontWeight: FontWeight.w800)),
+          child: Text(tr('Switch'), style: TextStyle(color: VyseColors.accent, fontWeight: FontWeight.w800)),
         ),
       ],
     ),

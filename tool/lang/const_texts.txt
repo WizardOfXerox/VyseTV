@@ -1,0 +1,418 @@
+# Texts that live in constant tables, where tr() can't be written: the class shows them through a
+# getter (String get label => tr(_label)), or they are translated where they are shown.
+# <constructor, enum:Name or var:name>  <which arguments: a position, a name, or * for all>
+# Read by tool/lang (see its README): these count as interface texts and must be in every language.
+NavItem 1
+RankingTier 0
+RankingRule 0
+Upscaler 1 2
+enum:HomeCards 0 1
+enum:HomeCardSize 0
+AppTheme 1 2 solidBlurb
+var:_months *
+var:_weekdays *
+
+# Texts put together or read from a value: "key: text" lines
+key: {from}–{to} episodes
+key: {from}+ episodes
+key: up to {to} episodes
+key: {from}–{to} min
+key: {from}+ min
+key: up to {to} min
+key: {from}–{to}%
+key: {from}+%
+key: up to {to}%
+DiscoverPage title subtitle
+AnimePage title
+enum:_Filter 0
+enum:_Sort 0
+var:_ideas *
+var:_shelves *0
+enum:RadioCategory 0
+enum:SportKind 0
+var:defaultGroups *
+var:_stateWords *1
+HardcodedChannel category
+key: Live
+key: FT
+key: Finished
+key: In progress
+enum:ReaderFit 0
+enum:_Show 0
+# A music page's kind, from a value
+key: Artist
+key: Album
+key: Single
+key: EP
+key: Playlist
+key: Public playlist
+key: Private playlist
+key: YouTube playlist
+key: Genre
+key: Couldn't load this genre
+key: Couldn't load this album
+key: Couldn't load this playlist
+key: Telegram sent a code in your Telegram app for {phone}.
+key: Telegram sent a code by email for {phone}.
+key: Telegram sent a code by a phone call for {phone}.
+key: Telegram sent a code by SMS for {phone}.
+key: Telegram sent a code to you for {phone}.
+key: Recently added
+key: A to Z
+key: Newest
+key: Top rated
+key: All
+key: Everything
+key: Popular
+key: Latest
+key: {actor} removed a message from {target}
+key: {actor} timed out {target}
+key: {actor} lifted the timeout of {target}
+key: {actor} took the seat of {target}
+key: {actor} banned {target}
+key: {actor} unbanned {target}
+key: {actor} made a moderator: {target}
+key: {actor} stopped as moderator: {target}
+key: {actor} handed the lounge to {target}
+key: {actor} changed {target}
+key: {actor} reports hid a message from {target}
+key: {actor} brought back a message from {target}
+key: Online
+key: Offline
+key: Owner
+key: Admin
+key: Admins
+key: Moderator
+key: Moderators
+key: Members
+var:_reasons *1
+var:partyRules *1 *2
+var:loungeTopics *
+enum:PictureShape 1
+enum:MenuTab 0
+enum:_Size 0
+key: Off
+key: the video's own subtitles
+key: the words spoken
+key: the dialogue
+key: Subtitles
+enum:_Kind 0
+key: series
+key: movie
+enum:_Tab 0 1
+_Part 0 1
+_Parts tab
+var:_names *
+var:_dark *1
+var:_light *1
+var:_glassLooks name
+var:_tabs *1
+key: The artwork
+key: Backup & Restore
+key: Yours
+key: Another app
+VyseBackupScopeDescriptor title subtitle
+LanSyncCategory title subtitle
+key: Continue Watching progress, episode marks, resume timestamps & My List for films, shows, anime & Shorts. Offline downloads stay local.
+key: Favorites, read chapters & page history, pinned sites, 18+ toggle & cross-source links. Downloaded chapters stay local.
+key: Favorites, chapter & scroll progress, pinned sources, language filter & merged links. Cached chapters stay local.
+key: Favorite channels, Xtream/MAC portals, M3U playlists, spotlight & channel grid settings.
+key: Liked songs, custom & saved playlists, saved albums/artists & play history. Offline audio downloads stay local.
+key: Favorite stations, custom streams (My Streams) & recently played stations.
+key: Chapter positions, exact millisecond resume points, playback speed & recent books. Downloaded audio stays local.
+key: Theme, UI layout, player & subtitle defaults, source order, debrid/torrent/usenet prefs, addons & user-only mode. Profile/device names stay local.
+LocalGgufModel summary
+DiscoverGenre 0
+var:_discoverLanguages *1
+enum:UnreleasedMode 0 1
+var:_languageNames *
+var:_keyLabels *
+var:_qualityLabels *
+var:_fieldLabels *
+var:_operatorLabels *
+var:_actionLabels *
+var:_animeFormats *
+var:_animeStatuses *
+var:_animeSeasons *
+var:_animeSources *
+var:_animeCountries *
+key: , 
+key:  or 
+key:  and 
+enum:SegmentKind 0
+key: Built in. Finds torrents for films and shows on Knaben, a torrent search engine. They play with P2P streaming or your debrid service.
+key: Built in. Home, Discover, details and search from The Movie Database. Turn it off to browse only your metadata addons.
+key: Built in. Searches your own Newznab indexers and plays what they find from your own Usenet providers, straight from this device. Set it up in Settings > Sources > Usenet.
+enum:UsenetSort 0
+enum:UsenetPreset 0
+enum:StatsPeriod 1
+enum:StatsContent 1
+enum:NovelReaderTheme 0
+enum:NovelFontFamily 0
+enum:SortBy 0
+enum:AnimeSort 0
+key: Dolby Vision, shown as HDR10
+key: Release
+key: Size
+key: Providers
+key: Articles
+key: First byte
+key: Errors
+FilmSource note
+AnimeServer note
+key: The TV can't play this picture
+key: The TV can't play this sound
+key: The TV can't read this file
+key: The TV can't read this stream
+key: The TV can't read this subtitle
+key: The TV couldn't fetch the video
+key: The TV couldn't find the video
+key: The TV couldn't play this
+key: The TV couldn't reach the video
+key: The TV won't play over an open Wi-Fi
+key: The TV's player stopped
+key: The stream stopped answering
+key: Another pairing prompt is already open on TV
+key: Internal error
+key: Invalid LAN bubble authentication
+key: Invalid bubble invite parameters
+key: Invalid offer payload
+key: Invalid pairing payload
+key: LAN Bubble Sync is disabled
+key: Method not allowed
+key: No active 6-digit pairing code on this device. Open "Show 6-Digit TV Code" first.
+key: Not found
+key: This device already belongs to a bubble
+key: This device is not in a household bubble
+key: Too many wrong attempts. Generate a new 6-digit code.
+
+# Languages: the app keeps their English names, and shows them translated
+var:subtitleLanguages *
+var:_langMap name
+key: Chinese (Simplified)
+key: Chinese (Traditional)
+key: Tagalog / Filipino
+key: auto
+key: Default
+key: Unknown
+
+# Genres as TMDB, AniList and TVDB name them (any other is shown as it comes)
+key: Action & Adventure
+key: Sci-Fi & Fantasy
+key: War & Politics
+key: Science Fiction
+key: Soap
+key: Talk
+key: TV Movie
+key: History
+key: Music
+key: Ecchi
+key: Hentai
+key: Mahou Shoujo
+key: Mecha
+key: Psychological
+key: Slice of Life
+key: Sports
+key: Supernatural
+key: Biography
+key: Game Show
+key: Reality-TV
+key: Talk-Show
+key: Short
+key: Musical
+key: Sport
+key: Superhero
+key: Martial Arts
+key: School Life
+key: Shounen
+key: Shoujo
+key: Seinen
+key: Josei
+key: Isekai
+key: Harem
+key: Historical
+key: Tragedy
+key: Adult
+key: Indie
+key: Suspense
+key: Anthology
+key: Food
+key: Travel
+key: Miniseries
+key: Unknown artist
+key: Unknown Artist
+key: Your EPUB files
+key: Local file
+key: Image link
+key: The TV's player did not take the video
+key: The TV's streaming player could not prepare it
+key: Neither of the TV's players started the converted film
+key: The TV's player didn't start this video (neither of its two players did)
+key: The TV gave no window for the picture
+key: Trailer
+key: Teaser
+key: Clip
+key: Featurette
+key: Behind the Scenes
+key: Bloopers
+key: Opening Credits
+key: Acting
+key: Directing
+key: Writing
+key: Production
+key: Sound
+key: Camera
+key: Editing
+key: Art
+key: Costume & Make-Up
+key: Visual Effects
+key: Crew
+key: Lighting
+key: Creator
+key: Actors
+key: Mature
+key: Sci-fi
+key: Yaoi
+key: Yuri
+key: Cooking
+key: Gender Bender
+key: Webtoons
+key: Webtoon
+key: Medical
+key: One Shot
+key: Oneshot
+key: Manhwa
+key: Manhua
+key: Girls Love
+key: Boys Love
+key: Shoujo Ai
+key: Shounen Ai
+key: Award Winning
+key: Survival
+key: Time Travel
+key: Zombies
+key: Magic
+key: Military
+key: Vampires
+key: Wuxia
+key: Animals
+key: Aliens
+key: Demons
+key: Ghosts
+key: Monsters
+key: Ninja
+key: Office Workers
+key: Police
+key: Post-Apocalyptic
+key: Reincarnation
+key: Samurai
+key: Traditional Games
+key: Video Games
+key: Villainess
+key: Virtual Reality
+key: Philosophical
+key: Magical Girls
+key: Asian Drama
+key: Returning Series
+key: Ended
+key: Canceled
+key: In Production
+key: Planned
+key: Pilot
+key: Post Production
+key: Rumored
+key: United States of America
+key: United Kingdom
+key: Canada
+key: Australia
+key: Ireland
+key: France
+key: Germany
+key: Spain
+key: Italy
+key: Portugal
+key: Netherlands
+key: Belgium
+key: Switzerland
+key: Austria
+key: Sweden
+key: Norway
+key: Denmark
+key: Finland
+key: Iceland
+key: Poland
+key: Czech Republic
+key: Hungary
+key: Greece
+key: Turkey
+key: Russia
+key: Ukraine
+key: Hong Kong
+key: India
+key: Thailand
+key: Indonesia
+key: Philippines
+key: Malaysia
+key: Vietnam
+key: Singapore
+key: Mexico
+key: Brazil
+key: Argentina
+key: Chile
+key: Colombia
+key: South Africa
+key: Nigeria
+key: Egypt
+key: Morocco
+key: Tunisia
+key: Algeria
+key: Lebanon
+key: Jordan
+key: Palestinian Territory
+key: Syrian Arab Republic
+key: Iraq
+key: Kuwait
+key: Qatar
+key: Saudi Arabia
+key: United Arab Emirates
+key: Israel
+key: Iran
+key: New Zealand
+key: Free instant translation (no API key needed)
+key: Clean, natural literary prose without forced slang.
+key: Professional
+key: Literary
+key: Conversational
+key: Faithful
+key: Uncensored (18+)
+key: Translated
+key: Bilingual
+key: Combat
+key: Fighting
+key: Combat Sports
+key: Motorsports
+key: Motor Sports
+key: American Football
+key: Ice Hockey
+key: Baseball
+key: Tennis
+key: Cricket
+key: Rugby
+key: Golf
+key: Darts
+key: Billiards
+key: Snooker
+key: Volleyball
+key: Handball
+key: Cycling
+key: Boxing
+key: Wrestling
+key: Soccer
+key: Racing
+key: Esports
+key: Horse Racing
+key: AFL
+key: Bright
+key: Vivid
+key: Dreamy
+key: Aurora

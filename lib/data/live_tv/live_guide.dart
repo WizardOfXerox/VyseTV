@@ -4,10 +4,18 @@ import 'package:flutter/foundation.dart';
 
 import '../../models/iptv/iptv_models.dart';
 import '../../services/iptv/iptv_network.dart' show IptvClient;
+import '../../core/lang.dart';
+import '../app_settings.dart';
 import 'live_tv.dart';
 
-/// "17:05", the way the Live TV player writes times.
-String guideTime(DateTime d) => '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
+/// "17:05", or "5:05 PM" with Settings > Playback > Live TV on the 12-hour clock: every time of
+/// day Live TV shows.
+String guideTime(DateTime d) {
+  final minute = d.minute.toString().padLeft(2, '0');
+  if (!AppSettings.clock12.value) return '${d.hour.toString().padLeft(2, '0')}:$minute';
+  final hour = d.hour % 12 == 0 ? 12 : d.hour % 12;
+  return d.hour < 12 ? tr('{time} AM', {'time': '$hour:$minute'}) : tr('{time} PM', {'time': '$hour:$minute'});
+}
 
 /// What a channel row needs from the guide: the programme on now and the one after it.
 class NowNext {

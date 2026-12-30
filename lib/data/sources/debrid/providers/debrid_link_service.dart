@@ -2,6 +2,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
+import '../../../../core/lang.dart';
 import '../debrid_keys.dart';
 
 import '../models/debrid_file.dart';
@@ -78,7 +79,7 @@ class DebridLinkService {
   }) async {
     final apiKey = await getKey();
     if (apiKey == null || apiKey.isEmpty) {
-      throw Exception('Debrid-Link API key is missing. Please configure it in Settings.');
+      throw Exception(tr('Debrid-Link API key is missing. Please configure it in Settings.'));
     }
     final headers = {
       'Authorization': 'Bearer $apiKey',
@@ -93,7 +94,7 @@ class DebridLinkService {
     final addBody = _dlDecode(addRes);
     final torrent = addBody['value'];
     if (torrent is! Map || torrent['id'] == null) {
-      throw Exception('Debrid-Link: no torrent id returned');
+      throw Exception(tr('Debrid-Link: no torrent id returned'));
     }
     final torrentId = torrent['id'] as String;
 
@@ -118,10 +119,10 @@ class DebridLinkService {
       attempts++;
     }
     if (files.isEmpty) {
-      throw Exception('Debrid-Link: no files in torrent');
+      throw Exception(tr('Debrid-Link: no files in torrent'));
     }
     if (!ready) {
-      throw Exception('Debrid-Link: torrent not ready after 120s');
+      throw Exception(tr('Debrid-Link: torrent not ready after 120s'));
     }
 
     final picked = await DebridMediaMatcher.pickOrAsk<Map<String, dynamic>>(
@@ -136,12 +137,12 @@ class DebridLinkService {
       size: (f) => (f['size'] as num?)?.toInt() ?? 0,
     );
     if (picked == null) {
-      throw Exception('Debrid-Link: no suitable media file found in torrent');
+      throw Exception(tr('Debrid-Link: no suitable media file found in torrent'));
     }
     final pickedPath = (picked['path'] as String?) ?? '';
     final pickedLink = (picked['link'] as String?) ?? '';
     if (pickedLink.isEmpty) {
-      throw Exception('Debrid-Link: picked file has no download link');
+      throw Exception(tr('Debrid-Link: picked file has no download link'));
     }
 
     return [

@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import '../core/lang.dart';
 import '../core/nav.dart';
 import '../core/theme.dart';
 import '../data/app_settings.dart';
@@ -18,6 +19,7 @@ import 'common.dart';
 import 'media_rows.dart';
 import 'music_widgets.dart';
 import 'section_chrome.dart';
+import 'liquid.dart';
 
 /// Seek slider with elapsed / remaining times, for any player.
 class SeekBar extends StatefulWidget {
@@ -36,7 +38,9 @@ class _SeekBarState extends State<SeekBar> {
   // D-pad: the bar is one focus stop (DpadSeekStop). Left and Right seek by a step (further
   // when held), Up and Down move on. The slider inside is a mouse's.
   @override
-  Widget build(BuildContext context) => DpadSeekStop(
+  Widget build(BuildContext context) => LeftToRight(child: Builder(builder: _build));
+
+  Widget _build(BuildContext context) => DpadSeekStop(
         position: () => widget.position.value,
         duration: () => widget.duration.value,
         onSeek: (to) => widget.onSeek(to),
@@ -63,7 +67,7 @@ class _SeekBarState extends State<SeekBar> {
                   overlayColor: VyseColors.accent.withValues(alpha: .15),
                   thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6),
                 ),
-                child: Slider(
+                child: VyseSlider(
                   value: value,
                   max: max,
                   onChanged: total == Duration.zero ? null : (v) => setState(() => _drag = v),
@@ -76,9 +80,9 @@ class _SeekBarState extends State<SeekBar> {
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 24),
                 child: Row(children: [
-                  Text(fmtClock(Duration(milliseconds: value.round())), style: style),
+                  ownText(fmtClock(Duration(milliseconds: value.round())), style: style),
                   const Spacer(),
-                  Text(total == Duration.zero ? '--:--' : '-${fmtClock(left)}', style: style),
+                  ownText(total == Duration.zero ? '--:--' : '-${fmtClock(left)}', style: style),
                 ]),
               ),
             ]);
@@ -104,6 +108,9 @@ class BookCard extends StatelessWidget {
       onTap: onTap,
       // holding OK does what the × does
       onLongPress: onRemove,
+      art: book.coverImage,
+      // (its name and who wrote it, under it, as under a film's poster)
+      below: PosterNames.on ? CardName(title: book.title, detail: p != null ? p.chapterTitle ?? tr('Chapter {n}', {'n': p.chapter + 1}) : book.author) : null,
       builder: (hovered) => Stack(fit: StackFit.expand, children: [
         Hero(tag: 'book/${book.uuid}', child: NetImage(url: book.coverImage, fallback: Icons.headphones_rounded)),
         AnimatedOpacity(
@@ -127,11 +134,11 @@ class BookCard extends StatelessWidget {
               duration: const Duration(milliseconds: 220),
               curve: Curves.easeOutCubic,
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                Text(book.title,
+                ownText(book.title,
                     maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5, height: 1.2)),
                 const SizedBox(height: 3),
-                Text(
-                  p != null ? '${p.chapterTitle ?? 'Chapter ${p.chapter + 1}'} · ${fmtClock(p.position)}' : (book.author ?? ''),
+                ownText(
+                  p != null ? '${p.chapterTitle ?? tr('Chapter {n}', {'n': p.chapter + 1})} · ${fmtClock(p.position)}' : (book.author ?? ''),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(fontSize: 10.5, color: VyseColors.textDim),
@@ -141,13 +148,13 @@ class BookCard extends StatelessWidget {
           ),
         ),
         if (book.source.isNotEmpty)
-          Positioned(top: 7, left: 7, child: SourceBadge(book.source)),
+          PositionedDirectional(top: 7, start: 7, child: SourceBadge(book.source)),
         if (onRemove != null && hovered)
-          Positioned(
+          PositionedDirectional(
             top: 6,
-            right: 6,
+            end: 6,
             child: Pressable(
-              tooltip: 'Remove from Continue listening',
+              tooltip: tr('Remove from Continue listening'),
               onTap: onRemove!,
               // a pointer's button; with a D-pad the card's hold-OK removes it
               focusable: false,
@@ -178,7 +185,7 @@ class SourceBadge extends StatelessWidget {
       : Container(
           padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
           decoration: BoxDecoration(color: Colors.black.withValues(alpha: .6), borderRadius: BorderRadius.circular(4)),
-          child: Text(source.toUpperCase(), style: const TextStyle(fontSize: 8.5, fontWeight: FontWeight.w800, letterSpacing: .4)),
+          child: ownText(source.toUpperCase(), style: TextStyle(fontSize: 8.5, fontWeight: FontWeight.w800, letterSpacing: tracking(.4))),
         );
 }
 
@@ -233,11 +240,10 @@ class RadioMiniBar extends StatelessWidget {
       builder: (context, hovered, _) => Glass(
         radius: 16,
         opacity: .8,
-        borderColor: hovered ? VyseColors.strokeHi : VyseColors.stroke,
         child: SizedBox(
           height: 64,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(10, 10, 6, 10),
+            padding: const EdgeInsetsDirectional.fromSTEB(10, 10, 6, 10),
             child: Row(
               children: [
                 Artwork(url: st.displayArt, size: 44, radius: 7),
@@ -247,8 +253,8 @@ class RadioMiniBar extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.center,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(st.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
-                      Text(
+                      ownText(st.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+                      ownText(
                         sub,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -257,8 +263,8 @@ class RadioMiniBar extends StatelessWidget {
                     ],
                   ),
                 ),
-                IconButton(
-                  tooltip: 'Previous Station',
+                LeftToRight(child: Row(mainAxisSize: MainAxisSize.min, children: [IconButton(
+                  tooltip: tr('Previous Station'),
                   onPressed: p.hasPrev ? p.previous : null,
                   icon: const Icon(Icons.skip_previous_rounded),
                   iconSize: 22,
@@ -272,19 +278,19 @@ class RadioMiniBar extends StatelessWidget {
                         ),
                       )
                     : IconButton(
-                        tooltip: p.playing ? 'Pause' : 'Play',
+                        tooltip: p.playing ? tr('Pause') : tr('Play'),
                         onPressed: p.toggle,
                         icon: Icon(p.playing ? Icons.pause_rounded : Icons.play_arrow_rounded),
                         iconSize: 28,
                       ),
                 IconButton(
-                  tooltip: 'Next Station',
+                  tooltip: tr('Next Station'),
                   onPressed: p.hasNext ? p.next : null,
                   icon: const Icon(Icons.skip_next_rounded),
                   iconSize: 22,
-                ),
+                )])),
                 IconButton(
-                  tooltip: 'Favorite',
+                  tooltip: tr('Favorite'),
                   onPressed: () => RadioLibrary.toggleFavorite(st),
                   icon: ValueListenableBuilder(
                     valueListenable: RadioLibrary.favorites,
@@ -295,7 +301,7 @@ class RadioMiniBar extends StatelessWidget {
                   ),
                 ),
                 IconButton(
-                  tooltip: 'Close',
+                  tooltip: tr('Close'),
                   onPressed: p.stop,
                   icon: const Icon(Icons.close_rounded),
                   iconSize: 18,
@@ -331,7 +337,7 @@ class TvNowPlaying extends StatelessWidget {
         return Padding(
           padding: const EdgeInsets.only(bottom: 24),
           child: Align(
-            alignment: Alignment.centerLeft,
+            alignment: AlignmentDirectional.centerStart,
             child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 620), child: books ? const BookMiniBar() : const MiniPlayer()),
           ),
         );
@@ -352,38 +358,37 @@ class BookMiniBar extends StatelessWidget {
       builder: (context, hovered, _) => Glass(
         radius: 16,
         opacity: .8,
-        borderColor: hovered ? VyseColors.strokeHi : VyseColors.stroke,
         child: SizedBox(
           height: 64,
           child: Stack(children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(10, 10, 6, 10),
+              padding: const EdgeInsetsDirectional.fromSTEB(10, 10, 6, 10),
               child: Row(children: [
                 Artwork(url: b.coverImage, size: 44, radius: 7),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(b.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
-                    Text(p.error ?? p.currentChapter?.title ?? '',
+                    ownText(b.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+                    ownText(p.error ?? p.currentChapter?.title ?? '',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(fontSize: 11.5, color: p.error != null ? VyseColors.alert : VyseColors.textDim)),
                   ]),
                 ),
-                IconButton(tooltip: 'Back 30s', onPressed: () => p.skip(-30), icon: const Icon(Icons.replay_30_rounded), iconSize: 22),
+                LeftToRight(child: Row(mainAxisSize: MainAxisSize.min, children: [IconButton(tooltip: tr('Back 30s'), onPressed: () => p.skip(-30), icon: const Icon(Icons.replay_30_rounded), iconSize: 22),
                 p.busy
                     ? SizedBox.square(
                         dimension: 40,
                         child: Padding(padding: EdgeInsets.all(10), child: CircularProgressIndicator(strokeWidth: 2, color: VyseColors.accent)),
                       )
                     : IconButton(
-                        tooltip: p.playing ? 'Pause' : 'Play',
+                        tooltip: p.playing ? tr('Pause') : tr('Play'),
                         onPressed: p.toggle,
                         icon: Icon(p.playing ? Icons.pause_rounded : Icons.play_arrow_rounded),
                         iconSize: 28,
                       ),
-                IconButton(tooltip: 'Forward 30s', onPressed: () => p.skip(30), icon: const Icon(Icons.forward_30_rounded), iconSize: 22),
-                IconButton(tooltip: 'Close', onPressed: p.stop, icon: const Icon(Icons.close_rounded), iconSize: 18, color: VyseColors.textFaint),
+                IconButton(tooltip: tr('Forward 30s'), onPressed: () => p.skip(30), icon: const Icon(Icons.forward_30_rounded), iconSize: 22)])),
+                IconButton(tooltip: tr('Close'), onPressed: p.stop, icon: const Icon(Icons.close_rounded), iconSize: 18, color: VyseColors.textFaint),
               ]),
             ),
             Positioned(
@@ -395,7 +400,7 @@ class BookMiniBar extends StatelessWidget {
                 builder: (context, pos, _) {
                   final total = p.duration.value.inMilliseconds;
                   return Align(
-                    alignment: Alignment.centerLeft,
+                    alignment: AlignmentDirectional.centerStart,
                     child: FractionallySizedBox(
                       widthFactor: total <= 0 ? 0 : (pos.inMilliseconds / total).clamp(0.0, 1.0),
                       child: Container(height: 2, color: VyseColors.accent),

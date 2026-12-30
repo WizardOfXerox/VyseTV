@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io' show InternetAddress, InternetAddressType, Platform;
 import 'package:flutter/foundation.dart';
 import 'package:package_info_plus/package_info_plus.dart';
+import '../../core/lang.dart';
 import 'storage_service.dart';
 import 'plex_client.dart';
 import '../media/media_server_exceptions.dart';
@@ -183,7 +184,7 @@ class PlexAuthService {
     }
     if (response.statusCode == 401 || response.statusCode == 403) {
       throw MediaServerAuthException(
-        'Plex PIN check rejected',
+        tr('Plex PIN check rejected'),
         statusCode: response.statusCode,
         display: t.auth.pinCheckRejected,
       );
@@ -254,7 +255,7 @@ class PlexAuthService {
     // If we have no valid servers but some invalid ones, throw with debug info
     if (servers.isEmpty && invalidServers.isNotEmpty) {
       throw ServerParsingException(
-        'No valid servers found. All ${invalidServers.length} server(s) have malformed data.',
+        tr('No valid servers found. All {n} server(s) have malformed data.', {'n': invalidServers.length}),
         invalidServers,
         display: t.serverSelection.noValidServers,
       );

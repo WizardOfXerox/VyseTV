@@ -1,5 +1,5 @@
 // What the player asks TMDB about a title once, when it opens: its ratings (with the content
-// descriptors ratings boards publish, for the content warning) and its own language (for the
+// descriptors ratings boards publish, for the content warning), its IMDb id and its own language (for the
 // sources' country tags and for finding servers in your language). One request per title,
 // kept while the app runs.
 
@@ -15,7 +15,7 @@ class TitleFacts {
   static Future<Map<String, dynamic>> of(Media m) {
     final key = '${m.isTv ? 'tv' : 'movie'}/${m.id}';
     return _cache.putIfAbsent(key, () {
-      final f = Tmdb.get('/$key', {'append_to_response': m.isTv ? 'content_ratings' : 'release_dates'});
+      final f = Tmdb.get('/$key', {'append_to_response': m.isTv ? 'content_ratings,external_ids' : 'release_dates,external_ids'});
       f.catchError((Object _) {
         _cache.remove(key);
         return const <String, dynamic>{};

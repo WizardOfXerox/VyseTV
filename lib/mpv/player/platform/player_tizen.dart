@@ -48,6 +48,7 @@ import '../../../core/platform/tizen_tv.dart';
 import '../../../core/platform/tv_converter.dart';
 import '../../../core/platform/tv_memory.dart';
 import '../../../data/app_settings.dart';
+import '../../../data/playback/understood.dart';
 import '../../../data/subtitles/subtitles.dart' show exactLanguage;
 import '../../support/app_logger.dart';
 import '../../support/header_relay.dart';
@@ -444,7 +445,7 @@ class PlayerTizen extends PlayerBase with VideoRectSupport {
     if (disposed || source != _sources) return null;
     final decision = FilmPlans.decide(
       film,
-      subtitleLanguage: AppSettings.subtitlesEnabled ? AppSettings.subtitleLanguage.value : '',
+      subtitleLanguage: AppSettings.subtitlesEnabled && !Understood.used ? AppSettings.subtitleLanguage.value : '',
       stereo: AppSettings.audioChannels.value == 'stereo',
       fullHdPanel: FilmPlans.fullHdModel(TizenTv.modelName) == true,
     );
@@ -532,7 +533,7 @@ class PlayerTizen extends PlayerBase with VideoRectSupport {
       c.probe,
       audioStream: audioStream ?? c.plan.audio?.index,
       pictureSubtitle: pictureSubtitle ?? c.pictureSubtitle,
-      subtitleLanguage: AppSettings.subtitlesEnabled ? AppSettings.subtitleLanguage.value : '',
+      subtitleLanguage: AppSettings.subtitlesEnabled && !Understood.used ? AppSettings.subtitleLanguage.value : '',
       stereo: AppSettings.audioChannels.value == 'stereo',
       fullHdPanel: FilmPlans.fullHdModel(TizenTv.modelName) == true,
     ).plan;

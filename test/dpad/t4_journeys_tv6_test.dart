@@ -287,14 +287,19 @@ void main() {
 
     // "IPTV favorite option as all in one place is missing" ... "favorite Live channels tab
     // will add fast jump to already marked channels".
-    testWidgets('Live TV opens on Favorites when there are some: every starred channel in one list', (t) async {
+    testWidgets('Live TV opens with the starred channels first on its front page; Favorites has every one in one list', (t) async {
       await LiveFavorites.load();
       LiveFavorites.toggleChannel(const FavoriteChannel(key: 'a', title: 'beIN Sports 1', url: 'http://x/1.ts', from: 'My portal'));
       LiveFavorites.toggleChannel(FavoriteChannel(key: channel.favoriteKey!, title: channel.title, url: channel.url, from: channel.subtitle));
       await Bed.pumpShell(t);
       await Bed.openSection(t, 'live');
       await Bed.settle(t, rounds: 4);
-      expect(find.text('Favorites · 2'), findsOneWidget);
+      expect(find.text('Your channels'), findsOneWidget);
+      expect(find.text('4ever Music (1080p)'), findsWidgets);
+      expect(find.text('beIN Sports 1'), findsWidgets);
+      await t.tap(find.text('Favorites'));
+      await Bed.settle(t, rounds: 4);
+      expect(find.text('2'), findsOneWidget, reason: 'how many, beside its name');
       expect(find.text('4ever Music (1080p)'), findsOneWidget);
       expect(find.text('beIN Sports 1'), findsOneWidget);
       expect(find.text('My portal'), findsOneWidget, reason: 'each says where it is from');
@@ -306,7 +311,7 @@ void main() {
       await t.tap(star);
       await Bed.settle(t, rounds: 2);
       expect(find.text('beIN Sports 1'), findsNothing);
-      expect(find.text('Favorites · 1'), findsOneWidget);
+      expect(find.text('1'), findsOneWidget);
     }, variant: tv);
 
     test('a portal can be given a name of your own, and given its own back', () async {

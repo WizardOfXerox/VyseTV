@@ -28,6 +28,7 @@ import 'package:flutter_js/flutter_js.dart';
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 
+import '../../../core/lang.dart';
 import '../../../core/platform/platform_detector.dart' show PlatformDetector;
 import '../../../core/platform/webos.dart';
 import '../../../core/platform/tizen_tv.dart';
@@ -382,7 +383,7 @@ class PluginRepoInfo {
 
 /// The repository file is not there any more (HTTP 404 or 410): it was deleted or moved.
 class RepoGone extends FormatException {
-  RepoGone(String url) : super('That link is gone (404): the repository file was deleted or moved.', url);
+  RepoGone(String url) : super(tr('That link is gone (404): the repository file was deleted or moved.'), url);
 }
 
 /// A GitHub page link to the file becomes the link to its raw text; a bare repository link
@@ -682,13 +683,13 @@ Future<String> composeVegaPlugin(String distUrl, String version, Future<String> 
   try {
     j = jsonDecode(text);
   } catch (_) {
-    throw const FormatException('That link is not a JSON file.');
+    throw FormatException(tr('That link is not a JSON file.'));
   }
   if (j is List) {
     if (_isVegaManifest(j)) return _parseVegaManifest(j, repoUrl);
     if (_isNovelRepoList(j)) return _parseNovelRepoList(j, repoUrl);
     if (_isCloudstreamPluginList(j)) return _parsePluginEntries(j, repoUrl, '');
-    throw const FormatException('Not a supported plugin list.');
+    throw FormatException(tr('Not a supported plugin list.'));
   }
   if (j is Map && j['plugins'] is! List && j['scrapers'] is List) return _parseScraperList(j, repoUrl);
   // a "plugins" list written as a scraper list (each entry a `filename`, no `url`), as
@@ -706,7 +707,7 @@ Future<String> composeVegaPlugin(String distUrl, String version, Future<String> 
                   ? j['sources'] as List
                   : (j['items'] is List ? j['items'] as List : null)))
       : null;
-  if (j is! Map || rawList == null) throw const FormatException('Not a plugin repository: it has no "plugins" list.');
+  if (j is! Map || rawList == null) throw FormatException(tr('Not a plugin repository: it has no "plugins" list.'));
   return _parsePluginEntries(rawList, repoUrl, '${j['name'] ?? ''}'.trim());
 }
 
@@ -1062,18 +1063,18 @@ abstract final class PluginRepos {
   static Future<PluginRepoInfo> _install(String url, String? text) async {
     final uri = Uri.tryParse(url);
     if (uri == null || !(uri.scheme == 'https' || uri.scheme == 'http') || uri.host.isEmpty) {
-      throw const FormatException('Paste a link starting with https://');
+      throw FormatException(tr('Paste a link starting with https://'));
     }
     if (text == null) {
       try {
         text = await _readSourceText(url);
       } catch (e) {
         if (e is HttpError && (e.status == 404 || e.status == 410)) throw RepoGone(url);
-        throw FormatException('Could not open that link ($e).');
+        throw FormatException(tr('Could not open that link ({e}).', {'e': e}));
       }
     }
     final parsed = await _parseRepoOrPluginLists(text, url);
-    if (parsed.plugins.isEmpty) throw const FormatException('That repository lists no plugins.');
+    if (parsed.plugins.isEmpty) throw FormatException(tr('That repository lists no plugins.'));
     final old = await local(url);
     final plan = planUpdate(old?.plugins ?? const [], parsed.plugins);
     final dir = await _dir(url);
@@ -1121,10 +1122,10 @@ abstract final class PluginRepos {
     }
     final kept = [for (final e in got) ?e];
     if (kept.isEmpty && !entries.every((e) => e.novel)) {
-      throw const FormatException("None of the repository's scripts could be downloaded.");
+      throw FormatException(tr("None of the repository's scripts could be downloaded."));
     }
     final finalList = [for (var i = 0; i < entries.length; i++) got[i] ?? (entries[i].novel ? entries[i] : null)].whereType<PluginEntry>().toList();
-    if (finalList.isEmpty) throw const FormatException("None of the repository's scripts could be downloaded.");
+    if (finalList.isEmpty) throw FormatException(tr("None of the repository's scripts could be downloaded."));
     for (final id in plan.drop) {
       try {
         File('${dir.path}${Platform.pathSeparator}$id.js').deleteSync();
@@ -1234,10 +1235,10 @@ abstract final class PluginRepos {
       info = await install(url);
       p = info.plugins.where((x) => x.id == id).firstOrNull;
     }
-    if (p == null) throw StateError('the repository no longer has that plugin');
+    if (p == null) throw StateError(tr('the repository no longer has that plugin'));
     final plugin = p;
     final code = await _script(url, plugin, fetch: true);
-    if (code == null) throw StateError("the plugin's script isn't on this device");
+    if (code == null) throw StateError(tr("the plugin's script isn't on this device"));
     final initialStorage = plugin.novel ? await _readStorage(url, plugin.id) : null;
     return callPlugin(
       code,
@@ -1296,7 +1297,7 @@ abstract final class PluginRepos {
     final f = _listed[url] ??= () async {
       final uri = Uri.tryParse(url);
       // (a link someone else sent, the host of a watch party: never this device's own network)
-      if (uri == null || !(uri.scheme == 'https' || uri.scheme == 'http') || _plainlyLocal(uri)) throw const FormatException('Not a web link.');
+      if (uri == null || !(uri.scheme == 'https' || uri.scheme == 'http') || _plainlyLocal(uri)) throw FormatException(tr('Not a web link.'));
       final parsed = parseRepoFile(await fetchText(url, timeout: const Duration(seconds: 20)), url);
       return PluginRepoInfo(url: url, name: parsed.name.isEmpty ? uri.host : parsed.name, plugins: parsed.plugins);
     }();
@@ -1320,16 +1321,18 @@ abstract final class PluginRepos {
   /// what has been found so far each time a plugin finds something, so a slow one holds nothing
   /// up. Downloads the repository first when this device doesn't have it (an addon synced from
   /// another device).
+  /// An 18+ plugin is asked only when it is one of [adultOn], those you turned on.
   static Future<List<PluginHit>> find(
     String url,
     Map<String, Object?> query, {
-    void Function(List<PluginHit> soFar)? onSome,
+    List<String> adultOn = const [],
     Set<String> disabled = const {},
+    void Function(List<PluginHit> soFar)? onSome,
   }) {
     final skipKey = disabled.isEmpty ? '' : '|off:${([...disabled]..sort()).join(',')}';
     return _cached(
-      '$url$skipKey|${jsonEncode(query)}',
-      (soFar) => _find(url, query, soFar, disabled: disabled),
+      '$url|${adultOn.join(',')}$skipKey|${jsonEncode(query)}',
+      (soFar) => _find(url, query, soFar, adultOn: adultOn, disabled: disabled),
       onSome,
     );
   }
@@ -1384,6 +1387,7 @@ abstract final class PluginRepos {
     String? only,
     String? except,
     Set<String> disabled = const {},
+    List<String> adultOn = const [],
     bool borrow = false,
     bool untilFound = false,
   }) async {
@@ -1399,6 +1403,7 @@ abstract final class PluginRepos {
     final plugins = [
       for (final p in info.plugins)
         if (((!p.comic && !p.novel) || only != null) &&
+            (!p.isAdult || only != null || adultOn.contains(p.id)) &&
             (only != null ||
                 (shorts ? p.isShorts : (!p.isShortsOnly && p.types.contains(tv ? 'tv' : 'movie')))) &&
             (only == null || p.id == only) &&
@@ -2021,12 +2026,12 @@ bool isPrivateAddress(InternetAddress a) {
 
 Future<void> _checkHost(Uri u) async {
   if (u.scheme != 'http' && u.scheme != 'https') throw StateError('only http and https links');
-  if (_plainlyLocal(u)) throw StateError("this device's network is off limits");
+  if (_plainlyLocal(u)) throw StateError(tr("this device's network is off limits"));
   final host = u.host.toLowerCase();
   final literal = InternetAddress.tryParse(host);
   // (with Encrypted DNS on, the addresses the request will be sent to: the chosen server's)
   final addrs = literal != null ? [literal] : await EncryptedDns.lookup(host);
-  if (addrs.isEmpty || addrs.any(isPrivateAddress)) throw StateError("this device's network is off limits");
+  if (addrs.isEmpty || addrs.any(isPrivateAddress)) throw StateError(tr("this device's network is off limits"));
 }
 
 /// Whether [u] plainly points at this device or its network: by its name, or an address
@@ -2078,10 +2083,7 @@ Future<Map<String, Object?>> _request(String url, Map<String, dynamic> opts) asy
     if (opts['headers'] is Map)
       for (final e in (opts['headers'] as Map).entries) '${e.key}': '${e.value}',
   };
-  addPluginHeaderDefaults(headers, {
-    'User-Agent': sdkUA,
-    if (opts['novel'] == true) ..._novelHeaders,
-  });
+  addPluginHeaderDefaults(headers, {'User-Agent': sdkUA, if (opts['novel'] == true) ..._novelHeaders});
   String? reqReferer;
   for (final e in headers.entries) {
     if (e.key.toLowerCase() == 'referer' && e.value.isNotEmpty) {

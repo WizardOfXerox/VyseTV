@@ -4,11 +4,11 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 
 import '../../core/format.dart';
+import '../../core/lang.dart';
 import '../../core/layout.dart';
 import '../../core/nav.dart';
 import '../../core/platform/platform_detector.dart';
 import '../../core/theme.dart';
-import '../../core/lean.dart';
 import '../../data/music/music_player.dart';
 import '../../models/music/music_track.dart';
 import '../../services/music/music_service.dart';
@@ -19,6 +19,7 @@ import '../../widgets/page_scrollbar.dart';
 import '../../widgets/section_chrome.dart';
 import 'music_pages.dart';
 import 'music_player_page.dart';
+import '../../widgets/ambient.dart';
 
 // Music is YouTube Music now: albums, playlists and artists open its pages.
 Future<void> openAlbum(BuildContext context, String id, {String? title, String? cover}) => openYtAlbum(context, id, title: title, art: cover);
@@ -32,7 +33,7 @@ Future<void> openGenre(BuildContext context, MusicGenre g) => Navigator.of(conte
         cover: g.pictureUrl,
         load: () async => MusicCollection(
           title: g.name,
-          subtitle: 'Popular right now',
+          subtitle: tr('Popular right now'),
           cover: g.pictureUrl,
           tracks: await MusicService.instance.fetchGenreTracks(g.id),
         ),
@@ -161,20 +162,20 @@ class _MusicCollectionPageState extends State<MusicCollectionPage> {
         final cover = c?.cover ?? widget.cover;
         final total = c?.tracks.fold<int>(0, (s, t) => s + t.durationSeconds) ?? 0;
         return Material(
-          color: VyseColors.bg,
+          color: Ambient.base(context),
           child: Stack(children: [
-            Positioned.fill(child: _BlurredBackdrop(url: cover, scroll: _scroll)),
+            Positioned.fill(child: LitBy(art: cover, child: const SizedBox.expand())),
             PageScrollbar(
               controller: _scroll,
               child: CustomScrollView(controller: _scroll, slivers: [
                 SliverPadding(
-                  padding: EdgeInsets.fromLTRB(inset - 8, top, right, 12),
+                  padding: EdgeInsetsDirectional.fromSTEB(inset - 8, top, right, 12),
                   sliver: SliverToBoxAdapter(
-                    child: Align(alignment: Alignment.centerLeft, child: BackLink(onTap: () => Navigator.of(context).maybePop())),
+                    child: Align(alignment: AlignmentDirectional.centerStart, child: BackLink(onTap: () => Navigator.of(context).maybePop())),
                   ),
                 ),
                 SliverPadding(
-                  padding: EdgeInsets.fromLTRB(inset, 0, right, 28),
+                  padding: EdgeInsetsDirectional.fromSTEB(inset, 0, right, 28),
                   sliver: SliverToBoxAdapter(
                     child: Flex(
                       direction: phone ? Axis.vertical : Axis.horizontal,
@@ -183,8 +184,7 @@ class _MusicCollectionPageState extends State<MusicCollectionPage> {
                         FadeSlideIn(
                           child: Container(
                             decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(12),
-                              boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .55), blurRadius: 34, offset: const Offset(0, 16))],
+                              borderRadius: BorderRadius.circular(16),
                             ),
                             child: Artwork(url: cover, size: phone ? 200 : 232, radius: 12),
                           ),
@@ -198,22 +198,22 @@ class _MusicCollectionPageState extends State<MusicCollectionPage> {
                             child: Column(
                               crossAxisAlignment: phone ? CrossAxisAlignment.center : CrossAxisAlignment.start,
                               children: [
-                                Text(widget.kind.toUpperCase(),
-                                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1.2, color: VyseColors.accent)),
+                                Text(tr(widget.kind),
+                                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: tracking(1.2), color: VyseColors.accent)),
                                 const SizedBox(height: 8),
-                                Text(c?.title ?? widget.title ?? '',
+                                ownText(c?.title ?? widget.title ?? '',
                                     textAlign: phone ? TextAlign.center : TextAlign.start,
                                     maxLines: 3,
                                     overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(fontSize: phone ? 26 : 40, fontWeight: FontWeight.w800, letterSpacing: -1.2, height: 1.05)),
+                                    style: TextStyle(fontSize: phone ? 26 : 40, fontWeight: FontWeight.w800, letterSpacing: tracking(-1.2), height: leading(1.05))),
                                 if (c != null) ...[
                                   const SizedBox(height: 10),
                                   Pressable(
                                     onTap: c.artist == null ? null : () => openArtist(context, c.artist!.$1, c.artist!.$2),
-                                    builder: (context, hovered, _) => Text(
+                                    builder: (context, hovered, _) => ownText(
                                       [
                                         if (c.subtitle.isNotEmpty) c.subtitle,
-                                        '${c.tracks.length} tracks',
+                                        trn(c.tracks.length, '{n} tracks', '{n} tracks'),
                                         if (total > 0) fmtRuntime((total / 60).round()),
                                       ].join('  ·  '),
                                       maxLines: 2,
@@ -227,12 +227,12 @@ class _MusicCollectionPageState extends State<MusicCollectionPage> {
                                     PillButton(
                                       primary: true,
                                       icon: Icons.play_arrow_rounded,
-                                      label: 'Play',
+                                      label: tr('Play'),
                                       onTap: () => playTracks(c.tracks),
                                     ),
                                     PillButton(
                                       icon: Icons.shuffle_rounded,
-                                      label: 'Shuffle',
+                                      label: tr('Shuffle'),
                                       onTap: () => playTracks(c.tracks, shuffled: true),
                                     ),
                                   ]),
@@ -249,16 +249,16 @@ class _MusicCollectionPageState extends State<MusicCollectionPage> {
                   SliverToBoxAdapter(
                     child: EmptyState(
                       icon: Icons.wifi_off_rounded,
-                      title: "Couldn't load this ${widget.kind.toLowerCase()}",
-                      body: 'Check your connection and try again.',
-                      action: ('Retry', () => setState(() { _future = widget.load(); })),
+                      title: tr("Couldn't load this ${widget.kind.toLowerCase()}"),
+                      body: tr('Check your connection and try again.'),
+                      action: (tr('Retry'), () => setState(() { _future = widget.load(); })),
                     ),
                   )
                 else if (c == null)
-                  SliverPadding(padding: EdgeInsets.fromLTRB(inset, 0, right, 0), sliver: const SliverToBoxAdapter(child: _TrackSkeleton()))
+                  SliverPadding(padding: EdgeInsetsDirectional.fromSTEB(inset, 0, right, 0), sliver: const SliverToBoxAdapter(child: _TrackSkeleton()))
                 else
                   SliverPadding(
-                    padding: EdgeInsets.fromLTRB(inset - 10, 0, right - 10, 0),
+                    padding: EdgeInsetsDirectional.fromSTEB(inset - 10, 0, right - 10, 0),
                     sliver: SliverList.builder(
                       itemCount: c.tracks.length,
                       itemBuilder: (_, i) => TrackRow(
@@ -316,27 +316,26 @@ class _MusicArtistPageState extends State<MusicArtistPage> {
         final a = d?.artist;
         final tracks = d?.topTracks ?? const <MusicTrack>[];
         return Material(
-          color: VyseColors.bg,
+          color: Ambient.base(context),
           child: Stack(children: [
-            Positioned.fill(child: _BlurredBackdrop(url: a?.pictureUrl, scroll: _scroll)),
+            Positioned.fill(child: LitBy(art: a?.pictureUrl, child: const SizedBox.expand())),
             PageScrollbar(
               controller: _scroll,
               child: CustomScrollView(controller: _scroll, slivers: [
                 SliverPadding(
-                  padding: EdgeInsets.fromLTRB(inset - 8, top, right, 12),
+                  padding: EdgeInsetsDirectional.fromSTEB(inset - 8, top, right, 12),
                   sliver: SliverToBoxAdapter(
-                    child: Align(alignment: Alignment.centerLeft, child: BackLink(onTap: () => Navigator.of(context).maybePop())),
+                    child: Align(alignment: AlignmentDirectional.centerStart, child: BackLink(onTap: () => Navigator.of(context).maybePop())),
                   ),
                 ),
                 SliverPadding(
-                  padding: EdgeInsets.fromLTRB(inset, 0, right, 26),
+                  padding: EdgeInsetsDirectional.fromSTEB(inset, 0, right, 26),
                   sliver: SliverToBoxAdapter(
                     child: Row(children: [
                       FadeSlideIn(
                         child: Container(
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .5), blurRadius: 30, offset: const Offset(0, 12))],
                           ),
                           child: Artwork(url: a?.pictureUrl, size: phone ? 110 : 190, circle: true),
                         ),
@@ -347,16 +346,16 @@ class _MusicArtistPageState extends State<MusicArtistPage> {
                           delay: const Duration(milliseconds: 60),
                           offset: 12,
                           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            Text('ARTIST',
-                                style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1.2, color: VyseColors.accent)),
+                            Text(tr('ARTIST'),
+                                style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: tracking(1.2), color: VyseColors.accent)),
                             const SizedBox(height: 6),
-                            Text(a?.name ?? widget.name,
+                            ownText(a?.name ?? widget.name,
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
-                                style: TextStyle(fontSize: phone ? 28 : 46, fontWeight: FontWeight.w800, letterSpacing: -1.4, height: 1.02)),
+                                style: TextStyle(fontSize: phone ? 28 : 46, fontWeight: FontWeight.w800, letterSpacing: tracking(-1.4), height: leading(1.02))),
                             if (a != null && a.fanCount > 0) ...[
                               const SizedBox(height: 8),
-                              Text('${fmtThousands(a.fanCount)} fans', style: TextStyle(fontSize: 13, color: VyseColors.textSoft)),
+                              Text(trn(a.fanCount, '{n} fans', '{n} fans', {'n': fmtThousands(a.fanCount)}), style: TextStyle(fontSize: 13, color: VyseColors.textSoft)),
                             ],
                             if (tracks.isNotEmpty) ...[
                               const SizedBox(height: 16),
@@ -364,12 +363,12 @@ class _MusicArtistPageState extends State<MusicArtistPage> {
                                 PillButton(
                                   primary: true,
                                   icon: Icons.play_arrow_rounded,
-                                  label: 'Play',
+                                  label: tr('Play'),
                                   onTap: () => playTracks(tracks),
                                 ),
                                 PillButton(
                                   icon: Icons.shuffle_rounded,
-                                  label: 'Shuffle',
+                                  label: tr('Shuffle'),
                                   onTap: () => playTracks(tracks, shuffled: true),
                                 ),
                               ]),
@@ -384,18 +383,18 @@ class _MusicArtistPageState extends State<MusicArtistPage> {
                   SliverToBoxAdapter(
                     child: EmptyState(
                       icon: Icons.wifi_off_rounded,
-                      title: "Couldn't load this artist",
-                      body: 'Check your connection and try again.',
-                      action: ('Retry', () => setState(() { _future = MusicService.instance.fetchArtistDetails(widget.id); })),
+                      title: tr("Couldn't load this artist"),
+                      body: tr('Check your connection and try again.'),
+                      action: (tr('Retry'), () => setState(() { _future = MusicService.instance.fetchArtistDetails(widget.id); })),
                     ),
                   )
                 else if (d == null)
-                  SliverPadding(padding: EdgeInsets.fromLTRB(inset, 0, right, 0), sliver: const SliverToBoxAdapter(child: _TrackSkeleton()))
+                  SliverPadding(padding: EdgeInsetsDirectional.fromSTEB(inset, 0, right, 0), sliver: const SliverToBoxAdapter(child: _TrackSkeleton()))
                 else ...[
                   if (tracks.isNotEmpty) ...[
-                    const SliverToBoxAdapter(child: ShelfHeader(title: 'Popular')),
+                    SliverToBoxAdapter(child: ShelfHeader(title: tr('Popular'))),
                     SliverPadding(
-                      padding: EdgeInsets.fromLTRB(inset - 10, 0, right - 10, 0),
+                      padding: EdgeInsetsDirectional.fromSTEB(inset - 10, 0, right - 10, 0),
                       sliver: SliverList.builder(
                         itemCount: _allTracks ? tracks.length : tracks.length.clamp(0, 5),
                         itemBuilder: (_, i) => TrackRow(track: tracks[i], queue: tracks, index: i, showNumber: true),
@@ -403,13 +402,13 @@ class _MusicArtistPageState extends State<MusicArtistPage> {
                     ),
                     if (tracks.length > 5)
                       SliverPadding(
-                        padding: EdgeInsets.fromLTRB(inset, 6, right, 0),
+                        padding: EdgeInsetsDirectional.fromSTEB(inset, 6, right, 0),
                         sliver: SliverToBoxAdapter(
                           child: Align(
-                            alignment: Alignment.centerLeft,
+                            alignment: AlignmentDirectional.centerStart,
                             child: TextButton(
                               onPressed: () => setState(() => _allTracks = !_allTracks),
-                              child: Text(_allTracks ? 'Show less' : 'Show all ${tracks.length}'),
+                              child: ownText(_allTracks ? tr('Show less') : tr('Show all {n}', {'n': tracks.length})),
                             ),
                           ),
                         ),
@@ -419,7 +418,7 @@ class _MusicArtistPageState extends State<MusicArtistPage> {
                   if (d.albums.isNotEmpty)
                     SliverToBoxAdapter(
                       child: Shelf<MusicAlbum>(
-                        title: 'Discography',
+                        title: tr('Discography'),
                         load: () async => d.albums,
                         itemWidth: tileW,
                         itemHeight: tileW + 44,
@@ -430,7 +429,7 @@ class _MusicArtistPageState extends State<MusicArtistPage> {
                   if (d.relatedArtists.isNotEmpty)
                     SliverToBoxAdapter(
                       child: Shelf<MusicArtist>(
-                        title: 'Fans also like',
+                        title: tr('Fans also like'),
                         load: () async => d.relatedArtists,
                         itemWidth: phone ? 110 : 140,
                         itemHeight: (phone ? 110 : 140) + 44,
@@ -465,7 +464,7 @@ Widget albumTile(BuildContext context, MusicAlbum a, {String? artist}) => CoverT
 
 Widget playlistTile(BuildContext context, MusicPlaylist p) => CoverTile(
       title: p.title,
-      subtitle: [if (p.creatorName.isNotEmpty) p.creatorName, '${p.trackCount} tracks'].join(' · '),
+      subtitle: [if (p.creatorName.isNotEmpty) p.creatorName, trn(p.trackCount, '{n} tracks', '{n} tracks')].join(' · '),
       cover: p.coverUrl,
       onTap: () => openPlaylist(context, p.id, title: p.title, cover: p.coverUrl),
       onPlay: () => playSongs(() async {
@@ -474,57 +473,6 @@ Widget playlistTile(BuildContext context, MusicPlaylist p) => CoverTile(
       }),
     );
 
-/// Same recipe as the details pages: the artwork blurred and muted under the whole page, fading
-/// to the background at the bottom and darkening further as you scroll.
-class _BlurredBackdrop extends StatelessWidget {
-  const _BlurredBackdrop({required this.url, required this.scroll});
-  final String? url;
-  final ScrollController scroll;
-
-  // Takes the edge off loud covers (all-yellow, all-red) so the page stays dark.
-  static const _muteM = <double>[
-    .62, .31, .07, 0, 0, //
-    .16, .77, .07, 0, 0, //
-    .16, .31, .53, 0, 0, //
-    0, 0, 0, 1, 0,
-  ];
-  static const _mute = ColorFilter.matrix(_muteM);
-
-  @override
-  Widget build(BuildContext context) {
-    final bg = VyseColors.bg;
-    return IgnorePointer(
-      child: Stack(fit: StackFit.expand, children: [
-        // Lean (a TV): the artwork as a wash of its colours, muted and dimmed in the same draw.
-        // A live blur is an off-screen copy of the screen blurred again for every frame (ArtWash).
-        if (Lean.on)
-          ScrollVeil(scroll: scroll, base: .7, builder: (context, dim) => ArtWash(url: url, sigma: 50, filter: ArtWash.matrixThenVeil(_muteM, dim)))
-        else ...[
-          if (url != null)
-            ClipRect(
-              child: ImageFiltered(
-                imageFilter: ImageFilter.blur(sigmaX: 50, sigmaY: 50, tileMode: TileMode.clamp),
-                child: ColorFiltered(colorFilter: _mute, child: Transform.scale(scale: 1.2, child: NetImage(url: url))),
-              ),
-            ),
-          ColoredBox(color: bg.withValues(alpha: .7)),
-        ],
-        // (each laid only as far as it reaches: Scrim)
-        Scrim.left(alphas: [.75, .2, 0], stops: [0, .45, .8]),
-        Scrim.bottom(alphas: [1, .6, 0], stops: [0, .35, .7]),
-        // (lean: the wash's own veil deepens with the scroll instead, ScrollVeil)
-        if (!Lean.on)
-          ListenableBuilder(
-          listenable: scroll,
-          builder: (context, _) {
-            final t = scroll.hasClients ? (scroll.offset / 500).clamp(0.0, 1.0) : 0.0;
-            return ColoredBox(color: bg.withValues(alpha: .55 * t));
-          },
-        ),
-      ]),
-    );
-  }
-}
 
 class _TrackSkeleton extends StatelessWidget {
   const _TrackSkeleton();

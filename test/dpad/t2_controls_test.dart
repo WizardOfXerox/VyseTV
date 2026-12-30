@@ -189,9 +189,9 @@ void main() {
   group('shared buttons', () {
     testWidgets('PillButton, primary and plain', (t) async {
       var n = 0;
-      await _checkStop(t, PillButton(label: 'Play', icon: Icons.play_arrow_rounded, primary: true, onTap: () => n++), presses: () => n, shape: _r(12));
+      await _checkStop(t, PillButton(label: 'Play', icon: Icons.play_arrow_rounded, primary: true, onTap: () => n++), presses: () => n, shape: _r(16));
       n = 0;
-      await _checkStop(t, PillButton(label: 'Trailer', icon: Icons.movie_outlined, onTap: () => n++), presses: () => n, shape: _r(12));
+      await _checkStop(t, PillButton(label: 'Trailer', icon: Icons.movie_outlined, onTap: () => n++), presses: () => n, shape: _r(16));
     }, variant: screen);
 
     testWidgets('GlassIconButton', (t) async {
@@ -201,12 +201,12 @@ void main() {
 
     testWidgets('SquareIconButton', (t) async {
       var n = 0;
-      await _checkStop(t, SquareIconButton(icon: Icons.info_outline_rounded, label: 'Details', onTap: () => n++), presses: () => n, shape: _r(17));
+      await _checkStop(t, SquareIconButton(icon: Icons.info_outline_rounded, label: 'Details', onTap: () => n++), presses: () => n, shape: _r(10));
     }, variant: screen);
 
     testWidgets('BackLink', (t) async {
       var n = 0;
-      await _checkStop(t, BackLink(onTap: () => n++), presses: () => n, shape: _r(8));
+      await _checkStop(t, BackLink(onTap: () => n++), presses: () => n, shape: _r(12));
     }, variant: screen);
 
     testWidgets('FilterChipPill, selected or not', (t) async {
@@ -218,14 +218,14 @@ void main() {
 
     testWidgets('ToolButton; with nothing to do it is not a stop', (t) async {
       var n = 0;
-      await _checkStop(t, ToolButton(icon: Icons.refresh_rounded, label: 'Refresh', onTap: () => n++), presses: () => n, shape: _r(20));
+      await _checkStop(t, ToolButton(icon: Icons.refresh_rounded, label: 'Refresh', onTap: () => n++), presses: () => n, shape: _r(26));
       await _show(t, const ToolButton(icon: Icons.refresh_rounded, label: 'Refresh', onTap: null));
       expect(_node(t, find.byType(FocusableWrapper).first).canRequestFocus, isFalse);
     }, variant: screen);
 
     testWidgets('TagPill; with nothing to do it is not a stop', (t) async {
       var n = 0;
-      await _checkStop(t, TagPill('Drama', onTap: () => n++), presses: () => n, shape: _r(14));
+      await _checkStop(t, TagPill('Drama', onTap: () => n++), presses: () => n, shape: _r(18));
       await _show(t, const TagPill('Drama'));
       expect(_node(t, find.byType(FocusableWrapper).first).canRequestFocus, isFalse);
     }, variant: screen);
@@ -254,8 +254,8 @@ void main() {
         t,
         SizedBox(width: 150, height: 225, child: OutlineCard(label: 'A card', onTap: () => n++, builder: (_) => const ColoredBox(color: Colors.teal))),
         presses: () => n,
-        shape: _r(7),
-        scale: 1.03,
+        shape: _r(18),
+        scale: 1.04,
       );
     }, variant: screen);
 
@@ -275,24 +275,25 @@ void main() {
         (Top10Card(media: film, rank: 3), const Size(240, 135)),
       ]) {
         await _show(t, SizedBox.fromSize(size: size, child: card));
-        await _checkLook(t, find.byType(FocusableWrapper).first, shape: _r(7), scale: 1.03);
+        await _checkLook(t, find.byType(FocusableWrapper).first, shape: _r(18), scale: 1.04);
       }
     }, variant: screen);
 
     testWidgets('PlatformTile, StudioTile and the genre tiles', (t) async {
       await _show(t, const SizedBox(width: 172, height: 118, child: PlatformTile(provider: WatchProvider(8, 'Netflix', '/l8.jpg'))));
-      await _checkLook(t, find.byType(FocusableWrapper).first, shape: _r(10), scale: 1.03);
+      await _checkLook(t, find.byType(FocusableWrapper).first, shape: _r(18), scale: 1.04);
       await _show(t, const SizedBox(width: 200, height: 160, child: StudioTile(studio: Studio(70, 'Northlight Pictures', '/c70.png', isNetwork: false))));
-      await _checkLook(t, find.byType(FocusableWrapper).first, shape: _r(12), scale: 1.03);
+      await _checkLook(t, find.byType(FocusableWrapper).first, shape: _r(18), scale: 1.04);
       await _show(t, const SizedBox(width: 1000, child: GenreGrid()));
-      expect(find.byType(FocusableWrapper), findsNWidgets(8));
-      await _checkLook(t, find.byType(FocusableWrapper).at(2), shape: _r(10), scale: 1.03);
+      final tiles = find.descendant(of: find.byType(GenreGrid), matching: find.byType(FocusableWrapper));
+      expect(tiles, findsNWidgets(8));
+      await _checkLook(t, tiles.at(2), shape: _r(18), scale: 1.04);
     }, variant: screen);
 
     testWidgets('a row\'s paging arrows are passed over; its cards are stops', (t) async {
       await _show(t, SizedBox(
         width: 1000,
-        child: Shelf<Media>(title: 'A row', load: () async => Bed.catalogue.take(12).toList(), itemWidth: 150, itemHeight: 225, itemBuilder: (_, m, _) => PosterCard(media: m, heroTag: 't2row/${m.key}')),
+        child: Shelf<Media>(title: 'A row', load: () async => Bed.catalogue.take(12).toList(), itemWidth: 150, itemHeight: 200, itemBuilder: (_, m, _) => PosterCard(media: m, heroTag: 't2row/${m.key}')),
       ));
       final chevrons = find.descendant(of: find.byType(ShelfHeader), matching: find.byType(FocusableWrapper));
       expect(chevrons, findsNWidgets(2));
@@ -304,6 +305,8 @@ void main() {
       // the mouse still pages the row
       final list = t.state<ScrollableState>(find.descendant(of: find.byType(Shelf<Media>), matching: find.byType(Scrollable)));
       await t.tap(chevrons.last);
+      // (the arrow is under the window's drag strip here, which waits out a double click first)
+      await t.pump(const Duration(milliseconds: 400));
       await t.pump();
       await t.pump(const Duration(seconds: 1));
       expect(list.position.pixels, greaterThan(0));
@@ -320,7 +323,7 @@ void main() {
       expect(wrappers, findsNWidgets(3), reason: 'the card, its ✓ and its ×');
       expect(_node(t, wrappers.at(1)).canRequestFocus, isFalse, reason: "the ✓ is the mouse's; hold OK is the D-pad's");
       expect(_node(t, wrappers.at(2)).canRequestFocus, isFalse, reason: 'and so is the ×');
-      await _checkLook(t, wrappers.first, shape: _r(12));
+      await _checkLook(t, wrappers.first, shape: _r(22));
 
       _node(t, wrappers.first).requestFocus();
       await _dpad(t);
@@ -340,18 +343,19 @@ void main() {
       expect(find.text(gone.single.media.title), findsNothing);
     }, variant: screen);
 
-    testWidgets('the hero: Play, My List and Details are stops; the slide dots are passed over', (t) async {
+    testWidgets('the hero: Play, My List and Details are stops; the pictures of what comes next are passed over', (t) async {
       final scroll = ScrollController();
       addTearDown(scroll.dispose);
       await _show(t, SizedBox(
         height: 600,
         child: HeroCarousel(items: Bed.catalogue.take(5).toList(), scroll: scroll, immersive: false, height: 600),
       ));
-      final wrappers = find.byType(FocusableWrapper);
+      // (the hero's own: the window's buttons are over the page)
+      final wrappers = find.descendant(of: find.byType(HeroCarousel), matching: find.byType(FocusableWrapper));
       final stops = [for (final e in wrappers.evaluate()) _node(t, find.byWidget(e.widget)).canRequestFocus];
-      expect(stops, [true, true, true, false, false, false, false, false], reason: 'three buttons, then five dots');
-      await _checkLook(t, wrappers.at(0), shape: _r(21));
-      await _checkLook(t, wrappers.at(1), shape: _r(17));
+      expect(stops, [true, true, true, false, false, false], reason: 'three buttons, then the next three slides');
+      await _checkLook(t, wrappers.at(0), shape: _r(16));
+      await _checkLook(t, wrappers.at(1), shape: _r(10));
     }, variant: screen);
   });
 

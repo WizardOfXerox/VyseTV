@@ -84,7 +84,11 @@ abstract final class TmdbReach {
   /// load in, beside listening to [retry] for one that had failed already.
   static Future<T> again<T>(Future<T> Function() load) {
     final asked = retry.value;
-    return load().catchError((Object e, StackTrace s) => retry.value != asked ? load() : Future<T>.error(e, s));
+    final f = load();
+    // (an answer that is there already cannot fail, and its catchError never completes: a row of
+    // things at hand, Continue listening, stayed blank for good)
+    if (f is SynchronousFuture<T>) return f;
+    return f.catchError((Object e, StackTrace s) => retry.value != asked ? load() : Future<T>.error(e, s));
   }
 
   /// TMDB answered (whatever it said).

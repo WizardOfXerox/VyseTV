@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../core/lang.dart';
 import '../../core/layout.dart';
 import '../../core/theme.dart';
 import '../../data/live_tv/iptv_playback.dart';
@@ -19,6 +20,8 @@ import '../../widgets/section_chrome.dart';
 import 'match_widgets.dart';
 import 'iptv_video.dart';
 import 'live_tv_player_page.dart';
+import '../../widgets/ambient.dart';
+import '../../core/look.dart';
 
 /// Shared scaffold: glow, header, a toolbar row, then the page's slivers.
 class _LivePage extends StatelessWidget {
@@ -33,14 +36,14 @@ class _LivePage extends StatelessWidget {
     final phone = Layout.isPhone(context);
     final top = Layout.topChrome(context) + (phone ? 12 : 30);
     return ColoredBox(
-      color: VyseColors.bg,
+      color: Ambient.base(context),
       child: Stack(children: [
-        const Positioned(top: -220, right: -160, child: PageGlow()),
+        const PositionedDirectional(top: -220, end: -160, child: PageGlow()),
         PageScrollbar(
           controller: scroll,
           child: CustomScrollView(controller: scroll, slivers: [
             SliverPadding(
-              padding: EdgeInsets.fromLTRB(Layout.inset(context), top, pageRight(context), 18),
+              padding: EdgeInsetsDirectional.fromSTEB(Layout.inset(context), top, pageRight(context), 18),
               sliver: SliverToBoxAdapter(child: SectionHeader(title: title, subtitle: subtitle)),
             ),
             ...slivers,
@@ -53,7 +56,7 @@ class _LivePage extends StatelessWidget {
 }
 
 SliverPadding _pad(BuildContext context, Widget child, {double bottom = 14}) => SliverPadding(
-      padding: EdgeInsets.fromLTRB(Layout.inset(context), 0, pageRight(context), bottom),
+      padding: EdgeInsetsDirectional.fromSTEB(Layout.inset(context), 0, pageRight(context), bottom),
       sliver: SliverToBoxAdapter(child: child),
     );
 
@@ -67,7 +70,7 @@ class _Filter extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Align(
-        alignment: Alignment.centerLeft,
+        alignment: AlignmentDirectional.centerStart,
         child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 520), child: VyseSearchField(controller: controller, hint: hint)),
       );
 }
@@ -92,6 +95,9 @@ class _LiveChannelPageState extends State<LiveChannelPage> {
   String? _quality;
   late final MatchFinder? _finder = widget.match == null ? null : MatchFinder(widget.match!, widget.channel);
 
+  /// How fast each copy of the channel is: the fastest plays first.
+  final _speed = SpeedCheck();
+
   void _feed() {
     if (iptv.activeHardcoded?.id == ch.id) _finder?.update(iptv.channelResults);
   }
@@ -113,16 +119,16 @@ class _LiveChannelPageState extends State<LiveChannelPage> {
     Widget row(String label, List<String> vals, String? sel, ValueChanged<String?> pick) => Row(children: [
           SizedBox(
             width: 84,
-            child: Text(label.toUpperCase(),
-                style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 1, color: VyseColors.textFaint)),
+            child: ownText(label.toUpperCase(),
+                style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: tracking(1), color: VyseColors.textFaint)),
           ),
           Expanded(
             child: SizedBox(
               height: 34,
               child: ListView(scrollDirection: Axis.horizontal, children: [
-                FilterChipPill(label: 'All', selected: sel == null, onTap: () => pick(null)),
+                FilterChipPill(label: tr('All'), selected: sel == null, onTap: () => pick(null)),
                 for (final v in vals)
-                  Padding(padding: const EdgeInsets.only(left: 4), child: FilterChipPill(label: v, selected: sel == v, onTap: () => pick(v))),
+                  Padding(padding: const EdgeInsetsDirectional.only(start: 4), child: FilterChipPill(label: v, selected: sel == v, onTap: () => pick(v))),
               ]),
             ),
           ),
@@ -130,9 +136,9 @@ class _LiveChannelPageState extends State<LiveChannelPage> {
 
     final nums = values((t) => t.number), langs = values((t) => t.lang), qs = values((t) => t.quality);
     return [
-      if (nums.length > 1) _pad(context, row('Channel', nums, _num, (v) => setState(() => _num = v)), bottom: 6),
-      if (langs.length > 1) _pad(context, row('Language', langs, _lang, (v) => setState(() => _lang = v)), bottom: 6),
-      if (qs.length > 1) _pad(context, row('Quality', qs, _quality, (v) => setState(() => _quality = v)), bottom: 6),
+      if (nums.length > 1) _pad(context, row(tr('Channel'), nums, _num, (v) => setState(() => _num = v)), bottom: 6),
+      if (langs.length > 1) _pad(context, row(tr('Language'), langs, _lang, (v) => setState(() => _lang = v)), bottom: 6),
+      if (qs.length > 1) _pad(context, row(tr('Quality'), qs, _quality, (v) => setState(() => _quality = v)), bottom: 6),
       if (nums.length > 1 || langs.length > 1 || qs.length > 1) const SliverToBoxAdapter(child: SizedBox(height: 12)),
     ];
   }
@@ -151,64 +157,79 @@ class _LiveChannelPageState extends State<LiveChannelPage> {
     if (iptv.channelIsRunning) iptv.stopChannelSearch();
     iptv.removeListener(_feed);
     _finder?.dispose();
+    _speed.dispose();
     _scroll.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-        listenable: Listenable.merge([iptv, ?_finder]),
+        listenable: Listenable.merge([iptv, ?_finder, _speed]),
         builder: (context, _) {
           final all = iptv.activeHardcoded?.id == ch.id ? iptv.channelResults : const <ChannelHit>[];
           final tags = {for (final h in all) h: HitTags.of(h.stream.name)};
           final f = _finder;
           // Feeds showing the match go first, so Watch plays the right one.
-          final hits = [for (final h in all) if (_matches(tags[h]!)) h]
+          final shown = [for (final h in all) if (_matches(tags[h]!)) h]
             ..sort((a, b) => (f?.entryFor(b) != null ? 1 : 0) - (f?.entryFor(a) != null ? 1 : 0));
+          // the fastest copies first, so Watch plays one that won't buffer (feeds showing the match
+          // keep their place ahead of the rest)
+          _speed.measure([for (final h in shown) h.streamUrl]);
+          final showing = [for (final h in shown) if (f?.entryFor(h) != null) h];
+          final hits = [
+            ..._speed.sorted(showing, (h) => h.streamUrl),
+            ..._speed.sorted([for (final h in shown) if (f?.entryFor(h) == null) h], (h) => h.streamUrl),
+          ];
           final running = iptv.channelIsRunning;
           final items = [for (final h in hits) LiveItem.hit(h, channelName: ch.name)];
           return _LivePage(
             scroll: _scroll,
             title: ch.name,
-            subtitle: '${ch.category}  ·  ${hits.isEmpty ? 'Search your portals for this channel' : '${all.length} sources found'}',
+            subtitle: '${tr(ch.category)}  ·  ${hits.isEmpty ? tr('Search your portals for this channel') : trn(all.length, '{n} sources found', '{n} sources found')}',
             slivers: [
               _pad(
                 context,
                 Wrap(spacing: 8, runSpacing: 8, children: [
                   if (hits.isNotEmpty)
-                    PillButton(primary: true, icon: Icons.play_arrow_rounded, label: 'Watch', onTap: () => openLivePlayer(context, items, 0)),
-                  ToolButton(icon: Icons.search_rounded, label: 'Search portals', onTap: running ? null : () => iptv.runChannelScan(ch)),
+                    PillButton(primary: true, icon: Icons.play_arrow_rounded, label: tr('Watch'), onTap: () => _play(items, 0)),
+                  ToolButton(icon: Icons.search_rounded, label: tr('Search portals'), onTap: running ? null : () => iptv.runChannelScan(ch)),
                   ToolButton(
                     icon: Icons.travel_explore_rounded,
-                    label: 'Search deeper',
+                    label: tr('Search deeper'),
                     onTap: running ? null : () => iptv.runChannelScan(ch, scrapeMore: true),
                   ),
                   if (hits.isNotEmpty)
-                    ToolButton(icon: Icons.clear_all_rounded, label: 'Clear', danger: true, onTap: () => iptv.removeAllChannelHits(ch.id)),
+                    ToolButton(icon: Icons.clear_all_rounded, label: tr('Clear'), danger: true, onTap: () => iptv.removeAllChannelHits(ch.id)),
                 ]),
                 bottom: 16,
               ),
               if (f != null) _pad(context, _MatchGuide(finder: f, sources: all.length, onPick: _pickGroup), bottom: 18),
               ..._filters(context, tags.values),
               if (running || iptv.channelStatus.isNotEmpty)
-                _pad(context, StatusLine(text: iptv.channelStatus.isEmpty ? 'Searching…' : iptv.channelStatus, busy: running, onStop: running ? iptv.stopChannelSearch : null)),
+                _pad(context, StatusLine(text: iptv.channelStatus.isEmpty ? tr('Searching…') : iptv.channelStatus, busy: running, onStop: running ? iptv.stopChannelSearch : null)),
               if (hits.isEmpty && !running)
                 SliverToBoxAdapter(
                   child: EmptyState(
                     icon: Icons.live_tv_rounded,
-                    title: all.isEmpty ? 'No sources yet' : 'Nothing matches these filters',
-                    body: iptv.verified.isEmpty ? 'Add a portal in the Portals tab, then search again.' : 'Search your portals to find a stream for ${ch.name}.',
+                    title: all.isEmpty ? tr('No sources yet') : tr('Nothing matches these filters'),
+                    body: iptv.verified.isEmpty ? tr('Add a portal in the Portals tab, then search again.') : tr('Search your portals to find a stream for {name}.', {'name': ch.name}),
                   ),
                 )
               else
                 SliverPadding(
-                  padding: EdgeInsets.fromLTRB(Layout.inset(context), 0, pageRight(context), 0),
+                  padding: EdgeInsetsDirectional.fromSTEB(Layout.inset(context), 0, pageRight(context), 0),
                   sliver: SliverList.builder(
                     itemCount: hits.length,
                     itemBuilder: (context, i) => FadeSlideIn(
                       delay: Duration(milliseconds: 20 * (i % 14)),
                       offset: 6,
-                      child: _HitRow(channelId: ch.id, hit: hits[i], guide: f?.entryFor(hits[i]), onTap: () => openLivePlayer(context, items, i)),
+                      child: _HitRow(
+                        channelId: ch.id,
+                        hit: hits[i],
+                        guide: f?.entryFor(hits[i]),
+                        speed: _speed.resultFor(hits[i].streamUrl),
+                        onTap: () => _play(items, i),
+                      ),
                     ),
                   ),
                 ),
@@ -216,6 +237,15 @@ class _LiveChannelPageState extends State<LiveChannelPage> {
           );
         },
       );
+
+  /// Plays [items] from [i], with no copy being timed meanwhile: a portal account takes one
+  /// connection, and a test still open on it would be refused the player ("Max clients").
+  Future<void> _play(List<LiveItem> items, int i) async {
+    _speed.stop();
+    await openLivePlayer(context, items, i);
+    _speed.resume();
+    if (mounted) setState(() {});
+  }
 
   void _pickGroup(String key) {
     final [n, lang] = key.split('|');
@@ -240,25 +270,25 @@ class _MatchGuide extends StatelessWidget {
     final busy = finder.busy || (sources == 0 && iptv.channelIsRunning);
     final String status;
     if (found.isNotEmpty) {
-      status = 'Showing this match';
+      status = tr('Showing this match');
     } else if (busy) {
-      status = finder.total == 0 ? 'Finding feeds…' : 'Reading TV guides  ${finder.checked}/${finder.total}';
+      status = finder.total == 0 ? tr('Finding feeds…') : tr('Reading TV guides  {checked}/{total}', {'checked': finder.checked, 'total': finder.total});
     } else if (sources == 0) {
-      status = 'Search your portals to find feeds for this match';
+      status = tr('Search your portals to find feeds for this match');
     } else {
-      status = "Couldn't spot it in the TV guides. It's usually on one of the feeds below.";
+      status = tr("Couldn't spot it in the TV guides. It's usually on one of the feeds below.");
     }
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-      decoration: BoxDecoration(color: VyseColors.bg, borderRadius: BorderRadius.circular(12)),
+      decoration: BoxDecoration(color: VyseColors.bg, borderRadius: BorderRadius.circular(16)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
           if (m.leagueLogo != null) ...[TeamBadge(url: m.leagueLogo, size: 18), const SizedBox(width: 8)],
           Expanded(
-            child: Text(m.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800)),
+            child: ownText(m.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800)),
           ),
           if (m.state == MatchState.live)
-            LivePill(m.status)
+            LivePill(tr(m.status))
           else
             Text(hhmm(m.start), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: VyseColors.textDim)),
         ]),
@@ -271,7 +301,7 @@ class _MatchGuide extends StatelessWidget {
             Icon(Icons.check_circle_rounded, size: 14, color: VyseColors.accent),
             const SizedBox(width: 6),
           ],
-          Expanded(child: Text(status, style: TextStyle(fontSize: 12, color: VyseColors.textDim))),
+          Expanded(child: ownText(status, style: TextStyle(fontSize: 12, color: VyseColors.textDim))),
         ]),
         if (found.isNotEmpty) ...[
           const SizedBox(height: 10),
@@ -289,10 +319,13 @@ class _MatchGuide extends StatelessWidget {
 }
 
 class _HitRow extends StatelessWidget {
-  const _HitRow({required this.channelId, required this.hit, required this.onTap, this.guide});
+  const _HitRow({required this.channelId, required this.hit, required this.onTap, this.guide, this.speed});
   final String channelId;
   final ChannelHit hit;
   final EpgEntry? guide;
+
+  /// How fast it is, once measured.
+  final SpeedResult? speed;
   final VoidCallback onTap;
 
   @override
@@ -304,9 +337,9 @@ class _HitRow extends StatelessWidget {
         onTap: onTap,
         builder: (context, hovered, _) => AnimatedContainer(
           duration: const Duration(milliseconds: 150),
-          padding: const EdgeInsets.fromLTRB(12, 10, 6, 10),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(12),
+          padding: const EdgeInsetsDirectional.fromSTEB(12, 10, 6, 10),
+          decoration: Look.box(
+            borderRadius: BorderRadius.circular(16),
             color: VyseColors.ink.withValues(alpha: hovered ? .06 : 0),
           ),
           child: Row(children: [
@@ -314,7 +347,7 @@ class _HitRow extends StatelessWidget {
               width: 56,
               height: 38,
               padding: const EdgeInsets.all(4),
-              decoration: BoxDecoration(color: VyseColors.surfaceHi, borderRadius: BorderRadius.circular(7)),
+              decoration: BoxDecoration(color: VyseColors.surfaceHi, borderRadius: BorderRadius.circular(11)),
               // (decoded as small as it is shown: a channel's page lists a logo for every source
               // found, and a provider's logo can be thousands of pixels wide)
               child: NetImage(url: hit.stream.icon, fit: BoxFit.contain, fallback: Icons.live_tv_rounded, decodeWidth: NetImage.decodeWidthFor(context, 48)),
@@ -322,13 +355,20 @@ class _HitRow extends StatelessWidget {
             const SizedBox(width: 12),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(hit.stream.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700)),
+                ownText(hit.stream.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700)),
                 const SizedBox(height: 2),
-                Text(portalLabel(hit.portal),
-                    maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, color: VyseColors.textDim)),
+                ownText(
+                  [portalLabel(hit.portal), if (speed case final s?) '${switch (s.speed) { StreamSpeed.fast => tr('Fast'), StreamSpeed.ok => tr('OK'), StreamSpeed.slow => tr('Slow'), StreamSpeed.dead => tr('Not answering') }}${s.speed == StreamSpeed.dead ? '' : ' · ${s.label}'}'].join('  ·  '),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    color: switch (speed?.speed) { StreamSpeed.slow || StreamSpeed.dead => VyseColors.textFaint, _ => VyseColors.textDim },
+                  ),
+                ),
                 if (guide != null) ...[
                   const SizedBox(height: 3),
-                  Text('Showing  ${guide!.title}  ·  ${hhmm(guide!.start)}',
+                  Text(tr('Showing  {title}  ·  {hhmm}', {'title': guide!.title, 'hhmm': hhmm(guide!.start)}),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: VyseColors.accent)),
@@ -336,7 +376,7 @@ class _HitRow extends StatelessWidget {
               ]),
             ),
             IconButton(
-              tooltip: fav ? 'Unfavorite source' : 'Favorite source',
+              tooltip: fav ? tr('Unfavorite source') : tr('Favorite source'),
               onPressed: () => iptv.toggleFavoriteHit(hit),
               icon: Icon(fav ? Icons.star_rounded : Icons.star_border_rounded, color: fav ? VyseColors.star : VyseColors.textFaint),
             ),
@@ -396,31 +436,31 @@ class _SeriesPageState extends State<SeriesPage> {
           return _LivePage(
             scroll: _scroll,
             title: widget.series.name,
-            subtitle: all.isEmpty ? widget.portal.name : '${seasons.length} seasons  ·  ${all.length} episodes',
+            subtitle: all.isEmpty ? widget.portal.name : '${trn(seasons.length, '{n} seasons', '{n} seasons')}  ·  ${trn(all.length, '{n} episodes', '{n} episodes')}',
             slivers: [
               if (seasons.length > 1)
                 _pad(
                   context,
                   Wrap(spacing: 8, runSpacing: 8, children: [
-                    for (final s in seasons) FilterChipPill(label: 'Season $s', selected: s == season, onTap: () => setState(() => _season = s)),
+                    for (final s in seasons) FilterChipPill(label: tr('Season {s}', {'s': s}), selected: s == season, onTap: () => setState(() => _season = s)),
                   ]),
                 ),
               if (snap.hasError)
                 SliverToBoxAdapter(
                   child: EmptyState(
                     icon: Icons.wifi_off_rounded,
-                    title: "Couldn't load episodes",
-                    body: 'The portal didn\'t answer. Try again.',
-                    action: ('Retry', () => setState(() { _future = fetchSeriesEpisodes(widget.portal, widget.series); })),
+                    title: tr("Couldn't load episodes"),
+                    body: tr('The portal didn\'t answer. Try again.'),
+                    action: (tr('Retry'), () => setState(() { _future = fetchSeriesEpisodes(widget.portal, widget.series); })),
                   ),
                 )
               else if (!snap.hasData)
                 _pad(context, Shimmer(child: Column(children: [for (var i = 0; i < 6; i++) const Padding(padding: EdgeInsets.only(bottom: 8), child: SkeletonBox(width: double.infinity, height: 84))])))
               else if (eps.isEmpty)
-                const SliverToBoxAdapter(child: EmptyState(icon: Icons.video_library_outlined, title: 'No episodes', body: 'This series has no episodes on this portal.'))
+                SliverToBoxAdapter(child: EmptyState(icon: Icons.video_library_outlined, title: tr('No episodes'), body: tr('This series has no episodes on this portal.')))
               else
                 SliverPadding(
-                  padding: EdgeInsets.fromLTRB(Layout.inset(context), 0, pageRight(context), 0),
+                  padding: EdgeInsetsDirectional.fromSTEB(Layout.inset(context), 0, pageRight(context), 0),
                   sliver: SliverList.builder(
                     itemCount: eps.length,
                     itemBuilder: (context, i) => _EpisodeRow(episode: eps[i], fallbackImage: widget.series.icon, onTap: () => play(eps[i])),
@@ -446,13 +486,13 @@ class _EpisodeRow extends StatelessWidget {
           builder: (context, hovered, _) => AnimatedContainer(
             duration: const Duration(milliseconds: 150),
             padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(12),
+            decoration: Look.box(
+              borderRadius: BorderRadius.circular(16),
               color: VyseColors.ink.withValues(alpha: hovered ? .06 : 0),
             ),
             child: Row(children: [
               ClipRRect(
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(12),
                 child: SizedBox(
                   width: 112,
                   height: 64,
@@ -465,11 +505,11 @@ class _EpisodeRow extends StatelessWidget {
               const SizedBox(width: 14),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('E${episode.episode}  ${episode.title}',
+                  ownText('E${episode.episode}  ${episode.title}',
                       maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700)),
                   if (episode.plot.isNotEmpty) ...[
                     const SizedBox(height: 4),
-                    Text(episode.plot, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: VyseColors.textDim, height: 1.4)),
+                    ownText(episode.plot, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: VyseColors.textDim, height: 1.4)),
                   ],
                 ]),
               ),
@@ -531,35 +571,38 @@ class _M3uPlaylistPageState extends State<M3uPlaylistPage> {
     return _LivePage(
       scroll: _scroll,
       title: pl.name,
-      subtitle: '${pl.channels.length} channels${groups.isEmpty ? '' : '  ·  ${groups.length} groups'}',
+      subtitle: [
+              trn(pl.channels.length, '{n} channels', '{n} channels'),
+              if (groups.isNotEmpty) trn(groups.length, '{n} groups', '{n} groups'),
+            ].join('  ·  '),
       slivers: [
-        _pad(context, _Filter(key: _filterKey, controller: _text, hint: 'Filter channels or groups')),
+        _pad(context, _Filter(key: _filterKey, controller: _text, hint: tr('Filter channels or groups'))),
         if (groups.isNotEmpty)
           SliverToBoxAdapter(
             child: Padding(
               // The row starts at the page's edge and is cut there. It used to run the width of
               // the window with room left before the first chip, so chips scrolled on under the
               // side rail and their names showed between its icons.
-              padding: EdgeInsets.only(left: Layout.inset(context), bottom: 14),
+              padding: EdgeInsetsDirectional.only(start: Layout.inset(context), bottom: 14),
               child: SizedBox(
                 height: 34,
                 child: ListView.separated(
                   scrollDirection: Axis.horizontal,
-                  padding: EdgeInsets.only(right: pageRight(context)),
+                  padding: EdgeInsetsDirectional.only(end: pageRight(context)),
                   itemCount: groups.length + 1,
                   separatorBuilder: (_, _) => const SizedBox(width: 8),
                   itemBuilder: (_, i) => i == 0
-                      ? FilterChipPill(label: 'All', selected: _group == null, onTap: () => setState(() => _group = null))
+                      ? FilterChipPill(label: tr('All'), selected: _group == null, onTap: () => setState(() => _group = null))
                       : FilterChipPill(label: groups[i - 1], selected: _group == groups[i - 1], onTap: () => setState(() => _group = groups[i - 1])),
                 ),
               ),
             ),
           ),
         if (list.isEmpty)
-          const SliverToBoxAdapter(child: EmptyState(icon: Icons.search_off_rounded, title: 'No matches', body: 'Try another group or filter.'))
+          SliverToBoxAdapter(child: EmptyState(icon: Icons.search_off_rounded, title: tr('No matches'), body: tr('Try another group or filter.')))
         else
           SliverPadding(
-            padding: EdgeInsets.fromLTRB(Layout.inset(context), 0, pageRight(context), 0),
+            padding: EdgeInsetsDirectional.fromSTEB(Layout.inset(context), 0, pageRight(context), 0),
             sliver: captionedGrid(
               maxWidth: _tileW(context),
               aspect: .62,

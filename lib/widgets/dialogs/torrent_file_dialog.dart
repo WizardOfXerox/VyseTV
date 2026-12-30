@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
+import '../../core/lang.dart';
 import '../../core/theme.dart';
 import '../../data/sources/torrent_file_ask.dart';
 import '../common.dart';
+import '../liquid.dart';
 
 /// "1.4 GB", "730 MB".
 String bytesLabel(int bytes) {
@@ -19,16 +21,16 @@ String bytesLabel(int bytes) {
 /// Lists a torrent's files and answers the place of the one picked, or null when it's closed.
 /// Sits over the whole app (navbar included) and fits a phone as well as a desktop window.
 Future<int?> askTorrentFile(BuildContext context, List<TorrentFileChoice> files, {String? torrent, String? via}) {
-  return showDialog<int>(
+  return showVyseDialog<int>(
     context: context,
     useRootNavigator: true,
     barrierColor: Colors.black.withValues(alpha: .6),
     builder: (ctx) {
       final size = MediaQuery.sizeOf(ctx);
-      return Dialog(
-        backgroundColor: VyseColors.surface,
+      return VyseDialog(
+        backgroundColor: VyseColors.surfaceHi,
         insetPadding: EdgeInsets.symmetric(horizontal: size.width < 520 ? 14 : 24, vertical: 24),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: VyseColors.stroke)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
         clipBehavior: Clip.antiAlias,
         child: ConstrainedBox(
           constraints: BoxConstraints(maxWidth: 560, maxHeight: size.height * .78),
@@ -37,7 +39,7 @@ Future<int?> askTorrentFile(BuildContext context, List<TorrentFileChoice> files,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(20, 18, 12, 10),
+                padding: const EdgeInsetsDirectional.fromSTEB(20, 18, 12, 10),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -45,12 +47,12 @@ Future<int?> askTorrentFile(BuildContext context, List<TorrentFileChoice> files,
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(files.length == 1 ? 'Play this file?' : 'Which file?', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+                          ownText(files.length == 1 ? tr('Play this file?') : tr('Which file?'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
                           const SizedBox(height: 4),
-                          Text(
+                          ownText(
                             [
                               if (torrent != null && torrent.isNotEmpty) torrent,
-                              files.length == 1 ? '1 file' : '${files.length} files',
+                              files.length == 1 ? tr('1 file') : trn(files.length, '{n} files', '{n} files'),
                               ?via,
                             ].join('  ·  '),
                             maxLines: 2,
@@ -61,7 +63,7 @@ Future<int?> askTorrentFile(BuildContext context, List<TorrentFileChoice> files,
                       ),
                     ),
                     IconButton(
-                      tooltip: 'Cancel',
+                      tooltip: tr('Cancel'),
                       onPressed: () => Navigator.pop(ctx),
                       icon: Icon(Icons.close_rounded, size: 20, color: VyseColors.textDim),
                     ),
@@ -106,7 +108,7 @@ class _FileRow extends StatelessWidget {
       builder: (context, hovered, _) => ColoredBox(
         color: hovered ? VyseColors.ink.withValues(alpha: .06) : Colors.transparent,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 11, 14, 11),
+          padding: const EdgeInsetsDirectional.fromSTEB(20, 11, 14, 11),
           child: Row(
             children: [
               Icon(Icons.play_circle_outline_rounded, size: 20, color: hovered ? VyseColors.accent : VyseColors.textDim),
@@ -116,17 +118,17 @@ class _FileRow extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(name, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, height: 1.3)),
+                    ownText(name, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, height: 1.3)),
                     if (folder.isNotEmpty) ...[
                       const SizedBox(height: 2),
-                      Text(folder, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, color: VyseColors.textFaint)),
+                      ownText(folder, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, color: VyseColors.textFaint)),
                     ],
                   ],
                 ),
               ),
               if (size.isNotEmpty) ...[
                 const SizedBox(width: 12),
-                Text(size, style: TextStyle(fontSize: 12, color: VyseColors.textDim, fontWeight: FontWeight.w600, fontFeatures: [FontFeature.tabularFigures()])),
+                ownText(size, style: TextStyle(fontSize: 12, color: VyseColors.textDim, fontWeight: FontWeight.w600, fontFeatures: [FontFeature.tabularFigures()])),
               ],
             ],
           ),

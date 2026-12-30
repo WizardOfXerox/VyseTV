@@ -9,6 +9,7 @@ import 'package:flutter/widgets.dart' show AppLifecycleListener;
 import 'package:path_provider/path_provider.dart';
 import 'package:torrserver_flutter/torrserver_flutter.dart';
 
+import '../../core/lang.dart';
 import '../../core/platform/tizen_tv.dart';
 import '../app_settings.dart';
 import 'torrent_file_ask.dart';
@@ -383,7 +384,7 @@ class Torrents {
     final until = DateTime.now().add(timeout);
     var files = const <TorrentFileStat>[];
     while (files.isEmpty) {
-      if (DateTime.now().isAfter(until)) throw TimeoutException('No peers answered');
+      if (DateTime.now().isAfter(until)) throw TimeoutException(tr('No peers answered'));
       try {
         files = (await c.getTorrent(hash)).fileStats;
       } catch (_) {}

@@ -75,11 +75,17 @@ AutoSyncVerdict fitToWords(List<HeardWords> heard, List<(double, double, String)
 AutoSyncVerdict fitThroughBridge(List<HeardWords> heard, List<(double, double, String)> bridge, List<(double, double, String)> cues) {
   final b = _fitByPairs(heard, bridge);
   if (b.kind != AutoSyncKind.fits) return AutoSyncVerdict(AutoSyncKind.unclear, why: 'bridge: ${b.why}');
-  final placed = [for (final (s, e) in _spans(bridge)) (b.map!.filmAt(s), b.map!.filmAt(e))]..sort((x, y) => x.$1.compareTo(y.$1));
-  if (placed.isEmpty) return const AutoSyncVerdict(AutoSyncKind.unclear, why: 'bridge: no lines');
-  final v = fitSubtitles(placed, _spans(cues), [(0, placed.last.$2 + 1)], whole: true);
+  final v = fitByPlaced(b.map!, bridge, cues);
   return AutoSyncVerdict(v.kind, map: v.map, why: 'bridge ${b.map} (${b.why}); then ${v.why}');
 }
+
+/// [cues] timed against the lines of [bridge], which [map] puts where they belong in the film.
+AutoSyncVerdict fitByPlaced(SyncMap map, List<(double, double, String)> bridge, List<(double, double, String)> cues) {
+  final placed = [for (final (s, e) in _spans(bridge)) (map.filmAt(s), map.filmAt(e))]..sort((x, y) => x.$1.compareTo(y.$1));
+  if (placed.isEmpty) return const AutoSyncVerdict(AutoSyncKind.unclear, why: 'bridge: no lines');
+  return fitSubtitles(placed, _spans(cues), [(0, placed.last.$2 + 1)], whole: true);
+}
+
 
 /// [fitThroughBridge], away from the screen's thread.
 Future<AutoSyncVerdict> fitThroughBridgeInBackground(List<HeardWords> heard, List<(double, double, String)> bridge, List<(double, double, String)> cues) =>

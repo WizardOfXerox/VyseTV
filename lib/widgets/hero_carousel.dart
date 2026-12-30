@@ -4,8 +4,12 @@ import 'dart:math' as math;
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
+import 'story.dart';
+import '../data/catalog/local_text.dart';
 import '../core/baked_gradient.dart';
+import '../core/lang.dart';
 import '../core/layout.dart';
+import '../core/look.dart';
 import '../core/nav.dart';
 import '../core/logs/perf.dart';
 import '../core/theme.dart';
@@ -19,16 +23,20 @@ import '../screens/player/player_page.dart';
 import '../data/trackers/tracker_hub.dart';
 import '../core/platform/platform_detector.dart' show PlatformDetector;
 import '../dpad/input_mode_tracker.dart' show InputMode, InputModeTracker;
+import 'ambient.dart';
 import 'common.dart';
 import 'section_chrome.dart' show NetImage;
 import 'm3.dart';
 import 'tv.dart';
+import 'liquid.dart';
+import 'in_language.dart';
 
 const _ease = Curves.easeInOutCubic;
 const _morph = Duration(milliseconds: 720);
 
-/// Home spotlight. Normal mode: poster + left-aligned info. Spotlight mode ([immersive]): the hero
-/// fills the window, the poster folds away, info glides to centre and the title becomes the logo art.
+/// Home spotlight: the artwork in a big soft frame, like a screen on a wall, and its own light on
+/// the page around it ([Ambient]). Spotlight mode ([immersive]): the frame opens until the artwork
+/// fills the window, and the info glides to the centre.
 class HeroCarousel extends StatefulWidget {
   const HeroCarousel({
     super.key,
@@ -42,6 +50,19 @@ class HeroCarousel extends StatefulWidget {
   final ScrollController scroll;
   final bool immersive;
   final double height;
+
+  /// The frame's distance from the edges of the room the hero has.
+  static EdgeInsets frame(BuildContext context) {
+    final phone = Layout.isPhone(context);
+    return startToEnd(EdgeInsets.fromLTRB(
+      phone ? 12 : Layout.railCollapsed + 10,
+      Layout.topChrome(context) + (phone ? 6 : (hasCustomWindowButtons ? 2 : 14)),
+      phone ? 12 : 22,
+      phone ? 16 : 20,
+    ));
+  }
+
+  static double corner(BuildContext context) => Layout.isPhone(context) ? 30 : (tvLook ? 24 : Look.sheet);
 
   @override
   State<HeroCarousel> createState() => HeroCarouselState();
@@ -69,15 +90,20 @@ class HeroCarouselState extends State<HeroCarousel> {
     super.initState();
     for (final m in widget.items) {
       HomeFeed.instance.logo(m).ignore();
+      LocalText.say(m.overview, about: m).ignore();
     }
     _schedule();
   }
 
   bool _phoneArtWarmed = false;
 
+  /// The slide lights the page.
+  void _light() => Ambient.show(context, widget.items[_index].backdrop('w780') ?? widget.items[_index].poster());
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    _light();
     // Phones show portrait art: look it up for every slide up front so nothing pops in late.
     if (!_phoneArtWarmed && Layout.isPhone(context)) {
       _phoneArtWarmed = true;
@@ -115,6 +141,7 @@ class HeroCarouselState extends State<HeroCarousel> {
     final n = widget.items.length;
     perfMark('slide ${(i % n + n) % n}');
     setState(() => _index = (i % n + n) % n);
+    _light();
     _schedule();
     // Warm exactly the image the next slide will show (same URL and decode size), so the
     // crossfade never has to decode a big image mid-animation.
@@ -142,20 +169,9 @@ class HeroCarouselState extends State<HeroCarousel> {
 
     final inset = Layout.inset(context);
     final tv = tvLook;
-    final posterW = tv
-        ? 0.0
-        : switch (ff) {
-            FormFactor.phone => 0.0,
-            FormFactor.tablet => 150.0,
-            FormFactor.desktop => (size.width * .148).clamp(170.0, 250.0),
-          };
-    const posterGap = 32.0;
-    final showPoster = !centered && posterW > 0;
-    final available = size.width - (phone ? 32 : inset + 48);
-    final blockW = math.min(
-      available - (showPoster ? posterW + posterGap : 0),
-      centered ? 660.0 : 560.0,
-    );
+    final frame = widget.immersive ? EdgeInsets.zero : HeroCarousel.frame(context);
+    final available = size.width - frame.horizontal - (phone ? 40 : 96);
+    final blockW = math.min(available, centered ? 660.0 : 600.0);
 
     // (not a focus stop: it only hears focus arrive and leave inside it)
     return Focus(
@@ -164,14 +180,20 @@ class HeroCarouselState extends State<HeroCarousel> {
       onFocusChange: _onFocus,
       child: GestureDetector(
       onHorizontalDragEnd: (d) {
-        final v = d.primaryVelocity ?? 0;
+        final v = (d.primaryVelocity ?? 0) * onward;
         if (v.abs() > 200) v < 0 ? next() : prev();
       },
       child: AnimatedContainer(
         duration: _morph,
         curve: _ease,
         height: widget.height,
-        child: Stack(
+        padding: frame,
+        child: TweenAnimationBuilder<double>(
+          tween: Tween(end: widget.immersive ? 0 : HeroCarousel.corner(context)),
+          duration: _morph,
+          curve: _ease,
+          builder: (context, r, child) => ClipRRect(borderRadius: BorderRadius.circular(r), child: child),
+          child: Stack(
           fit: StackFit.expand,
           children: [
             // Parallax: the backdrop layer only moves; the fade-out is a dark overlay painted on
@@ -181,7 +203,9 @@ class HeroCarouselState extends State<HeroCarousel> {
               child: ListenableBuilder(
                 listenable: widget.scroll,
                 builder: (context, child) {
-                  final off = widget.scroll.hasClients
+                  // (filling the window; in its frame it goes up whole, as a card does: sliding
+                  // and darkening inside one, it left a dark box)
+                  final off = widget.immersive && widget.scroll.hasClients
                       ? widget.scroll.offset.clamp(0.0, widget.height)
                       : 0.0;
                   final fade = (off / widget.height).clamp(0.0, 1.0) * .8;
@@ -194,7 +218,7 @@ class HeroCarouselState extends State<HeroCarousel> {
                       ),
                       if (fade > 0)
                         ColoredBox(
-                          color: VyseColors.bg.withValues(alpha: fade),
+                          color: Colors.black.withValues(alpha: fade),
                         ),
                     ],
                   );
@@ -203,6 +227,8 @@ class HeroCarouselState extends State<HeroCarousel> {
                 // the spotlight only moves the clip edge instead of re-rendering the image.
                 child: OverflowBox(
                   alignment: Alignment.topCenter,
+                  minWidth: size.width,
+                  maxWidth: size.width,
                   minHeight: size.height,
                   maxHeight: size.height,
                   child: RepaintBoundary(
@@ -212,52 +238,46 @@ class HeroCarouselState extends State<HeroCarousel> {
               ),
             ),
             RepaintBoundary(child: _Scrims(centered: centered)),
-            Positioned(
-              left: phone ? 16 : inset,
-              right: phone ? 16 : 48,
-              bottom: phone ? 24 : math.max(40, widget.height * .07),
+            PositionedDirectional(
+              start: phone ? 20 : (widget.immersive ? inset : inset - startToEnd(frame).left + 10),
+              end: phone ? 20 : 48,
+              bottom: phone ? 22 : (widget.immersive ? math.max(40, widget.height * .07) : (tv ? 28 : 40)),
               child: AnimatedAlign(
                 duration: _morph,
                 curve: _ease,
                 alignment: centered
                     ? Alignment.bottomCenter
-                    : Alignment.bottomLeft,
+                    : AlignmentDirectional.bottomStart,
                 child: RepaintBoundary(
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      if (posterW > 0)
-                        _FoldingPoster(
-                          media: m,
-                          width: posterW,
-                          gap: posterGap,
-                          visible: showPoster,
-                        ),
-                      _InfoBlock(
-                        media: m,
-                        width: blockW,
-                        centered: centered,
-                        compact: phone,
-                        index: _index,
-                        count: tv ? 0 : widget.items.length,
-                        onDot: go,
-                      ),
-                    ],
+                  child: _InfoBlock(
+                    media: m,
+                    width: blockW,
+                    centered: centered,
+                    compact: phone,
+                    index: _index,
+                    // (beside the info on a wide screen: what comes next, in pictures)
+                    count: tv || !centered ? 0 : widget.items.length,
+                    onDot: go,
                   ),
                 ),
               ),
             ),
+            if (!tv && !centered && size.width >= 1000)
+              PositionedDirectional(
+                end: 32,
+                bottom: 40,
+                child: _ComingUp(items: widget.items, index: _index, onTap: go),
+              ),
             // a TV: TV M3's indicator, at the foot of the picture on the right
             if (tv && !widget.immersive)
-              Positioned(
-                right: 48,
-                bottom: math.max(28, widget.height * .07),
+              PositionedDirectional(
+                end: 32,
+                bottom: 32,
                 child: TvIndicatorRow(count: widget.items.length, index: _index, onTap: go),
               ),
             if (!phone && (PlatformDetector.isTV() || InputModeTracker.currentMode == InputMode.keyboard))
-              Positioned(
-                right: 28,
+              PositionedDirectional(
+                end: 28,
                 bottom: 22,
                 child: IgnorePointer(
                   child: AnimatedOpacity(
@@ -268,6 +288,7 @@ class HeroCarouselState extends State<HeroCarousel> {
                 ),
               ),
           ],
+        ),
         ),
       ),
       ),
@@ -288,8 +309,9 @@ class _Backdrop extends StatelessWidget {
       : AnimatedSwitcher(
     // (a TV: a shorter fade, with no zoom: see _Drift)
     duration: Duration(milliseconds: _still ? 500 : 1000),
-    switchInCurve: Curves.easeOut,
-    switchOutCurve: Curves.easeIn,
+    switchInCurve: Curves.easeInOut,
+    // (the last picture stays whole under the new one until that covers it)
+    switchOutCurve: const Threshold(0),
     // Clean cross-fade without competing zoom/scale transforms that cause subpixel shimmer.
     transitionBuilder: (child, a) => FadeTransition(opacity: a, child: child),
     layoutBuilder: (current, previous) =>
@@ -378,17 +400,17 @@ class _Scrims extends StatelessWidget {
     duration: _morph,
     curve: _ease,
     builder: (context, t, _) {
-      final bg = VyseColors.bg;
+      const bg = Colors.black; // (in a light app too: the words on the artwork are white)
       return Stack(
         fit: StackFit.expand,
         children: [
           // (each one is laid only as far as it reaches, not over the whole picture: Scrim)
           // left fade behind poster + text (normal mode only)
-          if (t < 1) Scrim.left(alphas: [.88 * (1 - t), .55 * (1 - t), 0], stops: const [0, .38, .68]),
-          // bottom melt into the page
-          Scrim.bottom(alphas: [1, .78 - .18 * t, 0], stops: [0, .22 + .06 * t, .6]),
+          if (t < 1) Scrim.left(color: bg, alphas: [.5 * (1 - t), .26 * (1 - t), 0], stops: const [0, .32, .6]),
+          // a dark foot for the words
+          Scrim.bottom(color: bg, alphas: [.8 + .16 * t, .5 + .1 * t, 0], stops: [0, .24 + .04 * t, .58]),
           // top shade so window controls and the rail logo stay readable
-          const Scrim.top(alphas: [.45, 0], stops: [0, .22]),
+          if (t > 0) Scrim.top(color: bg, alphas: [.45 * t, 0], stops: const [0, .22]),
           // a soft pool of shadow under centred text (on a TV from a picture of itself)
           if (t > 0)
             GradientBox(
@@ -409,66 +431,51 @@ class _Scrims extends StatelessWidget {
 
 // ───────────────────────── Poster + info ─────────────────────────
 
-class _FoldingPoster extends StatelessWidget {
-  const _FoldingPoster({
-    required this.media,
-    required this.width,
-    required this.gap,
-    required this.visible,
-  });
-  final Media media;
-  final double width;
-  final double gap;
-  final bool visible;
+/// What the next slides are, as small pictures at the foot of the frame. One takes the frame when
+/// it is pressed.
+class _ComingUp extends StatelessWidget {
+  const _ComingUp({required this.items, required this.index, required this.onTap});
+  final List<Media> items;
+  final int index;
+  final ValueChanged<int> onTap;
 
   @override
-  Widget build(BuildContext context) => AnimatedContainer(
-    duration: _morph,
-    curve: _ease,
-    width: visible ? width + gap : 0,
-    height: width * 1.5,
-    child: ClipRect(
-      child: OverflowBox(
-        alignment: Alignment.centerLeft,
-        minWidth: width + gap,
-        maxWidth: width + gap,
-        child: AnimatedOpacity(
-          opacity: visible ? 1 : 0,
-          duration: Duration(milliseconds: visible ? 600 : 300),
-          child: Padding(
-            padding: EdgeInsets.only(right: gap),
-            child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 600),
-              child: Container(
-                key: ValueKey(media.id),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(10),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: .55),
-                      blurRadius: 30,
-                      offset: const Offset(0, 14),
-                    ),
-                  ],
-                ),
-                clipBehavior: Clip.antiAlias,
-                child: media.poster('w500') == null
-                    ? ColoredBox(color: VyseColors.surface)
-                    : CachedNetworkImage(
-                        imageUrl: media.poster('w500')!,
-                        httpHeaders: NetImage.effectiveHeaders(media.poster('w500')!),
-                        fit: BoxFit.cover,
-                        // (decoded as wide as it is drawn, not as the file: an addon's poster
-                        // can be 2000 pixels wide)
-                        memCacheWidth: NetImage.decodeWidthFor(context, width),
-                      ),
-              ),
-            ),
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      for (var step = 1; step <= math.min(3, items.length - 1); step++)
+        Padding(
+          padding: const EdgeInsetsDirectional.only(start: 10),
+          child: _thumb(context, (index + step) % items.length),
+        ),
+    ],
+  );
+
+  Widget _thumb(BuildContext context, int i) {
+    final m = items[i];
+    return Pressable(
+      onTap: () => onTap(i),
+      tooltip: m.shown,
+      // (with a D-pad the slides are browsed in the spotlight: Up from the hero)
+      focusable: false,
+      builder: (context, hovered, pressed) => Squish(
+        scale: pressed ? .96 : (hovered ? 1.05 : 1),
+        duration: Look.quick,
+        curve: Look.curve,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(Look.control),
+          child: SizedBox(
+            width: 116,
+            height: 66,
+            child: Stack(fit: StackFit.expand, children: [
+              NetImage(url: m.backdrop('w780')),
+              AnimatedContainer(duration: Look.quick, color: Colors.black.withValues(alpha: hovered ? 0 : .38)),
+            ]),
           ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 class _InfoBlock extends StatelessWidget {
@@ -521,7 +528,7 @@ class _InfoBlock extends StatelessWidget {
         AnimatedAlign(
           duration: _morph,
           curve: _ease,
-          alignment: centered ? Alignment.center : Alignment.centerLeft,
+          alignment: centered ? Alignment.center : AlignmentDirectional.centerStart,
           child: _Actions(media: media, expandPlay: compact),
         ),
         if (count > 0) ...[
@@ -560,16 +567,20 @@ class _Details extends StatelessWidget {
         const SizedBox(height: 12),
         ValueListenableBuilder<bool>(
           valueListenable: AppSettings.hideSpoilers,
-          builder: (context, hide, _) => Text(
-            hide ? 'Synopsis hidden (Spoiler guard)' : media.overview,
-            maxLines: centered || tvLook ? 2 : 3,
-            overflow: TextOverflow.ellipsis,
-            textAlign: textAlign,
-            style: TextStyle(
-              color: tvLook ? Theme.of(context).colorScheme.onSurfaceVariant : VyseColors.textDim,
-              fontSize: compact ? 13 : 14,
-              height: tvLook ? 1.45 : 1.6,
-              shadows: const [Shadow(color: Colors.black54, blurRadius: 12)],
+          builder: (context, hide, _) => Story(
+            text: hide ? '' : media.overview,
+            about: hide ? null : media,
+            builder: (context, plot) => ownText(
+              hide ? tr('Synopsis hidden (Spoiler guard)') : plot,
+              maxLines: centered || tvLook ? 2 : 3,
+              overflow: TextOverflow.ellipsis,
+              textAlign: textAlign,
+              style: TextStyle(
+                // (on the frame's dark foot, whatever the app's mode)
+                color: const Color(0xFFD2D2D8),
+                fontSize: compact ? 13.5 : 15,
+                height: tvLook ? 1.45 : 1.6,
+              ),
             ),
           ),
         ),
@@ -578,7 +589,7 @@ class _Details extends StatelessWidget {
   }
 }
 
-/// Text title in normal mode; the title's logo art when centred (falls back to text).
+/// The title's logo art, or its name where it has none.
 class _Title extends StatelessWidget {
   const _Title({
     required this.media,
@@ -590,41 +601,43 @@ class _Title extends StatelessWidget {
   final bool compact;
 
   @override
-  Widget build(BuildContext context) {
-    final text = Text(
-      media.title,
+  Widget build(BuildContext context) => InLanguage(media: media, builder: _drawn);
+
+  Widget _drawn(BuildContext context) {
+    final text = ownText(
+      media.shown,
       maxLines: 2,
       overflow: TextOverflow.ellipsis,
       textAlign: centered ? TextAlign.center : TextAlign.start,
       style: TextStyle(
-        fontSize: compact ? 32 : (tvLook ? 36 : (centered ? 46 : 48)),
-        height: tvLook ? 1.12 : 1.04,
+        color: Colors.white,
+        fontSize: compact ? 36 : (tvLook ? 38 : 60),
+        height: tvLook ? 1.08 : 1,
         fontWeight: tvLook ? FontWeight.w700 : FontWeight.w800,
-        letterSpacing: compact ? -.9 : (tvLook ? -.5 : -1.4),
-        shadows: const [Shadow(color: Colors.black45, blurRadius: 24)],
+        letterSpacing: tracking(compact ? -1.3 : (tvLook ? -1 : -2.4)),
       ),
     );
-    if (!centered) return text;
-
     return FutureBuilder<String?>(
       future: HomeFeed.instance.logo(media),
       builder: (context, snap) {
         final url = snap.data;
-        if (url == null) return text;
-        final maxWidth = compact ? 280.0 : 460.0;
+        // (its room is kept while the logo is looked for)
+        if (url == null) return snap.connectionState == ConnectionState.done ? text : Visibility.maintain(visible: false, child: text);
+        final maxWidth = compact ? 280.0 : (tvLook ? 300.0 : 460.0);
         return ConstrainedBox(
           constraints: BoxConstraints(
-            maxHeight: compact ? 96 : 150,
+            maxHeight: compact ? 104 : (tvLook ? 92 : 150),
             maxWidth: maxWidth,
           ),
           child: CachedNetworkImage(
             imageUrl: url,
             fit: BoxFit.contain,
+            alignment: (centered ? Alignment.bottomCenter : AlignmentDirectional.bottomStart).resolve(Lang.direction),
             // (never drawn wider than its box: decoded at most that wide, by its width only so
             // it keeps its shape)
             memCacheWidth: NetImage.decodeWidthFor(context, maxWidth),
             fadeInDuration: const Duration(milliseconds: 300),
-            placeholder: (_, _) => text,
+            placeholder: (_, _) => const SizedBox.shrink(),
             errorWidget: (_, _, _) => text,
           ),
         );
@@ -646,38 +659,24 @@ class _Meta extends StatelessWidget {
         if (!hide) ...[
           const Icon(Icons.star_rounded, color: VyseColors.star, size: 15),
           const SizedBox(width: 3),
-          Text(
+          ownText(
             media.rating.toStringAsFixed(1),
             style: const TextStyle(
               color: VyseColors.star,
-              fontWeight: FontWeight.w600,
-              fontSize: 13,
+              fontWeight: FontWeight.w700,
+              fontSize: 13.5,
             ),
           ),
         ],
         if (media.year != null) ...[
           if (!hide) const SizedBox(width: 12),
-          Text(
+          ownText(
             media.year!,
-            style: TextStyle(color: VyseColors.textDim, fontSize: 13),
+            style: const TextStyle(color: Color(0xFFD2D2D8), fontSize: 13.5),
         ),
       ],
       const SizedBox(width: 12),
-      Container(
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(4),
-          border: Border.all(color: VyseColors.ink.withValues(alpha: .3)),
-        ),
-        child: Text(
-          media.kind,
-          style: TextStyle(
-            fontSize: 10.5,
-            fontWeight: FontWeight.w600,
-            color: VyseColors.textDim,
-          ),
-        ),
-      ),
+      ownText(media.kind, style: const TextStyle(color: Color(0xFFD2D2D8), fontSize: 13.5)),
       ],
     ),
   );
@@ -698,7 +697,7 @@ class _Actions extends StatelessWidget {
   Widget _m3(BuildContext context) => tvLook
       ? _tv(context)
       : Row(mainAxisSize: MainAxisSize.min, children: [
-          _PlayButton(media: media, width: expandPlay ? 170 : 134),
+          Flexible(child: _PlayButton(media: media, width: expandPlay ? 170 : 134)),
           const SizedBox(width: 8),
           ValueListenableBuilder<Set<String>>(
             valueListenable: MyList.saved,
@@ -706,26 +705,26 @@ class _Actions extends StatelessWidget {
               final on = saved.contains(media.key);
               return M3IconButton(
                 icon: on ? Icons.check_rounded : Icons.add_rounded,
-                tooltip: on ? 'Remove from My List' : 'Add to My List',
+                tooltip: on ? tr('Remove from My List') : tr('Add to My List'),
                 kind: M3IconKind.tonal,
                 onTap: () => TrackerHub.myListToggle(media),
               );
             },
           ),
           const SizedBox(width: 8),
-          M3IconButton(icon: Icons.info_outline_rounded, tooltip: 'Details', kind: M3IconKind.tonal, onTap: () => openDetails(context, media)),
+          M3IconButton(icon: Icons.info_outline_rounded, tooltip: tr('Details'), kind: M3IconKind.tonal, onTap: () => openDetails(context, media)),
         ]);
 
   Widget _vyse(BuildContext context) => Row(
     mainAxisSize: MainAxisSize.min,
     children: [
-      _PlayButton(media: media, width: expandPlay ? 170 : 134),
+      Flexible(child: _PlayButton(media: media, width: expandPlay ? 170 : 134)),
       const SizedBox(width: 8),
       Container(
-        padding: const EdgeInsets.all(4),
-        decoration: BoxDecoration(
-          color: VyseColors.ink.withValues(alpha: .08),
-          borderRadius: BorderRadius.circular(21),
+        padding: const EdgeInsets.all(6),
+        decoration: Look.box(
+          color: Colors.white.withValues(alpha: .16),
+          borderRadius: BorderRadius.circular(Look.control),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -736,7 +735,7 @@ class _Actions extends StatelessWidget {
                 final on = saved.contains(media.key);
                 return SquareIconButton(
                   icon: on ? Icons.check_rounded : Icons.add_rounded,
-                  label: on ? 'Remove from My List' : 'Add to My List',
+                  label: on ? tr('Remove from My List') : tr('Add to My List'),
                   onTap: () => TrackerHub.myListToggle(media),
                 );
               },
@@ -744,7 +743,7 @@ class _Actions extends StatelessWidget {
             const SizedBox(width: 2),
             SquareIconButton(
               icon: Icons.info_outline_rounded,
-              label: 'Details',
+              label: tr('Details'),
               onTap: () => openDetails(context, media),
             ),
           ],
@@ -758,7 +757,7 @@ extension on _Actions {
   /// TV M3: Play as a Button, then My List and Details as outlined icon buttons.
   Widget _tv(BuildContext context) => Row(mainAxisSize: MainAxisSize.min, children: [
         TvButton(
-          label: 'Play',
+          label: tr('Play'),
           icon: Icons.play_arrow_rounded,
           minWidth: 96,
           onTap: () => openPlayer(context, media, episode: media.isTv ? const PlayerEpisode(season: 1, number: 1) : null),
@@ -770,13 +769,13 @@ extension on _Actions {
             final on = saved.contains(media.key);
             return TvIconButton(
               icon: on ? Icons.check_rounded : Icons.add_rounded,
-              label: on ? 'Remove from My List' : 'Add to My List',
+              label: on ? tr('Remove from My List') : tr('Add to My List'),
               onTap: () => TrackerHub.myListToggle(media),
             );
           },
         ),
         const SizedBox(width: 12),
-        TvIconButton(icon: Icons.info_outline_rounded, label: 'Details', onTap: () => openDetails(context, media)),
+        TvIconButton(icon: Icons.info_outline_rounded, label: tr('Details'), onTap: () => openDetails(context, media)),
       ]);
 }
 
@@ -792,7 +791,7 @@ class _PlayButton extends StatelessWidget {
   Widget _m3(BuildContext context) => SizedBox(
         width: width,
         child: M3Button(
-          label: 'Play',
+          label: tr('Play'),
           icon: Icons.play_arrow_rounded,
           expand: true,
           onTap: () => openPlayer(context, media, episode: media.isTv ? const PlayerEpisode(season: 1, number: 1) : null),
@@ -801,35 +800,28 @@ class _PlayButton extends StatelessWidget {
 
   Widget _vyse(BuildContext context) => Pressable(
     onTap: () => openPlayer(context, media, episode: media.isTv ? const PlayerEpisode(season: 1, number: 1) : null),
-    builder: (context, hovered, pressed) => AnimatedScale(
+    builder: (context, hovered, pressed) => Squish(
       scale: pressed ? .96 : 1,
       duration: const Duration(milliseconds: 120),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 160),
         width: width,
-        height: 42,
+        height: 48,
         decoration: BoxDecoration(
-          color: VyseColors.pill(hovered),
-          borderRadius: BorderRadius.circular(21),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: .35),
-              blurRadius: 16,
-              offset: const Offset(0, 6),
-            ),
-          ],
+          color: hovered ? const Color(0xFFE2E2E6) : Colors.white,
+          borderRadius: BorderRadius.circular(Look.control),
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.play_arrow_rounded, color: VyseColors.onPill, size: 20),
-            SizedBox(width: 6),
+            const Icon(Icons.play_arrow_rounded, color: Colors.black, size: 24),
+            const SizedBox(width: 5),
             Text(
-              'Play',
-              style: TextStyle(
-                color: VyseColors.onPill,
-                fontWeight: FontWeight.w600,
-                fontSize: 13.5,
+              tr('Play'),
+              style: const TextStyle(
+                color: Colors.black,
+                fontWeight: FontWeight.w700,
+                fontSize: 15,
               ),
             ),
           ],
@@ -846,7 +838,7 @@ class SquareIconButton extends StatelessWidget {
     required this.icon,
     required this.label,
     this.onTap,
-    this.size = 34,
+    this.size = 36,
   });
   final IconData icon;
   final String label;
@@ -857,7 +849,7 @@ class SquareIconButton extends StatelessWidget {
   Widget build(BuildContext context) => Pressable(
     tooltip: label,
     onTap: onTap ?? () => comingSoon(context, label),
-    builder: (context, hovered, pressed) => AnimatedScale(
+    builder: (context, hovered, pressed) => Squish(
       scale: pressed ? .9 : 1,
       duration: const Duration(milliseconds: 120),
       child: AnimatedContainer(
@@ -866,12 +858,12 @@ class SquareIconButton extends StatelessWidget {
         height: size,
         decoration: BoxDecoration(
           color: hovered ? Colors.white : Colors.transparent,
-          shape: BoxShape.circle,
+          borderRadius: BorderRadius.circular(Look.inside(Look.control, 6)),
         ),
         child: Icon(
           icon,
           size: size * .52,
-          color: hovered ? Colors.black : VyseColors.text,
+          color: hovered ? Colors.black : Colors.white,
         ),
       ),
     ),
@@ -899,13 +891,11 @@ class _Dots extends StatelessWidget {
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 420),
               curve: Curves.easeOutCubic,
-              width: i == index ? 20 : 4,
+              width: i == index ? 22 : 4,
               height: 4,
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(2),
-                color: VyseColors.ink.withValues(
-                  alpha: i == index ? 1 : (hovered ? .7 : .32),
-                ),
+                color: i == index ? VyseColors.accent : Colors.white.withValues(alpha: hovered ? .8 : .4),
               ),
             ),
           ),
@@ -930,10 +920,10 @@ class _KeyHints extends StatelessWidget {
         _Key('←'),
         SizedBox(width: 3),
         _Key('→'),
-        Text('  to browse', style: style),
+        ownText('  ${tr('to browse')}', style: style),
         SizedBox(width: 16),
         _Key('↓'),
-        Text('  to go back', style: style),
+        ownText('  ${tr('to go back')}', style: style),
       ],
     );
   }
@@ -948,9 +938,9 @@ class _Key extends StatelessWidget {
     width: 17,
     height: 17,
     alignment: Alignment.center,
-    decoration: BoxDecoration(
-      borderRadius: BorderRadius.circular(4),
-      border: Border.all(color: VyseColors.strokeHi),
+    decoration: Look.box(
+      borderRadius: BorderRadius.circular(5),
+      color: Colors.white.withValues(alpha: .16),
     ),
     child: Text(
       glyph,

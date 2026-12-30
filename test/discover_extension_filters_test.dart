@@ -81,7 +81,7 @@ void main() {
     expect(groups[2].note, isNull);
   });
 
-  testWidgets('Discover shows one pill per extension, feeds in sort bar, and genres inside Filters', (tester) async {
+  testWidgets("Discover groups an extension's lists, and has them and its genres as menus in one row", (tester) async {
     TestWidgetsFlutterBinding.ensureInitialized();
     tester.view.physicalSize = const Size(1280, 720);
     tester.view.devicePixelRatio = 1.0;
@@ -121,29 +121,31 @@ void main() {
     );
     await tester.pump();
 
-    // Feed pills sit in Row 2 (sort bar slot), genres are NOT dumped inline on Row 2.
+    // One row: the genre and the list as menus, and no Filters (there is nothing more to filter by).
     expect(find.text('Popular'), findsOneWidget);
-    expect(find.text('Recently Uploaded'), findsOneWidget);
-    expect(find.text('Filters'), findsOneWidget);
+    expect(find.text('Recently Uploaded'), findsNothing);
+    expect(find.text('Filters'), findsNothing);
     expect(find.text('Comedy'), findsNothing);
 
-    // Tapping Filters opens the extension Filter sheet/drawer containing Feed and Genres.
-    await tester.tap(find.text('Filters'));
+    await tester.tap(find.text('Genre'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
-
-    expect(find.text('Feed'), findsOneWidget);
-    expect(find.text('Genres'), findsOneWidget);
+    expect(find.text('Any genre'), findsOneWidget);
     expect(find.text('Action'), findsOneWidget);
-    expect(find.text('Comedy'), findsOneWidget);
-
-    // Picking a genre inside the panel shows it as an active filter pill with badge count 1.
     await tester.tap(find.text('Comedy'));
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('Any genre'), findsNothing, reason: 'a pick closes the menu');
+    expect(find.text('Comedy'), findsOneWidget, reason: 'and the menu says what is picked');
 
-    expect(find.text('1'), findsOneWidget);
-    expect(find.text('Comedy'), findsWidgets);
+    await tester.tap(find.text('Popular'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.tap(find.text('Recently Uploaded'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('Recently Uploaded'), findsOneWidget);
+    expect(find.text('Popular'), findsNothing);
   });
 
   testWidgets('Discover, Movies, TV Shows, Shorts, and Top Rated each render an independent tab search field', (tester) async {
@@ -243,10 +245,17 @@ void main() {
     );
     await tester.pump();
 
-    // TV Shows keeps KissAsian and excludes AnimeXin & DramaBox.
+    // TV Shows keeps KissAsian in Source menu and excludes AnimeXin & DramaBox.
+    expect(find.text('Source'), findsOneWidget);
+    await tester.tap(find.text('Source'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 200));
     expect(find.text('KissAsian'), findsOneWidget);
     expect(find.text('AnimeXin'), findsNothing);
     expect(find.text('DramaBox'), findsNothing);
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 200));
     expect(find.text('Extensions'), findsOneWidget);
 
     await tester.tap(find.text('Extensions'));
@@ -324,10 +333,13 @@ void main() {
     expect(find.text('AnimeXin'), findsOneWidget);
     expect(find.text('HStream'), findsOneWidget);
     expect(find.text('From All sources'), findsOneWidget);
-    expect(find.text('AniList Catalog'), findsOneWidget);
     expect(find.text('AnimeXin · Ongoing Donghua · Series'), findsOneWidget);
     expect(find.text('HStream · Popular · Series'), findsNothing);
+    await tester.scrollUntilVisible(find.text('AniList Catalog'), 200, scrollable: find.byType(Scrollable).first);
+    expect(find.text('AniList Catalog'), findsOneWidget);
 
+    tester.state<ScrollableState>(find.byType(Scrollable).first).position.jumpTo(0);
+    await tester.pump();
     await tester.tap(find.text('AniList'));
     await tester.pump();
 
@@ -349,6 +361,7 @@ void main() {
     await tester.tap(find.text('All'));
     await tester.pump();
     expect(find.text('From All sources'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('AniList Catalog'), 200, scrollable: find.byType(Scrollable).first);
     expect(find.text('AniList Catalog'), findsOneWidget);
   });
 
@@ -379,8 +392,14 @@ void main() {
 
     final addon = Addon.ofPlugins(repo);
     expect(addon.isAdult, isFalse);
-    expect(addon.catalogs[0].isAdult, isFalse);
-    expect(addon.catalogs[1].isAdult, isTrue);
+    expect(addon.catalogs.single.isAdult, isFalse);
+    expect(addon.pluginOn(repo.plugins[0]), isTrue);
+    expect(addon.pluginOn(repo.plugins[1]), isFalse);
+
+    final withAdult = Addon.ofPlugins(repo, adultOn: const ['hstream']);
+    expect(withAdult.isAdult, isFalse);
+    expect(withAdult.catalogs[0].isAdult, isFalse);
+    expect(withAdult.catalogs[1].isAdult, isTrue);
   });
 
   testWidgets('SectionExtensionsDialog exposes Open action for non-plugin catalogs', (tester) async {

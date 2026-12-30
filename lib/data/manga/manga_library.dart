@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../core/lang.dart';
 import '../../models/manga/manga.dart';
 import '../../models/manga/manga_chapter.dart';
 import '../../services/manga/manga_service.dart';
@@ -15,6 +16,12 @@ extension MangaArt on Manga {
   String? get thumb => coverSmall ?? coverNormal;
 }
 
+/// A chapter's saved label ("Chapter 12", or the site's own words) as the interface shows it.
+String shownChapter(String label) {
+  final n = RegExp(r'^Chapter ([\d.]+)$').firstMatch(label)?[1];
+  return n == null ? label : tr('Chapter {n}', {'n': n});
+}
+
 extension ChapterLabel on MangaChapter {
   String get shortNumber {
     final n = number;
@@ -23,6 +30,9 @@ extension ChapterLabel on MangaChapter {
   }
 
   String get label => number == null ? (name ?? rawName) : 'Chapter $shortNumber';
+
+  /// [label] for the screen; [label] itself is saved and compared.
+  String get shown => shownChapter(label);
 
   /// The chapter's own title, when it has one beyond the number.
   String? get subtitle {

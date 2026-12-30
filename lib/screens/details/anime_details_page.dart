@@ -20,9 +20,9 @@ Color? animeColor(Anime a) {
 String airsIn(DateTime at) {
   final d = at.difference(DateTime.now());
   if (d.isNegative) return 'now';
-  if (d.inDays > 0) return '${d.inDays}d ${d.inHours % 24}h';
-  if (d.inHours > 0) return '${d.inHours}h ${d.inMinutes % 60}m';
-  return '${d.inMinutes.clamp(1, 59)}m';
+  if (d.inDays > 0) return tr('{d}d {h}h', {'d': d.inDays, 'h': d.inHours % 24});
+  if (d.inHours > 0) return tr('{h}h {m}m', {'h': d.inHours, 'm': d.inMinutes % 60});
+  return tr('{m}m', {'m': d.inMinutes.clamp(1, 59)});
 }
 
 class AnimeDetailsPage extends StatefulWidget {
@@ -42,7 +42,6 @@ class _AnimeDetailsPageState extends State<AnimeDetailsPage> {
   late final Future<AnimeExtras> _extras = AnimeExtras.of(widget.anime.id);
   Future<List<ExplorerEpisode>>? _episodes;
   String? _section;
-  double? _blockH;
 
   @override
   void dispose() {
@@ -91,14 +90,14 @@ class _AnimeDetailsPageState extends State<AnimeDetailsPage> {
       final eps = await _episodesOf(a);
       final now = DateTime.now();
       pick = await randomEpisode<ExplorerEpisode>(
-        [Season(0, 'Episodes', eps.length, null, null)],
+        [Season(0, tr('Episodes'), eps.length, null, null)],
         (_) async => eps,
         (e) => !(e.notOut ?? (e.aired?.isAfter(now) ?? false)),
       );
     } catch (_) {}
     if (!mounted) return;
     if (a == null || pick == null) {
-      showToast(context, const Text("Couldn't pick an episode", style: TextStyle(fontSize: 13)), icon: Icons.error_outline);
+      showToast(context, Text(tr("Couldn't pick an episode"), style: const TextStyle(fontSize: 13)), icon: Icons.error_outline);
       return;
     }
     _play(a, pick.$2.number);
@@ -112,16 +111,21 @@ class _AnimeDetailsPageState extends State<AnimeDetailsPage> {
   (int, String) _carryOn(Anime a) {
     final saved = WatchProgress.find(a.media);
     final n = saved?.episode;
-    if (a.isMovie || saved == null || n == null) return (1, 'Play');
+    if (a.isMovie || saved == null || n == null) return (1, tr('Play'));
     // (marked unwatched: back at the start of it)
-    if (!saved.finished) return (n, saved.position > Duration.zero ? 'Resume E$n' : 'Play E$n');
+    if (!saved.finished) return (n, saved.position > Duration.zero ? tr('Resume E{n}', {'n': n}) : tr('Play E{n}', {'n': n}));
     final out = _out ?? a.aired ?? a.episodes;
     final next = out != null && n >= out ? 1 : n + 1;
-    return (next, next == 1 ? 'Play' : 'Play E$next');
+    return (next, next == 1 ? tr('Play') : tr('Play E{next}', {'next': next}));
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ValueListenableBuilder<String>(valueListenable: AppSettings.detailsPage, builder: (context, _, _) => _page(context));
+
+  /// The old page: how tall its words, tabs and open section are.
+  double? _blockH;
+
+  Widget _page(BuildContext context) {
     final phone = Layout.isPhone(context);
     final inset = Layout.inset(context);
     final right = phone ? 16.0 : 40.0;
@@ -134,12 +138,14 @@ class _AnimeDetailsPageState extends State<AnimeDetailsPage> {
         onPointerDown: (e) {
           if (e.buttons & kBackMouseButton != 0) _back();
         },
-        child: ColoredBox(
-          color: VyseColors.bg,
-          child: Stack(
-            children: [
-              Positioned.fill(child: _AnimeBackdrop(anime: widget.anime, extras: _extras, scroll: _scroll)),
-              PageScrollbar(
+        child: _AnimeArt(
+          anime: widget.anime,
+          extras: _extras,
+          builder: (context, art) => LitBy(
+            art: _old ? null : art ?? widget.anime.cover,
+            child: _OldPage(
+                backdrop: () => _AnimeBackdrop(anime: widget.anime, extras: _extras, scroll: _scroll),
+                child: PageScrollbar(
                 controller: _scroll,
                 child: FutureBuilder<Anime>(
                   future: _details,
@@ -152,12 +158,13 @@ class _AnimeDetailsPageState extends State<AnimeDetailsPage> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         Padding(
-                          padding: EdgeInsets.only(left: inset, right: right),
+                          padding: EdgeInsetsDirectional.only(start: inset, end: right),
                           // (what Play says follows what you watch: back from the player it is up to date)
                           child: ValueListenableBuilder<List<WatchEntry>>(
                             valueListenable: WatchProgress.entries,
                             builder: (context, _, _) => _AnimeHeader(
                               anime: a,
+                              art: art,
                               loaded: d != null,
                               heroTag: widget.heroTag,
                               playLabel: _carryOn(a).$2,
@@ -176,38 +183,27 @@ class _AnimeDetailsPageState extends State<AnimeDetailsPage> {
                           ..._sections(context, d),
                       ],
                     );
-                    // Room left on the first screen once the back link and the block are placed.
-                    final free = MediaQuery.sizeOf(context).height - top - bottom - 48 - (_blockH ?? 0);
                     return ListView(
                       controller: _scroll,
                       padding: EdgeInsets.only(top: top, bottom: bottom),
                       children: [
                         Padding(
-                          padding: EdgeInsets.only(left: inset - 8),
-                          child: Align(alignment: Alignment.centerLeft, child: _BackButton(onTap: _back)),
+                          padding: EdgeInsetsDirectional.only(start: inset - 8),
+                          child: Align(alignment: AlignmentDirectional.centerStart, child: _BackButton(onTap: _back)),
                         ),
-                        if (phone) ...[
-                          const SizedBox(height: 8),
+                        if (_old && !phone)
+                          ..._oldRoom(context, block, top + bottom, _blockH, (h) {
+                            if (mounted && h != _blockH) setState(() => _blockH = h);
+                          })
+                        else ...[
+                          SizedBox(height: phone ? 8 : (tvLook ? 12 : 18)),
                           block,
-                        ] else ...[
-                          AnimatedContainer(
-                            duration: const Duration(milliseconds: 380),
-                            curve: Curves.easeOutCubic,
-                            height: _blockH == null ? MediaQuery.sizeOf(context).height * .2 : free.clamp(24.0, double.infinity),
-                          ),
-                          _MeasureSize(
-                            onChange: (size) {
-                              if (mounted && size.height != _blockH) setState(() => _blockH = size.height);
-                            },
-                            child: block,
-                          ),
                         ],
                       ],
                     );
                   },
                 ),
-              ),
-            ],
+              )),
           ),
         ),
       ),
@@ -229,9 +225,9 @@ class _AnimeDetailsPageState extends State<AnimeDetailsPage> {
     final tabs = <(String, Widget)>[
       if (!a.isMovie || (a.episodes ?? 0) > 1)
         (
-          'Episodes',
+          tr('Episodes'),
           Padding(
-            padding: EdgeInsets.fromLTRB(inset, 6, right, 34),
+            padding: EdgeInsetsDirectional.fromSTEB(inset, 6, right, 34),
             child: FutureBuilder<AnimeExtras>(
               future: _extras,
               builder: (context, x) => EpisodeExplorer.list(
@@ -245,9 +241,10 @@ class _AnimeDetailsPageState extends State<AnimeDetailsPage> {
         ),
       if (a.characters.isNotEmpty)
         (
-          'Characters',
+          tr('Characters'),
           Shelf<AnimeCharacter>(
-            title: 'Characters and their Japanese voices',
+            title: tr('Characters and their Japanese voices'),
+            titleWidget: _heading(tr('Characters and their Japanese voices')),
             load: () async => a.characters,
             maxItems: 18,
             itemWidth: 116,
@@ -258,9 +255,10 @@ class _AnimeDetailsPageState extends State<AnimeDetailsPage> {
         ),
       if (a.trailer != null)
         (
-          'Trailers',
+          tr('Trailers'),
           Shelf<Anime>(
-            title: '1 video',
+            title: tr('1 video'),
+            titleWidget: _heading('1 video'),
             load: () async => [a],
             itemWidth: videoW,
             itemHeight: videoW * 9 / 16,
@@ -270,9 +268,10 @@ class _AnimeDetailsPageState extends State<AnimeDetailsPage> {
         ),
       if (related.isNotEmpty)
         (
-          'Related',
+          tr('Related'),
           Shelf<AnimeRelation>(
-            title: 'Seasons, films and side stories',
+            title: tr('Seasons, films and side stories'),
+            titleWidget: _heading(tr('Seasons, films and side stories')),
             load: () async => related,
             itemWidth: posterW,
             itemHeight: posterW * 1.5 + (PosterNames.on ? CardName.heightOf(context) : 0) + 22,
@@ -280,15 +279,16 @@ class _AnimeDetailsPageState extends State<AnimeDetailsPage> {
             itemBuilder: (_, r, _) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               SizedBox(width: posterW, height: posterW * 1.5 + (PosterNames.on ? CardName.heightOf(context) : 0), child: AnimeCard(anime: r.anime, named: PosterNames.on)),
               const SizedBox(height: 6),
-              Text(r.label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11, color: VyseColors.textFaint)),
+              ownText(r.label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11, color: VyseColors.textFaint)),
             ]),
           ),
         ),
       if (a.recommendations.isNotEmpty)
         (
-          'More like this',
+          tr('More like this'),
           Shelf<Anime>(
-            title: 'Picked by fans of this on AniList',
+            title: tr('Picked by fans of this on AniList'),
+            titleWidget: _heading(tr('Picked by fans of this on AniList')),
             load: () async => a.recommendations,
             itemWidth: posterW,
             itemHeight: posterW * 1.5 + (PosterNames.on ? CardName.heightOf(context) : 0),
@@ -297,9 +297,9 @@ class _AnimeDetailsPageState extends State<AnimeDetailsPage> {
           ),
         ),
       (
-        'Details',
+        tr('Details'),
         Padding(
-          padding: EdgeInsets.fromLTRB(inset, 4, right, 30),
+          padding: EdgeInsetsDirectional.fromSTEB(inset, 4, right, 30),
           child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 900), child: _AnimeFacts(anime: a)),
         ),
       ),
@@ -308,9 +308,9 @@ class _AnimeDetailsPageState extends State<AnimeDetailsPage> {
 
     return [
       Padding(
-        padding: EdgeInsets.fromLTRB(inset, 0, right, 0),
+        padding: EdgeInsetsDirectional.fromSTEB(inset, 0, right, 0),
         child: Container(
-          decoration: BoxDecoration(border: Border(bottom: BorderSide(color: VyseColors.ink.withValues(alpha: .08)))),
+          decoration: _oldLine(bottom: true),
           child: SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             // the tabs: one row to a D-pad, entered on the tab that is showing
@@ -324,7 +324,7 @@ class _AnimeDetailsPageState extends State<AnimeDetailsPage> {
       AnimatedSwitcher(
         duration: const Duration(milliseconds: 260),
         switchInCurve: Curves.easeOutCubic,
-        layoutBuilder: (current, previous) => Stack(alignment: Alignment.topLeft, children: [...previous, ?current]),
+        layoutBuilder: (current, previous) => Stack(alignment: AlignmentDirectional.topStart, children: [...previous, ?current]),
         child: KeyedSubtree(key: ValueKey(tabs[sel].$1), child: tabs[sel].$2),
       ),
     ];
@@ -333,86 +333,38 @@ class _AnimeDetailsPageState extends State<AnimeDetailsPage> {
 
 // ───────────────────────── Backdrop ─────────────────────────
 
-/// Like a show's backdrop: 16:9 fan art when the anime databases have it, else AniList's banner
-/// (or cover), dimmed the same way.
-class _AnimeBackdrop extends StatelessWidget {
-  const _AnimeBackdrop({required this.anime, required this.extras, required this.scroll});
+/// The anime's artwork for its frame and the page's light: its fanart, or its banner or cover.
+class _AnimeArt extends StatelessWidget {
+  const _AnimeArt({required this.anime, required this.extras, required this.builder});
   final Anime anime;
   final Future<AnimeExtras> extras;
-  final ScrollController scroll;
+  final Widget Function(BuildContext context, String? url) builder;
 
   @override
-  Widget build(BuildContext context) {
-    final bg = VyseColors.bg;
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        // The even dim over the picture is painted with it (its colour filter), not as one more
-        // see-through layer over the whole screen: the same pixels, one layer less to blend.
-        // (ScrollVeil: lean, the same goes for the darkening as the page scrolls.)
-        ScrollVeil(
-          scroll: scroll,
-          base: .58,
-          builder: (context, dim) => FutureBuilder<AnimeExtras>(
-          future: extras,
-          builder: (context, x) {
-            final url = x.data?.fanart ?? (x.connectionState == ConnectionState.done ? anime.banner ?? anime.cover : null);
-            if (url == null) return ColoredBox(color: Color.alphaBlend(dim, Color.alphaBlend((animeColor(anime) ?? bg).withValues(alpha: .25), bg)));
-            return TweenAnimationBuilder<double>(
-              key: ValueKey(url),
-              tween: Tween(begin: 1.06, end: 1.0),
-              duration: const Duration(milliseconds: 1600),
-              curve: Curves.easeOutCubic,
-              builder: (_, s, child) => Transform.scale(scale: s, child: child),
-              child: CachedNetworkImage(
-                imageUrl: url,
-                fit: BoxFit.cover,
-                alignment: const Alignment(.4, -.3),
-                memCacheWidth: screenDecodeWidth(context),
-                filterQuality: FilterQuality.low,
-                fadeInDuration: const Duration(milliseconds: 500),
-                color: dim,
-                colorBlendMode: BlendMode.srcOver,
-                placeholder: (_, _) => ColoredBox(color: bg),
-                errorWidget: (_, _, _) => ColoredBox(color: bg),
-              ),
-            );
-          },
-        ),
-        ),
-        Scrim.left(alphas: [.75, .2, 0], stops: [0, .45, .8]),
-        Scrim.bottom(alphas: [1, .6, 0], stops: [0, .3, .65]),
-        if (!Lean.on)
-          IgnorePointer(
-          child: ListenableBuilder(
-            listenable: scroll,
-            builder: (context, _) {
-              final t = scroll.hasClients ? (scroll.offset / 500).clamp(0.0, 1.0) : 0.0;
-              return ColoredBox(color: bg.withValues(alpha: .55 * t));
-            },
-          ),
-        ),
-      ],
-    );
-  }
+  Widget build(BuildContext context) => FutureBuilder<AnimeExtras>(
+    future: extras,
+    builder: (context, x) => builder(context, x.data?.fanart ?? (x.connectionState == ConnectionState.done ? anime.banner ?? anime.cover : null)),
+  );
 }
 
 // ───────────────────────── Header ─────────────────────────
 
 class _AnimeHeader extends StatelessWidget {
-  const _AnimeHeader({required this.anime, required this.loaded, required this.heroTag, required this.onPlay, this.playLabel = 'Play', this.onRandom});
+  const _AnimeHeader({required this.anime, required this.art, required this.loaded, required this.heroTag, required this.onPlay, String? playLabel, this.onRandom}) : _playLabel = playLabel;
   final Anime anime;
+  final String? art;
   final bool loaded; // the full details are in (genres, description)
   final String? heroTag;
   final VoidCallback onPlay;
-  final String playLabel;
+  final String? _playLabel;
+  String get playLabel => _playLabel ?? tr('Play');
   final VoidCallback? onRandom;
 
   @override
   Widget build(BuildContext context) {
-    if (Layout.of(context) != FormFactor.phone) {
+    if (_old && Layout.of(context) != FormFactor.phone) {
       return Align(
-        alignment: Alignment.centerLeft,
+        alignment: AlignmentDirectional.centerStart,
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 680),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -421,6 +373,17 @@ class _AnimeHeader extends StatelessWidget {
             _AnimeBody(anime: anime, loaded: loaded, onPlay: onPlay, playLabel: playLabel, onRandom: onRandom),
           ]),
         ),
+      );
+    }
+    if (Layout.of(context) != FormFactor.phone) {
+      return _HeaderFrame(
+        art: _withTrailer(context, [if (anime.trailer case final id?) Video(id, 'Trailer', 'Trailer', true)], anime.title, _ArtFrame(url: art, fallback: anime.cover)),
+        info: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          _AnimeTitleBlock(anime: anime),
+          const SizedBox(height: 18),
+          _AnimeBody(anime: anime, loaded: loaded, onPlay: onPlay, playLabel: playLabel, onRandom: onRandom, actions: false),
+        ]),
+        actions: _AnimeBody(anime: anime, loaded: loaded, onPlay: onPlay, playLabel: playLabel, onRandom: onRandom, only: true),
       );
     }
     final w = MediaQuery.sizeOf(context).width;
@@ -451,8 +414,8 @@ class _AnimePoster extends StatelessWidget {
       height: width * 1.5,
       decoration: BoxDecoration(
         color: animeColor(anime) ?? VyseColors.surface,
-        borderRadius: BorderRadius.circular(10),
-        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .55), blurRadius: 34, offset: const Offset(0, 16))],
+        borderRadius: BorderRadius.circular(_old ? 10 : Look.panel),
+        boxShadow: _old ? _oldShadow : null,
       ),
       clipBehavior: Clip.antiAlias,
       child: anime.cover == null
@@ -484,18 +447,12 @@ class _AnimeTitleBlock extends StatelessWidget {
       FadeSlideIn(
         delay: const Duration(milliseconds: 60),
         offset: 12,
-        child: Text(
+        child: _old ? _oldName(anime.title, compact: compact, centered: centered) : ownText(
           anime.title,
           maxLines: 3,
           overflow: TextOverflow.ellipsis,
           textAlign: centered ? TextAlign.center : TextAlign.start,
-          style: TextStyle(
-            fontSize: compact ? 26 : 34,
-            height: 1.08,
-            fontWeight: FontWeight.w800,
-            letterSpacing: compact ? -.6 : -1,
-            shadows: const [Shadow(color: Colors.black45, blurRadius: 20)],
-          ),
+          style: Look.display(compact ? 34 : (tvLook ? 34 : (anime.title.length > 26 ? 42 : 54))),
         ),
       ),
       const SizedBox(height: 10),
@@ -504,7 +461,7 @@ class _AnimeTitleBlock extends StatelessWidget {
       AnimatedSize(
         duration: const Duration(milliseconds: 300),
         curve: Curves.easeOutCubic,
-        alignment: centered ? Alignment.topCenter : Alignment.topLeft,
+        alignment: centered ? Alignment.topCenter : AlignmentDirectional.topStart,
         child: anime.genres.isEmpty
             ? const SizedBox(width: double.infinity)
             : FadeSlideIn(
@@ -532,12 +489,12 @@ class _AnimeMetaLine extends StatelessWidget {
     final a = anime;
     final count = a.isMovie ? null : (a.episodes ?? a.aired);
     final parts = <Widget>[
-      if (a.year != null) Text('${a.year}', style: dim),
-      Text(a.formatLabel, style: dim),
-      if (a.duration != null) Text(fmtRuntime(a.duration!, perEpisode: !a.isMovie), style: dim),
-      if (count != null && count > 0) Text('$count episode${count == 1 ? '' : 's'}', style: dim),
+      if (a.year != null) ownText('${a.year}', style: dim),
+      ownText(a.formatLabel, style: dim),
+      if (a.duration != null) ownText(fmtRuntime(a.duration!, perEpisode: !a.isMovie), style: dim),
+      if (count != null && count > 0) Text(trn(count, '{n} episode', '{n} episodes'), style: dim),
       if (a.nextEpisode != null && a.nextEpisodeAt != null)
-        Text('EP ${a.nextEpisode} in ${airsIn(a.nextEpisodeAt!)}', style: dim.copyWith(color: VyseColors.accent, fontWeight: FontWeight.w700)),
+        Text(tr('EP {nextEpisode} in {airsIn}', {'nextEpisode': a.nextEpisode, 'airsIn': airsIn(a.nextEpisodeAt!)}), style: dim.copyWith(color: VyseColors.accent, fontWeight: FontWeight.w700)),
     ];
     return Wrap(
       alignment: centered ? WrapAlignment.center : WrapAlignment.start,
@@ -554,19 +511,19 @@ class _AnimeMetaLine extends StatelessWidget {
           Row(mainAxisSize: MainAxisSize.min, children: [
             const Icon(Icons.star_rounded, color: VyseColors.star, size: 15),
             const SizedBox(width: 3),
-            Text((a.score! / 10).toStringAsFixed(1), style: const TextStyle(color: VyseColors.star, fontWeight: FontWeight.w700, fontSize: 13)),
+            ownText((a.score! / 10).toStringAsFixed(1), style: const TextStyle(color: VyseColors.star, fontWeight: FontWeight.w700, fontSize: 13)),
             if (a.popularity > 0) ...[
               const SizedBox(width: 4),
-              Text('(${fmtCompact(a.popularity)})', style: TextStyle(color: VyseColors.textFaint, fontSize: 12)),
+              ownText('(${fmtCompact(a.popularity)})', style: TextStyle(color: VyseColors.textFaint, fontSize: 12)),
             ],
           ]),
         ],
         if (a.status.isNotEmpty)
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-            decoration: BoxDecoration(borderRadius: BorderRadius.circular(4), border: Border.all(color: VyseColors.ink.withValues(alpha: .3))),
-            child: Text(
-              (animeStatuses[a.status] ?? a.status).toUpperCase(),
+            decoration: _old ? _oldTag : Look.box(borderRadius: BorderRadius.circular(6), color: Look.fillHover),
+            child: ownText(
+              animeStatuses[a.status] ?? a.status,
               style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: VyseColors.textSoft),
             ),
           ),
@@ -585,38 +542,69 @@ class _AnimeGenreChip extends StatelessWidget {
     onTap: () => Navigator.of(context).push(ShellRoute(child: AnimePage(title: label, initial: AnimeQuery(genres: {label})))),
     builder: (context, hovered, _) => AnimatedContainer(
       duration: const Duration(milliseconds: 150),
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-      decoration: BoxDecoration(borderRadius: BorderRadius.circular(6), color: VyseColors.ink.withValues(alpha: hovered ? .16 : .08)),
-      child: Text(label, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: hovered ? VyseColors.text : VyseColors.textDim)),
+      padding: _chipPad,
+      decoration: Look.box(borderRadius: BorderRadius.circular(_chipCorner), color: Look.fillFor(hovered)),
+      child: Text(tr(label), style: TextStyle(fontSize: _chipSize, fontWeight: FontWeight.w600, color: hovered ? VyseColors.text : VyseColors.textDim)),
     ),
   );
 }
 
 class _AnimeBody extends StatelessWidget {
-  const _AnimeBody({required this.anime, required this.loaded, required this.onPlay, this.playLabel = 'Play', this.onRandom, this.compact = false, this.centered = false});
+  const _AnimeBody({required this.anime, required this.loaded, required this.onPlay, String? playLabel, this.onRandom, this.compact = false, this.centered = false, this.actions = true, this.only = false}) : _playLabel = playLabel;
   final Anime anime;
   final bool loaded;
   final VoidCallback onPlay;
-  final String playLabel;
+  final String? _playLabel;
+  String get playLabel => _playLabel ?? tr('Play');
 
   /// "Random episode" (null: not offered, a film or a single episode).
   final VoidCallback? onRandom;
   final bool compact;
   final bool centered;
 
+  /// Its buttons alone, for [_HeaderFrame] to place.
+  final bool actions, only;
+
+  Widget _buttons(BuildContext context) {
+    final a = anime;
+    final link = a.siteUrl ?? 'https://anilist.co/anime/${a.id}';
+    return Wrap(
+            alignment: centered ? WrapAlignment.center : WrapAlignment.start,
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              _Pill(icon: Icons.play_arrow_rounded, label: playLabel, primary: true, onTap: onPlay),
+              if (!a.isAdult) const _AudioToggle(),
+              _SaveButton(media: a.media),
+              // a series' episodes are marked in its episode list, or all at once here
+              if (a.isMovie) WatchedButton(small: _old, media: a.media, runtime: a.duration),
+              if (!a.isMovie)
+                SeriesWatchedButton(
+                  small: _old,
+                  media: a.media,
+                  seasons: [Season(0, tr('Episodes'), a.episodes ?? 0, null, null)],
+                  episodes: (_) async => [for (final e in await AnimeEpisodeStore(a).season(0)) if (!e.upcoming) e.toMark()],
+                ),
+              if (onRandom != null) _RoundAction(icon: Icons.shuffle_rounded, tooltip: tr('Random episode'), onTap: onRandom!),
+              _RoundAction(icon: Icons.open_in_new_rounded, tooltip: tr('Open on AniList'), onTap: () => _open(context, link)),
+              _RoundAction(icon: Icons.groups_outlined, tooltip: tr('Watch party'), onTap: () => startWatchParty(context, a.media)),
+            ],
+          );
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (only) return _buttons(context);
     final a = anime;
     final align = centered ? TextAlign.center : TextAlign.start;
     final other = a.english.isNotEmpty && a.romaji.isNotEmpty && a.romaji != a.title ? a.romaji : (a.native.isNotEmpty ? a.native : null);
-    final link = a.siteUrl ?? 'https://anilist.co/anime/${a.id}';
     return Column(
       crossAxisAlignment: centered ? CrossAxisAlignment.center : CrossAxisAlignment.start,
       children: [
         if (other != null) ...[
           FadeSlideIn(
             offset: 8,
-            child: Text(other, textAlign: align, style: TextStyle(color: VyseColors.textDim, fontSize: 13.5, fontStyle: FontStyle.italic)),
+            child: ownText(other, textAlign: align, style: TextStyle(color: VyseColors.textDim, fontSize: 13.5, fontStyle: FontStyle.italic)),
           ),
           const SizedBox(height: 10),
         ],
@@ -627,40 +615,18 @@ class _AnimeBody extends StatelessWidget {
             constraints: const BoxConstraints(maxWidth: 680),
             child: ValueListenableBuilder<bool>(
               valueListenable: AppSettings.hideSpoilers,
-              builder: (context, hide, _) => Text(
-                hide ? 'Overview hidden by Spoiler Guard.' : (a.description.isNotEmpty ? a.description : (loaded ? 'No overview yet.' : '')),
+              builder: (context, hide, _) => Story(text: hide ? '' : a.description, builder: (context, plot) => ownText(
+                hide ? tr('Overview hidden by Spoiler Guard.') : (plot.isNotEmpty ? plot : (loaded ? tr('No overview yet.') : '')),
                 textAlign: align,
                 style: TextStyle(color: VyseColors.textSoft, fontSize: compact ? 13.5 : 14, height: 1.65),
-              ),
+              )),
             ),
           ),
         ),
-        const SizedBox(height: 22),
-        FadeSlideIn(
-          delay: const Duration(milliseconds: 230),
-          offset: 10,
-          child: Wrap(
-            alignment: centered ? WrapAlignment.center : WrapAlignment.start,
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              _Pill(icon: Icons.play_arrow_rounded, label: playLabel, primary: true, onTap: onPlay),
-              if (!a.isAdult) const _AudioToggle(),
-              _SaveButton(media: a.media),
-              // a series' episodes are marked in its episode list, or all at once here
-              if (a.isMovie) WatchedButton(media: a.media, runtime: a.duration),
-              if (!a.isMovie)
-                SeriesWatchedButton(
-                  media: a.media,
-                  seasons: [Season(0, 'Episodes', a.episodes ?? 0, null, null)],
-                  episodes: (_) async => [for (final e in await AnimeEpisodeStore(a).season(0)) if (!e.upcoming) e.toMark()],
-                ),
-              if (onRandom != null) _RoundAction(icon: Icons.shuffle_rounded, tooltip: 'Random episode', onTap: onRandom!),
-              _RoundAction(icon: Icons.open_in_new_rounded, tooltip: 'Open on AniList', onTap: () => _open(context, link)),
-              _RoundAction(icon: Icons.groups_outlined, tooltip: 'Watch party', onTap: () => startWatchParty(context, a.media)),
-            ],
-          ),
-        ),
+        if (actions) ...[
+          const SizedBox(height: 22),
+          FadeSlideIn(delay: const Duration(milliseconds: 230), offset: 10, child: _buttons(context)),
+        ],
       ],
     );
   }
@@ -678,20 +644,20 @@ class _AnimeFacts extends StatelessWidget {
     final a = anime;
     String? date(DateTime? d) => d == null ? null : fmtDate(d);
     final rows = <(String, String?)>[
-      ('Status', animeStatuses[a.status] ?? a.status),
-      (a.isMovie ? 'Released' : 'First aired', date(a.started)),
-      if (!a.isMovie && a.status == 'FINISHED') ('Last aired', date(a.ended)),
-      ('Format', a.formatLabel),
-      if (!a.isMovie) ('Episodes', a.episodes?.toString()),
-      ('Runtime', a.duration == null ? null : fmtRuntime(a.duration!, perEpisode: !a.isMovie)),
-      ('Season', a.season != null && a.year != null ? '${animeSeasons[a.season] ?? a.season} ${a.year}' : null),
-      ('Studio', a.studios.isEmpty ? null : a.studios.join(', ')),
-      ('Source', a.source == null ? null : animeSources[a.source] ?? a.source),
-      ('Country', a.country == null ? null : animeCountries[a.country] ?? a.country),
-      ('Native title', a.native.isEmpty ? null : a.native),
-      ('Romaji', a.english.isEmpty || a.romaji.isEmpty ? null : a.romaji),
-      ('Also known as', a.synonyms.isEmpty ? null : a.synonyms.take(4).join(', ')),
-      ('Favourited by', a.favourites > 0 ? fmtThousands(a.favourites) : null),
+      (tr('Status'), animeStatuses[a.status] ?? a.status),
+      (a.isMovie ? tr('Released') : tr('First aired'), date(a.started)),
+      if (!a.isMovie && a.status == 'FINISHED') (tr('Last aired'), date(a.ended)),
+      (tr('Format'), a.formatLabel),
+      if (!a.isMovie) (tr('Episodes'), a.episodes?.toString()),
+      (tr('Runtime'), a.duration == null ? null : fmtRuntime(a.duration!, perEpisode: !a.isMovie)),
+      (tr('Season'), a.season != null && a.year != null ? '${animeSeasons[a.season] ?? a.season} ${a.year}' : null),
+      (tr('Studio'), a.studios.isEmpty ? null : a.studios.join(', ')),
+      (tr('Source'), a.source == null ? null : animeSources[a.source] ?? a.source),
+      (tr('Country'), a.country == null ? null : animeCountries[a.country] ?? a.country),
+      (tr('Native title'), a.native.isEmpty ? null : a.native),
+      (tr('Romaji'), a.english.isEmpty || a.romaji.isEmpty ? null : a.romaji),
+      (tr('Also known as'), a.synonyms.isEmpty ? null : a.synonyms.take(4).join(', ')),
+      (tr('Favourited by'), a.favourites > 0 ? fmtThousands(a.favourites) : null),
     ];
     return LayoutBuilder(
       builder: (context, c) {
@@ -705,15 +671,14 @@ class _AnimeFacts extends StatelessWidget {
                 offset: 6,
                 child: Container(
                   width: cellW,
-                  padding: const EdgeInsets.fromLTRB(0, 13, 18, 13),
-                  decoration: BoxDecoration(border: Border(top: BorderSide(color: VyseColors.ink.withValues(alpha: .08)))),
+                  padding: const EdgeInsetsDirectional.fromSTEB(0, 13, 18, 13),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text(label, style: TextStyle(fontSize: 12, color: VyseColors.textFaint)),
+                      ownText(label, style: TextStyle(fontSize: 12, color: VyseColors.textFaint)),
                       const SizedBox(height: 4),
-                      Text(value!, maxLines: 2, overflow: TextOverflow.ellipsis, style: _FactsPanel._value),
+                      ownText(value!, maxLines: 2, overflow: TextOverflow.ellipsis, style: _FactsPanel._value),
                     ],
                   ),
                 ),
@@ -738,7 +703,7 @@ class _CharacterTile extends StatelessWidget {
       builder: (context, hovered, pressed) => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          AnimatedScale(
+          Squish(
             scale: pressed ? .95 : (hovered ? 1.03 : 1),
             duration: const Duration(milliseconds: 220),
             curve: Curves.easeOutCubic,
@@ -749,7 +714,6 @@ class _CharacterTile extends StatelessWidget {
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(14),
                 color: VyseColors.surfaceHi,
-                border: Border.all(color: VyseColors.ink.withValues(alpha: hovered ? .4 : .06)),
               ),
               clipBehavior: Clip.antiAlias,
               child: c.image == null
@@ -766,14 +730,14 @@ class _CharacterTile extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 8),
-          Text(
+          ownText(
             c.name,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: hovered ? VyseColors.text : VyseColors.textSoft),
           ),
           const SizedBox(height: 2),
-          Text(
+          ownText(
             c.actor ?? c.roleLabel,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
@@ -791,7 +755,7 @@ class _AnimeTrailer extends StatelessWidget {
   final Anime anime;
 
   @override
-  Widget build(BuildContext context) => _VideoCard(video: Video(anime.trailer!, '${anime.title} trailer', 'Trailer', true));
+  Widget build(BuildContext context) => _VideoCard(video: Video(anime.trailer!, tr('{title} trailer', {'title': anime.title}), 'Trailer', true), of: anime.title);
 }
 
 /// Sub or dub: which version Play and the episode list start on. Every server that has the dub
@@ -813,29 +777,28 @@ class _AudioToggle extends StatelessWidget {
           height: 28,
           padding: const EdgeInsets.symmetric(horizontal: 13),
           alignment: Alignment.center,
-          decoration: BoxDecoration(
+          decoration: Look.box(
             borderRadius: BorderRadius.circular(5),
             color: on ? Colors.white : VyseColors.ink.withValues(alpha: hovered ? .08 : 0),
           ),
-          child: Text(
+          child: ownText(
             label,
             style: TextStyle(color: on ? Colors.black : (hovered ? VyseColors.text : VyseColors.textDim), fontWeight: FontWeight.w700, fontSize: 13),
           ),
         ),
       );
       return Tooltip(
-        message: dub ? '$audio dub where there is one' : 'Japanese audio with subtitles',
+        message: dub ? tr('{audio} dub where there is one', {'audio': audio}) : tr('Japanese audio with subtitles'),
         child: Container(
           height: 38,
           padding: const EdgeInsets.all(4),
-          decoration: BoxDecoration(
+          decoration: Look.box(
             borderRadius: BorderRadius.circular(8),
             color: VyseColors.ink.withValues(alpha: .06),
-            border: Border.all(color: VyseColors.ink.withValues(alpha: .08)),
           ),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
-            side('Sub', !dub, () => AppSettings.animeAudio.set('')),
-            side('Dub', dub, () => AppSettings.animeAudio.set('English')),
+            side(tr('Sub'), !dub, () => AppSettings.animeAudio.set('')),
+            side(tr('Dub'), dub, () => AppSettings.animeAudio.set('English')),
           ]),
         ),
       );

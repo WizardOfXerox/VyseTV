@@ -187,7 +187,6 @@ Future<void> lookAtPhase6(WidgetTester t) async {
 /// Music, Manga and Audiobooks, their players and the reader, with focus on them.
 Future<void> lookAtPhase7(WidgetTester t) async {
   for (final page in phase7Pages.entries) {
-    if (cannotBeBuiltHere(page.key)) continue;
     Future<void> look() async {
       await page.value(t);
       final name = page.key.toLowerCase().replaceAll(RegExp('[^a-z0-9]+'), '_');

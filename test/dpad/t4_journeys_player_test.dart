@@ -6,6 +6,7 @@ import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:vyse_tv/data/app_settings.dart';
 import 'package:vyse_tv/dpad/dpad_traversal.dart';
 import 'package:vyse_tv/dpad/input_mode_tracker.dart';
 import 'package:vyse_tv/screens/shell/floating.dart';
@@ -49,7 +50,11 @@ Future<void> _idle(WidgetTester t) async {
 }
 
 void main() {
-  setUpAll(() => Bed.boot(as: TargetPlatform.windows));
+  setUpAll(() async {
+    await Bed.boot(as: TargetPlatform.windows);
+    // (the classic layout: VyseTV's own has journeys of its own, t4_journeys_player_stage_test)
+    AppSettings.playerLook.set('classic');
+  });
   final screen = OnScreens([Screens.laptop]);
 
   testWidgets('controls hidden: focus rests on the picture; Left and Right are its own and start no D-pad mode', (t) async {

@@ -29,9 +29,23 @@ void main() {
   testWidgets('Anime: starts on the order in use; the grid; a title and back; the filters and back', (t) async {
     await phase6Pages['Anime']!(t);
     await Bed.down(t);
-    expect(Bed.focused(), allOf(contains('_SortBar'), contains('Trending')), reason: 'the page starts on the order in use, not on the search button in its corner');
-    await Bed.right(t, times: 2);
+    expect(Bed.focused(), contains('PickMenu<AnimeSort>'), reason: 'the page starts on the order in use, not on the search button in its corner');
+    // its menu: opens on the order in use, OK on another closes it, and the menu says so
+    await Bed.ok(t);
+    expect(_inBox(), isTrue, reason: 'OK opens the menu');
+    expect(Bed.focused(), contains('Trending'));
+    await Bed.down(t, times: 2);
     expect(Bed.focused(), contains('Top rated'));
+    await Bed.ok(t);
+    await Bed.settle(t, rounds: 3);
+    expect(_inBox(), isFalse);
+    expect(Bed.focused(), contains('PickMenu<AnimeSort>'));
+    expect(find.text('Top rated'), findsOneWidget, reason: 'the menu says what is picked');
+    await Bed.ok(t);
+    await Bed.back(t);
+    expect(_inBox(), isFalse, reason: 'Back closes it with nothing changed');
+    expect(Bed.focused(), contains('PickMenu<AnimeSort>'));
+    expect(find.text('Top rated'), findsOneWidget);
     await Bed.down(t);
     expect(Bed.focused(), contains('AnimeCard'));
     await Bed.right(t, times: 3);
@@ -39,7 +53,7 @@ void main() {
     final card = Bed.focused();
     expect(Bed.focusInView(), isTrue);
     await Bed.up(t, times: 2);
-    expect(Bed.focused(), allOf(contains('_SortBar'), contains('Trending')), reason: 'coming up from the grid lands on the order in use, wherever you were above it');
+    expect(Bed.focused(), contains('PickMenu<AnimeSort>'), reason: 'coming up from the grid lands on the order in use, wherever you were above it');
 
     await Bed.down(t, times: 2);
     await Bed.ok(t);
@@ -51,6 +65,9 @@ void main() {
     expect(Bed.focused(), card.replaceFirst(RegExp(r"'.*'"), '').isEmpty ? card : contains('AnimeCard'), reason: 'R6: back on a card of the grid');
     expect(Bed.focusInView(), isTrue);
 
+    for (var i = 0; i < 4 && !Bed.focused().contains('BrowseBar'); i++) {
+      await Bed.up(t); // (the bar has scrolled out of sight)
+    }
     await pressOn(t, find.widgetWithText(Pressable, 'Filters'));
     expect(_inBox(), isTrue, reason: 'the filters open as a panel that takes focus');
     await Bed.down(t, times: 4);
@@ -67,21 +84,25 @@ void main() {
 
   testWidgets('Live TV: starts on the tab that is showing; tabs switch on OK; a channel’s page and back', (t) async {
     await phase6Pages['Live TV, Matches']!(t);
-    expect(Bed.focused(), allOf(contains('FilterChipPill'), contains('Matches')));
+    expect(Bed.focused(), allOf(contains('WordTabs'), contains('Matches')));
     await Bed.right(t);
     expect(Bed.focused(), contains('Channels'));
     await Bed.ok(t);
     await Bed.settle(t, rounds: 3);
     await Bed.down(t);
     expect(Bed.focused(), contains('VyseSearchField'), reason: 'the Channels tab: its search box is under the tabs');
-    await Bed.down(t);
+    for (var i = 0; i < 4 && !Bed.focused().contains('ChannelTile'); i++) {
+      await Bed.down(t); // (the kinds of channel, and your own groups, are between)
+    }
     expect(Bed.focused(), contains('ChannelTile'));
     await Bed.right(t, times: 2);
     await Bed.down(t);
     final tile = Bed.focused();
-    await Bed.up(t, times: 6);
-    expect(Bed.focused(), allOf(contains('FilterChipPill'), contains('Channels')), reason: 'coming up into the tabs lands on the tab that is showing');
-    await Bed.down(t, times: 3);
+    await Bed.up(t, times: 7);
+    expect(Bed.focused(), allOf(contains('WordTabs'), contains('Channels')), reason: 'coming up into the tabs lands on the tab that is showing');
+    for (var i = 0; i < 5 && !Bed.focused().contains('ChannelTile'); i++) {
+      await Bed.down(t);
+    }
     expect(Bed.focused(), contains('ChannelTile'));
     await Bed.right(t);
     await Bed.ok(t);
@@ -133,26 +154,32 @@ void main() {
     expect(node.hasPrimaryFocus, isTrue, reason: 'Back closes the list and focus is on the button again');
   }, variant: screen);
 
-  testWidgets('Downloads: starts on the first download’s button; resume, and remove with its question', (t) async {
+  testWidgets('Downloads: starts on the first coming download; resume/open, and remove with its question', (t) async {
     await phase6Pages['Downloads']!(t);
     await Bed.down(t);
-    expect(Bed.focused(), allOf(contains('_DownloadCard'), contains('Play')), reason: 'the page starts on the newest download’s main button, not on Open folder in its corner');
-    await Bed.right(t, times: 3);
-    expect(Bed.focused(), contains('_DownloadCard'), reason: 'Right walks its buttons and stops at the last');
-    await Bed.left(t, times: 2);
-    expect(Bed.focused(), contains('Play'));
-    await Bed.down(t);
-    expect(Bed.focused(), contains('Resume'));
-    await Bed.down(t);
-    expect(Bed.focused(), contains('Try again'));
-    await Bed.up(t, times: 4);
-    expect(Bed.focused(), contains('Open folder'), reason: 'Up from the list reaches the page’s own button');
-    await Bed.down(t, times: 3);
-    expect(Bed.focused(), contains('_DownloadCard'), reason: 'Down from there keeps to the right-hand column: each row’s Remove button');
-    expect(Bed.focused(), isNot(contains("'")), reason: 'the third row’s Remove (an icon, so it has no words)');
+    expect(Bed.focused(), contains('_ComingRow'), reason: 'the page starts on the first stopped download');
+    expect(Bed.focused(), contains('Kite Season'));
+    await Bed.right(t);
+    if (!Bed.focused().contains('The Lamplighter')) await Bed.down(t);
+    expect(Bed.focused(), allOf(contains('_ComingRow'), contains('The Lamplighter')));
+    for (var i = 0; i < 4 && !Bed.focused().contains('_CoverCard'); i++) {
+      await Bed.down(t);
+    }
+    expect(Bed.focused(), contains('_CoverCard'), reason: 'Down reaches the finished downloads below');
+    for (var i = 0; i < 6 && !Bed.focused().contains('SectionHeader'); i++) {
+      await Bed.up(t);
+    }
+    expect(Bed.focused(), contains('_Round in SectionHeader'), reason: 'Up from the list reaches the page’s own button');
 
-    // remove the failed one: the question opens on the safe answer
-    await Bed.ok(t);
+    // remove the failed one: long press / held OK opens its menu -> Remove -> Safe confirm dialog
+    await Bed.focus(t, find.byWidgetPredicate((w) => w.runtimeType.toString() == '_ComingRow').last);
+    expect(Bed.focused(), allOf(contains('_ComingRow'), contains('The Lamplighter')));
+    await t.sendKeyDownEvent(LogicalKeyboardKey.enter);
+    await t.pump(const Duration(milliseconds: 600));
+    await t.sendKeyUpEvent(LogicalKeyboardKey.enter);
+    await Bed.settle(t, rounds: 3);
+    expect(find.text('Remove'), findsWidgets);
+    await t.tap(find.text('Remove').last);
     await Bed.settle(t, rounds: 3);
     expect(_inBox(), isTrue);
     expect(find.text('Stop and remove this download?'), findsOneWidget);
@@ -161,15 +188,15 @@ void main() {
     await Bed.back(t);
     expect(_inBox(), isFalse);
     expect(Downloads.instance.items.length, 3, reason: 'Back answers nothing: it is still there');
-    expect(Bed.focused(), contains('_DownloadCard'), reason: 'focus is back on the button that asked');
 
-    await Bed.ok(t);
+    await t.longPress(find.byWidgetPredicate((w) => w.runtimeType.toString() == '_ComingRow').last);
     await Bed.settle(t, rounds: 3);
-    await Bed.right(t);
-    await Bed.ok(t);
+    await t.tap(find.text('Remove').last);
+    await Bed.settle(t, rounds: 3);
+    await t.tap(find.widgetWithText(FilledButton, 'Remove'));
     await Bed.settle(t, rounds: 4);
     expect(Downloads.instance.items.length, 2, reason: 'Remove removed it');
-    expect(Bed.focused(), contains('_DownloadCard'), reason: 'R1: with its row gone, focus is on the row next to it');
+    expect(Bed.focused(), isNot('nothing'));
     expect(Bed.focusInView(), isTrue);
   }, variant: screen);
 

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
+import '../../core/lang.dart';
 import '../../core/theme.dart';
 import '../../data/catalog/tmdb.dart';
 import 'shell.dart';
@@ -310,10 +311,9 @@ class _RisingWordmark extends StatelessWidget {
                   style: TextStyle(
                     fontSize: fontSize,
                     fontWeight: FontWeight.w800,
-                    letterSpacing: -.5,
+                    letterSpacing: tracking(-.5),
                     height: 1,
                     color: tv ? VyseColors.accent : VyseColors.text,
-                    shadows: tv ? [Shadow(color: VyseColors.accentHot.withValues(alpha: .5 * t), blurRadius: 20)] : null,
                   ),
                 ),
               ),
@@ -330,8 +330,8 @@ class _SpacedText extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: EdgeInsets.only(left: spacing),
-        child: Text(
+        padding: EdgeInsetsDirectional.only(start: spacing),
+        child: ownText(
           text,
           style: TextStyle(
             color: VyseColors.textFaint,

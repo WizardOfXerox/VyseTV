@@ -1,14 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
+import '../../core/lang.dart';
 import '../../core/theme.dart';
 import '../../data/phone_edit/phone_session.dart';
 import '../../dpad/dpad_traversal.dart' show DpadStart;
+import '../../widgets/liquid.dart';
+import '../../core/look.dart';
 
 /// Settings → Edit on your phone (on a TV): a QR code for the phone's camera, the same code to
 /// type for a phone that can't scan, and how it's going. Changes from the phone apply while this
 /// is open; closing it (Close, or Back) ends the session for the phone too.
-Future<void> showPhoneEditDialog(BuildContext context) => showDialog<void>(
+Future<void> showPhoneEditDialog(BuildContext context) => showVyseDialog<void>(
   context: context,
   useRootNavigator: true,
   barrierColor: Colors.black.withValues(alpha: .6),
@@ -38,9 +41,9 @@ class _PhoneEditDialogState extends State<_PhoneEditDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => Dialog(
-    backgroundColor: VyseColors.surface,
-    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+  Widget build(BuildContext context) => VyseDialog(
+    backgroundColor: VyseColors.surfaceHi,
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
     insetPadding: const EdgeInsets.all(24),
     child: ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 720),
@@ -62,25 +65,25 @@ class _PhoneEditDialogState extends State<_PhoneEditDialog> {
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text('Edit on your phone', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, letterSpacing: -.4)),
+                      Text(tr('Edit on your phone'), style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, letterSpacing: tracking(-.4))),
                       const SizedBox(height: 8),
                       Text(
-                        "Scan the code with your phone's camera and change any setting there. "
-                        "Your phone doesn't need to be on the same Wi-Fi.",
+                        tr("Scan the code with your phone's camera and change any setting there. "
+                        "Your phone doesn't need to be on the same Wi-Fi."),
                         style: TextStyle(fontSize: 14, color: VyseColors.textDim, height: 1.45),
                       ),
                       if (showCode) ...[
                         const SizedBox(height: 18),
                         Text.rich(
                           TextSpan(children: [
-                            const TextSpan(text: 'Or open '),
+                            TextSpan(text: '${tr('Or open')} '),
                             TextSpan(text: _session.pageShort, style: TextStyle(color: VyseColors.text, fontWeight: FontWeight.w700)),
-                            const TextSpan(text: ' and type'),
+                            TextSpan(text: ' ${tr('and type')}'),
                           ]),
                           style: TextStyle(fontSize: 13.5, color: VyseColors.textDim),
                         ),
                         const SizedBox(height: 6),
-                        Text(
+                        ownText(
                           _session.code.grouped,
                           style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800, letterSpacing: 2.5, fontFeatures: [FontFeature.tabularFigures()]),
                         ),
@@ -97,17 +100,17 @@ class _PhoneEditDialogState extends State<_PhoneEditDialog> {
                           DpadStart(
                             key: ValueKey('close-$ending'),
                             start: !ending,
-                            child: TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Close')),
+                            child: TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(tr('Close'))),
                           ),
                           if (ending)
                             Padding(
                               key: ValueKey(link),
-                              padding: const EdgeInsets.only(left: 8),
+                              padding: const EdgeInsetsDirectional.only(start: 8),
                               child: DpadStart(
                                 child: FilledButton(
                                   style: FilledButton.styleFrom(backgroundColor: VyseColors.accent, foregroundColor: VyseColors.onAccent),
                                   onPressed: _session.start,
-                                  child: Text(link == PhoneLink.ended ? 'New code' : 'Try again', style: const TextStyle(fontWeight: FontWeight.w800)),
+                                  child: ownText(link == PhoneLink.ended ? tr('New code') : tr('Try again'), style: const TextStyle(fontWeight: FontWeight.w800)),
                                 ),
                               ),
                             ),
@@ -137,7 +140,7 @@ class _QrBox extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     width: _size,
     height: _size,
-    decoration: BoxDecoration(color: url == null ? VyseColors.ink.withValues(alpha: .06) : Colors.white, borderRadius: BorderRadius.circular(16)),
+    decoration: Look.box(color: url == null ? VyseColors.ink.withValues(alpha: .06) : Colors.white, borderRadius: BorderRadius.circular(22)),
     padding: const EdgeInsets.all(12),
     child: url == null
         ? Center(
@@ -150,7 +153,7 @@ class _QrBox extends StatelessWidget {
             errorCorrectionLevel: QrErrorCorrectLevel.M,
             padding: EdgeInsets.zero,
             backgroundColor: Colors.white,
-            semanticsLabel: 'QR code for Edit on your phone',
+            semanticsLabel: tr('QR code for Edit on your phone'),
           ),
   );
 }
@@ -163,12 +166,12 @@ class _Status extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (color, text) = switch (link) {
-      PhoneLink.opening => (VyseColors.textFaint, 'Making a code…'),
-      PhoneLink.waiting => (VyseColors.star, 'Waiting for your phone'),
-      PhoneLink.connected => (const Color(0xFF4ADE80), 'Your phone is connected. Changes show up here as you make them.'),
-      PhoneLink.lost => (VyseColors.star, "Can't reach the VyseTV server. Trying again…"),
-      PhoneLink.ended => (VyseColors.textFaint, 'This code has ended. Make a new one to carry on.'),
-      PhoneLink.unavailable => (const Color(0xFFF87171), "Couldn't reach the VyseTV server. Check this TV's internet connection."),
+      PhoneLink.opening => (VyseColors.textFaint, tr('Making a code…')),
+      PhoneLink.waiting => (VyseColors.star, tr('Waiting for your phone')),
+      PhoneLink.connected => (const Color(0xFF4ADE80), tr('Your phone is connected. Changes show up here as you make them.')),
+      PhoneLink.lost => (VyseColors.star, tr("Can't reach the VyseTV server. Trying again…")),
+      PhoneLink.ended => (VyseColors.textFaint, tr('This code has ended. Make a new one to carry on.')),
+      PhoneLink.unavailable => (const Color(0xFFF87171), tr("Couldn't reach the VyseTV server. Check this TV's internet connection.")),
     };
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -181,14 +184,14 @@ class _Status extends StatelessWidget {
               child: Container(width: 8, height: 8, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
             ),
             const SizedBox(width: 10),
-            Expanded(child: Text(text, style: const TextStyle(fontSize: 14, height: 1.4))),
+            Expanded(child: ownText(text, style: const TextStyle(fontSize: 14, height: 1.4))),
           ],
         ),
         if (lastChange != null && link == PhoneLink.connected) ...[
           const SizedBox(height: 6),
           Padding(
-            padding: const EdgeInsets.only(left: 18),
-            child: Text('Last change: $lastChange', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13, color: VyseColors.textDim)),
+            padding: const EdgeInsetsDirectional.only(start: 18),
+            child: Text(tr('Last change: {lastChange}', {'lastChange': lastChange}), maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13, color: VyseColors.textDim)),
           ),
         ],
       ],

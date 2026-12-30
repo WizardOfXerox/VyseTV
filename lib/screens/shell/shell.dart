@@ -1,5 +1,5 @@
 import 'dart:async';
-import 'dart:ui';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
@@ -8,13 +8,15 @@ import 'package:flutter/services.dart';
 import 'package:window_manager/window_manager.dart';
 
 import '../../core/baked_gradient.dart';
+import '../../core/compat.dart' show tickersOn;
+import '../../core/lang.dart';
 import '../../core/layout.dart';
 import '../../core/platform/desktop_window_layout.dart';
+import '../../core/look.dart';
 import '../../core/nav.dart';
 import '../../core/nav_sections.dart';
 import '../../core/theme.dart';
 import '../../core/tv_theme.dart';
-import '../../core/lean.dart';
 import '../../data/account/account.dart';
 import '../../data/app_settings.dart';
 import '../../data/sources/debrid/debrid.dart' show Debrid;
@@ -38,7 +40,9 @@ import '../../core/platform/apple_tv.dart';
 import '../../core/platform/app_wakelock.dart';
 import '../../core/platform/platform_detector.dart' show PlatformDetector;
 import '../../core/platform/tizen_tv.dart' show LinuxTv;
+import '../../widgets/dialogs/first_run_dialog.dart' show askFirstRun;
 import '../../widgets/dialogs/update_dialog.dart';
+import '../../widgets/liquid_lens.dart' show LiquidTop;
 import '../../widgets/common.dart';
 import '../../widgets/tv.dart';
 import '../../widgets/dialogs/p2p_consent.dart';
@@ -67,6 +71,8 @@ import '../radio/radio_page.dart';
 import '../profile/profile_page.dart';
 import '../search/search_page.dart';
 import '../servers/servers_page.dart';
+import '../../widgets/liquid.dart';
+import '../../core/liquid.dart';
 
 /// What each sidebar entry shows, by its id (the sections themselves are in core/nav_sections.dart;
 /// their place in the navbar is the user's to change). Movies / TV / Anime / Top Rated are
@@ -74,30 +80,41 @@ import '../servers/servers_page.dart';
 /// The update box is on its way up by itself (or has been) this run of the app: once per start.
 bool _updateOffered = false;
 
+/// A section's page, started over when the interface's language changes: what it worked out as it
+/// loaded (a row's heading, a card's words) is in the language it loaded in.
+class _InItsLanguage extends StatelessWidget {
+  const _InItsLanguage({required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) =>
+      ValueListenableBuilder<String>(valueListenable: Lang.code, builder: (context, code, _) => KeyedSubtree(key: ValueKey(code), child: child));
+}
+
 Widget _tabRoot(NavItem item) => switch (item.id) {
       'home' => const HomePage(),
       'discover' => const DiscoverPage(),
       'search' => const SearchPage(),
-      'movies' => const DiscoverPage(
+      'movies' => DiscoverPage(
           title: 'Movies',
-          subtitle: 'Every film on TMDB',
-          initial: DiscoverQuery(type: MediaType.movie),
+          subtitle: tr('Every film on TMDB'),
+          initial: const DiscoverQuery(type: MediaType.movie),
         ),
-      'tv' => const DiscoverPage(
+      'tv' => DiscoverPage(
           title: 'TV Shows',
-          subtitle: 'Series from around the world',
-          initial: DiscoverQuery(type: MediaType.tv),
+          subtitle: tr('Series from around the world'),
+          initial: const DiscoverQuery(type: MediaType.tv),
         ),
       'anime' => const AnimePage(),
-      'shorts' => const DiscoverPage(
+      'shorts' => DiscoverPage(
           title: 'Shorts',
-          subtitle: 'Vertical short dramas and micro-series',
-          initial: DiscoverQuery(type: MediaType.shorts),
+          subtitle: tr('Vertical short dramas and micro-series'),
+          initial: const DiscoverQuery(type: MediaType.shorts),
         ),
-      'top' => const DiscoverPage(
-          title: 'Top Rated',
-          subtitle: 'The highest-rated titles of all time',
-          initial: DiscoverQuery(sort: SortBy.topRated),
+      'top' => DiscoverPage(
+          title: tr('Top Rated'),
+          subtitle: tr('The highest-rated titles of all time'),
+          initial: const DiscoverQuery(sort: SortBy.topRated),
         ),
       'party' => const PartyPage(),
       'list' => const MyListPage(),
@@ -205,7 +222,7 @@ class _AppShellState extends State<AppShell> {
     showToast(
       context,
       Text(
-        'Joined LAN Bubble $bubbleId',
+        tr('Joined LAN Bubble {bubbleId}', {'bubbleId': bubbleId}),
         style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
       ),
       icon: Icons.hub_rounded,
@@ -225,8 +242,8 @@ class _AppShellState extends State<AppShell> {
     if (fresh.isEmpty) return;
     showToast(
       context,
-      Text(
-        fresh.length == 1 ? '${fresh.first.name} sent you a friend request' : '${fresh.length} new friend requests',
+      ownText(
+        fresh.length == 1 ? tr('{name} sent you a friend request', {'name': fresh.first.name}) : trn(fresh.length, '{n} new friend requests', '{n} new friend requests'),
         style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
       ),
       icon: Icons.person_add_alt_1_rounded,
@@ -241,8 +258,8 @@ class _AppShellState extends State<AppShell> {
     if (s.isMusic && (was?.isMusic == true || PartyMusic.listening.value)) return; // said once, not every song
     showToast(
       context,
-      Text(
-        s.isMusic ? 'Music is on in your room. Open the room to listen along.' : '${s.media.title} is on in your room. Open the room to watch together.',
+      ownText(
+        s.isMusic ? tr('Music is on in your room. Open the room to listen along.') : tr('{title} is on in your room. Open the room to watch together.', {'title': s.media.shown}),
         style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
       ),
       icon: Icons.groups_rounded,
@@ -276,7 +293,7 @@ class _AppShellState extends State<AppShell> {
   bool _leavePage(TraversalDirection d) {
     // the now-playing bar floats over the foot of the page: Down off the page reaches it
     if (d == TraversalDirection.down && _intoNowPlaying()) return true;
-    return d == (_phone ? TraversalDirection.down : TraversalDirection.left) && _focusNav();
+    return mirrored(d) == (_phone ? TraversalDirection.down : TraversalDirection.left) && _focusNav();
   }
 
   // The now-playing bar (a song or an audiobook going on while you browse) is a place of its
@@ -285,7 +302,7 @@ class _AppShellState extends State<AppShell> {
 
   bool _intoNowPlaying() => _nowRegion.context != null && Dpad.stopsUnder(_nowRegion).isNotEmpty && Dpad.enter(_nowRegion);
 
-  bool _leaveNowPlaying(TraversalDirection d) => switch (d) {
+  bool _leaveNowPlaying(TraversalDirection d) => switch (mirrored(d)) {
         TraversalDirection.up => _focusPage(),
         TraversalDirection.down => _phone && _focusNav(),
         TraversalDirection.left => !_phone && _focusNav(),
@@ -297,7 +314,7 @@ class _AppShellState extends State<AppShell> {
   bool _leaveNav(TraversalDirection d) {
     // (on a phone the now-playing bar sits just above the navbar: it is the first step up)
     if (_phone && d == TraversalDirection.up && _intoNowPlaying()) return true;
-    if (d == (_phone ? TraversalDirection.up : TraversalDirection.right)) return _focusPage();
+    if (mirrored(d) == (_phone ? TraversalDirection.up : TraversalDirection.right)) return _focusPage();
     if (!_phone && d == TraversalDirection.up) return Dpad.enter(_windowRegion);
     return false;
   }
@@ -351,6 +368,7 @@ class _AppShellState extends State<AppShell> {
     DiscordStatus.section.value = _current; // ("Browsing Home" on a computer's Discord status)
     // the minimized player and the floating chat live over every page from here on
     WidgetsBinding.instance.addPostFrameCallback((_) => FloatingLayer.attach());
+    unawaited(askFirstRun()); // (a first start's questions; nothing at any other)
     WatchParty.state.addListener(_watchChanged);
     // the room's host wants to play a torrent together: P2P streaming is off here, so ask
     _p2pAsks = WatchParty.p2pAsks.listen((who) async {
@@ -390,7 +408,7 @@ class _AppShellState extends State<AppShell> {
         } else if (target.startsWith('lounge:')) {
           final id = target.substring(7);
           final l = [...Lounges.mine.value, ...Lounges.official.value].where((l) => l.id == id).firstOrNull;
-          openLounge(nav, l ?? Lounge(id: id, name: 'Lounge'));
+          openLounge(nav, l ?? Lounge(id: id, name: tr('Lounge')));
         } else if (target.startsWith('dm:')) {
           final p = Dms.threads.value.where((t) => t.partner.id == target.substring(3)).firstOrNull?.partner;
           if (p != null && Dms.openWith != p.id) openDm(nav, p);
@@ -407,7 +425,7 @@ class _AppShellState extends State<AppShell> {
         context,
         Text.rich(
           TextSpan(children: [
-            TextSpan(text: '${m.name} replied in ${n.placeName}  ', style: const TextStyle(fontWeight: FontWeight.w800)),
+            TextSpan(text: tr('{name} replied in {placeName}  ', {'name': m.name, 'placeName': n.placeName}), style: const TextStyle(fontWeight: FontWeight.w800)),
             TextSpan(text: m.body.replaceAll('\n', ' '), style: TextStyle(color: VyseColors.textDim)),
           ]),
           maxLines: 2,
@@ -521,6 +539,7 @@ class _AppShellState extends State<AppShell> {
       _inBar = NavLayout.shows(id);
     });
     _section.value = id;
+    _gone.value = _tops[id] ?? 0;
     DiscordStatus.section.value = id;
     DiscordStatus.inSettings.value = _settingsOpen > 0;
   }
@@ -638,18 +657,16 @@ class _AppShellState extends State<AppShell> {
     if (_asking) return;
     _asking = true;
     try {
-      final leave = await showDialog<bool>(
+      final leave = await showVyseDialog<bool>(
         context: context,
-        builder: (ctx) => AlertDialog(
-          backgroundColor: VyseColors.surface,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-          title: const Text('Leave VyseTV?', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+        builder: (ctx) => VyseAlertDialog(
+          title: Text(tr('Leave VyseTV?'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
           actions: [
-            TextButton(autofocus: true, onPressed: () => Navigator.pop(ctx, false), child: const Text('Stay')),
+            TextButton(autofocus: true, onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Stay'))),
             FilledButton(
               style: FilledButton.styleFrom(backgroundColor: VyseColors.accent, foregroundColor: Colors.black),
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Leave', style: TextStyle(fontWeight: FontWeight.w800)),
+              child: Text(tr('Leave'), style: const TextStyle(fontWeight: FontWeight.w800)),
             ),
           ],
         ),
@@ -658,6 +675,27 @@ class _AppShellState extends State<AppShell> {
     } finally {
       _asking = false;
     }
+  }
+
+  /// How far the page has gone up under the status bar, 0 to 1 ([LiquidTop] melts it away there).
+  final _gone = ValueNotifier<double>(0);
+  final _tops = <String, double>{};
+
+  bool _scrolled(ScrollMetrics at, BuildContext? from) {
+    // (the page's own, not a list or a row within it)
+    if (at.axis != Axis.vertical || from == null || !at.hasViewportDimension || at.viewportDimension < MediaQuery.sizeOf(context).height * .7 || !tickersOn(from)) return false;
+    final gone = (at.pixels / 28).clamp(0.0, 1.0);
+    _tops[_current] = gone;
+    if (gone == _gone.value) return false;
+    // (said during layout, when nothing may be built again)
+    if (SchedulerBinding.instance.schedulerPhase == SchedulerPhase.persistentCallbacks) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _gone.value = gone;
+      });
+    } else {
+      _gone.value = gone;
+    }
+    return false;
   }
 
   /// The now-playing bar, out of the way of the Radio page's own card while it shows.
@@ -720,22 +758,33 @@ class _AppShellState extends State<AppShell> {
           // (the bottom bar only while it is there: a conversation or a room hides it)
           child: ValueListenableBuilder<int>(
             valueListenable: _barHiders,
-            child: DpadRegion(node: _pageRegion, child: page),
+            child: DpadRegion(node: _pageRegion, child: Liquid.on ? NotificationListener<ScrollMetricsNotification>(onNotification: (n) => _scrolled(n.metrics, n.context), child: NotificationListener<ScrollUpdateNotification>(onNotification: (n) => _scrolled(n.metrics, n.context), child: page)) : page),
             builder: (context, hiders, region) => DpadInsets(
               insets: full > 0
                   ? EdgeInsets.zero
-                  : EdgeInsets.only(
+                  : startToEnd(EdgeInsets.only(
                       top: Layout.windowChrome(context),
                       left: phone ? 0 : Layout.railCollapsed,
-                      bottom: phone && hiders == 0 ? 80 + MediaQuery.paddingOf(context).bottom : 0,
-                    ),
+                      bottom: phone && hiders == 0 ? 88 + MediaQuery.paddingOf(context).bottom : 0,
+                    )),
               child: region!,
             ),
           ),
         ),
         if (full == 0) ...[
-        // its own layer: the page scrolling underneath doesn't repaint it
-        const Positioned.fill(child: RepaintBoundary(child: _AmbientGlow())),
+        if (Liquid.on && Layout.windowChrome(context) > 0)
+          Positioned(
+            left: 0,
+            right: 0,
+            top: 0,
+            height: Layout.windowChrome(context) + 26,
+            child: IgnorePointer(
+              child: ValueListenableBuilder<double>(
+                valueListenable: _gone,
+                builder: (context, gone, _) => LiquidTop(solid: Layout.windowChrome(context) * .55, shown: gone),
+              ),
+            ),
+          ),
         if (!phone) ...[
           // Darkens the page behind the labels while the rail is open; tapping outside on touch
           // foldables/tablets dismisses focus so the rail closes again.
@@ -758,7 +807,12 @@ class _AppShellState extends State<AppShell> {
                     // (on a TV from a strip of itself, core/baked_gradient.dart)
                     return GradientBox(
                       gradient: LinearGradient(
-                        colors: [VyseColors.bg.withValues(alpha: .95), VyseColors.bg.withValues(alpha: .9), VyseColors.bg.withValues(alpha: 0)],
+                        begin: AlignmentDirectional.centerStart,
+                        end: AlignmentDirectional.centerEnd,
+                        // (the glass rail is read by its own tint)
+                        colors: Liquid.on
+                            ? [VyseColors.bg.withValues(alpha: .5), VyseColors.bg.withValues(alpha: .35), VyseColors.bg.withValues(alpha: 0)]
+                            : [VyseColors.bg.withValues(alpha: .95), VyseColors.bg.withValues(alpha: .9), VyseColors.bg.withValues(alpha: 0)],
                         stops: [0, rail, (rail + .25).clamp(rail, 1.0).toDouble()],
                       ),
                     );
@@ -767,8 +821,8 @@ class _AppShellState extends State<AppShell> {
               ),
             ),
           ),
-          Positioned(
-            left: 0,
+          PositionedDirectional(
+            start: 0,
             top: 0,
             bottom: 0,
             child: DpadRegion(
@@ -791,12 +845,12 @@ class _AppShellState extends State<AppShell> {
         // not would size the whole Stack to itself.)
         if (!PlatformDetector.isTV()) ...[
           if (phone)
-            Positioned(left: 8, right: 8, bottom: 68 + MediaQuery.paddingOf(context).bottom, child: DpadRegion(node: _nowRegion, child: _nowPlaying()))
+            Positioned(left: 12, right: 12, bottom: 84 + MediaQuery.paddingOf(context).bottom, child: DpadRegion(node: _nowRegion, child: _nowPlaying()))
           // Music on a desktop has its own player bar along the bottom
           else if (!(_current == 'music' && Layout.of(context) == FormFactor.desktop))
-            Positioned(
-              left: Layout.railCollapsed + 24,
-              right: 24,
+            PositionedDirectional(
+              start: Layout.railCollapsed + 24,
+              end: 24,
               bottom: 20,
               child: Center(
                 child: ConstrainedBox(
@@ -825,7 +879,7 @@ class _AppShellState extends State<AppShell> {
           ),
         if (isDesktopNative) Positioned(top: 0, left: 0, right: 0, child: DpadRegion(node: _windowRegion, child: const WindowBar())),
         // who's in your room's call, on every page
-        Positioned(top: Layout.windowChrome(context) + 10, right: phone ? 12 : 18, child: _VoiceDots(onTap: () => PartyAlerts.onOpen?.call('room'))),
+        PositionedDirectional(top: Layout.windowChrome(context) + 10, end: phone ? 12 : 18, child: _VoiceDots(onTap: () => PartyAlerts.onOpen?.call('room'))),
         ],
       ]),
       ),
@@ -851,11 +905,11 @@ class _VoiceDots extends StatelessWidget {
       if (Voice.state.value != VoiceState.on || people.isEmpty) return const SizedBox.shrink();
       final shown = people.take(6).toList();
       return Pressable(
-        tooltip: 'Open the room',
+        tooltip: tr('Open the room'),
         onTap: onTap,
         builder: (context, hovered, _) => Container(
           padding: const EdgeInsets.all(4),
-          decoration: BoxDecoration(color: Colors.black.withValues(alpha: hovered ? .7 : .5), borderRadius: BorderRadius.circular(20)),
+          decoration: BoxDecoration(color: Colors.black.withValues(alpha: hovered ? .7 : .5), borderRadius: BorderRadius.circular(26)),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -872,7 +926,7 @@ class _VoiceDots extends StatelessWidget {
               if (people.length > shown.length)
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 6),
-                  child: Text('+${people.length - shown.length}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                  child: ownText('+${people.length - shown.length}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
                 ),
             ],
           ),
@@ -880,40 +934,6 @@ class _VoiceDots extends StatelessWidget {
       );
     },
   );
-}
-
-/// The Appearance theme's light, laid softly over the top of every page.
-class _AmbientGlow extends StatelessWidget {
-  const _AmbientGlow();
-
-  @override
-  Widget build(BuildContext context) => IgnorePointer(
-        child: ListenableBuilder(
-          listenable: Listenable.merge([AppSettings.themeId, AppSettings.themeStyle]),
-          builder: (context, _) {
-            final t = AppSettings.theme;
-            return AnimatedSwitcher(
-              duration: const Duration(milliseconds: 500),
-              // (not on the weakest TV boxes, core/lean.dart: it is the whole screen blended
-              // through a round gradient for every frame of every page. On other TVs from a
-              // picture of itself: core/baked_gradient.dart)
-              // (VyseTV's own style only: the Solid one is the theme's colours, no light)
-              child: !t.glow || Lean.weak || AppSettings.solidStyle
-                  ? const SizedBox.expand()
-                  : GradientBox(
-                      key: ValueKey(t.id),
-                      gradient: RadialGradient(
-                        center: const Alignment(.7, -1.15),
-                        radius: 1.25,
-                        colors: [t.color.withValues(alpha: .16), t.color.withValues(alpha: .05), t.color.withValues(alpha: 0)],
-                        stops: const [0, .45, 1],
-                      ),
-                      child: const SizedBox.expand(),
-                    ),
-            );
-          },
-        ),
-      );
 }
 
 class _TabNavigator extends StatefulWidget {
@@ -951,7 +971,7 @@ class _TabNavigatorState extends State<_TabNavigator> {
         child: Navigator(
           key: widget.navigatorKey,
           observers: [_heroes, _settings],
-          onGenerateInitialRoutes: (_, _) => [ShellRoute(child: widget.root)],
+          onGenerateInitialRoutes: (_, _) => [ShellRoute(child: _InItsLanguage(child: widget.root))],
         ),
       );
 }
@@ -1124,47 +1144,55 @@ class _SideRailState extends State<SideRail> {
         duration: const Duration(milliseconds: 320),
         curve: Curves.easeOutQuart,
         width: _open ? Layout.railExpanded : Layout.railCollapsed,
-        child: LayoutBuilder(builder: (context, c) {
+        child: _railGlass(context, LayoutBuilder(builder: (context, c) {
           final itemH = c.maxHeight < 480 ? 38.0 : (c.maxHeight < 620 ? 46.0 : 60.0);
+          // (inside the glass the mark keeps clear of its end)
+          final end = Liquid.on && c.maxHeight >= 620 ? 12.0 : 0.0;
           return Column(children: [
-            SizedBox(height: top + (isDesktopNative ? 0 : (c.maxHeight < 480 ? 8 : 18))),
+            SizedBox(height: top + end + (isDesktopNative ? 0 : (c.maxHeight < 480 ? 8 : 18))),
             _RailBrand(open: _open),
-            SizedBox(height: c.maxHeight < 480 ? 8 : (c.maxHeight < 620 ? 20 : 44)),
+            SizedBox(height: c.maxHeight < 480 ? 8 : (c.maxHeight < 620 ? 20 : 44 - end * 1.5)),
             Expanded(
               child: SingleChildScrollView(
                 physics: const ClampingScrollPhysics(),
                 child: Stack(children: [
-                  // Soft lit capsule that glides behind the selected item.
-                  if (at >= 0)
-                  AnimatedPositioned(
-                    duration: const Duration(milliseconds: 380),
+                  // The visor: a slit of light at the window's edge that glides to the selected item.
+                  // (in glass a drop lies under it instead)
+                  if (at >= 0 && !Liquid.on)
+                  AnimatedPositionedDirectional(
+                    duration: const Duration(milliseconds: 420),
                     curve: Curves.easeOutCubic,
-                    left: 12,
-                    right: 12,
-                    top: at * itemH + 6,
-                    height: itemH - 12,
+                    start: 0,
+                    top: at * itemH + (itemH - 24) / 2,
+                    height: 24,
+                    width: 4,
                     child: DecoratedBox(
                       decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(14),
-                        gradient: LinearGradient(
-                          colors: [VyseColors.accent.withValues(alpha: .2), VyseColors.accent.withValues(alpha: .04)],
-                        ),
-                        border: Border.all(color: VyseColors.accent.withValues(alpha: .25)),
+                        color: VyseColors.accent,
+                        borderRadius: const BorderRadiusDirectional.horizontal(end: Radius.circular(4)),
                       ),
                     ),
                   ),
-                  Column(children: [
-                    for (final item in items)
-                      _RailItem(
-                        key: ValueKey(item.id),
-                        item: item,
-                        height: itemH,
-                        active: item.id == widget.selected,
-                        open: _open,
-                        onTap: () => widget.onSelect(item.id),
-                        focusNode: widget.focusNodeFor?.call(item.id),
-                      ),
-                  ]),
+                  LiquidTrack(
+                    selected: widget.selected,
+                    inset: EdgeInsets.symmetric(horizontal: 14, vertical: itemH < 44 ? 1 : (itemH - 46).clamp(2.0, 10.0) / 2 + 1),
+                    child: Column(children: [
+                      for (final item in items)
+                        LiquidSpot(
+                          key: ValueKey('spot:${item.id}'),
+                          id: item.id,
+                          child: _RailItem(
+                            key: ValueKey(item.id),
+                            item: item,
+                            height: itemH,
+                            active: item.id == widget.selected,
+                            open: _open,
+                            onTap: () => widget.onSelect(item.id),
+                            focusNode: widget.focusNodeFor?.call(item.id),
+                          ),
+                        ),
+                    ]),
+                  ),
                 ]),
               ),
             ),
@@ -1172,10 +1200,23 @@ class _SideRailState extends State<SideRail> {
             _RailProfile(open: _open, onTap: widget.onProfile, focusNode: widget.focusNodeFor?.call('profile')),
             const SizedBox(height: 20),
           ]);
-        }),
+        })),
       ),
     );
   }
+  /// In Liquid Glass the rail is a tall piece of it, clear of the window's edges.
+  Widget _railGlass(BuildContext context, Widget child) => !Liquid.on
+      ? child
+      : Stack(children: [
+          Positioned(
+            left: 8,
+            right: 8,
+            top: Layout.topChrome(context) + (isDesktopNative ? 0 : 8),
+            bottom: 10,
+            child: LiquidPane(radius: 30, tint: _open ? .5 : .12, child: const SizedBox.expand()),
+          ),
+          Positioned.fill(child: child),
+        ]);
 }
 
 class _RailBrand extends StatelessWidget {
@@ -1243,17 +1284,17 @@ class _RailItem extends StatelessWidget {
         focusRadius: 14,
         focusInset: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
         builder: (context, hovered, pressed) {
-          final color = active || hovered ? VyseColors.text : const Color(0xFF8B90A3);
+          final color = active || hovered ? VyseColors.text : VyseColors.textFaint;
           return SizedBox(
             height: height,
             child: Row(children: [
               SizedBox(
                 width: Layout.railCollapsed,
                 child: Center(
-                  child: AnimatedScale(
+                  child: Squish(
                     scale: pressed ? .86 : 1,
                     duration: const Duration(milliseconds: 120),
-                    child: _NavIcon(item: item, active: active, color: active ? VyseColors.accent : color, size: 25),
+                    child: _NavIcon(item: item, active: active, color: color, size: 25),
                   ),
                 ),
               ),
@@ -1262,10 +1303,10 @@ class _RailItem extends StatelessWidget {
                   opacity: open ? 1 : 0,
                   duration: Duration(milliseconds: open ? 240 : 100),
                   child: AnimatedSlide(
-                    offset: Offset(open ? 0 : -.2, 0),
+                    offset: Offset(open ? 0 : -.2 * onward, 0),
                     duration: const Duration(milliseconds: 280),
                     curve: Curves.easeOutCubic,
-                    child: Text(
+                    child: ownText(
                       item.label,
                       maxLines: 1,
                       softWrap: false,
@@ -1297,7 +1338,7 @@ class _RailItem extends StatelessWidget {
       focusRadius: open ? pill / 2 : 16,
       focusInset: open
           ? EdgeInsets.symmetric(horizontal: 12, vertical: (height - pill) / 2)
-          : EdgeInsets.fromLTRB((Layout.railCollapsed - 56) / 2, (height - 32) / 2, 0, (height - 32) / 2),
+          : EdgeInsetsDirectional.fromSTEB((Layout.railCollapsed - 56) / 2, (height - 32) / 2, 0, (height - 32) / 2),
       builder: (context, hovered, pressed) {
         final fg = active ? s.onSecondaryContainer : s.onSurfaceVariant;
         final layer = s.onSurface.withValues(alpha: pressed ? .10 : (hovered ? .08 : 0));
@@ -1305,10 +1346,10 @@ class _RailItem extends StatelessWidget {
         return SizedBox(
           height: height,
           child: LayoutBuilder(builder: (context, c) => Stack(children: [
-            AnimatedPositioned(
+            AnimatedPositionedDirectional(
               duration: const Duration(milliseconds: 200),
               curve: Curves.easeOutCubic,
-              left: open ? 12 : (Layout.railCollapsed - 56) / 2,
+              start: open ? 12 : (Layout.railCollapsed - 56) / 2,
               width: open ? (c.maxWidth - 24).clamp(56.0, double.infinity) : 56,
               top: (height - (open ? pill : 32)) / 2,
               height: open ? pill : 32,
@@ -1320,7 +1361,7 @@ class _RailItem extends StatelessWidget {
                 child: AnimatedOpacity(
                   opacity: open ? 1 : 0,
                   duration: Duration(milliseconds: open ? 200 : 80),
-                  child: Text(
+                  child: ownText(
                     item.label,
                     maxLines: 1,
                     softWrap: false,
@@ -1372,7 +1413,7 @@ class _RailProfile extends StatelessWidget {
                 duration: const Duration(milliseconds: 200),
                 child: ValueListenableBuilder(
                   valueListenable: AppSettings.displayName,
-                  builder: (context, name, _) => Text(name,
+                  builder: (context, name, _) => ownText(name,
                       maxLines: 1,
                       softWrap: false,
                       style: TextStyle(
@@ -1402,7 +1443,7 @@ class _RailProfile extends StatelessWidget {
                 duration: const Duration(milliseconds: 200),
                 child: ValueListenableBuilder(
                   valueListenable: AppSettings.displayName,
-                  builder: (context, name, _) => Text(name,
+                  builder: (context, name, _) => ownText(name,
                       maxLines: 1,
                       softWrap: false,
                       style: TextStyle(
@@ -1439,7 +1480,7 @@ class _RailFloating extends StatelessWidget {
             onTap: FloatingLayer.enter,
             height: 56,
             open: open,
-            label: chat ? 'Chat' : 'Mini player',
+            label: chat ? tr('Chat') : tr('Mini player'),
             icon: (color) => Icon(chat ? Icons.chat_bubble_outline_rounded : Icons.picture_in_picture_alt_rounded, size: 24, color: color),
           );
         }
@@ -1460,8 +1501,8 @@ class _RailFloating extends StatelessWidget {
                 child: AnimatedOpacity(
                   opacity: open ? 1 : 0,
                   duration: const Duration(milliseconds: 200),
-                  child: Text(
-                    chat ? 'Chat' : 'Mini player',
+                  child: ownText(
+                    chat ? tr('Chat') : tr('Mini player'),
                     maxLines: 1,
                     softWrap: false,
                     style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16, color: hovered ? VyseColors.text : VyseColors.textDim),
@@ -1489,7 +1530,7 @@ class _NavIcon extends StatelessWidget {
         ? Text(item.glyph!,
             style: TextStyle(fontSize: size * .9, height: 1, color: color, fontWeight: active ? FontWeight.w700 : FontWeight.w400))
         : Icon(active ? item.activeIcon : item.icon, size: size, color: color);
-    if (item.label != 'Party') return icon;
+    if (item.id != 'party') return icon;
     // unread messages and friend requests
     return ValueListenableBuilder<int>(
       valueListenable: Dms.badge,
@@ -1498,18 +1539,18 @@ class _NavIcon extends StatelessWidget {
           ? child!
           : Stack(clipBehavior: Clip.none, children: [
               child!,
-              Positioned(
-                right: -8,
+              PositionedDirectional(
+                end: -8,
                 top: -6,
                 child: Container(
                   constraints: const BoxConstraints(minWidth: 18),
                   padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
                   decoration: BoxDecoration(
                     color: const Color(0xFFFF4D4F),
-                    borderRadius: BorderRadius.circular(9),
+                    borderRadius: BorderRadius.circular(13),
                     border: Border.all(color: VyseColors.bg, width: 2),
                   ),
-                  child: Text(n > 99 ? '99+' : '$n',
+                  child: ownText(n > 99 ? '99+' : '$n',
                       textAlign: TextAlign.center,
                       style: const TextStyle(fontSize: 10, height: 1.2, fontWeight: FontWeight.w800, color: Colors.white)),
                 ),
@@ -1526,7 +1567,7 @@ class Avatar extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.all(1.5),
-        decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: VyseColors.ink.withValues(alpha: .35))),
+        decoration: Look.box(shape: BoxShape.circle, color: Look.fill),
         child: ProfileAvatar(size: size - 3),
       );
 }
@@ -1568,6 +1609,18 @@ class _BottomBarState extends State<BottomBar> {
   // ── the sliding bar: every section, in a bar that slides sideways ──
 
   static const _itemW = 74.0;
+
+  /// The glass bar's drop is as far from the bar's end as from its top and foot, 4, and reaches a
+  /// little into the tabs beside it.
+  static const _dropIn = EdgeInsets.symmetric(horizontal: -5, vertical: 4);
+
+  /// The room round the glass bar: as much under it as beside it, where the system leaves that
+  /// free (a line to swipe, not three buttons).
+  static EdgeInsets _clear(BuildContext context) {
+    final foot = MediaQuery.paddingOf(context).bottom;
+    final round = foot > 34.5 ? 12.0 : (foot * .62).clamp(12.0, 21.0);
+    return EdgeInsets.fromLTRB(round, 14, round, foot > 34.5 ? foot + 8 : round);
+  }
   final _scroll = ScrollController();
 
   /// Where the section on screen sits in the bar, -1 when the bar doesn't have it.
@@ -1614,6 +1667,21 @@ class _BottomBarState extends State<BottomBar> {
     }
   }
 
+  /// The finger has the glass bar's drop.
+  bool _held = false;
+
+  /// The glass bar gives a little while it does.
+  Widget _gives(Widget bar) => AnimatedScale(scale: _held ? 1.025 : 1, duration: const Duration(milliseconds: 260), curve: Curves.easeOutBack, child: bar);
+
+  void _hold(bool on) => setState(() => _held = on);
+
+  void _picked(Object? id) => switch (id) {
+    'profile' => widget.onProfile(),
+    'more' => _openMore(),
+    final String id => widget.onSelect(id),
+    _ => null,
+  };
+
   // ── with More: the first sections, and the rest in a sheet ──
 
   /// The sections in the bar itself; the rest are behind More.
@@ -1626,7 +1694,7 @@ class _BottomBarState extends State<BottomBar> {
 
   void _openMore() {
     final more = _more;
-    showModalBottomSheet<void>(
+    showVyseSheet<void>(
       context: context,
       useRootNavigator: true,
       builder: (sheet) => SafeArea(
@@ -1656,26 +1724,80 @@ class _BottomBarState extends State<BottomBar> {
 
   @override
   Widget build(BuildContext context) {
-    final bar = _sliding ? _slidingBar(context) : _moreBar(context);
-    // Android: a solid bar instead of blurring the scrolling page behind it every frame
-    if (lightEffects) return bar;
-    return ClipRect(child: BackdropFilter(filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20), child: bar));
+    if (!_sliding) return _moreBar(context);
+    // a bar of its own, clear of the screen's edges (solid: nothing is blurred behind it while
+    // the page scrolls)
+    return Stack(children: [
+      if (!Liquid.on) Positioned.fill(
+        child: IgnorePointer(
+          child: GradientBox(
+            gradient: LinearGradient(begin: Alignment.bottomCenter, end: Alignment.topCenter, colors: [VyseColors.bg, VyseColors.bg.withValues(alpha: .85), VyseColors.bg.withValues(alpha: 0)], stops: const [0, .45, 1]),
+          ),
+        ),
+      ),
+      Padding(
+        padding: Liquid.on ? _clear(context) : EdgeInsets.fromLTRB(12, 14, 12, math.max(10, MediaQuery.paddingOf(context).bottom)),
+        child: _slidingBar(context),
+      ),
+    ]);
   }
 
   Widget _slidingBar(BuildContext context) {
-    final bottom = MediaQuery.paddingOf(context).bottom;
+    if (Liquid.on) {
+      return _gives(LiquidPane(
+        radius: 33,
+        tint: .06,
+        light: .55,
+        loose: true,
+        child: SizedBox(
+          height: 66,
+          child: ClipPath(
+           // (cut off at the bar's round ends; over and under it there is room for the drop)
+           clipper: const _BarEnds(),
+           child: SingleChildScrollView(
+            clipBehavior: Clip.none,
+            controller: _scroll,
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 9),
+            child: LiquidTrack(
+              selected: widget.selected,
+              inset: _dropIn,
+              anywhere: false,
+              onPick: _picked,
+              onHeld: _hold,
+              lit: Row(children: [
+                for (final item in [...widget.items, _profileItem]) SizedBox(width: _itemW, height: 66, child: _SlideFace(item: item, lit: true)),
+              ]),
+              child: Row(children: [
+                for (final item in widget.items)
+                  SizedBox(
+                    width: _itemW,
+                    height: 66,
+                    child: LiquidSpot(
+                      id: item.id,
+                      child: _SlideItem(item: item, active: widget.selected == item.id, onTap: () => widget.onSelect(item.id), focusNode: widget.focusNodeFor?.call(item.id)),
+                    ),
+                  ),
+                SizedBox(width: _itemW, height: 66, child: LiquidSpot(id: 'profile', child: _SlideItem(item: _profileItem, active: false, onTap: widget.onProfile, focusNode: widget.focusNodeFor?.call('profile')))),
+              ]),
+            ),
+           ),
+          ),
+        ),
+      ));
+    }
     return Container(
-      padding: EdgeInsets.only(bottom: bottom),
+      clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        color: VyseColors.bg.withValues(alpha: lightEffects ? .97 : .82),
-        border: Border(top: BorderSide(color: VyseColors.stroke)),
+        color: VyseColors.surfaceHi,
+        borderRadius: BorderRadius.circular(Look.panel),
       ),
       child: SizedBox(
-        height: 60,
+        height: 64,
         child: ListView.builder(
           controller: _scroll,
           scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.symmetric(horizontal: 4),
+          padding: const EdgeInsets.symmetric(horizontal: 8),
           itemExtent: _itemW,
           itemCount: widget.items.length + 1,
           itemBuilder: (context, i) {
@@ -1694,6 +1816,38 @@ class _BottomBarState extends State<BottomBar> {
     final bottom = MediaQuery.paddingOf(context).bottom;
     final shown = _shown;
     final more = _more;
+    if (Liquid.on) {
+      final moreOn = more.any((m) => m.id == widget.selected);
+      Widget spot(String id, Widget child) => Expanded(child: LiquidSpot(id: id, child: child));
+      return Padding(
+        padding: _clear(context),
+        child: _gives(LiquidPane(
+          radius: 33,
+          tint: .06,
+          light: .55,
+          loose: true,
+          padding: const EdgeInsets.symmetric(horizontal: 9),
+          child: SizedBox(
+            height: 66,
+            child: LiquidTrack(
+              selected: moreOn ? 'more' : widget.selected,
+              inset: _dropIn,
+              onPick: _picked,
+              onHeld: _hold,
+              lit: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                for (final item in [...shown, if (more.isNotEmpty) _moreItem, _profileItem]) Expanded(child: _SlideFace(item: item, lit: true)),
+              ]),
+              child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                for (final item in shown)
+                  spot(item.id, _SlideItem(item: item, active: widget.selected == item.id, onTap: () => widget.onSelect(item.id), focusNode: widget.focusNodeFor?.call(item.id))),
+                if (more.isNotEmpty) spot('more', _SlideItem(item: _moreItem, active: moreOn, onTap: _openMore, focusNode: widget.focusNodeFor?.call('more'))),
+                spot('profile', _SlideItem(item: _profileItem, active: false, onTap: widget.onProfile, focusNode: widget.focusNodeFor?.call('profile'))),
+              ]),
+            ),
+          ),
+        )),
+      );
+    }
     // Material 3's NavigationBar: 80 dp on surfaceContainer, the destinations sharing its width
     return Container(
       padding: EdgeInsets.only(bottom: bottom),
@@ -1736,21 +1890,16 @@ class _SlideItem extends StatelessWidget {
         focusNode: focusNode,
         focusRadius: 12,
         focusInset: const EdgeInsets.all(3),
-        builder: (context, _, pressed) => AnimatedScale(
+        builder: (context, _, pressed) => Squish(
           scale: pressed ? .88 : 1,
           duration: const Duration(milliseconds: 120),
-          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-            AnimatedContainer(
-              duration: const Duration(milliseconds: 300),
-              curve: Curves.easeOutCubic,
-              width: active ? 18 : 0,
-              height: 3,
-              margin: const EdgeInsets.only(bottom: 6),
-              decoration: BoxDecoration(color: VyseColors.accent, borderRadius: BorderRadius.circular(2)),
-            ),
+          // (glass marks it with the drop it lies on, and lights what is in the drop)
+          child: Liquid.on ? _lit(context) : Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+            Visor(on: active, length: 18),
+            const SizedBox(height: 6),
             _NavIcon(item: item, active: active, color: active ? VyseColors.text : Color.lerp(VyseColors.textDim, VyseColors.textFaint, .5)!, size: 21),
             const SizedBox(height: 4),
-            Text(item.label,
+            ownText(item.label,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
@@ -1761,6 +1910,41 @@ class _SlideItem extends StatelessWidget {
           ]),
         ),
       );
+
+  Widget _lit(BuildContext context) {
+    final moving = LiquidTrack.moving(context);
+    if (!active || moving == null) return _SlideFace(item: item, lit: active);
+    return ValueListenableBuilder(valueListenable: moving, builder: (context, on, _) => _SlideFace(item: item, lit: !on));
+  }
+}
+
+/// How a section looks in the glass bar: its solid icon and its name, in the accent when [lit].
+class _SlideFace extends StatelessWidget {
+  const _SlideFace({required this.item, required this.lit});
+  final NavItem item;
+  final bool lit;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = lit ? VyseColors.accent : VyseColors.text;
+    return Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+      _NavIcon(item: item, active: true, color: color, size: 25),
+      const SizedBox(height: 2),
+      ownText(item.label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: color)),
+    ]);
+  }
+}
+
+/// The sliding glass bar's round ends, with room over and under it.
+class _BarEnds extends CustomClipper<Path> {
+  const _BarEnds();
+  static const _room = 10.0;
+
+  @override
+  Path getClip(Size size) => Path()..addRRect(RRect.fromLTRBR(0, -_room, size.width, size.height + _room, Radius.circular(size.height / 2 + _room)));
+
+  @override
+  bool shouldReclip(_BarEnds oldClipper) => false;
 }
 
 class _BottomItem extends StatelessWidget {
@@ -1793,12 +1977,12 @@ class _BottomItem extends StatelessWidget {
               height: 32,
               decoration: BoxDecoration(
                 color: active ? Color.alphaBlend(layer, s.secondaryContainer) : layer,
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(22),
               ),
               child: Center(child: _NavIcon(item: item, active: active, color: active ? s.onSecondaryContainer : s.onSurfaceVariant, size: 24)),
             ),
             const SizedBox(height: 4),
-            Text(item.label,
+            ownText(item.label,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: Theme.of(context).textTheme.labelMedium?.copyWith(
@@ -1849,7 +2033,8 @@ class _WindowBarState extends State<WindowBar> {
   @override
   Widget build(BuildContext context) => SizedBox(
         height: Layout.windowChrome(context),
-        child: Row(children: [
+        // (the window's own keys stay where the system has them)
+        child: LeftToRight(child: Row(children: [
           const Expanded(child: DragToMoveArea(child: SizedBox.expand())),
           if (hasCustomWindowButtons) ...[
             ValueListenableBuilder<bool>(
@@ -1866,7 +2051,7 @@ class _WindowBarState extends State<WindowBar> {
             ),
             _WinButton(icon: Icons.close_rounded, danger: true, onTap: () => windowManager.close()),
           ],
-        ]),
+        ])),
       );
 }
 
@@ -2006,15 +2191,15 @@ class _PlaceholderPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: EdgeInsets.only(left: Layout.isPhone(context) ? 0 : Layout.railCollapsed),
+        padding: EdgeInsetsDirectional.only(start: Layout.isPhone(context) ? 0 : Layout.railCollapsed),
         child: Center(
           child: FadeSlideIn(
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               _NavIcon(item: item, active: true, color: VyseColors.textDim, size: 40),
               const SizedBox(height: 18),
-              Text(item.label, style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800, letterSpacing: -.6)),
+              ownText(item.label, style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800, letterSpacing: tracking(-.6))),
               const SizedBox(height: 6),
-              Text('Coming soon.', style: TextStyle(color: VyseColors.textDim)),
+              Text(tr('Coming soon.'), style: TextStyle(color: VyseColors.textDim)),
             ]),
           ),
         ),

@@ -261,7 +261,20 @@ abstract class PlayerBase with PlayerStreamControllersMixin, VyseExtrasMixin imp
 
   String get logPrefix;
 
+  /// VyseTV: a player that plays for want of anything better (a title page's trailer) says here how
+  /// it makes way. Told as another player on the same native side is being made.
+  void Function()? onWanted;
+
+  /// VyseTV: where the video was last told to be ([VideoRectSupport]). A native side that isn't made
+  /// yet takes the place without a word and forgets it, so the core is told again once it is there.
+  @protected
+  Map<String, Object>? videoPlace;
+
+  /// VyseTV: whether a player that shows a video is alive (there is one native side for them).
+  static bool get videoTaken => _eventChannelOwners.entries.any((e) => !e.key.contains('audio') && !e.value._disposed);
+
   PlayerBase() {
+    if (usesNativeChannels) _eventChannelOwners[eventChannel.name]?.onWanted?.call();
     _nativeOwnershipReady = usesNativeChannels ? _eventChannelOwners[eventChannel.name]?._nativeRelease.future : null;
     _streams = createStreams();
     if (usesNativeChannels) _setupEventListener();

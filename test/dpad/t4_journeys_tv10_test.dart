@@ -73,7 +73,7 @@ void main() {
     if (!Bed.focused().contains("'Play'")) await Bed.focus(t, find.ancestor(of: find.text('Play'), matching: find.byType(Pressable)).first);
 
     await Bed.down(t);
-    expect(Bed.focused(), contains("_SectionTab in _MeasureSize 'Episodes'"));
+    expect(Bed.focused(), allOf(contains('_SectionTab'), contains("'Episodes'")));
     await Bed.down(t);
     expect(Bed.focused(), contains("'Play E1'"), reason: 'the episode lies under the tabs, although its buttons are at its right');
     expect(Bed.focusInView(), isTrue);

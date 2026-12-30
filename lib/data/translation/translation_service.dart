@@ -7,6 +7,7 @@ import 'package:html/dom.dart' as dom;
 import 'package:html/parser.dart' as html_parser;
 import 'package:http/http.dart' as http;
 
+import '../../core/lang.dart';
 import '../../models/translation/translation_models.dart';
 import 'local_llama_ffi.dart';
 import 'local_model_manager.dart';
@@ -56,7 +57,7 @@ class AiTranslationService {
   }) async {
     if (texts.isEmpty) return const [];
     if (!AiTranslationSettings.hasCredentialsFor(provider)) {
-      throw StateError('${provider.label} requires an API key in Settings > Reading > AI translation.');
+      throw StateError(tr('{label} requires an API key in Settings > Reading > AI translation.', {'label': provider.label}));
     }
 
     if (provider == TranslationProvider.localGguf && LocalModelManager.instance.activePath.value.isEmpty) {
@@ -179,11 +180,11 @@ class AiTranslationService {
             .get(Uri.parse(pageUrl), headers: mergedHeaders)
             .timeout(const Duration(seconds: 20));
         if (resp.statusCode != 200 || resp.bodyBytes.isEmpty) {
-          return MangaPageTranslationFailure('Failed to download page image (HTTP ${resp.statusCode})');
+          return MangaPageTranslationFailure(tr('Failed to download page image (HTTP {statusCode})', {'statusCode': resp.statusCode}));
         }
         bytes = resp.bodyBytes;
       } catch (e) {
-        return MangaPageTranslationFailure('Could not download page image: $e');
+        return MangaPageTranslationFailure(tr('Could not download page image: {e}', {'e': e}));
       }
     }
 
@@ -219,7 +220,7 @@ class AiTranslationService {
     await AiTranslationSettings.reloadIfNeeded();
     final key = (apiKey ?? AiTranslationSettings.apiKeyFor(provider)).trim();
     if (provider.requiresKey && key.isEmpty) {
-      throw StateError('${provider.label} requires an API key.');
+      throw StateError(tr('{label} requires an API key.', {'label': provider.label}));
     }
     final translated = await _translateChunk(
       const ['Hello world'],
@@ -355,6 +356,28 @@ class AiTranslationService {
     return out;
   }
 
+  /// [text] in [to], by Google's public translator. A long one (an actor's story) goes in parts,
+  /// cut between paragraphs or sentences.
+  Future<String> google(String text, String to) async {
+    const most = 4000;
+    if (text.length <= most) return _googleSingle(text, sourceLang: 'auto', targetLang: to);
+    final out = StringBuffer();
+    var rest = text;
+    while (rest.isNotEmpty) {
+      var cut = rest.length;
+      if (cut > most) {
+        cut = rest.lastIndexOf('\n', most) + 1;
+        if (cut < most ~/ 2) cut = rest.lastIndexOf('. ', most) + 2;
+        if (cut < most ~/ 2) cut = most;
+      }
+      final part = rest.substring(0, cut), said = part.trimRight();
+      if (said.isNotEmpty) out.write(await _googleSingle(said, sourceLang: 'auto', targetLang: to));
+      out.write(part.substring(said.length));
+      rest = rest.substring(cut);
+    }
+    return out.toString();
+  }
+
   Future<String> _googleSingle(
     String text, {
     required String sourceLang,
@@ -481,10 +504,10 @@ class AiTranslationService {
       throw Exception('Gemini HTTP ${resp.statusCode}: ${_extractHttpError(resp.body)}');
     }
     final decoded = jsonDecode(resp.body);
-    if (decoded is! Map) throw Exception('Invalid Gemini response');
+    if (decoded is! Map) throw Exception(tr('Invalid Gemini response'));
     final candidates = decoded['candidates'];
     if (candidates is! List || candidates.isEmpty) {
-      throw Exception('Gemini returned no translation candidates');
+      throw Exception(tr('Gemini returned no translation candidates'));
     }
     final first = candidates.first;
     final content = first is Map ? first['content'] : null;
@@ -577,10 +600,10 @@ class AiTranslationService {
       throw Exception('${provider.label} HTTP ${resp.statusCode}: ${_extractHttpError(resp.body)}');
     }
     final decoded = jsonDecode(resp.body);
-    if (decoded is! Map) throw Exception('Invalid JSON response from ${provider.label}');
+    if (decoded is! Map) throw Exception(tr('Invalid JSON response from {label}', {'label': provider.label}));
     final choices = decoded['choices'];
     if (choices is! List || choices.isEmpty) {
-      throw Exception('${provider.label} returned no choices');
+      throw Exception(tr('{label} returned no choices', {'label': provider.label}));
     }
     final msg = choices.first is Map ? (choices.first as Map)['message'] : null;
     final content = msg is Map ? msg['content'] : null;
@@ -623,7 +646,7 @@ class AiTranslationService {
 
   static String _extractHttpError(String body) {
     final clean = body.trim();
-    if (clean.isEmpty) return 'Empty response';
+    if (clean.isEmpty) return tr('Empty response');
     try {
       final decoded = jsonDecode(clean);
       if (decoded is Map) {

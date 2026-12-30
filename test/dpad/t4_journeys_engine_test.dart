@@ -129,7 +129,7 @@ void main() {
     await openMenu(t, 'More');
     expect(find.text('Zoom'), findsOneWidget, reason: 'what Media3 can do is there');
     expect(find.text('Ambient lighting'), findsNothing);
-    expect(find.text('UPSCALING'), findsNothing);
+    expect(find.text('Upscaling'), findsNothing);
     expect(find.text('NVIDIA Image Scaling'), findsNothing, reason: 'nor named as in use');
     await Bed.picture(t, 'engine/media3_more');
 
@@ -151,7 +151,7 @@ void main() {
 
     await openMenu(t, 'More');
     expect(find.text('Ambient lighting'), findsOneWidget);
-    expect(find.text('UPSCALING'), findsOneWidget);
+    expect(find.text('Upscaling'), findsOneWidget);
     expect(find.text('NVIDIA Image Scaling'), findsOneWidget);
     await openMenu(t, 'Audio');
     await t.scrollUntilVisible(find.text('Channels'), 120, scrollable: find.descendant(of: find.byType(PlayerPanel), matching: find.byType(Scrollable)).last);

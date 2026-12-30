@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../core/lang.dart';
 import '../../core/theme.dart';
 import '../../data/cast/cast_client.dart';
 import '../../data/cast/cast_discovery.dart';
@@ -235,13 +236,13 @@ class _LanSwitchDeviceViewState extends State<LanSwitchDeviceView> {
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
-                        widget.castOnly ? 'Cast to TV' : 'Cast & Devices',
+                        widget.castOnly ? tr('Cast to TV') : tr('Cast & Devices'),
                         style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
                       ),
                     ),
                     if (widget.captureCastMedia != null)
                       IconButton(
-                        tooltip: 'Rescan TVs',
+                        tooltip: tr('Rescan TVs'),
                         visualDensity: VisualDensity.compact,
                         onPressed: disc.scanning.value ? null : () => unawaited(disc.startScan()),
                         icon: disc.scanning.value
@@ -249,7 +250,7 @@ class _LanSwitchDeviceViewState extends State<LanSwitchDeviceView> {
                             : const Icon(Icons.refresh_rounded, size: 19),
                       ),
                     Pressable(
-                      tooltip: 'Close',
+                      tooltip: tr('Close'),
                       onTap: () => Navigator.of(context).pop(),
                       builder: (_, hovered, _) => Container(
                         padding: const EdgeInsets.all(6),
@@ -376,7 +377,7 @@ class _LanSwitchDeviceViewState extends State<LanSwitchDeviceView> {
                     ),
                     const Spacer(),
                     if (disc.scanning.value)
-                      Text('Scanning…', style: TextStyle(fontSize: 11.5, color: VyseColors.accent)),
+                      Text(tr('Scanning…'), style: TextStyle(fontSize: 11.5, color: VyseColors.accent)),
                   ]),
                   const SizedBox(height: 8),
                   if (castDevices.isEmpty)
@@ -457,14 +458,14 @@ class _LanSwitchDeviceViewState extends State<LanSwitchDeviceView> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('Controlling ${_remotePeer!.deviceName}', style: const TextStyle(fontWeight: FontWeight.w700)),
+                          Text(tr('Controlling {device}', {'device': _remotePeer!.deviceName}), style: const TextStyle(fontWeight: FontWeight.w700)),
                           const SizedBox(height: 12),
                           Wrap(
                             spacing: 8,
                             runSpacing: 8,
                             children: [
                               PillButton(
-                                label: _remotePlaying ? 'Pause' : 'Play',
+                                label: _remotePlaying ? tr('Pause') : tr('Play'),
                                 icon: _remotePlaying ? Icons.pause_rounded : Icons.play_arrow_rounded,
                                 primary: true,
                                 onTap: () => unawaited(_sendCmd(const LanRemoteCommand(type: LanRemoteCommandType.togglePause))),

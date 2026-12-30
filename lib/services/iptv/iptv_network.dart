@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import '../../models/iptv/iptv_models.dart';
 import 'pastesh_decryptor.dart';
+import '../../data/tracker_secrets.dart' as secrets;
 
 /// Xtream-Codes player_api client. Login + categories + streams + episodes + EPG.
 class IptvClient {
@@ -544,16 +545,11 @@ class IptvScraper {
   static List<IptvPortal>? _cachedCloudPortals;
   static bool _isLoadingCloudPortals = false;
 
-  static const _catalogSubs = ['IPTV_ZONENEW', 'FreeIPTV', 'iptvguru', 'IPTVfree'];
-  static const _oauthUa = 'PlayTorrio/1.3.6 (by /u/PlayTorrioApp)';
-  static const _oauthClientIds = [
-    'ohXpoqrZYub1kg', // Slide for Reddit
-    'NOe2iKrPPzwscA', // RedReader
-    'JrPdG8Z6dkWNxA', // Stealth
-  ];
+  // (r/IPTV_ZONENEW and r/iptvguru are gone: 404 since December 2026)
+  static const _catalogSubs = ['FreeIPTV', 'IPTVfree'];
+  static const _oauthUa = 'VyseTV/1.1 (IPTV catalog reader)';
   static String? _oauthToken;
   static DateTime? _oauthTokenExpiry;
-  static int _oauthClientIdx = 0;
   static const _ua = 'Mozilla/5.0 (Linux; Android 11; PlayTorrio) '
       'AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0 Safari/537.36';
 
@@ -705,7 +701,14 @@ class IptvScraper {
     } else if (after != null && after.isNotEmpty) {
       redditAfter = after;
     }
-    return _scrapeRedditCatalog(maxResults: maxResults, after: redditAfter);
+    final result = await _scrapeRedditCatalog(
+            maxResults: maxResults, after: redditAfter)
+        .timeout(const Duration(seconds: 30),
+            onTimeout: () => const ScrapePage(portals: [], nextAfter: null));
+    if (result.portals.isEmpty && (after == null || after.isEmpty)) {
+      return _scrapeCloudVaultCatalog(maxResults: maxResults, after: null);
+    }
+    return result;
   }
 
   static Future<ScrapePage> _scrapeRedditCatalog(
@@ -749,6 +752,33 @@ class IptvScraper {
           nextAfter = 'reddit:${subIdx + 1}:';
         }
 
+        _processPosts(posts, out, maxResults);
+        await _processDeepLinks(posts, out, maxResults);
+        return ScrapePage(portals: out.values.toList(), nextAfter: nextAfter);
+      }
+    }
+
+    // Fallback: public JSON (no OAuth)
+    final pubJson = await _fetchCatalogPublicJson(
+        sub: currentSub, after: redditAfter);
+    if (pubJson != null) {
+      Map<String, dynamic>? data;
+      try {
+        data = (json.decode(pubJson) as Map<String, dynamic>)['data']
+            as Map<String, dynamic>?;
+      } catch (_) {}
+      if (data != null) {
+        final posts = data['children'] as List? ?? [];
+        final nextAfterRaw = data['after']?.toString();
+        final hasMore = nextAfterRaw != null &&
+            nextAfterRaw.isNotEmpty &&
+            nextAfterRaw != 'null';
+        String? nextAfter;
+        if (hasMore) {
+          nextAfter = 'reddit:$subIdx:$nextAfterRaw';
+        } else if (subIdx + 1 < _catalogSubs.length) {
+          nextAfter = 'reddit:${subIdx + 1}:';
+        }
         _processPosts(posts, out, maxResults);
         await _processDeepLinks(posts, out, maxResults);
         return ScrapePage(portals: out.values.toList(), nextAfter: nextAfter);
@@ -1117,15 +1147,25 @@ class IptvScraper {
       .replaceAll('&#39;', "'")
       .replaceAll('&#32;', ' ');
 
+  static const _oauthClientIds = [
+    secrets.redditClientId,
+    'oBeeSweh7Yagwe',      // RedReader
+    'NOe2iKrPPzwscA',      // Infinity
+    'ccma_amYObtGTw',      // Slide
+  ];
+  static var _oauthClientIdx = 0;
+
   static Future<String?> _getOAuthToken() async {
     if (_oauthToken != null &&
         _oauthTokenExpiry != null &&
         DateTime.now().isBefore(_oauthTokenExpiry!)) {
       return _oauthToken;
     }
-    for (var i = 0; i < _oauthClientIds.length; i++) {
-      final idx = (_oauthClientIdx + i) % _oauthClientIds.length;
-      final clientId = _oauthClientIds[idx];
+    final ids = _oauthClientIds.where((s) => s.isNotEmpty).toList();
+    if (ids.isEmpty) return null;
+    final start = _oauthClientIdx % ids.length;
+    for (var i = 0; i < ids.length; i++) {
+      final clientId = ids[(start + i) % ids.length];
       try {
         final resp = await http.post(
           Uri.parse('https://www.reddit.com/api/v1/access_token'),
@@ -1148,16 +1188,15 @@ class IptvScraper {
             _oauthToken = token;
             _oauthTokenExpiry = DateTime.now()
                 .add(Duration(seconds: expiresIn - 60));
-            _oauthClientIdx = idx;
+            _oauthClientIdx = (start + i) % ids.length;
             return token;
           }
         }
       } catch (_) {}
     }
-    _oauthClientIdx =
-        (_oauthClientIdx + 1) % _oauthClientIds.length;
     _oauthToken = null;
     _oauthTokenExpiry = null;
+    _oauthClientIdx = (_oauthClientIdx + 1) % ids.length;
     return null;
   }
 
@@ -1184,6 +1223,41 @@ class IptvScraper {
       if (resp.statusCode == 401 || resp.statusCode == 403) {
         _oauthToken = null;
         _oauthTokenExpiry = null;
+        _oauthClientIdx++;
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  static DateTime? _pubJsonLastFetch;
+
+  static Future<String?> _fetchCatalogPublicJson(
+      {required String sub, String? after}) async {
+    if (_pubJsonLastFetch != null) {
+      final wait = _pubJsonLastFetch!
+          .add(const Duration(seconds: 2))
+          .difference(DateTime.now());
+      if (wait.inMilliseconds > 0) {
+        await Future<void>.delayed(wait);
+      }
+    }
+    final base =
+        'https://www.reddit.com/r/$sub/new.json?limit=100&sort=new&raw_json=1';
+    final url = (after == null || after.isEmpty)
+        ? base
+        : '$base&after=$after';
+    try {
+      _pubJsonLastFetch = DateTime.now();
+      final resp = await http.get(Uri.parse(url), headers: {
+        'User-Agent':
+            'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 '
+                '(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+        'Accept': 'text/html,application/xhtml+xml,application/json,*/*',
+        'Accept-Language': 'en-US,en;q=0.9',
+      }).timeout(const Duration(seconds: 15));
+      if (resp.statusCode == 200) {
+        final t = resp.body.trimLeft();
+        if (t.startsWith('{') || t.startsWith('[')) return resp.body;
       }
     } catch (_) {}
     return null;

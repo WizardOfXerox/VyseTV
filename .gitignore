@@ -72,6 +72,8 @@ FRONTEND_PROMPT.md
 # This build's own server addresses. The copy in the repository is
 # lib/data/server_config.example.dart; the real one never leaves the build machine.
 /lib/data/server_config.dart
+# the same for tracker apps' client ids that are kept out of the source (tracker_secrets.example.dart)
+/lib/data/tracker_secrets.dart
 
 # the Vega runtime build's packages
 /tool/vega_runtime/node_modules/
@@ -85,3 +87,6 @@ packages/vyse_webos/webos/prebuilt/
 
 # the TV converter's build (FFmpeg and zlib, fetched and built by native/tvconv/build.py)
 native/tvconv/build/
+
+# AI notes: names the server, key locations and personal details; never publish
+/AI_NOTES.md

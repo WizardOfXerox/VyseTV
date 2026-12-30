@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/accent.dart';
+import '../../core/lang.dart';
 import '../../core/layout.dart';
 import '../../core/theme.dart';
 import '../../data/music/music_library.dart';
@@ -12,6 +13,7 @@ import '../../widgets/section_chrome.dart';
 import 'music_detail_pages.dart' show playTracks;
 import 'music_pages.dart';
 import 'music_ui.dart';
+import '../../widgets/liquid.dart';
 
 /// Music's search when what was typed or pasted is a YouTube or YouTube Music playlist (its link,
 /// or its id on its own): the playlist instead of results. Its cover, name, owner and songs,
@@ -83,16 +85,16 @@ class _PlaylistImportViewState extends State<PlaylistImportView> {
 
   Future<void> _save(YtPlaylist p, List<MyPlaylist> mine) async {
     if (!_done) {
-      final left = _error != null ? "Some songs didn't load. Try again first." : 'Still loading songs: ${_got(p)}';
-      showToast(context, Text(left), icon: Icons.hourglass_top_rounded);
+      final left = _error != null ? tr("Some songs didn't load. Try again first.") : tr('Still loading songs: {got}', {'got': _got(p)});
+      showToast(context, ownText(left), icon: Icons.hourglass_top_rounded);
       return;
     }
     // a song listed twice is kept once, as in every playlist of yours
     final seen = <String>{};
     final tracks = [for (final t in _tracks) if (seen.add(t.id)) t];
-    final answer = await showDialog<(String, bool)>(
+    final answer = await showVyseDialog<(String, bool)>(
       context: context,
-      builder: (_) => _SaveDialog(name: mine.firstOrNull?.name ?? (p.title.isEmpty ? 'Playlist' : p.title), songs: tracks.length, parts: MusicLibrary.fitRows(tracks).length, before: mine),
+      builder: (_) => _SaveDialog(name: mine.firstOrNull?.name ?? (p.title.isEmpty ? tr('Playlist') : p.title), songs: tracks.length, parts: MusicLibrary.fitRows(tracks).length, before: mine),
     );
     if (answer == null || !mounted) return;
     final ids = MusicLibrary.saveFromYouTube(
@@ -106,7 +108,7 @@ class _PlaylistImportViewState extends State<PlaylistImportView> {
     final name = MusicLibrary.playlist(ids.first)?.name ?? answer.$1;
     showToast(
       context,
-      Text(mine.isEmpty ? 'Saved to your playlists: $name' : 'Updated $name: ${_songs(tracks.length)}', maxLines: 1, overflow: TextOverflow.ellipsis),
+      ownText(mine.isEmpty ? tr('Saved to your playlists: {name}', {'name': name}) : tr('Updated {name}: {songs}', {'name': name, 'songs': _songs(tracks.length)}), maxLines: 1, overflow: TextOverflow.ellipsis),
       icon: Icons.playlist_add_check_rounded,
       onTap: () {
         if (mounted) openMyPlaylist(context, ids.first);
@@ -114,7 +116,7 @@ class _PlaylistImportViewState extends State<PlaylistImportView> {
     );
   }
 
-  String _got(YtPlaylist p) => p.count != null && p.count! > _tracks.length ? '${_num(_tracks.length)} of ${_num(p.count!)}' : _num(_tracks.length);
+  String _got(YtPlaylist p) => p.count != null && p.count! > _tracks.length ? tr('{num} of {num2}', {'num': _num(_tracks.length), 'num2': _num(p.count!)}) : _num(_tracks.length);
 
   @override
   Widget build(BuildContext context) {
@@ -127,13 +129,13 @@ class _PlaylistImportViewState extends State<PlaylistImportView> {
       final mix = gone && widget.link.mix;
       return EmptyState(
         icon: gone ? Icons.lock_outline_rounded : Icons.wifi_off_rounded,
-        title: mix ? "That's a YouTube mix, not a playlist" : (gone ? "This playlist is private or doesn't exist" : "Couldn't load this playlist"),
+        title: mix ? tr("That's a YouTube mix, not a playlist") : (gone ? tr("This playlist is private or doesn't exist") : tr("Couldn't load this playlist")),
         body: mix
-            ? 'YouTube makes a mix up as you listen, so there is no list to save. Paste the link of a playlist instead.'
+            ? tr('YouTube makes a mix up as you listen, so there is no list to save. Paste the link of a playlist instead.')
             : gone
-            ? 'Only public and unlisted playlists can be saved. Check the link, or make the playlist public on YouTube and paste it again.'
-            : 'Check your connection and try again.',
-        action: ('Try again', _retry),
+            ? tr('Only public and unlisted playlists can be saved. Check the link, or make the playlist public on YouTube and paste it again.')
+            : tr('Check your connection and try again.'),
+        action: (tr('Try again'), _retry),
       );
     }
     return ValueListenableBuilder(
@@ -152,57 +154,57 @@ class _PlaylistImportViewState extends State<PlaylistImportView> {
       MusicHero(
         art: NetImage(url: sizedArt(p.thumb, 600), fallback: Icons.queue_music_rounded),
         kind: 'YouTube playlist',
-        title: p.title.isEmpty ? 'Playlist' : p.title,
+        title: p.title.isEmpty ? tr('Playlist') : p.title,
         lines: [
           MetaLine(parts: [(p.author, null), (_songs(p.count ?? n), null)]),
           if (p.description.isNotEmpty)
-            Text(p.description, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, color: VyseColors.textDim)),
+            ownText(p.description, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, color: VyseColors.textDim)),
           if (_error != null)
             _Note(
               icon: Icons.error_outline_rounded,
-              text: "Couldn't load every song (${_got(p)})",
-              action: ('Try again', _retry),
+              text: tr("Couldn't load every song ({got})", {'got': _got(p)}),
+              action: (tr('Try again'), _retry),
             )
           else if (!_done)
-            _Note(icon: Icons.downloading_rounded, text: 'Loading songs: ${_got(p)}')
+            _Note(icon: Icons.downloading_rounded, text: tr('Loading songs: {got}', {'got': _got(p)}))
           else if (saved)
             _Note(
               icon: Icons.library_add_check_rounded,
-              text: mine.length == 1 ? 'In your playlists as ${mine.first.name}' : 'In your playlists as ${mine.first.name} and ${mine.length - 1} more ${mine.length == 2 ? 'part' : 'parts'}',
+              text: mine.length == 1 ? tr('In your playlists as {name}', {'name': mine.first.name}) : trn(mine.length - 1, 'In your playlists as {name} and {n} more part', 'In your playlists as {name} and {n} more parts', {'name': mine.first.name}),
               accent: true,
             )
           else if (missing > 0)
-            _Note(icon: Icons.info_outline_rounded, text: '${_songs(missing)} on it ${missing == 1 ? 'is' : 'are'} no longer on YouTube and ${missing == 1 ? 'is' : 'are'} left out'),
+            _Note(icon: Icons.info_outline_rounded, text: trn(missing, '{n} song on it is no longer on YouTube and is left out', '{n} songs on it are no longer on YouTube and are left out', {'n': _num(missing)})),
         ],
         actions: [
           PillButton(
             primary: true,
             icon: saved ? Icons.sync_rounded : Icons.playlist_add_rounded,
-            label: saved ? 'Update my copy' : 'Save to my playlists',
+            label: saved ? tr('Update my copy') : tr('Save to my playlists'),
             onTap: () => _save(p, mine),
           ),
-          PillButton(icon: Icons.play_arrow_rounded, label: 'Play', onTap: _play),
-          PillButton(icon: Icons.shuffle_rounded, label: 'Shuffle', onTap: () => _play(shuffled: true)),
-          if (saved) RoundAction(icon: Icons.queue_music_rounded, tooltip: 'Open my copy', onTap: () => openMyPlaylist(context, mine.first.id)),
+          PillButton(icon: Icons.play_arrow_rounded, label: tr('Play'), onTap: _play),
+          PillButton(icon: Icons.shuffle_rounded, label: tr('Shuffle'), onTap: () => _play(shuffled: true)),
+          if (saved) RoundAction(icon: Icons.queue_music_rounded, tooltip: tr('Open my copy'), onTap: () => openMyPlaylist(context, mine.first.id)),
         ],
       ),
       if (n == 0 && _done)
-        const EmptyState(icon: Icons.playlist_remove_rounded, title: 'No songs to play', body: 'It is empty, or every song on it has been taken off YouTube.')
+        EmptyState(icon: Icons.playlist_remove_rounded, title: tr('No songs to play'), body: tr('It is empty, or every song on it has been taken off YouTube.'))
       else
         Padding(
-          padding: EdgeInsets.fromLTRB(inset - 10, 0, right - 10, 0),
+          padding: EdgeInsetsDirectional.fromSTEB(inset - 10, 0, right - 10, 0),
           child: Column(children: [
             for (var i = 0; i < n && i < _shown; i++) TrackRow(track: _tracks[i], queue: _tracks, index: i),
           ]),
         ),
       if (n > _shown)
         Padding(
-          padding: EdgeInsets.fromLTRB(inset, 14, right, 0),
+          padding: EdgeInsetsDirectional.fromSTEB(inset, 14, right, 0),
           child: Align(
-            alignment: Alignment.centerLeft,
+            alignment: AlignmentDirectional.centerStart,
             child: PillButton(
               icon: Icons.expand_more_rounded,
-              label: 'Show ${_num(n - _shown > 200 ? 200 : n - _shown)} more',
+              label: tr('Show {n} more', {'n': _num(n - _shown > 200 ? 200 : n - _shown)}),
               onTap: () => setState(() => _shown += 200),
             ),
           ),
@@ -229,11 +231,11 @@ class _Note extends StatelessWidget {
       runSpacing: 4,
       children: [
         Icon(icon, size: 16, color: color),
-        Text(text, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: color)),
+        ownText(text, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: color)),
         if (action != null)
           Pressable(
             onTap: action!.$2,
-            builder: (context, hovered, _) => Text(
+            builder: (context, hovered, _) => ownText(
               action!.$1,
               style: TextStyle(
                 fontSize: 12.5,
@@ -283,11 +285,11 @@ class _SaveDialogState extends State<_SaveDialog> {
   Widget build(BuildContext context) {
     final had = widget.before.fold<int>(0, (s, p) => s + p.tracks.length);
     final name = _name.text.trim().isEmpty ? widget.name : _name.text.trim();
-    final border = OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: VyseColors.stroke));
-    return AlertDialog(
+    final border = OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: VyseColors.stroke));
+    return VyseAlertDialog(
       backgroundColor: const Color(0xFF101118),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: BorderSide(color: VyseColors.stroke)),
-      title: Text(_update ? 'Update your copy' : 'Save to my playlists', style: const TextStyle(fontWeight: FontWeight.w800)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
+      title: ownText(_update ? tr('Update your copy') : tr('Save to my playlists'), style: const TextStyle(fontWeight: FontWeight.w800)),
       content: SizedBox(
         width: 400,
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -297,25 +299,25 @@ class _SaveDialogState extends State<_SaveDialog> {
             onChanged: (_) => setState(() {}),
             onSubmitted: (_) => _ok(),
             decoration: InputDecoration(
-              labelText: 'Name',
+              labelText: tr('Name'),
               labelStyle: TextStyle(color: VyseColors.textDim),
               filled: true,
               fillColor: Colors.white.withValues(alpha: .05),
               contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
               border: border,
               enabledBorder: border,
-              focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: accentOf(context))),
+              focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: accentOf(context))),
             ),
           ),
           const SizedBox(height: 6),
-          Text(
+          ownText(
             [
               if (_update)
-                'Your copy has ${_songs(had)}. Its songs become the ${_songs(widget.songs)} this playlist has now.'
+                tr('Your copy has {songs}. Its songs become the {songs2} this playlist has now.', {'songs': _songs(had), 'songs2': _songs(widget.songs)})
               else
-                '${_songs(widget.songs)}, synced to your account like your other playlists.',
+                tr('{songs}, synced to your account like your other playlists.', {'songs': _songs(widget.songs)}),
               if (widget.parts > 1)
-                'That is more than one playlist holds, so it is kept as ${widget.parts} playlists: $name, $name (part 2)${widget.parts > 2 ? '…' : ''}',
+                tr('That is more than one playlist holds, so it is kept as {parts} playlists: {name}, {name} (part 2){value}', {'parts': widget.parts, 'name': name, 'value': widget.parts > 2 ? '…' : ''}),
             ].join(' '),
             style: TextStyle(fontSize: 12.5, color: VyseColors.textDim, height: 1.4),
           ),
@@ -328,22 +330,22 @@ class _SaveDialogState extends State<_SaveDialog> {
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(_public ? 'Public' : 'Private', style: const TextStyle(fontWeight: FontWeight.w700)),
-                    Text(_public ? 'Shows on your Party profile' : 'Only you see it', style: TextStyle(fontSize: 12, color: VyseColors.textDim)),
+                    ownText(_public ? tr('Public') : tr('Private'), style: const TextStyle(fontWeight: FontWeight.w700)),
+                    ownText(_public ? tr('Shows on your Party profile') : tr('Only you see it'), style: TextStyle(fontSize: 12, color: VyseColors.textDim)),
                   ]),
                 ),
-                Switch(value: _public, activeThumbColor: accentOf(context), onChanged: (v) => setState(() => _public = v)),
+                VyseSwitch(value: _public, activeThumbColor: accentOf(context), onChanged: (v) => setState(() => _public = v)),
               ]),
             ),
           ],
         ]),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: Text('Cancel', style: TextStyle(color: VyseColors.text))),
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('Cancel'), style: TextStyle(color: VyseColors.text))),
         FilledButton(
           style: FilledButton.styleFrom(backgroundColor: accentOf(context), foregroundColor: onAccentOf(context)),
           onPressed: _ok,
-          child: Text(_update ? 'Update' : 'Save', style: const TextStyle(fontWeight: FontWeight.w800)),
+          child: ownText(_update ? tr('Update') : tr('Save'), style: const TextStyle(fontWeight: FontWeight.w800)),
         ),
       ],
     );
@@ -361,4 +363,4 @@ String _num(int n) {
   return b.toString();
 }
 
-String _songs(int n) => '${_num(n)} ${n == 1 ? 'song' : 'songs'}';
+String _songs(int n) => trn(n, '{n} song', '{n} songs', {'n': _num(n)});

@@ -10,6 +10,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
+import '../../core/lang.dart';
 import '../../core/platform/apple_tv.dart';
 
 class ExternalPlayer {
@@ -93,7 +94,7 @@ class ExternalPlayer {
       if (AppleTv.isTv) {
         // (the link alone: neither app takes headers or a start; a torrent's stream ends when
         // tvOS puts VyseTV to sleep behind the other app)
-        return await AppleTv.openExternal(name, url) ? null : "Couldn't open $name";
+        return await AppleTv.openExternal(name, url) ? null : tr("Couldn't open {name}", {'name': name});
       }
       if (exe == null) {
         // Android answers only when the other app closes; an error (no app) comes at once.
@@ -108,9 +109,9 @@ class ExternalPlayer {
       await Process.start(exe!, _args(url, start, title, headers), mode: ProcessStartMode.detached);
       return null;
     } on PlatformException catch (e) {
-      return e.code == 'APP_NOT_FOUND' ? 'No app on this device can play it' : "Couldn't open $name";
+      return e.code == 'APP_NOT_FOUND' ? tr('No app on this device can play it') : tr("Couldn't open {name}", {'name': name});
     } catch (_) {
-      return "Couldn't open $name";
+      return tr("Couldn't open {name}", {'name': name});
     }
   }
 }

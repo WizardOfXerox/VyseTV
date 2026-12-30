@@ -11,6 +11,7 @@ import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../core/lang.dart';
 import '../../screens/player/player_episodes.dart' show EpisodeInfo, EpisodeStore;
 import '../../screens/player/player_page.dart' show PlayerEpisode;
 import '../catalog/tmdb.dart' show Media, Season;
@@ -61,14 +62,14 @@ class IptvPlayback implements OutsidePlayback {
   @override
   String get label => 'IPTV · $portal';
   @override
-  String get note => 'From your portal';
+  String get note => tr('From your portal');
   @override
   String? get logo => null;
 
   @override
   Future<ServerStream> open(PlayerEpisode? ep) async {
     final video = ep == null ? _film : episodes?.video(ep.season, ep.number);
-    if (video == null) throw StateError("The portal doesn't list this episode.");
+    if (video == null) throw StateError(tr("The portal doesn't list this episode."));
     _now = video;
     final path = Uri.tryParse(video.url)?.path.toLowerCase() ?? '';
     return ServerStream(
@@ -119,7 +120,7 @@ class IptvEpisodeStore extends EpisodeStore {
       count[season] = (count[season] ?? 0) + 1;
     }
     final numbers = count.keys.toList()..sort((a, b) => a == 0 ? 1 : (b == 0 ? -1 : a.compareTo(b)));
-    return [for (final n in numbers) Season(n, n == 0 ? 'Specials' : 'Season $n', count[n]!, null, null)];
+    return [for (final n in numbers) Season(n, n == 0 ? tr('Specials') : tr('Season {n}', {'n': n}), count[n]!, null, null)];
   }
 
   @override
@@ -130,7 +131,7 @@ class IptvEpisodeStore extends EpisodeStore {
     ]..sort((a, b) => a.number.compareTo(b.number));
     return [
       for (final v in list)
-        EpisodeInfo(n, v.number, v.title.trim().isEmpty ? 'Episode ${v.number}' : v.title, v.overview, v.image == null || v.image!.isEmpty ? null : v.image, null, null),
+        EpisodeInfo(n, v.number, v.title.trim().isEmpty ? tr('Episode {number}', {'number': v.number}) : v.title, v.overview, v.image == null || v.image!.isEmpty ? null : v.image, null, null),
     ];
   }
 }

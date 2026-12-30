@@ -5,6 +5,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:vyse_tv/data/app_settings.dart';
 import 'package:vyse_tv/data/sources/film_sources/common.dart';
 import 'package:vyse_tv/data/sources/film_sources/film_sources.dart';
 import 'package:vyse_tv/data/sources/film_sources/source_settings.dart';
@@ -14,7 +15,10 @@ import 'package:vyse_tv/screens/player/player_menus.dart';
 import 'harness.dart';
 
 void main() {
-  setUpAll(() => Bed.boot(as: TargetPlatform.windows));
+  setUpAll(() async {
+      await Bed.boot(as: TargetPlatform.windows);
+      AppSettings.playerLook.set('classic'); // (VyseTV's own layout: t4_journeys_player_stage_test)
+    });
   late FakeRoute route;
   setUp(() {
     debugFilmSources = [
@@ -50,7 +54,7 @@ void main() {
     expect(panel(t).tab, MenuTab.info);
     expect(inMenu(find.byType(InfoPane)), findsOneWidget);
     expect(t.widget<MenuSegments<MenuTab>>(inMenu(find.byType(MenuSegments<MenuTab>))).value, MenuTab.more, reason: 'More stays lit: it is where Stream info lives');
-    expect(inMenu(find.text('SOURCE')), findsOneWidget);
+    expect(inMenu(find.text('Source')), findsWidgets);
     expect(inMenu(find.text('First')), findsOneWidget);
     expect(inMenu(find.text('files.test')), findsWidgets, reason: 'the host');
     expect(inMenu(find.textContaining('SECRET123')), findsNothing, reason: 'never the address');
@@ -59,7 +63,7 @@ void main() {
 
     await t.scrollUntilVisible(find.text('Copy report'), 160, scrollable: menuList(t));
     await Bed.settle(t, rounds: 1);
-    expect(inMenu(find.text('OUTCOME')), findsOneWidget, reason: 'the report card is the same list, further down');
+    expect(inMenu(find.text('Outcome')), findsOneWidget, reason: 'the report card is the same list, further down');
     await Bed.picture(t, 'info/card_report');
     String? copied;
     t.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {

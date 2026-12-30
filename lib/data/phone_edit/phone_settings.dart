@@ -6,6 +6,7 @@ import 'package:crypto/crypto.dart' show sha256;
 import 'package:flutter/foundation.dart';
 
 import '../../core/interface_scale.dart' show InterfaceScale;
+import '../../core/lang.dart';
 import '../../core/platform/tizen_tv.dart';
 import '../../core/nav_sections.dart';
 import '../../mpv/mpv.dart' show Upscaler;
@@ -25,6 +26,7 @@ import '../sources/film_sources/film_sources.dart' show FilmSource;
 import '../sources/film_sources/source_settings.dart';
 import '../sources/torrents.dart';
 import '../subtitles/subtitle_style.dart';
+import '../trackers/wetrakr_tracker.dart';
 import '../usenet/newznab.dart' show Newznab;
 import '../usenet/nntp.dart' show NntpResult, NntpTarget, nntpResultText, testProvider;
 import '../usenet/usenet_profile_json.dart';
@@ -100,7 +102,7 @@ class _Toggle extends PhoneItem {
     final v = change['v'];
     if (v is! bool) return null;
     setting.set(v);
-    return PhoneTook('$title: ${v ? 'on' : 'off'}');
+    return PhoneTook(v ? tr('{title}: on', {'title': title}) : tr('{title}: off', {'title': title}));
   }
 }
 
@@ -199,7 +201,7 @@ String _size(int mb) => mb >= 1024 ? '${mb ~/ 1024} GB' : '$mb MB';
 
 /// Your trackers, typed on the phone: addresses split by spaces, commas or lines. Empty clears them.
 class _Trackers extends PhoneItem {
-  _Trackers() : super(AppSettings.torrentTrackers.key, 'Your trackers', 'Added to every torrent. Separate them with spaces');
+  _Trackers() : super(AppSettings.torrentTrackers.key, tr('Your trackers'), tr('Added to every torrent. Separate them with spaces'));
   @override
   String get kind => 'text';
   @override
@@ -212,7 +214,7 @@ class _Trackers extends PhoneItem {
     if (v is! String || v.length > 4000) return null;
     final list = Torrents.trackersIn(v);
     AppSettings.torrentTrackers.set(list.join('\n'));
-    return PhoneTook('Your trackers: ${list.length}');
+    return PhoneTook(tr('Your trackers: {n}', {'n': list.length}));
   }
 }
 
@@ -234,7 +236,7 @@ class _SkipButton extends PhoneItem {
     final off = _off;
     v ? off.remove(segment.name) : off.add(segment.name);
     AppSettings.skipButtonsOff.set([for (final k in SegmentKind.values) if (off.contains(k.name)) k.name].join(','));
-    return PhoneTook('${segment.action}: ${v ? 'on' : 'off'}');
+    return PhoneTook(v ? tr('{title}: on', {'title': segment.action}) : tr('{title}: off', {'title': segment.action}));
   }
 }
 
@@ -270,13 +272,13 @@ class _Order<T> extends PhoneItem {
   Map<String, Object?> get fields => {
     'items': [for (final x in list()) {'id': idOf(x), 'l': labelOf(x), 'on': isOn(x)}],
     'minOn': minOn,
-    'reset': 'Default order',
+    'reset': tr('Default order'),
   };
   @override
   Future<PhoneTook?> take(Map<String, Object?> change) async {
     if (change['reset'] == true) {
       reset();
-      return PhoneTook('$title: default order');
+      return PhoneTook(tr('{title}: default order', {'title': title}));
     }
     final order = change['order'];
     final off = change['off'];
@@ -296,14 +298,14 @@ class _Order<T> extends PhoneItem {
     for (final x in now) {
       if (offIds.contains(idOf(x))) setOn(x, false);
     }
-    return PhoneTook('$title: changed');
+    return PhoneTook(tr('{title}: changed', {'title': title}));
   }
 }
 
 /// Stremio addons: the list, Remove, and Install from a link pasted on the phone. Their links
 /// can hold keys, so only names go to the phone; an addon is known there by a hash of its link.
 class _Addons extends PhoneItem {
-  _Addons() : super('addons', 'Your addons', 'Paste a Stremio addon link to install it on the TV.');
+  _Addons() : super('addons', tr('Your addons'), tr('Paste a Stremio addon link to install it on the TV.'));
   @override
   String get kind => 'addons';
   static String _idOf(Addon a) => sha256.convert(utf8.encode(a.manifestUrl)).toString().substring(0, 16);
@@ -315,7 +317,7 @@ class _Addons extends PhoneItem {
         {
           'id': _idOf(a),
           'l': a.name,
-          'sub': [a.streams && a.subtitles ? 'Sources and subtitles' : (a.streams ? 'Sources' : 'Subtitles'), if (a.builtIn) 'built in', if (!a.enabled) 'off'].join(' · '),
+          'sub': [a.streams && a.subtitles ? tr('Sources and subtitles') : (a.streams ? tr('Sources') : tr('Subtitles')), if (a.builtIn) tr('built in'), if (!a.enabled) tr('off')].join(' · '),
           'removable': !a.builtIn,
         },
     ],
@@ -328,8 +330,8 @@ class _Addons extends PhoneItem {
     if (add is String && add.trim().isNotEmpty && add.length <= 2000) {
       try {
         final a = await Addons.install(add.trim());
-        final what = a.streams && a.subtitles ? ' (sources and subtitles)' : a.streams ? ' (sources)' : ' (subtitles)';
-        return PhoneTook('Installed ${a.name}', PhoneNote('${a.name} is installed$what.'));
+        final what = a.streams && a.subtitles ? tr('sources and subtitles') : (a.streams ? tr('sources') : tr('subtitles'));
+        return PhoneTook(tr('Installed {name}', {'name': a.name}), PhoneNote(tr('{name} is installed ({what}).', {'name': a.name, 'what': what})));
       } catch (e) {
         return PhoneTook(null, PhoneNote('$e', bad: true));
       }
@@ -339,7 +341,7 @@ class _Addons extends PhoneItem {
       final a = Addons.list.value.where((x) => _idOf(x) == remove && !x.builtIn).firstOrNull;
       if (a == null) return null;
       Addons.remove(a);
-      return PhoneTook('Removed ${a.name}', PhoneNote('${a.name} is removed.'));
+      return PhoneTook(tr('Removed {name}', {'name': a.name}), PhoneNote(tr('{name} is removed.', {'name': a.name})));
     }
     return null;
   }
@@ -348,19 +350,19 @@ class _Addons extends PhoneItem {
 /// The debrid key, typed (or pasted) on the phone: checked with the service, then kept in the
 /// TV's keychain like one typed on the TV. It never comes back to the phone.
 class _DebridKey extends PhoneItem {
-  _DebridKey() : super('debrid.key', Debrid.provider == null ? 'Key' : '${Debrid.provider!.label} key', "Kept in this TV's keychain. It never goes to your VyseTV account.");
+  _DebridKey() : super('debrid.key', Debrid.provider == null ? tr('Key') : tr('{label} key', {'label': Debrid.provider!.label}), tr("Kept in this TV's keychain. It never goes to your VyseTV account."));
   @override
   String get kind => 'secret';
   @override
   Map<String, Object?> get fields {
     final p = Debrid.provider;
-    if (p == null) return {'value': '', 'placeholder': 'Pick a service first'};
+    if (p == null) return {'value': '', 'placeholder': tr('Pick a service first')};
     return {
       'value': Debrid.keyed.value.contains(p) ? 'saved' : '',
-      'placeholder': 'Paste your ${p.label} API key',
+      'placeholder': tr('Paste your {label} API key', {'label': p.label}),
       'href': p.keyPage,
-      'hrefLabel': 'Where to find your ${p.label} key',
-      'button': 'Save',
+      'hrefLabel': tr('Where to find your {label} key', {'label': p.label}),
+      'button': tr('Save'),
     };
   }
 
@@ -371,11 +373,11 @@ class _DebridKey extends PhoneItem {
     final key = change['v'];
     final p = Debrid.provider;
     if (key is! String || key.trim().isEmpty || key.length > 500) return null;
-    if (p == null) return const PhoneTook(null, PhoneNote('Pick a service first.', bad: true));
+    if (p == null) return PhoneTook(null, PhoneNote(tr('Pick a service first.'), bad: true));
     final user = await Debrid.verify(p, key.trim());
-    if (user == null) return PhoneTook(null, PhoneNote("${p.label} didn't accept that key. Check you copied all of it.", bad: true));
+    if (user == null) return PhoneTook(null, PhoneNote(tr("{label} didn't accept that key. Check you copied all of it.", {'label': p.label}), bad: true));
     await Debrid.saveKey(p, key.trim());
-    return PhoneTook('Connected to ${p.label}', PhoneNote('Connected to ${p.label}. ${Debrid.describe(user)}'.trim()));
+    return PhoneTook(tr('Connected to {label}', {'label': p.label}), PhoneNote(tr('Connected to {label}. {Debrid}', {'label': p.label, 'Debrid': Debrid.describe(user)}).trim()));
   }
 }
 
@@ -383,14 +385,14 @@ class _DebridKey extends PhoneItem {
 /// like one typed on the TV (and FebBox is switched on and asked first). It never comes back to
 /// the phone.
 class _FebBoxToken extends PhoneItem {
-  _FebBoxToken() : super('febbox.token', 'FebBox UI token', "For films and shows from your own FebBox account. Kept in this TV's keychain; it never goes to your VyseTV account.");
+  _FebBoxToken() : super('febbox.token', tr('FebBox UI token'), tr("For films and shows from your own FebBox account. Kept in this TV's keychain; it never goes to your VyseTV account."));
   @override
   String get kind => 'secret';
   @override
   Map<String, Object?> get fields => {
     'value': FebBox.signedIn.value ? 'saved' : '',
-    'placeholder': 'Paste your FebBox UI token',
-    'button': 'Save',
+    'placeholder': tr('Paste your FebBox UI token'),
+    'button': tr('Save'),
   };
 
   @override
@@ -401,10 +403,10 @@ class _FebBoxToken extends PhoneItem {
     if (token is! String || token.trim().isEmpty || token.length > 2000) return null;
     try {
       final u = await FebBox.signIn(token);
-      if (u == null) return const PhoneTook(null, PhoneNote("FebBox didn't accept that token. Check you copied all of it.", bad: true));
-      return PhoneTook('FebBox is on and asked first', PhoneNote('Signed in to FebBox (${u.describe}). It is on and asked first.'));
+      if (u == null) return PhoneTook(null, PhoneNote(tr("FebBox didn't accept that token. Check you copied all of it."), bad: true));
+      return PhoneTook(tr('FebBox is on and asked first'), PhoneNote(tr('Signed in to FebBox ({describe}). It is on and asked first.', {'describe': u.describe})));
     } catch (_) {
-      return const PhoneTook(null, PhoneNote("Couldn't reach FebBox. Try again in a moment.", bad: true));
+      return PhoneTook(null, PhoneNote(tr("Couldn't reach FebBox. Try again in a moment."), bad: true));
     }
   }
 }
@@ -412,16 +414,16 @@ class _FebBoxToken extends PhoneItem {
 /// Your own TMDB key, pasted on the phone: checked with TMDB, then kept in the TV's keychain like
 /// one typed on the TV, and used instead of VyseTV's. It never comes back to the phone.
 class _TmdbKey extends PhoneItem {
-  _TmdbKey() : super('tmdb.key', 'TMDB key', "Your own key from themoviedb.org, used instead of VyseTV's. Kept in this TV's keychain; it never goes to your VyseTV account.");
+  _TmdbKey() : super('tmdb.key', tr('TMDB key'), tr("Your own key from themoviedb.org, used instead of VyseTV's. Kept in this TV's keychain; it never goes to your VyseTV account."));
   @override
   String get kind => 'secret';
   @override
   Map<String, Object?> get fields => {
     'value': TmdbKey.own.value ? 'saved' : '',
-    'placeholder': 'Paste your API key or API Read Access Token',
+    'placeholder': tr('Paste your API key or API Read Access Token'),
     'href': 'https://www.themoviedb.org/settings/api',
-    'hrefLabel': 'Where to find your TMDB key',
-    'button': 'Save',
+    'hrefLabel': tr('Where to find your TMDB key'),
+    'button': tr('Save'),
   };
 
   @override
@@ -431,10 +433,10 @@ class _TmdbKey extends PhoneItem {
     final key = change['v'];
     if (key is! String || key.trim().isEmpty || key.length > 2000) return null;
     try {
-      if (!await TmdbKey.save(key)) return const PhoneTook(null, PhoneNote("TMDB didn't accept that key. Check you copied all of it.", bad: true));
-      return const PhoneTook('Your TMDB key is used now', PhoneNote('Saved. TMDB is asked with your key now.'));
+      if (!await TmdbKey.save(key)) return PhoneTook(null, PhoneNote(tr("TMDB didn't accept that key. Check you copied all of it."), bad: true));
+      return PhoneTook(tr('Your TMDB key is used now'), PhoneNote(tr('Saved. TMDB is asked with your key now.')));
     } catch (_) {
-      return const PhoneTook(null, PhoneNote("Couldn't reach TMDB. Try again in a moment.", bad: true));
+      return PhoneTook(null, PhoneNote(tr("Couldn't reach TMDB. Try again in a moment."), bad: true));
     }
   }
 }
@@ -445,9 +447,8 @@ class _Dns extends PhoneItem {
   _Dns()
     : super(
         AppSettings.dns.key,
-        'Encrypted DNS',
-        "Look up the sites VyseTV uses over HTTPS with the service you pick, instead of your network's DNS. "
-            '${EncryptedDns.coverage(media3: PlayerEngine.isMedia3, tvPlayer: LinuxTv.isTv)}',
+        tr('Encrypted DNS'),
+        tr("Look up the sites VyseTV uses over HTTPS with the service you pick, instead of your network's DNS. " '{EncryptedDns}', {'EncryptedDns': EncryptedDns.coverage(media3: PlayerEngine.isMedia3, tvPlayer: LinuxTv.isTv)}),
       );
   @override
   String get kind => 'select';
@@ -463,17 +464,17 @@ class _Dns extends PhoneItem {
     final v = change['v'];
     if (v is! String || !EncryptedDns.choices.contains(v)) return null;
     if (v == EncryptedDns.custom && EncryptedDns.parseAddress(AppSettings.dnsUrl.value) == null) {
-      return const PhoneTook(null, PhoneNote('Type your server\'s address in "Custom DNS server" below first.', bad: true));
+      return PhoneTook(null, PhoneNote(tr('Type your server\'s address in "Custom DNS server" below first.'), bad: true));
     }
     AppSettings.dns.set(v);
-    return PhoneTook('Encrypted DNS: ${EncryptedDns.label(v)}');
+    return PhoneTook(tr('Encrypted DNS: {EncryptedDns}', {'EncryptedDns': EncryptedDns.label(v)}));
   }
 }
 
 /// The Custom DNS-over-HTTPS server, typed on the phone: asked for a name first, then saved and
 /// used, as Check and save does on the TV.
 class _DnsAddress extends PhoneItem {
-  _DnsAddress() : super(AppSettings.dnsUrl.key, 'Custom DNS server', 'Its DNS-over-HTTPS address. Checked, then used. An IP address alone becomes https://<that address>/dns-query.');
+  _DnsAddress() : super(AppSettings.dnsUrl.key, tr('Custom DNS server'), tr('Its DNS-over-HTTPS address. Checked, then used. An IP address alone becomes https://<that address>/dns-query.'));
   @override
   String get kind => 'text';
   @override
@@ -486,7 +487,7 @@ class _DnsAddress extends PhoneItem {
     if (v is! String || v.trim().isEmpty || v.length > 500) return null;
     final problem = await EncryptedDns.chooseCustom(v);
     if (problem != null) return PhoneTook(null, PhoneNote('$problem.', bad: true));
-    return PhoneTook('Encrypted DNS: your server', PhoneNote('Saved. Names are looked up with ${EncryptedDns.server} now.'));
+    return PhoneTook(tr('Encrypted DNS: your server'), PhoneNote(tr('Saved. Names are looked up with {server} now.', {'server': EncryptedDns.server})));
   }
 }
 
@@ -495,8 +496,8 @@ class _Lean extends PhoneItem {
   _Lean()
     : super(
         'device.lean',
-        'Lighter interface',
-        'Fewer animations and effects, so VyseTV stays quick on this TV. Switch it off for the full look if your TV keeps up',
+        tr('Lighter interface'),
+        tr('Fewer animations and effects, so VyseTV stays quick on this TV. Switch it off for the full look if your TV keeps up'),
       );
   @override
   String get kind => 'toggle';
@@ -509,7 +510,7 @@ class _Lean extends PhoneItem {
     final v = change['v'];
     if (v is! bool) return null;
     Lean.choose(v);
-    return PhoneTook('$title: ${v ? 'on' : 'off'}');
+    return PhoneTook(v ? tr('{title}: on', {'title': title}) : tr('{title}: off', {'title': title}));
   }
 }
 
@@ -519,18 +520,18 @@ class _Engine extends PhoneItem {
   _Engine()
     : super(
         'device.engine',
-        'Player engine',
-        "Media3 is Android's own player. "
-            'Upscaling, ambient lighting, the 5.1 limit and some subtitle styling need mpv. Applies from the next video',
+        tr('Player engine'),
+        tr("Media3 is Android's own player. "
+            'Upscaling, ambient lighting, the 5.1 limit and some subtitle styling need mpv. Applies from the next video'),
       );
   @override
   String get kind => 'choice';
   @override
   Map<String, Object?> get fields => {
     'value': PlayerEngine.current,
-    'options': const [
-      {'v': PlayerEngine.media3, 'l': 'Media3'},
-      {'v': PlayerEngine.mpv, 'l': 'mpv'},
+    'options': [
+      {'v': PlayerEngine.media3, 'l': tr('Media3')},
+      const {'v': PlayerEngine.mpv, 'l': 'mpv'},
     ],
   };
   @override
@@ -540,7 +541,7 @@ class _Engine extends PhoneItem {
     final v = change['v'];
     if (v != PlayerEngine.media3 && v != PlayerEngine.mpv) return null;
     PlayerEngine.choose(v as String);
-    return PhoneTook('Player engine: ${v == PlayerEngine.media3 ? 'Media3' : 'mpv'}');
+    return PhoneTook('${tr('Player engine')}: ${v == PlayerEngine.media3 ? 'Media3' : 'mpv'}');
   }
 }
 
@@ -556,7 +557,7 @@ class _Action extends PhoneItem {
   @override
   Future<PhoneTook?> take(Map<String, Object?> change) async {
     run();
-    return PhoneTook('$title: reset');
+    return PhoneTook(tr('{title}: reset', {'title': title}));
   }
 }
 
@@ -568,7 +569,7 @@ class _Action extends PhoneItem {
 // phone: left blank, the saved one is kept, but only for the same server. Turning a source on
 // or off, moving it, deleting it and Tune connections stay on the TV.
 
-const _usenetSecretNeeded = 'Enter the password or API key again: a saved one is only used for the server it was saved for.';
+String get _usenetSecretNeeded => tr('Enter the password or API key again: a saved one is only used for the server it was saved for.');
 
 /// The provider and the indexer being filled in, and which saved ones they are.
 class _UsenetDraft {
@@ -676,7 +677,7 @@ class _UsenetField extends PhoneItem {
   Map<String, Object?> get fields {
     if (!secret) return {'value': read(), 'max': max, 'placeholder': ?placeholder, 'button': 'OK'};
     final kept = saved?.call() ?? false;
-    return {'value': kept ? 'saved' : '', 'placeholder': kept ? 'Saved. Leave blank to keep it.' : (placeholder ?? ''), 'button': 'OK'};
+    return {'value': kept ? 'saved' : '', 'placeholder': kept ? tr('Saved. Leave blank to keep it.') : (placeholder ?? ''), 'button': 'OK'};
   }
 
   @override
@@ -690,7 +691,7 @@ class _UsenetField extends PhoneItem {
     _UsenetDraft.changed();
     if (bad != null) return PhoneTook(null, PhoneNote(bad, bad: true));
     final t = v.trim();
-    return PhoneTook(secret ? '$title: typed' : (t.length > 60 ? '$title: changed' : '$title: $t'), done == null ? null : PhoneNote(done!));
+    return PhoneTook(secret ? tr('{title}: typed', {'title': title}) : (t.length > 60 ? tr('{title}: changed', {'title': title}) : '$title: $t'), done == null ? null : PhoneNote(done!));
   }
 }
 
@@ -712,7 +713,7 @@ class _UsenetSwitch extends PhoneItem {
     if (v is! bool) return null;
     write(v);
     _UsenetDraft.changed();
-    return PhoneTook('$title: ${v ? 'on' : 'off'}');
+    return PhoneTook(v ? tr('{title}: on', {'title': title}) : tr('{title}: off', {'title': title}));
   }
 }
 
@@ -764,7 +765,7 @@ class _UsenetAction extends PhoneItem {
 
 Future<String?> _usenetNumber(String v, int lo, int hi, String what, void Function(int) set) async {
   final n = int.tryParse(v.trim());
-  if (n == null || n < lo || n > hi) return 'Use a $what from $lo to $hi.';
+  if (n == null || n < lo || n > hi) return tr('Use a {what} from {lo} to {hi}.', {'what': what, 'lo': lo, 'hi': hi});
   set(n);
   return null;
 }
@@ -787,42 +788,42 @@ List<PhoneItem> _usenetItems() {
   final custom = s.customProfile;
   String presetName(UsenetPreset p) => p == UsenetPreset.custom ? UsenetProfileJson.nameOf(custom) : p.label;
   return [
-    _Group('NNTP provider'),
+    _Group(tr('NNTP provider')),
     _UsenetPick<String>(
       'usenet.provider',
-      'Provider',
-      sub: 'Pick one of yours to change, or add a new one. Nothing changes on the TV until you press Save provider.',
+      tr('Provider'),
+      sub: tr('Pick one of yours to change, or add a new one. Nothing changes on the TV until you press Save provider.'),
       kind: 'select',
-      options: [('', 'Add a new provider'), for (final p in s.providers) (p.id, '${p.name} (${p.host})')],
+      options: [('', tr('Add a new provider')), for (final p in s.providers) (p.id, '${p.name} (${p.host})')],
       read: () => _UsenetDraft.providerId ?? '',
       write: (id) async {
         _UsenetDraft.pickProvider(id);
         return null;
       },
     ),
-    _UsenetField('usenet.provider.name', 'Name', placeholder: 'My provider', max: 80, read: () => _UsenetDraft.provider.name, write: (v) async {
+    _UsenetField('usenet.provider.name', tr('Name'), placeholder: tr('My provider'), max: 80, read: () => _UsenetDraft.provider.name, write: (v) async {
       _UsenetDraft.provider = _UsenetDraft.provider.copyWith(name: v.trim());
       return null;
     }),
-    _UsenetField('usenet.provider.host', 'Server host', placeholder: 'news.example.com', max: 253, read: () => _UsenetDraft.provider.host, write: (v) async {
+    _UsenetField('usenet.provider.host', tr('Server host'), placeholder: 'news.example.com', max: 253, read: () => _UsenetDraft.provider.host, write: (v) async {
       _UsenetDraft.provider = _UsenetDraft.provider.copyWith(host: v.trim());
       return null;
     }),
-    _UsenetField('usenet.provider.port', 'Port', placeholder: '563', max: 5, read: () => '${_UsenetDraft.provider.port}',
+    _UsenetField('usenet.provider.port', tr('Port'), placeholder: '563', max: 5, read: () => '${_UsenetDraft.provider.port}',
         write: (v) => _usenetNumber(v, 1, 65535, 'port', (n) => _UsenetDraft.provider = _UsenetDraft.provider.copyWith(port: n))),
-    _UsenetSwitch('usenet.provider.tls', 'Use TLS', sub: 'A secure connection: usually port 563, or 119 without', read: () => _UsenetDraft.provider.tls, write: (on) {
+    _UsenetSwitch('usenet.provider.tls', tr('Use TLS'), sub: tr('A secure connection: usually port 563, or 119 without'), read: () => _UsenetDraft.provider.tls, write: (on) {
       final port = _UsenetDraft.provider.port;
       _UsenetDraft.provider = _UsenetDraft.provider.copyWith(tls: on, port: port == 119 || port == 563 ? (on ? 563 : 119) : port);
     }),
-    _UsenetField('usenet.provider.username', 'Username', max: 500, read: () => _UsenetDraft.provider.username, write: (v) async {
+    _UsenetField('usenet.provider.username', tr('Username'), max: 500, read: () => _UsenetDraft.provider.username, write: (v) async {
       _UsenetDraft.provider = _UsenetDraft.provider.copyWith(username: v);
       return null;
     }),
     _UsenetField(
       'usenet.provider.password',
-      'Password',
+      tr('Password'),
       secret: true,
-      placeholder: 'Password',
+      placeholder: tr('Password'),
       read: () => '',
       saved: () => _UsenetDraft.provider.password.isNotEmpty || (_UsenetDraft.savedProvider?.password.isNotEmpty ?? false),
       write: (v) async {
@@ -830,13 +831,13 @@ List<PhoneItem> _usenetItems() {
         return null;
       },
     ),
-    _UsenetField('usenet.provider.connections', 'Connection allowance', sub: 'How many connections your account allows at once (1 to 4096)', placeholder: '20', max: 4,
+    _UsenetField('usenet.provider.connections', tr('Connection allowance'), sub: tr('How many connections your account allows at once (1 to 4096)'), placeholder: '20', max: 4,
         read: () => '${_UsenetDraft.provider.connections}',
         write: (v) => _usenetNumber(v, 1, 4096, 'number', (n) => _UsenetDraft.provider = _UsenetDraft.provider.copyWith(connections: n))),
     _UsenetPick<int>(
       'usenet.provider.priority',
-      'Priority',
-      sub: 'Providers of the same priority share the work. Lower priorities are only asked for articles the higher ones are missing.',
+      tr('Priority'),
+      sub: tr('Providers of the same priority share the work. Lower priorities are only asked for articles the higher ones are missing.'),
       options: _usenetPriorityOptions,
       read: () => _UsenetDraft.provider.priority,
       write: (n) async {
@@ -844,15 +845,15 @@ List<PhoneItem> _usenetItems() {
         return null;
       },
     ),
-    _UsenetAction('usenet.provider.test', 'Test provider', sub: 'Signs in with what is filled in above, before anything is saved.', button: 'Test', run: () async {
+    _UsenetAction('usenet.provider.test', tr('Test provider'), sub: tr('Signs in with what is filled in above, before anything is saved.'), button: tr('Test'), run: () async {
       final r = _UsenetDraft.resolvedProvider();
       final p = r.provider;
       if (p == null) return PhoneTook(null, PhoneNote(r.problem!, bad: true));
       final target = NntpTarget(host: p.host, port: p.port, tls: p.tls, username: p.username, password: p.password);
       final result = await testProvider(target, allowPrivate: AppSettings.usenetAllowPrivate.value);
-      return PhoneTook('Tested ${p.name}', PhoneNote(nntpResultText(result, anonymous: target.anonymous), bad: result != NntpResult.success));
+      return PhoneTook(tr('Tested {name}', {'name': p.name}), PhoneNote(nntpResultText(result, anonymous: target.anonymous), bad: result != NntpResult.success));
     }),
-    _UsenetAction('usenet.provider.save', 'Save provider', sub: 'On the TV, in its keychain. Turning it off, moving it and deleting it are done on the TV.', button: 'Save', run: () async {
+    _UsenetAction('usenet.provider.save', tr('Save provider'), sub: tr('On the TV, in its keychain. Turning it off, moving it and deleting it are done on the TV.'), button: tr('Save'), run: () async {
       final r = _UsenetDraft.resolvedProvider();
       final p = r.provider;
       if (p == null) return PhoneTook(null, PhoneNote(r.problem!, bad: true));
@@ -865,27 +866,27 @@ List<PhoneItem> _usenetItems() {
           list.add(p);
         }
         return now.copyWith(providers: list);
-      }, 'Saved on the TV.');
+      }, tr('Saved on the TV.'));
       if (note.bad) return PhoneTook(null, note);
       _UsenetDraft.providerId = p.id;
       _UsenetDraft.provider = p.copyWith(password: '');
       _UsenetDraft.changed();
-      return PhoneTook('Usenet provider saved: ${p.name}', note);
+      return PhoneTook(tr('Usenet provider saved: {name}', {'name': p.name}), note);
     }),
-    _Group('Newznab indexer'),
+    _Group(tr('Newznab indexer')),
     _UsenetPick<String>(
       'usenet.indexer',
-      'Indexer',
-      sub: "Pick one of yours to change, or add a new one. Enter the indexer's address; the API path (usually /api) is added to it. Newznab, Prowlarr and NZBHydra work.",
+      tr('Indexer'),
+      sub: tr("Pick one of yours to change, or add a new one. Enter the indexer's address; the API path (usually /api) is added to it. Newznab, Prowlarr and NZBHydra work."),
       kind: 'select',
-      options: [('', 'Add a new indexer'), for (final x in s.indexers) (x.id, '${x.name} (${x.shownEndpoint})')],
+      options: [('', tr('Add a new indexer')), for (final x in s.indexers) (x.id, '${x.name} (${x.shownEndpoint})')],
       read: () => _UsenetDraft.indexerId ?? '',
       write: (id) async {
         _UsenetDraft.pickIndexer(id);
         return null;
       },
     ),
-    _UsenetField('usenet.indexer.name', 'Name', placeholder: 'My indexer', max: 80, read: () => _UsenetDraft.indexer.name, write: (v) async {
+    _UsenetField('usenet.indexer.name', tr('Name'), placeholder: tr('My indexer'), max: 80, read: () => _UsenetDraft.indexer.name, write: (v) async {
       _UsenetDraft.indexer = _UsenetDraft.indexer.copyWith(name: v.trim());
       return null;
     }),
@@ -913,10 +914,10 @@ List<PhoneItem> _usenetItems() {
     ),
     _UsenetPick<int>(
       'usenet.indexer.fetch',
-      'Fetch limit',
-      sub: 'Results read per search from this indexer before the filters. Unlimited reads every page there is, which can take longer and uses more API hits.',
+      tr('Fetch limit'),
+      sub: tr('Results read per search from this indexer before the filters. Unlimited reads every page there is, which can take longer and uses more API hits.'),
       kind: 'select',
-      options: const [(-1, 'Use global setting'), (0, 'Unlimited'), (100, '100'), (200, '200'), (500, '500'), (1000, '1000')],
+      options: [(-1, tr('Use global setting')), (0, tr('Unlimited')), (100, '100'), (200, '200'), (500, '500'), (1000, '1000')],
       read: () => _UsenetDraft.indexer.fetchLimit ?? -1,
       write: (n) async {
         _UsenetDraft.indexer = _UsenetDraft.indexer.copyWith(fetchLimit: () => n < 0 ? null : n);
@@ -925,8 +926,8 @@ List<PhoneItem> _usenetItems() {
     ),
     _UsenetPick<int>(
       'usenet.indexer.priority',
-      'Priority',
-      sub: 'It decides which copy of a repeated release is kept, and which indexers are searched first when lower ones are only a fallback.',
+      tr('Priority'),
+      sub: tr('It decides which copy of a repeated release is kept, and which indexers are searched first when lower ones are only a fallback.'),
       options: _usenetPriorityOptions,
       read: () => _UsenetDraft.indexer.priority,
       write: (n) async {
@@ -934,14 +935,14 @@ List<PhoneItem> _usenetItems() {
         return null;
       },
     ),
-    _UsenetAction('usenet.indexer.test', 'Test indexer', sub: 'Asks it for its capabilities and one result with what is filled in above (one API hit).', button: 'Test', run: () async {
+    _UsenetAction('usenet.indexer.test', tr('Test indexer'), sub: tr('Asks it for its capabilities and one result with what is filled in above (one API hit).'), button: tr('Test'), run: () async {
       final r = _UsenetDraft.resolvedIndexer();
       final x = r.indexer;
       if (x == null) return PhoneTook(null, PhoneNote(r.problem!, bad: true));
       final result = await Newznab.instance.test(x);
-      return PhoneTook('Tested ${x.name}', PhoneNote(result.message, bad: !result.ok));
+      return PhoneTook(tr('Tested {name}', {'name': x.name}), PhoneNote(result.message, bad: !result.ok));
     }),
-    _UsenetAction('usenet.indexer.save', 'Save indexer', sub: 'On the TV, in its keychain. Turning it off, moving it and deleting it are done on the TV.', button: 'Save', run: () async {
+    _UsenetAction('usenet.indexer.save', tr('Save indexer'), sub: tr('On the TV, in its keychain. Turning it off, moving it and deleting it are done on the TV.'), button: tr('Save'), run: () async {
       final r = _UsenetDraft.resolvedIndexer();
       final x = r.indexer;
       if (x == null) return PhoneTook(null, PhoneNote(r.problem!, bad: true));
@@ -954,51 +955,51 @@ List<PhoneItem> _usenetItems() {
           list.add(x);
         }
         return now.copyWith(indexers: list);
-      }, 'Saved on the TV.');
+      }, tr('Saved on the TV.'));
       if (note.bad) return PhoneTook(null, note);
       _UsenetDraft.indexerId = x.id;
       _UsenetDraft.indexer = x.copyWith(apiKey: '');
       _UsenetDraft.changed();
-      return PhoneTook('Usenet indexer saved: ${x.name}', note);
+      return PhoneTook(tr('Usenet indexer saved: {name}', {'name': x.name}), note);
     }),
-    _Group('Sorting'),
+    _Group(tr('Sorting')),
     _UsenetPick<String>(
       'usenet.preset',
-      'Sorting profile',
+      tr('Sorting profile'),
       sub: UsenetProfileJson.presetDescription(s.preset),
       kind: 'select',
       options: [for (final p in UsenetPreset.values) if (p != UsenetPreset.custom || custom != null) (p.name, presetName(p))],
       read: () => UsenetSourcesStore.current.value.preset.name,
       write: (name) async {
         final p = UsenetPreset.values.firstWhere((x) => x.name == name);
-        return _usenetSave((now) => now.copyWith(preset: p), 'Saved on the TV.');
+        return _usenetSave((now) => now.copyWith(preset: p), tr('Saved on the TV.'));
       },
     ),
     if (builtIn)
       _UsenetPick<String>(
         'usenet.language',
-        'Preferred language',
-        sub: 'Releases labelled with this audio language come before quality and size. Other and unlabelled releases stay available.',
+        tr('Preferred language'),
+        sub: tr('Releases labelled with this audio language come before quality and size. Other and unlabelled releases stay available.'),
         kind: 'select',
         options: [('', UsenetProfileJson.languageLabel('')), for (final c in UsenetSources.languages) (c, UsenetProfileJson.languageLabel(c))],
         read: () => UsenetSourcesStore.current.value.preferredLanguage,
-        write: (code) => _usenetSave((now) => now.copyWith(preferredLanguage: code), 'Saved on the TV.'),
+        write: (code) => _usenetSave((now) => now.copyWith(preferredLanguage: code), tr('Saved on the TV.')),
       ),
     _UsenetField(
       'usenet.profile',
-      'Your own sorting profile',
+      tr('Your own sorting profile'),
       sub: custom == null
-          ? 'Paste a profile copied from VyseTV (Settings > Sources > Usenet > Your own sorting profile > Copy) to use it on the TV.'
-          : 'The one saved now is in the box, to copy. Paste another over it to use that one instead.',
-      placeholder: 'Paste a sorting profile here',
+          ? tr('Paste a profile copied from VyseTV (Settings > Sources > Usenet > Your own sorting profile > Copy) to use it on the TV.')
+          : tr('The one saved now is in the box, to copy. Paste another over it to use that one instead.'),
+      placeholder: tr('Paste a sorting profile here'),
       max: 11000,
-      done: 'Saved on the TV. It is the sorting profile now.',
+      done: tr('Saved on the TV. It is the sorting profile now.'),
       read: () {
         final p = UsenetSourcesStore.current.value.customProfile;
         return p == null ? '' : jsonEncode(p);
       },
       write: (v) async {
-        if (v.trim().isEmpty) return 'Paste a sorting profile first.';
+        if (v.trim().isEmpty) return tr('Paste a sorting profile first.');
         final r = UsenetProfileJson.parse(v);
         if (r.profile == null) return r.problem;
         final note = await _usenetSave((now) => now.copyWith(customProfile: () => r.profile, preset: UsenetPreset.custom), '');
@@ -1025,162 +1026,168 @@ List<PhoneSection> phoneSections({required List<SubtitleFontChoice> fonts}) {
   // styled subtitles as plain text.
   final lg = LinuxTv.isTv;
   return [
-    PhoneSection('playback', 'Playback', 'How videos play by default.', [
-      _Toggle(AppSettings.streamingMode, 'Streaming mode', "On: videos play right away from VyseTV's servers. Off: pick a source from your addons first"),
+    PhoneSection('playback', tr('Playback'), tr('How videos play by default.'), [
+      _Toggle(AppSettings.streamingMode, tr('Streaming mode'), tr("On: videos play right away from VyseTV's servers. Off: pick a source from your addons first")),
       _Toggle(
         AppSettings.autoplayBest,
-        'Autoplay the best source',
-        'With streaming mode off: the Next episode button plays the best match from your addons. Nothing starts by itself',
+        tr('Autoplay the best source'),
+        tr('With streaming mode off: the Next episode button plays the best match from your addons. Nothing starts by itself'),
       ),
-      _Toggle(AppSettings.autoSourceSwap, 'Auto-swap stalled sources', 'Try the next source automatically if one fails to start or stalls'),
-      _Toggle(AppSettings.hideCamStreams, 'Hide CAM / TS copies', 'Hide camera and telesync copies from source lists and autoplay'),
-      _Toggle(AppSettings.preferExternalPlayer, 'Prefer external player', 'Open videos directly in VLC, Infuse or your device player and pause VyseTV'),
-      _Choice<String>(AppSettings.externalPlayerName, 'External player app', const [
-        ('', 'Automatic'),
+      _Toggle(AppSettings.autoSourceSwap, tr('Auto-swap stalled sources'), tr('Try the next source automatically if one fails to start or stalls')),
+      _Toggle(AppSettings.hideCamStreams, tr('Hide CAM / TS copies'), tr('Hide camera and telesync copies from source lists and autoplay')),
+      _Toggle(AppSettings.preferExternalPlayer, tr('Prefer external player'), tr('Open videos directly in VLC, Infuse or your device player and pause VyseTV')),
+      _Choice<String>(AppSettings.externalPlayerName, tr('External player app'), [
+        ('', tr('Automatic')),
         ('VLC', 'VLC'),
         ('MPC-HC', 'MPC-HC'),
         ('MPC-BE', 'MPC-BE'),
         ('PotPlayer', 'PotPlayer'),
         ('Infuse', 'Infuse'),
-        ('Another app', 'Another app'),
-      ], sub: 'Which external player opens first when available'),
-      _Toggle(AppSettings.p2pStreaming, 'P2P streaming', 'Play torrent sources. You connect directly to other people, who can see your IP address'),
-      _Choice<String>(AppSettings.preferredQuality, 'Preferred quality',
-          const [('auto', 'Automatic'), ('best', 'Best there is'), ('2160', '4K'), ('1080', '1080p'), ('720', '720p'), ('480', '480p')],
-          kind: 'select', sub: 'The quality a video starts in when its source has several, and on a phone or computer the link that plays when several answer. Automatic: where each source plays best'),
-      _Choice<String>(AppSettings.audioLanguage, 'Audio language', [('', "The video's own"), for (final l in subtitleLanguages) (l, l)],
-          kind: 'select', sub: 'The sound a video starts in when it has several'),
-      _Toggle(AppSettings.audioServers, 'Servers in that language first',
-          "With an audio language picked and a title that isn't in it already, the servers that say they're in it are tried before the rest"),
-      _Toggle(AppSettings.autoNext, 'Auto next episode', 'Play the next episode when one ends'),
-      _Choice<int>(AppSettings.autoNextSeconds, 'Next episode countdown', [for (final s in const [5, 10, 15, 30, 60]) (s, '${s}s')],
-          sub: 'How long the Next episode card counts down before it plays'),
-      _Toggle(AppSettings.autoSubtitles, 'Auto-enable subtitles', 'Turn on captions in your language when a video starts'),
-      _Toggle(AppSettings.keepAwakeIdle, 'Keep awake while paused / idle', 'Prevent the screen from sleeping while playback is paused or browsing'),
-      _Toggle(AppSettings.autoPip, 'Automatic Picture-in-Picture', 'Keep playing in a small window when leaving the app'),
-      _Toggle(AppSettings.playSideways, 'Open player sideways', 'Turn a phone to landscape automatically when a video opens'),
-      _Choice<int>(AppSettings.videoBrightness, 'Brightness', [for (final b in const [70, 85, 100, 115, 130, 160, 200]) (b, '$b%')],
-          sub: 'Picture brightness on this device'),
-      _Toggle(AppSettings.gamepad, 'Game controllers', 'Navigate and control the player with an Xbox, PlayStation or other controller'),
-      _Choice<int>(AppSettings.seekSeconds, 'Seek amount', [for (final s in const [5, 10, 15, 30]) (s, '${s}s')], sub: 'Per skip, with left and right in the player'),
-      _Group('Skip buttons the player offers'),
-      for (final (k, name) in const [(SegmentKind.intro, 'Intro'), (SegmentKind.recap, 'Recap'), (SegmentKind.preview, 'Preview'), (SegmentKind.credits, 'Credits')])
+        ('Another app', tr('Another app')),
+      ], sub: tr('Which external player opens first when available')),
+      _Toggle(AppSettings.p2pStreaming, tr('P2P streaming'), tr('Play torrent sources. You connect directly to other people, who can see your IP address')),
+      _Choice<String>(AppSettings.preferredQuality, tr('Preferred quality'),
+          [('auto', tr('Automatic')), ('best', tr('Best there is')), ('2160', '4K'), ('1080', '1080p'), ('720', '720p'), ('480', '480p')],
+          kind: 'select', sub: tr('The quality a video starts in when its source has several, and on a phone or computer the link that plays when several answer. Automatic: where each source plays best')),
+      _Choice<String>(AppSettings.audioLanguage, tr('Audio language'), [('', tr("The video's own")), for (final l in subtitleLanguages) (l, tr(l))],
+          kind: 'select', sub: tr('The sound a video starts in when it has several')),
+      _Toggle(AppSettings.audioServers, tr('Servers in that language first'),
+          tr("With an audio language picked and a title that isn't in it already, the servers that say they're in it are tried before the rest")),
+      _Toggle(AppSettings.autoNext, tr('Auto next episode'), tr('Play the next episode when one ends')),
+      _Choice<int>(AppSettings.autoNextSeconds, tr('Next episode countdown'), [for (final s in const [5, 10, 15, 30, 60]) (s, '${s}s')],
+          sub: tr('How long the Next episode card counts down before it plays')),
+      _Toggle(AppSettings.autoSubtitles, tr('Auto-enable subtitles'), tr('Turn on captions in your language when a video starts')),
+      _Toggle(AppSettings.keepAwakeIdle, tr('Keep awake while paused / idle'), tr('Prevent the screen from sleeping while playback is paused or browsing')),
+      _Toggle(AppSettings.autoPip, tr('Automatic Picture-in-Picture'), tr('Keep playing in a small window when leaving the app')),
+      _Toggle(AppSettings.playSideways, tr('Open player sideways'), tr('Turn a phone to landscape automatically when a video opens')),
+      _Choice<int>(AppSettings.videoBrightness, tr('Brightness'), [for (final b in const [70, 85, 100, 115, 130, 160, 200]) (b, '$b%')],
+          sub: tr('Picture brightness on this device')),
+      _Toggle(AppSettings.gamepad, tr('Game controllers'), tr('Navigate and control the player with an Xbox, PlayStation or other controller')),
+      _Choice<int>(AppSettings.seekSeconds, tr('Seek amount'), [for (final s in const [5, 10, 15, 30]) (s, '${s}s')], sub: tr('Per skip, with left and right in the player')),
+      _Choice<bool>(AppSettings.clock12, tr('Live TV clock'), [(false, tr('24-hour (17:05)')), (true, tr('12-hour (5:05 PM)'))], sub: tr('How the guide, the matches and the player write the time')),
+      _Group(tr('Skip buttons the player offers')),
+      for (final (k, name) in [(SegmentKind.intro, tr('Intro')), (SegmentKind.recap, tr('Recap')), (SegmentKind.preview, tr('Preview')), (SegmentKind.credits, tr('Credits'))])
         _SkipButton(k, name),
-      _Group('Network'),
+      _Group(tr('Network')),
       _Dns(),
       _DnsAddress(),
     ]),
     if (Torrents.supported)
-      PhoneSection('torrents', 'Torrents', 'For torrent sources, with P2P streaming on.', [
-        _Choice<int>(AppSettings.torrentMemory, 'Memory', [for (final m in Torrents.memoryChoices) (m, _size(m))],
-            sub: 'More plays smoother; too much can close VyseTV on a TV with little memory', shown: (_) => Torrents.memory),
-        _Choice<int>(AppSettings.torrentPreload, 'Load before playing', [for (final m in Torrents.preloadChoices) (m, _size(m))],
-            sub: 'More takes longer to start, with fewer stops early on', shown: (_) => Torrents.preload),
-        _Choice<int>(AppSettings.torrentConnections, 'Connections', [for (final n in Torrents.connectionChoices) (n, '$n')],
-            sub: 'Peers per torrent at once', shown: (_) => Torrents.connections),
-        _Toggle(AppSettings.torrentUpload, 'Upload while watching', 'Peers send more to those who share. Off: download only'),
-        _Toggle(AppSettings.publicTrackers, 'Public trackers', 'Add well-known public trackers to every torrent'),
+      PhoneSection('torrents', tr('Torrents'), tr('For torrent sources, with P2P streaming on.'), [
+        _Choice<int>(AppSettings.torrentMemory, tr('Memory'), [for (final m in Torrents.memoryChoices) (m, _size(m))],
+            sub: tr('More plays smoother; too much can close VyseTV on a TV with little memory'), shown: (_) => Torrents.memory),
+        _Choice<int>(AppSettings.torrentPreload, tr('Load before playing'), [for (final m in Torrents.preloadChoices) (m, _size(m))],
+            sub: tr('More takes longer to start, with fewer stops early on'), shown: (_) => Torrents.preload),
+        _Choice<int>(AppSettings.torrentConnections, tr('Connections'), [for (final n in Torrents.connectionChoices) (n, '$n')],
+            sub: tr('Peers per torrent at once'), shown: (_) => Torrents.connections),
+        _Toggle(AppSettings.torrentUpload, tr('Upload while watching'), tr('Peers send more to those who share. Off: download only')),
+        _Toggle(AppSettings.publicTrackers, tr('Public trackers'), tr('Add well-known public trackers to every torrent')),
         _Trackers(),
       ]),
-    if (!lg) PhoneSection('player', 'Sound and picture', 'Set for this TV only.', [
+    if (!lg) PhoneSection('player', tr('Sound and picture'), tr('Set for this TV only.'), [
       if (PlayerEngine.offered) _Engine(),
-      if (m3) _Toggle(AppSettings.mpvHandOver, "Switch to mpv when Media3 can't play", 'mpv carries on from the same spot. Off: the video is said not to play'),
+      if (m3) _Toggle(AppSettings.mpvHandOver, tr("Switch to mpv when Media3 can't play"), tr('mpv carries on from the same spot. Off: the video is said not to play')),
       if (TizenTv.isTv)
-        _Toggle(AppSettings.tvConverter, 'Convert films for the TV', "Sound it can't play (DTS, TrueHD) becomes Dolby Digital. Off: files go to the TV as they are"),
+        _Toggle(AppSettings.tvConverter, tr('Convert films for the TV'), tr("Sound it can't play (DTS, TrueHD) becomes Dolby Digital. Off: files go to the TV as they are")),
       if (m3)
-        _Choice<String>(AppSettings.videoDecoding, 'Video decoding', [for (final d in PlayerEngine.decodings) (d, PlayerEngine.decodingLabel(d))],
-            sub: "Automatic: the TV's decoders, and the app's for what they can't play, up to 1080p. Software: every video in the app, slow at 4K"),
-      _Toggle(AppSettings.avoidSoftwareAv1, 'Prefer H.264 over software AV1', 'Automatically skips CPU-heavy AV1 streams without hardware decoding'),
-      _Choice<int>(AppSettings.defaultVolume, 'Default volume', [for (final v in const [50, 75, 80, 100]) (v, '$v%')],
-          sub: 'Starting playback volume level'),
-      _Stepper(AppSettings.audioDelayMs, 'Audio sync', min: -5000, max: 5000, step: 50, fmt: 'delay', zero: 'In sync', sub: 'Fixes lip-sync. + plays the sound later'),
-      _Choice<String>(AppSettings.audioChannels, 'Channels', [const ('original', 'Original'), if (!m3) const ('surround51', '5.1'), const ('stereo', 'Stereo')], sub: 'Stereo folds surround down for headphones and TV speakers',
+        _Choice<String>(AppSettings.videoDecoding, tr('Video decoding'), [for (final d in PlayerEngine.decodings) (d, PlayerEngine.decodingLabel(d))],
+            sub: tr("Automatic: the TV's decoders, and the app's for what they can't play, up to 1080p. Software: every video in the app, slow at 4K")),
+      _Toggle(AppSettings.avoidSoftwareAv1, tr('Prefer H.264 over software AV1'), tr('Automatically skips CPU-heavy AV1 streams without hardware decoding')),
+      _Choice<int>(AppSettings.defaultVolume, tr('Default volume'), [for (final v in const [50, 75, 80, 100]) (v, '$v%')],
+          sub: tr('Starting playback volume level')),
+      _Stepper(AppSettings.audioDelayMs, tr('Audio sync'), min: -5000, max: 5000, step: 50, fmt: 'delay', zero: tr('In sync'), sub: tr('Fixes lip-sync. + plays the sound later')),
+      _Choice<String>(AppSettings.audioChannels, tr('Channels'), [('original', tr('Original')), if (!m3) const ('surround51', '5.1'), ('stereo', tr('Stereo'))], sub: tr('Stereo folds surround down for headphones and TV speakers'),
           // (Media3 has no 5.1 limit: it plays that choice as Original)
           shown: m3 ? (v) => v == 'surround51' ? 'original' : v : null),
-      _Toggle(AppSettings.volumeLevelling, 'Volume levelling', 'Evens out quiet talk and loud action'),
-      if (!Platform.isIOS) _Toggle(AppSettings.audioPassthrough, 'Passthrough', 'Sends Dolby and DTS, Atmos too, untouched to a TV or receiver that takes them. Not with levelling, stereo or other speeds'),
-      if (!m3) _Choice<String>(AppSettings.upscaler, 'Upscaling', [for (final u in Upscaler.offered) (u.id, u.label)]),
-      if (!m3) _Toggle(AppSettings.ambientLight, 'Ambient lighting', 'Fills the black bars with a soft glow of the picture'),
-      if (Platform.isWindows || Platform.isLinux) _Toggle(AppSettings.hdrOutput, 'HDR', 'Real HDR on an HDR screen. Off maps it to SDR'),
-      if (Platform.isWindows || Platform.isAndroid) _Toggle(AppSettings.matchRefreshRate, 'Match refresh rate', "Switches the screen to the video's frame rate"),
+      _Toggle(AppSettings.volumeLevelling, tr('Volume levelling'), tr('Evens out quiet talk and loud action')),
+      if (!Platform.isIOS) _Toggle(AppSettings.audioPassthrough, tr('Passthrough'), tr('Sends Dolby and DTS, Atmos too, untouched to a TV or receiver that takes them. Not with levelling, stereo or other speeds')),
+      if (!m3) _Choice<String>(AppSettings.upscaler, tr('Upscaling'), [for (final u in Upscaler.offered) (u.id, u.label)]),
+      if (!m3) _Toggle(AppSettings.ambientLight, tr('Ambient lighting'), tr('Fills the black bars with a soft glow of the picture')),
+      if (!m3) _Stepper(AppSettings.glowPower, tr('Glow brightness'), min: 20, max: 300, step: 20, fmt: 'percent', sub: tr('How bright the bars are beside the picture')),
+      if (Platform.isWindows || Platform.isLinux) _Toggle(AppSettings.hdrOutput, tr('HDR'), tr('Real HDR on an HDR screen. Off maps it to SDR')),
+      if (Platform.isWindows || Platform.isAndroid) _Toggle(AppSettings.matchRefreshRate, tr('Match refresh rate'), tr("Switches the screen to the video's frame rate")),
     ]),
-    PhoneSection('subtitles', 'Subtitles', 'Default captions for the player.', [
-      _Choice<String>(AppSettings.subtitleLanguage, 'Default language', [('Off', 'None (Off)'), for (final l in subtitleLanguages) (l, l)], kind: 'select', sub: "If a video doesn't have it, or None is picked, no subtitles are loaded."),
-      _Toggle(AppSettings.autoSyncSubtitles, 'Sync automatically', "Lines downloaded subtitles up with the video's own, or with the voices in it"),
-      _Group('Caption style'),
+    PhoneSection('subtitles', tr('Subtitles'), tr('Default captions for the player.'), [
+      _Choice<String>(AppSettings.subtitleLanguage, tr('Default language'), [('Off', tr('None (Off)')), for (final l in subtitleLanguages) (l, tr(l))], kind: 'select', sub: tr("If a video doesn't have it, or None is picked, no subtitles are loaded.")),
+      _Toggle(AppSettings.foreignParts, tr('Subtitles for foreign parts'), tr('When you understand the sound, lines spoken in another language still get subtitles, if the video has its own for them')),
+      _Toggle(AppSettings.autoSyncSubtitles, tr('Sync automatically'), tr("Lines downloaded subtitles up with the video's own, or with the voices in it")),
+      _Group(tr('Caption style')),
       if (!m3)
-        _Choice<String>(AppSettings.subtitleFont, 'Font', [
+        _Choice<String>(AppSettings.subtitleFont, tr('Font'), [
           for (final f in fonts) (f.family == SubtitleStyle.defaultFamily ? '' : f.family, f.name),
-        ], kind: 'select', sub: 'Go Noto covers every language. Other fonts fall back to it for letters they lack.'),
-      _Toggle(AppSettings.subtitleBold, 'Bold'),
-      _Toggle(AppSettings.subtitleItalic, 'Italic'),
-      _Stepper(AppSettings.subtitleSize, 'Text size', min: captionSizeMin, max: captionSizeMax, step: captionSizeStep),
-      _Choice<int>(AppSettings.subtitleColor, 'Text colour', [for (final c in captionColors) (c, '')], kind: 'colors', colors: {for (final c in captionColors) c: c}),
-      if (!m3) _Stepper(AppSettings.subtitleSpacing, 'Letter spacing', min: -20, max: 50, step: 5, fmt: 'tenths', zero: 'Normal'),
-      _Group('Background box'),
-      _Choice<int>(AppSettings.subtitleBackground, 'Box', [for (final v in captionBoxLevels) (v, v == 0 ? 'None' : '$v%')], sub: m3 ? 'A box behind the text. With no box, the outline below is used.' : 'A box behind the text. With no box, the outline and shadow below are used.'),
-      _Choice<int>(AppSettings.subtitleBackColor, 'Box colour', [for (final c in captionBoxColors) (c, '')], kind: 'colors', colors: {for (final c in captionBoxColors) c: c}),
-      _Group(m3 ? 'Outline' : 'Outline and shadow'),
-      _Stepper(AppSettings.subtitleOutline, 'Outline', min: 0, max: 80, step: 5, fmt: 'tenths', zero: 'None', sub: m3 ? 'On or off: Media3 draws it at one thickness' : null),
-      _Choice<int>(AppSettings.subtitleOutlineColor, 'Outline colour', [for (final c in captionOutlineColors) (c, '')], kind: 'colors', colors: {for (final c in captionOutlineColors) c: c}),
+        ], kind: 'select', sub: tr('Go Noto covers every language. Other fonts fall back to it for letters they lack.')),
+      _Toggle(AppSettings.subtitleBold, tr('Bold')),
+      _Toggle(AppSettings.subtitleItalic, tr('Italic')),
+      _Stepper(AppSettings.subtitleSize, tr('Text size'), min: captionSizeMin, max: captionSizeMax, step: captionSizeStep),
+      _Choice<int>(AppSettings.subtitleColor, tr('Text colour'), [for (final c in captionColors) (c, '')], kind: 'colors', colors: {for (final c in captionColors) c: c}),
+      if (!m3) _Stepper(AppSettings.subtitleSpacing, tr('Letter spacing'), min: -20, max: 50, step: 5, fmt: 'tenths', zero: tr('Normal')),
+      _Group(tr('Background box')),
+      _Choice<int>(AppSettings.subtitleBackground, tr('Box'), [for (final v in captionBoxLevels) (v, v == 0 ? tr('None') : '$v%')], sub: m3 ? tr('A box behind the text. With no box, the outline below is used.') : tr('A box behind the text. With no box, the outline and shadow below are used.')),
+      _Choice<int>(AppSettings.subtitleBackColor, tr('Box colour'), [for (final c in captionBoxColors) (c, '')], kind: 'colors', colors: {for (final c in captionBoxColors) c: c}),
+      _Group(m3 ? tr('Outline') : tr('Outline and shadow')),
+      _Stepper(AppSettings.subtitleOutline, tr('Outline'), min: 0, max: 80, step: 5, fmt: 'tenths', zero: tr('None'), sub: m3 ? tr('On or off: Media3 draws it at one thickness') : null),
+      _Choice<int>(AppSettings.subtitleOutlineColor, tr('Outline colour'), [for (final c in captionOutlineColors) (c, '')], kind: 'colors', colors: {for (final c in captionOutlineColors) c: c}),
       if (!m3) ...[
-        _Stepper(AppSettings.subtitleShadow, 'Shadow', min: 0, max: 60, step: 5, fmt: 'tenths', zero: 'None'),
-        _Choice<int>(AppSettings.subtitleShadowColor, 'Shadow strength', const [(0x60000000, 'Soft'), (0xA0000000, 'Medium'), (0xFF000000, 'Strong')]),
-        _Stepper(AppSettings.subtitleBlur, 'Soft edges', min: 0, max: 30, step: 5, fmt: 'tenths', zero: 'Off', sub: 'Blurs the outline a little'),
+        _Stepper(AppSettings.subtitleShadow, tr('Shadow'), min: 0, max: 60, step: 5, fmt: 'tenths', zero: tr('None')),
+        _Choice<int>(AppSettings.subtitleShadowColor, tr('Shadow strength'), [(0x60000000, tr('Soft')), (0xA0000000, tr('Medium')), (0xFF000000, tr('Strong'))]),
+        _Stepper(AppSettings.subtitleBlur, tr('Soft edges'), min: 0, max: 30, step: 5, fmt: 'tenths', zero: tr('Off'), sub: tr('Blurs the outline a little')),
       ],
-      _Group('Position'),
-      _Choice<bool>(AppSettings.subtitleTop, 'Place at', const [(false, 'Bottom'), (true, 'Top')]),
-      _Stepper(AppSettings.subtitleLift, 'Distance from the edge', min: 0, max: 45, step: 1, fmt: 'percent', zero: 'Edge', sub: "Of the screen's height. Bottom subtitles still move up while the controls show."),
-      _Toggle(AppSettings.subtitleOnPicture, 'Keep on the picture', "Never put subtitles in a film's black bars"),
+      _Group(tr('Position')),
+      _Choice<bool>(AppSettings.subtitleTop, tr('Place at'), [(false, tr('Bottom')), (true, tr('Top'))]),
+      _Stepper(AppSettings.subtitleLift, tr('Distance from the edge'), min: 0, max: 45, step: 1, fmt: 'percent', zero: tr('Edge'), sub: tr("Of the screen's height. Bottom subtitles still move up while the controls show.")),
+      _Toggle(AppSettings.subtitleOnPicture, tr('Keep on the picture'), tr("Never put subtitles in a film's black bars")),
       if (!m3 && !lg) ...[
-        _Group('Styled subtitles'),
-        _Choice<String>(AppSettings.subtitleAss, 'Show them', const [('scale', 'Keep as made'), ('force', 'Use my style'), ('strip', 'Plain')], sub: 'Anime fansubs (ASS/SSA) often bring their own fonts, colours, signs and karaoke.'),
+        _Group(tr('Styled subtitles')),
+        _Choice<String>(AppSettings.subtitleAss, tr('Show them'), [('scale', tr('Keep as made')), ('force', tr('Use my style')), ('strip', tr('Plain'))], sub: tr('Anime fansubs (ASS/SSA) often bring their own fonts, colours, signs and karaoke.')),
       ],
-      _Action('subs.reset', 'Caption style', sub: 'Back to how VyseTV draws subtitles out of the box', button: 'Reset', confirm: 'Reset the caption style on the TV?', run: SubtitleStyle.resetCaption),
+      _Action('subs.reset', tr('Caption style'), sub: tr('Back to how VyseTV draws subtitles out of the box'), button: tr('Reset'), confirm: tr('Reset the caption style on the TV?'), run: SubtitleStyle.resetCaption),
     ]),
-    PhoneSection('appearance', 'Appearance', 'The light behind every page, how Home looks, and what the navbar shows.', [
-      _Choice<String>(AppSettings.themeMode, 'Brightness', const [('dark', 'Dark'), ('light', 'Light'), ('system', 'System')]),
-      _Choice<String>(AppSettings.themeStyle, 'Style', const [('glow', 'VyseTV'), ('solid', 'Solid')],
-          sub: "VyseTV: deep navy, your theme in the accents and glowing behind the pages. Solid: the whole app in your theme's colours"),
-      _Choice<String>(AppSettings.themeId, 'Look', [for (final t in appThemes) (t.id, t.name)], colors: {for (final t in appThemes) t.id: t.swatch.toARGB32()}),
-      _Toggle(AppSettings.smoothMotion, 'Smooth motion', 'Use the display’s highest refresh rate (90 or 120 Hz) when supported'),
-      _Choice<int>(AppSettings.uiScale, 'Interface size', [for (final s in InterfaceScale.steps) (s, '$s%')],
-          sub: 'Everything bigger or smaller on the TV. Smaller fits more on the screen; bigger reads better from across the room'),
-      _Group('Home'),
-      _Choice<String>(AppSettings.homeCards, 'Cards', [for (final c in HomeCards.values) (c.name, c.label)],
-          sub: 'Classic: each row in its own style. Posters or Backdrops: every card alike. Mixed: rows take turns'),
-      _Choice<String>(AppSettings.homeCardSize, 'Card size', [for (final s in HomeCardSize.values) (s.name, s.label)]),
-      _Toggle(AppSettings.homeHero, 'Hero carousel', 'The big slideshow at the top. Off: Home is only rows'),
-      _Toggle(AppSettings.homeCategories, 'Genre and collection cards', "Explore genres, and each addon's More from cards"),
-      _Toggle(AppSettings.homeAddonRows, 'Addon rows', "Your Stremio addons' catalogs as rows on Home. Off: only in Discover"),
-      _Toggle(AppSettings.homePluginRows, 'Plugin rows', "Your plugin repositories' catalogs as rows on Home. Off: only in Discover"),
-      _Choice<bool>(AppSettings.homeLogos, 'On backdrop cards', const [(true, 'Logo'), (false, 'Name')], sub: "The title's logo art, or its name in plain letters"),
-      _Toggle(AppSettings.homeNames, 'Names under posters', "The title and its year under every poster: Home, Discover, Anime, My List and a title's rows"),
-      _Choice<String>(AppSettings.unreleased, 'Unreleased titles', [for (final m in UnreleasedMode.values) (m.name, m.label)],
-          sub: 'Where films and shows not out yet show. Coming soon always lists them'),
-      _Group('Title pages and the player'),
-      _Toggle(AppSettings.franchise, 'Complete franchise', "A film's page lists every film of its series, in release order"),
-      _Toggle(AppSettings.contentWarning, 'Content warning', "The rating and what's in a film or episode, top left for a few seconds as it starts"),
-      _Group('Interface'),
+    PhoneSection('appearance', tr('Appearance'), tr('The light behind every page, how Home looks, and what the navbar shows.'), [
+      _Choice<String>(AppSettings.themeMode, tr('Brightness'), [('dark', tr('Dark')), ('light', tr('Light')), ('system', tr('System'))]),
+      _Choice<String>(AppSettings.themeStyle, tr('Style'), [('glow', tr('VyseTV')), ('solid', tr('Solid'))],
+          sub: tr("VyseTV: deep navy, your theme in the accents and glowing behind the pages. Solid: the whole app in your theme's colours")),
+      _Choice<String>(AppSettings.themeId, tr('Look'), [for (final t in appThemes) (t.id, t.name)], colors: {for (final t in appThemes) t.id: t.swatch.toARGB32()}),
+      _Choice<String>(AppSettings.language, tr('Interface language'), [('', tr('System default')), for (final l in Lang.languages.value) (l.code, l.name)],
+        kind: 'select', sub: tr('Menus, buttons and settings. Titles, descriptions and source names stay as they come')),
+      _Toggle(AppSettings.smoothMotion, tr('Smooth motion'), tr('Use the display’s highest refresh rate (90 or 120 Hz) when supported')),
+      _Choice<int>(AppSettings.uiScale, tr('Interface size'), [for (final s in InterfaceScale.steps) (s, '$s%')],
+          sub: tr('Everything bigger or smaller on the TV. Smaller fits more on the screen; bigger reads better from across the room')),
+      _Stepper(AppSettings.ambientPower, tr('Ambient light'), min: 0, max: 300, step: 10, fmt: 'percent', sub: tr('How strong the light behind a page is. 0 is black')),
+      _Group(tr('Home')),
+      _Choice<String>(AppSettings.homeCards, tr('Cards'), [for (final c in HomeCards.values) (c.name, c.label)],
+          sub: tr('Classic: each row in its own style. Posters or Backdrops: every card alike. Mixed: rows take turns')),
+      _Choice<String>(AppSettings.homeCardSize, tr('Card size'), [for (final s in HomeCardSize.values) (s.name, s.label)]),
+      _Toggle(AppSettings.homeHero, tr('Hero carousel'), tr('The big slideshow at the top. Off: Home is only rows')),
+      _Toggle(AppSettings.homeCategories, tr('Genre and collection cards'), tr("Explore genres, and each addon's More from cards")),
+      _Toggle(AppSettings.homeAddonRows, tr('Addon rows'), tr("Your Stremio addons' catalogs as rows on Home. Off: only in Discover")),
+      _Toggle(AppSettings.homePluginRows, tr('Plugin rows'), tr("Your plugin repositories' catalogs as rows on Home. Off: only in Discover")),
+      _Choice<bool>(AppSettings.homeLogos, tr('On backdrop cards'), [(true, tr('Logo')), (false, tr('Name'))], sub: tr("The title's logo art, or its name in plain letters")),
+      _Toggle(AppSettings.homeNames, tr('Names under posters'), tr("The title and its year under every poster: Home, Discover, Anime, My List and a title's rows")),
+      _Choice<String>(AppSettings.unreleased, tr('Unreleased titles'), [for (final m in UnreleasedMode.values) (m.name, m.label)],
+          sub: tr('Where films and shows not out yet show. Coming soon always lists them')),
+      _Group(tr('Title pages and the player')),
+      _Toggle(AppSettings.franchise, tr('Complete franchise'), tr("A film's page lists every film of its series, in release order")),
+      _Toggle(AppSettings.contentWarning, tr('Content warning'), tr("The rating and what's in a film or episode, top left for a few seconds as it starts")),
+      _Group(tr('Interface')),
       _Lean(),
       _Toggle(
         AppSettings.frameTiming,
-        'Show frame timing',
-        'Graphs of how long each frame takes to draw, over every page, with the renderer, the picture memory in use and the screen size. For testing: a photo of it shows how this TV copes',
+        tr('Show frame timing'),
+        tr('Graphs of how long each frame takes to draw, over every page, with the renderer, the picture memory in use and the screen size. For testing: a photo of it shows how this TV copes'),
       ),
       if (defaultTargetPlatform == TargetPlatform.android)
         _Choice<String>(
           AppSettings.renderer,
-          'Renderer',
-          const [('', 'Automatic'), ('skia', 'Skia'), ('impeller', 'Impeller')],
-          sub: 'What draws VyseTV. One can be quicker than the other on a given TV: compare them with the frame timing. '
-              'Automatic picks for this TV. A change applies the next time VyseTV starts',
+          tr('Renderer'),
+          [('', tr('Automatic')), ('skia', 'Skia'), ('impeller', 'Impeller')],
+          sub: tr('What draws VyseTV. One can be quicker than the other on a given TV: compare them with the frame timing. '
+              'Automatic picks for this TV. A change applies the next time VyseTV starts'),
           shown: (v) => const ['skia', 'impeller'].contains(v) ? v : '',
         ),
       _Order<NavItem>(
         'nav',
-        'Navigation',
-        sub: 'The sections in the navbar, in order. Switch one off to hide it. VyseTV opens on the first one showing.',
+        tr('Navigation'),
+        sub: tr('The sections in the navbar, in order. Switch one off to hide it. VyseTV opens on the first one showing.'),
         list: () => NavLayout.all,
         idOf: (s) => s.id,
         labelOf: (s) => s.label,
@@ -1191,13 +1198,13 @@ List<PhoneSection> phoneSections({required List<SubtitleFontChoice> fonts}) {
         watched: [NavLayout.changes],
       ),
     ]),
-    PhoneSection('sources', 'Sources', 'Where films and shows play from, and in what order.', [
-      _Toggle(AppSettings.sourcesAllAtOnce, 'Ask every source at once', 'Gathers streams in parallel before picking the best quality'),
+    PhoneSection('sources', tr('Sources'), tr('Where films and shows play from, and in what order.'), [
+      _Toggle(AppSettings.sourcesAllAtOnce, tr('Ask every source at once'), tr('Gathers streams in parallel before picking the best quality')),
       _FebBoxToken(),
       _Order<FilmSource>(
         'sources',
-        'Film and TV sources',
-        sub: 'Asked from the top down, and the first to answer plays. Switch one off to skip it.',
+        tr('Film and TV sources'),
+        sub: tr('Asked from the top down, and the first to answer plays. Switch one off to skip it.'),
         list: orderedFilmSources,
         idOf: (s) => s.id,
         labelOf: (s) => s.name,
@@ -1211,55 +1218,61 @@ List<PhoneSection> phoneSections({required List<SubtitleFontChoice> fonts}) {
         watched: [AppSettings.sourceOrder, AppSettings.sourcesOff, FebBox.signedIn],
       ),
     ]),
-    PhoneSection('addons', 'Addons', 'Stremio addons for sources and subtitles.', [
-      _Toggle(AppSettings.userSourcesOnly, 'User sources only', 'Hides built-in scrapers so only installed plugins, addons, IPTV and local media run'),
-      _Toggle(AppSettings.showAdultHomeCatalogs, 'Show 18+ catalogs on Home', 'Display enabled adult plugin catalogs in Home rows'),
-      _Toggle(AppSettings.addonsAutoUpdate, 'Auto-update addons on launch', 'Checks installed addon manifests and repos automatically'),
+    PhoneSection('addons', tr('Addons'), tr('Stremio addons for sources and subtitles.'), [
+      _Toggle(AppSettings.userSourcesOnly, tr('User sources only'), tr('Hides built-in scrapers so only installed plugins, addons, IPTV and local media run')),
+      _Toggle(AppSettings.showAdultHomeCatalogs, tr('Show 18+ catalogs on Home'), tr('Display enabled adult plugin catalogs in Home rows')),
+      _Toggle(AppSettings.addonsAutoUpdate, tr('Auto-update addons on launch'), tr('Checks installed addon manifests and repos automatically')),
       _TmdbKey(),
       _Addons(),
     ]),
-    PhoneSection('debrid', 'Debrid', 'Stream torrents from a debrid service instead of peer to peer.', [
+    PhoneSection('debrid', tr('Debrid'), tr('Stream torrents from a debrid service instead of peer to peer.'), [
       _Choice<String>(
         AppSettings.debridProvider,
-        'Service',
-        [('', 'None'), for (final p in DebridProvider.values) (p.id, p.label)],
-        sub: 'A debrid service downloads the torrent on its own servers and streams it to you over HTTPS.',
+        tr('Service'),
+        [('', tr('None')), for (final p in DebridProvider.values) (p.id, p.label)],
+        sub: tr('A debrid service downloads the torrent on its own servers and streams it to you over HTTPS.'),
       ),
       _DebridKey(),
-      _Toggle(AppSettings.debridOn, 'Play torrents through debrid', 'With a service and its key: torrents play from it instead of peer to peer'),
-      _Toggle(AppSettings.syncDebridKeys, 'Sync debrid keys across devices', 'Opt-in: share saved debrid API keys with your other signed-in devices'),
+      _Toggle(AppSettings.debridOn, tr('Play torrents through debrid'), tr('With a service and its key: torrents play from it instead of peer to peer')),
+      _Toggle(AppSettings.syncDebridKeys, tr('Sync debrid keys across devices'), tr('Opt-in: share saved debrid API keys with your other signed-in devices')),
     ]),
     PhoneSection(
       'usenet',
-      'Usenet',
-      "Your own Usenet providers and Newznab indexers, typed here instead of with the remote. Passwords and API keys are kept in the TV's keychain and never shown here.",
+      tr('Usenet'),
+      tr("Your own Usenet providers and Newznab indexers, typed here instead of with the remote. Passwords and API keys are kept in the TV's keychain and never shown here."),
       _usenetItems(),
     ),
-    PhoneSection('lists', 'Lists and tracking', 'What you watch here keeps your lists there up to date, once connected on the TV.', [
-      _Toggle(AppSettings.trackAniList, 'Update AniList progress', 'Anime episodes you finish here count there'),
-      _Toggle(AppSettings.trackAniListManga, 'Update AniList manga progress', 'Manga chapters you read to the end here count on your manga list there'),
-      _Toggle(AppSettings.trackRewatches, 'Count rewatches', 'Finishing episode 1 of something you completed starts a rewatch there'),
+    PhoneSection('lists', tr('Lists and tracking'), tr('What you watch here keeps your lists there up to date, once connected on the TV.'), [
+      _Toggle(AppSettings.trackAniList, tr('Update AniList progress'), tr('Anime episodes you finish here count there')),
+      _Toggle(AppSettings.trackAniListManga, tr('Update AniList manga progress'), tr('Manga chapters you read to the end here count on your manga list there')),
+      _Toggle(AppSettings.trackRewatches, tr('Count rewatches'), tr('Finishing episode 1 of something you completed starts a rewatch there')),
       _Group('Simkl'),
-      _Toggle(AppSettings.simklScrobble, 'Scrobble what I watch', 'Films, shows and anime, as you play them'),
-      _Toggle(AppSettings.simklList, 'Sync My List', 'Adding here puts it on your Simkl plan to watch'),
-      _Toggle(AppSettings.simklHistory, 'History removals reach Simkl', 'Removing a title from History here also clears its watch history on Simkl'),
+      _Toggle(AppSettings.simklScrobble, tr('Scrobble what I watch'), tr('Films, shows and anime, as you play them')),
+      _Toggle(AppSettings.simklList, tr('Sync My List'), tr('Adding here puts it on your Simkl plan to watch')),
+      _Toggle(AppSettings.simklHistory, tr('History removals reach Simkl'), tr('Removing a title from History here also clears its watch history on Simkl')),
       _Group('Trakt'),
-      _Toggle(AppSettings.traktScrobble, 'Scrobble what I watch', 'Films, shows and anime, as you play them'),
-      _Toggle(AppSettings.traktList, 'Sync My List', 'Adding here puts it on your Trakt watchlist'),
-      _Toggle(AppSettings.traktHistory, 'History removals reach Trakt', 'Removing a title from History here also removes the plays VyseTV sent to Trakt'),
+      _Toggle(AppSettings.traktScrobble, tr('Scrobble what I watch'), tr('Films, shows and anime, as you play them')),
+      _Toggle(AppSettings.traktList, tr('Sync My List'), tr('Adding here puts it on your Trakt watchlist')),
+      _Toggle(AppSettings.traktHistory, tr('History removals reach Trakt'), tr('Removing a title from History here also removes the plays VyseTV sent to Trakt')),
+      if (WeTrakrTracker.clientId.isNotEmpty) ...[
+        _Group('WeTrakr'),
+        _Toggle(AppSettings.wetrakrScrobble, tr('Scrobble what I watch'), tr('Films, shows and anime, as you play them')),
+        _Toggle(AppSettings.wetrakrList, tr('Sync My List'), tr('Adding here puts it on your WeTrakr planning list')),
+        _Toggle(AppSettings.wetrakrHistory, tr('History removals reach WeTrakr'), tr('Removing a title from History here also clears its watch history on WeTrakr')),
+      ],
     ]),
-    PhoneSection('profile', 'Profile and more', 'Your name here, Party and music, privacy and updates.', [
-      _Text(AppSettings.displayName, 'Display name', max: 24, placeholder: 'Your name'),
-      _Toggle(AppSettings.hideSpoilers, 'Hide spoilers (Spoiler Guard)', 'Hides episode descriptions, overviews and ratings'),
-      _Toggle(AppSettings.hideCopyAndDownload, 'Hide Copy Link & Download buttons', 'Hides link copying and download actions in player & sources'),
-      _Toggle(AppSettings.disableTorrentDebrid, 'Disable Torrent & Debrid sources', 'Direct HTTPS/server streams only'),
-      _Toggle(AppSettings.disableLiveTvSources, 'Hide Live TV tab & sources', 'Removes Live TV from navigation'),
-      _Toggle(AppSettings.partyLibrary, 'Show my library', 'Your Party profile shows your My List, liked songs, public playlists and the artists you follow'),
-      _Toggle(AppSettings.musicAutoplay, 'Music autoplay', 'When your queue runs out, keep playing songs like the last one.'),
-      _Choice<String>(AppSettings.musicEqPreset, 'Music equalizer', [for (final (id, label, _) in musicEqPresets) (id, label)],
-          sub: 'Built-in mpv audio equalizer preset for music playback'),
-      _Toggle(AppSettings.partySounds, 'Party sounds', 'For people coming and going, and for messages'),
-      _Toggle(AppSettings.updateAuto, 'Check for updates automatically', 'Looks for a new version when VyseTV starts, and tells you'),
+    PhoneSection('profile', tr('Profile and more'), tr('Your name here, Party and music, privacy and updates.'), [
+      _Text(AppSettings.displayName, tr('Display name'), max: 24, placeholder: tr('Your name')),
+      _Toggle(AppSettings.hideSpoilers, tr('Hide spoilers (Spoiler Guard)'), tr('Hides episode descriptions, overviews and ratings')),
+      _Toggle(AppSettings.hideCopyAndDownload, tr('Hide Copy Link & Download buttons'), tr('Hides link copying and download actions in player & sources')),
+      _Toggle(AppSettings.disableTorrentDebrid, tr('Disable Torrent & Debrid sources'), tr('Direct HTTPS/server streams only')),
+      _Toggle(AppSettings.disableLiveTvSources, tr('Hide Live TV tab & sources'), tr('Removes Live TV from navigation')),
+      _Toggle(AppSettings.partyLibrary, tr('Show my library'), tr('Your Party profile shows your My List, liked songs, public playlists and the artists you follow')),
+      _Toggle(AppSettings.musicAutoplay, tr('Music autoplay'), tr('When your queue runs out, keep playing songs like the last one.')),
+      _Choice<String>(AppSettings.musicEqPreset, tr('Music equalizer'), [for (final (id, label, _) in musicEqPresets) (id, label)],
+          sub: tr('Built-in mpv audio equalizer preset for music playback')),
+      _Toggle(AppSettings.partySounds, tr('Party sounds'), tr('For people coming and going, and for messages')),
+      _Toggle(AppSettings.updateAuto, tr('Check for updates automatically'), tr('Looks for a new version when VyseTV starts, and tells you')),
     ]),
   ];
 }

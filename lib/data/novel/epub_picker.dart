@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 
+import '../../core/lang.dart';
 import '../../core/platform/platform_detector.dart';
 import '../../core/platform/tizen_tv.dart' show LinuxTv;
 
@@ -18,7 +19,7 @@ bool get canPickEpub =>
 Future<String?> pickEpubFile() async {
   if (Platform.isWindows) {
     return const MethodChannel('vyse/folders').invokeMethod<String>('pickFile', {
-      'title': 'Choose an EPUB book',
+      'title': tr('Choose an EPUB book'),
       'pattern': '*.epub',
       'patternName': 'EPUB books (*.epub)',
     });
@@ -30,7 +31,7 @@ Future<String?> pickEpubFile() async {
     return out.isEmpty ? null : out;
   }
   if (Platform.isLinux) {
-    final r = await Process.run('zenity', ['--file-selection', '--title=Choose an EPUB book', '--file-filter=EPUB books | *.epub', '--file-filter=All files | *']).timeout(const Duration(minutes: 5));
+    final r = await Process.run('zenity', ['--file-selection', '--title=${tr('Choose an EPUB book')}', '--file-filter=EPUB books | *.epub', '--file-filter=All files | *']).timeout(const Duration(minutes: 5));
     final out = r.stdout.toString().trim();
     return out.isEmpty ? null : out;
   }

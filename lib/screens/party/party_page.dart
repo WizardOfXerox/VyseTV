@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../core/lang.dart';
 import '../../core/layout.dart';
 import '../../core/nav.dart';
 import '../../core/theme.dart';
@@ -18,6 +19,8 @@ import 'friends_view.dart';
 import 'member_list.dart';
 import 'rooms_view.dart';
 import 'party_widgets.dart';
+import '../../core/look.dart';
+import '../../widgets/ambient.dart';
 
 /// Party: one VyseTV-wide hangout. Guests are asked to sign in, new members accept the rules
 /// once, then land here.
@@ -26,7 +29,7 @@ class PartyPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-    color: VyseColors.bg,
+    color: Ambient.base(context),
     child: ValueListenableBuilder<AccountUser?>(
       valueListenable: Account.user,
       builder: (context, u, _) => AnimatedSwitcher(
@@ -68,14 +71,14 @@ class _FrameState extends State<_Frame> {
     final top = Layout.windowChrome(context) + (phone ? 12 : 24);
     return Stack(
       children: [
-        const Positioned(top: -220, right: -160, child: PageGlow()),
+        const PositionedDirectional(top: -220, end: -160, child: PageGlow()),
         LayoutBuilder(
           builder: (context, c) => PageScrollbar(
             controller: _scroll,
             child: SingleChildScrollView(
               controller: _scroll,
               keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-              padding: EdgeInsets.fromLTRB(widget.left ?? (phone ? 16 : Layout.inset(context)), top, pageRight(context), pageBottom(context)),
+              padding: EdgeInsetsDirectional.fromSTEB(widget.left ?? (phone ? 16 : Layout.inset(context)), top, pageRight(context), pageBottom(context)),
               child: ConstrainedBox(
                 constraints: BoxConstraints(minHeight: widget.center ? c.maxHeight - top - pageBottom(context) : 0),
                 child: Align(
@@ -104,8 +107,7 @@ class _Art extends StatelessWidget {
     height: 84,
     decoration: BoxDecoration(
       borderRadius: BorderRadius.circular(26),
-      gradient: LinearGradient(colors: [VyseColors.accent, VyseColors.violet], begin: Alignment.topLeft, end: Alignment.bottomRight),
-      boxShadow: [BoxShadow(color: VyseColors.violet.withValues(alpha: .4), blurRadius: 40, offset: const Offset(0, 12))],
+      color: VyseColors.accent,
     ),
     child: Icon(icon, size: 40, color: Colors.white),
   );
@@ -126,13 +128,13 @@ class _Removed extends StatelessWidget {
         _Art(icon: Icons.gavel_rounded),
         SizedBox(height: 26),
         Text(
-          "You've been removed from Party",
+          tr("You've been removed from Party"),
           textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 26, fontWeight: FontWeight.w900, letterSpacing: -.6),
+          style: TextStyle(fontSize: 26, fontWeight: FontWeight.w900, letterSpacing: tracking(-.6)),
         ),
         SizedBox(height: 10),
         Text(
-          "After a report, your access to Party (rooms, voice, messages and friends) was turned off. Everything else in VyseTV works as usual.",
+          tr("After a report, your access to Party (rooms, voice, messages and friends) was turned off. Everything else in VyseTV works as usual."),
           textAlign: TextAlign.center,
           style: TextStyle(fontSize: 14.5, height: 1.5, color: VyseColors.textDim),
         ),
@@ -155,10 +157,10 @@ class _Guest extends StatelessWidget {
       children: [
         const _Art(icon: Icons.celebration_rounded),
         const SizedBox(height: 26),
-        const Text('Party', style: TextStyle(fontSize: 34, fontWeight: FontWeight.w900, letterSpacing: -1)),
+        Text(tr('Party'), style: TextStyle(fontSize: 34, fontWeight: FontWeight.w900, letterSpacing: tracking(-1))),
         const SizedBox(height: 10),
         Text(
-          'Hang out with everyone on VyseTV. Profiles, friends, rooms, voice chat and watch parties, all in one place.',
+          tr('Hang out with everyone on VyseTV. Profiles, friends, rooms, voice chat and watch parties, all in one place.'),
           textAlign: TextAlign.center,
           style: TextStyle(fontSize: 15, height: 1.5, color: VyseColors.textDim),
         ),
@@ -168,8 +170,8 @@ class _Guest extends StatelessWidget {
           runSpacing: 10,
           alignment: WrapAlignment.center,
           children: [
-            PillButton(label: 'Create account', icon: Icons.person_add_alt_1_rounded, primary: true, onTap: () => showAccountSheet(context, register: true)),
-            PillButton(label: 'Sign in', icon: Icons.login_rounded, onTap: () => showAccountSheet(context)),
+            PillButton(label: tr('Create account'), icon: Icons.person_add_alt_1_rounded, primary: true, onTap: () => showAccountSheet(context, register: true)),
+            PillButton(label: tr('Sign in'), icon: Icons.login_rounded, onTap: () => showAccountSheet(context)),
           ],
         ),
       ],
@@ -213,8 +215,7 @@ class _RulesState extends State<_Rules> {
       padding: const EdgeInsets.fromLTRB(26, 28, 26, 24),
       decoration: BoxDecoration(
         color: partyCard,
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: VyseColors.stroke),
+        borderRadius: BorderRadius.circular(28),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -222,9 +223,9 @@ class _RulesState extends State<_Rules> {
         children: [
           const _Art(icon: Icons.celebration_rounded),
           const SizedBox(height: 22),
-          const Text('Before you join', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w900, letterSpacing: -.6)),
+          Text(tr('Before you join'), style: TextStyle(fontSize: 26, fontWeight: FontWeight.w900, letterSpacing: tracking(-.6))),
           const SizedBox(height: 6),
-          Text('Party is shared by everyone on VyseTV. A few ground rules:', style: TextStyle(fontSize: 14, color: VyseColors.textDim)),
+          Text(tr('Party is shared by everyone on VyseTV. A few ground rules:'), style: TextStyle(fontSize: 14, color: VyseColors.textDim)),
           const SizedBox(height: 20),
           for (final (icon, title, body) in partyRules)
             Padding(
@@ -235,7 +236,7 @@ class _RulesState extends State<_Rules> {
                   Container(
                     width: 34,
                     height: 34,
-                    decoration: BoxDecoration(color: VyseColors.ink.withValues(alpha: .06), borderRadius: BorderRadius.circular(10)),
+                    decoration: Look.box(color: VyseColors.ink.withValues(alpha: .06), borderRadius: BorderRadius.circular(14)),
                     child: Icon(icon, size: 18, color: VyseColors.accent),
                   ),
                   const SizedBox(width: 12),
@@ -243,9 +244,9 @@ class _RulesState extends State<_Rules> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(title, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800)),
+                        Text(tr(title), style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800)),
                         const SizedBox(height: 2),
-                        Text(body, style: TextStyle(fontSize: 13, height: 1.35, color: VyseColors.textDim)),
+                        Text(tr(body), style: TextStyle(fontSize: 13, height: 1.35, color: VyseColors.textDim)),
                       ],
                     ),
                   ),
@@ -262,22 +263,21 @@ class _RulesState extends State<_Rules> {
                   width: 22,
                   height: 22,
                   decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(7),
+                    borderRadius: BorderRadius.circular(11),
                     color: _agree ? VyseColors.accent : Colors.transparent,
-                    border: Border.all(color: _agree ? VyseColors.accent : (hovered ? VyseColors.strokeHi : VyseColors.textFaint), width: 1.6),
                   ),
                   child: _agree ? const Icon(Icons.check_rounded, size: 16, color: Colors.black) : null,
                 ),
                 const SizedBox(width: 12),
-                const Expanded(
-                  child: Text("I'm 13 or older and I agree to these rules.", style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+                Expanded(
+                  child: Text(tr("I'm 13 or older and I agree to these rules."), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
                 ),
               ],
             ),
           ),
           if (_error != null) ...[
             const SizedBox(height: 12),
-            Text(
+            ownText(
               _error!,
               style: const TextStyle(fontSize: 13, color: Color(0xFFFF8A8C), fontWeight: FontWeight.w600),
             ),
@@ -291,12 +291,12 @@ class _RulesState extends State<_Rules> {
                 foregroundColor: Colors.black,
                 disabledBackgroundColor: VyseColors.ink.withValues(alpha: .1),
                 padding: const EdgeInsets.symmetric(vertical: 16),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
               ),
               onPressed: _agree && !_busy ? _join : null,
               child: _busy
                   ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2.2, color: Colors.black))
-                  : const Text('Join the party', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w900)),
+                  : Text(tr('Join the party'), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900)),
             ),
           ),
         ],
@@ -355,7 +355,7 @@ class _HomeState extends State<_Home> {
         return PartyProfileCard(
           profile: me,
           preview: true,
-          actions: [_ActionChip(icon: Icons.edit_rounded, label: 'Edit profile', onTap: _editProfile)],
+          actions: [_ActionChip(icon: Icons.edit_rounded, label: tr('Edit profile'), onTap: _editProfile)],
         );
       },
     );
@@ -373,8 +373,8 @@ class _HomeState extends State<_Home> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Party',
-                      style: TextStyle(fontSize: phone ? 26 : 34, fontWeight: FontWeight.w900, letterSpacing: -.8),
+                      tr('Party'),
+                      style: TextStyle(fontSize: phone ? 26 : 34, fontWeight: FontWeight.w900, letterSpacing: tracking(-.8)),
                     ),
                     const SizedBox(height: 6),
                     ValueListenableBuilder<int?>(
@@ -390,8 +390,8 @@ class _HomeState extends State<_Home> {
                             const SizedBox(width: 7),
                           ],
                           Flexible(
-                            child: Text(
-                              n == null ? 'Your profile and the people of VyseTV.' : '$n online now',
+                            child: ownText(
+                              n == null ? tr('Your profile and the people of VyseTV.') : trn(n, '{n} online now', '{n} online now'),
                               style: TextStyle(fontSize: phone ? 12.5 : 14, color: VyseColors.textDim, fontWeight: FontWeight.w500),
                             ),
                           ),
@@ -405,23 +405,23 @@ class _HomeState extends State<_Home> {
               ValueListenableBuilder<bool>(
                 valueListenable: AppSettings.partySounds,
                 builder: (context, on, _) => Tooltip(
-                  message: on ? 'Turn Party sounds off' : 'Turn Party sounds on',
+                  message: on ? tr('Turn Party sounds off') : tr('Turn Party sounds on'),
                   child: _ActionChip(
                     icon: on ? Icons.volume_up_rounded : Icons.volume_off_rounded,
                     // a phone: the speaker says it, and the title keeps its line
-                    label: phone ? null : (on ? 'Sounds' : 'Sounds off'),
+                    label: phone ? null : (on ? tr('Sounds') : tr('Sounds off')),
                     onTap: () => AppSettings.partySounds.set(!on),
                   ),
                 ),
               ),
               const SizedBox(width: 8),
               if (!panel)
-                _ActionChip(icon: Icons.groups_rounded, label: 'Members', onTap: () => showMemberSheet(context))
+                _ActionChip(icon: Icons.groups_rounded, label: tr('Members'), onTap: () => showMemberSheet(context))
               else
                 // the member list beside the page: hide it for more room, bring it back here
                 _ActionChip(
                   icon: members ? Icons.chevron_right_rounded : Icons.groups_rounded,
-                  label: members ? 'Hide members' : 'Show members',
+                  label: members ? tr('Hide members') : tr('Show members'),
                   onTap: () => AppSettings.partyMembers.set(!members),
                 ),
             ],
@@ -433,8 +433,7 @@ class _HomeState extends State<_Home> {
               padding: const EdgeInsets.all(6),
               decoration: BoxDecoration(
                 color: partyCard,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: VyseColors.stroke),
+                borderRadius: BorderRadius.circular(18),
               ),
               child: const PartyRoomsPanel(),
             ),
@@ -449,7 +448,7 @@ class _HomeState extends State<_Home> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Align(
-                      alignment: Alignment.centerLeft,
+                      alignment: AlignmentDirectional.centerStart,
                       child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 460), child: card),
                     ),
                     const SizedBox(height: 28),
@@ -476,9 +475,9 @@ class _HomeState extends State<_Home> {
       children: [
         Container(
           width: 270,
-          margin: const EdgeInsets.only(left: Layout.railCollapsed),
-          decoration: BoxDecoration(
-            border: Border(right: BorderSide(color: VyseColors.stroke)),
+          margin: const EdgeInsetsDirectional.only(start: Layout.railCollapsed),
+          decoration: Look.box(
+            color: Look.fill,
           ),
           child: PartyRoomsPanel(panel: true, topPadding: Layout.windowChrome(context)),
         ),
@@ -486,8 +485,8 @@ class _HomeState extends State<_Home> {
         if (members)
           Container(
             width: 290,
-            decoration: BoxDecoration(
-              border: Border(left: BorderSide(color: VyseColors.stroke)),
+            decoration: Look.box(
+              color: Look.fill,
             ),
             child: PartyMemberPanel(topPadding: Layout.windowChrome(context), onCount: (n) => _online.value = n),
           ),
@@ -508,9 +507,9 @@ class _ActionChip extends StatelessWidget {
     builder: (context, hovered, _) => AnimatedContainer(
       duration: const Duration(milliseconds: 150),
       padding: EdgeInsets.symmetric(horizontal: label == null ? 11 : 14, vertical: 9),
-      decoration: BoxDecoration(
+      decoration: Look.box(
         color: VyseColors.ink.withValues(alpha: hovered ? .14 : .08),
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(14),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -518,7 +517,7 @@ class _ActionChip extends StatelessWidget {
           Icon(icon, size: label == null ? 18 : 16, color: VyseColors.text),
           if (label != null) ...[
             const SizedBox(width: 7),
-            Text(label!, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+            ownText(label!, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
           ],
         ],
       ),
@@ -589,22 +588,21 @@ class _FindPeopleState extends State<_FindPeople> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text('Find people', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, letterSpacing: -.4)),
+        Text(tr('Find people'), style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, letterSpacing: tracking(-.4))),
         const SizedBox(height: 12),
-        VyseSearchField(controller: _search, hint: 'Search by username or name…', busy: _busy),
+        VyseSearchField(controller: _search, hint: tr('Search by username or name…'), busy: _busy),
         const SizedBox(height: 14),
         if (_failed)
-          const PartyNote(icon: Icons.wifi_off_rounded, text: "Couldn't search right now. Check your connection.")
+          PartyNote(icon: Icons.wifi_off_rounded, text: tr("Couldn't search right now. Check your connection."))
         else if (results == null)
-          const PartyNote(icon: Icons.person_search_rounded, text: 'Type a username to see their profile.')
+          PartyNote(icon: Icons.person_search_rounded, text: tr('Type a username to see their profile.'))
         else if (results.isEmpty)
-          PartyNote(icon: Icons.search_off_rounded, text: 'Nobody matches "$_query".')
+          PartyNote(icon: Icons.search_off_rounded, text: tr('Nobody matches "{query}".', {'query': _query}))
         else
           Container(
             decoration: BoxDecoration(
               color: partyCard,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: VyseColors.stroke),
+              borderRadius: BorderRadius.circular(18),
             ),
             clipBehavior: Clip.antiAlias,
             child: Column(

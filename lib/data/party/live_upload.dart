@@ -4,6 +4,8 @@ import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
 
+import '../../core/lang.dart';
+
 /// Why a channel couldn't be shared, in words for people.
 class LiveShareError implements Exception {
   const LiveShareError(this.message);
@@ -38,7 +40,7 @@ class LiveUpload {
   /// How long to wait for the provider to free the slot this device's own player just let go of.
   final Duration patience;
 
-  static const _format = "This channel's format can't be shared yet.";
+  static String get _format => tr("This channel's format can't be shared yet.");
   static const _quiet = Duration(seconds: 15); // the channel went silent: reconnect
   static const _hold = Duration(seconds: 30); // retrying one stretch; the relay gives up at 45
   static const _stretch = 512 << 10;
@@ -62,7 +64,7 @@ class LiveUpload {
 
   /// Returns once the channel is sending. Throws [LiveShareError] when it won't.
   Future<void> connect() async {
-    if (!await _in.moveNext()) throw const LiveShareError("Couldn't open this channel. Try again.");
+    if (!await _in.moveNext()) throw LiveShareError(tr("Couldn't open this channel. Try again."));
     _flowing = true;
   }
 
@@ -130,7 +132,7 @@ class LiveUpload {
   Stream<List<int>> _read() async* {
     final began = DateTime.now();
     var fails = 0;
-    var why = "Couldn't open this channel. Try again.";
+    var why = tr("Couldn't open this channel. Try again.");
     while (!_stopped) {
       final before = _sent;
       try {
@@ -140,9 +142,9 @@ class LiveUpload {
       } on LiveShareError {
         rethrow;
       } on _Refused catch (e) {
-        why = 'Your provider refused this channel (HTTP ${e.status}). Try again in a minute.';
+        why = tr('Your provider refused this channel (HTTP {status}). Try again in a minute.', {'status': e.status});
       } on _NotVideo {
-        why = "Your provider didn't send video for this channel. Try again in a minute.";
+        why = tr("Your provider didn't send video for this channel. Try again in a minute.");
       } catch (_) {
         // dropped, or it went silent
       }
@@ -211,7 +213,7 @@ class LiveUpload {
     while (!_stopped) {
       final key = RegExp(r'#EXT-X-KEY:METHOD=([A-Za-z0-9-]+)').allMatches(body);
       if (body.contains('#EXT-X-MAP') || key.any((m) => m[1]!.toUpperCase() != 'NONE')) {
-        throw const LiveShareError(_format);
+        throw LiveShareError(_format);
       }
       var seq = 0;
       var target = 4.0;
@@ -231,7 +233,7 @@ class LiveUpload {
         try {
           var first = true;
           await for (final chunk in (await _get(at.resolve(files[i]))).timeout(_quiet)) {
-            if (first && !_video(chunk)) throw const LiveShareError(_format);
+            if (first && !_video(chunk)) throw LiveShareError(_format);
             first = false;
             yield chunk;
           }
@@ -266,7 +268,7 @@ class LiveUpload {
       }
     }
     final pick = best ?? lightest;
-    if (pick == null) throw const LiveShareError(_format);
+    if (pick == null) throw LiveShareError(_format);
     return at.resolve(pick);
   }
 

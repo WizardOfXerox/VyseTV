@@ -15,7 +15,6 @@ void main() {
 
   for (final page in phase7Pages.entries) {
     testWidgets(page.key, (t) async {
-      if (cannotBeBuiltHere(page.key)) return;
       await page.value(t);
       await Bed.dpadMode(t);
       await Bed.settle(t, rounds: 2);

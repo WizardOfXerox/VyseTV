@@ -5,11 +5,15 @@
 /// extend or shrink the subs, just import text").
 ///
 /// It is put into the text of the subtitle file as the player is handed it ([into]): one line
-/// from 0:00 to 0:10, in place of the lines that started in those ten seconds. Nothing else of
-/// the file is touched: every other line keeps its own times to the millisecond, its text, its
+/// from 0:00 to 0:10 at the top of the picture, beside the subtitle's own lines, never in place
+/// of them (a tester, 2026-12-14, for whom it was an accessibility problem: "it entirely replaces
+/// the first 10 seconds of subtitles"; the user: "make it be with it, perhaps above it"). Nothing
+/// of the file is touched: every line keeps its own times to the millisecond, its text, its
 /// styling and its place in the file, so the subtitle is exactly as much in time with the film
-/// as it was. SubRip (.srt), WebVTT (.vtt) and Advanced SubStation (.ass, .ssa) are understood;
-/// a file that is none of them, or has no lines at all, is handed on as it came.
+/// as it was. At the top by the formats' own marks: `{\an8}` (SubRip, SubStation: mpv and Media3
+/// both follow it) and `line:0` (WebVTT). SubRip (.srt), WebVTT (.vtt) and Advanced SubStation
+/// (.ass, .ssa) are understood; a file that is none of them, or has no lines at all, is handed
+/// on as it came.
 ///
 /// The player keeps the file as it was downloaded for everything that works on the subtitle
 /// itself (the sync panel's lines, automatic sync, translation): only the copy the video engine
@@ -21,8 +25,6 @@ abstract final class OpeningLine {
   /// How long it shows, from the start of the subtitle's own clock.
   static const length = Duration(seconds: 10);
 
-  static double get _until => length.inMilliseconds / 1000;
-
   static final _timing = RegExp(
     r'^\s*((?:\d+:)?\d{1,2}:\d{1,2}(?:[.,]\d{1,3})?)\s*-->\s*((?:\d+:)?\d{1,2}:\d{1,2}(?:[.,]\d{1,3})?)',
   );
@@ -30,7 +32,8 @@ abstract final class OpeningLine {
 
   /// [content] with the line in its first ten seconds.
   static String into(String content) {
-    if (content.trim().isEmpty) return content;
+    // (there already: once is enough)
+    if (content.trim().isEmpty || content.contains(text)) return content;
     try {
       final bom = content.startsWith('﻿') ? '﻿' : '';
       final body = bom.isEmpty ? content : content.substring(1);
@@ -50,19 +53,6 @@ abstract final class OpeningLine {
       // (a file this doesn't read plays as it came: a subtitle is never lost to this)
       return content;
     }
-  }
-
-  /// `1:02:03,450`, `02:03.45`, `2:03` as seconds.
-  static double? _clock(String s) {
-    final parts = s.trim().replaceAll(',', '.').split(':');
-    if (parts.length < 2 || parts.length > 3) return null;
-    var total = 0.0;
-    for (final p in parts) {
-      final v = double.tryParse(p);
-      if (v == null) return null;
-      total = total * 60 + v;
-    }
-    return total;
   }
 
   // ── SubRip and WebVTT: blocks of "time --> time" with the rows under it ──
@@ -93,15 +83,12 @@ abstract final class OpeningLine {
     for (var k = 0; k < timings.length; k++) {
       final from = starts[k], to = k + 1 < starts.length ? starts[k + 1] : lines.length;
       if (!vtt && from < timings[k]) numbered = true;
-      final began = _clock(_timing.firstMatch(lines[timings[k]])![1]!);
-      // a line that starts in the first ten seconds gives way to the opening line; every other
-      // block is copied as it is, row for row
-      if (began != null && began < _until) continue;
+      // every block copied as it is, row for row
       out.addAll(lines.sublist(from, to));
     }
     final ours = vtt
-        ? ['00:00:00.000 --> ${_stamp(vtt: true)}', text, '']
-        : [if (numbered) '0', '00:00:00,000 --> ${_stamp(vtt: false)}', text, ''];
+        ? ['00:00:00.000 --> ${_stamp(vtt: true)} line:0', text, '']
+        : [if (numbered) '0', '00:00:00,000 --> ${_stamp(vtt: false)}', '{\\an8}$text', ''];
     out.insertAll(at, ours);
     return out;
   }
@@ -121,7 +108,6 @@ abstract final class OpeningLine {
     int? formatRow, firstDialogue;
     var inEvents = false;
     final styles = <String, int>{};
-    final drop = <int>{};
     for (var i = 0; i < lines.length; i++) {
       final line = lines[i].trimLeft();
       if (line.startsWith('[')) inEvents = line.toLowerCase().startsWith('[events]');
@@ -139,8 +125,6 @@ abstract final class OpeningLine {
       if (parts.length < names.length) continue;
       final style = names.contains('style') ? parts[names.indexOf('style')].trim() : '';
       if (style.isNotEmpty) styles[style] = (styles[style] ?? 0) + 1;
-      final began = _clock(parts[names.indexOf('start')]);
-      if (began != null && began < _until) drop.add(i);
     }
     if (firstDialogue == null) return null;
 
@@ -164,7 +148,7 @@ abstract final class OpeningLine {
           'end' => end,
           'style' => style,
           'marginl' || 'marginr' || 'marginv' => '0',
-          'text' => text,
+          'text' => '{\\an8}$text',
           _ => '',
         },
     ].join(',')}';
@@ -174,7 +158,7 @@ abstract final class OpeningLine {
     return [
       for (var i = 0; i < lines.length; i++) ...[
         if (i == at) ours,
-        if (!drop.contains(i)) lines[i],
+        lines[i],
       ],
     ];
   }

@@ -7,10 +7,12 @@
 
 import 'package:flutter/material.dart';
 
+import '../../core/lang.dart';
 import '../../data/app_settings.dart';
 import '../../mpv/mpv.dart';
 import '../../widgets/common.dart';
 import 'picture_shape.dart';
+import '../../core/look.dart';
 
 /// Tells [player] [shape] for a picture drawn in [box] (the box matters for Stretch only): the
 /// picture frame (Media3, an LG's and a Samsung's player), then mpv's own two properties (which
@@ -48,14 +50,14 @@ class PictureShapeButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Pressable(
     onTap: onTap,
-    tooltip: 'Aspect ratio: ${shape.label}',
+    tooltip: tr('Aspect ratio: {label}', {'label': shape.label}),
     focusRadius: 20,
     builder: (context, hovered, pressed) => AnimatedContainer(
       duration: const Duration(milliseconds: 140),
       height: 40,
       padding: const EdgeInsets.symmetric(horizontal: 12),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(20),
+      decoration: Look.box(
+        borderRadius: BorderRadius.circular(26),
         color: Colors.white.withValues(alpha: pressed ? .22 : (hovered ? .16 : .1)),
       ),
       child: Row(
@@ -63,7 +65,7 @@ class PictureShapeButton extends StatelessWidget {
         children: [
           const Icon(Icons.aspect_ratio_rounded, size: 20, color: Colors.white),
           const SizedBox(width: 8),
-          Text(shape.label, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: Colors.white)),
+          ownText(shape.label, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: Colors.white)),
         ],
       ),
     ),

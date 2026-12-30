@@ -3,11 +3,14 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import '../../core/lang.dart';
 import '../../core/layout.dart';
 import '../../core/theme.dart';
 import '../../widgets/common.dart';
 import 'player_menus.dart' show tvMenus;
 import 'tv_menus.dart';
+import '../../core/look.dart';
+import '../../widgets/liquid.dart';
 
 class SyncCue {
   const SyncCue(this.start, this.end, this.text);
@@ -156,7 +159,7 @@ class _SubtitleSyncPanelState extends State<SubtitleSyncPanel> {
 
   void _syncTo(SyncCue c) {
     _setOffset(_clock - c.start);
-    setState(() => _flash = 'Synced to “${c.text.split('\n').first}”');
+    setState(() => _flash = tr('Synced to “{first}”', {'first': c.text.split('\n').first}));
     Future.delayed(const Duration(seconds: 2), () {
       if (mounted) setState(() => _flash = null);
     });
@@ -166,10 +169,10 @@ class _SubtitleSyncPanelState extends State<SubtitleSyncPanel> {
     duration: const Duration(milliseconds: 200),
     child: Align(
       key: ValueKey(_flash),
-      alignment: left ? Alignment.centerLeft : Alignment.center,
+      alignment: left ? AlignmentDirectional.centerStart : Alignment.center,
       heightFactor: 1,
-      child: Text(
-        _flash ?? (cues.isEmpty ? 'Pick a subtitle first, then line it up here.' : 'Play, listen, then tap the line you just heard.'),
+      child: ownText(
+        _flash ?? (cues.isEmpty ? tr('Pick a subtitle first, then line it up here.') : tr('Play, listen, then tap the line you just heard.')),
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
         style: TextStyle(fontSize: size, color: _flash == null ? VyseDark.textDim : VyseColors.accent),
@@ -178,10 +181,10 @@ class _SubtitleSyncPanelState extends State<SubtitleSyncPanel> {
   );
 
   Widget _playKey(double size) => Pressable(
-    tooltip: widget.playing ? 'Pause' : 'Play',
+    tooltip: widget.playing ? tr('Pause') : tr('Play'),
     onTap: widget.onPlayPause,
     autofocus: true, // with a D-pad the panel opens here
-    builder: (context, hovered, pressed) => AnimatedScale(
+    builder: (context, hovered, pressed) => Squish(
       scale: pressed ? .92 : 1,
       duration: const Duration(milliseconds: 120),
       child: Container(
@@ -220,13 +223,13 @@ class _SubtitleSyncPanelState extends State<SubtitleSyncPanel> {
         fontFeatures: const [FontFeature.tabularFigures()],
       ),
     ),
-    child: Text(_signed(widget.offset)),
+    child: ownText(_signed(widget.offset)),
   );
 
   List<Widget> _nudges() => [
     for (final d in const [-.5, -.1, .1, .5])
       _Nudge(label: d < 0 ? '−${d.abs()}' : '+$d', onTap: () => _setOffset(widget.offset + d)),
-    _Nudge(label: 'Reset', onTap: widget.offset == 0 ? null : () => _setOffset(0)),
+    _Nudge(label: tr('Reset'), onTap: widget.offset == 0 ? null : () => _setOffset(0)),
   ];
 
   Widget _findBox({bool autofocus = false}) => TextField(
@@ -236,29 +239,29 @@ class _SubtitleSyncPanelState extends State<SubtitleSyncPanel> {
     cursorColor: VyseColors.accent,
     decoration: InputDecoration(
       isDense: true,
-      hintText: 'Find a line',
+      hintText: tr('Find a line'),
       hintStyle: const TextStyle(fontSize: 13.5, color: VyseDark.textFaint),
       prefixIcon: const Icon(Icons.search_rounded, size: 19, color: VyseDark.textFaint),
       contentPadding: const EdgeInsets.symmetric(vertical: 11),
       filled: true,
       fillColor: Colors.white.withValues(alpha: .06),
-      border: OutlineInputBorder(borderRadius: BorderRadius.circular(20), borderSide: BorderSide.none),
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(26), borderSide: BorderSide.none),
     ),
   );
 
   Widget _lines(List<SyncCue> cues, List<int> shown, bool compact) => cues.isEmpty
-      ? const Center(
+      ? Center(
           child: Padding(
-            padding: EdgeInsets.all(24),
+            padding: const EdgeInsets.all(24),
             child: Text(
-              'Turn on a subtitle from the Subtitles tab and its lines show up here.',
+              tr('Turn on a subtitle from the Subtitles tab and its lines show up here.'),
               textAlign: TextAlign.center,
-              style: TextStyle(color: VyseDark.textFaint, height: 1.4),
+              style: const TextStyle(color: VyseDark.textFaint, height: 1.4),
             ),
           ),
         )
       : shown.isEmpty
-      ? const Center(child: Text('No line matches that', style: TextStyle(color: VyseDark.textFaint)))
+      ? Center(child: Text(tr('No line matches that'), style: const TextStyle(color: VyseDark.textFaint)))
       : ListView.builder(
           controller: _scroll,
           itemExtent: _rowExtent,
@@ -287,17 +290,17 @@ class _SubtitleSyncPanelState extends State<SubtitleSyncPanel> {
   /// Everything a phone needs in two slim rows, so the lines get the screen.
   List<Widget> _phone(List<SyncCue> cues, List<int> shown, {required bool narrow}) => [
     Row(children: [
-      _RoundBtn(icon: Icons.replay_5_rounded, tooltip: 'Back 5s', size: 36, onTap: () => widget.onSeekBy(-5)),
+      LeftToRight(child: Row(mainAxisSize: MainAxisSize.min, children: [_RoundBtn(icon: Icons.replay_5_rounded, tooltip: tr('Back 5s'), size: 36, onTap: () => widget.onSeekBy(-5)),
       const SizedBox(width: 4),
       _playKey(40),
       const SizedBox(width: 4),
-      _RoundBtn(icon: Icons.forward_5_rounded, tooltip: 'Forward 5s', size: 36, onTap: () => widget.onSeekBy(5)),
+      _RoundBtn(icon: Icons.forward_5_rounded, tooltip: tr('Forward 5s'), size: 36, onTap: () => widget.onSeekBy(5))])),
       const SizedBox(width: 10),
       Expanded(child: _time(14.5, total: !narrow)),
       const SizedBox(width: 6),
       _RoundBtn(
         icon: _finding ? Icons.search_off_rounded : Icons.search_rounded,
-        tooltip: 'Find a line',
+        tooltip: tr('Find a line'),
         size: 36,
         on: _finding,
         onTap: () => setState(() {
@@ -306,9 +309,9 @@ class _SubtitleSyncPanelState extends State<SubtitleSyncPanel> {
         }),
       ),
       const SizedBox(width: 4),
-      _RoundBtn(icon: Icons.my_location_rounded, tooltip: 'Keep the spoken line in view', size: 36, on: _follow, onTap: () => setState(() => _follow = !_follow)),
+      _RoundBtn(icon: Icons.my_location_rounded, tooltip: tr('Keep the spoken line in view'), size: 36, on: _follow, onTap: () => setState(() => _follow = !_follow)),
       const SizedBox(width: 4),
-      _RoundBtn(icon: Icons.close_rounded, tooltip: 'Close', size: 36, onTap: widget.onClose),
+      _RoundBtn(icon: Icons.close_rounded, tooltip: tr('Close'), size: 36, onTap: widget.onClose),
     ]),
     const SizedBox(height: 6),
     SizedBox(
@@ -328,22 +331,22 @@ class _SubtitleSyncPanelState extends State<SubtitleSyncPanel> {
     Expanded(child: _lines(cues, shown, true)),
   ];
 
-  Widget _followPill({String label = 'Follow'}) => Pressable(
-    tooltip: 'Keep the spoken line in view',
+  Widget _followPill({String? label}) => Pressable(
+    tooltip: tr('Keep the spoken line in view'),
     onTap: () => setState(() => _follow = !_follow),
     builder: (context, hovered, _) => AnimatedContainer(
       duration: const Duration(milliseconds: 160),
       height: 40,
       padding: const EdgeInsets.symmetric(horizontal: 14),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(20),
+      decoration: Look.box(
+        borderRadius: BorderRadius.circular(26),
         color: _follow ? VyseColors.accent.withValues(alpha: .16) : Colors.white.withValues(alpha: hovered ? .1 : .06),
       ),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
         Icon(Icons.my_location_rounded, size: 16, color: _follow ? VyseColors.accent : VyseDark.textDim),
         const SizedBox(width: 6),
-        Text(
-          label,
+        ownText(
+          label ?? tr('Follow'),
           style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: _follow ? VyseColors.accent : VyseDark.textDim),
         ),
       ]),
@@ -361,7 +364,7 @@ class _SubtitleSyncPanelState extends State<SubtitleSyncPanel> {
           Row(children: [
             Icon(Icons.subtitles_outlined, size: 26, color: VyseColors.accent),
             const SizedBox(width: 12),
-            const Text('Subtitle sync', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, letterSpacing: -.3)),
+            Text(tr('Subtitle sync'), style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, letterSpacing: -.3)),
           ]),
           const SizedBox(height: 6),
           _hint(cues, 13, left: true),
@@ -380,27 +383,27 @@ class _SubtitleSyncPanelState extends State<SubtitleSyncPanel> {
       SizedBox(
         width: 360,
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Align(alignment: Alignment.centerRight, child: _RoundBtn(icon: Icons.close_rounded, tooltip: 'Close', onTap: widget.onClose)),
+          Align(alignment: AlignmentDirectional.centerEnd, child: _RoundBtn(icon: Icons.close_rounded, tooltip: tr('Close'), onTap: widget.onClose)),
           const SizedBox(height: 10),
-          Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-            _RoundBtn(icon: Icons.replay_5_rounded, tooltip: 'Back 5s', onTap: () => widget.onSeekBy(-5)),
+          LeftToRight(child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            _RoundBtn(icon: Icons.replay_5_rounded, tooltip: tr('Back 5s'), onTap: () => widget.onSeekBy(-5)),
             const SizedBox(width: 10),
             _playKey(56),
             const SizedBox(width: 10),
-            _RoundBtn(icon: Icons.forward_5_rounded, tooltip: 'Forward 5s', onTap: () => widget.onSeekBy(5)),
-          ]),
+            _RoundBtn(icon: Icons.forward_5_rounded, tooltip: tr('Forward 5s'), onTap: () => widget.onSeekBy(5)),
+          ])),
           const SizedBox(height: 10),
           Center(child: _time(18)),
           const SizedBox(height: 24),
           Row(children: [
-            const Text('OFFSET', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1.3, color: VyseDark.textFaint)),
+            Text(tr('Offset'), style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: tracking(1.3), color: VyseDark.textFaint)),
             const SizedBox(width: 10),
             _offsetValue(),
           ]),
           const SizedBox(height: 10),
           Wrap(spacing: 6, runSpacing: 8, children: _nudges()),
           const SizedBox(height: 20),
-          Align(alignment: Alignment.centerLeft, child: _followPill(label: 'Follow the spoken line')),
+          Align(alignment: AlignmentDirectional.centerStart, child: _followPill(label: tr('Follow the spoken line'))),
           const SizedBox(height: 12),
           SizedBox(height: 40, child: _findBox()),
         ]),
@@ -413,28 +416,28 @@ class _SubtitleSyncPanelState extends State<SubtitleSyncPanel> {
     Row(children: [
       Icon(Icons.subtitles_outlined, size: 26, color: VyseColors.accent),
       const SizedBox(width: 12),
-      const Expanded(
-        child: Text('Subtitle sync', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, letterSpacing: -.3)),
+      Expanded(
+        child: Text(tr('Subtitle sync'), style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, letterSpacing: -.3)),
       ),
-      _RoundBtn(icon: Icons.close_rounded, tooltip: 'Close', onTap: widget.onClose),
+      _RoundBtn(icon: Icons.close_rounded, tooltip: tr('Close'), onTap: widget.onClose),
     ]),
     const SizedBox(height: 6),
     _hint(cues, 13),
     const SizedBox(height: 20),
     // Transport
     Row(children: [
-      _RoundBtn(icon: Icons.replay_5_rounded, tooltip: 'Back 5s', onTap: () => widget.onSeekBy(-5)),
+      LeftToRight(child: Row(mainAxisSize: MainAxisSize.min, children: [_RoundBtn(icon: Icons.replay_5_rounded, tooltip: tr('Back 5s'), onTap: () => widget.onSeekBy(-5)),
       const SizedBox(width: 6),
       _playKey(48),
       const SizedBox(width: 6),
-      _RoundBtn(icon: Icons.forward_5_rounded, tooltip: 'Forward 5s', onTap: () => widget.onSeekBy(5)),
+      _RoundBtn(icon: Icons.forward_5_rounded, tooltip: tr('Forward 5s'), onTap: () => widget.onSeekBy(5))])),
       const SizedBox(width: 14),
       Expanded(child: _time(17)),
     ]),
     const SizedBox(height: 16),
     // Offset
     Row(children: [
-      const Text('OFFSET', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1.3, color: VyseDark.textFaint)),
+      Text(tr('Offset'), style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: tracking(1.3), color: VyseDark.textFaint)),
       const SizedBox(width: 10),
       _offsetValue(),
       const Spacer(),
@@ -482,9 +485,9 @@ class _SubtitleSyncPanelState extends State<SubtitleSyncPanel> {
           gradient: full
               ? null
               : LinearGradient(
-                  begin: Alignment.centerRight,
-                  end: Alignment.centerLeft,
-                  colors: const [Color(0xF705070D), Color(0xEB05070D), Color(0x0005070D)],
+                  begin: AlignmentDirectional.centerEnd,
+                  end: AlignmentDirectional.centerStart,
+                  colors: const [Color(0xF7000000), Color(0xE6000000), Color(0x00000000)],
                   stops: compact ? const [0, .92, 1] : const [0, .78, 1],
                 ),
         ),
@@ -525,15 +528,11 @@ class _CueRow extends StatelessWidget {
         duration: const Duration(milliseconds: 260),
         curve: Curves.easeOutCubic,
         margin: EdgeInsets.symmetric(vertical: compact ? 1 : 2),
-        padding: compact ? const EdgeInsets.fromLTRB(10, 4, 8, 4) : const EdgeInsets.fromLTRB(16, 11, 12, 11),
+        padding: compact ? const EdgeInsetsDirectional.fromSTEB(10, 4, 8, 4) : const EdgeInsetsDirectional.fromSTEB(16, 11, 12, 11),
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(14),
-          // the rail's lit capsule on the spoken line
-          gradient: active
-              ? LinearGradient(colors: [VyseColors.accent.withValues(alpha: .2), VyseColors.accent.withValues(alpha: .04)])
-              : null,
-          color: active ? null : Colors.white.withValues(alpha: hovered ? .05 : 0),
-          border: Border.all(color: active ? VyseColors.accent.withValues(alpha: .25) : Colors.transparent),
+          borderRadius: BorderRadius.circular(18),
+          // the spoken line, lit
+          color: active ? Look.fillStrong : Colors.white.withValues(alpha: hovered ? .07 : 0),
         ),
         child: Row(children: [
           if (compact) ...[
@@ -550,7 +549,7 @@ class _CueRow extends StatelessWidget {
               ),
             ),
             Expanded(
-              child: Text(
+              child: ownText(
                 cue.text,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
@@ -576,7 +575,7 @@ class _CueRow extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 4),
-              Text(
+              ownText(
                 cue.text,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
@@ -595,14 +594,14 @@ class _CueRow extends StatelessWidget {
           AnimatedOpacity(
             opacity: hovered || compact ? 1 : 0,
             duration: const Duration(milliseconds: 140),
-            child: AnimatedScale(
+            child: Squish(
               scale: pressed ? .92 : 1,
               duration: const Duration(milliseconds: 120),
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
-                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)),
+                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(22)),
                 child: Text(
-                  'Sync  ${_signed(delta)}',
+                  tr('Sync  {signed}', {'signed': _signed(delta)}),
                   style: const TextStyle(
                     fontSize: 11.5,
                     fontWeight: FontWeight.w800,
@@ -632,14 +631,14 @@ class _RoundBtn extends StatelessWidget {
   Widget build(BuildContext context) => Pressable(
     tooltip: tooltip,
     onTap: onTap,
-    builder: (context, hovered, pressed) => AnimatedScale(
+    builder: (context, hovered, pressed) => Squish(
       scale: pressed ? .9 : 1,
       duration: const Duration(milliseconds: 120),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 150),
         width: size,
         height: size,
-        decoration: BoxDecoration(
+        decoration: Look.box(
           shape: BoxShape.circle,
           color: on ? VyseColors.accent.withValues(alpha: .18) : Colors.white.withValues(alpha: hovered ? .12 : .05),
         ),
@@ -656,17 +655,17 @@ class _Nudge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(left: 4),
+    padding: const EdgeInsetsDirectional.only(start: 4),
     child: Pressable(
       onTap: onTap,
       builder: (context, hovered, _) => AnimatedContainer(
         duration: const Duration(milliseconds: 140),
         padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(14),
+        decoration: Look.box(
+          borderRadius: BorderRadius.circular(18),
           color: Colors.white.withValues(alpha: onTap == null ? .02 : (hovered ? .12 : .06)),
         ),
-        child: Text(
+        child: ownText(
           label,
           style: TextStyle(
             fontSize: 11.5,

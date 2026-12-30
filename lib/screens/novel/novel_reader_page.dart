@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../core/lang.dart';
 import '../../core/layout.dart';
 import '../../core/nav.dart';
 import '../../core/platform/app_wakelock.dart';
@@ -21,6 +22,8 @@ import '../../widgets/common.dart';
 import '../../widgets/section_chrome.dart' show FilterChipPill, NetImage, VyseSearchField;
 import '../profile/profile_page.dart';
 import '../shell/shell.dart' show WindowBar;
+import '../../core/look.dart';
+import '../../widgets/liquid.dart';
 
 /// The chapter reader: a chapter's text as clean prose in the theme and type you pick, a bar
 /// at the top (chapters, translation, settings) and one at the foot (where you are, the chapter
@@ -430,7 +433,7 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
       });
       showToast(
         context,
-        Text(msg.contains('API key') ? '$msg Tap to open AI Translation settings.' : msg),
+        ownText(msg.contains('API key') ? tr('{msg} Tap to open AI Translation settings.', {'msg': msg}) : msg),
         icon: Icons.translate_rounded,
         onTap: msg.contains('API key') ? _openAiSettings : null,
       );
@@ -443,9 +446,9 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
   Future<void> _quickTranslate(String text) async {
     final clean = text.trim();
     if (clean.isEmpty) return;
-    await showModalBottomSheet<void>(
+    await showVyseSheet<void>(
       context: context,
-      backgroundColor: VyseColors.surface,
+      backgroundColor: VyseColors.surfaceHi,
       isScrollControlled: true,
       builder: (_) => _QuickTranslateSheet(text: clean),
     );
@@ -453,9 +456,9 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
 
   // ───────── the sheets ─────────
 
-  Future<void> _openTranslationSheet() => showModalBottomSheet<void>(
+  Future<void> _openTranslationSheet() => showVyseSheet<void>(
     context: context,
-    backgroundColor: VyseColors.surface,
+    backgroundColor: VyseColors.surfaceHi,
     isScrollControlled: true,
     builder: (_) => _TranslationSheet(
       viewMode: _viewMode,
@@ -473,18 +476,18 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
   );
 
   Future<void> _openChapterSheet() async {
-    final picked = await showModalBottomSheet<int>(
+    final picked = await showVyseSheet<int>(
       context: context,
-      backgroundColor: VyseColors.surface,
+      backgroundColor: VyseColors.surfaceHi,
       isScrollControlled: true,
       builder: (_) => _ChapterSheet(chapters: widget.chapters, current: _chapterIndex),
     );
     if (picked != null && mounted && picked != _chapterIndex) _goChapter(picked);
   }
 
-  Future<void> _openSettingsSheet() => showModalBottomSheet<void>(
+  Future<void> _openSettingsSheet() => showVyseSheet<void>(
     context: context,
-    backgroundColor: VyseColors.surface,
+    backgroundColor: VyseColors.surfaceHi,
     isScrollControlled: true,
     builder: (_) => const _ReaderSettingsSheet(),
   );
@@ -518,8 +521,8 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
       const SingleActivator(LogicalKeyboardKey.arrowUp): () => _stepPage(-1),
       const SingleActivator(LogicalKeyboardKey.space): () => _stepPage(1),
       // (a held key never runs through chapter after chapter)
-      const SingleActivator(LogicalKeyboardKey.arrowRight, includeRepeats: false): () => _goChapter(_chapterIndex + 1),
-      const SingleActivator(LogicalKeyboardKey.arrowLeft, includeRepeats: false): () => _goChapter(_chapterIndex - 1),
+      SingleActivator(onwardKey, includeRepeats: false): () => _goChapter(_chapterIndex + 1),
+      SingleActivator(backwardKey, includeRepeats: false): () => _goChapter(_chapterIndex - 1),
       // (OK: _earlyKey)
       const SingleActivator(LogicalKeyboardKey.keyA, includeRepeats: false): _toggleAutoScroll,
       const SingleActivator(LogicalKeyboardKey.bracketLeft): () => _fontStep(-1),
@@ -574,7 +577,7 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
               child: Column(mainAxisSize: MainAxisSize.min, children: [
                 SizedBox.square(dimension: 26, child: CircularProgressIndicator(strokeWidth: 2.4, color: VyseColors.accent)),
                 const SizedBox(height: 14),
-                Text('Loading ${_chapter.name}…', textAlign: TextAlign.center, style: TextStyle(color: settings.mutedColor, fontSize: 13)),
+                Text(tr('Loading {name}…', {'name': _chapter.name}), textAlign: TextAlign.center, style: TextStyle(color: settings.mutedColor, fontSize: 13)),
               ]),
             )
           else if (_error != null)
@@ -625,11 +628,11 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           Icon(Icons.wifi_off_rounded, size: 32, color: settings.mutedColor),
           const SizedBox(height: 12),
-          Text("Couldn't load this chapter", style: TextStyle(color: settings.textColor, fontWeight: FontWeight.w800, fontSize: 17)),
+          Text(tr("Couldn't load this chapter"), style: TextStyle(color: settings.textColor, fontWeight: FontWeight.w800, fontSize: 17)),
           const SizedBox(height: 6),
-          Text(_error!, textAlign: TextAlign.center, maxLines: 4, overflow: TextOverflow.ellipsis, style: TextStyle(color: settings.mutedColor, fontSize: 13)),
+          ownText(_error!, textAlign: TextAlign.center, maxLines: 4, overflow: TextOverflow.ellipsis, style: TextStyle(color: settings.mutedColor, fontSize: 13)),
           const SizedBox(height: 18),
-          PillButton(label: 'Try again', icon: Icons.refresh_rounded, primary: true, onTap: () => _loadChapter(_chapterIndex, refresh: true)),
+          PillButton(label: tr('Try again'), icon: Icons.refresh_rounded, primary: true, onTap: () => _loadChapter(_chapterIndex, refresh: true)),
         ]),
       ),
     ),
@@ -640,9 +643,9 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
         ? _translatedTitle!
         : _chapter.name;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Text(widget.novel.title, style: TextStyle(color: settings.mutedColor, fontSize: 12.5, fontWeight: FontWeight.w600)),
+      ownText(widget.novel.title, style: TextStyle(color: settings.mutedColor, fontSize: 12.5, fontWeight: FontWeight.w600)),
       const SizedBox(height: 4),
-      Text(title, style: TextStyle(color: settings.textColor, fontSize: settings.fontSize + 5, fontWeight: FontWeight.w800, height: 1.25)),
+      ownText(title, style: TextStyle(color: settings.textColor, fontSize: settings.fontSize + 5, fontWeight: FontWeight.w800, height: 1.25)),
       if (_translating) ...[
         const SizedBox(height: 10),
         LinearProgressIndicator(
@@ -654,7 +657,7 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
         ),
         const SizedBox(height: 4),
         Text(
-          'Translating $_transDone of $_transTotal passages (${AiTranslationSettings.provider.value.label})…',
+          trn(_transTotal, 'Translating {transDone} of {n} passages ({label})…', 'Translating {transDone} of {n} passages ({label})…', {'transDone': _transDone, 'label': AiTranslationSettings.provider.value.label}),
           style: TextStyle(color: settings.mutedColor, fontSize: 11.5),
         ),
       ],
@@ -671,16 +674,16 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
       const SizedBox(height: 32),
       Divider(color: settings.mutedColor.withValues(alpha: .25), height: 1),
       const SizedBox(height: 22),
-      Wrap(alignment: WrapAlignment.center, spacing: 10, runSpacing: 10, children: [
-        if (_hasPrev) PillButton(label: 'Previous chapter', icon: Icons.chevron_left_rounded, onTap: () => _goChapter(_chapterIndex - 1)),
+      LeftToRight(child: Wrap(alignment: WrapAlignment.center, spacing: 10, runSpacing: 10, children: [
+        if (_hasPrev) PillButton(label: tr('Previous chapter'), icon: Icons.chevron_left_rounded, onTap: () => _goChapter(_chapterIndex - 1)),
         if (_hasNext)
-          PillButton(label: 'Next chapter', icon: Icons.chevron_right_rounded, primary: true, onTap: () => _goChapter(_chapterIndex + 1))
+          PillButton(label: tr('Next chapter'), icon: Icons.chevron_right_rounded, primary: true, onTap: () => _goChapter(_chapterIndex + 1))
         else
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 12),
-            child: Text("You're all caught up.", style: TextStyle(color: settings.mutedColor, fontSize: 13.5, fontWeight: FontWeight.w600)),
+            child: Text(tr("You're all caught up."), style: TextStyle(color: settings.mutedColor, fontSize: 13.5, fontWeight: FontWeight.w600)),
           ),
-      ]),
+      ])),
     ]);
   }
 
@@ -688,18 +691,17 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
     padding: EdgeInsets.fromLTRB(10, top + 6, 10, 6),
     decoration: BoxDecoration(
       color: s.backgroundColor.withValues(alpha: .96),
-      border: Border(bottom: BorderSide(color: s.mutedColor.withValues(alpha: .16))),
     ),
     child: DpadRail(
       onEdge: _picture.toWindowBar,
       child: Row(children: [
-        _HudButton(icon: Icons.arrow_back_rounded, label: 'Back', color: s.textColor, onTap: () => Navigator.of(context).maybePop()),
+        _HudButton(icon: Icons.arrow_back_rounded, label: tr('Back'), color: s.textColor, onTap: () => Navigator.of(context).maybePop()),
         const SizedBox(width: 8),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-            Text(_chapter.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: s.textColor, fontWeight: FontWeight.w700, fontSize: 14)),
+            ownText(_chapter.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: s.textColor, fontWeight: FontWeight.w700, fontSize: 14)),
             Text(
-              '${widget.novel.title} · ${_chapterIndex + 1} of ${widget.chapters.length}',
+              tr('{title} · {n} of {n2}', {'title': widget.novel.title, 'n': _chapterIndex + 1, 'n2': widget.chapters.length}),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(color: s.mutedColor, fontSize: 11.5),
@@ -709,15 +711,15 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
         const SizedBox(width: 8),
         _HudButton(
           icon: Icons.translate_rounded,
-          label: 'AI translation',
+          label: tr('AI translation'),
           color: s.textColor,
           lit: _translatedBlocks != null && _viewMode != NovelTranslationViewMode.original,
           busy: _translating,
           onTap: _openTranslationSheet,
         ),
-        _HudButton(icon: Icons.refresh_rounded, label: 'Load the chapter again', color: s.textColor, onTap: () => _loadChapter(_chapterIndex, refresh: true)),
-        _HudButton(icon: Icons.format_list_bulleted_rounded, label: 'Chapters', color: s.textColor, focusNode: _chaptersButton, onTap: _openChapterSheet),
-        _HudButton(icon: Icons.text_fields_rounded, label: 'Reader settings', color: s.textColor, onTap: _openSettingsSheet),
+        _HudButton(icon: Icons.refresh_rounded, label: tr('Load the chapter again'), color: s.textColor, onTap: () => _loadChapter(_chapterIndex, refresh: true)),
+        _HudButton(icon: Icons.format_list_bulleted_rounded, label: tr('Chapters'), color: s.textColor, focusNode: _chaptersButton, onTap: _openChapterSheet),
+        _HudButton(icon: Icons.text_fields_rounded, label: tr('Reader settings'), color: s.textColor, onTap: _openSettingsSheet),
       ]),
     ),
   );
@@ -726,7 +728,6 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
     padding: EdgeInsets.fromLTRB(10, 4, 10, bottom + 8),
     decoration: BoxDecoration(
       color: s.backgroundColor.withValues(alpha: .96),
-      border: Border(top: BorderSide(color: s.mutedColor.withValues(alpha: .16))),
     ),
     child: Column(mainAxisSize: MainAxisSize.min, children: [
       if (!_loading && _error == null)
@@ -734,7 +735,7 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
           const SizedBox(width: 6),
           SizedBox(
             width: 40,
-            child: Text('${(_lastFraction * 100).round()}%', style: TextStyle(color: s.mutedColor, fontSize: 11.5, fontWeight: FontWeight.w700)),
+            child: ownText('${(_lastFraction * 100).round()}%', style: TextStyle(color: s.mutedColor, fontSize: 11.5, fontWeight: FontWeight.w700)),
           ),
           Expanded(
             // (for a pointer: a D-pad scrolls with Up and Down)
@@ -748,7 +749,7 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
                   thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6),
                   overlayShape: const RoundSliderOverlayShape(overlayRadius: 12),
                 ),
-                child: Slider(
+                child: VyseSlider(
                   value: _lastFraction.clamp(0.0, 1.0),
                   onChanged: (v) {
                     if (!_scroll.hasClients) return;
@@ -771,11 +772,11 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
           const SizedBox(width: 6),
         ]),
       DpadRail(
-        child: Row(children: [
-          _HudButton(icon: Icons.skip_previous_rounded, label: 'Previous chapter', color: s.textColor, onTap: _hasPrev ? () => _goChapter(_chapterIndex - 1) : null),
+        child: LeftToRight(child: Row(children: [
+          _HudButton(icon: Icons.skip_previous_rounded, label: tr('Previous chapter'), color: s.textColor, onTap: _hasPrev ? () => _goChapter(_chapterIndex - 1) : null),
           Expanded(
             child: Text(
-              'Chapter ${_chapterIndex + 1} of ${widget.chapters.length}',
+              tr('Chapter {n} of {n2}', {'n': _chapterIndex + 1, 'n2': widget.chapters.length}),
               textAlign: TextAlign.center,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
@@ -785,30 +786,30 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
           if (_autoScrolling) ...[
             _HudButton(
               icon: Icons.remove_rounded,
-              label: 'Slower',
+              label: tr('Slower'),
               color: s.textColor,
               onTap: () => NovelReaderSettings.save(s.copyWith(autoScrollSpeed: s.autoScrollSpeed - 8)),
             ),
             SizedBox(
               width: 34,
-              child: Text('${s.autoScrollSpeed.round()}', textAlign: TextAlign.center, style: TextStyle(color: VyseColors.accent, fontSize: 12, fontWeight: FontWeight.w700)),
+              child: ownText('${s.autoScrollSpeed.round()}', textAlign: TextAlign.center, style: TextStyle(color: VyseColors.accent, fontSize: 12, fontWeight: FontWeight.w700)),
             ),
             _HudButton(
               icon: Icons.add_rounded,
-              label: 'Faster',
+              label: tr('Faster'),
               color: s.textColor,
               onTap: () => NovelReaderSettings.save(s.copyWith(autoScrollSpeed: s.autoScrollSpeed + 8)),
             ),
           ],
           _HudButton(
             icon: _autoScrolling ? Icons.pause_rounded : Icons.play_arrow_rounded,
-            label: _autoScrolling ? 'Stop scrolling' : 'Scroll by itself (A)',
+            label: _autoScrolling ? tr('Stop scrolling') : tr('Scroll by itself (A)'),
             color: s.textColor,
             lit: _autoScrolling,
             onTap: _toggleAutoScroll,
           ),
-          _HudButton(icon: Icons.skip_next_rounded, label: 'Next chapter', color: s.textColor, onTap: _hasNext ? () => _goChapter(_chapterIndex + 1) : null),
-        ]),
+          _HudButton(icon: Icons.skip_next_rounded, label: tr('Next chapter'), color: s.textColor, onTap: _hasNext ? () => _goChapter(_chapterIndex + 1) : null),
+        ])),
       ),
     ]),
   );
@@ -855,7 +856,7 @@ class _SheetHead extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
     padding: EdgeInsets.fromLTRB(_sheetPad(context), 18, _sheetPad(context), 12),
     child: Row(children: [
-      Expanded(child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800))),
+      Expanded(child: ownText(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800))),
       ?trailing,
     ]),
   );
@@ -866,7 +867,7 @@ double _sheetPad(BuildContext context) => Layout.isPhone(context) ? 18 : 26;
 /// A sheet's own words over a group of its settings.
 Widget _label(String text) => Padding(
   padding: const EdgeInsets.only(bottom: 8),
-  child: Text(text, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: VyseColors.textSoft)),
+  child: ownText(text, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: VyseColors.textSoft)),
 );
 
 /// Every chapter, the one you are on lit and in view; one picked is handed back.
@@ -929,7 +930,7 @@ class ChapterPageBar extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             FilterChipPill(
-              label: 'Prev',
+              label: tr('Prev'),
               icon: Icons.chevron_left_rounded,
               selected: false,
               onTap: canPrev ? () => onPickPage(page - 1) : () {},
@@ -951,7 +952,7 @@ class ChapterPageBar extends StatelessWidget {
               ),
             ],
             FilterChipPill(
-              label: loadingRemote ? 'Loading…' : (canNextRemote ? 'More' : 'Next'),
+              label: loadingRemote ? tr('Loading…') : (canNextRemote ? tr('More') : tr('Next')),
               icon: Icons.chevron_right_rounded,
               selected: false,
               onTap: canNextLocal
@@ -960,7 +961,7 @@ class ChapterPageBar extends StatelessWidget {
             ),
             const SizedBox(width: 6),
             FilterChipPill(
-              label: 'All',
+              label: tr('All'),
               selected: showAll,
               onTap: onToggleAll,
             ),
@@ -1025,7 +1026,7 @@ class _ChapterSheetState extends State<_ChapterSheet> {
       child: SizedBox(
         height: MediaQuery.sizeOf(context).height * .76,
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          _SheetHead(title: 'Chapters · $total'),
+          _SheetHead(title: tr('Chapters · {n}', {'n': total})),
           if (total > 5)
             Padding(
               padding: EdgeInsets.fromLTRB(pad, 0, pad, 10),
@@ -1034,13 +1035,13 @@ class _ChapterSheetState extends State<_ChapterSheet> {
                   Expanded(
                     child: VyseSearchField(
                       controller: _filter,
-                      hint: 'Search chapter name or #',
+                      hint: tr('Find a chapter'),
                       height: 38,
                     ),
                   ),
                   const SizedBox(width: 8),
                   FilterChipPill(
-                    label: _newestFirst ? 'Newest' : 'Oldest',
+                    label: _newestFirst ? tr('Newest') : tr('Oldest'),
                     icon: Icons.swap_vert_rounded,
                     selected: _newestFirst,
                     onTap: () => setState(() {
@@ -1155,16 +1156,16 @@ class _ReaderSettingsSheetState extends State<_ReaderSettingsSheet> {
         valueListenable: NovelReaderSettings.current,
         builder: (context, s, _) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           _SheetHead(
-            title: 'Reader settings',
-            trailing: PillButton(label: 'Reset', icon: Icons.restart_alt_rounded, onTap: () => unawaited(NovelReaderSettings.reset())),
+            title: tr('Reader settings'),
+            trailing: PillButton(label: tr('Reset'), icon: Icons.restart_alt_rounded, onTap: () => unawaited(NovelReaderSettings.reset())),
           ),
           Padding(
             padding: EdgeInsets.fromLTRB(_sheetPad(context), 0, _sheetPad(context), 12),
             child: DpadRail(
               child: Row(children: [
-                FilterChipPill(label: 'Look', icon: Icons.text_fields_rounded, selected: !_controls, tab: true, onTap: () => setState(() => _controls = false)),
+                FilterChipPill(label: tr('Look'), icon: Icons.text_fields_rounded, selected: !_controls, tab: true, onTap: () => setState(() => _controls = false)),
                 const SizedBox(width: 8),
-                FilterChipPill(label: 'Controls', icon: Icons.tune_rounded, selected: _controls, tab: true, onTap: () => setState(() => _controls = true)),
+                FilterChipPill(label: tr('Controls'), icon: Icons.tune_rounded, selected: _controls, tab: true, onTap: () => setState(() => _controls = true)),
               ]),
             ),
           ),
@@ -1181,73 +1182,73 @@ class _ReaderSettingsSheetState extends State<_ReaderSettingsSheet> {
   );
 
   List<Widget> _lookPart(NovelReaderSettings s) => [
-    _label('Theme'),
+    _label(tr('Theme')),
     Wrap(spacing: 8, runSpacing: 8, children: [
       for (final t in NovelReaderTheme.values) _ThemeSwatch(settings: s.copyWith(theme: t), label: t.label, selected: s.theme == t, onTap: () => _save(s.copyWith(theme: t))),
     ]),
     const SizedBox(height: 18),
-    _label('Type'),
+    _label(trAs('Type (letters)', 'Type')),
     Wrap(spacing: 8, runSpacing: 8, children: [
       for (final f in NovelFontFamily.values) FilterChipPill(label: f.label, selected: s.fontFamily == f, onTap: () => _save(s.copyWith(fontFamily: f))),
     ]),
     const SizedBox(height: 10),
-    _Stepper(label: 'Text size', value: '${s.fontSize.round()}', onLess: () => _save(s.copyWith(fontSize: s.fontSize - 1)), onMore: () => _save(s.copyWith(fontSize: s.fontSize + 1))),
+    _Stepper(label: tr('Text size'), value: '${s.fontSize.round()}', onLess: () => _save(s.copyWith(fontSize: s.fontSize - 1)), onMore: () => _save(s.copyWith(fontSize: s.fontSize + 1))),
     _Stepper(
-      label: 'Line spacing',
+      label: tr('Line spacing'),
       value: s.lineHeight.toStringAsFixed(2),
       onLess: () => _save(s.copyWith(lineHeight: s.lineHeight - .05)),
       onMore: () => _save(s.copyWith(lineHeight: s.lineHeight + .05)),
     ),
     _Stepper(
-      label: 'Space between paragraphs',
+      label: tr('Space between paragraphs'),
       value: '${s.paragraphSpacing.round()}',
       onLess: () => _save(s.copyWith(paragraphSpacing: s.paragraphSpacing - 2)),
       onMore: () => _save(s.copyWith(paragraphSpacing: s.paragraphSpacing + 2)),
     ),
     _Stepper(
-      label: 'Side margins',
+      label: tr('Side margins'),
       value: '${s.horizontalPadding.round()}',
       onLess: () => _save(s.copyWith(horizontalPadding: s.horizontalPadding - 4)),
       onMore: () => _save(s.copyWith(horizontalPadding: s.horizontalPadding + 4)),
     ),
     _Stepper(
-      label: 'Column width',
+      label: tr('Column width'),
       value: '${s.maxWidth.round()}',
       onLess: () => _save(s.copyWith(maxWidth: s.maxWidth - 40)),
       onMore: () => _save(s.copyWith(maxWidth: s.maxWidth + 40)),
     ),
     _Stepper(
-      label: 'Brightness',
+      label: tr('Brightness'),
       value: '${(s.brightness * 100).round()}%',
       onLess: () => _save(s.copyWith(brightness: s.brightness - .05)),
       onMore: () => _save(s.copyWith(brightness: s.brightness + .05)),
     ),
-    _SwitchRow(title: 'Justify paragraphs', subtitle: 'Both edges of each line even', value: s.justifyText, onChanged: (v) => _save(s.copyWith(justifyText: v))),
+    _SwitchRow(title: tr('Justify paragraphs'), subtitle: tr('Both edges of each line even'), value: s.justifyText, onChanged: (v) => _save(s.copyWith(justifyText: v))),
   ];
 
   List<Widget> _controlsPart(NovelReaderSettings s) => [
     _SwitchRow(
-      title: 'Tap the edges to scroll',
-      subtitle: 'The left quarter scrolls up, the right quarter down, the middle shows the bars',
+      title: tr('Tap the edges to scroll'),
+      subtitle: tr('The left quarter scrolls up, the right quarter down, the middle shows the bars'),
       value: s.tapToScroll,
       onChanged: (v) => _save(s.copyWith(tapToScroll: v)),
     ),
-    _SwitchRow(title: 'Smooth scrolling', subtitle: 'A screenful glides instead of jumping', value: s.pageTurnAnimation, onChanged: (v) => _save(s.copyWith(pageTurnAnimation: v))),
+    _SwitchRow(title: tr('Smooth scrolling'), subtitle: tr('A screenful glides instead of jumping'), value: s.pageTurnAnimation, onChanged: (v) => _save(s.copyWith(pageTurnAnimation: v))),
     _SwitchRow(
-      title: 'Volume keys scroll',
-      subtitle: 'Volume up and down move a screenful',
+      title: tr('Volume keys scroll'),
+      subtitle: tr('Volume up and down move a screenful'),
       value: s.volumeKeyTurn,
       onChanged: (v) => _save(s.copyWith(volumeKeyTurn: v)),
     ),
-    _SwitchRow(title: 'Keep the screen on', subtitle: 'While a chapter is open', value: s.keepScreenAwake, onChanged: (v) => _save(s.copyWith(keepScreenAwake: v))),
+    _SwitchRow(title: tr('Keep the screen on'), subtitle: tr('While a chapter is open'), value: s.keepScreenAwake, onChanged: (v) => _save(s.copyWith(keepScreenAwake: v))),
     _SwitchRow(
-      title: 'Progress line',
-      subtitle: 'A thin line at the foot of the screen while the bars are hidden',
+      title: tr('Progress line'),
+      subtitle: tr('A thin line at the foot of the screen while the bars are hidden'),
       value: s.showProgressBar,
       onChanged: (v) => _save(s.copyWith(showProgressBar: v)),
     ),
     _Stepper(
-      label: 'Auto-scroll speed',
+      label: tr('Auto-scroll speed'),
       value: '${s.autoScrollSpeed.round()}',
       onLess: () => _save(s.copyWith(autoScrollSpeed: s.autoScrollSpeed - 8)),
       onMore: () => _save(s.copyWith(autoScrollSpeed: s.autoScrollSpeed + 8)),
@@ -1273,13 +1274,13 @@ class _ThemeSwatch extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 10),
       decoration: BoxDecoration(
         color: settings.backgroundColor,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: selected ? VyseColors.accent : (hovered ? VyseColors.strokeHi : VyseColors.stroke), width: selected ? 2 : 1),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: selected ? VyseColors.accent : Colors.transparent, width: 2),
       ),
       child: Column(children: [
         Text('Aa', style: TextStyle(color: settings.textColor, fontSize: 17, fontWeight: FontWeight.w700)),
         const SizedBox(height: 2),
-        Text(label, style: TextStyle(color: settings.mutedColor, fontSize: 11.5, fontWeight: FontWeight.w600)),
+        ownText(label, style: TextStyle(color: settings.mutedColor, fontSize: 11.5, fontWeight: FontWeight.w600)),
       ]),
     ),
   );
@@ -1297,15 +1298,15 @@ class _Stepper extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.symmetric(vertical: 6),
     child: Row(children: [
-      Expanded(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600))),
+      Expanded(child: ownText(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600))),
       DpadRail(
         child: Row(mainAxisSize: MainAxisSize.min, children: [
-          _RoundStep(icon: Icons.remove_rounded, label: 'Less', onTap: onLess),
+          _RoundStep(icon: Icons.remove_rounded, label: tr('Less'), onTap: onLess),
           SizedBox(
             width: 64,
-            child: Text(value, textAlign: TextAlign.center, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, fontFeatures: [FontFeature.tabularFigures()])),
+            child: ownText(value, textAlign: TextAlign.center, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, fontFeatures: [FontFeature.tabularFigures()])),
           ),
-          _RoundStep(icon: Icons.add_rounded, label: 'More', onTap: onMore),
+          _RoundStep(icon: Icons.add_rounded, label: tr('More'), onTap: onMore),
         ]),
       ),
     ]),
@@ -1326,7 +1327,7 @@ class _RoundStep extends StatelessWidget {
       duration: const Duration(milliseconds: 140),
       width: 38,
       height: 38,
-      decoration: BoxDecoration(shape: BoxShape.circle, color: VyseColors.ink.withValues(alpha: hovered ? .18 : .08)),
+      decoration: Look.box(shape: BoxShape.circle, color: VyseColors.ink.withValues(alpha: hovered ? .18 : .08)),
       child: Icon(icon, size: 18, color: VyseColors.text),
     ),
   );
@@ -1349,13 +1350,13 @@ class _SwitchRow extends StatelessWidget {
       builder: (context, hovered, _) => AnimatedContainer(
         duration: const Duration(milliseconds: 140),
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-        decoration: BoxDecoration(borderRadius: BorderRadius.circular(10), color: VyseColors.ink.withValues(alpha: hovered ? .06 : 0)),
+        decoration: Look.box(borderRadius: BorderRadius.circular(14), color: VyseColors.ink.withValues(alpha: hovered ? .06 : 0)),
         child: Row(children: [
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(title, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+              ownText(title, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
               const SizedBox(height: 2),
-              Text(subtitle, style: TextStyle(fontSize: 12, color: VyseColors.textDim, height: 1.3)),
+              ownText(subtitle, style: TextStyle(fontSize: 12, color: VyseColors.textDim, height: 1.3)),
             ]),
           ),
           const SizedBox(width: 14),
@@ -1364,8 +1365,8 @@ class _SwitchRow extends StatelessWidget {
             width: 46,
             height: 26,
             padding: const EdgeInsets.all(3),
-            alignment: value ? Alignment.centerRight : Alignment.centerLeft,
-            decoration: BoxDecoration(borderRadius: BorderRadius.circular(13), color: value ? VyseColors.accent : VyseColors.ink.withValues(alpha: .14)),
+            alignment: value ? AlignmentDirectional.centerEnd : AlignmentDirectional.centerStart,
+            decoration: Look.box(borderRadius: BorderRadius.circular(17), color: value ? VyseColors.accent : VyseColors.ink.withValues(alpha: .14)),
             child: Container(width: 20, height: 20, decoration: BoxDecoration(shape: BoxShape.circle, color: value ? VyseColors.onAccent : Colors.white)),
           ),
         ]),
@@ -1408,12 +1409,12 @@ class _TranslationSheetState extends State<_TranslationSheet> {
     final overlay = Overlay.of(anchor).context.findRenderObject() as RenderBox?;
     if (box == null || overlay == null) return;
     final at = box.localToGlobal(Offset.zero, ancestor: overlay) & box.size;
-    final code = await showMenu<String>(
+    final code = await showVyseMenu<String>(
       context: anchor,
       color: VyseColors.surfaceHi,
       position: RelativeRect.fromRect(at, Offset.zero & overlay.size),
       initialValue: AiTranslationSettings.targetLanguage.value,
-      items: [for (final l in kTranslationLanguages) PopupMenuItem(value: l.code, height: 40, child: Text(l.name))],
+      items: [for (final l in kTranslationLanguages) PopupMenuItem(value: l.code, height: 40, child: ownText(l.name))],
     );
     if (code != null) await AiTranslationSettings.setTargetLanguage(code);
   }
@@ -1430,9 +1431,9 @@ class _TranslationSheetState extends State<_TranslationSheet> {
           final (done, total) = widget.progress;
           return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             _SheetHead(
-              title: 'AI translation',
+              title: tr('AI translation'),
               trailing: PillButton(
-                label: 'AI settings',
+                label: tr('AI settings'),
                 icon: Icons.settings_outlined,
                 onTap: () {
                   Navigator.of(context).pop();
@@ -1445,29 +1446,29 @@ class _TranslationSheetState extends State<_TranslationSheet> {
               child: SingleChildScrollView(
                 padding: EdgeInsets.fromLTRB(_sheetPad(context), 16, _sheetPad(context), 22),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  _label('Engine'),
+                  _label(tr('Engine')),
                   Wrap(spacing: 6, runSpacing: 6, children: [
                     for (final p in TranslationProvider.values)
                       // (a long name made smaller on a narrow screen, not run past its edge)
                       FittedBox(
                         fit: BoxFit.scaleDown,
-                        alignment: Alignment.centerLeft,
+                        alignment: AlignmentDirectional.centerStart,
                         child: FilterChipPill(label: p.label, selected: p == provider, onTap: () => unawaited(AiTranslationSettings.setProvider(p))),
                       ),
                   ]),
                   const SizedBox(height: 18),
-                  _label('Into'),
+                  _label(tr('Into')),
                   Align(
-                    alignment: Alignment.centerLeft,
+                    alignment: AlignmentDirectional.centerStart,
                     child: Builder(
                       builder: (anchor) => Pressable(
                         onTap: () => _pickLanguage(anchor),
                         builder: (context, hovered, _) => AnimatedContainer(
                           duration: const Duration(milliseconds: 150),
-                          padding: const EdgeInsets.fromLTRB(16, 10, 10, 10),
-                          decoration: BoxDecoration(color: VyseColors.ink.withValues(alpha: hovered ? .14 : .07), borderRadius: BorderRadius.circular(10)),
+                          padding: const EdgeInsetsDirectional.fromSTEB(16, 10, 10, 10),
+                          decoration: Look.box(color: VyseColors.ink.withValues(alpha: hovered ? .14 : .07), borderRadius: BorderRadius.circular(14)),
                           child: Row(mainAxisSize: MainAxisSize.min, children: [
-                            Text(languageNameForCode(lang), style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700)),
+                            Text(tr(languageNameForCode(lang)), style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700)),
                             const SizedBox(width: 6),
                             Icon(Icons.expand_more_rounded, size: 18, color: VyseColors.textDim),
                           ]),
@@ -1476,7 +1477,7 @@ class _TranslationSheetState extends State<_TranslationSheet> {
                     ),
                   ),
                   const SizedBox(height: 18),
-                  _label('Show'),
+                  _label(tr('Show')),
                   Wrap(spacing: 6, runSpacing: 6, children: [
                     for (final m in NovelTranslationViewMode.values)
                       FilterChipPill(
@@ -1490,15 +1491,15 @@ class _TranslationSheetState extends State<_TranslationSheet> {
                   ]),
                   if (widget.error != null) ...[
                     const SizedBox(height: 14),
-                    Text(widget.error!, style: TextStyle(color: VyseColors.alert, fontSize: 12.5)),
+                    ownText(widget.error!, style: TextStyle(color: VyseColors.alert, fontSize: 12.5)),
                   ],
                   const SizedBox(height: 20),
                   PillButton(
                     label: widget.translating
-                        ? 'Translating ($done of $total)…'
+                        ? tr('Translating ({done} of {total})…', {'done': done, 'total': total})
                         : widget.translated
-                        ? 'Translate this chapter again'
-                        : 'Translate this chapter',
+                        ? tr('Translate this chapter again')
+                        : tr('Translate this chapter'),
                     icon: widget.translated ? Icons.refresh_rounded : Icons.auto_awesome_rounded,
                     primary: true,
                     expand: true,
@@ -1535,23 +1536,23 @@ class _QuickTranslateSheetState extends State<_QuickTranslateSheet> {
   Future<void> _pin(String? translated) async {
     final term = TextEditingController(text: widget.text.length > 48 ? '' : widget.text);
     final means = TextEditingController(text: translated ?? '');
-    final ok = await showDialog<bool>(
+    final ok = await showVyseDialog<bool>(
       context: context,
-      builder: (d) => AlertDialog(
-        backgroundColor: VyseColors.surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Text('Pin to the glossary', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+      builder: (d) => VyseAlertDialog(
+        backgroundColor: VyseColors.surfaceHi,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
+        title: Text(tr('Pin to the glossary'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
         content: SizedBox(
           width: 360,
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            TextField(controller: term, decoration: const InputDecoration(labelText: 'Term')),
+            TextField(controller: term, decoration: InputDecoration(labelText: tr('Term'))),
             const SizedBox(height: 8),
-            TextField(controller: means, decoration: const InputDecoration(labelText: 'Always translated as')),
+            TextField(controller: means, decoration: InputDecoration(labelText: tr('Always translated as'))),
           ]),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.of(d).pop(false), child: const Text('Cancel')),
-          TextButton(onPressed: () => Navigator.of(d).pop(true), child: const Text('Pin')),
+          TextButton(onPressed: () => Navigator.of(d).pop(false), child: Text(tr('Cancel'))),
+          TextButton(onPressed: () => Navigator.of(d).pop(true), child: Text(tr('Pin'))),
         ],
       ),
     );
@@ -1572,13 +1573,13 @@ class _QuickTranslateSheetState extends State<_QuickTranslateSheet> {
             child: Row(children: [
               Expanded(
                 child: Text(
-                  'Translated into ${languageNameForCode(AiTranslationSettings.targetLanguage.value)}',
+                  tr('Translated into {language}', {'language': tr(languageNameForCode(AiTranslationSettings.targetLanguage.value))}),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
                 ),
               ),
-              PillButton(label: 'Glossary', icon: Icons.bookmark_add_outlined, onTap: () => _pin(snap.data)),
+              PillButton(label: tr('Glossary'), icon: Icons.bookmark_add_outlined, onTap: () => _pin(snap.data)),
             ]),
           ),
           ConstrainedBox(
@@ -1590,10 +1591,10 @@ class _QuickTranslateSheetState extends State<_QuickTranslateSheet> {
             Row(children: [
               SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2, color: VyseColors.accent)),
               const SizedBox(width: 10),
-              Text('Translating…', style: TextStyle(color: VyseColors.textDim)),
+              Text(tr('Translating…'), style: TextStyle(color: VyseColors.textDim)),
             ])
           else if (snap.hasError)
-            Text('${snap.error}'.replaceFirst('Exception: ', '').replaceFirst('Bad state: ', ''), style: TextStyle(color: VyseColors.alert, fontSize: 13))
+            ownText('${snap.error}'.replaceFirst('Exception: ', '').replaceFirst('Bad state: ', ''), style: TextStyle(color: VyseColors.alert, fontSize: 13))
           else
             ConstrainedBox(
               constraints: const BoxConstraints(maxHeight: 180),
@@ -1624,7 +1625,7 @@ abstract final class _NovelBlockRenderer {
     if (blocks.isEmpty) {
       return [
         Text(
-          'This chapter returned empty content.',
+          tr('This chapter returned empty content.'),
           style: TextStyle(color: settings.mutedColor, fontSize: settings.fontSize, height: settings.lineHeight),
         ),
       ];
@@ -1640,7 +1641,7 @@ abstract final class _NovelBlockRenderer {
           out.add(Padding(
             padding: const EdgeInsets.symmetric(vertical: 12),
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(14),
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxHeight: 520),
                 child: NetImage(url: src, fit: BoxFit.contain, fallback: Icons.image_not_supported_rounded),
@@ -1664,10 +1665,10 @@ abstract final class _NovelBlockRenderer {
           margin: const EdgeInsets.only(bottom: 14),
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(8),
+            borderRadius: BorderRadius.circular(12),
             color: settings.mutedColor.withValues(alpha: .12),
           ),
-          child: Text(b.text, style: baseStyle.copyWith(fontFamily: 'monospace', fontSize: settings.fontSize * 0.86)),
+          child: Text(apart(b.text), style: baseStyle.copyWith(fontFamily: 'monospace', fontSize: settings.fontSize * 0.86)),
         ));
         continue;
       }
@@ -1687,10 +1688,10 @@ abstract final class _NovelBlockRenderer {
         final effStyle = secondaryOrig
             ? baseStyle.copyWith(fontSize: settings.fontSize * 0.86, color: settings.mutedColor, height: settings.lineHeight * 0.94)
             : baseStyle;
-        return switch (b.kind) {
+        return ItsOwnWay(text: text, child: switch (b.kind) {
           NovelBlockKind.heading1 || NovelBlockKind.heading2 || NovelBlockKind.heading3 => Padding(
               padding: EdgeInsets.only(top: secondaryOrig ? 2 : 10, bottom: secondaryOrig ? 4 : 12),
-              child: Text(
+              child: ownText(
                 text,
                 style: effStyle.copyWith(
                   fontSize: (effStyle.fontSize ?? settings.fontSize) + (b.kind == NovelBlockKind.heading1 ? 5 : 3),
@@ -1701,26 +1702,26 @@ abstract final class _NovelBlockRenderer {
             ),
           NovelBlockKind.quote => Container(
               margin: EdgeInsets.only(bottom: secondaryOrig ? 6 : 14),
-              padding: const EdgeInsets.fromLTRB(14, 10, 12, 10),
+              padding: const EdgeInsetsDirectional.fromSTEB(14, 10, 12, 10),
               decoration: BoxDecoration(
-                border: Border(left: BorderSide(color: secondaryOrig ? settings.mutedColor.withValues(alpha: .4) : VyseColors.accent, width: 3)),
+                border: BorderDirectional(start: BorderSide(color: secondaryOrig ? settings.mutedColor.withValues(alpha: .4) : VyseColors.accent, width: 3)),
                 color: settings.mutedColor.withValues(alpha: .08),
               ),
-              child: Text(text, style: effStyle.copyWith(fontStyle: FontStyle.italic)),
+              child: ownText(text, style: effStyle.copyWith(fontStyle: FontStyle.italic)),
             ),
           NovelBlockKind.listItem => Padding(
-              padding: EdgeInsets.only(left: 12, bottom: secondaryOrig ? 4 : 8),
-              child: Text(text, style: effStyle),
+              padding: EdgeInsetsDirectional.only(start: 12, bottom: secondaryOrig ? 4 : 8),
+              child: ownText(text, style: effStyle),
             ),
           _ => Padding(
               padding: EdgeInsets.only(bottom: secondaryOrig ? 4 : settings.paragraphSpacing),
-              child: Text(
+              child: ownText(
                 text,
                 textAlign: settings.justifyText ? TextAlign.justify : TextAlign.start,
                 style: effStyle,
               ),
             ),
-        };
+        });
       }
 
       out.add(
@@ -1729,13 +1730,13 @@ abstract final class _NovelBlockRenderer {
           onLongPress: () => onLongPressBlock(b.text),
           child: showOrig && showTrans
               ? Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  crossAxisAlignment: Lang.rtl ? CrossAxisAlignment.stretch : CrossAxisAlignment.start,
                   children: [
                     buildStyledText(b.text, secondaryOrig: true),
                     Container(
-                      padding: const EdgeInsets.only(left: 10),
-                      decoration: BoxDecoration(
-                        border: Border(left: BorderSide(color: VyseColors.accent.withValues(alpha: .45), width: 2)),
+                      padding: const EdgeInsetsDirectional.only(start: 10),
+                      decoration: Look.box(
+                        color: Look.fill,
                       ),
                       child: buildStyledText(trans),
                     ),

@@ -5,6 +5,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:pocketbase/pocketbase.dart';
 
+import '../../core/lang.dart';
 import '../account/account.dart';
 import '../app_settings.dart';
 
@@ -195,12 +196,12 @@ class ImageLinks {
   static String? problem(String url) {
     final u = url.trim();
     if (u.isEmpty) return null;
-    if (u.length > maxLength) return 'That link is too long.';
+    if (u.length > maxLength) return tr('That link is too long.');
     final uri = Uri.tryParse(u);
-    if (uri == null || uri.scheme != 'https' || uri.host.isEmpty) return 'Image links must start with https://';
+    if (uri == null || uri.scheme != 'https' || uri.host.isEmpty) return tr('Image links must start with https://');
     final host = uri.host.toLowerCase();
     if (host == 'localhost' || RegExp(r'^[0-9.]+$').hasMatch(host) || host.contains(':') || RegExp(r'\.(local|internal|lan)$').hasMatch(host)) {
-      return "That link can't be used.";
+      return tr("That link can't be used.");
     }
     return null;
   }
@@ -209,16 +210,20 @@ class ImageLinks {
   static String? warning(String url) {
     final host = Uri.tryParse(url.trim())?.host.toLowerCase() ?? '';
     if (host.endsWith('discordapp.com') || host.endsWith('discordapp.net') || host.endsWith('discord.com')) {
-      return 'Discord links expire after a while. Imgur or another image host lasts.';
+      return tr('Discord links expire after a while. Imgur or another image host lasts.');
     }
     return null;
   }
 
   /// Where to load [url] from at about [width]×[height] pixels.
   static String sized(String url, {int? width, int? height}) {
-    final host = Uri.tryParse(url)?.host.toLowerCase() ?? '';
+    final uri = Uri.tryParse(url);
+    final host = uri?.host.toLowerCase() ?? '';
     // the app's own avatar sources need no proxy
     if (host == 'image.tmdb.org' || host.endsWith('.nflxso.net')) return url;
+    // Imgur turns the picture proxy away (HTTP 429: a tester's working i.imgur.com link was
+    // "That link doesn't open as an image", 2026-12-14): Imgur's own smaller copy instead
+    if (host == 'i.imgur.com' && uri != null) return _imgur(uri, (width ?? 0) > (height ?? 0) ? width! : (height ?? 0));
     return Uri.https('wsrv.nl', '/', {
       'url': url,
       if (width != null) 'w': '$width',
@@ -227,6 +232,16 @@ class ImageLinks {
       'output': 'webp',
       'n': '-1', // keep GIFs animated
     }).toString();
+  }
+
+  /// An Imgur picture at about [size] pixels: Imgur's own copy (m: 320, l: 640, h: 1024 pixels on
+  /// the long side, the picture's shape kept), or the link as it is (a GIF, which those copies
+  /// would stop, or a link that isn't one picture).
+  static String _imgur(Uri uri, int size) {
+    final m = RegExp(r'^/([A-Za-z0-9]{5,8})\.(png|jpe?g|webp)$', caseSensitive: false).firstMatch(uri.path);
+    if (m == null) return uri.toString();
+    final copy = size <= 0 ? '' : (size <= 320 ? 'm' : (size <= 640 ? 'l' : (size <= 1024 ? 'h' : '')));
+    return Uri.https('i.imgur.com', '/${m[1]}$copy.${m[2]}').toString();
   }
 }
 

@@ -66,6 +66,26 @@ void main() {
     expect(_focused(), 'r1c0');
   });
 
+  testWidgets('a row with a gap in it, wholeLine: Up and Down stop on it from under and over the gap', (t) async {
+    await t.pumpWidget(_host(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Row(children: [for (var i = 0; i < 5; i++) _box('cover$i')]),
+      DpadRail(wholeLine: true, child: Row(children: [_box('genre'), const Spacer(), _box('filters')])),
+      Row(children: [for (var i = 0; i < 5; i++) _box('card$i')]),
+    ])));
+    await _press(t, _right, 3);
+    expect(_focused(), 'cover2');
+    await _press(t, _down);
+    expect(_focused(), 'genre', reason: 'nothing of the row is under cover2, and it is not passed by: its nearest item');
+    await _press(t, _right);
+    expect(_focused(), 'filters', reason: 'along it as any row');
+    await _press(t, _left);
+    await _press(t, _down);
+    expect(_focused(), 'card0');
+    await _press(t, _right, 2);
+    await _press(t, _up);
+    expect(_focused(), 'genre', reason: 'and the same coming up');
+  });
+
   testWidgets('a sideways move never jumps to another line', (t) async {
     await t.pumpWidget(_host(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Row(mainAxisSize: MainAxisSize.min, children: [_box('play'), _box('add')]),

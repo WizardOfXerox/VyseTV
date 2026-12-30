@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 
 import 'package:flutter/foundation.dart' show visibleForTesting;
 
+import '../../core/lang.dart';
 import '../net.dart';
 import '../playback/watch_progress.dart' show WatchProgress;
 import 'media_ref.dart';
@@ -50,7 +51,7 @@ class SimklTracker {
   static Future<DeviceCode> deviceCode() async {
     final r = await _form('/oauth2/device', {'client_id': TrackerKeys.simklClientId, 'scope': 'media:read media:write'});
     final j = _json(r);
-    if (r.statusCode != 200 || j is! Map || j['device_code'] is! String) throw TrackerRetryException(_error(j, "Simkl didn't give a code"));
+    if (r.statusCode != 200 || j is! Map || j['device_code'] is! String) throw TrackerRetryException(_error(j, tr("Simkl didn't give a code")));
     final code = '${j['user_code']}';
     final complete = '${j['verification_uri_complete'] ?? ''}';
     return DeviceCode(
@@ -69,7 +70,7 @@ class SimklTracker {
     while (true) {
       await Future<void>.delayed(interval);
       if (cancelled()) throw const TrackerSkipException('cancelled');
-      if (DateTime.now().isAfter(c.expiresAt)) throw const TrackerRetryException('The code expired. Try again.');
+      if (DateTime.now().isAfter(c.expiresAt)) throw TrackerRetryException(tr('The code expired. Try again.'));
       final http.Response r;
       try {
         r = await _form('/oauth2/token', {
@@ -85,7 +86,7 @@ class SimklTracker {
       if (r.statusCode == 200 && j is Map && j['access_token'] is String) {
         // without media:write Simkl silently hands out a read-only token
         if (!'${j['scope'] ?? ''}'.split(' ').contains('media:write')) {
-          throw const TrackerAuthException("Simkl only allowed reading. Connect again and allow VyseTV to update your lists.");
+          throw TrackerAuthException(tr("Simkl only allowed reading. Connect again and allow VyseTV to update your lists."));
         }
         final t = _token(j);
         final name = await _userName(t).catchError((Object _) => '');
@@ -108,10 +109,10 @@ class SimklTracker {
           interval += const Duration(seconds: 5);
           continue;
         case 'expired_token':
-          throw const TrackerRetryException('The code expired. Try again.');
+          throw TrackerRetryException(tr('The code expired. Try again.'));
         default:
           if (r.statusCode >= 500) continue;
-          throw TrackerAuthException(_error(j, "Simkl didn't accept the sign-in"));
+          throw TrackerAuthException(_error(j, tr("Simkl didn't accept the sign-in")));
       }
     }
   }
@@ -145,7 +146,7 @@ class SimklTracker {
   static Future<void> addHistory(List<MediaRef> refs, DateTime at) async {
     final when = '${at.toUtc().toIso8601String().split('.').first}Z';
     final r = await _send('POST', '/sync/history', body: _historyBody(refs, when));
-    if (_notFound(_json(r))) throw const TrackerSkipException('Not on Simkl', unmatched: true);
+    if (_notFound(_json(r))) throw TrackerSkipException(tr('Not on Simkl'), unmatched: true);
   }
 
   /// Marked unwatched in VyseTV: those episodes leave your Simkl history (a film leaves your
@@ -196,7 +197,7 @@ class SimklTracker {
     final r = await _send('POST', '/sync/add-to-list', body: {
       _plural(ref.kind): [{..._item(ref), 'to': 'plantowatch'}],
     });
-    if (_notFound(_json(r))) throw const TrackerSkipException('Not on Simkl', unmatched: true);
+    if (_notFound(_json(r))) throw TrackerSkipException(tr('Not on Simkl'), unmatched: true);
   }
 
   /// My List removal: taken off Simkl only while it's still just "plan to watch" there (the
@@ -223,7 +224,7 @@ class SimklTracker {
   static Future<String?> _libraryStatus(MediaRef ref) async {
     // the user's other Simkl apps share the daily allowance: keep the last of it for scrobbles
     final left = remaining;
-    if (left != null && left < 50) throw const TrackerRetryException('Simkl daily limit nearly used', after: Duration(hours: 3));
+    if (left != null && left < 50) throw TrackerRetryException(tr('Simkl daily limit nearly used'), after: const Duration(hours: 3));
     final r = await _send('POST', '/sync/watched', body: [
       {..._ids(ref), 'type': ref.kind == MediaKind.show ? 'show' : ref.kind.name},
     ]);
@@ -348,12 +349,12 @@ class SimklTracker {
   /// since [cursor] (Simkl's activity time from the last look; null: the last 30 days), with
   /// the new cursor. One call when nothing changed, two when something did. A title completed
   /// in one go there (no episode of it recorded on its own) comes with all its episodes.
-  static Future<({String? cursor, List<RemoteTitle> watched})> watchedSince(String? cursor) async {
+  static Future<({String? cursor, List<RemoteTitle> watched})> watchedSince(String? cursor, {String? from}) async {
     final now = await _activity();
     final watched = <RemoteTitle>[];
     if (now == null || now == cursor) return (cursor: now ?? cursor, watched: watched);
-    final from = cursor ?? DateTime.now().toUtc().subtract(const Duration(days: 30)).toIso8601String();
-    final j = await _allItems('/sync/all-items', {'date_from': from});
+    final since = cursor ?? from ?? DateTime.now().toUtc().subtract(const Duration(days: 30)).toIso8601String();
+    final j = await _allItems('/sync/all-items', {'date_from': since});
     for (final type in const ['movies', 'shows', 'anime']) {
       for (final i in _items(j, type)) {
         final t = entry(type, i);
@@ -543,12 +544,12 @@ class SimklTracker {
     return simklGate.run(
       () => netClient
           .post(_u(path), headers: {'User-Agent': _ua, 'Accept': 'application/json'}, body: form)
-          .timeout(const Duration(seconds: 20), onTimeout: () => throw const TrackerRetryException('Simkl timed out')),
+          .timeout(const Duration(seconds: 20), onTimeout: () => throw TrackerRetryException(tr('Simkl timed out'))),
     );
   }
 
   /// Why Simkl last asked VyseTV to wait.
-  static String _waitWhy = 'Simkl asked VyseTV to wait';
+  static String? _waitWhy;
 
   static void _block(Duration d, String why) {
     simklGate.blockFor(d);
@@ -559,7 +560,7 @@ class SimklTracker {
   /// calls fail at once, to be retried when it said, instead of queuing behind the wait: that
   /// held up every other service's updates as well.
   static void _notBlocked() {
-    if (simklGate.blocked) throw TrackerRetryException(_waitWhy, after: simklGate.blockedFor);
+    if (simklGate.blocked) throw TrackerRetryException(_waitWhy ?? tr('Simkl asked VyseTV to wait'), after: simklGate.blockedFor);
   }
 
   static Future<TrackerToken>? _refreshing;
@@ -569,7 +570,7 @@ class SimklTracker {
   static Future<TrackerToken> _refresh(TrackerToken old) => _refreshing ??= () async {
     try {
       final rt = old.refresh;
-      if (rt == null) throw const TrackerAuthException('Simkl sign-in expired');
+      if (rt == null) throw TrackerAuthException(tr('Simkl sign-in expired'));
       final r = await _form('/oauth2/token', {'grant_type': 'refresh_token', 'client_id': old.clientId, 'refresh_token': rt});
       final j = _json(r);
       if (r.statusCode == 200 && j is Map && j['access_token'] is String) {
@@ -586,8 +587,8 @@ class SimklTracker {
         await TokenStore.write(TrackerId.simkl, next); // saved before it's used
         return next;
       }
-      if (r.statusCode >= 500 || j is! Map) throw const TrackerRetryException('Simkl is unavailable');
-      throw const TrackerAuthException('Simkl sign-in expired');
+      if (r.statusCode >= 500 || j is! Map) throw TrackerRetryException(tr('Simkl is unavailable'));
+      throw TrackerAuthException(tr('Simkl sign-in expired'));
     } finally {
       _refreshing = null;
     }
@@ -598,7 +599,7 @@ class SimklTracker {
 
   static Future<TrackerToken> _current() async {
     final t = await TokenStore.read(TrackerId.simkl);
-    if (t == null) throw const TrackerAuthException('Not signed in to Simkl');
+    if (t == null) throw TrackerAuthException(tr('Not signed in to Simkl'));
     if (t.refresh == null || !t.expiresWithin(const Duration(days: 1))) return t;
     if (t.expiresWithin(Duration.zero)) return _refresh(t);
     // renewed a day ahead; if that fails the token still works until then, so it's used
@@ -627,7 +628,7 @@ class SimklTracker {
       return netClient
           .send(req)
           .then(http.Response.fromStream)
-          .timeout(const Duration(seconds: 20), onTimeout: () => throw const TrackerRetryException('Simkl timed out'));
+          .timeout(const Duration(seconds: 20), onTimeout: () => throw TrackerRetryException(tr('Simkl timed out')));
     });
     final left = int.tryParse(r.headers['x-ratelimit-remaining'] ?? '');
     if (left != null) remaining = left;
@@ -636,32 +637,32 @@ class SimklTracker {
     final j = _json(r);
     final error = j is Map ? '${j['error'] ?? ''}'.toLowerCase() : '';
     if (code == 401) {
-      if (refreshed || t.refresh == null) throw const TrackerAuthException('Simkl sign-in expired');
+      if (refreshed || t.refresh == null) throw TrackerAuthException(tr('Simkl sign-in expired'));
       final fresh = await _refresh(t);
       return _send(method, path, body: body, query: query, token: fresh, refreshed: true);
     }
-    if (code == 403 && error.contains('scope')) throw const TrackerAuthException('Simkl only allows reading. Connect again.');
+    if (code == 403 && error.contains('scope')) throw TrackerAuthException(tr('Simkl only allows reading. Connect again.'));
     if (code == 400 && error.contains('rate_limit')) {
       // another write of this user's is still running on Simkl (a 20-second lock)
-      throw const TrackerRetryException('Simkl is busy', after: Duration(seconds: 5));
+      throw TrackerRetryException(tr('Simkl is busy'), after: const Duration(seconds: 5));
     }
     if (code == 429) {
       if (error.contains('user_limit')) {
         final wait = retryAfter(r.headers, fallback: const Duration(hours: 1));
-        const why = 'Daily limit reached, resumes after midnight New York time';
+        final why = tr('Daily limit reached, resumes after midnight New York time');
         _block(wait, why);
         throw TrackerRetryException(why, after: wait);
       }
-      throw TrackerRetryException('Simkl asked to slow down', after: retryAfter(r.headers, fallback: const Duration(seconds: 2)));
+      throw TrackerRetryException(tr('Simkl asked to slow down'), after: retryAfter(r.headers, fallback: const Duration(seconds: 2)));
     }
     if (code == 412) {
       // the app itself is being held back: stop for an hour
-      const why = 'Simkl is refusing VyseTV for now';
+      final why = tr('Simkl is refusing VyseTV for now');
       _block(const Duration(hours: 1), why);
-      throw const TrackerRetryException(why, after: Duration(hours: 1));
+      throw TrackerRetryException(why, after: Duration(hours: 1));
     }
-    if (code >= 500) throw const TrackerRetryException('Simkl is having trouble');
-    if (code == 404) throw const TrackerSkipException('Not on Simkl', unmatched: true);
-    throw SimklRefusedException(_error(j, 'Simkl refused it (HTTP $code)'), error);
+    if (code >= 500) throw TrackerRetryException(tr('Simkl is having trouble'));
+    if (code == 404) throw TrackerSkipException(tr('Not on Simkl'), unmatched: true);
+    throw SimklRefusedException(_error(j, tr('Simkl refused it (HTTP {code})', {'code': code})), error);
   }
 }

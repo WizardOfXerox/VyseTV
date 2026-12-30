@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import '../../core/lang.dart';
 import '../app_settings.dart';
 import '../net.dart';
 import '../sources/addons.dart';
@@ -339,15 +340,15 @@ abstract final class MetaAddons {
 
   /// What a catalog of [type] lists, for headings: Movies, Series, Anime, Channels…
   static String typeLabel(String type) => switch (type) {
-    'movie' => 'Movies',
-    'series' => 'Series',
-    'anime' => 'Anime',
-    'shorts' || 'short' => 'Shorts',
-    'channel' => 'Channels',
-    'tv' => 'TV channels',
-    'other' => 'Videos',
-    'collections' || 'collection' => 'Collections',
-    '' => 'Titles',
+    'movie' => tr('Movies'),
+    'series' => tr('Series'),
+    'anime' => tr('Anime'),
+    'shorts' || 'short' => tr('Shorts'),
+    'channel' => tr('Channels'),
+    'tv' => tr('TV channels'),
+    'other' => tr('Videos'),
+    'collections' || 'collection' => tr('Collections'),
+    '' => tr('Titles'),
     _ => '${type[0].toUpperCase()}${type.substring(1)}',
   };
 
@@ -396,6 +397,45 @@ abstract final class MetaAddons {
 
   /// Whether any catalog of an enabled addon takes a search.
   static bool get searchable => searchCatalogs.isNotEmpty;
+
+  /// Enabled addons/plugins with at least one searchable catalog, in configured order.
+  /// The Search page asks each on its own ([searchIn]) and gives each a row so a slow addon
+  /// only holds up its own row.
+  static List<Addon> get searchAddons {
+    final out = <Addon>[];
+    for (final r in searchCatalogs) {
+      if (!out.any((a) => a.manifestUrl == r.addon.manifestUrl)) out.add(r.addon);
+    }
+    return out;
+  }
+
+  /// What [a]'s searchable catalogs find for [q], asked together: best match of each catalog
+  /// in turn, then second of each..., each title once.
+  static Future<List<Media>> searchIn(Addon a, String q, {Duration limit = const Duration(seconds: 20)}) async {
+    final refs = [for (final r in searchCatalogs) if (r.addon.manifestUrl == a.manifestUrl) r];
+    if (refs.isEmpty) return const [];
+    final lists = List<List<Media>>.filled(refs.length, const []);
+    final query = q.trim();
+    var next = 0;
+    Future<void> worker() async {
+      while (next < refs.length) {
+        final i = next++;
+        final r = refs[i];
+        lists[i] = await page(r.addon, r.catalog, search: query)
+            .timeout(limit)
+            .then(Unreleased.searching, onError: (Object _) => const <Media>[]);
+      }
+    }
+
+    final workers = refs.length < 4 ? refs.length : 4;
+    await Future.wait([for (var w = 0; w < workers; w++) worker()]);
+    final seen = <String>{};
+    return [
+      for (var i = 0; lists.any((l) => i < l.length); i++)
+        for (final l in lists)
+          if (i < l.length && seen.add(l[i].key)) l[i],
+    ];
+  }
 
   /// Searchable catalogs asked for [q] in bounded waves (so many installed addons/plugins never
   /// flood network or CPU on Search): each title with the kind of catalog that found it.

@@ -5,6 +5,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import '../../core/lang.dart';
 import '../../core/theme.dart';
 import '../../dpad/dpad_seek.dart';
 import '../../dpad/dpad_traversal.dart' show DpadRail;
@@ -20,6 +21,9 @@ import '../../widgets/section_chrome.dart' show NetImage;
 import 'sources_page.dart' show AddonLogo, BadgeRow;
 import 'volume_slider.dart';
 import '../../core/layout.dart';
+import '../../widgets/liquid.dart';
+import '../../core/look.dart';
+import '../../core/liquid.dart';
 
 /// The player's controls, apart from the player itself: what's playing (bottom left), the seek
 /// rail with its caption, and the dock (volume, transport, tools).
@@ -41,7 +45,7 @@ String formatTime(Duration d) {
   return '$m:${s.toString().padLeft(2, '0')}';
 }
 
-PlayerChapter? _chapterAt(List<PlayerChapter> chapters, Duration at) {
+PlayerChapter? chapterAt(List<PlayerChapter> chapters, Duration at) {
   PlayerChapter? now;
   for (final c in chapters) {
     if (c.start > at) break;
@@ -49,6 +53,14 @@ PlayerChapter? _chapterAt(List<PlayerChapter> chapters, Duration at) {
   }
   return now;
 }
+
+/// The icons of the skips back and forward by [seconds].
+(IconData, IconData) skipIcons(int seconds) => switch (seconds) {
+  5 => (Icons.replay_5_rounded, Icons.forward_5_rounded),
+  10 => (Icons.replay_10_rounded, Icons.forward_10_rounded),
+  30 => (Icons.replay_30_rounded, Icons.forward_30_rounded),
+  _ => (Icons.fast_rewind_rounded, Icons.fast_forward_rounded), // no numbered icon for 15
+};
 
 /// What's playing: the title's logo (or its name), the episode, and the source with its badges.
 class NowPlaying extends StatelessWidget {
@@ -76,11 +88,11 @@ class NowPlaying extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final name = Text(
+    final name = ownText(
       title,
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
-      style: TextStyle(fontSize: phone ? 21 : 30, height: 1.1, fontWeight: FontWeight.w800, letterSpacing: -.6),
+      style: TextStyle(fontSize: phone ? 21 : 30, height: leading(1.1), fontWeight: FontWeight.w800, letterSpacing: tracking(-.6)),
     );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -96,14 +108,14 @@ class NowPlaying extends StatelessWidget {
                     // decoded as wide as the box's real pixels at most (a logo can be 2000 wide)
                     image: ResizeImage.resizeIfNeeded(NetImage.decodeWidthFor(context, phone ? 190 : 300), null, CachedNetworkImageProvider(snap.data!)),
                     fit: BoxFit.contain,
-                    alignment: Alignment.bottomLeft,
+                    alignment: AlignmentDirectional.bottomStart,
                     errorBuilder: (_, _, _) => name,
                   ),
                 ),
         ),
         if (episode != null) ...[
           const SizedBox(height: 7),
-          Text(
+          ownText(
             episode!,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
@@ -112,7 +124,7 @@ class NowPlaying extends StatelessWidget {
         ],
         SizedBox(height: phone ? 6 : 8),
         Pressable(
-          tooltip: 'Change source',
+          tooltip: tr('Change source'),
           onTap: onSource,
           builder: (context, hovered, _) => Wrap(
             spacing: 9,
@@ -123,7 +135,7 @@ class NowPlaying extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   if (addon != null) ...[AddonLogo(addon: addon!, label: addonLabel, size: 18), const SizedBox(width: 7)],
-                  Text(
+                  ownText(
                     source,
                     style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: hovered ? Colors.white : const Color(0xB3FFFFFF)),
                   ),
@@ -150,18 +162,21 @@ class RailCaption extends StatelessWidget {
   static const _time = TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Colors.white, fontFeatures: [FontFeature.tabularFigures()]);
   static const _dim = TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: Color(0x99FFFFFF), fontFeatures: [FontFeature.tabularFigures()]);
 
+  // (the same way round in every language, as the picture and the seek bar are)
   @override
-  Widget build(BuildContext context) => AnimatedBuilder(
+  Widget build(BuildContext context) => LeftToRight(child: Builder(builder: _build));
+
+  Widget _build(BuildContext context) => AnimatedBuilder(
     animation: Listenable.merge([position, duration]),
     builder: (context, _) {
       final p = position.value, d = duration.value;
-      final chapter = _chapterAt(chapters, p);
+      final chapter = chapterAt(chapters, p);
       final left = d - p;
       final ends = d > Duration.zero ? DateTime.now().add(left * (1 / (rate <= 0 ? 1 : rate))) : null;
       return Row(
         children: [
           Expanded(
-            child: Text(
+            child: ownText(
               chapter?.title ?? '',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
@@ -169,9 +184,9 @@ class RailCaption extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 12),
-          Text(formatTime(p), style: _time),
-          Text('  /  ${formatTime(d)}', style: _dim),
-          if (ends != null) Text('   ·   ends ${TimeOfDay.fromDateTime(ends).format(context)}', style: _dim),
+          ownText(formatTime(p), style: _time),
+          ownText('  /  ${formatTime(d)}', style: _dim),
+          if (ends != null) Text(tr('   ·   ends {TimeOfDay}', {'TimeOfDay': TimeOfDay.fromDateTime(ends).format(context)}), style: _dim),
         ],
       );
     },
@@ -251,8 +266,11 @@ class _PlayerRailState extends State<PlayerRail> with SingleTickerProviderStateM
     if (total > Duration.zero) widget.onSeek(total * f);
   }
 
+  // (the same way round in every language, as the picture and the seek bar are)
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
+  Widget build(BuildContext context) => LeftToRight(child: Builder(builder: _build));
+
+  Widget _build(BuildContext context) => LayoutBuilder(
     builder: (context, c) {
       final w = c.maxWidth;
       double at(double dx) => (dx / w).clamp(0.0, 1.0);
@@ -261,7 +279,7 @@ class _PlayerRailState extends State<PlayerRail> with SingleTickerProviderStateM
       final here = total > Duration.zero && _focusShown ? ((_keys.target ?? widget.position.value).inMilliseconds / total.inMilliseconds).clamp(0.0, 1.0) : null;
       final shown = _drag ?? _hover ?? here;
       final time = shown == null ? null : total * shown;
-      final chapter = time == null ? null : _chapterAt(widget.chapters, time);
+      final chapter = time == null ? null : chapterAt(widget.chapters, time);
       // (with a D-pad the ring isn't drawn round the whole bar: the dot that moves shows it,
       // ringed, see _RailPainter's focused)
       return FocusableWrapper(
@@ -344,9 +362,8 @@ class _RailBubble extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: const Color(0xF20E1020),
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: VyseDark.stroke),
+        color: const Color(0xF2161618),
+        borderRadius: BorderRadius.circular(12),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -355,12 +372,12 @@ class _RailBubble extends StatelessWidget {
             _SeekThumbFrame(track: thumbs!, cue: cue),
             const SizedBox(height: 6),
           ],
-          Text(
+          ownText(
             formatTime(time),
             style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, fontFeatures: [FontFeature.tabularFigures()]),
           ),
           if (chapter != null && chapter!.isNotEmpty)
-            Text(
+            ownText(
               chapter!,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
@@ -406,7 +423,7 @@ class _SeekThumbFrameState extends State<_SeekThumbFrame> {
     final img = widget.track.cachedImage(widget.cue.imageUrl);
     if (img == null) return const SizedBox.shrink();
     return ClipRRect(
-      borderRadius: BorderRadius.circular(5),
+      borderRadius: BorderRadius.circular(14),
       child: SizedBox(
         width: 152,
         height: 85.5,
@@ -453,7 +470,7 @@ class _RailPainter extends CustomPainter {
     final total = duration.value.inMilliseconds;
     final w = size.width;
     final t = grow.value;
-    final h = 4 + 3 * t;
+    final h = 5 + 4 * t;
     final y = size.height / 2;
     double x(Duration d) => total <= 0 ? 0 : (d.inMilliseconds / total).clamp(0.0, 1.0) * w;
 
@@ -487,7 +504,7 @@ class _RailPainter extends CustomPainter {
     canvas.drawRect(
       Rect.fromLTRB(0, top, played, bottom),
       Paint()
-        ..shader = LinearGradient(colors: [VyseColors.accentHot, VyseColors.accent]).createShader(Rect.fromLTRB(0, top, math.max(1, played), bottom)),
+        ..color = VyseColors.accent,
     );
     canvas.restore();
     if (focused) {
@@ -587,14 +604,12 @@ class PlayerDock extends StatelessWidget {
   final VoidCallback? onSwitchDevice;
   final bool casting;
 
+  // (the same way round in every language, as the picture and the seek bar are)
   @override
-  Widget build(BuildContext context) {
-    final (back, fwd) = switch (seekSeconds) {
-      5 => (Icons.replay_5_rounded, Icons.forward_5_rounded),
-      10 => (Icons.replay_10_rounded, Icons.forward_10_rounded),
-      30 => (Icons.replay_30_rounded, Icons.forward_30_rounded),
-      _ => (Icons.fast_rewind_rounded, Icons.fast_forward_rounded), // no numbered icon for 15
-    };
+  Widget build(BuildContext context) => LeftToRight(child: Builder(builder: _build));
+
+  Widget _build(BuildContext context) {
+    final (back, fwd) = skipIcons(seekSeconds);
     return LayoutBuilder(
       builder: (context, c) {
         final extraWide = c.maxWidth >= 980;
@@ -602,44 +617,44 @@ class PlayerDock extends StatelessWidget {
         final mid = c.maxWidth >= 620; // the slider and the shortcuts go first
         final capsule = _Capsule(
           children: [
-            if (onPrevious != null && mid) _Tool(icon: Icons.skip_previous_rounded, tooltip: 'Previous episode (P)', onTap: onPrevious!),
-            if (onNext != null) _Tool(icon: Icons.skip_next_rounded, tooltip: 'Next episode (N)', onTap: onNext!),
-            if (onEpisodes != null) _Tool(icon: Icons.video_library_outlined, tooltip: 'Episodes (E)', onTap: onEpisodes!),
+            if (onPrevious != null && mid) _Tool(icon: Icons.skip_previous_rounded, tooltip: tr('Previous episode (P)'), onTap: onPrevious!),
+            if (onNext != null) _Tool(icon: Icons.skip_next_rounded, tooltip: tr('Next episode (N)'), onTap: onNext!),
+            if (onEpisodes != null) _Tool(icon: Icons.video_library_outlined, tooltip: tr('Episodes (E)'), onTap: onEpisodes!),
             _Tool(
               icon: subtitlesOn ? Icons.closed_caption_rounded : Icons.closed_caption_off_outlined,
-              tooltip: 'Subtitles (C)',
+              tooltip: tr('Subtitles (C)'),
               on: subtitlesOn,
               onTap: onSubtitles,
             ),
             if (wide) ...[
-              _Tool(icon: Icons.graphic_eq_rounded, tooltip: 'Audio', onTap: onAudio),
-              _Tool(icon: Icons.speed_rounded, tooltip: 'Speed', onTap: onSpeed),
-              _Tool(icon: Icons.stream_rounded, tooltip: 'Sources', onTap: onSources),
+              _Tool(icon: Icons.graphic_eq_rounded, tooltip: tr('Audio'), onTap: onAudio),
+              _Tool(icon: Icons.speed_rounded, tooltip: tr('Speed'), onTap: onSpeed),
+              _Tool(icon: Icons.stream_rounded, tooltip: tr('Sources'), onTap: onSources),
             ],
             if (extraWide && onSkipIntro != null)
-              _Tool(icon: Icons.double_arrow_rounded, tooltip: 'Skip +85s (K)', onTap: onSkipIntro!),
+              _Tool(icon: Icons.double_arrow_rounded, tooltip: tr('Skip +85s (K)'), onTap: onSkipIntro!),
             if (extraWide && onLoop != null)
               _Tool(
                 icon: loop ? Icons.repeat_one_rounded : Icons.repeat_rounded,
-                tooltip: loop ? 'Loop: On (R)' : 'Loop: Off (R)',
+                tooltip: loop ? tr('Loop: On (R)') : tr('Loop: Off (R)'),
                 on: loop,
                 onTap: onLoop!,
               ),
             if (extraWide && onAspectRatio != null)
-              _Tool(icon: Icons.aspect_ratio_rounded, tooltip: 'Aspect ratio (A)', on: shapeActive, onTap: onAspectRatio!),
-            _Tool(icon: Icons.tune_rounded, tooltip: 'Settings (S)', onTap: onSettings),
+              _Tool(icon: Icons.aspect_ratio_rounded, tooltip: tr('Aspect ratio (A)'), on: shapeActive, onTap: onAspectRatio!),
+            _Tool(icon: Icons.tune_rounded, tooltip: tr('Settings (S)'), onTap: onSettings),
             if (onSwitchDevice != null)
               _Tool(
                 icon: casting ? Icons.cast_connected_rounded : Icons.cast_rounded,
-                tooltip: 'Cast / Switch device (D)',
+                tooltip: tr('Cast / Switch device (D)'),
                 on: casting,
                 onTap: onSwitchDevice!,
               ),
             if (onRotate != null)
-              _Tool(icon: landscape ? Icons.stay_current_portrait_rounded : Icons.screen_rotation_rounded, tooltip: landscape ? 'Turn upright' : 'Turn sideways', onTap: onRotate!),
-            if (onPip != null && mid) _Tool(icon: Icons.picture_in_picture_alt_rounded, tooltip: 'Picture-in-picture (I)', onTap: onPip!),
+              _Tool(icon: landscape ? Icons.stay_current_portrait_rounded : Icons.screen_rotation_rounded, tooltip: landscape ? tr('Turn upright') : tr('Turn sideways'), onTap: onRotate!),
+            if (onPip != null && mid) _Tool(icon: Icons.picture_in_picture_alt_rounded, tooltip: tr('Picture-in-picture (I)'), onTap: onPip!),
             if (onFullscreen != null)
-              _Tool(icon: fullscreen ? Icons.fullscreen_exit_rounded : Icons.fullscreen_rounded, tooltip: 'Full screen (F)', onTap: onFullscreen!),
+              _Tool(icon: fullscreen ? Icons.fullscreen_exit_rounded : Icons.fullscreen_rounded, tooltip: tr('Full screen (F)'), onTap: onFullscreen!),
           ],
         );
         if (!mid) {
@@ -648,14 +663,14 @@ class PlayerDock extends StatelessWidget {
             child: Row(
               children: [
                 if (showVolume) ...[
-                  _Volume(volume: volume, max: maxVolume, onVolume: onVolume, slider: false),
+                  PlayerVolume(volume: volume, max: maxVolume, onVolume: onVolume, slider: false),
                   const SizedBox(width: 8),
                 ],
                 PlayKey(paused: paused, onTap: onPause),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Align(
-                    alignment: Alignment.centerRight,
+                    alignment: AlignmentDirectional.centerEnd,
                     child: SingleChildScrollView(scrollDirection: Axis.horizontal, child: capsule),
                   ),
                 ),
@@ -670,7 +685,7 @@ class PlayerDock extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  if (showVolume) _Volume(volume: volume, max: maxVolume, onVolume: onVolume, slider: mid),
+                  if (showVolume) PlayerVolume(volume: volume, max: maxVolume, onVolume: onVolume, slider: mid),
                   const Spacer(),
                   capsule,
                 ],
@@ -678,11 +693,11 @@ class PlayerDock extends StatelessWidget {
               Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  _Skip(icon: back, tooltip: 'Back ${seekSeconds}s', onTap: onBack),
+                  _Skip(icon: back, tooltip: tr('Back {seekSeconds}s', {'seekSeconds': seekSeconds}), onTap: onBack),
                   const SizedBox(width: 10),
                   PlayKey(paused: paused, onTap: onPause),
                   const SizedBox(width: 10),
-                  _Skip(icon: fwd, tooltip: 'Forward ${seekSeconds}s', onTap: onForward),
+                  _Skip(icon: fwd, tooltip: tr('Forward {seekSeconds}s', {'seekSeconds': seekSeconds}), onTap: onForward),
                 ],
               ),
             ],
@@ -729,8 +744,11 @@ class TvDock extends StatelessWidget {
   final VoidCallback? onPrevious;
   final VoidCallback? onSwitchDevice;
 
+  // (the same way round in every language, as the picture and the seek bar are)
   @override
-  Widget build(BuildContext context) => SizedBox(
+  Widget build(BuildContext context) => LeftToRight(child: Builder(builder: _build));
+
+  Widget _build(BuildContext context) => SizedBox(
     height: 60,
     // One row to a remote: Down from the seek bar comes back to the key that went up to it.
     // (The keys sit at the left of a bar the width of the screen: by position alone, Down from
@@ -739,21 +757,21 @@ class TvDock extends StatelessWidget {
       child: Row(
         children: [
         // (the names are the desktop's, keys and all: they are what a screen reader says)
-        _TvKey(icon: paused ? Icons.play_arrow_rounded : Icons.pause_rounded, tooltip: 'Play / pause (Space)', onTap: onPause, first: true),
-        if (onPrevious != null) _TvKey(icon: Icons.skip_previous_rounded, tooltip: 'Previous episode (P)', onTap: onPrevious!),
-        if (onNext != null) _TvKey(icon: Icons.skip_next_rounded, tooltip: 'Next episode (N)', onTap: onNext!),
-        if (onEpisodes != null) _TvKey(icon: Icons.video_library_outlined, tooltip: 'Episodes (E)', onTap: onEpisodes!),
+        _TvKey(icon: paused ? Icons.play_arrow_rounded : Icons.pause_rounded, tooltip: tr('Play / pause (Space)'), onTap: onPause, first: true),
+        if (onPrevious != null) _TvKey(icon: Icons.skip_previous_rounded, tooltip: tr('Previous episode (P)'), onTap: onPrevious!),
+        if (onNext != null) _TvKey(icon: Icons.skip_next_rounded, tooltip: tr('Next episode (N)'), onTap: onNext!),
+        if (onEpisodes != null) _TvKey(icon: Icons.video_library_outlined, tooltip: tr('Episodes (E)'), onTap: onEpisodes!),
         _TvKey(
           icon: subtitlesOn ? Icons.closed_caption_rounded : Icons.closed_caption_off_outlined,
-          tooltip: 'Subtitles (C)',
+          tooltip: tr('Subtitles (C)'),
           on: subtitlesOn,
           onTap: onSubtitles,
         ),
-        _TvKey(icon: Icons.graphic_eq_rounded, tooltip: 'Audio', onTap: onAudio),
-        _TvKey(icon: Icons.stream_rounded, tooltip: 'Sources', onTap: onSources),
-        _TvKey(icon: Icons.tune_rounded, tooltip: 'Settings (S)', onTap: onSettings),
-        if (onSwitchDevice != null) _TvKey(icon: Icons.cast_connected_rounded, tooltip: 'Switch device (D)', onTap: onSwitchDevice!),
-        if (onInfo != null) _TvKey(icon: Icons.info_outline_rounded, tooltip: 'Stream info', onTap: onInfo!),
+        _TvKey(icon: Icons.graphic_eq_rounded, tooltip: tr('Audio'), onTap: onAudio),
+        _TvKey(icon: Icons.stream_rounded, tooltip: tr('Sources'), onTap: onSources),
+        _TvKey(icon: Icons.tune_rounded, tooltip: tr('Settings (S)'), onTap: onSettings),
+        if (onSwitchDevice != null) _TvKey(icon: Icons.cast_connected_rounded, tooltip: tr('Switch device (D)'), onTap: onSwitchDevice!),
+        if (onInfo != null) _TvKey(icon: Icons.info_outline_rounded, tooltip: tr('Stream info'), onTap: onInfo!),
         ],
       ),
     ),
@@ -766,27 +784,27 @@ class _TvKey extends StatelessWidget {
   final IconData icon;
   final String tooltip;
   final VoidCallback onTap;
-  final bool on; // in use: a small dot under it
+  final bool on; // in use: a small visor under it
 
   /// Play: a size up, on a faint disc of its own, and where the ring starts.
   final bool first;
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(right: 8),
+    padding: const EdgeInsetsDirectional.only(end: 8),
     child: Pressable(
       tooltip: tooltip,
       onTap: onTap,
       autofocus: first,
       // (on a TV "hovered" is the ring: nothing answers a pointer's hover there)
-      builder: (context, lit, pressed) => AnimatedScale(
+      builder: (context, lit, pressed) => Squish(
         scale: pressed ? .92 : 1,
         duration: const Duration(milliseconds: 120),
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 130),
           width: first ? 54 : 48,
           height: first ? 54 : 48,
-          decoration: BoxDecoration(shape: BoxShape.circle, color: lit ? Colors.white : Colors.white.withValues(alpha: first ? .16 : 0)),
+          decoration: Look.box(shape: BoxShape.circle, color: lit ? Colors.white : Colors.white.withValues(alpha: first ? .16 : 0)),
           child: Stack(
             alignment: Alignment.center,
             children: [
@@ -856,25 +874,28 @@ class PhoneTools extends StatelessWidget {
   final VoidCallback? onSwitchDevice;
   final bool casting;
 
+  // (the same way round in every language, as the picture and the seek bar are)
   @override
-  Widget build(BuildContext context) => Center(
+  Widget build(BuildContext context) => LeftToRight(child: Builder(builder: _build));
+
+  Widget _build(BuildContext context) => Center(
     child: SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       child: _Capsule(
         children: [
-          _Tool(icon: subtitlesOn ? Icons.closed_caption_rounded : Icons.closed_caption_off_outlined, tooltip: 'Subtitles', on: subtitlesOn, onTap: onSubtitles),
-          _Tool(icon: Icons.graphic_eq_rounded, tooltip: 'Audio', onTap: onAudio),
-          if (onSpeed != null) _Tool(icon: Icons.speed_rounded, tooltip: 'Speed', on: speedActive, onTap: onSpeed!),
-          _Tool(icon: Icons.tune_rounded, tooltip: 'Settings', onTap: onSettings),
-          if (onEpisodes != null) _Tool(icon: Icons.video_library_outlined, tooltip: 'Episodes', onTap: onEpisodes!),
-          if (onPrevious != null && landscape) _Tool(icon: Icons.skip_previous_rounded, tooltip: 'Previous episode', onTap: onPrevious!),
-          if (onNext != null) _Tool(icon: Icons.skip_next_rounded, tooltip: 'Next episode', onTap: onNext!),
-          if (onSkipIntro != null) _Tool(icon: Icons.double_arrow_rounded, tooltip: 'Skip +85s', onTap: onSkipIntro!),
-          if (onLoop != null) _Tool(icon: loop ? Icons.repeat_one_rounded : Icons.repeat_rounded, tooltip: loop ? 'Loop: On' : 'Loop: Off', on: loop, onTap: onLoop!),
-          if (onShape != null) _Tool(icon: Icons.aspect_ratio_rounded, tooltip: 'Aspect ratio', on: shapeLabel != null, onTap: onShape!),
-          if (onSwitchDevice != null) _Tool(icon: casting ? Icons.cast_connected_rounded : Icons.cast_rounded, tooltip: 'Cast / Devices', on: casting, onTap: onSwitchDevice!),
+          _Tool(icon: subtitlesOn ? Icons.closed_caption_rounded : Icons.closed_caption_off_outlined, tooltip: tr('Subtitles'), on: subtitlesOn, onTap: onSubtitles),
+          _Tool(icon: Icons.graphic_eq_rounded, tooltip: tr('Audio'), onTap: onAudio),
+          if (onSpeed != null) _Tool(icon: Icons.speed_rounded, tooltip: tr('Speed'), on: speedActive, onTap: onSpeed!),
+          _Tool(icon: Icons.tune_rounded, tooltip: tr('Settings'), onTap: onSettings),
+          if (onEpisodes != null) _Tool(icon: Icons.video_library_outlined, tooltip: tr('Episodes'), onTap: onEpisodes!),
+          if (onPrevious != null && landscape) _Tool(icon: Icons.skip_previous_rounded, tooltip: tr('Previous episode'), onTap: onPrevious!),
+          if (onNext != null) _Tool(icon: Icons.skip_next_rounded, tooltip: tr('Next episode'), onTap: onNext!),
+          if (onSkipIntro != null) _Tool(icon: Icons.double_arrow_rounded, tooltip: tr('Skip +85s'), onTap: onSkipIntro!),
+          if (onLoop != null) _Tool(icon: loop ? Icons.repeat_one_rounded : Icons.repeat_rounded, tooltip: loop ? tr('Loop: On') : tr('Loop: Off'), on: loop, onTap: onLoop!),
+          if (onShape != null) _Tool(icon: Icons.aspect_ratio_rounded, tooltip: tr('Aspect ratio'), on: shapeLabel != null, onTap: onShape!),
+          if (onSwitchDevice != null) _Tool(icon: casting ? Icons.cast_connected_rounded : Icons.cast_rounded, tooltip: tr('Cast / Devices'), on: casting, onTap: onSwitchDevice!),
           if (onRotate != null)
-            _Tool(icon: landscape ? Icons.stay_current_portrait_rounded : Icons.screen_rotation_rounded, tooltip: landscape ? 'Turn upright' : 'Turn sideways', onTap: onRotate!),
+            _Tool(icon: landscape ? Icons.stay_current_portrait_rounded : Icons.screen_rotation_rounded, tooltip: landscape ? tr('Turn upright') : tr('Turn sideways'), onTap: onRotate!),
         ],
       ),
     ),
@@ -883,34 +904,53 @@ class PhoneTools extends StatelessWidget {
 
 /// Play / pause: a soft-cornered key rather than a circle.
 class PlayKey extends StatelessWidget {
-  const PlayKey({super.key, required this.paused, required this.onTap});
+  const PlayKey({super.key, required this.paused, required this.onTap, this.size = 60, this.waiting = false});
+  final double size;
+
+  /// The picture is loading: a spinner in its place (it still pauses).
+  final bool waiting;
   final bool paused;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) => Pressable(
-    tooltip: 'Play / pause (Space)',
+    tooltip: tr('Play / pause (Space)'),
     onTap: onTap,
     // with a D-pad, the controls start here when they come up
     autofocus: true,
-    builder: (context, hovered, pressed) => AnimatedScale(
+    builder: (context, hovered, pressed) => Squish(
       scale: pressed ? .92 : (hovered ? 1.05 : 1),
       duration: const Duration(milliseconds: 120),
-      child: Container(
-        width: 54,
-        height: 54,
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(17),
-          boxShadow: const [BoxShadow(color: Color(0x66000000), blurRadius: 18, offset: Offset(0, 6))],
-        ),
-        child: AnimatedSwitcher(
-          duration: const Duration(milliseconds: 130),
-          child: Icon(paused ? Icons.play_arrow_rounded : Icons.pause_rounded, key: ValueKey(paused), size: 32, color: Colors.black),
-        ),
-      ),
+      child: waiting
+          ? SizedBox.square(
+              dimension: size,
+              child: Center(
+                child: SizedBox.square(
+                  dimension: size * .62,
+                  child: const CircularProgressIndicator(strokeWidth: 3, color: Colors.white, strokeCap: StrokeCap.round),
+                ),
+              ),
+            )
+          : _key(
+              hovered,
+              Liquid.on
+                  ? null
+                  : BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(size * .37),
+                    ),
+              AnimatedSwitcher(
+                duration: const Duration(milliseconds: 130),
+                child: Icon(paused ? Icons.play_arrow_rounded : Icons.pause_rounded, key: ValueKey(paused), size: size * .6, color: Liquid.on ? Colors.white : Colors.black),
+              ),
+            ),
     ),
   );
+
+  Widget _key(bool hovered, BoxDecoration? box, Widget icon) {
+    final key = Container(width: size, height: size, decoration: box, child: icon);
+    return box == null ? VideoGlass(lit: hovered, child: key) : key;
+  }
 }
 
 class _Skip extends StatelessWidget {
@@ -923,7 +963,7 @@ class _Skip extends StatelessWidget {
   Widget build(BuildContext context) => Pressable(
     tooltip: tooltip,
     onTap: onTap,
-    builder: (context, hovered, pressed) => AnimatedScale(
+    builder: (context, hovered, pressed) => Squish(
       scale: pressed ? .88 : 1,
       duration: const Duration(milliseconds: 120),
       child: SizedBox.square(dimension: 46, child: Icon(icon, size: 29, color: hovered ? Colors.white : const Color(0xE6FFFFFF))),
@@ -936,12 +976,13 @@ class _Capsule extends StatelessWidget {
   final List<Widget> children;
 
   @override
-  Widget build(BuildContext context) => Container(
+  Widget build(BuildContext context) => Liquid.on
+  ? LiquidPane(radius: 24, painted: true, dark: true, tint: .5, padding: const EdgeInsets.all(4), child: Row(mainAxisSize: MainAxisSize.min, children: children))
+  : Container(
     padding: const EdgeInsets.all(3),
     decoration: BoxDecoration(
-      color: const Color(0x1FFFFFFF),
-      borderRadius: BorderRadius.circular(14),
-      border: Border.all(color: const Color(0x14FFFFFF)),
+      color: const Color(0x29FFFFFF),
+      borderRadius: BorderRadius.circular(19),
     ),
     child: Row(mainAxisSize: MainAxisSize.min, children: children),
   );
@@ -952,7 +993,7 @@ class _Tool extends StatelessWidget {
   final IconData icon;
   final String tooltip;
   final VoidCallback onTap;
-  final bool on; // in use: a small dot under it
+  final bool on; // in use: a small visor under it
 
   @override
   Widget build(BuildContext context) => Pressable(
@@ -962,8 +1003,8 @@ class _Tool extends StatelessWidget {
       duration: const Duration(milliseconds: 130),
       width: 40,
       height: 40,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(11),
+      decoration: Look.box(
+        borderRadius: BorderRadius.circular(Liquid.on ? 20 : 15),
         color: Colors.white.withValues(alpha: pressed ? .2 : (hovered ? .13 : 0)),
       ),
       child: Stack(
@@ -974,9 +1015,9 @@ class _Tool extends StatelessWidget {
             Positioned(
               bottom: 4,
               child: Container(
-                width: 4,
-                height: 4,
-                decoration: BoxDecoration(color: VyseColors.accent, shape: BoxShape.circle),
+                width: 12,
+                height: 3,
+                decoration: BoxDecoration(color: VyseColors.accent, borderRadius: BorderRadius.circular(2)),
               ),
             ),
         ],
@@ -985,8 +1026,8 @@ class _Tool extends StatelessWidget {
   );
 }
 
-class _Volume extends StatelessWidget {
-  const _Volume({required this.volume, required this.max, required this.onVolume, required this.slider});
+class PlayerVolume extends StatelessWidget {
+  const PlayerVolume({super.key, required this.volume, required this.max, required this.onVolume, required this.slider});
   final double volume;
   final double max;
   final ValueChanged<double> onVolume;
@@ -999,7 +1040,7 @@ class _Volume extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         Pressable(
-          tooltip: 'Mute',
+          tooltip: tr('Mute'),
           onTap: () => onVolume(v == 0 ? 80 : 0),
           builder: (context, hovered, _) => SizedBox.square(
             dimension: 40,

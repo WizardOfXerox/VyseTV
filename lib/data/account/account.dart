@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:pocketbase/pocketbase.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../core/lang.dart';
 import '../app_settings.dart';
 import '../net.dart';
 import '../server_config.dart';
@@ -235,7 +236,7 @@ class Account {
     try {
       await pb.collection('users').authWithPassword(u.email.isNotEmpty ? u.email : u.username, password);
     } catch (e) {
-      return e is ClientException && e.statusCode == 400 ? "That password isn't right." : describe(e);
+      return e is ClientException && e.statusCode == 400 ? tr("That password isn't right.") : describe(e);
     }
     try {
       await pb.send('/api/vyse/rooms/leave', method: 'POST');
@@ -274,33 +275,33 @@ class Account {
 
   /// A plain-language message for a failed request.
   static String describe(Object e, {bool signingIn = false}) {
-    if (e is! ClientException) return 'Something went wrong. Try again.';
-    if (e.statusCode == 0) return "Can't reach the server. Check your connection.";
-    if (e.statusCode == 429) return 'Too many attempts. Wait a minute and try again.';
+    if (e is! ClientException) return tr('Something went wrong. Try again.');
+    if (e.statusCode == 0) return tr("Can't reach the server. Check your connection.");
+    if (e.statusCode == 429) return tr('Too many attempts. Wait a minute and try again.');
     final data = (e.response['data'] as Map?) ?? const {};
     String? code(String field) => ((data[field] as Map?)?['code']) as String?;
     switch (code('username')) {
       case 'validation_not_unique':
-        return 'That username is taken.';
+        return tr('That username is taken.');
       case 'validation_reserved':
-        return "That username isn't available.";
+        return tr("That username isn't available.");
       case null:
         break;
       default:
-        return 'Usernames are 3–20 characters: letters, numbers, _ and .';
+        return tr('Usernames are 3–20 characters: letters, numbers, _ and .');
     }
     switch (code('email')) {
       case 'validation_not_unique':
-        return 'An account already uses that email.';
+        return tr('An account already uses that email.');
       case null:
         break;
       default:
-        return 'Enter a valid email address.';
+        return tr('Enter a valid email address.');
     }
-    if (code('oldPassword') != null) return 'Your current password is wrong.';
-    if (code('password') != null) return 'Passwords need at least 8 characters.';
-    if (signingIn && e.statusCode == 400) return 'Wrong email, username or password.';
+    if (code('oldPassword') != null) return tr('Your current password is wrong.');
+    if (code('password') != null) return tr('Passwords need at least 8 characters.');
+    if (signingIn && e.statusCode == 400) return tr('Wrong email, username or password.');
     final msg = e.response['message'];
-    return msg is String && msg.isNotEmpty ? msg : 'Something went wrong. Try again.';
+    return msg is String && msg.isNotEmpty ? msg : tr('Something went wrong. Try again.');
   }
 }

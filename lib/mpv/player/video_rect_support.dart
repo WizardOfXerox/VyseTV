@@ -20,7 +20,7 @@ mixin VideoRectSupport on PlayerBase {
     required int bottom,
     required double devicePixelRatio,
   }) async {
-    await invoke('setVideoRect', {
+    await invoke('setVideoRect', videoPlace = {
       'left': left,
       'top': top,
       'right': right,

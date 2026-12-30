@@ -1,0 +1,27 @@
+# Texts the code shows as they are in every language: names, addresses (read by test/lang_test.dart)
+IMDb
+Instagram
+TikTok
+TMDB
+Aa
+https://…/plugins.min.json
+https://i.imgur.com/….png
+ABCD2345
+https://dns.example.com/dns-query
+https://…/manifest.json,  stremio://…  or a repo.json
+news.example.com
+https://indexer.example
+/api
+User-Agent
+https://… (.mp3, .aac, .m3u8, .pls)
+Nightride FM
+my.telegram.org
+tg://proxy?server=…
+themoviedb.org/settings/api
+Wyzie
+Jimaku (Anime)
+OpenSubtitles API
+SubDL
+Telegram
+Synthwave
+https://…/manifest.json or repo.json

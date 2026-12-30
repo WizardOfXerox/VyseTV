@@ -42,6 +42,12 @@ import 'player_episodes.dart' show EpisodeStore;
 import 'player_page.dart';
 import '../profile/profile_page.dart';
 import '../../core/interface_scale.dart' show InterfaceScale;
+import '../../core/lang.dart';
+import '../../core/look.dart';
+import '../../widgets/ambient.dart';
+import '../../widgets/liquid.dart';
+import '../../widgets/story.dart';
+import '../../data/catalog/local_text.dart';
 
 /// Streaming mode off: before a film or an episode plays, its sources from your Stremio addons,
 /// to pick one. Each source reads as its addon wrote it (the way Stremio shows them),
@@ -72,8 +78,9 @@ enum _Sort {
   smallest('Smallest first'),
   quality('Highest quality');
 
-  const _Sort(this.label);
-  final String label;
+  const _Sort(this._label);
+  final String _label;
+  String get label => tr(_label);
 }
 
 enum _Size {
@@ -82,8 +89,9 @@ enum _Size {
   large('10–30 GB', 10e9, 30e9),
   huge('Over 30 GB', 30e9, double.infinity);
 
-  const _Size(this.label, this.min, this.max);
-  final String label;
+  const _Size(this._label, this.min, this.max);
+  final String _label;
+  String get label => tr(_label);
   final double min;
   final double max;
   bool has(AddonStream s) => s.size != null && s.size! >= min && s.size! < max;
@@ -93,8 +101,9 @@ enum _Kind {
   instant('Instant'),
   p2p('Peer to peer');
 
-  const _Kind(this.label);
-  final String label;
+  const _Kind(this._label);
+  final String _label;
+  String get label => tr(_label);
   bool has(AddonStream s) => this == p2p ? s.torrent : !s.torrent;
 }
 
@@ -199,7 +208,7 @@ class _SourcesPageState extends State<SourcesPage> {
     final notice = widget.notice;
     if (notice != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) showToast(context, Text(notice, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.info_outline_rounded);
+        if (mounted) showToast(context, ownText(notice, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.info_outline_rounded);
       });
     }
   }
@@ -238,7 +247,7 @@ class _SourcesPageState extends State<SourcesPage> {
   bool _againDone = false;
 
   void _say(String text, IconData icon) => WidgetsBinding.instance.addPostFrameCallback((_) {
-    if (mounted) showToast(context, Text(text, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: icon);
+    if (mounted) showToast(context, ownText(text, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: icon);
   });
 
   /// Its addon gone from your addons: said at once.
@@ -246,7 +255,7 @@ class _SourcesPageState extends State<SourcesPage> {
     final a = widget.again;
     if (a == null || _addons.any(a.from)) return;
     _againDone = true;
-    _say("${a.addonName} isn't one of your addons anymore, so pick another source", Icons.info_outline_rounded);
+    _say(tr("{addonName} isn't one of your addons anymore, so pick another source", {'addonName': a.addonName}), Icons.info_outline_rounded);
   }
 
   /// [addon] answered ([failed]: it didn't): the source from last time plays, or the page says
@@ -258,10 +267,10 @@ class _SourcesPageState extends State<SourcesPage> {
     final r = _results[addon.manifestUrl];
     final s = failed || r == null ? null : a.find(r.streams, season: _ep?.season, episode: _ep?.number);
     if (s == null) {
-      _say(failed ? "${a.addonName} didn't answer, so pick another source" : "The source you watched it on (${a.label}) isn't there anymore. Pick another", Icons.info_outline_rounded);
+      _say(failed ? tr("{addonName} didn't answer, so pick another source", {'addonName': a.addonName}) : tr("The source you watched it on ({label}) isn't there anymore. Pick another", {'label': a.label}), Icons.info_outline_rounded);
       return;
     }
-    _say('Playing from ${a.label}, as last time', Icons.play_circle_outline_rounded);
+    _say(tr('Playing from {label}, as last time', {'label': a.label}), Icons.play_circle_outline_rounded);
     unawaited(_play(s));
   }
 
@@ -293,7 +302,7 @@ class _SourcesPageState extends State<SourcesPage> {
         for (final r in _results.values) {
           r
             ..loading = false
-            ..error = "Couldn't look the title up";
+            ..error = tr("Couldn't look the title up");
         }
       });
       return;
@@ -358,7 +367,7 @@ class _SourcesPageState extends State<SourcesPage> {
               r
                 ..loading = false
                 ..notes = e is SourceSearchFailed ? e.notes : const []
-                ..error = e is SourceSearchFailed ? 'found nothing' : (e is TimeoutException ? 'took too long' : "didn't answer");
+                ..error = e is SourceSearchFailed ? tr('found nothing') : (e is TimeoutException ? tr('took too long') : tr("didn't answer"));
             });
             _answered(a, failed: e is! SourceSearchFailed);
           },
@@ -370,14 +379,14 @@ class _SourcesPageState extends State<SourcesPage> {
   Future<_Info> _loadInfo() async {
     final ep = _ep;
     final a = widget.anime?.anime;
-    String? mins(int? m) => m == null || m <= 0 ? null : (m >= 60 ? '${m ~/ 60}h ${m % 60}m' : '${m}m');
+    String? mins(int? m) => m == null || m <= 0 ? null : (m >= 60 ? tr('{h}h {m}m', {'h': m ~/ 60, 'm': m % 60}) : tr('{m}m', {'m': m}));
     if (a != null) {
       final x = await AnimeExtras.of(a.id).catchError((Object _) => const AnimeExtras());
       final e = ep == null ? null : x.episodes[ep.number];
       return _Info(
-        title: ep == null ? a.title : (e?.title ?? ep.name ?? 'Episode ${ep.number}'),
+        title: ep == null ? a.title : (e?.title ?? ep.name ?? tr('Episode {number}', {'number': ep.number})),
         show: ep == null ? '' : a.title,
-        episode: ep == null ? null : 'Episode ${ep.number}',
+        episode: ep == null ? null : tr('Episode {number}', {'number': ep.number}),
         overview: (e?.overview.isNotEmpty ?? false) ? e!.overview : a.description,
         art: x.fanart ?? a.banner ?? e?.image ?? a.cover,
         meta: [?a.year?.toString(), ?mins(e?.runtime ?? a.duration), if (a.score != null) '${(a.score! / 10).toStringAsFixed(1)} / 10'],
@@ -387,9 +396,9 @@ class _SourcesPageState extends State<SourcesPage> {
       final eps = await EpisodeStore(_m).season(ep.season).catchError((Object _) => const <Never>[]);
       final e = eps.where((x) => x.number == ep.number).firstOrNull;
       return _Info(
-        title: e?.name ?? ep.name ?? 'Episode ${ep.number}',
-        show: _m.title,
-        episode: 'Season ${ep.season} · Episode ${ep.number}',
+        title: LocalText.name(e?.name ?? ep.name ?? tr('Episode {number}', {'number': ep.number})),
+        show: _m.shown,
+        episode: tr('Season {season} · Episode {number}', {'season': ep.season, 'number': ep.number}),
         overview: (e?.overview.isNotEmpty ?? false) ? e!.overview : _m.overview,
         art: _m.backdrop('w1280') ?? e?.stillUrl('w1280'),
         meta: [if (e?.aired != null) '${e!.aired!.year}' else ?_m.year, ?mins(e?.runtime), if (_m.rating > 0) '${_m.rating.toStringAsFixed(1)} / 10'],
@@ -397,11 +406,11 @@ class _SourcesPageState extends State<SourcesPage> {
     }
     final d = await HomeFeed.instance.details(_m).then<MediaDetails?>((d) => d, onError: (Object _) => null);
     return _Info(
-      title: _m.title,
+      title: _m.shown,
       show: '',
       overview: d?.media.overview.isNotEmpty == true ? d!.media.overview : _m.overview,
       art: _m.backdrop('w1280'),
-      meta: [?_m.year, ?mins(d?.runtime ?? widget.runtime), if (_m.rating > 0) '${_m.rating.toStringAsFixed(1)} / 10', ...?d?.genres.take(2)],
+      meta: [?_m.year, ?mins(d?.runtime ?? widget.runtime), if (_m.rating > 0) '${_m.rating.toStringAsFixed(1)} / 10', ...?d?.genres.take(2).map(tr)],
     );
   }
 
@@ -530,7 +539,7 @@ class _SourcesPageState extends State<SourcesPage> {
     if (s.usenet && party) {
       showToast(
         context,
-        const Text("Usenet sources play from your own providers, so they can't be shared with your room. Pick another source.", style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+        Text(tr("Usenet sources play from your own providers, so they can't be shared with your room. Pick another source."), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
         icon: Icons.info_outline_rounded,
       );
       return;
@@ -575,7 +584,7 @@ class _SourcesPageState extends State<SourcesPage> {
           source: WatchParty.sourceJson(pick),
         ));
       } catch (_) {
-        if (mounted) showToast(context, const Text("Couldn't start it in your room", style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.error_outline_rounded);
+        if (mounted) showToast(context, Text(tr("Couldn't start it in your room"), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.error_outline_rounded);
         return;
       }
       if (mounted) openRoom(Navigator.of(context), theater: true);
@@ -589,8 +598,8 @@ class _SourcesPageState extends State<SourcesPage> {
     setState(() {});
     showToast(
       context,
-      Text(
-        bad ? 'Reported bad source (moved to bottom & skipped in autoplay)' : 'Removed bad source flag',
+      ownText(
+        bad ? tr('Reported bad source (moved to bottom & skipped in autoplay)') : tr('Removed bad source flag'),
         style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
       ),
       icon: bad ? Icons.flag_rounded : Icons.flag_outlined,
@@ -612,20 +621,20 @@ class _SourcesPageState extends State<SourcesPage> {
     final ok = await launchUrl(Uri.parse(link), mode: LaunchMode.externalApplication).catchError((Object _) => false);
     if (ok || !mounted) return;
     if (tv) return showLinkQr(context, link);
-    showToast(context, const Text("Couldn't open the link", style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.error_outline_rounded);
+    showToast(context, Text(tr("Couldn't open the link"), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.error_outline_rounded);
   }
 
   /// A message an addon lists among its sources (AddonStream.notice), in full.
-  Future<void> _showNotice(AddonStream s) => showDialog<void>(
+  Future<void> _showNotice(AddonStream s) => showVyseDialog<void>(
     context: context,
-    builder: (ctx) => AlertDialog(
+    builder: (ctx) => VyseAlertDialog(
       backgroundColor: VyseDark.surface,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      title: Text('${s.addon.name} says', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
+      title: Text(tr('{name} says', {'name': s.addon.name}), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
       content: SizedBox(
         width: 420,
         child: SingleChildScrollView(
-          child: Text(s.text.isEmpty ? 'Nothing more than that.' : s.text, style: TextStyle(color: VyseDark.textDim, height: 1.5)),
+          child: ownText(s.text.isEmpty ? tr('Nothing more than that.') : s.text, style: TextStyle(color: VyseDark.textDim, height: 1.5)),
         ),
       ),
       actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('OK'))],
@@ -651,7 +660,7 @@ class _SourcesPageState extends State<SourcesPage> {
       if (twin == null || !twin.tmdbKnown) {
         showToast(
           context,
-          Text("${m.title} isn't on TMDB, so VyseTV's servers can't find it", style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+          Text(tr("{title} isn't on TMDB, so VyseTV's servers can't find it", {'title': m.shown}), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
           icon: Icons.info_outline_rounded,
         );
         return;
@@ -676,7 +685,7 @@ class _SourcesPageState extends State<SourcesPage> {
     child: Material(
       // over the player: dimmed and blurred, the video still moving underneath
       color: widget.overlay ? Colors.transparent : VyseDark.bg,
-      child: _Backdrop(
+      child: _lit(_Backdrop(
         on: widget.overlay,
         child: FutureBuilder<_Info>(
           future: _info,
@@ -686,17 +695,20 @@ class _SourcesPageState extends State<SourcesPage> {
             final info =
                 snap.data ??
                 _Info(
-                  title: ep == null ? _m.title : (ep.name ?? 'Episode ${ep.number}'),
-                  show: ep == null ? '' : _m.title,
-                  episode: ep == null ? null : (widget.anime != null ? 'Episode ${ep.number}' : 'Season ${ep.season} · Episode ${ep.number}'),
+                  title: ep == null ? _m.shown : LocalText.name(ep.name ?? tr('Episode {number}', {'number': ep.number})),
+                  show: ep == null ? '' : _m.shown,
+                  episode: ep == null ? null : (widget.anime != null ? tr('Episode {number}', {'number': ep.number}) : tr('Season {season} · Episode {number}', {'season': ep.season, 'number': ep.number})),
                   art: _m.backdrop('w1280'),
                 );
             return Layout.isPhone(context) ? _phone(info) : _desktop(info);
           },
         ),
-      ),
+      )),
     ),
   );
+
+  /// The page on the light of the title's artwork; over the player, on the video.
+  Widget _lit(Widget child) => widget.overlay ? child : Ambient(dark: true, art: _m.backdrop('w780') ?? _m.poster(), child: child);
 
   // ── phone: the art and title on top, then the list ──
 
@@ -707,33 +719,40 @@ class _SourcesPageState extends State<SourcesPage> {
       slivers: [
         SliverToBoxAdapter(
           child: SizedBox(
-            height: 250 + top,
-            child: Stack(
+            height: 264 + top,
+            child: Padding(
+             padding: EdgeInsets.fromLTRB(12, top + 6, 12, 0),
+             child: ClipRRect(
+              borderRadius: BorderRadius.circular(30),
+              child: Stack(
               fit: StackFit.expand,
               children: [
                 if (!widget.overlay) _Art(url: info.art),
+                if (!widget.overlay)
                 const DecoratedBox(
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
-                      colors: [Color(0x8C000000), Color(0x00000000), Color(0xE6121212), VyseDark.bg],
-                      stops: [0, .32, .82, 1],
+                      colors: [Color(0x66000000), Color(0x00000000), Color(0xD9000000)],
+                      stops: [0, .34, 1],
                     ),
                   ),
                 ),
-                Positioned(
-                  top: top + 6,
-                  left: 6,
+                PositionedDirectional(
+                  top: 6,
+                  start: 6,
                   child: _Back(onTap: _close),
                 ),
                 Positioned(
                   left: 18,
                   right: 18,
-                  bottom: 4,
+                  bottom: 18,
                   child: _Heading(info: info, logo: _logo, compact: true),
                 ),
               ],
+            ),
+            ),
             ),
           ),
         ),
@@ -746,7 +765,7 @@ class _SourcesPageState extends State<SourcesPage> {
     );
   }
 
-  // ── desktop: the list on the left; the title over its art on the right ──
+  // ── desktop: the list on the left; the artwork in its frame and the title on the right ──
 
   Widget _desktop(_Info info) {
     final size = MediaQuery.sizeOf(context);
@@ -759,30 +778,6 @@ class _SourcesPageState extends State<SourcesPage> {
     final best = AutoplayOrder.arrange(playable).firstOrNull ?? (playable.isEmpty ? null : ([...playable]..sort(_best)).first);
     return Stack(
       children: [
-        // the art fills the right of the window and fades into the page behind the list
-        Positioned(
-          top: 0,
-          bottom: 0,
-          right: 0,
-          width: size.width * .66,
-          // (lean: the same picture without the off-screen buffers, _LeanArt)
-          child: Lean.on
-              ? (widget.overlay ? const SizedBox.shrink() : _LeanArt(url: info.art))
-              : ShaderMask(
-            shaderCallback: (r) => const LinearGradient(colors: [Color(0x00FFFFFF), Color(0x99FFFFFF), Color(0xFFFFFFFF)], stops: [0, .35, .7]).createShader(r),
-            blendMode: BlendMode.dstIn,
-            child: ShaderMask(
-              shaderCallback: (r) => const LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [Color(0xFFFFFFFF), Color(0xFFFFFFFF), Color(0x00FFFFFF)],
-                stops: [0, .55, 1],
-              ).createShader(r),
-              blendMode: BlendMode.dstIn,
-              child: widget.overlay ? const SizedBox.shrink() : Opacity(opacity: .5, child: _Art(url: info.art)),
-            ),
-          ),
-        ),
         Padding(
           padding: EdgeInsets.fromLTRB(inset, top, inset, 0),
           child: Row(
@@ -800,12 +795,12 @@ class _SourcesPageState extends State<SourcesPage> {
                             children: [
                               _Back(onTap: _close),
                               const SizedBox(width: 12),
-                              const Text('Sources', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800, letterSpacing: -.5)),
+                              Text(tr('Sources'), style: TextStyle(fontSize: 40, height: leading(1), fontWeight: FontWeight.w700, letterSpacing: tracking(-1.5))),
                               const SizedBox(width: 12),
                               if (_loading)
                                 const SizedBox.square(dimension: 14, child: CircularProgressIndicator(strokeWidth: 1.8, color: VyseDark.textDim))
                               else
-                                Text(
+                                ownText(
                                   '${_everything.length}',
                                   style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: VyseDark.textFaint),
                                 ),
@@ -821,24 +816,36 @@ class _SourcesPageState extends State<SourcesPage> {
                   ],
                 ),
               ),
+              const SizedBox(width: 24),
               const Spacer(),
-              // the title, over its art
+              // the artwork, and the title under it
               SizedBox(
-                // (what is left beside the list: a TV's 960 points have less than 30% after its insets)
-                width: math.max(0.0, math.min(math.min(420.0, size.width * .3), size.width - 2 * inset - listW - 24)),
-                child: Padding(
-                  padding: EdgeInsets.only(top: size.height * .16),
+                // (what is left beside the list: a TV's 960 points have little after its insets)
+                width: math.max(0.0, math.min(math.min(560.0, size.width * .36), size.width - 2 * inset - listW - 24)),
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.only(bottom: 24),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      if (!widget.overlay) ...[
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(Lean.on ? 20 : Look.sheet),
+                          child: AspectRatio(aspectRatio: 16 / 9, child: _Art(url: info.art)),
+                        ),
+                        const SizedBox(height: 22),
+                      ],
                       _Heading(info: info, logo: _logo, compact: false),
                       if (info.overview.isNotEmpty) ...[
                         const SizedBox(height: 16),
-                        Text(
-                          info.overview,
-                          maxLines: 6,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 14, height: 1.55, color: Color(0xD9F4F5FB)),
+                        Story(
+                          text: info.overview,
+                          about: widget.anime == null && widget.episode == null ? _m : null,
+                          builder: (context, plot) => ownText(
+                            plot,
+                            maxLines: 6,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 14, height: 1.55, color: Color(0xD9F4F5FB)),
+                          ),
                         ),
                       ],
                       const SizedBox(height: 24),
@@ -847,8 +854,8 @@ class _SourcesPageState extends State<SourcesPage> {
                         spacing: 10,
                         runSpacing: 10,
                         children: [
-                          if (best != null) _Primary(label: 'Play best', onTap: () => _play(best)),
-                          if (!widget.overlay) _Secondary(label: 'VyseTV servers', onTap: _builtIn),
+                          if (best != null) _Primary(label: tr('Play best'), onTap: () => _play(best)),
+                          if (!widget.overlay) _Secondary(label: tr('VyseTV servers'), onTap: _builtIn),
                         ],
                       ),
                     ],
@@ -887,14 +894,14 @@ class _SourcesPageState extends State<SourcesPage> {
         nullable: false,
       ),
       _Dropdown<String>(
-        label: _quality ?? 'Quality',
+        label: _quality ?? tr('Quality'),
         active: _quality != null,
         value: _quality,
         options: [for (final q in _qualities) (q, q, count((s) => _bucket(s) == q))],
         onPick: (q) => setState(() => _quality = q),
       ),
       _Dropdown<String>(
-        label: _source ?? 'Source',
+        label: _source ?? tr('Source'),
         active: _source != null,
         value: _source,
         options: [
@@ -904,7 +911,7 @@ class _SourcesPageState extends State<SourcesPage> {
         onPick: (t) => setState(() => _source = t),
       ),
       _Dropdown<_Size>(
-        label: _size?.label ?? 'Size',
+        label: _size?.label ?? tr('Size'),
         active: _size != null,
         value: _size,
         options: [for (final z in _Size.values) (z, z.label, count(z.has))],
@@ -917,7 +924,7 @@ class _SourcesPageState extends State<SourcesPage> {
         _Kept(
           shown: langList.isNotEmpty,
           child: _Dropdown<String>(
-            label: _language ?? 'Language',
+            label: _language ?? tr('Language'),
             active: _language != null,
             value: _language,
             options: [for (final l in langList) (l, l, langs[l])],
@@ -928,7 +935,7 @@ class _SourcesPageState extends State<SourcesPage> {
         _Kept(
           shown: kinds,
           child: _Dropdown<_Kind>(
-            label: _kind?.label ?? 'Type',
+            label: _kind?.label ?? tr('Type'),
             active: _kind != null,
             value: _kind,
             options: [for (final k in _Kind.values) (k, k.label, count(k.has))],
@@ -942,12 +949,12 @@ class _SourcesPageState extends State<SourcesPage> {
       children: [
         // which addon: the app's own underlined tabs
         SizedBox(
-          height: 34,
+          height: 40,
           // the tabs: one row to a D-pad, entered on the tab that is showing
           child: DpadRail(child: ListView(
             scrollDirection: Axis.horizontal,
             children: [
-              _Tab(label: 'All', count: all.length, loading: _loading, selected: _addon == null, onTap: () => setState(() => _addon = null)),
+              _Tab(label: tr('All'), count: all.length, loading: _loading, selected: _addon == null, onTap: () => setState(() => _addon = null)),
               for (final a in _addons)
                 if (_results[a.manifestUrl]!.covered) ...() {
                   final res = _results[a.manifestUrl]!;
@@ -1025,13 +1032,13 @@ class _SourcesPageState extends State<SourcesPage> {
       return [
         one(
           _Note(
-            title: _addons.isEmpty ? 'No source addons' : 'No addons for $category',
+            title: _addons.isEmpty ? tr('No source addons') : tr('No addons for {tr}', {'tr': tr(category)}),
             text: _addons.isEmpty
-                ? 'Install a Stremio addon in Settings › Sources › Addons and its sources show up here.'
-                : 'None of your enabled addons cover $category sources. Enable or install a $category extension in Settings › Sources › Addons.',
+                ? tr('Install a Stremio addon in Settings › Sources › Addons and its sources show up here.')
+                : tr('None of your enabled addons cover {tr} sources. Enable or install a {tr} extension in Settings › Sources › Addons.', {'tr': tr(category)}),
             actions: [
-              _Primary(label: 'Add addons', onTap: _openAddons),
-              if (!widget.overlay) _Secondary(label: 'VyseTV servers', onTap: _builtIn),
+              _Primary(label: tr('Add addons'), onTap: _openAddons),
+              if (!widget.overlay) _Secondary(label: tr('VyseTV servers'), onTap: _builtIn),
             ],
           ),
         ),
@@ -1052,17 +1059,17 @@ class _SourcesPageState extends State<SourcesPage> {
       return [
         one(
           _Note(
-            title: _filtered ? 'Nothing matches these filters' : 'No sources',
+            title: _filtered ? tr('Nothing matches these filters') : tr('No sources'),
             text: _filtered
-                ? 'Loosen a filter to see more.'
+                ? tr('Loosen a filter to see more.')
                 : t > 0
-                ? 'Your addons found $t torrents, but this device can only play them through a debrid service set up in the addon.'
+                ? trn(t, 'Your addons found {n} torrents, but this device can only play them through a debrid service set up in the addon.', 'Your addons found {n} torrents, but this device can only play them through a debrid service set up in the addon.')
                 : notes.isNotEmpty
-                ? 'Your addons have nothing for this right now.\n\n${notes.join('\n')}'
-                : 'Your addons have nothing for this right now.',
+                ? tr('Your addons have nothing for this right now.\n\n{notes}', {'notes': notes.join('\n')})
+                : tr('Your addons have nothing for this right now.'),
             actions: [
-              if (_filtered) _Secondary(label: 'Clear filters', onTap: _clear),
-              if (!widget.overlay) _Secondary(label: 'VyseTV servers', onTap: _builtIn),
+              if (_filtered) _Secondary(label: tr('Clear filters'), onTap: _clear),
+              if (!widget.overlay) _Secondary(label: tr('VyseTV servers'), onTap: _builtIn),
             ],
           ),
         ),
@@ -1079,7 +1086,7 @@ class _SourcesPageState extends State<SourcesPage> {
                   child: Center(
                     child: TextButton(
                       onPressed: _builtIn,
-                      child: const Text('Play with VyseTV’s servers instead', style: TextStyle(color: VyseDark.textDim, fontSize: 13)),
+                      child: Text(tr('Play with VyseTV’s servers instead'), style: const TextStyle(color: VyseDark.textDim, fontSize: 13)),
                     ),
                   ),
                 )
@@ -1125,11 +1132,11 @@ class _Backdrop extends StatelessWidget {
               // interface, where a blur can't reach it, so this one blurred nothing and still
               // cost an off-screen copy of the screen for every frame.
               child: Lean.on
-                  ? const ColoredBox(color: Color(0xB8121212))
+                  ? const ColoredBox(color: Color(0xB8000000))
                   : ClipRect(
                 child: BackdropFilter(
                   filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
-                  child: const ColoredBox(color: Color(0xB8121212)),
+                  child: const ColoredBox(color: Color(0xB8000000)),
                 ),
               ),
             ),
@@ -1138,43 +1145,6 @@ class _Backdrop extends StatelessWidget {
         );
 }
 
-/// The art as the two masks and the fade leave it, without them (lean, core/lean.dart): at half
-/// strength, melting into the page on the left and at the bottom. Over a page of one colour, a
-/// picture faded and masked away is that picture under veils of the page's colour, and those
-/// are plain draws where each mask is an off-screen copy of two thirds of the screen.
-class _LeanArt extends StatelessWidget {
-  const _LeanArt({required this.url});
-  final String? url;
-
-  @override
-  Widget build(BuildContext context) {
-    const bg = VyseDark.bg;
-    final u = url;
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        if (u == null)
-          ColoredBox(color: Color.lerp(bg, VyseDark.surface, .5)!)
-        else
-          LayoutBuilder(
-            builder: (context, c) => CachedNetworkImage(
-              imageUrl: u,
-              fit: BoxFit.cover,
-              alignment: Alignment.topCenter,
-              memCacheWidth: _wideDecode(context, c),
-              fadeInDuration: const Duration(milliseconds: 400),
-              color: bg.withValues(alpha: .5),
-              colorBlendMode: BlendMode.srcOver,
-              placeholder: (_, _) => const ColoredBox(color: bg),
-              errorWidget: (_, _, _) => const ColoredBox(color: bg),
-            ),
-          ),
-        Scrim.left(alphas: [1, .4, 0], stops: [0, .35, .7]),
-        Scrim.bottom(alphas: [1, 0], stops: [0, .45]),
-      ],
-    );
-  }
-}
 
 class _Art extends StatelessWidget {
   const _Art({required this.url});
@@ -1212,7 +1182,7 @@ class _Back extends StatelessWidget {
       duration: const Duration(milliseconds: 150),
       width: 38,
       height: 38,
-      decoration: BoxDecoration(
+      decoration: Look.box(
         shape: BoxShape.circle,
         color: Colors.white.withValues(alpha: hovered ? .14 : .07),
       ),
@@ -1238,31 +1208,31 @@ class _Heading extends StatelessWidget {
         FutureBuilder<String?>(
           future: logo,
           builder: (context, snap) => snap.data == null
-              ? Text(
+              ? ownText(
                   name,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: compact ? 28 : 36, height: 1.05, fontWeight: FontWeight.w800, letterSpacing: -1),
+                  style: TextStyle(fontSize: compact ? 28 : 36, height: leading(1.05), fontWeight: FontWeight.w800, letterSpacing: tracking(-1)),
                 )
               : ConstrainedBox(
                   constraints: BoxConstraints(maxHeight: compact ? 56 : 92, maxWidth: compact ? 240 : 360),
                   child: CachedNetworkImage(
                     imageUrl: snap.data!,
                     fit: BoxFit.contain,
-                    alignment: Alignment.bottomLeft,
+                    alignment: AlignmentDirectional.bottomStart.resolve(Lang.direction),
                     memCacheWidth: NetImage.decodeWidthFor(context, compact ? 240 : 360),
-                    errorWidget: (_, _, _) => Text(name, style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800)),
+                    errorWidget: (_, _, _) => ownText(name, style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800)),
                   ),
                 ),
         ),
         if (info.episode != null) ...[
           SizedBox(height: compact ? 10 : 16),
-          Text(
-            info.episode!.toUpperCase(),
-            style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, letterSpacing: 1.3, color: VyseDark.textDim),
+          ownText(
+            info.episode!,
+            style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: VyseDark.textDim),
           ),
           const SizedBox(height: 3),
-          Text(
+          ownText(
             info.title,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
@@ -1271,7 +1241,7 @@ class _Heading extends StatelessWidget {
         ],
         if (info.meta.isNotEmpty) ...[
           SizedBox(height: compact ? 6 : 10),
-          Text(
+          ownText(
             info.meta.join('   ·   '),
             style: const TextStyle(fontSize: 13, color: VyseDark.textDim, fontWeight: FontWeight.w600),
           ),
@@ -1295,18 +1265,19 @@ class _Tab extends StatelessWidget {
     onTap: onTap,
     railEntry: selected, // where a D-pad comes into the row of tabs
     builder: (context, hovered, _) => Padding(
-      padding: const EdgeInsets.only(right: 26),
+      padding: const EdgeInsetsDirectional.only(end: 26),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.end,
         children: [
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(
+              ownText(
                 label,
                 style: TextStyle(
-                  fontSize: 14.5,
-                  fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                  fontSize: 16,
+                  letterSpacing: -.2,
+                  fontWeight: FontWeight.w700,
                   color: selected || hovered ? VyseDark.text : VyseDark.textDim,
                 ),
               ),
@@ -1314,25 +1285,19 @@ class _Tab extends StatelessWidget {
               if (loading)
                 const SizedBox.square(dimension: 10, child: CircularProgressIndicator(strokeWidth: 1.5, color: VyseDark.textFaint))
               else if (failed)
-                const Tooltip(
-                  message: "This addon didn't answer",
-                  child: Icon(Icons.error_outline_rounded, size: 14, color: Color(0xFFF26B6B)),
+                Tooltip(
+                  message: tr("This addon didn't answer"),
+                  child: const Icon(Icons.error_outline_rounded, size: 14, color: Color(0xFFF26B6B)),
                 )
               else
-                Text(
+                ownText(
                   '$count',
                   style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: VyseDark.textFaint),
                 ),
             ],
           ),
           const SizedBox(height: 9),
-          AnimatedContainer(
-            duration: const Duration(milliseconds: 200),
-            curve: Curves.easeOutCubic,
-            height: 2,
-            width: selected ? 24 : 0,
-            decoration: BoxDecoration(color: VyseColors.accent, borderRadius: BorderRadius.circular(1)),
-          ),
+          Visor(on: selected),
         ],
       ),
     ),
@@ -1361,17 +1326,17 @@ class _Dropdown<T> extends StatelessWidget {
   Future<void> _open(BuildContext context) async {
     final box = context.findRenderObject()! as RenderBox;
     final at = box.localToGlobal(Offset(0, box.size.height + 6));
-    final picked = await showMenu<Object>(
+    final picked = await showVyseMenu<Object>(
       context: context,
-      color: const Color(0xFF151827),
-      elevation: 12,
+      color: const Color(0xFF1D1D20),
+      elevation: 0,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(16),
         side: const BorderSide(color: VyseDark.stroke),
       ),
       position: RelativeRect.fromLTRB(InterfaceScale.inApp(at).dx, InterfaceScale.inApp(at).dy, InterfaceScale.inApp(at).dx + 1, InterfaceScale.inApp(at).dy + 1),
       items: [
-        if (nullable) _item('Any', null, value == null),
+        if (nullable) _item(tr('Any'), null, value == null),
         for (final (v, l, n) in options) _item(l, n, v == value, value: v),
       ],
     );
@@ -1388,9 +1353,9 @@ class _Dropdown<T> extends StatelessWidget {
         children: [
           SizedBox(width: 22, child: on ? Icon(Icons.check_rounded, size: 16, color: VyseColors.accent) : null),
           Expanded(
-            child: Text(label, style: TextStyle(fontSize: 13.5, fontWeight: on ? FontWeight.w700 : FontWeight.w500)),
+            child: ownText(label, style: TextStyle(fontSize: 13.5, fontWeight: on ? FontWeight.w700 : FontWeight.w500)),
           ),
-          if (count != null) Text('$count', style: const TextStyle(fontSize: 12.5, color: VyseDark.textFaint)),
+          if (count != null) ownText('$count', style: const TextStyle(fontSize: 12.5, color: VyseDark.textFaint)),
         ],
       ),
     ),
@@ -1402,17 +1367,16 @@ class _Dropdown<T> extends StatelessWidget {
     builder: (context, hovered, _) => AnimatedContainer(
       duration: const Duration(milliseconds: 140),
       height: 34,
-      padding: EdgeInsets.fromLTRB(icon == null ? 13 : 10, 0, 9, 0),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(8),
+      padding: EdgeInsetsDirectional.fromSTEB(icon == null ? 13 : 10, 0, 9, 0),
+      decoration: Look.box(
+        borderRadius: BorderRadius.circular(12),
         color: active ? Colors.white.withValues(alpha: hovered ? .18 : .13) : Colors.white.withValues(alpha: hovered ? .08 : .04),
-        border: Border.all(color: active ? Colors.white.withValues(alpha: .22) : VyseDark.stroke),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           if (icon != null) ...[Icon(icon, size: 16, color: active ? VyseDark.text : VyseDark.textDim), const SizedBox(width: 6)],
-          Text(
+          ownText(
             label,
             style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: active ? VyseDark.text : VyseDark.textDim),
           ),
@@ -1441,7 +1405,7 @@ class _ClearButton extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 6),
           child: Text(
-            'Clear',
+            tr('Clear'),
             style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: hovered ? VyseDark.text : VyseColors.accent),
           ),
         ),
@@ -1464,17 +1428,17 @@ class _Opens extends StatelessWidget {
     final tv = PlatformDetector.isTV() || LinuxTv.isTv || AppleTv.isTv;
     final youTube = link.contains('youtube.com/') || link.contains('youtu.be/');
     final where = notice
-        ? 'A message from the addon, not a source'
+        ? tr('A message from the addon, not a source')
         : StremioLink.parse(link) != null
-        ? 'Opens in VyseTV'
-        : (youTube && !LinuxTv.isTv && !AppleTv.isTv ? 'Opens on YouTube' : (tv ? 'Opens on your phone (QR code)' : 'Opens in your browser'));
+        ? tr('Opens in VyseTV')
+        : (youTube && !LinuxTv.isTv && !AppleTv.isTv ? tr('Opens on YouTube') : (tv ? tr('Opens on your phone (QR code)') : tr('Opens in your browser')));
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
         Icon(notice ? Icons.info_outline_rounded : Icons.open_in_new_rounded, size: 14, color: VyseColors.accent),
         const SizedBox(width: 6),
         Flexible(
-          child: Text(where, maxLines: 1, softWrap: false, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: VyseColors.accent)),
+          child: ownText(where, maxLines: 1, softWrap: false, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: VyseColors.accent)),
         ),
       ],
     );
@@ -1490,8 +1454,8 @@ class _SourceRow extends StatelessWidget {
   final VoidCallback? onReportBad;
 
   static Widget get _now => Text(
-    'NOW PLAYING',
-    style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, letterSpacing: 1.2, color: VyseColors.accent),
+    tr('NOW PLAYING'),
+    style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, letterSpacing: tracking(1.2), color: VyseColors.accent),
   );
 
   @override
@@ -1503,7 +1467,7 @@ class _SourceRow extends StatelessWidget {
     // a Usenet release: how it went before (AVAILABLE, UNAVAILABLE, an episode of the same
     // upload that failed or played), a season pack, a full disc, before the template's badges
     final badges = [
-      if (bad) _tagBadge('Reported bad', 0xFFDC3545),
+      if (bad) _tagBadge(tr('Reported bad'), 0xFFDC3545),
       if (s.isCam) _tagBadge('CAM / TS', 0xFFFD7E14),
       if (s.usenet) for (final b in UsenetSearch.badgesOf(s)) _usenetBadge(b),
       ...s.badges,
@@ -1528,11 +1492,10 @@ class _SourceRow extends StatelessWidget {
             onTap: onTap,
             builder: (context, hovered, pressed) => AnimatedContainer(
               duration: const Duration(milliseconds: 140),
-              padding: EdgeInsets.fromLTRB(phone ? 14 : 18, 14, phone ? 14 : 16, 14),
+              padding: EdgeInsetsDirectional.fromSTEB(phone ? 14 : 18, 14, phone ? 14 : 16, 14),
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(16),
                 color: pressed ? const Color(0x1FFFFFFF) : (hovered ? const Color(0x14FFFFFF) : const Color(0x0BFFFFFF)),
-                border: playing ? Border.all(color: VyseColors.accent.withValues(alpha: .55)) : null,
               ),
               child: phone
                   ? Column(
@@ -1549,8 +1512,8 @@ class _SourceRow extends StatelessWidget {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  if (headline != null) ...[Text(headline, maxLines: 1, overflow: TextOverflow.ellipsis, softWrap: false, style: _headStyle), const SizedBox(height: 3)],
-                                  if (description.isNotEmpty) Text(description, maxLines: 7, overflow: TextOverflow.ellipsis, style: _descStyle),
+                                  if (headline != null) ...[ownText(headline, maxLines: 1, overflow: TextOverflow.ellipsis, softWrap: false, style: _headStyle), const SizedBox(height: 3)],
+                                  if (description.isNotEmpty) ownText(description, maxLines: 7, overflow: TextOverflow.ellipsis, style: _descStyle),
                                   if (!s.playable) ...[SizedBox(height: description.isEmpty ? 0 : 8), _Opens(link: s.external!, notice: s.notice)],
                                 ],
                               ),
@@ -1572,8 +1535,8 @@ class _SourceRow extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               if (playing) ...[_now, const SizedBox(height: 6)],
-                              if (headline != null) ...[Text(headline, maxLines: 1, overflow: TextOverflow.ellipsis, softWrap: false, style: _headStyle), const SizedBox(height: 3)],
-                              if (description.isNotEmpty) Text(description, maxLines: 7, overflow: TextOverflow.ellipsis, style: _descStyle),
+                              if (headline != null) ...[ownText(headline, maxLines: 1, overflow: TextOverflow.ellipsis, softWrap: false, style: _headStyle), const SizedBox(height: 3)],
+                              if (description.isNotEmpty) ownText(description, maxLines: 7, overflow: TextOverflow.ellipsis, style: _descStyle),
                               if (!s.playable) ...[SizedBox(height: description.isEmpty ? 0 : 8), _Opens(link: s.external!, notice: s.notice)],
                               if (badges.isNotEmpty) ...[SizedBox(height: description.isEmpty ? 0 : 12), BadgeRow(badges: badges)],
                             ],
@@ -1644,7 +1607,7 @@ class _FlagBad extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => IconButton(
-    tooltip: bad ? 'Clear bad source flag' : 'Report wrong title / bad file',
+    tooltip: bad ? tr('Clear bad source flag') : tr('Report wrong title / bad file'),
     onPressed: onTap,
     icon: Icon(bad ? Icons.flag_rounded : Icons.outlined_flag_rounded),
     iconSize: 18,
@@ -1661,10 +1624,10 @@ class _CopyMagnet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => IconButton(
-    tooltip: 'Copy magnet link',
+    tooltip: tr('Copy magnet link'),
     onPressed: () {
       Clipboard.setData(ClipboardData(text: Torrents.magnet(stream.infoHash!, trackers: stream.trackers, title: stream.release)));
-      showToast(context, const Text('Magnet link copied', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.link_rounded);
+      showToast(context, Text(tr('Magnet link copied'), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.link_rounded);
     },
     icon: const Icon(Icons.link_rounded),
     iconSize: 18,
@@ -1687,7 +1650,7 @@ class AddonLogo extends StatelessWidget {
     final letter = Container(
       color: const Color(0x1FFFFFFF),
       alignment: Alignment.center,
-      child: Text(
+      child: ownText(
         display.isEmpty ? '?' : display.characters.first.toUpperCase(),
         style: TextStyle(fontSize: size * .42, fontWeight: FontWeight.w800, color: VyseDark.textDim),
       ),
@@ -1745,17 +1708,16 @@ class _BadgeView extends StatelessWidget {
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(4),
         color: b.tag != null && (b.tag! >> 24) > 0 ? Color(b.tag!) : const Color(0x1AFFFFFF),
-        border: b.border != null && (b.border! >> 24) > 0 ? Border.all(color: Color(b.border!)) : null,
       ),
       // (as wide as its words: a tag in a row of badges doesn't take the row)
       child: Center(
         widthFactor: 1,
-        child: Text(
+        child: ownText(
           _plain(b.name),
           style: TextStyle(
             fontSize: 10.5,
             fontWeight: FontWeight.w800,
-            letterSpacing: .3,
+            letterSpacing: tracking(.3),
             color: b.text != null && (b.text! >> 24) > 0 ? Color(b.text!) : VyseDark.textDim,
           ),
         ),
@@ -1786,20 +1748,20 @@ class _Primary extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Pressable(
     onTap: onTap,
-    builder: (context, hovered, pressed) => AnimatedScale(
+    builder: (context, hovered, pressed) => Squish(
       scale: pressed ? .97 : 1,
       duration: const Duration(milliseconds: 100),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 140),
         height: 42,
-        padding: const EdgeInsets.fromLTRB(16, 0, 20, 0),
-        decoration: BoxDecoration(borderRadius: BorderRadius.circular(10), color: hovered ? const Color(0xFFE6E7EE) : Colors.white),
+        padding: const EdgeInsetsDirectional.fromSTEB(16, 0, 20, 0),
+        decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), color: hovered ? const Color(0xFFE6E7EE) : Colors.white),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             const Icon(Icons.play_arrow_rounded, size: 22, color: Colors.black),
             const SizedBox(width: 6),
-            Text(
+            ownText(
               label,
               style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Colors.black),
             ),
@@ -1823,11 +1785,11 @@ class _Secondary extends StatelessWidget {
       height: 42,
       padding: const EdgeInsets.symmetric(horizontal: 18),
       alignment: Alignment.center,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(10),
+      decoration: Look.box(
+        borderRadius: BorderRadius.circular(14),
         color: Colors.white.withValues(alpha: hovered ? .16 : .09),
       ),
-      child: Text(label, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
+      child: ownText(label, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
     ),
   );
 }
@@ -1844,9 +1806,9 @@ class _Note extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+        ownText(title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
         const SizedBox(height: 6),
-        Text(text, style: const TextStyle(fontSize: 13.5, color: VyseDark.textDim, height: 1.45)),
+        ownText(text, style: const TextStyle(fontSize: 13.5, color: VyseDark.textDim, height: 1.45)),
         const SizedBox(height: 16),
         Wrap(spacing: 10, runSpacing: 10, children: actions),
       ],
@@ -1888,7 +1850,7 @@ class _SkeletonState extends State<_Skeleton> with SingleTickerProviderStateMixi
         padding: const EdgeInsets.only(bottom: 8),
         child: Container(
           padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), color: const Color(0x0BFFFFFF)),
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(16), color: const Color(0x0BFFFFFF)),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [

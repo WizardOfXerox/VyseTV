@@ -16,7 +16,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 1.1.3+16
+version: 1.1.9+22
 
 environment:
   sdk: ^3.13.1
@@ -152,6 +152,12 @@ flutter:
   # the material Icons class.
   uses-material-design: true
 
+  # Liquid Glass's lens (lib/widgets/liquid_lens.dart). Under assets/ so that the TV builds' copies
+  # of the project have it too.
+  shaders:
+    - assets/shaders/ui/liquid_lens.frag
+    - assets/shaders/ui/liquid_top.frag
+
   assets:
     - assets/brand/
     - assets/logos/
@@ -168,6 +174,9 @@ flutter:
     # Go Noto (OFL, from upstream): the default subtitle font; covers almost every script, and the
     # only fonts libass can reach on Android. The Hangul file fills in Korean syllables.
     - assets/fonts/
+    # The interface's texts, one file per language: drop another in and it is in Settings
+    # (assets/lang/README.md, lib/core/lang.dart)
+    - assets/lang/
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images
@@ -176,6 +185,26 @@ flutter:
   # https://flutter.dev/to/asset-from-package
 
   fonts:
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/Inter-Regular.ttf
+        - asset: assets/fonts/Inter-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Inter-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/Inter-Bold.ttf
+          weight: 700
+    # Inter has no Arabic letters: these are taken for them, on every platform (a TV may have
+    # no font of its own with them). SIL Open Font License: assets/fonts/IBMPlexSansArabic-OFL.txt
+    - family: IBM Plex Sans Arabic
+      fonts:
+        - asset: assets/fonts/IBMPlexSansArabic-Regular.ttf
+        - asset: assets/fonts/IBMPlexSansArabic-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/IBMPlexSansArabic-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/IBMPlexSansArabic-Bold.ttf
+          weight: 700
     - family: Go Noto Current-Regular
       fonts:
         - asset: assets/fonts/go-noto-current-regular.ttf

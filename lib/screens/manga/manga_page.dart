@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../core/lang.dart';
 import '../../core/layout.dart';
 import '../../core/nav.dart';
 import '../../core/theme.dart';
@@ -21,6 +22,7 @@ import '../../data/sources/plugins/js_plugins.dart' show PluginCatalog;
 import '../../models/manga/manga.dart';
 import '../../services/manga/manga_service.dart';
 import '../../widgets/common.dart';
+import '../../widgets/cover_deck.dart';
 import 'manga_widgets.dart';
 import '../../widgets/media_rows.dart';
 import '../../widgets/page_scrollbar.dart';
@@ -28,6 +30,7 @@ import '../../widgets/section_chrome.dart';
 import 'manga_details_page.dart';
 import 'manga_reader_page.dart';
 import 'manga_sources_page.dart';
+import '../../widgets/ambient.dart';
 
 Future<void> openManga(
   BuildContext context,
@@ -53,6 +56,10 @@ class MangaPage extends StatefulWidget {
 
   /// The built-in source on its own (its slider's See all): its tags and its endless grid.
   final bool builtIn;
+
+  /// A test's own latest series.
+  @visibleForTesting
+  static Future<List<Manga>> Function()? debugLatest;
 
   /// Opens searching for this (a search slider's See all).
   final String? initialQuery;
@@ -271,11 +278,11 @@ class _MangaPageState extends State<MangaPage> {
         context: context,
         builder: (ctx) => AlertDialog(
           backgroundColor: VyseColors.surfaceHi,
-          title: const Text('Open local CBZ'),
+          title: Text(tr('Open local CBZ')),
           content: TextField(controller: ctl, decoration: const InputDecoration(hintText: r'C:\Comics\volume1.cbz or /path/to/comic.cbz')),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-            FilledButton(onPressed: () => Navigator.pop(ctx, ctl.text.trim().replaceAll('"', '')), child: const Text('Open')),
+            TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('Cancel'))),
+            FilledButton(onPressed: () => Navigator.pop(ctx, ctl.text.trim().replaceAll('"', '')), child: Text(tr('Open'))),
           ],
         ),
       );
@@ -287,7 +294,7 @@ class _MangaPageState extends State<MangaPage> {
       if (!mounted) return;
       await openReader(context, manga: opened.manga, chapters: opened.chapters, index: 0);
     } catch (e) {
-      if (mounted) showToast(context, Text("Couldn't open CBZ: $e"), icon: Icons.error_outline_rounded);
+      if (mounted) showToast(context, Text(tr("Couldn't open CBZ: {err}", {'err': '$e'})), icon: Icons.error_outline_rounded);
     }
   }
 
@@ -320,29 +327,29 @@ class _MangaPageState extends State<MangaPage> {
     final genres = activeShelf?.genres ?? const <String>[];
 
     return ColoredBox(
-      color: VyseColors.bg,
+      color: Ambient.base(context),
       child: Stack(children: [
-        const Positioned(top: -220, right: -160, child: PageGlow()),
+        const PositionedDirectional(top: -220, end: -160, child: PageGlow()),
         PageScrollbar(
           controller: _scroll,
           child: CustomScrollView(controller: _scroll, slivers: [
             SliverPadding(
-              padding: EdgeInsets.fromLTRB(inset, top, right, 18),
+              padding: EdgeInsetsDirectional.fromSTEB(inset, top, right, 18),
               sliver: SliverToBoxAdapter(
                 child: SectionHeader(
-                  title: site?.name ?? source?.name ?? _tag ?? (widget.builtIn ? _builtInName : (_medium == MangaMedium.comics ? 'Comics' : 'Manga')),
+                  title: site?.name ?? source?.name ?? _tag ?? (widget.builtIn ? _builtInName : tr(_medium == MangaMedium.comics ? 'Comics' : 'Manga')),
                   subtitle: site != null
                       ? '${languageName(site.lang)} · ${site.id}'
                       : widget.builtIn && _tag == null
-                      ? 'Built in · weebcentral.com'
+                      ? tr('Built in · weebcentral.com')
                       : source != null
-                      ? 'From ${source.addon.name}'
+                      ? tr('From {name}', {'name': source.addon.name})
                       : _tag == null
-                      ? (_medium == MangaMedium.comics ? 'Western comics, graphic novels & CBZ archives' : 'Read series, one chapter at a time')
-                      : 'Manga tagged $_tag',
+                      ? tr(_medium == MangaMedium.comics ? 'Western comics, graphic novels & CBZ archives' : 'Read series, one chapter at a time')
+                      : tr('Manga tagged {tag}', {'tag': _tag}),
                   trailing: _home
                       ? PillButton(
-                          label: 'Sources',
+                          label: tr('Sources'),
                           icon: Icons.travel_explore_rounded,
                           onTap: () => openMangaSources(context, comicsOnly: _medium == MangaMedium.comics),
                         )
@@ -350,7 +357,7 @@ class _MangaPageState extends State<MangaPage> {
                       ? ValueListenableBuilder<List<String>>(
                           valueListenable: MangaSites.pinned,
                           builder: (context, pinned, _) => PillButton(
-                            label: pinned.contains(site.id) ? 'Pinned' : 'Pin',
+                            label: pinned.contains(site.id) ? tr('Pinned') : tr('Pin'),
                             icon: pinned.contains(site.id) ? Icons.push_pin_rounded : Icons.push_pin_outlined,
                             onTap: () => MangaSites.togglePin(site),
                           ),
@@ -361,10 +368,10 @@ class _MangaPageState extends State<MangaPage> {
             ),
             if (site != null ? site.searchable : (source == null || source.search != null))
             SliverPadding(
-              padding: EdgeInsets.fromLTRB(inset, 0, right, 14),
+              padding: EdgeInsetsDirectional.fromSTEB(inset, 0, right, 14),
               sliver: SliverToBoxAdapter(
                 child: Align(
-                  alignment: Alignment.centerLeft,
+                  alignment: AlignmentDirectional.centerStart,
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 620),
                     child: FadeSlideIn(
@@ -372,7 +379,7 @@ class _MangaPageState extends State<MangaPage> {
                       offset: 10,
                       child: VyseSearchField(
                         controller: _text,
-                        hint: _medium == MangaMedium.comics ? 'Search comics' : 'Search manga',
+                        hint: tr(_medium == MangaMedium.comics ? 'Search comics' : 'Search manga'),
                         busy: _home ? _waiting > 0 && _found.isEmpty : _loading && !browsing && _items.isEmpty,
                         onSubmit: _search,
                       ),
@@ -386,10 +393,10 @@ class _MangaPageState extends State<MangaPage> {
                 padding: EdgeInsets.fromLTRB(inset, 0, right, 12),
                 sliver: SliverToBoxAdapter(
                   child: Wrap(spacing: 8, runSpacing: 8, children: [
-                    PillButton(label: 'Open CBZ', icon: Icons.folder_zip_outlined, onTap: _openLocalCbz),
+                    PillButton(label: tr('Open CBZ'), icon: Icons.folder_zip_outlined, onTap: _openLocalCbz),
                     if (widget.medium == MangaMedium.all) ...[
                       FilterChipPill(
-                        label: 'All',
+                        label: tr('All'),
                         selected: _medium == MangaMedium.all,
                         onTap: () => setState(() {
                           _medium = MangaMedium.all;
@@ -397,7 +404,7 @@ class _MangaPageState extends State<MangaPage> {
                         }),
                       ),
                       FilterChipPill(
-                        label: 'Manga',
+                        label: tr('Manga'),
                         selected: _medium == MangaMedium.manga,
                         onTap: () => setState(() {
                           _medium = MangaMedium.manga;
@@ -405,7 +412,7 @@ class _MangaPageState extends State<MangaPage> {
                         }),
                       ),
                       FilterChipPill(
-                        label: 'Comics',
+                        label: tr('Comics'),
                         selected: _medium == MangaMedium.comics,
                         onTap: () => setState(() {
                           _medium = MangaMedium.comics;
@@ -418,21 +425,11 @@ class _MangaPageState extends State<MangaPage> {
               ),
             if (tags.isNotEmpty)
               SliverToBoxAdapter(
-                child: SizedBox(
-                  height: 34,
-                  child: ListView.separated(
-                    scrollDirection: Axis.horizontal,
-                    padding: EdgeInsets.only(left: inset, right: right),
-                    itemCount: tags.length + (all ? 1 : 0),
-                    separatorBuilder: (_, _) => const SizedBox(width: 8),
-                    itemBuilder: (_, i) => all && i == 0
-                        ? FilterChipPill(label: widget.builtIn ? 'All' : 'Everything', selected: _tag == null && browsing, onTap: () => _pickTag(null))
-                        : FilterChipPill(
-                            label: tags[i - (all ? 1 : 0)],
-                            selected: browsing && picked == tags[i - (all ? 1 : 0)],
-                            onTap: () => _pickTag(tags[i - (all ? 1 : 0)]),
-                          ),
-                  ),
+                child: QuickPicks(
+                  padding: EdgeInsetsDirectional.only(start: inset, end: right),
+                  options: [if (all) widget.builtIn ? 'All' : 'Everything', ...tags],
+                  isOn: (t) => browsing && (tags.contains(t) ? picked == t : _tag == null),
+                  onPick: (t) => _pickTag(tags.contains(t) ? t : null),
                 ),
               ),
             if (genres.isNotEmpty) ...[
@@ -442,17 +439,17 @@ class _MangaPageState extends State<MangaPage> {
                   height: 34,
                   child: ListView.separated(
                     scrollDirection: Axis.horizontal,
-                    padding: EdgeInsets.only(left: inset, right: right),
+                    padding: EdgeInsetsDirectional.only(start: inset, end: right),
                     itemCount: genres.length + (activeShelf?.genreRequired == true ? 0 : 1),
                     separatorBuilder: (_, _) => const SizedBox(width: 8),
                     itemBuilder: (_, i) {
                       final req = activeShelf?.genreRequired == true;
                       if (!req && i == 0) {
-                        return FilterChipPill(label: 'All genres', selected: _genre == null && browsing, onTap: () => _pickGenre(null));
+                        return FilterChipPill(label: tr('All genres'), selected: _genre == null && browsing, onTap: () => _pickGenre(null));
                       }
                       final g = genres[i - (req ? 0 : 1)];
                       final sel = browsing && (_genre == g || (req && _genre == null && i == 0));
-                      return FilterChipPill(label: g, selected: sel, onTap: () => _pickGenre(g));
+                      return FilterChipPill(label: tr(g), selected: sel, onTap: () => _pickGenre(g));
                     },
                   ),
                 ),
@@ -460,6 +457,17 @@ class _MangaPageState extends State<MangaPage> {
             ],
             const SliverToBoxAdapter(child: SizedBox(height: 26)),
             if (_home && browsing) ...[
+              SliverToBoxAdapter(
+                child: FutureBuilder<List<DeckItem>>(
+                  future: _deck,
+                  builder: (context, snap) => snap.hasData && snap.data!.length < 2 || snap.hasError
+                      ? const SizedBox(width: double.infinity)
+                      : Padding(
+                          padding: EdgeInsetsDirectional.fromSTEB(inset, 0, right, phone ? 30 : 42),
+                          child: CoverDeck(items: snap.data ?? const []),
+                        ),
+                ),
+              ),
               SliverToBoxAdapter(child: _ContinueShelf(coverW: coverW)),
               SliverToBoxAdapter(child: _FavoritesShelf(coverW: coverW)),
               // every source's latest, one slider each, built as you reach it
@@ -475,12 +483,12 @@ class _MangaPageState extends State<MangaPage> {
               SliverToBoxAdapter(child: _searchFooter()),
               SliverToBoxAdapter(child: SizedBox(height: pageBottom(context))),
             ] else if (source != null || site != null || widget.builtIn && _tag == null)
-              SliverToBoxAdapter(child: ShelfHeader(title: browsing ? picked ?? 'Browse' : 'Results for "$_query"'))
+              SliverToBoxAdapter(child: ShelfHeader(title: browsing ? picked ?? tr('Browse') : tr('Results for "{query}"', {'query': _query})))
             else
-              SliverToBoxAdapter(child: ShelfHeader(title: browsing ? 'Browse' : 'Results for "$_query"')),
+              SliverToBoxAdapter(child: ShelfHeader(title: browsing ? tr('Browse') : tr('Results for "{query}"', {'query': _query}))),
             if (!_home) ...[
               SliverPadding(
-                padding: EdgeInsets.fromLTRB(inset, 4, right, 0),
+                padding: EdgeInsetsDirectional.fromSTEB(inset, 4, right, 0),
                 sliver: _grid(coverW),
               ),
               SliverToBoxAdapter(child: _footer()),
@@ -493,6 +501,47 @@ class _MangaPageState extends State<MangaPage> {
   }
 
   static const _builtInName = 'WeebCentral';
+
+  /// The built-in source's latest, asked once for the deck and for its slider.
+  static Future<List<Manga>>? _newest;
+  static Future<List<Manga>> _latest() => _newest ??= (MangaPage.debugLatest?.call() ?? mangaService.getManga(page: 1)).catchError((Object e) {
+    _newest = null;
+    throw e;
+  });
+
+  /// What the tab opens with: what you are reading, then the latest.
+  late final Future<List<DeckItem>> _deck = () async {
+    final reading = await MangaHistory.load();
+    var latest = const <Manga>[];
+    if (!AppSettings.userSourcesOnly.value) {
+      try {
+        latest = await _latest();
+      } catch (_) {}
+    }
+    final seen = <String>{};
+    DeckItem item(Manga m, {String? kicker, String? meta, required String action, required VoidCallback open}) {
+      MangaSites.noteSeries(m); // (its cover may want its site's Referer)
+      return DeckItem(
+        id: m.id,
+        title: m.title,
+        cover: m.cover,
+        kicker: kicker,
+        meta: meta ?? [m.type, m.year].nonNulls.where((s) => s.isNotEmpty).join('  ·  '),
+        action: action,
+        icon: Icons.menu_book_rounded,
+        fallback: Icons.menu_book_rounded,
+        onOpen: open,
+      );
+    }
+
+    return [
+      for (final p in reading.take(3))
+        if (seen.add(p.manga.id))
+          item(p.manga, kicker: tr('Continue reading'), meta: p.chapterLabel != null ? shownChapter(p.chapterLabel!) : tr('Chapter {n}', {'n': p.chapterIndex + 1}), action: tr('Read on'), open: () => resumeReading(context, p)),
+      for (final m in latest)
+        if (seen.add(m.id)) item(m, kicker: tr('Just updated'), action: tr('See it'), open: () => openManga(context, m)),
+    ].take(CoverDeck.most).toList();
+  }();
 
   /// Every source, the order its sliders go in: the built-in one, your pinned sites, then the
   /// rest, English first, then each language (most sites first); 18+ ones only when shown.
@@ -510,10 +559,12 @@ class _MangaPageState extends State<MangaPage> {
       return 1000 + (l == 'en' ? 0 : 1 + langs.indexOf(l)) * 1000 + at[s.id]!;
     }
 
+    final pinnedSet = pinned.toSet();
     final sites = [
       for (final s in activeSites)
         if ((adult || !s.nsfw) &&
             (!searching || s.searchable) &&
+            (searching || pinnedSet.contains(s.id) || (_medium == MangaMedium.comics && s.comic)) &&
             switch (_medium) {
               MangaMedium.all => true,
               MangaMedium.manga => !s.comic,
@@ -526,8 +577,8 @@ class _MangaPageState extends State<MangaPage> {
         _Provider(
           key: 'builtin',
           name: _builtInName,
-          list: 'Latest',
-          latest: () => mangaService.getManga(page: 1),
+          list: tr('Latest'),
+          latest: _latest,
           search: (q) => mangaService.searchManga(q, page: 1),
           open: (q) => MangaPage(builtIn: true, initialQuery: q),
         ),
@@ -540,9 +591,12 @@ class _MangaPageState extends State<MangaPage> {
           SliverToBoxAdapter(
             child: ValueListenableBuilder<bool>(
               valueListenable: AppSettings.userSourcesOnly,
-              builder: (context, userOnly, _) => userOnly
-                  ? const SizedBox.shrink()
-                  : _providerShelf(context, _providers(context).first, coverW),
+              builder: (context, userOnly, _) {
+                if (userOnly) return const SizedBox.shrink();
+                final all = _providers(context);
+                if (all.isEmpty) return const SizedBox.shrink();
+                return _providerShelf(context, all.first, coverW);
+              },
             ),
           ),
         SliverToBoxAdapter(child: _PluginShelves(coverW: coverW)),
@@ -559,7 +613,7 @@ class _MangaPageState extends State<MangaPage> {
   /// [p]'s slider: its first list, or what a search [found]; ending in a card that opens it.
   Widget _providerShelf(BuildContext context, _Provider p, double coverW, {List<Manga>? found}) => Shelf<Object>(
         key: ValueKey('provider/${p.key}/${found == null ? '' : '$_searchGen/$_query'}'),
-        title: found == null ? '${p.name} · ${p.list}' : 'Results from ${p.name}',
+        title: found == null ? '${p.name} · ${tr(p.list)}' : tr('Results from {name}', {'name': p.name}),
         hideOnError: true,
         load: () async {
           final l = found ?? await p.latest();
@@ -588,7 +642,7 @@ class _MangaPageState extends State<MangaPage> {
     if (merged.isEmpty) return const SizedBox.shrink();
     return Shelf<MergedGroup<Manga>>(
       key: ValueKey('manga/merged/$_query/${merged.length}/${_found.length}'),
-      title: 'Merged Matches',
+      title: tr('Merged Matches'),
       load: () async => merged,
       itemWidth: coverW,
       itemHeight: coverW * 1.5 + 38,
@@ -599,7 +653,7 @@ class _MangaPageState extends State<MangaPage> {
           manga: m,
           heroTag: 'manga/merged/${m.id}/$i',
           caption: grp.alternates.isEmpty ? srcName : '$srcName +${grp.alternates.length}',
-          sourceBadge: grp.sourceCount > 1 ? '${grp.sourceCount} sources' : null,
+          sourceBadge: grp.sourceCount > 1 ? trn(grp.sourceCount, '{n} sources', '{n} sources') : null,
           onTap: () => openManga(context, m, heroTag: 'manga/merged/${m.id}/$i', alternates: grp.alternates),
         );
       },
@@ -614,13 +668,13 @@ class _MangaPageState extends State<MangaPage> {
           SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2, color: VyseColors.accent)),
           const SizedBox(width: 12),
           Flexible(
-            child: Text('Searching ${_asked - _waiting} of $_asked sources…', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: VyseColors.textDim)),
+            child: Text(tr('Searching {value} of {asked} sources…', {'value': _asked - _waiting, 'asked': _asked}), maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: VyseColors.textDim)),
           ),
         ]),
       );
     }
     if (_found.isEmpty && _asked > 0) {
-      return EmptyState(icon: Icons.search_off_rounded, title: 'No results for "$_query"', body: 'None of the $_asked sources has it. Try another title.');
+      return EmptyState(icon: Icons.search_off_rounded, title: tr('No results for "{query}"', {'query': _query}), body: tr('None of the {asked} sources has it. Try another title.', {'asked': _asked}));
     }
     return const SizedBox(height: 12);
   }
@@ -657,16 +711,16 @@ class _MangaPageState extends State<MangaPage> {
     if (_error != null) {
       return EmptyState(
         icon: Icons.wifi_off_rounded,
-        title: "Couldn't load manga",
-        body: 'Check your connection and try again.',
-        action: ('Retry', _loadMore),
+        title: tr("Couldn't load manga"),
+        body: tr('Check your connection and try again.'),
+        action: (tr('Retry'), _loadMore),
       );
     }
     if (_done && _items.isEmpty) {
       return EmptyState(
         icon: Icons.search_off_rounded,
-        title: _query.isEmpty ? 'Nothing here yet' : 'No results for "$_query"',
-        body: 'Try a different title or tag.',
+        title: _query.isEmpty ? tr('Nothing here yet') : tr('No results for "{query}"', {'query': _query}),
+        body: tr('Try a different title or tag.'),
       );
     }
     if (_loading && _items.isNotEmpty) {
@@ -694,7 +748,7 @@ class _ContinueShelf extends StatelessWidget {
             if (rows.isEmpty) return const SizedBox.shrink();
             return Shelf<MangaProgress>(
               key: ValueKey('continue/$rev'),
-              title: 'Continue reading',
+              title: tr('Continue reading'),
               load: () async => rows,
               itemWidth: coverW,
               itemHeight: coverW * 1.5 + 38,
@@ -703,7 +757,7 @@ class _ContinueShelf extends StatelessWidget {
                 return MangaCard(
                   manga: p.manga,
                   heroTag: tag,
-                  caption: p.chapterLabel ?? 'Chapter ${p.chapterIndex + 1}',
+                  caption: p.chapterLabel != null ? shownChapter(p.chapterLabel!) : tr('Chapter {n}', {'n': p.chapterIndex + 1}),
                   onTap: () => resumeReading(context, p),
                   onRemove: () => MangaHistory.remove(p.manga),
                 );
@@ -725,7 +779,7 @@ class _FavoritesShelf extends StatelessWidget {
           if (favs.isEmpty) return const SizedBox.shrink();
           return Shelf<Object>(
             key: ValueKey('favs/${favs.length}/${favs.first.id}'),
-            title: 'Favorites',
+            title: tr('Favorites'),
             load: () async => <Object>[...favs.take(19), const _FavoritesSeeAll()],
             itemWidth: coverW,
             itemHeight: coverW * 1.5 + 38,
@@ -805,8 +859,8 @@ class _AllMangaFavoritesPageState extends State<_AllMangaFavoritesPage> {
                   padding: EdgeInsets.fromLTRB(inset, top, right, 18),
                   sliver: SliverToBoxAdapter(
                     child: SectionHeader(
-                      title: 'Manga Favorites',
-                      subtitle: '${favs.length} saved',
+                      title: tr('Manga Favorites'),
+                      subtitle: trn(favs.length, '{n} saved', '{n} saved'),
                     ),
                   ),
                 ),
@@ -818,7 +872,7 @@ class _AllMangaFavoritesPageState extends State<_AllMangaFavoritesPage> {
                         alignment: Alignment.centerLeft,
                         child: ConstrainedBox(
                           constraints: const BoxConstraints(maxWidth: 420),
-                          child: VyseSearchField(controller: _search, hint: 'Search favorites', height: 42),
+                          child: VyseSearchField(controller: _search, hint: tr('Search favorites'), height: 42),
                         ),
                       ),
                     ),
@@ -827,8 +881,8 @@ class _AllMangaFavoritesPageState extends State<_AllMangaFavoritesPage> {
                   SliverToBoxAdapter(
                     child: EmptyState(
                       icon: Icons.bookmark_border_rounded,
-                      title: _query.isEmpty ? 'No favorites yet' : 'No favorite matching "$_query"',
-                      body: _query.isEmpty ? 'Bookmark a manga to keep it here.' : 'Try another title.',
+                      title: _query.isEmpty ? tr('No favorites yet') : tr('No favorite matching "{q}"', {'q': _query}),
+                      body: _query.isEmpty ? tr('Bookmark a manga to keep it here.') : tr('Try another title.'),
                     ),
                   )
                 else
@@ -876,7 +930,7 @@ class _PluginShelves extends StatelessWidget {
       final showAdult = MangaSites.adult.value;
       return FutureBuilder<List<ComicSource>>(
         // (asked again when your addons change: a repository added, a plugin turned off)
-        key: ValueKey(Object.hashAll([showAdult, for (final a in addons) if (a.plugins) '${a.manifestUrl}${a.enabled}${a.comicsOff.join(',')}|${a.pluginsOff.join(',')}'])),
+        key: ValueKey(Object.hashAll([showAdult, for (final a in addons) if (a.plugins) '${a.manifestUrl}${a.enabled}${a.comicsOff.join(',')}|${a.pluginsOff.join(',')}|${a.adultOn.join(',')}'])),
         future: PluginComics.sources(),
         builder: (context, snap) {
           final sources = [
@@ -931,16 +985,16 @@ class _SeeAll extends StatelessWidget {
         width: width,
         height: height,
         child: OutlineCard(
-          label: 'See all',
+          label: tr('See all'),
           onTap: () => Navigator.of(context).push(ShellRoute(child: open())),
           builder: (hovered) => ColoredBox(
-            color: hovered ? VyseColors.surfaceHi : const Color(0xFF0D0F18),
+            color: hovered ? VyseColors.surfaceHi : const Color(0xFF0D0D0F),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Icon(Icons.arrow_forward_rounded, size: 26, color: hovered ? VyseColors.text : VyseColors.textDim),
                 const SizedBox(height: 8),
-                Text('See all', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: hovered ? VyseColors.text : VyseColors.textDim)),
+                Text(tr('See all'), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: hovered ? VyseColors.text : VyseColors.textDim)),
               ],
             ),
           ),

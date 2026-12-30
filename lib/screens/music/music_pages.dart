@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../core/accent.dart';
+import '../../core/lang.dart';
 import '../../core/layout.dart';
 import '../../core/nav.dart';
 import '../../core/theme.dart';
@@ -18,6 +19,8 @@ import '../../widgets/section_chrome.dart';
 import '../../widgets/track_selection.dart';
 import 'music_detail_pages.dart' show playSongs, playTracks;
 import 'music_ui.dart';
+import '../../widgets/liquid.dart';
+import '../../core/look.dart';
 
 // ───────────────────────── opening pages ─────────────────────────
 
@@ -27,7 +30,7 @@ Future<void> _queueMusicDownload(BuildContext context, List<MusicTrack> tracks) 
   if (!context.mounted) return;
   showToast(
     context,
-    Text(added == 0 ? 'All songs already in Downloads' : 'Queued $added song${added == 1 ? '' : 's'} for offline'),
+    ownText(added == 0 ? tr('All songs already in Downloads') : trn(added, 'Queued {n} song for offline', 'Queued {n} songs for offline')),
     icon: Icons.download_rounded,
   );
 }
@@ -108,16 +111,16 @@ class _YtArtistPageState extends State<YtArtistPage> {
               actions: a == null
                   ? const []
                   : [
-                      PillButton(primary: true, icon: Icons.play_arrow_rounded, label: 'Play', onTap: () => playTracks(ytTracks(a.songs))),
-                      PillButton(icon: Icons.shuffle_rounded, label: 'Shuffle', onTap: () => _shuffle(a)),
-                      if (a.songs.isNotEmpty) PillButton(icon: Icons.sensors_rounded, label: 'Radio', onTap: () => playSongs(() => MusicPlayer.instance.startRadio(ytTrack(a.songs.first)))),
+                      PillButton(primary: true, icon: Icons.play_arrow_rounded, label: tr('Play'), onTap: () => playTracks(ytTracks(a.songs))),
+                      PillButton(icon: Icons.shuffle_rounded, label: tr('Shuffle'), onTap: () => _shuffle(a)),
+                      if (a.songs.isNotEmpty) PillButton(icon: Icons.sensors_rounded, label: tr('Radio'), onTap: () => playSongs(() => MusicPlayer.instance.startRadio(ytTrack(a.songs.first)))),
                       ListenableBuilder(
                         listenable: MusicLibrary.changes,
                         builder: (context, _) {
                           final on = MusicLibrary.follows(a.id);
                           return PillButton(
                             icon: on ? Icons.how_to_reg_rounded : Icons.person_add_alt_1_rounded,
-                            label: on ? 'Following' : 'Follow',
+                            label: on ? tr('Following') : tr('Follow'),
                             onTap: () => MusicLibrary.toggleArtist(a.id, a.name, subtitle: a.subscribers ?? '', thumb: a.thumb),
                           );
                         },
@@ -129,18 +132,18 @@ class _YtArtistPageState extends State<YtArtistPage> {
             SliverToBoxAdapter(
               child: EmptyState(
                 icon: Icons.wifi_off_rounded,
-                title: "Couldn't load this artist",
-                body: 'Check your connection and try again.',
-                action: ('Retry', () => setState(() => _future = YtMusic.instance.artist(widget.id))),
+                title: tr("Couldn't load this artist"),
+                body: tr('Check your connection and try again.'),
+                action: (tr('Retry'), () => setState(() => _future = YtMusic.instance.artist(widget.id))),
               ),
             )
           else if (a == null)
             const SliverToBoxAdapter(child: RowsSkeleton(rows: 6))
           else ...[
             if (a.songs.isNotEmpty) ...[
-              const SliverToBoxAdapter(child: ShelfHeader(title: 'Popular')),
+              SliverToBoxAdapter(child: ShelfHeader(title: tr('Popular'))),
               SliverPadding(
-                padding: EdgeInsets.fromLTRB(Layout.inset(context) - 10, 0, pageRight(context) - 10, 0),
+                padding: EdgeInsetsDirectional.fromSTEB(Layout.inset(context) - 10, 0, pageRight(context) - 10, 0),
                 sliver: SliverList.builder(
                   itemCount: _allSongs ? a.songs.length : a.songs.length.clamp(0, 5),
                   itemBuilder: (context, i) => _NumberedSong(item: a.songs[i], queue: a.songs, index: i),
@@ -148,11 +151,11 @@ class _YtArtistPageState extends State<YtArtistPage> {
               ),
               SliverToBoxAdapter(
                 child: Padding(
-                  padding: EdgeInsets.fromLTRB(Layout.inset(context), 6, pageRight(context), 24),
+                  padding: EdgeInsetsDirectional.fromSTEB(Layout.inset(context), 6, pageRight(context), 24),
                   child: Wrap(spacing: 10, children: [
                     if (a.songs.length > 5)
-                      _TextLink(label: _allSongs ? 'Show less' : 'Show more', onTap: () => setState(() => _allSongs = !_allSongs)),
-                    if (a.allSongsId != null) _TextLink(label: 'All songs', onTap: () => openYtPlaylist(context, a.allSongsId!, title: '${a.name}: all songs', art: a.thumb)),
+                      _TextLink(label: _allSongs ? tr('Show less') : tr('Show more'), onTap: () => setState(() => _allSongs = !_allSongs)),
+                    if (a.allSongsId != null) _TextLink(label: tr('All songs'), onTap: () => openYtPlaylist(context, a.allSongsId!, title: tr('{name}: all songs', {'name': a.name}), art: a.thumb)),
                   ]),
                 ),
               ),
@@ -160,25 +163,24 @@ class _YtArtistPageState extends State<YtArtistPage> {
             ..._releasesSlivers(a),
             for (final s in a.shelves.where((s) => !_isRelease(s.title))) SliverToBoxAdapter(child: YtShelfView(shelf: s)),
             if (a.description.isNotEmpty) ...[
-              const SliverToBoxAdapter(child: ShelfHeader(title: 'About')),
+              SliverToBoxAdapter(child: ShelfHeader(title: tr('About'))),
               SliverToBoxAdapter(
                 child: Padding(
-                  padding: EdgeInsets.fromLTRB(Layout.inset(context), 0, pageRight(context), 20),
+                  padding: EdgeInsetsDirectional.fromSTEB(Layout.inset(context), 0, pageRight(context), 20),
                   child: Pressable(
                     onTap: () => setState(() => _about = !_about),
                     builder: (context, hovered, _) => Container(
                       padding: const EdgeInsets.all(18),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(14),
+                      decoration: Look.box(
+                        borderRadius: BorderRadius.circular(18),
                         color: VyseColors.ink.withValues(alpha: hovered ? .07 : .045),
-                        border: Border.all(color: VyseColors.stroke),
                       ),
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        if (a.listeners != null) Text(a.listeners!, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
+                        if (a.listeners != null) ownText(a.listeners!, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
                         if (a.listeners != null) const SizedBox(height: 8),
-                        Text(a.description, maxLines: _about ? null : 4, overflow: _about ? null : TextOverflow.ellipsis, style: TextStyle(fontSize: 13.5, height: 1.5, color: VyseColors.textSoft)),
+                        ownText(a.description, maxLines: _about ? null : 4, overflow: _about ? null : TextOverflow.ellipsis, style: TextStyle(fontSize: 13.5, height: 1.5, color: VyseColors.textSoft)),
                         const SizedBox(height: 6),
-                        Text(_about ? 'Show less' : 'Read more', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: accentOf(context))),
+                        ownText(_about ? tr('Show less') : tr('Read more'), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: accentOf(context))),
                       ]),
                     ),
                   ),
@@ -206,13 +208,13 @@ class _YtArtistPageState extends State<YtArtistPage> {
     return [
       SliverToBoxAdapter(
         child: ShelfHeader(
-          title: 'Releases',
+          title: tr('Releases'),
           titleWidget: Row(children: [
-            const Text('Releases', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, letterSpacing: -.4)),
+            Text(tr('Releases'), style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, letterSpacing: tracking(-.4))),
             const SizedBox(width: 18),
             MusicChips<String>(
               value: _releases,
-              options: [('all', 'All'), if (albums.isNotEmpty) ('albums', 'Albums'), if (singles.isNotEmpty) ('singles', 'Singles & EPs')],
+              options: [('all', tr('All')), if (albums.isNotEmpty) ('albums', tr('Albums')), if (singles.isNotEmpty) ('singles', tr('Singles & EPs'))],
               onChanged: (v) => setState(() => _releases = v),
             ),
           ]),
@@ -244,7 +246,7 @@ class _TextLink extends StatelessWidget {
     onTap: onTap,
     builder: (context, hovered, _) => Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Text(label, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: hovered ? accentOf(context) : VyseColors.textDim)),
+      child: ownText(label, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: hovered ? accentOf(context) : VyseColors.textDim)),
     ),
   );
 }
@@ -261,12 +263,12 @@ class _NumberedSong extends StatelessWidget {
     final tracks = ytTracks(queue);
     final t = ytTrack(item);
     return Row(children: [
-      SizedBox(width: 30, child: Text('${index + 1}', textAlign: TextAlign.center, style: TextStyle(fontSize: 13, color: VyseColors.textFaint, fontWeight: FontWeight.w700))),
+      SizedBox(width: 30, child: ownText('${index + 1}', textAlign: TextAlign.center, style: TextStyle(fontSize: 13, color: VyseColors.textFaint, fontWeight: FontWeight.w700))),
       Expanded(child: TrackRow(track: t, queue: tracks, index: index)),
       if (item.plays != null && !Layout.isPhone(context))
         SizedBox(
           width: 110,
-          child: Text(item.plays!.replaceAll(' plays', ''), textAlign: TextAlign.right, style: TextStyle(fontSize: 12, color: VyseColors.textFaint)),
+          child: ownText(item.plays!.replaceAll(' plays', ''), textAlign: TextAlign.end, style: TextStyle(fontSize: 12, color: VyseColors.textFaint)),
         ),
     ]);
   }
@@ -313,22 +315,22 @@ class _YtAlbumPageState extends State<YtAlbumPage> {
               actions: a == null
                   ? const []
                   : [
-                      PillButton(primary: true, icon: Icons.play_arrow_rounded, label: 'Play', onTap: () => playTracks(tracks)),
-                      PillButton(icon: Icons.shuffle_rounded, label: 'Shuffle', onTap: () => playTracks(tracks, shuffled: true)),
+                      PillButton(primary: true, icon: Icons.play_arrow_rounded, label: tr('Play'), onTap: () => playTracks(tracks)),
+                      PillButton(icon: Icons.shuffle_rounded, label: tr('Shuffle'), onTap: () => playTracks(tracks, shuffled: true)),
                       ListenableBuilder(
                         listenable: MusicLibrary.changes,
                         builder: (context, _) {
                           final on = MusicLibrary.hasAlbum(a.id);
                           return RoundAction(
                             icon: on ? Icons.library_add_check_rounded : Icons.library_add_rounded,
-                            tooltip: on ? 'Remove from your library' : 'Save to your library',
+                            tooltip: on ? tr('Remove from your library') : tr('Save to your library'),
                             on: on,
                             onTap: () => MusicLibrary.toggleAlbum(a.id, a.title, subtitle: [a.type, a.artists.map((r) => r.name).join(', '), ?a.year].join(' · '), thumb: a.thumb),
                           );
                         },
                       ),
-                      RoundAction(icon: Icons.playlist_add_rounded, tooltip: 'Add all to a playlist', onTap: () => showAddToPlaylist(context, tracks)),
-                      RoundAction(icon: Icons.download_for_offline_outlined, tooltip: 'Download album for offline', onTap: () => _queueMusicDownload(context, tracks)),
+                      RoundAction(icon: Icons.playlist_add_rounded, tooltip: tr('Add all to a playlist'), onTap: () => showAddToPlaylist(context, tracks)),
+                      RoundAction(icon: Icons.download_for_offline_outlined, tooltip: tr('Download album for offline'), onTap: () => _queueMusicDownload(context, tracks)),
                     ],
             ),
           ),
@@ -336,16 +338,16 @@ class _YtAlbumPageState extends State<YtAlbumPage> {
             SliverToBoxAdapter(
               child: EmptyState(
                 icon: Icons.wifi_off_rounded,
-                title: "Couldn't load this album",
-                body: 'Check your connection and try again.',
-                action: ('Retry', () => setState(() => _future = YtMusic.instance.album(widget.id))),
+                title: tr("Couldn't load this album"),
+                body: tr('Check your connection and try again.'),
+                action: (tr('Retry'), () => setState(() => _future = YtMusic.instance.album(widget.id))),
               ),
             )
           else if (a == null)
             const SliverToBoxAdapter(child: RowsSkeleton())
           else ...[
             SliverPadding(
-              padding: EdgeInsets.fromLTRB(Layout.inset(context) - 10, 0, pageRight(context) - 10, 20),
+              padding: EdgeInsetsDirectional.fromSTEB(Layout.inset(context) - 10, 0, pageRight(context) - 10, 20),
               sliver: SliverList.builder(
                 itemCount: tracks.length,
                 itemBuilder: (context, i) => TrackRow(track: tracks[i], queue: tracks, index: i, showNumber: true, showArt: false),
@@ -354,8 +356,8 @@ class _YtAlbumPageState extends State<YtAlbumPage> {
             if (a.description.isNotEmpty)
               SliverToBoxAdapter(
                 child: Padding(
-                  padding: EdgeInsets.fromLTRB(Layout.inset(context), 0, pageRight(context), 20),
-                  child: Text(a.description, maxLines: 6, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13, height: 1.5, color: VyseColors.textDim)),
+                  padding: EdgeInsetsDirectional.fromSTEB(Layout.inset(context), 0, pageRight(context), 20),
+                  child: ownText(a.description, maxLines: 6, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13, height: 1.5, color: VyseColors.textDim)),
                 ),
               ),
             for (final s in a.more) SliverToBoxAdapter(child: YtShelfView(shelf: s)),
@@ -414,10 +416,10 @@ class _YtPodcastPageState extends State<YtPodcastPage> {
               actions: p == null
                   ? const []
                   : [
-                      PillButton(primary: true, icon: Icons.play_arrow_rounded, label: 'Play', onTap: tracks.isEmpty ? () {} : () => playTracks(tracks)),
-                      PillButton(icon: Icons.shuffle_rounded, label: 'Shuffle', onTap: tracks.isEmpty ? () {} : () => playTracks(tracks, shuffled: true)),
-                      RoundAction(icon: Icons.playlist_add_rounded, tooltip: 'Add episodes to a playlist', onTap: () => showAddToPlaylist(context, tracks)),
-                      RoundAction(icon: Icons.download_for_offline_outlined, tooltip: 'Download episodes for offline', onTap: () => _queueMusicDownload(context, tracks)),
+                      PillButton(primary: true, icon: Icons.play_arrow_rounded, label: tr('Play'), onTap: tracks.isEmpty ? () {} : () => playTracks(tracks)),
+                      PillButton(icon: Icons.shuffle_rounded, label: tr('Shuffle'), onTap: tracks.isEmpty ? () {} : () => playTracks(tracks, shuffled: true)),
+                      RoundAction(icon: Icons.playlist_add_rounded, tooltip: tr('Add episodes to a playlist'), onTap: () => showAddToPlaylist(context, tracks)),
+                      RoundAction(icon: Icons.download_for_offline_outlined, tooltip: tr('Download episodes for offline'), onTap: () => _queueMusicDownload(context, tracks)),
                       SelectSongsAction(tracks: tracks),
                     ],
             ),
@@ -426,15 +428,15 @@ class _YtPodcastPageState extends State<YtPodcastPage> {
             SliverToBoxAdapter(
               child: EmptyState(
                 icon: Icons.wifi_off_rounded,
-                title: "Couldn't load this podcast",
-                body: 'Check your connection and try again.',
-                action: ('Retry', () => setState(() => _future = YtMusic.instance.podcast(widget.id))),
+                title: tr("Couldn't load this podcast"),
+                body: tr('Check your connection and try again.'),
+                action: (tr('Retry'), () => setState(() => _future = YtMusic.instance.podcast(widget.id))),
               ),
             )
           else if (p == null)
             const SliverToBoxAdapter(child: RowsSkeleton())
           else if (tracks.isEmpty)
-            const SliverToBoxAdapter(child: EmptyState(icon: Icons.podcasts_rounded, title: 'No episodes available', body: 'This show has no playable episodes right now.'))
+            SliverToBoxAdapter(child: EmptyState(icon: Icons.podcasts_rounded, title: tr('No episodes available'), body: tr('This show has no playable episodes right now.')))
           else
             ..._trackSlivers(context, tracks, _filter, () => setState(() {})),
         ],
@@ -454,7 +456,13 @@ class _MusicPodcastsPageState extends State<MusicPodcastsPage> {
   final _search = TextEditingController();
   Timer? _debounce;
   String _query = '';
-  late Future<List<YtShelf>> _hub = YtMusic.instance.podcastsHub();
+  late Future<List<YtShelf>> _hub = _loadHub();
+
+  static Future<List<YtShelf>> _loadHub() {
+    final f = YtMusic.instance.podcastsHub();
+    f.then((_) {}, onError: (Object _) {}).ignore();
+    return f;
+  }
   Future<({List<YtItem> shows, List<YtItem> episodes})>? _searchFuture;
 
   @override
@@ -490,7 +498,7 @@ class _MusicPodcastsPageState extends State<MusicPodcastsPage> {
       slivers: (context, _) => [
         SliverPadding(
           padding: EdgeInsets.fromLTRB(inset, 0, right, 16),
-          sliver: const SliverToBoxAdapter(child: MusicTitle(title: 'Podcasts', subtitle: 'Shows and episodes from YouTube Music')),
+          sliver: SliverToBoxAdapter(child: MusicTitle(title: tr('Podcasts'), subtitle: tr('Shows and episodes from YouTube Music'))),
         ),
         SliverPadding(
           padding: EdgeInsets.fromLTRB(inset, 0, right, 20),
@@ -499,7 +507,7 @@ class _MusicPodcastsPageState extends State<MusicPodcastsPage> {
               alignment: Alignment.centerLeft,
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 420),
-                child: _FilterBox(controller: _search, onChanged: () => _onChanged(_search.text), hint: 'Search podcasts or episodes…'),
+                child: _FilterBox(controller: _search, onChanged: () => _onChanged(_search.text), hint: tr('Search podcasts or episodes…')),
               ),
             ),
           ),
@@ -509,17 +517,17 @@ class _MusicPodcastsPageState extends State<MusicPodcastsPage> {
             child: FutureBuilder<({List<YtItem> shows, List<YtItem> episodes})>(
               future: _searchFuture,
               builder: (context, snap) {
-                if (snap.hasError) return const EmptyState(icon: Icons.wifi_off_rounded, title: "Couldn't search podcasts", body: 'Check your connection and try again.');
+                if (snap.hasError) return EmptyState(icon: Icons.wifi_off_rounded, title: tr("Couldn't search podcasts"), body: tr('Check your connection and try again.'));
                 final data = snap.data;
                 if (data == null) return const RowsSkeleton(rows: 5);
                 if (data.shows.isEmpty && data.episodes.isEmpty) {
-                  return EmptyState(icon: Icons.search_off_rounded, title: 'No podcasts for "$_query"', body: 'Try another host, show title, or topic.');
+                  return EmptyState(icon: Icons.search_off_rounded, title: tr('No podcasts for "{q}"', {'q': _query}), body: tr('Try another host, show title, or topic.'));
                 }
                 final eps = ytTracks(data.episodes);
                 return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  if (data.shows.isNotEmpty) YtShelfView(shelf: YtShelf(title: 'Shows', items: data.shows)),
+                  if (data.shows.isNotEmpty) YtShelfView(shelf: YtShelf(title: tr('Shows'), items: data.shows)),
                   if (eps.isNotEmpty) ...[
-                    const ShelfHeader(title: 'Episodes'),
+                    ShelfHeader(title: tr('Episodes')),
                     Padding(
                       padding: EdgeInsets.fromLTRB(inset - 10, 0, right - 10, 20),
                       child: Column(children: [for (var i = 0; i < eps.length; i++) TrackRow(track: eps[i], queue: eps, index: i)]),
@@ -537,9 +545,9 @@ class _MusicPodcastsPageState extends State<MusicPodcastsPage> {
                 if (snap.hasError) {
                   return EmptyState(
                     icon: Icons.wifi_off_rounded,
-                    title: "Couldn't load podcasts",
-                    body: 'Check your connection and try again.',
-                    action: ('Retry', () => setState(() => _hub = YtMusic.instance.podcastsHub())),
+                    title: tr("Couldn't load podcasts"),
+                    body: tr('Check your connection and try again.'),
+                    action: (tr('Retry'), () => setState(() => _hub = _loadHub())),
                   );
                 }
                 final shelves = snap.data;
@@ -573,7 +581,7 @@ class _YtPlaylistPageState extends State<YtPlaylistPage> {
     // radio mixes (RD…) only open as a queue
     if (widget.id.startsWith('RD')) {
       final items = await YtMusic.instance.watchPlaylist(widget.id);
-      return YtPlaylist(id: widget.id, title: widget.title ?? 'Mix', thumb: widget.art, info: songCount(items.length), tracks: items);
+      return YtPlaylist(id: widget.id, title: widget.title ?? tr('Mix'), thumb: widget.art, info: songCount(items.length), tracks: items);
     }
     return YtMusic.instance.playlist(widget.id);
   }
@@ -602,13 +610,13 @@ class _YtPlaylistPageState extends State<YtPlaylistPage> {
               lines: [
                 if (p != null) MetaLine(parts: [(p.author, null), (p.info.replaceAll(' • ', ' · '), null)]),
                 if (p != null && p.description.isNotEmpty)
-                  Text(p.description, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, color: VyseColors.textDim)),
+                  ownText(p.description, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, color: VyseColors.textDim)),
               ],
               actions: p == null
                   ? const []
                   : [
-                      PillButton(primary: true, icon: Icons.play_arrow_rounded, label: 'Play', onTap: () => playTracks(tracks)),
-                      PillButton(icon: Icons.shuffle_rounded, label: 'Shuffle', onTap: () => playTracks(tracks, shuffled: true)),
+                      PillButton(primary: true, icon: Icons.play_arrow_rounded, label: tr('Play'), onTap: () => playTracks(tracks)),
+                      PillButton(icon: Icons.shuffle_rounded, label: tr('Shuffle'), onTap: () => playTracks(tracks, shuffled: true)),
                       if (!widget.id.startsWith('RD'))
                         ListenableBuilder(
                           listenable: MusicLibrary.changes,
@@ -616,7 +624,7 @@ class _YtPlaylistPageState extends State<YtPlaylistPage> {
                             final on = MusicLibrary.hasSavedPlaylist(p.id);
                             return RoundAction(
                               icon: on ? Icons.library_add_check_rounded : Icons.library_add_rounded,
-                              tooltip: on ? 'Remove from your library' : 'Save to your library',
+                              tooltip: on ? tr('Remove from your library') : tr('Save to your library'),
                               on: on,
                               onTap: () => MusicLibrary.toggleSavedPlaylist(p.id, p.title, subtitle: p.author.isNotEmpty ? p.author : songCount(tracks.length), thumb: p.thumb),
                             );
@@ -624,14 +632,14 @@ class _YtPlaylistPageState extends State<YtPlaylistPage> {
                         ),
                       RoundAction(
                         icon: Icons.copy_all_rounded,
-                        tooltip: 'Copy into a playlist of yours',
+                        tooltip: tr('Copy into a playlist of yours'),
                         onTap: () async {
                           final id = MusicLibrary.createPlaylist(p.title, description: p.description, tracks: tracks);
-                          showToast(context, Text('Copied to your playlists: ${p.title}', maxLines: 1, overflow: TextOverflow.ellipsis), icon: Icons.playlist_add_check_rounded);
+                          showToast(context, Text(tr('Copied to your playlists: {title}', {'title': p.title}), maxLines: 1, overflow: TextOverflow.ellipsis), icon: Icons.playlist_add_check_rounded);
                           await openMyPlaylist(context, id);
                         },
                       ),
-                      RoundAction(icon: Icons.download_for_offline_outlined, tooltip: 'Download playlist for offline', onTap: () => _queueMusicDownload(context, tracks)),
+                      RoundAction(icon: Icons.download_for_offline_outlined, tooltip: tr('Download playlist for offline'), onTap: () => _queueMusicDownload(context, tracks)),
                       SelectSongsAction(tracks: tracks),
                     ],
             ),
@@ -640,9 +648,9 @@ class _YtPlaylistPageState extends State<YtPlaylistPage> {
             SliverToBoxAdapter(
               child: EmptyState(
                 icon: Icons.wifi_off_rounded,
-                title: "Couldn't load this playlist",
-                body: 'Check your connection and try again.',
-                action: ('Retry', () => setState(() => _future = _load())),
+                title: tr("Couldn't load this playlist"),
+                body: tr('Check your connection and try again.'),
+                action: (tr('Retry'), () => setState(() => _future = _load())),
               ),
             )
           else if (p == null)
@@ -663,22 +671,23 @@ List<Widget> _trackSlivers(BuildContext context, List<MusicTrack> tracks, TextEd
     if (tracks.length > 12)
       SliverToBoxAdapter(
         child: Padding(
-          padding: EdgeInsets.fromLTRB(Layout.inset(context), 0, pageRight(context), 12),
-          child: Align(alignment: Alignment.centerLeft, child: _FilterBox(controller: filter, onChanged: changed)),
+          padding: EdgeInsetsDirectional.fromSTEB(Layout.inset(context), 0, pageRight(context), 12),
+          child: Align(alignment: AlignmentDirectional.centerStart, child: _FilterBox(controller: filter, onChanged: changed)),
         ),
       ),
     SliverPadding(
-      padding: EdgeInsets.fromLTRB(Layout.inset(context) - 10, 0, pageRight(context) - 10, 0),
+      padding: EdgeInsetsDirectional.fromSTEB(Layout.inset(context) - 10, 0, pageRight(context) - 10, 0),
       sliver: SliverList.builder(itemCount: shown.length, itemBuilder: (context, i) => TrackRow(track: shown[i], queue: shown, index: i)),
     ),
   ];
 }
 
 class _FilterBox extends StatelessWidget {
-  const _FilterBox({required this.controller, required this.onChanged, this.hint = 'Filter'});
+  const _FilterBox({required this.controller, required this.onChanged, String? hint}) : _hint = hint;
   final TextEditingController controller;
   final VoidCallback onChanged;
-  final String hint;
+  final String? _hint;
+  String get hint => _hint ?? tr('Filter');
 
   @override
   Widget build(BuildContext context) => SizedBox(
@@ -739,19 +748,19 @@ class _MyPlaylistPageState extends State<MyPlaylistPage> {
   }
 
   Future<void> _delete(MyPlaylist p) async {
-    final ok = await showDialog<bool>(
+    final ok = await showVyseDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: VyseColors.bg,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: Text('Delete ${p.name}?', style: const TextStyle(fontWeight: FontWeight.w800)),
-        content: Text("It's removed from every device you're signed in on.", style: TextStyle(color: VyseColors.textDim, height: 1.4)),
+      builder: (ctx) => VyseAlertDialog(
+        backgroundColor: VyseColors.surfaceHi,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
+        title: Text(tr('Delete {name}?', {'name': p.name}), style: const TextStyle(fontWeight: FontWeight.w800)),
+        content: Text(tr("It's removed from every device you're signed in on."), style: TextStyle(color: VyseColors.textDim, height: 1.4)),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text('Cancel', style: TextStyle(color: VyseColors.text))),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Cancel'), style: TextStyle(color: VyseColors.text))),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: const Color(0xFFFF4D4F), foregroundColor: Colors.white),
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Delete', style: TextStyle(fontWeight: FontWeight.w800)),
+            child: Text(tr('Delete'), style: const TextStyle(fontWeight: FontWeight.w800)),
           ),
         ],
       ),
@@ -789,25 +798,25 @@ class _MyPlaylistPageState extends State<MyPlaylistPage> {
                   if (p.seconds > 0) (totalTime(p.seconds), null),
                 ]),
                 if (p.description.isNotEmpty)
-                  Text(p.description, maxLines: 3, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, color: VyseColors.textDim)),
+                  ownText(p.description, maxLines: 3, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, color: VyseColors.textDim)),
               ],
               actions: [
-                PillButton(primary: true, icon: Icons.play_arrow_rounded, label: 'Play', onTap: p.tracks.isEmpty ? null : () => playTracks(p.tracks)),
-                PillButton(icon: Icons.shuffle_rounded, label: 'Shuffle', onTap: p.tracks.isEmpty ? null : () => playTracks(p.tracks, shuffled: true)),
+                PillButton(primary: true, icon: Icons.play_arrow_rounded, label: tr('Play'), onTap: p.tracks.isEmpty ? null : () => playTracks(p.tracks)),
+                PillButton(icon: Icons.shuffle_rounded, label: tr('Shuffle'), onTap: p.tracks.isEmpty ? null : () => playTracks(p.tracks, shuffled: true)),
                 if (p.tracks.isNotEmpty) ...[
-                  RoundAction(icon: _selecting ? Icons.close_rounded : Icons.checklist_rounded, tooltip: _selecting ? 'Done selecting' : 'Select multiple songs', onTap: _toggleSelectMode),
-                  RoundAction(icon: Icons.download_for_offline_outlined, tooltip: 'Download playlist for offline', onTap: () => _queueMusicDownload(context, p.tracks)),
+                  RoundAction(icon: _selecting ? Icons.close_rounded : Icons.checklist_rounded, tooltip: _selecting ? tr('Done selecting') : tr('Select multiple songs'), onTap: _toggleSelectMode),
+                  RoundAction(icon: Icons.download_for_offline_outlined, tooltip: tr('Download playlist for offline'), onTap: () => _queueMusicDownload(context, p.tracks)),
                 ],
                 if (mine) ...[
-                  RoundAction(icon: Icons.edit_rounded, tooltip: 'Edit', onTap: () => showPlaylistEditor(context, existing: p)),
-                  RoundAction(icon: Icons.delete_outline_rounded, tooltip: 'Delete', onTap: () => _delete(p)),
+                  RoundAction(icon: Icons.edit_rounded, tooltip: tr('Edit'), onTap: () => showPlaylistEditor(context, existing: p)),
+                  RoundAction(icon: Icons.delete_outline_rounded, tooltip: tr('Delete'), onTap: () => _delete(p)),
                 ] else
                   RoundAction(
                     icon: Icons.copy_all_rounded,
-                    tooltip: 'Keep a copy',
+                    tooltip: tr('Keep a copy'),
                     onTap: () {
                       final id = MusicLibrary.createPlaylist(p.name, description: p.description, tracks: p.tracks);
-                      showToast(context, Text('Copied to your playlists: ${p.name}', maxLines: 1, overflow: TextOverflow.ellipsis), icon: Icons.playlist_add_check_rounded);
+                      showToast(context, Text(tr('Copied to your playlists: {name}', {'name': p.name}), maxLines: 1, overflow: TextOverflow.ellipsis), icon: Icons.playlist_add_check_rounded);
                       openMyPlaylist(context, id);
                     },
                   ),
@@ -815,11 +824,11 @@ class _MyPlaylistPageState extends State<MyPlaylistPage> {
             ),
           ),
           if (p.tracks.isEmpty)
-            const SliverToBoxAdapter(
+            SliverToBoxAdapter(
               child: EmptyState(
                 icon: Icons.playlist_add_rounded,
-                title: 'Nothing here yet',
-                body: 'Add songs from any song’s menu, or from an album or playlist.',
+                title: tr('Nothing here yet'),
+                body: tr('Add songs from any song’s menu, or from an album or playlist.'),
               ),
             )
           else ...[
@@ -832,10 +841,10 @@ class _MyPlaylistPageState extends State<MyPlaylistPage> {
                     runSpacing: 8,
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
-                      Text('${_selected.length} selected', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+                      Text(tr('{count} selected', {'count': _selected.length}), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
                       PillButton(
                         icon: _selected.length == shown.length ? Icons.deselect_rounded : Icons.select_all_rounded,
-                        label: _selected.length == shown.length ? 'Clear' : 'Select all',
+                        label: _selected.length == shown.length ? tr('Clear') : tr('Select all'),
                         onTap: () => setState(() {
                           if (_selected.length == shown.length) {
                             _selected.clear();
@@ -887,12 +896,12 @@ class _MyPlaylistPageState extends State<MyPlaylistPage> {
             if (p.tracks.length > 12)
               SliverToBoxAdapter(
                 child: Padding(
-                  padding: EdgeInsets.fromLTRB(Layout.inset(context), 0, pageRight(context), 12),
-                  child: Align(alignment: Alignment.centerLeft, child: _FilterBox(controller: _filter, onChanged: () => setState(() {}))),
+                  padding: EdgeInsetsDirectional.fromSTEB(Layout.inset(context), 0, pageRight(context), 12),
+                  child: Align(alignment: AlignmentDirectional.centerStart, child: _FilterBox(controller: _filter, onChanged: () => setState(() {}))),
                 ),
               ),
             SliverPadding(
-              padding: EdgeInsets.fromLTRB(Layout.inset(context) - 10, 0, pageRight(context) - 10, 0),
+              padding: EdgeInsetsDirectional.fromSTEB(Layout.inset(context) - 10, 0, pageRight(context) - 10, 0),
               sliver: SliverList.builder(
                 itemCount: shown.length,
                 itemBuilder: (context, i) {
@@ -934,8 +943,8 @@ class _MyPlaylistPageState extends State<MyPlaylistPage> {
     },
   );
 
-  static List<Widget> _gone(BuildContext context, ScrollController _) => const [
-    SliverToBoxAdapter(child: EmptyState(icon: Icons.playlist_remove_rounded, title: 'This playlist is gone', body: 'It was deleted, maybe on another device.')),
+  static List<Widget> _gone(BuildContext context, ScrollController _) => [
+    SliverToBoxAdapter(child: EmptyState(icon: Icons.playlist_remove_rounded, title: tr('This playlist is gone'), body: tr('It was deleted, maybe on another device.'))),
   ];
 }
 
@@ -991,22 +1000,22 @@ class _LikedSongsPageState extends State<LikedSongsPage> {
             child: MusicHero(
               art: const LikedArt(radius: 0),
               kind: 'Playlist',
-              title: widget.owner == null ? 'Liked songs' : '${widget.owner}’s liked songs',
+              title: widget.owner == null ? tr('Liked songs') : tr('{owner}’s liked songs', {'owner': widget.owner}),
               lines: [
                 MetaLine(parts: [(songCount(tracks.length), null), if (secs > 0) (totalTime(secs), null)]),
               ],
               actions: [
-                PillButton(primary: true, icon: Icons.play_arrow_rounded, label: 'Play', onTap: tracks.isEmpty ? null : () => playTracks(tracks)),
-                PillButton(icon: Icons.shuffle_rounded, label: 'Shuffle', onTap: tracks.isEmpty ? null : () => playTracks(tracks, shuffled: true)),
+                PillButton(primary: true, icon: Icons.play_arrow_rounded, label: tr('Play'), onTap: tracks.isEmpty ? null : () => playTracks(tracks)),
+                PillButton(icon: Icons.shuffle_rounded, label: tr('Shuffle'), onTap: tracks.isEmpty ? null : () => playTracks(tracks, shuffled: true)),
                 if (tracks.isNotEmpty)
-                  RoundAction(icon: Icons.download_for_offline_outlined, tooltip: 'Download liked songs for offline', onTap: () => _queueMusicDownload(context, tracks)),
+                  RoundAction(icon: Icons.download_for_offline_outlined, tooltip: tr('Download liked songs for offline'), onTap: () => _queueMusicDownload(context, tracks)),
                 SelectSongsAction(tracks: tracks),
                 if (widget.others != null)
                   RoundAction(
                     icon: Icons.copy_all_rounded,
-                    tooltip: 'Keep them as a playlist',
+                    tooltip: tr('Keep them as a playlist'),
                     onTap: () {
-                      final id = MusicLibrary.createPlaylist('${widget.owner ?? 'Their'}’s likes', tracks: tracks);
+                      final id = MusicLibrary.createPlaylist(widget.owner == null ? tr('Their’s likes') : tr('{owner}’s likes', {'owner': widget.owner}), tracks: tracks);
                       openMyPlaylist(context, id);
                     },
                   ),
@@ -1014,8 +1023,8 @@ class _LikedSongsPageState extends State<LikedSongsPage> {
             ),
           ),
           if (tracks.isEmpty)
-            const SliverToBoxAdapter(
-              child: EmptyState(icon: Icons.favorite_border_rounded, title: 'No liked songs yet', body: 'Tap the heart on any song and it lands here, on every device.'),
+            SliverToBoxAdapter(
+              child: EmptyState(icon: Icons.favorite_border_rounded, title: tr('No liked songs yet'), body: tr('Tap the heart on any song and it lands here, on every device.')),
             )
           else
             ..._trackSlivers(context, tracks, _filter, () => setState(() {})),
@@ -1068,12 +1077,12 @@ class _MusicLibraryPageState extends State<MusicLibraryPage> {
         art: null,
         slivers: (context, _) => [
           SliverPadding(
-            padding: EdgeInsets.fromLTRB(inset, 0, right, 16),
+            padding: EdgeInsetsDirectional.fromSTEB(inset, 0, right, 16),
             sliver: SliverToBoxAdapter(
               child: MusicTitle(
-                title: 'Library',
-                subtitle: 'What you liked, saved, made and follow. Synced with your account.',
-                trailing: PillButton(icon: Icons.add_rounded, label: 'New playlist', onTap: () async {
+                title: tr('Library'),
+                subtitle: tr('What you liked, saved, made and follow. Synced with your account.'),
+                trailing: PillButton(icon: Icons.add_rounded, label: tr('New playlist'), onTap: () async {
                   final id = await showPlaylistEditor(context);
                   if (id != null && context.mounted) openMyPlaylist(context, id);
                 }),
@@ -1081,21 +1090,21 @@ class _MusicLibraryPageState extends State<MusicLibraryPage> {
             ),
           ),
           SliverPadding(
-            padding: EdgeInsets.fromLTRB(inset, 0, right, 18),
+            padding: EdgeInsetsDirectional.fromSTEB(inset, 0, right, 18),
             sliver: SliverToBoxAdapter(
               child: Wrap(spacing: 14, runSpacing: 12, crossAxisAlignment: WrapCrossAlignment.center, children: [
                 MusicChips<_Lib>(
                   value: _tab,
                   options: [
-                    (_Lib.playlists, 'Playlists ${mine.length + saved.length + 1}'),
-                    (_Lib.songs, 'Songs ${likes.length}'),
-                    (_Lib.albums, 'Albums ${albums.length}'),
-                    (_Lib.artists, 'Artists ${artists.length}'),
+                    (_Lib.playlists, tr('Playlists {n}', {'n': mine.length + saved.length + 1})),
+                    (_Lib.songs, tr('Songs {n}', {'n': likes.length})),
+                    (_Lib.albums, tr('Albums {n}', {'n': albums.length})),
+                    (_Lib.artists, tr('Artists {n}', {'n': artists.length})),
                   ],
                   onChanged: (v) => setState(() => _tab = v),
                 ),
-                _FilterBox(controller: _filter, onChanged: () => setState(() {}), hint: 'Filter library'),
-                MusicChips<bool>(value: _az, options: const [(false, 'Recently added'), (true, 'A–Z')], onChanged: (v) => setState(() => _az = v)),
+                _FilterBox(controller: _filter, onChanged: () => setState(() {}), hint: tr('Filter library')),
+                MusicChips<bool>(value: _az, options: [(false, tr('Recently added')), (true, 'A–Z')], onChanged: (v) => setState(() => _az = v)),
               ]),
             ),
           ),
@@ -1104,11 +1113,11 @@ class _MusicLibraryPageState extends State<MusicLibraryPage> {
               var list = [for (final l in likes) if (_match('${l.track.title} ${l.track.artist} ${l.track.album}')) l.track];
               if (_az) list = [...list]..sort((a, b) => a.title.toLowerCase().compareTo(b.title.toLowerCase()));
               if (list.isEmpty) {
-                return [const SliverToBoxAdapter(child: EmptyState(icon: Icons.favorite_border_rounded, title: 'No liked songs', body: 'Tap the heart on a song to keep it here.'))];
+                return [SliverToBoxAdapter(child: EmptyState(icon: Icons.favorite_border_rounded, title: tr('No liked songs'), body: tr('Tap the heart on a song to keep it here.')))];
               }
               return [
                 SliverPadding(
-                  padding: EdgeInsets.fromLTRB(inset - 10, 0, right - 10, 0),
+                  padding: EdgeInsetsDirectional.fromSTEB(inset - 10, 0, right - 10, 0),
                   sliver: SliverList.builder(itemCount: list.length, itemBuilder: (context, i) => TrackRow(track: list[i], queue: list, index: i, showNumber: true)),
                 ),
               ];
@@ -1123,15 +1132,15 @@ class _MusicLibraryPageState extends State<MusicLibraryPage> {
                 onTap: () => openYtAlbum(context, a.id, title: a.title, art: a.thumb),
                 onPlay: () => playYtItem(context, YtItem(kind: YtKind.album, id: a.id, title: a.title)),
               ),
-              'No saved albums',
-              'Open an album and tap the save button.',
+              tr('No saved albums'),
+              tr('Open an album and tap the save button.'),
             ),
             _Lib.artists => _grid(
               [for (final a in _sorted(artists)) if (_match(a.title)) a],
               Layout.isPhone(context) ? 120 : 150,
               (a) => YtArtistCard(item: YtItem(kind: YtKind.artist, id: a.id, title: a.title, thumb: a.thumb, subtitle: a.subtitle)),
-              'Not following anyone yet',
-              'Follow artists from their page and they show up here.',
+              tr('Not following anyone yet'),
+              tr('Follow artists from their page and they show up here.'),
             ),
             _Lib.playlists => _grid(
               [
@@ -1167,7 +1176,7 @@ class _MusicLibraryPageState extends State<MusicLibraryPage> {
     if (items.isEmpty) return [SliverToBoxAdapter(child: EmptyState(icon: Icons.library_music_outlined, title: empty, body: body))];
     return [
       SliverPadding(
-        padding: EdgeInsets.fromLTRB(Layout.inset(context), 0, pageRight(context), 0),
+        padding: EdgeInsetsDirectional.fromSTEB(Layout.inset(context), 0, pageRight(context), 0),
         sliver: SliverGrid.builder(
           gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(maxCrossAxisExtent: w + 20, mainAxisSpacing: 18, crossAxisSpacing: 14, childAspectRatio: (w + 20) / (w + 66)),
           itemCount: items.length,
@@ -1186,7 +1195,7 @@ class _MyPlaylistTile extends StatelessWidget {
   Widget build(BuildContext context) => _ArtTile(
     art: PlaylistArt(covers: p.covers, cover: p.cover, radius: 0),
     title: p.name,
-    subtitle: '${songCount(p.tracks.length)}${p.public ? '' : '  ·  Private'}',
+    subtitle: '${songCount(p.tracks.length)}${p.public ? '' : '  ·  ${tr('Private')}'}',
     onTap: () => openMyPlaylist(context, p.id),
     onPlay: p.tracks.isEmpty ? null : () => playTracks(p.tracks),
   );
@@ -1199,7 +1208,7 @@ class _LikedTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) => _ArtTile(
     art: const LikedArt(radius: 0),
-    title: 'Liked songs',
+    title: tr('Liked songs'),
     subtitle: songCount(count),
     onTap: () => openLikedSongs(context),
     onPlay: count == 0 ? null : () => playTracks([for (final l in MusicLibrary.likes) l.track]),
@@ -1227,8 +1236,8 @@ class _ArtTile extends StatelessWidget {
           builder: (hovered) => Stack(fit: StackFit.expand, children: [
             art,
             if (onPlay != null)
-              Positioned(
-                right: 8,
+              PositionedDirectional(
+                end: 8,
                 bottom: 8,
                 child: AnimatedOpacity(opacity: hovered ? 1 : 0, duration: const Duration(milliseconds: 160), child: PlayBubble(onTap: onPlay!)),
               ),
@@ -1237,9 +1246,9 @@ class _ArtTile extends StatelessWidget {
       ),
     ),
     const SizedBox(height: 8),
-    Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+    ownText(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
     const SizedBox(height: 2),
-    Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, color: VyseColors.textFaint)),
+    ownText(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, color: VyseColors.textFaint)),
   ]);
 }
 
@@ -1267,7 +1276,7 @@ class LikedSongsCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => _ArtTile(
     art: const LikedArt(radius: 0),
-    title: owner == null ? 'Liked songs' : 'Their liked songs',
+    title: owner == null ? tr('Liked songs') : tr('Their liked songs'),
     subtitle: songCount(likes.length),
     onTap: () => openLikedSongs(context, of: owner == null ? null : likes, owner: owner),
     onPlay: likes.isEmpty ? null : () => playTracks([for (final l in likes) l.track]),
@@ -1286,10 +1295,20 @@ class MusicBrowsePage extends StatefulWidget {
 
 class _MusicBrowsePageState extends State<MusicBrowsePage> {
   late int _tab = widget.tab;
-  final _charts = YtMusic.instance.charts();
-  final _moods = YtMusic.instance.moods();
-  final _new = YtMusic.instance.newReleases();
-  final _podcasts = YtMusic.instance.podcastsHub();
+  Future<List<YtShelf>>? _charts;
+  Future<List<(String, List<YtMood>)>>? _moods;
+  Future<List<YtShelf>>? _new;
+  Future<List<YtShelf>>? _podcasts;
+
+  static Future<T> _safe<T>(Future<T> f) {
+    f.then((_) {}, onError: (Object _) {}).ignore();
+    return f;
+  }
+
+  Future<List<(String, List<YtMood>)>> _moodsFuture() => _moods ??= _safe(YtMusic.instance.moods());
+  Future<List<YtShelf>> _chartsFuture() => _charts ??= _safe(YtMusic.instance.charts());
+  Future<List<YtShelf>> _newFuture() => _new ??= _safe(YtMusic.instance.newReleases());
+  Future<List<YtShelf>> _podcastsFuture() => _podcasts ??= _safe(YtMusic.instance.podcastsHub());
 
   @override
   Widget build(BuildContext context) {
@@ -1299,15 +1318,15 @@ class _MusicBrowsePageState extends State<MusicBrowsePage> {
       art: null,
       slivers: (context, _) => [
         SliverPadding(
-          padding: EdgeInsets.fromLTRB(inset, 0, right, 16),
-          sliver: const SliverToBoxAdapter(child: MusicTitle(title: 'Browse', subtitle: 'Charts, moods, podcasts, and new releases')),
+          padding: EdgeInsetsDirectional.fromSTEB(inset, 0, right, 16),
+          sliver: SliverToBoxAdapter(child: MusicTitle(title: tr('Browse'), subtitle: tr('Charts, moods, podcasts, and new releases'))),
         ),
         SliverPadding(
-          padding: EdgeInsets.fromLTRB(inset, 0, right, 20),
+          padding: EdgeInsetsDirectional.fromSTEB(inset, 0, right, 20),
           sliver: SliverToBoxAdapter(
             child: MusicChips<int>(
               value: _tab,
-              options: const [(0, 'Moods & genres'), (1, 'Charts'), (2, 'New releases'), (3, 'Podcasts')],
+              options: [(0, tr('Moods & genres')), (1, tr('Charts')), (2, tr('New releases')), (3, tr('Podcasts'))],
               onChanged: (v) => setState(() => _tab = v),
             ),
           ),
@@ -1315,16 +1334,16 @@ class _MusicBrowsePageState extends State<MusicBrowsePage> {
         if (_tab == 0)
           SliverToBoxAdapter(
             child: FutureBuilder<List<(String, List<YtMood>)>>(
-              future: _moods,
+              future: _moodsFuture(),
               builder: (context, snap) {
-                if (snap.hasError) return const EmptyState(icon: Icons.wifi_off_rounded, title: "Couldn't load moods", body: 'Check your connection and try again.');
+                if (snap.hasError) return EmptyState(icon: Icons.wifi_off_rounded, title: tr("Couldn't load moods"), body: tr('Check your connection and try again.'));
                 final groups = snap.data;
                 if (groups == null) return const RowsSkeleton(rows: 5);
                 return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   for (final (title, moods) in groups) ...[
                     ShelfHeader(title: title),
                     Padding(
-                      padding: EdgeInsets.fromLTRB(inset, 0, right, 22),
+                      padding: EdgeInsetsDirectional.fromSTEB(inset, 0, right, 22),
                       child: Wrap(spacing: 10, runSpacing: 10, children: [for (final m in moods) MoodChip(mood: m)]),
                     ),
                   ],
@@ -1336,12 +1355,12 @@ class _MusicBrowsePageState extends State<MusicBrowsePage> {
           SliverToBoxAdapter(
             child: FutureBuilder<List<YtShelf>>(
               future: switch (_tab) {
-                1 => _charts,
-                3 => _podcasts,
-                _ => _new,
+                1 => _chartsFuture(),
+                3 => _podcastsFuture(),
+                _ => _newFuture(),
               },
               builder: (context, snap) {
-                if (snap.hasError) return const EmptyState(icon: Icons.wifi_off_rounded, title: "Couldn't load this", body: 'Check your connection and try again.');
+                if (snap.hasError) return EmptyState(icon: Icons.wifi_off_rounded, title: tr("Couldn't load this"), body: tr('Check your connection and try again.'));
                 final shelves = snap.data;
                 if (shelves == null) return const RowsSkeleton(rows: 5);
                 return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [for (final s in shelves) YtShelfView(shelf: s)]);
@@ -1363,23 +1382,22 @@ class MoodChip extends StatelessWidget {
     final c = mood.color == null ? accentOf(context) : Color(mood.color!).withValues(alpha: 1);
     return Pressable(
       onTap: () => openMood(context, mood),
-      builder: (context, hovered, pressed) => AnimatedScale(
+      builder: (context, hovered, pressed) => Squish(
         scale: pressed ? .96 : 1,
         duration: const Duration(milliseconds: 120),
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 160),
           width: Layout.isPhone(context) ? 150 : 180,
           height: 48,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(10),
+          decoration: Look.box(
+            borderRadius: BorderRadius.circular(14),
             color: VyseColors.ink.withValues(alpha: hovered ? .11 : .06),
-            border: Border.all(color: VyseColors.stroke),
           ),
           clipBehavior: Clip.antiAlias,
           child: Row(children: [
             Container(width: 5, color: c),
             const SizedBox(width: 12),
-            Expanded(child: Text(mood.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700))),
+            Expanded(child: ownText(mood.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700))),
           ]),
         ),
       ),
@@ -1396,14 +1414,14 @@ class MoodPage extends StatelessWidget {
     art: null,
     slivers: (context, _) => [
       SliverPadding(
-        padding: EdgeInsets.fromLTRB(Layout.inset(context), 0, pageRight(context), 12),
-        sliver: SliverToBoxAdapter(child: MusicTitle(title: mood.title, subtitle: 'Playlists and songs for it')),
+        padding: EdgeInsetsDirectional.fromSTEB(Layout.inset(context), 0, pageRight(context), 12),
+        sliver: SliverToBoxAdapter(child: MusicTitle(title: mood.title, subtitle: tr('Playlists and songs for it'))),
       ),
       SliverToBoxAdapter(
         child: FutureBuilder<List<YtShelf>>(
           future: YtMusic.instance.shelvesPage(mood.browseId, params: mood.params),
           builder: (context, snap) {
-            if (snap.hasError) return const EmptyState(icon: Icons.wifi_off_rounded, title: "Couldn't load this", body: 'Check your connection and try again.');
+            if (snap.hasError) return EmptyState(icon: Icons.wifi_off_rounded, title: tr("Couldn't load this"), body: tr('Check your connection and try again.'));
             final shelves = snap.data;
             if (shelves == null) return const RowsSkeleton(rows: 5);
             return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [for (final s in shelves) YtShelfView(shelf: s)]);
@@ -1424,10 +1442,10 @@ class MusicHistoryPage extends StatelessWidget {
     final today = DateTime(now.year, now.month, now.day);
     final that = DateTime(d.year, d.month, d.day);
     final days = today.difference(that).inDays;
-    if (days == 0) return 'Today';
-    if (days == 1) return 'Yesterday';
-    if (days < 7) return 'This week';
-    return 'Earlier';
+    if (days == 0) return tr('Today');
+    if (days == 1) return tr('Yesterday');
+    if (days < 7) return tr('This week');
+    return tr('Earlier');
   }
 
   @override
@@ -1443,22 +1461,22 @@ class MusicHistoryPage extends StatelessWidget {
         art: null,
         slivers: (context, _) => [
           SliverPadding(
-            padding: EdgeInsets.fromLTRB(Layout.inset(context), 0, pageRight(context), 8),
+            padding: EdgeInsetsDirectional.fromSTEB(Layout.inset(context), 0, pageRight(context), 8),
             sliver: SliverToBoxAdapter(
               child: MusicTitle(
-                title: 'History',
-                subtitle: 'What you played on this device',
-                trailing: list.isEmpty ? null : PillButton(icon: Icons.delete_sweep_rounded, label: 'Clear', onTap: MusicLibrary.clearHistory),
+                title: tr('History'),
+                subtitle: tr('What you played on this device'),
+                trailing: list.isEmpty ? null : PillButton(icon: Icons.delete_sweep_rounded, label: tr('Clear'), onTap: MusicLibrary.clearHistory),
               ),
             ),
           ),
           if (list.isEmpty)
-            const SliverToBoxAdapter(child: EmptyState(icon: Icons.history_rounded, title: 'Nothing played yet', body: 'Songs you play show up here.'))
+            SliverToBoxAdapter(child: EmptyState(icon: Icons.history_rounded, title: tr('Nothing played yet'), body: tr('Songs you play show up here.')))
           else
             for (final e in groups.entries) ...[
               SliverToBoxAdapter(child: ShelfHeader(title: e.key)),
               SliverPadding(
-                padding: EdgeInsets.fromLTRB(Layout.inset(context) - 10, 0, pageRight(context) - 10, 12),
+                padding: EdgeInsetsDirectional.fromSTEB(Layout.inset(context) - 10, 0, pageRight(context) - 10, 12),
                 sliver: SliverList.builder(
                   itemCount: e.value.length,
                   itemBuilder: (context, i) => TrackRow(track: tracks[e.value[i]], queue: tracks, index: e.value[i]),

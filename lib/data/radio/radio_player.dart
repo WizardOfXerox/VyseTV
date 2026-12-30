@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import '../../core/lang.dart';
 import '../../models/radio/radio_station.dart';
 import '../../mpv/mpv.dart';
 import '../playback/audio_focus.dart';
@@ -47,7 +48,7 @@ class RadioPlayer extends ChangeNotifier {
     _player.streams.error.listen((e) {
       if (_parked || current == null) return;
       final msg = e.message.trim();
-      error = msg.isEmpty ? 'Stream interrupted' : msg;
+      error = msg.isEmpty ? tr('Stream interrupted') : msg;
       playing = false;
       loading = false;
       notifyListeners();
@@ -136,7 +137,7 @@ class RadioPlayer extends ChangeNotifier {
       if (gen == _generation) {
         playing = false;
         buffering = false;
-        error = "Couldn't tune ${station.name}";
+        error = tr("Couldn't tune {name}", {'name': station.name});
       }
     } finally {
       if (gen == _generation) {

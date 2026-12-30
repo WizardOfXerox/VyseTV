@@ -3,6 +3,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
+import '../../../../core/lang.dart';
 import '../debrid_keys.dart';
 
 import '../models/debrid_file.dart';
@@ -85,7 +86,7 @@ class PremiumizeService {
   }) async {
     final apiKey = await getKey();
     if (apiKey == null || apiKey.isEmpty) {
-      throw Exception('Premiumize API key is missing. Please configure it in Settings.');
+      throw Exception(tr('Premiumize API key is missing. Please configure it in Settings.'));
     }
 
     List<Map<String, dynamic>> files = [];
@@ -126,7 +127,7 @@ class PremiumizeService {
       }
       final transferId = createBody['id'] as String?;
       if (transferId == null) {
-        throw Exception('Premiumize: no transfer id returned');
+        throw Exception(tr('Premiumize: no transfer id returned'));
       }
 
       String? folderId;
@@ -150,7 +151,7 @@ class PremiumizeService {
           }
         }
         if (mine == null) {
-          throw Exception('Premiumize: transfer disappeared');
+          throw Exception(tr('Premiumize: transfer disappeared'));
         }
         final status = mine['status'] as String?;
         if (status == 'finished' || status == 'seeding') {
@@ -163,14 +164,14 @@ class PremiumizeService {
         attempts++;
       }
       if (folderId == null) {
-        throw Exception('Premiumize: transfer did not finish in time');
+        throw Exception(tr('Premiumize: transfer did not finish in time'));
       }
 
       await _walkPremiumizeFolder(apiKey, folderId, '', files);
     }
 
     if (files.isEmpty) {
-      throw Exception('Premiumize: no files found in torrent');
+      throw Exception(tr('Premiumize: no files found in torrent'));
     }
 
     final picked = await DebridMediaMatcher.pickOrAsk<Map<String, dynamic>>(
@@ -185,12 +186,12 @@ class PremiumizeService {
       size: (f) => (f['size'] as num?)?.toInt() ?? 0,
     );
     if (picked == null) {
-      throw Exception('Premiumize: no suitable media file found in torrent');
+      throw Exception(tr('Premiumize: no suitable media file found in torrent'));
     }
     final pickedPath = (picked['path'] as String?) ?? '';
     final pickedLink = (picked['link'] as String?) ?? '';
     if (pickedLink.isEmpty) {
-      throw Exception('Premiumize: picked file has no download link');
+      throw Exception(tr('Premiumize: picked file has no download link'));
     }
 
     return [

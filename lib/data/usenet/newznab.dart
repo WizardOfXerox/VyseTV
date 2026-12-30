@@ -18,6 +18,7 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:xml/xml.dart';
 
+import '../../core/lang.dart';
 import '../net.dart';
 import 'usenet_names.dart';
 import 'usenet_play.dart';
@@ -129,15 +130,15 @@ class NewznabFailure implements Exception {
 
   @override
   String toString() => switch (kind) {
-    NewznabFailureKind.cooldown => 'Indexer limit reached',
-    NewznabFailureKind.auth => 'Indexer authentication failed',
-    NewznabFailureKind.quota => 'Indexer rate limit reached',
-    NewznabFailureKind.unsupported => 'Indexer does not support this search',
-    NewznabFailureKind.api => 'Indexer returned an API error',
-    NewznabFailureKind.http => 'Indexer returned HTTP $status',
-    NewznabFailureKind.invalid => 'Invalid indexer response',
-    NewznabFailureKind.tooLarge => 'Indexer response is too large',
-    NewznabFailureKind.unreachable => 'Could not reach indexer',
+    NewznabFailureKind.cooldown => tr('Indexer limit reached'),
+    NewznabFailureKind.auth => tr('Indexer authentication failed'),
+    NewznabFailureKind.quota => tr('Indexer rate limit reached'),
+    NewznabFailureKind.unsupported => tr('Indexer does not support this search'),
+    NewznabFailureKind.api => tr('Indexer returned an API error'),
+    NewznabFailureKind.http => tr('Indexer returned HTTP {status}', {'status': status}),
+    NewznabFailureKind.invalid => tr('Invalid indexer response'),
+    NewznabFailureKind.tooLarge => tr('Indexer response is too large'),
+    NewznabFailureKind.unreachable => tr('Could not reach indexer'),
   };
 }
 
@@ -568,24 +569,24 @@ class Newznab {
   String? statusLine(UsenetIndexer i) {
     final s = status(i);
     final paused = s.pausedUntil;
-    if (paused != null && paused.isAfter(UsenetClock.now())) return 'Paused until ${clock(paused)}: limit reached';
+    if (paused != null && paused.isAfter(UsenetClock.now())) return tr('Paused until {paused}: limit reached', {'paused': clock(paused)});
     switch (s.problem) {
       case IndexerProblem.auth:
-        return 'Last request failed: API key rejected';
+        return tr('Last request failed: API key rejected');
       case IndexerProblem.unreachable:
-        return 'Last request failed: could not reach the indexer';
+        return tr('Last request failed: could not reach the indexer');
       case IndexerProblem.response:
-        return 'Last request failed: unexpected response';
+        return tr('Last request failed: unexpected response');
       case null:
         break;
     }
     final hits = s.apiHitsLeft, grabs = s.grabsLeft, at = s.leftAt;
     if ((hits == null && grabs == null) || at == null) return null;
     final parts = [
-      if (hits != null) '$hits API ${hits == 1 ? 'hit' : 'hits'} left',
-      if (grabs != null) '$grabs ${grabs == 1 ? 'grab' : 'grabs'} left',
+      if (hits != null) trn(hits, '{n} API hit left', '{n} API hits left'),
+      if (grabs != null) trn(grabs, '{n} grab left', '{n} grabs left'),
     ];
-    return '${parts.join(', ')} (as of ${clock(at)})';
+    return tr('{parts} (as of {at})', {'parts': parts.join(', '), 'at': clock(at)});
   }
 
   /// Forgets every indexer's state, capabilities and the season searches held (Danger Zone).
@@ -871,8 +872,8 @@ class Newznab {
 
   // ── Test indexer ──
 
-  static const testPassed = 'Indexer connection succeeded.';
-  static const testFailed = 'Could not connect. Check the API URL, key and indexer limits.';
+  static String get testPassed => tr('Indexer connection succeeded.');
+  static String get testFailed => tr('Could not connect. Check the API URL, key and indexer limits.');
 
   /// Settings' Test indexer: its capabilities, then a one-result search (two API hits), both
   /// asked now whatever a pause or the kept capabilities say. Passes when the search answers
@@ -889,9 +890,9 @@ class Newznab {
       return (
         ok: false,
         message: switch (e.kind) {
-          NewznabFailureKind.auth => 'The indexer rejected the API key. $testFailed',
-          NewznabFailureKind.unreachable => 'Could not reach the indexer. Check the API URL.',
-          NewznabFailureKind.cooldown => 'Indexer limit reached: paused until ${clock(DateTime.fromMillisecondsSinceEpoch(e.blockedUntil))}.',
+          NewznabFailureKind.auth => tr('The indexer rejected the API key. {testFailed}', {'testFailed': testFailed}),
+          NewznabFailureKind.unreachable => tr('Could not reach the indexer. Check the API URL.'),
+          NewznabFailureKind.cooldown => tr('Indexer limit reached: paused until {DateTime}.', {'DateTime': clock(DateTime.fromMillisecondsSinceEpoch(e.blockedUntil))}),
           _ => testFailed,
         },
       );

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../core/lang.dart';
 import '../../core/nav.dart';
 import '../../core/theme.dart';
 import '../../data/catalog/meta_addons.dart';
@@ -283,7 +284,7 @@ class _SectionExtensionsDialogState extends State<_SectionExtensionsDialog> {
     return AlertDialog(
       backgroundColor: VyseColors.surface,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      title: Text('${kind.label} extensions', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+      title: Text(tr('{label} extensions', {'label': tr(kind.label)}), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
       content: SizedBox(
         width: 560,
         height: 460,
@@ -291,7 +292,7 @@ class _SectionExtensionsDialogState extends State<_SectionExtensionsDialog> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Install a repository or addon link (repo.json, manifest.json, vyse://…), or switch installed ${kind.label} plugins on or off.',
+              tr('Install a repository or addon link (repo.json, manifest.json, vyse://…), or switch installed {label} plugins on or off.', {'label': tr(kind.label)}),
               style: TextStyle(fontSize: 13, color: VyseColors.textDim, height: 1.35),
             ),
             const SizedBox(height: 12),
@@ -324,7 +325,7 @@ class _SectionExtensionsDialogState extends State<_SectionExtensionsDialog> {
                 const SizedBox(width: 8),
                 _busy
                     ? const SizedBox(width: 44, height: 36, child: Center(child: SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2))))
-                    : PillButton(label: 'Install', icon: Icons.add_rounded, primary: true, onTap: _install),
+                    : PillButton(label: tr('Install'), icon: Icons.add_rounded, primary: true, onTap: _install),
               ],
             ),
             if (_busy)
@@ -334,7 +335,7 @@ class _SectionExtensionsDialogState extends State<_SectionExtensionsDialog> {
                     ? const SizedBox.shrink()
                     : Padding(
                         padding: const EdgeInsets.only(top: 8),
-                        child: Text('Downloading plugins: ${i.done} of ${i.total}', style: TextStyle(fontSize: 12.5, color: VyseColors.textDim)),
+                        child: Text(tr('Downloading plugins: {done} of {total}', {'done': i.done, 'total': i.total}), style: TextStyle(fontSize: 12.5, color: VyseColors.textDim)),
                       ),
               ),
             if (_message != null)
@@ -351,10 +352,10 @@ class _SectionExtensionsDialogState extends State<_SectionExtensionsDialog> {
               runSpacing: 8,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                FilterChipPill(label: '${kind.label} only', selected: _onlyMatching, onTap: () => setState(() => _onlyMatching = true)),
-                FilterChipPill(label: 'All installed', selected: !_onlyMatching, onTap: () => setState(() => _onlyMatching = false)),
+                FilterChipPill(label: tr('{label} only', {'label': tr(kind.label)}), selected: _onlyMatching, onTap: () => setState(() => _onlyMatching = true)),
+                FilterChipPill(label: tr('All installed'), selected: !_onlyMatching, onTap: () => setState(() => _onlyMatching = false)),
                 FilterChipPill(
-                  label: 'Browse index',
+                  label: tr('Browse index'),
                   icon: Icons.travel_explore_rounded,
                   selected: false,
                   onTap: () {

@@ -3,20 +3,23 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../core/lang.dart';
 import '../../core/layout.dart';
 import '../../core/theme.dart';
 import '../../data/account/account.dart';
 import '../../widgets/common.dart';
+import '../../widgets/liquid.dart';
+import '../../core/look.dart';
 
 /// Sign in or create an account: a dialog on wide screens, a full-height sheet on phones.
 Future<void> showAccountSheet(BuildContext context, {bool register = false, bool changePassword = false}) {
   final body = _AccountForm(register: register, changePassword: changePassword);
   if (Layout.isPhone(context)) {
-    return showModalBottomSheet<void>(
+    return showVyseSheet<void>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      backgroundColor: VyseColors.bg,
+      backgroundColor: VyseColors.surfaceHi,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
       builder: (context) => Padding(
         padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
@@ -24,15 +27,14 @@ Future<void> showAccountSheet(BuildContext context, {bool register = false, bool
       ),
     );
   }
-  return showDialog<void>(
+  return showVyseDialog<void>(
     context: context,
     barrierColor: Colors.black.withValues(alpha: .65),
-    builder: (context) => Dialog(
-      backgroundColor: VyseColors.bg,
+    builder: (context) => VyseDialog(
+      backgroundColor: VyseColors.surfaceHi,
       insetPadding: const EdgeInsets.all(24),
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(22),
-        side: BorderSide(color: VyseColors.stroke),
+        borderRadius: BorderRadius.circular(28),
       ),
       clipBehavior: Clip.antiAlias,
       child: ConstrainedBox(
@@ -114,7 +116,7 @@ class _AccountFormState extends State<_AccountForm> {
     }
     if (!RegExp(r'^[a-z0-9_.]{3,20}$').hasMatch(v)) {
       setState(() {
-        _usernameNote = v.length < 3 ? 'At least 3 characters' : 'Letters, numbers, _ and . only (max 20)';
+        _usernameNote = v.length < 3 ? tr('At least 3 characters') : tr('Letters, numbers, _ and . only (max 20)');
         _usernameOk = false;
         _checking = false;
       });
@@ -128,10 +130,10 @@ class _AccountFormState extends State<_AccountForm> {
         _checking = false;
         _usernameOk = problem == null || problem == 'unknown';
         _usernameNote = switch (problem) {
-          null => '@$v is yours to take',
-          'unknown' => "Couldn't check @$v right now",
-          'reserved' => "That one isn't available",
-          _ => '@$v is taken',
+          null => tr('@{v} is yours to take', {'v': v}),
+          'unknown' => tr("Couldn't check @{v} right now", {'v': v}),
+          'reserved' => tr("That one isn't available"),
+          _ => tr('@{v} is taken', {'v': v}),
         };
       });
     });
@@ -169,8 +171,8 @@ class _AccountFormState extends State<_AccountForm> {
       if (u != null) {
         showToast(
           context,
-          Text(
-            _change ? 'Password changed' : (_register ? 'Welcome to VyseTV, @${u.username}' : 'Signed in as @${u.username}'),
+          ownText(
+            _change ? tr('Password changed') : (_register ? tr('Welcome to VyseTV, @{username}', {'username': u.username}) : tr('Signed in as @{username}', {'username': u.username})),
             style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
           ),
           icon: Icons.check_circle_rounded,
@@ -229,8 +231,8 @@ class _AccountFormState extends State<_AccountForm> {
         Navigator.of(context).pop();
         showToast(
           context,
-          Text(
-            u == null ? 'Password changed' : 'Password changed · signed in as @${u.username}',
+          ownText(
+            u == null ? tr('Password changed') : tr('Password changed · signed in as @{username}', {'username': u.username}),
             style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
           ),
           icon: Icons.check_circle_rounded,
@@ -278,9 +280,8 @@ class _AccountFormState extends State<_AccountForm> {
                 width: 42,
                 height: 42,
                 decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(13),
-                  gradient: LinearGradient(colors: [VyseColors.accent, VyseColors.accent.withValues(alpha: .55)]),
-                  boxShadow: [BoxShadow(color: VyseColors.accent.withValues(alpha: .35), blurRadius: 16)],
+                  borderRadius: BorderRadius.circular(17),
+                  color: VyseColors.accent,
                 ),
                 child: const Icon(Icons.person_rounded, color: Colors.black),
               ),
@@ -291,25 +292,25 @@ class _AccountFormState extends State<_AccountForm> {
                   children: [
                     AnimatedSwitcher(
                       duration: const Duration(milliseconds: 200),
-                      child: Text(
-                        _reset > 0 ? 'Reset your password' : (_change ? 'Change password' : (_register ? 'Create your account' : 'Welcome back')),
+                      child: ownText(
+                        _reset > 0 ? tr('Reset your password') : (_change ? tr('Change password') : (_register ? tr('Create your account') : tr('Welcome back'))),
                         key: ValueKey('$_register$_reset'),
-                        style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w900, letterSpacing: -.4),
+                        style: TextStyle(fontSize: 21, fontWeight: FontWeight.w900, letterSpacing: tracking(-.4)),
                       ),
                     ),
                     const SizedBox(height: 2),
-                    Text(switch (_reset) {
-                      1 => "We'll email you a 6-digit code.",
-                      2 => 'If that account exists, a code is on its way to its email.',
-                      _ when _change => 'Your other devices will be signed out.',
-                      _ => _register ? 'Your list, history and profile on every device.' : 'Sign in to pick up where you left off.',
+                    ownText(switch (_reset) {
+                      1 => tr("We'll email you a 6-digit code."),
+                      2 => tr('If that account exists, a code is on its way to its email.'),
+                      _ when _change => tr('Your other devices will be signed out.'),
+                      _ => _register ? tr('Your list, history and profile on every device.') : tr('Sign in to pick up where you left off.'),
                     }, style: TextStyle(fontSize: 12.5, color: VyseColors.textDim)),
                   ],
                 ),
               ),
               if (!phone)
                 IconButton(
-                  tooltip: 'Close',
+                  tooltip: tr('Close'),
                   onPressed: () => Navigator.of(context).pop(),
                   icon: Icon(Icons.close_rounded, color: VyseColors.textDim),
                 ),
@@ -327,8 +328,8 @@ class _AccountFormState extends State<_AccountForm> {
                 if (_reset == 2) ...[
                   _Field(
                     controller: _code,
-                    label: 'Code',
-                    hint: '6 digits from the email',
+                    label: tr('Code'),
+                    hint: tr('6 digits from the email'),
                     icon: Icons.pin_outlined,
                     keyboard: TextInputType.number,
                     autofocus: true,
@@ -336,11 +337,11 @@ class _AccountFormState extends State<_AccountForm> {
                     onSubmit: _submit,
                   ),
                   Align(
-                    alignment: Alignment.centerRight,
+                    alignment: AlignmentDirectional.centerEnd,
                     child: TextButton(
                       onPressed: _resendIn > 0 ? null : _resend,
-                      child: Text(
-                        _resendIn > 0 ? (_resent ? 'New code sent · resend in ${_resendIn}s' : 'Resend code in ${_resendIn}s') : 'Resend code',
+                      child: ownText(
+                        _resendIn > 0 ? (_resent ? tr('New code sent · resend in {resendIn}s', {'resendIn': _resendIn}) : tr('Resend code in {resendIn}s', {'resendIn': _resendIn})) : tr('Resend code'),
                         style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: _resendIn > 0 ? VyseColors.textFaint : VyseColors.accent),
                       ),
                     ),
@@ -348,20 +349,20 @@ class _AccountFormState extends State<_AccountForm> {
                 ] else if (_change)
                   _Field(
                     controller: _current,
-                    label: 'Current password',
-                    hint: 'Your password now',
+                    label: tr('Current password'),
+                    hint: tr('Your password now'),
                     icon: Icons.lock_outline_rounded,
                     obscure: !_showPassword,
                     autofocus: true,
                     onSubmit: _submit,
                   )
                 else if (_register) ...[
-                  _Field(controller: _name, label: 'Display name', hint: 'What friends see', icon: Icons.badge_outlined, onSubmit: _submit),
+                  _Field(controller: _name, label: tr('Display name'), hint: tr('What friends see'), icon: Icons.badge_outlined, onSubmit: _submit),
                   const SizedBox(height: 12),
                   _Field(
                     controller: _username,
-                    label: 'Username',
-                    hint: 'Pick something unique',
+                    label: tr('Username'),
+                    hint: tr('Pick something unique'),
                     icon: Icons.alternate_email_rounded,
                     onSubmit: _submit,
                     lowercase: true,
@@ -378,13 +379,13 @@ class _AccountFormState extends State<_AccountForm> {
                   if (_usernameNote != null)
                     Padding(
                       padding: const EdgeInsets.fromLTRB(4, 6, 4, 0),
-                      child: Text(_usernameNote!, style: TextStyle(fontSize: 12, color: _usernameOk ? const Color(0xFF3DDC97) : const Color(0xFFFF8A8C))),
+                      child: ownText(_usernameNote!, style: TextStyle(fontSize: 12, color: _usernameOk ? const Color(0xFF3DDC97) : const Color(0xFFFF8A8C))),
                     ),
                   const SizedBox(height: 12),
                   _Field(
                     controller: _email,
-                    label: 'Email',
-                    hint: 'you@example.com',
+                    label: tr('Email'),
+                    hint: tr('you@example.com'),
                     icon: Icons.mail_outline_rounded,
                     keyboard: TextInputType.emailAddress,
                     onSubmit: _submit,
@@ -392,8 +393,8 @@ class _AccountFormState extends State<_AccountForm> {
                 ] else
                   _Field(
                     controller: _identity,
-                    label: 'Email or username',
-                    hint: 'Your email or username',
+                    label: tr('Email or username'),
+                    hint: tr('Your email or username'),
                     icon: Icons.person_outline_rounded,
                     keyboard: TextInputType.emailAddress,
                     autofocus: !phone || _reset == 1,
@@ -403,13 +404,13 @@ class _AccountFormState extends State<_AccountForm> {
                   if (_reset == 0) const SizedBox(height: 12),
                   _Field(
                     controller: _password,
-                    label: _reset == 2 || _change ? 'New password' : 'Password',
-                    hint: _register || _reset == 2 || _change ? 'At least 8 characters' : 'Your password',
+                    label: _reset == 2 || _change ? tr('New password') : tr('Password'),
+                    hint: _register || _reset == 2 || _change ? tr('At least 8 characters') : tr('Your password'),
                     icon: Icons.lock_outline_rounded,
                     obscure: !_showPassword,
                     onSubmit: _submit,
                     trailing: IconButton(
-                      tooltip: _showPassword ? 'Hide password' : 'Show password',
+                      tooltip: _showPassword ? tr('Hide password') : tr('Show password'),
                       onPressed: () => setState(() => _showPassword = !_showPassword),
                       icon: Icon(_showPassword ? Icons.visibility_off_outlined : Icons.visibility_outlined, size: 19, color: VyseColors.textDim),
                     ),
@@ -417,15 +418,15 @@ class _AccountFormState extends State<_AccountForm> {
                   if ((_register || _reset == 2 || _change) && _password.text.isNotEmpty && _password.text.length < 8)
                     Padding(
                       padding: EdgeInsets.fromLTRB(4, 6, 4, 0),
-                      child: Text('At least 8 characters', style: TextStyle(fontSize: 12, color: VyseColors.textDim)),
+                      child: Text(tr('At least 8 characters'), style: TextStyle(fontSize: 12, color: VyseColors.textDim)),
                     ),
                   if (!_register && _reset == 0)
                     Align(
-                      alignment: Alignment.centerRight,
+                      alignment: AlignmentDirectional.centerEnd,
                       child: TextButton(
                         onPressed: _startReset,
-                        child: Text(
-                          _change ? 'Forgot your current password?' : 'Forgot password?',
+                        child: ownText(
+                          _change ? tr('Forgot your current password?') : tr('Forgot password?'),
                           style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: VyseColors.textDim),
                         ),
                       ),
@@ -442,16 +443,15 @@ class _AccountFormState extends State<_AccountForm> {
                     margin: const EdgeInsets.only(top: 14),
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                     decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(16),
                       color: const Color(0xFFFF4D4F).withValues(alpha: .12),
-                      border: Border.all(color: const Color(0xFFFF4D4F).withValues(alpha: .3)),
                     ),
                     child: Row(
                       children: [
                         const Icon(Icons.error_outline_rounded, size: 18, color: Color(0xFFFF8A8C)),
                         const SizedBox(width: 10),
                         Expanded(
-                          child: Text(
+                          child: ownText(
                             _error!,
                             style: const TextStyle(fontSize: 13, color: Color(0xFFFFB3B4), fontWeight: FontWeight.w600),
                           ),
@@ -465,10 +465,10 @@ class _AccountFormState extends State<_AccountForm> {
             listenable: Listenable.merge([_identity, _email, _password, _code, _current]),
             builder: (context, _) => _Submit(
               label: switch (_reset) {
-                1 => 'Send code',
-                2 => 'Set new password',
-                _ when _change => 'Change password',
-                _ => _register ? 'Create account' : 'Sign in',
+                1 => tr('Send code'),
+                2 => tr('Set new password'),
+                _ when _change => tr('Change password'),
+                _ => _register ? tr('Create account') : tr('Sign in'),
               },
               busy: _busy,
               enabled: _canSubmit,
@@ -481,14 +481,14 @@ class _AccountFormState extends State<_AccountForm> {
               child: Wrap(
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  Text(
-                    _reset > 0 ? 'Remembered it?' : (_register ? 'Already have an account?' : 'New to VyseTV?'),
+                  ownText(
+                    _reset > 0 ? tr('Remembered it?') : (_register ? tr('Already have an account?') : tr('New to VyseTV?')),
                     style: TextStyle(fontSize: 13, color: VyseColors.textDim),
                   ),
                   TextButton(
                     onPressed: () => _switch(_reset > 0 ? false : !_register),
-                    child: Text(
-                      _reset > 0 ? (widget.changePassword ? 'Back' : 'Back to sign in') : (_register ? 'Sign in' : 'Create one'),
+                    child: ownText(
+                      _reset > 0 ? (widget.changePassword ? tr('Back') : tr('Back to sign in')) : (_register ? tr('Sign in') : tr('Create one')),
                       style: TextStyle(fontWeight: FontWeight.w800, color: VyseColors.accent),
                     ),
                   ),
@@ -511,27 +511,27 @@ class _ModeSwitch extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     height: 44,
     padding: const EdgeInsets.all(4),
-    decoration: BoxDecoration(color: VyseColors.ink.withValues(alpha: .05), borderRadius: BorderRadius.circular(14)),
+    decoration: Look.box(color: VyseColors.ink.withValues(alpha: .05), borderRadius: BorderRadius.circular(18)),
     child: LayoutBuilder(
       builder: (context, c) => Stack(
         children: [
           AnimatedAlign(
             duration: const Duration(milliseconds: 220),
             curve: Curves.easeOutCubic,
-            alignment: register ? Alignment.centerRight : Alignment.centerLeft,
+            alignment: register ? AlignmentDirectional.centerEnd : AlignmentDirectional.centerStart,
             child: Container(
               width: c.maxWidth / 2,
-              decoration: BoxDecoration(color: VyseColors.ink.withValues(alpha: .14), borderRadius: BorderRadius.circular(10)),
+              decoration: Look.box(color: VyseColors.ink.withValues(alpha: .14), borderRadius: BorderRadius.circular(14)),
             ),
           ),
           Row(
             children: [
-              for (final (v, label) in const [(false, 'Sign in'), (true, 'Create account')])
+              for (final (v, label) in [(false, tr('Sign in')), (true, tr('Create account'))])
                 Expanded(
                   child: Pressable(
                     onTap: () => onChanged(v),
                     builder: (context, hovered, _) => Center(
-                      child: Text(
+                      child: ownText(
                         label,
                         style: TextStyle(
                           fontSize: 13.5,
@@ -581,8 +581,8 @@ class _Field extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       Padding(
-        padding: const EdgeInsets.only(left: 4, bottom: 6),
-        child: Text(
+        padding: const EdgeInsetsDirectional.only(start: 4, bottom: 6),
+        child: ownText(
           label,
           style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: VyseColors.textDim),
         ),
@@ -617,18 +617,18 @@ class _Field extends StatelessWidget {
           suffixIcon: trailing == null
               ? null
               : Padding(
-                  padding: const EdgeInsets.only(right: 6),
+                  padding: const EdgeInsetsDirectional.only(end: 6),
                   child: Center(widthFactor: 1, child: trailing),
                 ),
           filled: true,
           fillColor: VyseColors.ink.withValues(alpha: .05),
           contentPadding: const EdgeInsets.symmetric(vertical: 14),
           enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(18),
             borderSide: BorderSide(color: VyseColors.ink.withValues(alpha: .06)),
           ),
           focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(18),
             borderSide: BorderSide(color: VyseColors.accent.withValues(alpha: .7), width: 1.5),
           ),
         ),
@@ -647,21 +647,20 @@ class _Submit extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Pressable(
     onTap: enabled ? onTap : null,
-    builder: (context, hovered, pressed) => AnimatedScale(
+    builder: (context, hovered, pressed) => Squish(
       scale: pressed && enabled ? .98 : 1,
       duration: const Duration(milliseconds: 120),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 160),
         height: 50,
         alignment: Alignment.center,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(14),
+        decoration: Look.box(
+          borderRadius: BorderRadius.circular(18),
           color: enabled || busy ? (hovered ? Colors.white : VyseColors.ink.withValues(alpha: .93)) : VyseColors.ink.withValues(alpha: .1),
-          boxShadow: [if (enabled && hovered) BoxShadow(color: VyseColors.ink.withValues(alpha: .2), blurRadius: 18)],
         ),
         child: busy
             ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.black))
-            : Text(
+            : ownText(
                 label,
                 style: TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: enabled ? Colors.black : VyseColors.textFaint),
               ),

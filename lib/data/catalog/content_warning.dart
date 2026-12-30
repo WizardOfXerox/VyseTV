@@ -2,8 +2,15 @@
 // user's ask, 2026-12-04: "like the netflix style thing that shows on the top left"): the age
 // rating, and what is in it (violence, language, nudity, drugs, fear) with how much.
 //
-// Only what the ratings boards themselves say (2026-12-10: testers found most warnings wrong when
-// they were guessed from TMDB's keywords, which are about the story, not what's on screen):
+// What is in it comes from IMDb's parents guide: how people voted, per category, between none,
+// mild, moderate and severe (the user, 2026-12-21: the warning was "showing wrong everywhere", and
+// they chose this). IMDb doesn't serve it to apps itself; a public server does, by IMDb id
+// ([imdbGuide]). The level with the most votes is the one shown, and nothing at all for a
+// category where more people voted "none".
+//
+// When that server has nothing for a title (or can't be reached), what the ratings boards
+// themselves say, as before (2026-12-10: testers found most warnings wrong when they were guessed
+// from TMDB's keywords, which are about the story, not what's on screen):
 // - the rating (the United States' first), and
 // - the content descriptors boards publish with it, which TMDB carries per country: Germany's
 //   "Violence, Threat, Language", the Netherlands' "Fear, Violence", Brazil's "Extreme
@@ -11,9 +18,12 @@
 // - and the Horror genre, which is frightening by definition.
 // How much comes from the rating (a PG-13 is at most moderate unless a board says "strong") and
 // the board's own words ("Extreme", "Strong"). A title no board described shows its rating alone.
-// IMDb's parents guide would be better (votes per category) but IMDb doesn't serve it to apps and
-// licenses the data.
 
+import 'dart:convert';
+
+import 'package:flutter/foundation.dart' show visibleForTesting;
+
+import '../net.dart' show netClient;
 import 'title_facts.dart';
 import 'tmdb.dart';
 
@@ -46,20 +56,103 @@ class ContentWarning {
 
   static final _cache = <String, Future<ContentWarning?>>{};
 
-  /// [m]'s warning (a TMDB film or show; null for anything else, or when TMDB has nothing).
+  /// [m]'s warning: a TMDB film or show, or an addon's title with an IMDb id; null for anything
+  /// else, or when nothing is known.
   static Future<ContentWarning?> of(Media m) {
-    if (m.anime || m.isAddon || m.id <= 0) return Future.value();
-    final key = '${m.isTv ? 'tv' : 'movie'}/${m.id}';
+    final tmdb = TitleFacts.asks(m);
+    final addonImdb = m.isAddon && m.addonId!.startsWith('tt') ? m.addonId!.split(':').first : null;
+    if (m.anime || (!tmdb && addonImdb == null)) return Future.value();
+    final key = tmdb ? '${m.isTv ? 'tv' : 'movie'}/${m.id}' : addonImdb!;
     return _cache.putIfAbsent(key, () async {
       try {
-        final j = await TitleFacts.of(m);
-        final w = fromTmdb(j, tv: m.isTv);
+        Map<String, dynamic> j = const {};
+        if (tmdb) j = await TitleFacts.of(m);
+        final imdb = addonImdb ?? imdbIdOf(j);
+        final guide = imdb == null ? null : await imdbGuide(imdb);
+        final boards = fromTmdb(j, tv: m.isTv);
+        final w = guide == null ? boards : ContentWarning(rating: boards.rating, items: guide);
         return w.isEmpty ? null : w;
       } catch (_) {
         _cache.remove(key); // (try again next time)
         return null;
       }
     });
+  }
+
+  /// The IMDb id in a TMDB details answer (a film has it at the top, a show in external_ids).
+  static String? imdbIdOf(Map<String, dynamic> j) {
+    final id = j['imdb_id'] ?? (j['external_ids'] as Map?)?['imdb_id'];
+    return id is String && id.startsWith('tt') ? id : null;
+  }
+
+  // ── IMDb's parents guide ──
+
+  static const _guideServer = 'https://api.tiffara.com';
+
+  /// Tests: stands in for the server.
+  @visibleForTesting
+  static Future<String?> Function(String imdbId)? debugGuide;
+
+  static final _guides = <String, Future<List<(WarningKind, WarningLevel)>?>>{};
+
+  /// What IMDb's parents guide says is in [imdbId], strongest first; null when it has nothing
+  /// for it or can't be asked (the boards then speak instead). An empty list is a real answer:
+  /// people voted "none" everywhere.
+  static Future<List<(WarningKind, WarningLevel)>?> imdbGuide(String imdbId) => _guides.putIfAbsent(imdbId, () async {
+    try {
+      final String? body;
+      if (debugGuide != null) {
+        body = await debugGuide!(imdbId);
+      } else {
+        final r = await netClient.get(Uri.parse('$_guideServer/titles/$imdbId/parentsGuide'), headers: const {'Accept': 'application/json'}).timeout(const Duration(seconds: 8));
+        body = r.statusCode == 200 ? utf8.decode(r.bodyBytes) : null;
+      }
+      return body == null ? null : fromGuide(json.decode(body));
+    } catch (_) {
+      _guides.remove(imdbId); // (asked again the next time the title opens)
+      return null;
+    }
+  });
+
+  /// Read from the server's answer: per category, the level most people voted, unless more voted
+  /// "none" than that. Null when it holds no votes at all.
+  static List<(WarningKind, WarningLevel)>? fromGuide(Object? j) {
+    final categories = j is Map ? j['parentsGuide'] : null;
+    if (categories is! List || categories.isEmpty) return null;
+    var votes = 0;
+    final out = <(WarningKind, WarningLevel)>[];
+    for (final c in categories.whereType<Map>()) {
+      final kind = switch ('${c['category']}'.toUpperCase()) {
+        'VIOLENCE' => WarningKind.violence,
+        'PROFANITY' => WarningKind.profanity,
+        'SEXUAL_CONTENT' || 'NUDITY' => WarningKind.nudity,
+        'ALCOHOL_DRUGS' => WarningKind.drugs,
+        'FRIGHTENING_INTENSE_SCENES' => WarningKind.fear,
+        _ => null,
+      };
+      if (kind == null) continue;
+      var none = 0, most = 0;
+      WarningLevel? level;
+      for (final s in ((c['severityBreakdowns'] as List?) ?? const []).whereType<Map>()) {
+        final n = (s['voteCount'] as num?)?.toInt() ?? 0;
+        votes += n;
+        final l = switch ('${s['severityLevel']}'.toLowerCase()) {
+          'mild' => WarningLevel.mild,
+          'moderate' => WarningLevel.moderate,
+          'severe' => WarningLevel.severe,
+          _ => null,
+        };
+        if (l == null) {
+          none = n;
+        } else if (n > most) {
+          (most, level) = (n, l);
+        }
+      }
+      if (level != null && most > none) out.add((kind, level));
+    }
+    if (votes == 0) return null;
+    out.sort((a, b) => b.$2.index != a.$2.index ? b.$2.index.compareTo(a.$2.index) : a.$1.index.compareTo(b.$1.index));
+    return out;
   }
 
   /// Read from a TMDB details answer with its ratings appended.

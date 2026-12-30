@@ -876,6 +876,7 @@ void main() {
               await s.apply(e.key, e.value);
             }
           }
+          MusicLibrary.flushPendingSync();
           await IptvController.instance.reloadFromStorage();
 
           // Assert every domain arrived cleanly on Device B

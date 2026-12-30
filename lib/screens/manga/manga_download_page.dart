@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/lang.dart';
 import '../../core/layout.dart';
 import '../../core/theme.dart';
 import '../../data/downloads/downloads.dart';
@@ -11,6 +12,7 @@ import '../../widgets/common.dart';
 import '../../widgets/media_rows.dart';
 import '../../widgets/page_scrollbar.dart';
 import '../../widgets/section_chrome.dart';
+import '../../widgets/ambient.dart';
 
 /// Download a series: all its chapters, or the ones you pick. Each chapter is a download of its
 /// own in Downloads (pages saved as pictures), read in the reader with or without the internet.
@@ -51,14 +53,14 @@ class _MangaDownloadPageState extends State<MangaDownloadPage> {
 
   Future<void> _download(List<MangaChapter> chapters) async {
     if (chapters.isEmpty) {
-      showToast(context, const Text('Pick the chapters to download first'), icon: Icons.touch_app_rounded);
+      showToast(context, Text(tr('Pick the chapters to download first')), icon: Icons.touch_app_rounded);
       return;
     }
     final added = await downloadChapters(widget.manga, chapters);
     if (!mounted) return;
     showToast(
       context,
-      Text(added == 0 ? 'Those chapters are already in Downloads' : 'Downloading $added chapter${added == 1 ? '' : 's'}. They are in Downloads.'),
+      ownText(added == 0 ? tr('Those chapters are already in Downloads') : trn(added, 'Downloading {n} chapter. They are in Downloads.', 'Downloading {n} chapters. They are in Downloads.')),
       icon: Icons.download_rounded,
     );
     Navigator.of(context).maybePop();
@@ -71,7 +73,7 @@ class _MangaDownloadPageState extends State<MangaDownloadPage> {
     final right = pageRight(context);
     final top = Layout.topChrome(context) + (phone ? 12 : 34);
     return ColoredBox(
-      color: VyseColors.bg,
+      color: Ambient.base(context),
       child: ListenableBuilder(
         listenable: Downloads.instance,
         builder: (context, _) {
@@ -85,46 +87,46 @@ class _MangaDownloadPageState extends State<MangaDownloadPage> {
             controller: _scroll,
             child: CustomScrollView(controller: _scroll, slivers: [
               SliverPadding(
-                padding: EdgeInsets.fromLTRB(inset, top, right, 18),
+                padding: EdgeInsetsDirectional.fromSTEB(inset, top, right, 18),
                 sliver: SliverToBoxAdapter(
                   child: SectionHeader(
-                    title: 'Download',
-                    subtitle: [widget.manga.title, '${order.length} chapters', if (saved > 0) '$saved already in Downloads'].join(' · '),
+                    title: tr('Download'),
+                    subtitle: [widget.manga.title, trn(order.length, '{n} chapters', '{n} chapters'), if (saved > 0) trn(saved, '{n} already in Downloads', '{n} already in Downloads')].join(' · '),
                   ),
                 ),
               ),
               SliverPadding(
-                padding: EdgeInsets.fromLTRB(inset, 0, right, 16),
+                padding: EdgeInsetsDirectional.fromSTEB(inset, 0, right, 16),
                 sliver: SliverToBoxAdapter(
                   child: Wrap(spacing: 10, runSpacing: 10, children: [
                     PillButton(
                       primary: true,
                       icon: Icons.download_rounded,
-                      label: missing.isEmpty ? 'All downloaded' : (saved == 0 ? 'All ${missing.length} chapters' : 'The other ${missing.length}'),
+                      label: missing.isEmpty ? tr('All downloaded') : (saved == 0 ? trn(missing.length, 'All {n} chapters', 'All {n} chapters') : trn(missing.length, 'The other {n}', 'The other {n}')),
                       onTap: () => _download(missing),
                     ),
                     PillButton(
                       icon: Icons.checklist_rounded,
-                      label: picked.isEmpty ? 'Download picked' : 'Download ${picked.length} picked',
+                      label: picked.isEmpty ? tr('Download picked') : trn(picked.length, 'Download {n} picked', 'Download {n} picked'),
                       onTap: () => _download(picked),
                     ),
                   ]),
                 ),
               ),
               SliverPadding(
-                padding: EdgeInsets.fromLTRB(inset, 0, right, 14),
+                padding: EdgeInsetsDirectional.fromSTEB(inset, 0, right, 14),
                 sliver: SliverToBoxAdapter(
                   child: Wrap(spacing: 6, runSpacing: 6, children: [
-                    FilterChipPill(label: 'Pick all', selected: missing.isNotEmpty && picked.length == missing.length, onTap: () => setState(() => _picked.addAll([for (final c in missing) c.id]))),
-                    FilterChipPill(label: 'Pick none', selected: false, onTap: () => setState(_picked.clear)),
+                    FilterChipPill(label: tr('Pick all'), selected: missing.isNotEmpty && picked.length == missing.length, onTap: () => setState(() => _picked.addAll([for (final c in missing) c.id]))),
+                    FilterChipPill(label: tr('Pick none'), selected: false, onTap: () => setState(_picked.clear)),
                     const SizedBox(width: 10),
-                    FilterChipPill(label: 'Newest first', selected: _newestFirst, onTap: () => setState(() => _newestFirst = true)),
-                    FilterChipPill(label: 'Oldest first', selected: !_newestFirst, onTap: () => setState(() => _newestFirst = false)),
+                    FilterChipPill(label: tr('Newest first'), selected: _newestFirst, onTap: () => setState(() => _newestFirst = true)),
+                    FilterChipPill(label: tr('Oldest first'), selected: !_newestFirst, onTap: () => setState(() => _newestFirst = false)),
                   ]),
                 ),
               ),
               SliverPadding(
-                padding: EdgeInsets.fromLTRB(inset, 0, right, 0),
+                padding: EdgeInsetsDirectional.fromSTEB(inset, 0, right, 0),
                 sliver: SliverGrid.builder(
                   gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(maxCrossAxisExtent: 240, mainAxisExtent: 60, mainAxisSpacing: 10, crossAxisSpacing: 10),
                   itemCount: order.length,
@@ -164,25 +166,25 @@ class _PickTile extends StatelessWidget {
     final note = d == null
         ? chapter.subtitle
         : switch (d.state) {
-            DownloadState.done => 'Downloaded',
-            DownloadState.paused => 'Paused in Downloads',
-            _ => 'Downloading',
+            DownloadState.done => tr('Downloaded'),
+            DownloadState.paused => tr('Paused in Downloads'),
+            _ => tr('Downloading'),
           };
     return OutlineCard(
-      label: '${chapter.label}${d != null ? ', $note' : picked ? ', picked' : ''}',
+      label: d != null ? '${chapter.shown}, $note' : picked ? tr('{chapter}, picked', {'chapter': chapter.shown}) : chapter.shown,
       radius: 10,
       onTap: d == null ? onTap : () {},
       builder: (hovered) => AnimatedContainer(
         duration: const Duration(milliseconds: 160),
         color: picked && d == null ? VyseColors.accent.withValues(alpha: .16) : (hovered ? VyseColors.surfaceHi : VyseColors.bg),
-        padding: const EdgeInsets.only(left: 13, right: 12),
+        padding: const EdgeInsetsDirectional.only(start: 13, end: 12),
         child: Row(children: [
           Expanded(
             child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(chapter.label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: d != null ? VyseColors.textFaint : VyseColors.text)),
+              ownText(chapter.shown, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: d != null ? VyseColors.textFaint : VyseColors.text)),
               if (note != null) ...[
                 const SizedBox(height: 2),
-                Text(note, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, color: d != null ? VyseColors.accent : VyseColors.textFaint)),
+                ownText(note, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, color: d != null ? VyseColors.accent : VyseColors.textFaint)),
               ],
             ]),
           ),

@@ -23,6 +23,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:vyse_tv/core/lang.dart' show tr;
 import 'package:vyse_tv/core/nav.dart';
 import 'package:vyse_tv/core/nav_sections.dart';
 import 'package:vyse_tv/data/anime/anilist.dart';
@@ -468,6 +469,11 @@ abstract final class Bed {
   /// hands one over (the built-in source numbers only those called "Chapter").
   static MangaChapter chapter(String name, {double? number, String? title}) =>
       MangaChapter(id: 'ch:$name', rawName: name, url: 'https://manga.example/series/0/${Uri.encodeComponent(name)}', number: number, name: title);
+  /// A made-up manga and a made-up book with a cover (bed/scene_art.dart draws it).
+  static Manga mangaCalled(String name, int i) => Manga(id: 'm$i', title: name, url: 'https://manga.example/series/$i', coverNormal: 'https://covers.test/w500/manga$i.jpg', type: 'Manga', year: '${2012 + i}');
+  static Audiobook bookCalled(String name, String id) => Audiobook(
+    audioBookId: id, coverImage: 'https://covers.test/music/$id.jpg', dynamicSlugId: id, pageUrl: 'https://books.example/$id', source: '', title: name, uuid: id, author: 'Mara Ellison', //
+  );
   static final bookChapters = <AudiobookChapter>[
     for (var i = 1; i <= 6; i++) AudiobookChapter(title: 'Chapter $i', url: 'https://books.example/0/chapter$i.mp3'),
   ];
@@ -503,6 +509,16 @@ abstract final class Bed {
     File('${dir.path}/Inter_regular_${sha256.convert(inter)}.ttf').writeAsBytesSync(inter);
     GoogleFonts.inter();
     await GoogleFonts.pendingFonts();
+    final app = FontLoader('Inter'); // (the app's own files, as the app has them)
+    for (final w in ['Regular', 'Medium', 'SemiBold', 'Bold']) {
+      app.addFont(Future.value(ByteData.sublistView(File('assets/fonts/Inter-$w.ttf').readAsBytesSync())));
+    }
+    await app.load();
+    final arabic = FontLoader('IBM Plex Sans Arabic');
+    for (final w in ['Regular', 'Medium', 'SemiBold', 'Bold']) {
+      arabic.addFont(Future.value(ByteData.sublistView(File('assets/fonts/IBMPlexSansArabic-$w.ttf').readAsBytesSync())));
+    }
+    await arabic.load();
     final icons = FontLoader('MaterialIcons')..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'));
     await icons.load();
     // (Roboto from the Flutter SDK's own copy, Apache 2.0: test/dpad/fonts/roboto_license.txt)
@@ -609,7 +625,7 @@ abstract final class Bed {
   }
 
   /// Servers and its Jellyfin box show "Looking for servers on your network" while they look.
-  static bool get lookedForServers => find.textContaining('Looking for servers').evaluate().isEmpty;
+  static bool get lookedForServers => [tr('Looking for servers on your network…')].every((s) => find.text(s).evaluate().isEmpty);
 
   static Future<void> openSection(WidgetTester t, String id) async {
     final Finder item;

@@ -8,6 +8,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter/services.dart';
 import 'package:path/path.dart' as path;
 import 'package:path_provider/path_provider.dart';
@@ -55,6 +56,19 @@ class Upscaler {
   }
 }
 
+/// How the glow in the black bars looks (Settings > Appearance > Ambient light): how bright, rich
+/// and soft (1: as it comes), how much it fades toward the edge of the screen (0 to 1), and a
+/// colour in it with how much of it there is.
+class BarGlow {
+  const BarGlow({this.power = 1, this.rich = 1, this.soft = 1, this.fade = 0, this.colour, this.amount = 0});
+  final double power, rich, soft, fade, amount;
+
+  /// Red, green and blue, 0 to 1.
+  final (double, double, double)? colour;
+
+  String get key => [power, rich, soft, fade, if (colour case (final r, final g, final b)) ...[r, g, b, amount]].map((v) => (v * 1000).round()).join('_');
+}
+
 /// Applies an [Upscaler] and ambient lighting to one player. Calls are queued, so a quick
 /// series of changes always lands in order.
 class PictureEffects {
@@ -62,7 +76,6 @@ class PictureEffects {
   final Player _player;
 
   Future<void> _queue = Future.value();
-  String? _ambientPath;
   bool _ambientOn = false;
 
   /// What mpv was last given: the upscaler, and the picture's shape when ambient lighting is
@@ -76,11 +89,11 @@ class PictureEffects {
 
   /// Rebuilds mpv's shader chain: the upscaler's shaders, then ambient lighting last.
   /// [videoAspect] (width / height) is needed for ambient lighting; without it, it stays off.
-  Future<void> apply({required Upscaler upscaler, required bool ambient, double? videoAspect}) {
-    return _queue = _queue.then((_) => _apply(upscaler, ambient, videoAspect)).catchError((Object _) {});
+  Future<void> apply({required Upscaler upscaler, required bool ambient, double? videoAspect, BarGlow glow = const BarGlow()}) {
+    return _queue = _queue.then((_) => _apply(upscaler, ambient, videoAspect, glow)).catchError((Object _) {});
   }
 
-  Future<void> _apply(Upscaler upscaler, bool ambient, double? videoAspect) async {
+  Future<void> _apply(Upscaler upscaler, bool ambient, double? videoAspect, BarGlow glow) async {
     // NVIDIA Image Scaling is an SDR filter: on HDR it only crushes the picture, so skip it there.
     // (While mpv can't say, between files or as its output is rebuilt, the last answer stands.)
     var chosen = upscaler;
@@ -93,7 +106,7 @@ class PictureEffects {
       }
     }
     final wantAmbient = ambient && videoAspect != null && videoAspect > 0;
-    final state = '${chosen.id}|${wantAmbient ? videoAspect.toStringAsFixed(3) : '-'}';
+    final state = '${chosen.id}|${wantAmbient ? '${videoAspect.toStringAsFixed(3)}|${glow.key}' : '-'}';
     if (state == _applied) return;
     _applied = state;
     _appliedUpscaler = chosen;
@@ -108,7 +121,7 @@ class PictureEffects {
     if (wantAmbient) {
       // Subtitles stay on the picture, not in the glowing bars (an upstream mpv patch).
       await _safeSet('sub-video-rect-aspect', videoAspect.toString());
-      files.add(_ambientPath ??= await _writeAmbientShader());
+      files.add(await _writeAmbientShader(glow));
     }
     // The whole list in one go. Emptied first and filled after, it sent Android's player off
     // the GPU renderer and back.
@@ -164,16 +177,19 @@ class PictureEffects {
 
   static const _brightness = 0.3;
 
-  static Future<String> _writeAmbientShader() async {
+  /// (a file for each look: mpv keeps what it read from a path)
+  static Future<String> _writeAmbientShader(BarGlow glow) async {
     final dir = await getTemporaryDirectory();
-    final file = File(path.join(dir.path, 'shaders', 'ambient_lighting.glsl'));
+    final file = File(path.join(dir.path, 'shaders', 'ambient_lighting_${glow.key}.glsl'));
     file.parent.createSync(recursive: true);
-    await file.writeAsString(_ambientShader());
+    await file.writeAsString(ambientShader(glow));
     return file.path;
   }
 
-  static String _ambientShader() {
-    final br = _brightness.toStringAsFixed(2);
+  @visibleForTesting
+  static String ambientShader(BarGlow glow) {
+    final br = (_brightness * glow.power).toStringAsFixed(3);
+    String wide(String offset) => (double.parse(offset) * glow.soft).toStringAsFixed(2);
     final b = StringBuffer()
       ..writeln('//!HOOK MAIN')
       ..writeln('//!BIND HOOKED')
@@ -199,7 +215,7 @@ class PictureEffects {
       ('BLUR8A', 'BLUR8B', '6.0', 'Blur2'),
       ('BLUR8B', 'BLUR8C', '12.0', 'Blur3'),
     ]) {
-      _kawase(b, input, output, offset, desc);
+      _kawase(b, input, output, wide(offset), desc);
     }
     b
       ..writeln('//!HOOK MAIN')
@@ -213,7 +229,7 @@ class PictureEffects {
       ..writeln('}')
       ..writeln();
     for (final (input, output, offset, desc) in const [('TINY', 'GLOW1', '3.0', 'Blur4'), ('GLOW1', 'GLOW', '6.0', 'Blur5')]) {
-      _kawase(b, input, output, offset, desc);
+      _kawase(b, input, output, wide(offset), desc);
     }
     b
       ..writeln('//!HOOK MAIN')
@@ -238,7 +254,20 @@ class PictureEffects {
       ..writeln('        all(lessThanEqual(vid_pos, vec2(1.0)))) {')
       ..writeln('        return ORIGINAL_tex(vid_pos);')
       ..writeln('    }')
-      ..writeln('    return GLOW_tex(ORIGINAL_pos) * $br;')
+      ..writeln('    vec4 glow = GLOW_tex(ORIGINAL_pos);');
+    if (glow.rich != 1 || glow.colour != null) b.writeln('    float seen = dot(glow.rgb, vec3(0.2126, 0.7152, 0.0722));');
+    if (glow.rich != 1) b.writeln('    glow.rgb = max(mix(vec3(seen), glow.rgb, ${glow.rich.toStringAsFixed(3)}), vec3(0.0));');
+    if (glow.colour case (final r, final g, final bl)) {
+      // (as bright as the picture's own light there, so it still moves with the film)
+      b.writeln('    glow.rgb = mix(glow.rgb, vec3(${r.toStringAsFixed(4)}, ${g.toStringAsFixed(4)}, ${bl.toStringAsFixed(4)}) * (seen * 0.85 + 0.12), ${glow.amount.toStringAsFixed(3)});');
+    }
+    if (glow.fade > 0) {
+      b
+        ..writeln('    vec2 out_by = max(-vid_pos, vid_pos - vec2(1.0)) * scale / max(off, vec2(0.0001));')
+        ..writeln('    glow.rgb *= 1.0 - ${glow.fade.toStringAsFixed(3)} * clamp(max(out_by.x, out_by.y), 0.0, 1.0);');
+    }
+    b
+      ..writeln('    return vec4(min(glow.rgb * $br, vec3(1.0)), 1.0);')
       ..writeln('}');
     return b.toString();
   }

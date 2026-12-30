@@ -2,8 +2,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../core/lang.dart';
 import '../../core/layout.dart';
-import '../../core/theme.dart' show VyseColors;
 import '../../core/nav.dart' show rootNavigatorKey;
 import '../../dpad/dpad_traversal.dart';
 import '../../widgets/common.dart' show Pressable;
@@ -32,7 +32,7 @@ class FloatingLayer {
   static bool get chatOnly => MiniChat.now.value != null && MiniPlayer.session.value == null && !MiniPlayer.room.value;
 
   /// The floating windows' own focus region.
-  static final region = DpadRegionNode(debugLabel: 'floating', onExit: (d) => d == TraversalDirection.left && (onLeave?.call() ?? false));
+  static final region = DpadRegionNode(debugLabel: 'floating', onExit: (d) => mirrored(d) == TraversalDirection.left && (onLeave?.call() ?? false));
 
   /// Where focus goes when it leaves the floating windows (the shell: back to the navbar).
   static bool Function()? onLeave;
@@ -65,8 +65,8 @@ class _FloatingState extends State<_Floating> {
   // Where each one sits, as an alignment within the space it can move in: it keeps its corner
   // when the window is resized or the screen turns. The video starts top right, clear of the
   // text box and your own messages; the chat bottom right.
-  static Alignment _playerAt = const Alignment(1, -.86);
-  static Alignment _chatAt = const Alignment(1, .78);
+  static Alignment _playerAt = Alignment(onward, -.86);
+  static Alignment _chatAt = Alignment(onward, .78);
 
   late final _all = Listenable.merge([MiniPlayer.session, MiniPlayer.room, MiniChat.now]);
 
@@ -130,18 +130,13 @@ class _FloatingState extends State<_Floating> {
           width: size.width,
           height: size.height,
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(12),
-            boxShadow: const [BoxShadow(color: Color(0xB3000000), blurRadius: 28, offset: Offset(0, 10))],
-          ),
-          foregroundDecoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: VyseColors.ink.withValues(alpha: .14)),
+            borderRadius: BorderRadius.circular(16),
           ),
           // No fades or blurs from here down to the video: it is a hole cut through to mpv's
           // surface behind the window, and those would paint over it (see VyseVideo). Built
           // afresh every time this layer builds, so the video reports where it has moved to.
           child: ClipRRect(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(16),
             child: session != null ? session.view(mini: true) : RoomMiniPlayer(),
           ),
         ),

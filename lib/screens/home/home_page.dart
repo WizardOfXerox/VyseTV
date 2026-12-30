@@ -5,12 +5,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show ScrollDirection;
 import 'package:flutter/services.dart';
 
+import '../../core/lang.dart';
 import '../../core/layout.dart';
+import '../../core/nav.dart' show openDiscover;
 import '../../core/platform/platform_detector.dart' show PlatformDetector;
 import '../../core/logs/perf.dart';
 import '../../core/theme.dart';
 import '../../core/tv_theme.dart';
 import '../../data/app_settings.dart';
+import '../../data/catalog/discover.dart';
 import '../../data/catalog/meta_addons.dart';
 import '../../data/catalog/tmdb.dart';
 import '../../data/catalog/tmdb_reach.dart';
@@ -32,6 +35,7 @@ import '../../widgets/media_rows.dart';
 import '../../widgets/page_scrollbar.dart';
 import '../../widgets/section_chrome.dart' show pageRight;
 import '../../widgets/tv.dart' show TvCard;
+import '../../widgets/in_language.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -151,7 +155,9 @@ class _HomePageState extends State<HomePage> {
   void _onUnreleased() {
     if (!mounted) return;
     if (afterBuild(_onUnreleased)) return;
-    setState(() => _hero = _loadHero());
+    setState(() {
+      _hero = _loadHero();
+    });
   }
 
   /// The hero failed, and TMDB can be reached again (VyseTV turned Encrypted DNS on, or a key of
@@ -160,7 +166,9 @@ class _HomePageState extends State<HomePage> {
   void _onReach() {
     if (!mounted || !_heroFailed) return;
     // (its failure is the builder's to show, even when it fails before the builder is told of it)
-    setState(() => _hero = _loadHero()..ignore());
+    setState(() {
+      _hero = _loadHero()..ignore();
+    });
   }
 
   @override
@@ -268,9 +276,9 @@ class _HomePageState extends State<HomePage> {
     final hero = _heroKey.currentState;
     final key = e.logicalKey;
     if (_immersive) {
-      if (key == LogicalKeyboardKey.arrowRight) {
+      if (key == onwardKey) {
         hero?.next();
-      } else if (key == LogicalKeyboardKey.arrowLeft) {
+      } else if (key == backwardKey) {
         hero?.prev();
       } else if (key == LogicalKeyboardKey.arrowDown || key == LogicalKeyboardKey.pageDown || key.isBackKey) {
         if (e is KeyDownEvent) _setImmersive(false);
@@ -356,7 +364,7 @@ class _HomePageState extends State<HomePage> {
         ? (size.height * .74).clamp(460.0, 700.0)
         : tv
             ? size.height * .8
-            : (size.height * .9).clamp(500.0, 1440.0);
+            : (size.height * .86).clamp(500.0, 1200.0);
 
     // Settings > Appearance > Home (out of the box: classic, at the standard size)
     final cards = HomeLook.cards;
@@ -399,9 +407,13 @@ class _HomePageState extends State<HomePage> {
     final titleH = tv ? TvCard.textHeight(context) : 0.0;
     final titleSubH = tv ? TvCard.textHeight(context, subtitle: true) : 0.0;
 
-    Widget posters(String title, Future<List<Media>> Function() load, {bool ranked = false}) =>
+    // (none on a TV: a stop more above every row)
+    VoidCallback? seeAll(String title, DiscoverQuery? all) => all == null || tv ? null : () => openDiscover(context, title: title, query: all);
+
+    Widget posters(String title, Future<List<Media>> Function() load, {bool ranked = false, DiscoverQuery? all}) =>
         Shelf<Media>(
           title: title,
+          onAll: seeAll(title, all),
           load: load,
           maxItems: ranked ? 10 : 20,
           itemWidth: posterW,
@@ -409,22 +421,24 @@ class _HomePageState extends State<HomePage> {
           itemBuilder: (_, m, i) =>
               PosterCard(media: m, heroTag: 'home/$title/${m.key}', named: names, rank: ranked ? i + 1 : null),
         );
-    Widget landscape(String title, Future<List<Media>> Function() load) =>
+    Widget landscape(String title, Future<List<Media>> Function() load, {DiscoverQuery? all}) =>
         Shelf<Media>(
           title: title,
+          onAll: seeAll(title, all),
           load: load,
           itemWidth: landW,
           itemHeight: landW * 9 / 16 + titleSubH,
           itemBuilder: (_, m, _) => LandscapeCard(media: m, logo: logos, standIns: standIns),
         );
     // a row of titles in the cards the look gives it ([own]: its classic ones)
-    Widget titles(String title, Future<List<Media>> Function() load, CardShape own) =>
-        shapes.next(own) == CardShape.poster ? posters(title, load) : landscape(title, load);
-    Widget top10(String title, Future<List<Media>> Function() load) =>
+    Widget titles(String title, Future<List<Media>> Function() load, CardShape own, {DiscoverQuery? all}) =>
+        shapes.next(own) == CardShape.poster ? posters(title, load, all: all) : landscape(title, load, all: all);
+    Widget top10(String title, Future<List<Media>> Function() load, {DiscoverQuery? all}) =>
         shapes.next(CardShape.backdrop) == CardShape.poster
-            ? posters(title, load, ranked: true)
+            ? posters(title, load, ranked: true, all: all)
             : Shelf<Media>(
                 title: title,
+                onAll: seeAll(title, all),
                 load: load,
                 maxItems: 10,
                 itemWidth: topW,
@@ -462,8 +476,12 @@ class _HomePageState extends State<HomePage> {
             _heroFailed = snap.hasError;
             if (snap.hasError) {
               return _HeroError(
-                from: Addons.tmdbOn ? 'TMDB' : 'your addons',
-                onRetry: () => setState(() => _hero = _loadHero()),
+                from: Addons.tmdbOn ? 'TMDB' : tr('your addons'),
+                onRetry: () {
+                  setState(() {
+                    _hero = _loadHero();
+                  });
+                },
               );
             }
             final heroItems = (snap.data ?? const <Media>[])
@@ -476,10 +494,10 @@ class _HomePageState extends State<HomePage> {
             if (heroItems.isEmpty) {
               return SizedBox(
                 height: tv ? size.height : heroH,
-                child: Shimmer(
-                  child: ColoredBox(
-                    color: VyseColors.surface,
-                    child: SizedBox.expand(),
+                child: Padding(
+                  padding: HeroCarousel.frame(context),
+                  child: Shimmer(
+                    child: SkeletonBox(width: double.infinity, height: double.infinity, radius: HeroCarousel.corner(context)),
                   ),
                 ),
               );
@@ -529,15 +547,15 @@ class _HomePageState extends State<HomePage> {
                     Expanded(
                       child: Text(
                         p.subtitle.isNotEmpty
-                            ? 'Playing on ${p.peer.deviceName}: ${p.title} · ${p.subtitle}'
-                            : 'Playing on ${p.peer.deviceName}: ${p.title}',
+                            ? tr('Playing on {device}: {title} · {subtitle}', {'device': p.peer.deviceName, 'title': p.title, 'subtitle': p.subtitle})
+                            : tr('Playing on {device}: {title}', {'device': p.peer.deviceName, 'title': p.title}),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700),
                       ),
                     ),
                     const SizedBox(width: 10),
-                    Text('Take over', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: VyseColors.accent)),
+                    Text(tr('Take over'), style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: VyseColors.accent)),
                   ],
                 ),
               ),
@@ -556,7 +574,7 @@ class _HomePageState extends State<HomePage> {
       ),
       for (final a in _order)
         if (a.manifestUrl == Addon.tmdb.manifestUrl) ...[
-          () => row(const ValueKey('tmdb/hot'), titles('Hot right now', _feed.hero, CardShape.backdrop)),
+          () => row(const ValueKey('tmdb/hot'), titles(tr('Hot right now'), _feed.hero, CardShape.backdrop, all: const DiscoverQuery())),
           () => row(
             const ValueKey('tmdb/because'),
             _BecauseRow(
@@ -570,12 +588,12 @@ class _HomePageState extends State<HomePage> {
               standIns: standIns,
             ),
           ),
-          () => row(const ValueKey('tmdb/top-films'), top10("Today's top 10 films", _feed.topMoviesToday)),
-          () => row(const ValueKey('tmdb/series'), titles('Series everyone is watching', _feed.popularTv, CardShape.poster)),
+          () => row(const ValueKey('tmdb/top-films'), top10(tr("Today's top 10 films"), _feed.topMoviesToday, all: const DiscoverQuery(type: MediaType.movie))),
+          () => row(const ValueKey('tmdb/series'), titles(tr('Series everyone is watching'), _feed.popularTv, CardShape.poster, all: const DiscoverQuery(type: MediaType.tv))),
           () => row(
             const ValueKey('tmdb/services'),
             Shelf<WatchProvider>(
-              title: 'Streaming services',
+              title: tr('Streaming services'),
               load: _feed.providers,
               itemWidth: (phone ? 120 : (tv ? 150 : 172)) * scale,
               itemHeight: (phone ? 92 : (tv ? 100 : 118)) * scale,
@@ -583,12 +601,12 @@ class _HomePageState extends State<HomePage> {
               itemBuilder: (_, p, _) => PlatformTile(provider: p),
             ),
           ),
-          () => row(const ValueKey('tmdb/cinemas'), titles('In cinemas now', _feed.nowPlaying, CardShape.backdrop)),
-          () => row(const ValueKey('tmdb/anime'), titles('Anime picks', _feed.anime, CardShape.poster)),
-          () => row(const ValueKey('tmdb/top-series'), top10("Today's top 10 series", _feed.topTvToday)),
+          () => row(const ValueKey('tmdb/cinemas'), titles(tr('In cinemas now'), _feed.nowPlaying, CardShape.backdrop)),
+          () => row(const ValueKey('tmdb/anime'), titles(tr('Anime picks'), _feed.anime, CardShape.poster)),
+          () => row(const ValueKey('tmdb/top-series'), top10(tr("Today's top 10 series"), _feed.topTvToday, all: const DiscoverQuery(type: MediaType.tv))),
           if (categories) () => row(const ValueKey('tmdb/genres'), const GenreGrid()),
-          () => row(const ValueKey('tmdb/greats'), titles('All-time greats', _feed.topRated, CardShape.poster)),
-          () => row(const ValueKey('tmdb/soon'), titles('Coming soon', _feed.upcoming, CardShape.backdrop)),
+          () => row(const ValueKey('tmdb/greats'), titles(tr('All-time greats'), _feed.topRated, CardShape.poster, all: const DiscoverQuery(sort: SortBy.topRated))),
+          () => row(const ValueKey('tmdb/soon'), titles(tr('Coming soon'), _feed.upcoming, CardShape.backdrop, all: const DiscoverQuery(upcoming: true))),
         ] else
           for (final piece in AddonSection(addon: a, posterWidth: posterW, looks: addonLooks(a), collections: categories).pieceBuilders(context))
             () => row(piece.key, piece.build(context)),
@@ -632,8 +650,9 @@ class _HomePageState extends State<HomePage> {
             onVerticalDragCancel: _immersive ? () => _immersiveDragDy = 0 : null,
             child: ListView.builder(
               controller: _scroll,
+              // a screen's worth of rows built past each edge so D-pad Up/Down always finds the next row
               // ignore: deprecated_member_use
-              cacheExtent: size.height * .65,
+              cacheExtent: size.height,
               padding: EdgeInsets.only(
                 bottom: phone ? 90 + MediaQuery.paddingOf(context).bottom : 40,
               ),
@@ -698,14 +717,14 @@ class _HeroError extends StatelessWidget {
           // (with no network at all it says so: nothing VyseTV changes would help)
           ValueListenableBuilder<bool>(
             valueListenable: TmdbReach.offline,
-            builder: (context, offline, _) => Text(
-              offline ? "You're offline. Connect to the internet and try again." : "Couldn't reach $from. Check your connection.",
+            builder: (context, offline, _) => ownText(
+              offline ? tr("You're offline. Connect to the internet and try again.") : tr("Couldn't reach {from}. Check your connection.", {'from': from}),
               textAlign: TextAlign.center,
               style: TextStyle(color: VyseColors.textDim),
             ),
           ),
           const SizedBox(height: 14),
-          TextButton(onPressed: onRetry, child: const Text('Try again')),
+          TextButton(onPressed: onRetry, child: Text(tr('Try again'))),
         ],
       ),
     ),
@@ -717,11 +736,10 @@ class _Footer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: EdgeInsets.fromLTRB(Layout.inset(context), 18, 24, 24),
+    padding: EdgeInsetsDirectional.fromSTEB(Layout.inset(context), 18, 24, 24),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Container(height: 1, color: VyseColors.stroke),
         const SizedBox(height: 22),
         const Row(
           children: [
@@ -731,22 +749,37 @@ class _Footer extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 10),
-        Pressable(
-          onTap: () => openDiscord(context),
-          builder: (context, hovered, _) => Padding(
-            padding: const EdgeInsets.fromLTRB(0, 6, 16, 6),
-            child: Text(
-              'Discord',
-              style: TextStyle(
-                fontSize: 12,
-                color: hovered ? VyseColors.text : VyseColors.textFaint,
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final (name, open) in [
+              ('Discord', () => openDiscord(context)),
+              // (The Subtitle DB asks for a link to it, with the line below)
+              ('thesubtitledb.org', () => openSubtitleDb(context)),
+            ])
+              Pressable(
+                onTap: open,
+                builder: (context, hovered, _) => Padding(
+                  padding: const EdgeInsetsDirectional.fromSTEB(0, 6, 16, 6),
+                  child: Text(
+                    name,
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: hovered ? VyseColors.text : VyseColors.textFaint,
+                    ),
+                  ),
+                ),
               ),
-            ),
-          ),
+          ],
         ),
         const SizedBox(height: 8),
         Text(
-          'This product uses the TMDB API but is not endorsed or certified by TMDB.',
+          tr('This product uses the TMDB API but is not endorsed or certified by TMDB.'),
+          style: TextStyle(fontSize: 11, color: VyseColors.textFaint),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          tr('This product uses the TSDB API but is not endorsed by or affiliated with TSDB.'),
           style: TextStyle(fontSize: 11, color: VyseColors.textFaint),
         ),
       ],
@@ -801,7 +834,7 @@ class _BecauseRowState extends State<_BecauseRow> {
         final w = wide ? widget.landscapeWidth : widget.posterWidth;
         return Shelf<Media>(
           key: ValueKey('because/${seed.key}'),
-          title: 'If you like ${seed.title}',
+          title: tr('If you like {title}', {'title': seed.shown}),
           titleWidget: _SeedPicker(
             seed: seed,
             watching: watching,
@@ -835,7 +868,7 @@ class _SeedPicker extends StatelessWidget {
   Widget build(BuildContext context) {
     final phone = Layout.isPhone(context);
     return Row(children: [
-      const Text('If you like '),
+      Text(tr('If you like {title}', const {'title': ''})),
       Flexible(
         child: MenuAnchor(
           alignmentOffset: const Offset(0, 6),
@@ -847,7 +880,7 @@ class _SeedPicker extends StatelessWidget {
             padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(vertical: 8)),
             maximumSize: WidgetStatePropertyAll(Size(phone ? 300 : 340, 440)),
             shape: WidgetStatePropertyAll(
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: VyseColors.ink.withValues(alpha: .08))),
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
             ),
           ),
           menuChildren: [
@@ -865,14 +898,13 @@ class _SeedPicker extends StatelessWidget {
             onTap: () => controller.isOpen ? controller.close() : controller.open(),
             builder: (context, hovered, _) => AnimatedContainer(
               duration: const Duration(milliseconds: 160),
-              padding: const EdgeInsets.fromLTRB(8, 2, 4, 2),
+              padding: const EdgeInsetsDirectional.fromSTEB(8, 2, 4, 2),
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(12),
                 color: VyseColors.accent.withValues(alpha: hovered || controller.isOpen ? .16 : .08),
-                border: Border.all(color: VyseColors.accent.withValues(alpha: hovered || controller.isOpen ? .45 : .2)),
               ),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
-                Flexible(child: Text(seed.title, maxLines: 1, overflow: TextOverflow.ellipsis)),
+                Flexible(child: ownText(seed.shown, maxLines: 1, overflow: TextOverflow.ellipsis)),
                 AnimatedRotation(
                   turns: controller.isOpen ? .5 : 0,
                   duration: const Duration(milliseconds: 180),
@@ -894,7 +926,7 @@ class _MenuLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
-    child: Text(text, style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, letterSpacing: 1.2, color: VyseColors.textFaint)),
+    child: ownText(text, style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, letterSpacing: tracking(1.2), color: VyseColors.textFaint)),
   );
 }
 
@@ -906,7 +938,9 @@ class _SeedItem extends StatelessWidget {
 
   // (a remote opens the menu on the title in use)
   @override
-  Widget build(BuildContext context) => DpadStart(
+  Widget build(BuildContext context) => InLanguage(media: media, builder: _drawn);
+
+  Widget _drawn(BuildContext context) => DpadStart(
     start: selected,
     child: MenuItemButton(
       onPressed: onTap,
@@ -935,14 +969,14 @@ class _SeedItem extends StatelessWidget {
         const SizedBox(width: 12),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-            Text(
-              media.title,
+            ownText(
+              media.shown,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(fontSize: 13.5, fontWeight: selected ? FontWeight.w800 : FontWeight.w600, color: selected ? Colors.white : VyseColors.textSoft),
             ),
             const SizedBox(height: 2),
-            Text(
+            ownText(
               [media.kind, media.year ?? ''].where((s) => s.isNotEmpty).join('  ·  '),
               style: TextStyle(fontSize: 11, color: VyseColors.textFaint),
             ),

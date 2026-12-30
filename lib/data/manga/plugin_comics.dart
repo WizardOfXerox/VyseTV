@@ -11,6 +11,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
 
+import '../../core/lang.dart';
 import '../../models/manga/manga.dart';
 import '../../models/manga/manga_chapter.dart';
 import '../books/local_ebook.dart' show LocalEbooks;
@@ -59,7 +60,7 @@ abstract final class PluginComics {
       try {
         final info = await PluginRepos.local(a.manifestUrl) ?? await PluginRepos.install(a.manifestUrl);
         for (final p in info.plugins) {
-          if (p.comic && p.catalogs.isNotEmpty && !a.comicsOff.contains(p.id) && !a.pluginsOff.contains(p.id)) {
+          if (p.comic && p.catalogs.isNotEmpty && a.pluginOn(p)) {
             out.add(ComicSource(a, p));
           }
         }
@@ -128,10 +129,10 @@ abstract final class PluginComics {
 
   static Future<({Manga manga, List<MangaChapter> chapters})> _load(Manga m) async {
     final at = _resolve(m.id);
-    if (at == null) throw StateError("the repository with this series isn't one of your addons now");
+    if (at == null) throw StateError(tr("the repository with this series isn't one of your addons now"));
     final info = await PluginRepos.local(at.addon.manifestUrl) ?? await PluginRepos.install(at.addon.manifestUrl);
     final p = info.plugins.where((x) => x.id == at.pluginId).firstOrNull;
-    if (p == null) throw StateError('its repository no longer has that plugin');
+    if (p == null) throw StateError(tr('its repository no longer has that plugin'));
     final url = at.addon.manifestUrl;
     String chapterId(String link) => PluginCatalogs.wrap(url, p.id, 'ch:$link');
     if (p.vega) {
@@ -203,11 +204,11 @@ abstract final class PluginComics {
   /// Chapter [c]'s pages, in order: their pictures' links (their headers kept for [headersFor]).
   static Future<List<String>> pages(MangaChapter c) async {
     final at = _resolve(c.id);
-    if (at == null || !at.own.startsWith('ch:')) throw StateError("the repository with this series isn't one of your addons now");
+    if (at == null || !at.own.startsWith('ch:')) throw StateError(tr("the repository with this series isn't one of your addons now"));
     final link = at.own.substring(3);
     final info = await PluginRepos.local(at.addon.manifestUrl) ?? await PluginRepos.install(at.addon.manifestUrl);
     final p = info.plugins.where((x) => x.id == at.pluginId).firstOrNull;
-    if (p == null) throw StateError('its repository no longer has that plugin');
+    if (p == null) throw StateError(tr('its repository no longer has that plugin'));
     final List list;
     if (p.vega) {
       final r = await PluginRepos.ask(at.addon.manifestUrl, p.id, '__vegaPages', {'link': link});

@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/baked_gradient.dart';
 import '../../core/layout.dart';
+import '../../core/look.dart';
 import '../../core/nav.dart' show openDetails;
 import '../../core/theme.dart';
 import '../../core/tv_theme.dart';
@@ -15,6 +16,7 @@ import '../../data/playback/watch_progress.dart';
 import '../player/player_page.dart';
 import '../../dpad/dpad_reveal.dart';
 import '../../dpad/dpad_traversal.dart';
+import '../../widgets/ambient.dart';
 import '../../widgets/common.dart';
 import '../../widgets/media_rows.dart' show CardName, ShelfHeader, coverWidth, decodeWidth, tvRowGap, tvRowRoom;
 import '../../widgets/section_chrome.dart' show NetImage;
@@ -22,6 +24,9 @@ import '../../widgets/tv.dart' show TvCard;
 import '../../widgets/watched_marks.dart';
 import 'up_next.dart';
 import '../../core/interface_scale.dart' show InterfaceScale;
+import '../../core/lang.dart';
+import '../../widgets/liquid.dart';
+import '../../widgets/in_language.dart';
 
 /// "Continue watching": what's half watched, newest first, and shows whose episode was watched to
 /// the end, with the next one when it's out ("Up next"). Hidden when there's nothing.
@@ -109,13 +114,13 @@ class _ContinueWatchingRowState extends State<ContinueWatchingRow> {
     final w = poster ?? (phone ? 256.0 : (tv ? 260.0 : 336.0)) * widget.scale;
     // a TV: the TV look's card, the title and where you are written under the picture
     final h = (poster != null ? poster * 1.5 + (named ? CardName.height : 0) : w * 9 / 16) + (tv ? TvCard.textHeight(context, subtitle: true) : 0);
-    final room = tv ? tvRowRoom(h) : 4.0;
+    final room = tv ? tvRowRoom(h) : 6.0;
     return DpadRevealBlock(
       child: Padding(
-      padding: EdgeInsets.only(bottom: phone ? 22 : 30),
+      padding: EdgeInsets.only(bottom: phone ? 30 : (tv ? 30 : 42)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         ShelfHeader(
-          title: 'Continue watching',
+          title: tr('Continue watching'),
           onPrev: phone || entries.length < 3 ? null : () => _page(-1),
           onNext: phone || entries.length < 3 ? null : () => _page(1),
         ),
@@ -129,9 +134,9 @@ class _ContinueWatchingRowState extends State<ContinueWatchingRow> {
               child: ListView.separated(
               controller: _scroll,
               scrollDirection: Axis.horizontal,
-              padding: EdgeInsets.fromLTRB(Layout.inset(context), room, phone ? 16 : 40, room),
+              padding: EdgeInsetsDirectional.fromSTEB(Layout.inset(context), room, phone ? 16 : 40, room),
               itemCount: entries.length,
-              separatorBuilder: (_, _) => SizedBox(width: tv ? tvRowGap : (poster != null ? 10 : 12)),
+              separatorBuilder: (_, _) => SizedBox(width: tv ? tvRowGap : 14),
               itemBuilder: (context, i) => SizedBox(
                 width: w,
                 child: FadeSlideIn(
@@ -153,10 +158,10 @@ class _ContinueWatchingRowState extends State<ContinueWatchingRow> {
 
 String _left(Duration d) {
   final m = (d.inSeconds / 60).ceil();
-  if (m <= 1) return 'Almost done';
-  if (m < 60) return '$m min left';
+  if (m <= 1) return tr('Almost done');
+  if (m < 60) return trn(m, '{n} min left', '{n} min left');
   final rest = m % 60;
-  return rest == 0 ? '${m ~/ 60} h left' : '${m ~/ 60} h $rest min left';
+  return rest == 0 ? tr('{n} h left', {'n': m ~/ 60}) : trn(m ~/ 60, '{n} h {rest} min left', '{n} h {rest} min left', {'rest': rest});
 }
 
 /// Backdrop and logo; a ring-shaped play button that shows how far in you are, and a glowing
@@ -280,21 +285,20 @@ class _ResumeCardState extends State<_ResumeCard> {
         children: [
           Icon(icon, size: 18, color: VyseColors.textDim),
           const SizedBox(width: 10),
-          Text(label, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+          ownText(label, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
         ],
       ),
     );
-    final choice = await showMenu<String>(
+    final choice = await showVyseMenu<String>(
       context: context,
       // (on a phone, above the navbar)
       useRootNavigator: true,
       color: VyseColors.surfaceHi,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: BorderSide(color: VyseColors.stroke)),
       position: RelativeRect.fromLTRB(InterfaceScale.inApp(p).dx, InterfaceScale.inApp(p).dy, InterfaceScale.inApp(p).dx, InterfaceScale.inApp(p).dy),
       items: [
-        item('watched', Icons.check_circle_outline_rounded, 'Mark as watched'),
-        item('remove', Icons.close_rounded, 'Remove from Continue watching'),
-        item('details', Icons.info_outline_rounded, widget.entry.media.isTv ? 'Go to show' : 'Go to film'),
+        item('watched', Icons.check_circle_outline_rounded, tr('Mark as watched')),
+        item('remove', Icons.close_rounded, tr('Remove from Continue watching')),
+        item('details', Icons.info_outline_rounded, widget.entry.media.isTv ? tr('Go to show') : tr('Go to film')),
       ],
     );
     if (!mounted) return;
@@ -309,7 +313,9 @@ class _ResumeCardState extends State<_ResumeCard> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => InLanguage(media: widget.entry.media, builder: _drawn);
+
+  Widget _drawn(BuildContext context) {
     final e = widget.entry;
     final next = widget.next;
     final (season, episode, name) = next != null ? (next.season, next.number, next.name) : (e.season, e.episode, e.episodeName);
@@ -317,7 +323,7 @@ class _ResumeCardState extends State<_ResumeCard> {
         ? '${episodeLabel(season, episode)}${name == null ? '' : '  $name'}'
         : (e.media.year ?? e.media.kind);
     final fraction = next != null ? 0.0 : e.fraction;
-    final left = next != null ? 'Up next' : _left(e.left);
+    final left = next != null ? tr('Up next') : _left(e.left);
     // the poster; a wide card's backdrop (anime or addon without a banner: their cover)
     final art = widget.poster
         ? (e.media.poster() ?? e.media.backdrop('w780'))
@@ -333,17 +339,20 @@ class _ResumeCardState extends State<_ResumeCard> {
     final poster = widget.poster;
     // (part of what is pressed, outside the card's outline)
     if (tvLook) return _tvCard(context, sub: sub, left: left, art: art, fallbackArt: fallbackArt, wideArt: wideArt, fraction: fraction);
-    final below = widget.named ? CardName(title: e.media.title, detail: sub) : null;
+    final below = widget.named ? CardName(title: e.media.shown, detail: sub) : null;
     return GestureDetector(
       onLongPressStart: (d) => _menu(d.globalPosition),
       onSecondaryTapUp: (d) => _menu(d.globalPosition),
-      child: Pressable(
+      child: MouseRegion(
+       onEnter: (_) => Ambient.lend(context, e.media.backdrop('w780') ?? art),
+       onExit: (_) => Ambient.lend(context, null),
+       child: Pressable(
         onTap: _play,
         // holding OK does what a long press does: the menu
         onLongPress: _menu,
         // (the ring goes round the card, not the name under it)
         focusInset: below == null ? EdgeInsets.zero : const EdgeInsets.only(bottom: CardName.height),
-        builder: (context, hovered, pressed) => _withBelow(below, AnimatedScale(
+        builder: (context, hovered, pressed) => _withBelow(below, Squish(
           scale: pressed ? .98 : (hovered ? 1.02 : 1),
           duration: const Duration(milliseconds: 160),
           curve: Curves.easeOutCubic,
@@ -352,14 +361,7 @@ class _ResumeCardState extends State<_ResumeCard> {
             clipBehavior: Clip.antiAlias,
             decoration: BoxDecoration(
               color: VyseColors.surface,
-              borderRadius: BorderRadius.circular(poster ? 7 : 12),
-              boxShadow: [
-                if (hovered) BoxShadow(color: VyseColors.accent.withValues(alpha: .22), blurRadius: 22, offset: const Offset(0, 6)),
-              ],
-            ),
-            foregroundDecoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(poster ? 7 : 12),
-              border: Border.all(color: hovered ? VyseColors.ink.withValues(alpha: .9) : VyseColors.ink.withValues(alpha: .06), width: hovered ? 1.5 : 1),
+              borderRadius: BorderRadius.circular(poster ? Look.card : 22),
             ),
             child: Stack(fit: StackFit.expand, children: [
               // backdrop, drifting in a touch on hover
@@ -393,56 +395,56 @@ class _ResumeCardState extends State<_ResumeCard> {
                 Positioned(
                   left: 10,
                   right: 10,
-                  bottom: 12,
+                  bottom: 22,
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
                     // (with its name under the card, this line is there)
                     if (!widget.named)
-                      Text(
+                      ownText(
                         sub,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 11.5, height: 1.2, fontWeight: FontWeight.w600, color: Color(0xFFD5D7E2)),
+                        style: const TextStyle(fontSize: 11.5, height: 1.2, fontWeight: FontWeight.w600, color: Color(0xFFD2D2D8)),
                       ),
-                    Text(left, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, height: 1.25, fontWeight: FontWeight.w700, color: VyseColors.accent)),
+                    ownText(left, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, height: 1.25, fontWeight: FontWeight.w700, color: Colors.white)),
                   ]),
                 )
               else
               // title art and where you are
-              Positioned(
-                left: 14,
-                right: phone ? 58 : 14,
-                bottom: 14,
+              PositionedDirectional(
+                start: 16,
+                end: phone ? 62 : 16,
+                bottom: 26,
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
                   FutureBuilder<String?>(
                     future: widget.logo ? _logo : _noLogo,
                     builder: (context, snap) => snap.data == null
-                        ? Text(
-                            e.media.title,
+                        ? ownText(
+                            e.media.shown,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: TextStyle(fontSize: phone ? 15 : 17, fontWeight: FontWeight.w800, letterSpacing: -.2),
+                            style: TextStyle(fontSize: phone ? 16 : 18, fontWeight: FontWeight.w700, letterSpacing: -.3, color: Colors.white),
                           )
                         : ConstrainedBox(
                             constraints: BoxConstraints(maxWidth: phone ? 130 : 170, maxHeight: phone ? 30 : 38),
                             child: CachedNetworkImage(
                               imageUrl: snap.data!,
                               fit: BoxFit.contain,
-                              alignment: Alignment.bottomLeft,
+                              alignment: AlignmentDirectional.bottomStart.resolve(Lang.direction),
                               // (never drawn wider than its box: decoded at most that wide)
                               memCacheWidth: decodeWidth(context, phone ? 130 : 170),
                               fadeInDuration: const Duration(milliseconds: 250),
-                              errorWidget: (_, _, _) => Text(e.media.title, style: const TextStyle(fontWeight: FontWeight.w800)),
+                              errorWidget: (_, _, _) => ownText(e.media.shown, style: const TextStyle(fontWeight: FontWeight.w700, color: Colors.white)),
                             ),
                           ),
                   ),
                   const SizedBox(height: 7),
                   Row(children: [
                     Flexible(
-                      child: Text(
+                      child: ownText(
                         sub,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: Color(0xFFD5D7E2)),
+                        style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: Color(0xFFD2D2D8)),
                       ),
                     ),
                     Container(
@@ -451,16 +453,16 @@ class _ResumeCardState extends State<_ResumeCard> {
                       margin: const EdgeInsets.symmetric(horizontal: 7),
                       decoration: BoxDecoration(color: VyseColors.textFaint, shape: BoxShape.circle),
                     ),
-                    Text(left, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: VyseColors.accent)),
+                    ownText(left, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Colors.white)),
                   ]),
                 ]),
               ),
               // play: a ring that fills with progress. Centre on hover; always there on touch
               // (a poster's top corner, above its art's title).
               if (phone && poster)
-                Positioned(right: 8, top: 8, child: _Ring(fraction: fraction, size: 32))
+                PositionedDirectional(end: 8, top: 8, child: _Ring(fraction: fraction, size: 32))
               else if (phone)
-                Positioned(right: 12, bottom: 14, child: _Ring(fraction: fraction, size: 38))
+                PositionedDirectional(end: 14, bottom: 24, child: _Ring(fraction: fraction, size: 38))
               else
                 Center(
                   child: AnimatedOpacity(
@@ -476,45 +478,39 @@ class _ResumeCardState extends State<_ResumeCard> {
                 ),
               // mark watched, remove (desktop hover)
               if (!phone)
-                Positioned(
+                PositionedDirectional(
                   top: 8,
-                  right: 8,
+                  end: 8,
                   child: AnimatedOpacity(
                     opacity: hovered ? 1 : 0,
                     duration: const Duration(milliseconds: 160),
                     child: IgnorePointer(
                       ignoring: !hovered,
                       child: Row(mainAxisSize: MainAxisSize.min, children: [
-                        _HoverButton(icon: Icons.check_rounded, tooltip: 'Mark as watched', onTap: _watched),
+                        _HoverButton(icon: Icons.check_rounded, tooltip: tr('Mark as watched'), onTap: _watched),
                         const SizedBox(width: 6),
-                        _HoverButton(icon: Icons.close_rounded, tooltip: 'Remove from Continue watching', onTap: _remove),
+                        _HoverButton(icon: Icons.close_rounded, tooltip: tr('Remove from Continue watching'), onTap: _remove),
                       ]),
                     ),
                   ),
                 ),
-              // progress along the bottom edge
+              // how far in you are: a visor, clear of the card's corners
               Positioned(
-                left: 0,
-                right: 0,
-                bottom: 0,
-                child: Stack(children: [
-                  Container(height: 3, color: VyseColors.ink.withValues(alpha: .16)),
-                  if (fraction > 0)
-                  FractionallySizedBox(
-                    widthFactor: fraction,
-                    child: Container(
-                      height: 3,
-                      decoration: BoxDecoration(
-                        color: VyseColors.accent,
-                        boxShadow: [BoxShadow(color: VyseColors.accent.withValues(alpha: .7), blurRadius: 8)],
-                      ),
-                    ),
-                  ),
-                ]),
+                left: 16,
+                right: 16,
+                bottom: 14,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(2),
+                  child: Stack(children: [
+                    Container(height: 4, color: Colors.white.withValues(alpha: .24)),
+                    if (fraction > 0) FractionallySizedBox(widthFactor: fraction, child: Container(height: 4, color: VyseColors.accent)),
+                  ]),
+                ),
               ),
             ]),
           ),
         )),
+      ),
       ),
     );
   }
@@ -541,8 +537,7 @@ class _HoverButton extends StatelessWidget {
       height: 28,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: Colors.black.withValues(alpha: h ? .8 : .55),
-        border: Border.all(color: Colors.white.withValues(alpha: h ? .5 : .2)),
+        color: Colors.black.withValues(alpha: h ? .85 : .55),
       ),
       child: Icon(icon, size: 16),
     ),
@@ -555,7 +550,7 @@ extension on _ResumeCardState {
   Widget _tvCard(BuildContext context, {required String sub, required String left, required String? art, String? fallbackArt, required double fraction, bool wideArt = false}) {
     final scheme = Theme.of(context).colorScheme;
     return TvCard(
-      title: widget.entry.media.title,
+      title: widget.entry.media.shown,
       subtitle: '$sub  ·  $left',
       onTap: _play,
       onLongPress: _menu,
@@ -578,7 +573,7 @@ extension on _ResumeCardState {
             child: Container(
               height: 4,
               color: Colors.black.withValues(alpha: .5),
-              alignment: Alignment.centerLeft,
+              alignment: AlignmentDirectional.centerStart,
               child: FractionallySizedBox(widthFactor: fraction.clamp(0.0, 1.0), child: ColoredBox(color: scheme.primary, child: const SizedBox.expand())),
             ),
           ),
@@ -599,8 +594,7 @@ class _Ring extends StatelessWidget {
       Container(
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          color: Colors.black.withValues(alpha: .55),
-          boxShadow: const [BoxShadow(color: Color(0x80000000), blurRadius: 12)],
+          color: Colors.black.withValues(alpha: .6),
         ),
       ),
       SizedBox.square(

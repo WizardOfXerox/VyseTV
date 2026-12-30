@@ -67,7 +67,7 @@ void main() {
     expect(find.byType(TvDock), findsOneWidget);
     expect(find.byType(PlayerDock), findsNothing, reason: 'not the desktop\'s dock');
     expect(key(), 'Play / pause (Space)', reason: 'the ring starts on Play');
-    expect(await keys(t), ['Play / pause (Space)', 'Subtitles (C)', 'Audio', 'Sources', 'Settings (S)', 'Stream info'], reason: 'a film: no episodes, and no volume or skip keys on a TV');
+    expect(await keys(t), ['Play / pause (Space)', 'Subtitles (C)', 'Audio', 'Sources', 'Settings (S)', 'Switch device (D)', 'Stream info'], reason: 'a film: no episodes, and no volume or skip keys on a TV');
     final tops = {for (final k in find.descendant(of: find.byType(TvDock), matching: find.byType(Pressable)).evaluate()) t.getCenter(find.byWidget(k.widget)).dy};
     expect(tops.length, 1, reason: 'one row');
     expect(t.getRect(find.byType(TvDock)).left, lessThan(60), reason: 'from the left edge');
@@ -126,7 +126,7 @@ void main() {
   testWidgets('a TV: Episodes fills the screen too: the seasons, and beside them the episodes of the season the ring is on', (t) async {
     await Bed.openPlayer(t, series: true);
     await Bed.down(t);
-    expect(await keys(t), ['Play / pause (Space)', 'Previous episode (P)', 'Next episode (N)', 'Episodes (E)', 'Subtitles (C)', 'Audio', 'Sources', 'Settings (S)', 'Stream info']);
+    expect(await keys(t), ['Play / pause (Space)', 'Previous episode (P)', 'Next episode (N)', 'Episodes (E)', 'Subtitles (C)', 'Audio', 'Sources', 'Settings (S)', 'Switch device (D)', 'Stream info']);
     await Bed.picture(t, 'tv8/controls_series');
 
     await goTo(t, 'Episodes (E)');

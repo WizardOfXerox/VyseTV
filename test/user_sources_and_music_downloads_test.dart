@@ -125,7 +125,7 @@ void main() {
       try {
         await t.pumpWidget(const MaterialApp(home: Scaffold(body: MangaPage())));
         await t.pump(const Duration(milliseconds: 100));
-        expect(find.text('Manga'), findsOneWidget);
+        expect(find.text('Manga'), findsWidgets);
         expect(find.text('Sources'), findsOneWidget);
         await t.pumpWidget(const SizedBox.shrink());
         await t.pump(const Duration(seconds: 21));

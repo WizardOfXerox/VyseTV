@@ -1,3 +1,4 @@
+import '../../core/lang.dart';
 // VyseTV stand-in for upstream's generated slang translations: English only, just the
 // namespaces the server engine uses. Generated from upstream's lib/i18n/en.i18n.json.
 // ignore_for_file: non_constant_identifier_names, unnecessary_brace_in_string_interps
@@ -23,7 +24,7 @@ class _T {
 class _TVideoSettings {
   const _TVideoSettings._();
   String get playbackSpeed => 'Playback Speed';
-  String get normalSpeed => 'Normal';
+  String get normalSpeed => tr('Normal');
   String sleepTimerActive({required Object duration}) => 'Active (${duration})';
   String get zoom => 'Zoom';
   String get sleepTimer => 'Sleep Timer';
@@ -43,7 +44,7 @@ class _TVideoSettings {
   String get audioOutputDolbyAudio => 'Dolby Audio';
   String get audioOutputSurround => 'Surround';
   String get audioOutputSpatial => 'Spatial Audio';
-  String get audioOutputStereo => 'Stereo';
+  String get audioOutputStereo => tr('Stereo');
   String get audioNormalization => 'Normalize Loudness';
   String get audioNormalizationDisablesPassthrough => 'Decodes audio to PCM; passthrough is off while this is on';
 }
@@ -131,9 +132,9 @@ class _TVideoControls {
   String get skipIntro => 'Skip Intro';
   String get skipCredits => 'Skip Credits';
   String get nextEpisode => 'Next Episode';
-  String subtitleTrack({required Object n}) => 'Track ${n}';
+  String subtitleTrack({required Object n}) => tr('Track {n}', {'n': n});
   String subtitleFile({required Object name}) => 'Subtitle ${name}';
-  String forcedTrack({required Object label}) => '${label} (Forced)';
+  String forcedTrack({required Object label}) => tr('{label} (Forced)', {'label': label});
   String get osdSubtitlesOff => 'Subtitles: Off';
   String osdSubtitles({required Object track}) => 'Subtitles: ${track}';
   String osdAudio({required Object track}) => 'Audio: ${track}';
@@ -155,7 +156,7 @@ class _TServerSelection {
   const _TServerSelection._();
   String noServersFoundForAccount({required Object username, required Object email}) => 'No servers found for ${username} (${email})';
   String failedToLoadServers({required Object error}) => 'Failed to load servers: ${error}';
-  String get noValidServers => 'No usable servers were found on this account';
+  String get noValidServers => tr('No usable servers were found on this account');
 }
 
 class _TProfiles {
@@ -224,13 +225,13 @@ class _TProfiles {
   String get pinExplain => '4-digit PIN required to switch profiles.';
   String get continueButton => 'Continue';
   String get pinsDontMatch => 'PINs don\'t match';
-  String get tokenIdentityMismatch => 'The Plex profile token resolved to an unexpected server';
+  String get tokenIdentityMismatch => tr('The Plex profile token resolved to an unexpected server');
 }
 
 class _TPlaylists {
   const _TPlaylists._();
   String get title => 'Playlists';
-  String get playlist => 'Playlist';
+  String get playlist => tr('Playlist');
   String get noPlaylists => 'No playlists found';
   String get create => 'Create Playlist';
   String get playlistName => 'Playlist Name';
@@ -270,12 +271,12 @@ class _TMessages {
   String get searchPartialResults => 'Some media servers could not be searched. Showing available results.';
   String get streamInterrupted => 'The stream was interrupted. Press play or seek to retry.';
   String get liveStreamInterrupted => 'The live stream was interrupted. Press play to retry.';
-  String get fileInfoNotAvailable => 'File information not available';
-  String get playbackAuthenticationRequired => 'Sign in to the media server again to play this item.';
-  String get playbackServerUnavailable => 'The media server is unavailable. Try again later.';
-  String get playbackDataInvalid => 'The server returned invalid playback information.';
-  String get playbackCancelled => 'Playback was canceled.';
-  String get playbackFailed => 'Playback could not be started.';
+  String get fileInfoNotAvailable => tr('File information not available');
+  String get playbackAuthenticationRequired => tr('Sign in to the media server again to play this item.');
+  String get playbackServerUnavailable => tr('The media server is unavailable. Try again later.');
+  String get playbackDataInvalid => tr('The server returned invalid playback information.');
+  String get playbackCancelled => tr('Playback was canceled.');
+  String get playbackFailed => tr('Playback could not be started.');
   String playbackFailedDetail({required Object error}) => 'Playback could not be started: ${error}';
   String get audioOutputFailed => 'The audio output stopped responding. Check the TV or receiver\'s audio connection; if other apps have no sound either, restart the device.';
   String get mediaUnavailable => 'This content is no longer available.';
@@ -308,20 +309,20 @@ class _TMessages {
   String failedPlayback({required Object action, required Object error}) => 'Failed to ${action}: ${error}';
   String get switchingToCompatiblePlayer => 'Switching to compatible player...';
   String get serverLimitTitle => 'Playback failed';
-  String get serverLimitBody => 'Server error (HTTP 500). A bandwidth/transcoding limit likely rejected this session. Ask the owner to adjust it.';
+  String get serverLimitBody => tr('Server error (HTTP 500). A bandwidth/transcoding limit likely rejected this session. Ask the owner to adjust it.');
   String get serverLimitTranscode => 'Try transcoding';
   String get mediaUnreadableTitle => 'File unavailable';
   String get mediaUnreadableBody => 'The server found this item but could not read its file (HTTP 404). The file was probably moved, deleted, or its storage is offline. Ask the server owner to check the file and rescan the library.';
   String get serverBusyTitle => 'Stream unavailable';
   String get serverBusyBody => 'The server kept refusing to stream this file (HTTP 503). It may be restarting, busy, or the file\'s storage may be offline. Try again in a moment — if it keeps happening, ask the server owner to check the server and the file\'s storage.';
   String get playbackNotAllowedTitle => 'Playback not allowed';
-  String get playbackNotAllowedBody => 'The server refused to stream this item (HTTP 403). Your account may not have permission to play it, or the server may only allow playback on its local network.';
+  String get playbackNotAllowedBody => tr('The server refused to stream this item (HTTP 403). Your account may not have permission to play it, or the server may only allow playback on its local network.');
   String get logsUploaded => 'Logs uploaded';
   String get logsUploadFailed => 'Failed to upload logs';
   String get logId => 'Log ID';
   String get burnedSubtitlesUseMenu => 'Subtitles are burned into this stream. Change them from the subtitle menu.';
   String get noVideoUrl => 'No video URL available';
-  String get playbackNoMediaSources => 'The server returned no playable media sources';
+  String get playbackNoMediaSources => tr('The server returned no playable media sources');
   String get playbackDataNotPrepared => 'Playback was started before its data was ready';
   String get streamSelectionUnavailable => 'Stream selection is not available for this source';
   String get streamSelectionFailed => 'Could not apply the selected streams';
@@ -339,11 +340,11 @@ class _TLiveTv {
   String get serverNotConnected => 'Live TV server is not connected.';
   String get noPrograms => 'No program data available';
   String get liveStreamFailed => 'Live stream failed';
-  String get unknownProgram => 'Unknown Program';
-  String get unknownHub => 'Unknown';
-  String get unknownError => 'Unknown error';
-  String channelNumber({required Object number}) => 'Channel ${number}';
-  String get unknownChannel => 'Unknown channel';
+  String get unknownProgram => tr('Unknown Program');
+  String get unknownHub => tr('Unknown');
+  String get unknownError => tr('Unknown error');
+  String channelNumber({required Object number}) => tr('Channel {number}', {'number': number});
+  String get unknownChannel => tr('Unknown channel');
   String get live => 'LIVE';
   String get premiereBadge => 'NEW';
   String get reloadGuide => 'Reload Guide';
@@ -353,8 +354,8 @@ class _TLiveTv {
   String get channelsSection => 'Channels';
   String get programsSection => 'Programs';
   String get now => 'Now';
-  String get today => 'Today';
-  String get tomorrow => 'Tomorrow';
+  String get today => tr('Today');
+  String get tomorrow => tr('Tomorrow');
   String get midnight => 'Midnight';
   String get overnight => 'Overnight';
   String get morning => 'Morning';
@@ -375,8 +376,8 @@ class _TLiveTv {
   String get watchLive => 'Watch Live';
   String get goToLive => 'Go to Live';
   String get record => 'Record';
-  String get recordEpisode => 'Record Episode';
-  String get recordSeries => 'Record Series';
+  String get recordEpisode => tr('Record Episode');
+  String get recordSeries => tr('Record Series');
   String get recordOptions => 'Record Options';
   String get saveTo => 'Save to';
   String get recordings => 'Recordings';
@@ -412,7 +413,7 @@ class _TLiveTv {
   final _TLiveTvRecordSettings recordSettings = const _TLiveTvRecordSettings._();
   String startingInMinutes({required Object minutes}) => 'Starting in ${minutes} min';
   String dayAtTime({required Object day, required Object time}) => '${day} at ${time}';
-  String invalidPlaybackData({required Object product}) => '${product} returned invalid Live TV playback data';
+  String invalidPlaybackData({required Object product}) => tr('{product} returned invalid Live TV playback data', {'product': product});
   String get failedToStartChannel => 'Could not start the live channel';
   String get failedToBuildStreamUrl => 'Could not build the stream URL';
   String playbackStartFailed({required Object reason}) => 'Couldn\'t start the channel: ${reason}';
@@ -421,20 +422,20 @@ class _TLiveTv {
 
 class _TLiveTvRecordSettings {
   const _TLiveTvRecordSettings._();
-  String get startEarly => 'Start early (seconds)';
-  String get endLate => 'End late (seconds)';
-  String get newOnly => 'Only new episodes';
-  String get anyChannel => 'Record on any channel';
-  String get anyTime => 'Record at any time';
-  String get skipInLibrary => 'Skip episodes already in the library';
-  String get keepUpTo => 'Episodes to keep';
-  String get keepUpToHint => '0 keeps every episode';
+  String get startEarly => tr('Start early (seconds)');
+  String get endLate => tr('End late (seconds)');
+  String get newOnly => tr('Only new episodes');
+  String get anyChannel => tr('Record on any channel');
+  String get anyTime => tr('Record at any time');
+  String get skipInLibrary => tr('Skip episodes already in the library');
+  String get keepUpTo => tr('Episodes to keep');
+  String get keepUpToHint => tr('0 keeps every episode');
 }
 
 class _TLibraries {
   const _TLibraries._();
   String get title => 'Libraries';
-  String get fallbackTitle => 'Library';
+  String get fallbackTitle => tr('Library');
   String get scanLibraryFiles => 'Scan Library Files';
   String get scanLibrary => 'Scan Library';
   String get analyze => 'Analyze';
@@ -515,26 +516,26 @@ class _TLibrariesAdvancedFilters {
 
 class _TLibrariesSortLabels {
   const _TLibrariesSortLabels._();
-  String get title => 'Title';
-  String get dateAdded => 'Date Added';
-  String get releaseDate => 'Release Date';
-  String get rating => 'Rating';
-  String get communityRating => 'Community Rating';
-  String get criticRating => 'Critic Rating';
-  String get userRating => 'User Rating';
-  String get datePlayed => 'Date Played';
-  String get playCount => 'Play Count';
-  String get productionYear => 'Production Year';
-  String get runtime => 'Runtime';
-  String get officialRating => 'Official Rating';
-  String get premiereDate => 'Premiere Date';
-  String get startDate => 'Start Date';
-  String get airTime => 'Air Time';
-  String get studio => 'Studio';
-  String get random => 'Random';
-  String get dateShared => 'Date Shared';
-  String get latestEpisodeAirDate => 'Latest Episode Air Date';
-  String get lastEpisodeDateAdded => 'Last Episode Date Added';
+  String get title => tr('Title');
+  String get dateAdded => tr('Date Added');
+  String get releaseDate => tr('Release Date');
+  String get rating => tr('Rating');
+  String get communityRating => tr('Community Rating');
+  String get criticRating => tr('Critic Rating');
+  String get userRating => tr('User Rating');
+  String get datePlayed => tr('Date Played');
+  String get playCount => tr('Play Count');
+  String get productionYear => tr('Production Year');
+  String get runtime => tr('Runtime');
+  String get officialRating => tr('Official Rating');
+  String get premiereDate => tr('Premiere Date');
+  String get startDate => tr('Start Date');
+  String get airTime => tr('Air Time');
+  String get studio => tr('Studio');
+  String get random => tr('Random');
+  String get dateShared => tr('Date Shared');
+  String get latestEpisodeAirDate => tr('Latest Episode Air Date');
+  String get lastEpisodeDateAdded => tr('Last Episode Date Added');
   String get dateDownloaded => 'Date Downloaded';
   String get size => 'Size';
   String get library => 'Library';
@@ -542,14 +543,14 @@ class _TLibrariesSortLabels {
 
 class _TLibrariesFilterCategories {
   const _TLibrariesFilterCategories._();
-  String get genre => 'Genre';
-  String get year => 'Year';
-  String get contentRating => 'Content Rating';
-  String get tag => 'Tag';
-  String get unwatched => 'Unwatched';
-  String get unplayed => 'Unplayed';
-  String get favorites => 'Favorites';
-  String get filePath => 'File Path';
+  String get genre => tr('Genre');
+  String get year => tr('Year');
+  String get contentRating => tr('Content Rating');
+  String get tag => tr('Tag');
+  String get unwatched => tr('Unwatched');
+  String get unplayed => tr('Unplayed');
+  String get favorites => tr('Favorites');
+  String get filePath => tr('File Path');
 }
 
 class _TLibrariesGroupings {
@@ -690,8 +691,8 @@ class _TFileInfo {
   String get flagHearingImpaired => 'Hearing impaired';
   String get flagDub => 'Dub';
   String get flagOriginal => 'Original';
-  String get channelsMono => 'Mono';
-  String dolbyVisionProfile({required Object profile}) => 'Profile ${profile}';
+  String get channelsMono => trAs('Mono (sound)', 'Mono');
+  String dolbyVisionProfile({required Object profile}) => tr('Profile {profile}', {'profile': profile});
 }
 
 class _TDiscover {
@@ -699,16 +700,16 @@ class _TDiscover {
   String get title => 'Discover';
   String get noContentAvailable => 'No content available';
   String get addMediaToLibraries => 'Add some media to your libraries';
-  String get continueWatching => 'Continue Watching';
-  String continueWatchingIn({required Object library}) => 'Continue Watching in ${library}';
+  String get continueWatching => tr('Continue Watching');
+  String continueWatchingIn({required Object library}) => tr('Continue Watching in {library}', {'library': library});
   String get selectVersion => 'Select Version';
-  String get nextUp => 'Next Up';
-  String nextUpIn({required Object library}) => 'Next Up in ${library}';
-  String get recentlyAdded => 'Recently Added';
-  String recentlyAddedIn({required Object library}) => 'Recently Added in ${library}';
-  String latestAlbumsIn({required Object library}) => 'Latest Albums in ${library}';
-  String recentlyPlayedIn({required Object library}) => 'Recently Played in ${library}';
-  String mostPlayedIn({required Object library}) => 'Most Played in ${library}';
+  String get nextUp => tr('Next Up');
+  String nextUpIn({required Object library}) => tr('Next Up in {library}', {'library': library});
+  String get recentlyAdded => tr('Recently Added');
+  String recentlyAddedIn({required Object library}) => tr('Recently Added in {library}', {'library': library});
+  String latestAlbumsIn({required Object library}) => tr('Latest Albums in {library}', {'library': library});
+  String recentlyPlayedIn({required Object library}) => tr('Recently Played in {library}', {'library': library});
+  String mostPlayedIn({required Object library}) => tr('Most Played in {library}', {'library': library});
   String playEpisode({required Object season, required Object episode}) => 'S${season}E${episode}';
   String get overview => 'Overview';
   String get cast => 'Cast';
@@ -720,7 +721,7 @@ class _TDiscover {
   String get movie => 'Movie';
   String get tvShow => 'TV Show';
   String minutesLeft({required Object minutes}) => '${minutes} min left';
-  String get moreLikeThis => 'More Like This';
+  String get moreLikeThis => tr('More Like This');
   String titleCount({required num n}) => n == 1 ? '${n} title' : '${n} titles';
   final _TDiscoverPerson person = const _TDiscoverPerson._();
 }
@@ -746,7 +747,7 @@ class _TCommon {
   String get confirm => 'Confirm';
   String get retry => 'Retry';
   String get logout => 'Log out';
-  String get unknown => 'Unknown';
+  String get unknown => tr('Unknown');
   String get refresh => 'Refresh';
   String get yes => 'Yes';
   String get no => 'No';
@@ -771,7 +772,7 @@ class _TCommon {
   String get options => 'Options';
   String seasonNumber({required Object number}) => 'Season ${number}';
   String episodeNumberTitle({required Object number, required Object title}) => 'Episode ${number} - ${title}';
-  String chapterNumber({required Object number}) => 'Chapter ${number}';
+  String chapterNumber({required Object number}) => tr('Chapter {number}', {'number': number});
   String get reconnect => 'Reconnect';
   String get viewAll => 'View All';
   String get checkingNetwork => 'Checking network...';
@@ -791,18 +792,18 @@ class _TCommon {
 
 class _TCommonMediaKind {
   const _TCommonMediaKind._();
-  String get movie => 'Movie';
-  String get show => 'Show';
-  String get season => 'Season';
-  String get episode => 'Episode';
-  String get artist => 'Artist';
-  String get album => 'Album';
-  String get track => 'Track';
-  String get collection => 'Collection';
-  String get playlist => 'Playlist';
-  String get clip => 'Clip';
-  String get photo => 'Photo';
-  String get folder => 'Folder';
+  String get movie => tr('Movie');
+  String get show => trAs('Show (a series)', 'Show');
+  String get season => tr('Season');
+  String get episode => tr('Episode');
+  String get artist => tr('Artist');
+  String get album => tr('Album');
+  String get track => tr('Track');
+  String get collection => tr('Collection');
+  String get playlist => tr('Playlist');
+  String get clip => tr('Clip');
+  String get photo => tr('Photo');
+  String get folder => tr('Folder');
 }
 
 class _TCommonRatingSource {
@@ -840,12 +841,12 @@ class _TAuth {
   String get quickConnectCancel => 'Cancel';
   String get quickConnectExpired => 'Quick Connect expired. Try again.';
   String get localDataRecoveryRequired => 'VyseTV could not safely recover local sign-in and pending playback data. Please sign in again.';
-  String get pinCheckRejected => 'The Plex PIN check was rejected';
+  String get pinCheckRejected => tr('The Plex PIN check was rejected');
 }
 
 class _TAudioTracks {
   const _TAudioTracks._();
-  String track({required Object n}) => 'Audio Track ${n}';
+  String track({required Object n}) => tr('Audio Track {n}', {'n': n});
 }
 
 class _TAddServer {
@@ -878,25 +879,25 @@ class _TAddServer {
   String connectToMediaBrowserCardSubtitleScoped({required Object product, required Object name}) => 'Sign in to your ${product} server. Binds to ${name}.';
   String get borrowFromAnotherProfile => 'Borrow from another profile';
   String get borrowFromAnotherProfileSubtitle => 'Reuse another profile\'s connection. PIN-protected profiles require a PIN.';
-  String get invalidCredentials => 'Invalid username or password';
-  String get authResponseNotJson => 'The authentication response was not valid JSON';
-  String get authResponseIncomplete => 'The sign-in response from the server was incomplete';
-  String get quickConnectRejected => 'Quick Connect was rejected by the server';
-  String get quickConnectNotJson => 'The Quick Connect response was not valid JSON';
-  String get quickConnectMissingFields => 'The Quick Connect response is missing a code or secret';
-  String get quickConnectPollRejected => 'Quick Connect polling was rejected by the server';
-  String get serverTimedOut => 'The server did not respond in time';
-  String get responseNotJson => 'The server response was not valid JSON';
-  String responseMissingIdentity({required Object product}) => 'The response is missing an ID or server name — is this a ${product} server?';
-  String probeFailed({required Object error}) => 'Could not reach the server: ${error}';
-  String enterAtLeastOneUrl({required Object product}) => 'Enter at least one ${product} server URL';
-  String noReachableServer({required Object product}) => 'No reachable ${product} server was found';
-  String urlsPointToDifferentServers({required Object product}) => 'These URLs point to different ${product} servers';
-  String urlDoesNotMatchServer({required Object product}) => 'This URL does not match the ${product} server';
-  String get redirectUnsupported => 'The server redirected to an unsupported URL';
-  String redirectDifferentHost({required Object product}) => 'The server redirected to a different host. Enter the final ${product} URL directly.';
-  String get redirectInsecure => 'The server redirected from HTTPS to an insecure URL';
-  String redirectUnsupportedEnterFinal({required Object product}) => 'The server redirected to an unsupported URL. Enter the final ${product} URL directly.';
+  String get invalidCredentials => tr('Invalid username or password');
+  String get authResponseNotJson => tr('The authentication response was not valid JSON');
+  String get authResponseIncomplete => tr('The sign-in response from the server was incomplete');
+  String get quickConnectRejected => tr('Quick Connect was rejected by the server');
+  String get quickConnectNotJson => tr('The Quick Connect response was not valid JSON');
+  String get quickConnectMissingFields => tr('The Quick Connect response is missing a code or secret');
+  String get quickConnectPollRejected => tr('Quick Connect polling was rejected by the server');
+  String get serverTimedOut => tr('The server did not respond in time');
+  String get responseNotJson => tr('The server response was not valid JSON');
+  String responseMissingIdentity({required Object product}) => tr('The response is missing an ID or server name — is this a {product} server?', {'product': product});
+  String probeFailed({required Object error}) => tr('Could not reach the server: {error}', {'error': error});
+  String enterAtLeastOneUrl({required Object product}) => tr('Enter at least one {product} server URL', {'product': product});
+  String noReachableServer({required Object product}) => tr('No reachable {product} server was found', {'product': product});
+  String urlsPointToDifferentServers({required Object product}) => tr('These URLs point to different {product} servers', {'product': product});
+  String urlDoesNotMatchServer({required Object product}) => tr('This URL does not match the {product} server', {'product': product});
+  String get redirectUnsupported => tr('The server redirected to an unsupported URL');
+  String redirectDifferentHost({required Object product}) => tr('The server redirected to a different host. Enter the final {product} URL directly.', {'product': product});
+  String get redirectInsecure => tr('The server redirected from HTTPS to an insecure URL');
+  String redirectUnsupportedEnterFinal({required Object product}) => tr('The server redirected to an unsupported URL. Enter the final {product} URL directly.', {'product': product});
 }
 
 const t = _T._();

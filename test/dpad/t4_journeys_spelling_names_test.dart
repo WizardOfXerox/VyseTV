@@ -16,6 +16,7 @@ import 'package:vyse_tv/data/app_settings.dart';
 import 'package:vyse_tv/data/catalog/spelling.dart';
 import 'package:vyse_tv/data/catalog/tmdb_key.dart';
 import 'package:vyse_tv/data/catalog/tmdb_reach.dart';
+import 'package:vyse_tv/dpad/focus_chrome.dart' show FocusRingTarget;
 import 'package:vyse_tv/screens/anime/anime_page.dart';
 import 'package:vyse_tv/screens/discover/discover_page.dart';
 import 'package:vyse_tv/screens/library/my_list_page.dart';
@@ -199,7 +200,12 @@ void main() {
         final height = cards.first.context.size!.height;
         for (final card in cards) {
           expect(card.context.size!.height, height, reason: 'one height for every card, name and all');
-          expect(card.widget.focusInset.bottom, CardName.heightOf(card.context), reason: 'the ring round the poster, not the name');
+          final target = find.descendant(of: find.byWidget(card.widget), matching: find.byType(FocusRingTarget));
+          if (target.evaluate().isNotEmpty) {
+            expect(card.context.size!.height - t.getSize(target.first).height, CardName.heightOf(card.context), reason: 'the ring round the poster, not the name');
+          } else {
+            expect(card.widget.focusInset.resolve(TextDirection.ltr).bottom, CardName.heightOf(card.context), reason: 'the ring round the poster, not the name');
+          }
         }
         await Bed.picture(t, 'names/$name');
         await Bed.dpadMode(t);

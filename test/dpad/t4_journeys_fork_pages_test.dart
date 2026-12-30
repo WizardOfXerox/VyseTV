@@ -80,11 +80,11 @@ void main() {
     await stopRadio(t);
   }, variant: tv);
 
-  testWidgets('Novels: the shelves are walked with arrows, and the page has one Back', (t) async {
+  testWidgets('Novels: the shelves are walked with arrows, and the root tab has no Back', (t) async {
     await Bed.pumpShell(t);
     await openNovels(t);
     await Bed.dpadMode(t);
-    expect(find.text('Back'), findsOneWidget, reason: "one Back, the page header's");
+    expect(find.text('Back'), findsNothing, reason: 'Novels root tab has no Back button');
     final seen = await _walk(t, [Bed.down, Bed.down, Bed.down, Bed.right, Bed.right, Bed.down, Bed.down, Bed.up]);
     expect(seen.toSet().length, greaterThan(4), reason: 'the arrows move the ring: $seen');
     await Bed.picture(t, 'fork/novels_tv');

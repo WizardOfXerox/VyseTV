@@ -12,14 +12,14 @@ part of 'profile_page.dart';
 const _usenetGood = Color(0xFF3DDC97);
 const _usenetCaution = Color(0xFFFFC23A);
 
-const _usenetProviderHint = 'Providers of the same priority share the work. Lower priorities are only asked for articles the higher ones are missing.';
-const _usenetIndexerHint = "Enter the indexer's address; the API path (usually /api) is added to it. Newznab indexers work, and Prowlarr and NZBHydra too.";
-const _usenetIndexerPriorityHint =
-    'Priority orders your indexers. It decides which copy of a repeated release is kept when Hide repeated releases is on, '
-    'and which indexers are searched first when Search lower priorities only as fallback is on.';
-const _usenetFetchHint =
-    'Results read per search from this indexer before the filters. Unlimited reads every page there is, which can take longer and uses more API hits. '
-    'NZBHydra counts as one indexer.';
+String get _usenetProviderHint => tr('Providers of the same priority share the work. Lower priorities are only asked for articles the higher ones are missing.');
+String get _usenetIndexerHint => tr("Enter the indexer's address; the API path (usually /api) is added to it. Newznab indexers work, and Prowlarr and NZBHydra too.");
+String get _usenetIndexerPriorityHint =>
+    tr('Priority orders your indexers. It decides which copy of a repeated release is kept when Hide repeated releases is on, '
+    'and which indexers are searched first when Search lower priorities only as fallback is on.');
+String get _usenetFetchHint =>
+    tr('Results read per search from this indexer before the filters. Unlimited reads every page there is, which can take longer and uses more API hits. '
+    'NZBHydra counts as one indexer.');
 
 /// Why the last save of your Usenet sources didn't go through, for the line under them.
 final _usenetSaveError = ValueNotifier<String?>(null);
@@ -27,9 +27,9 @@ final _usenetSaveError = ValueNotifier<String?>(null);
 /// Whether built-in Usenet is on: the built-in addon's own switch.
 bool get _usenetOn => Addons.list.value.where((a) => a.manifestUrl == Addon.usenet.manifestUrl).firstOrNull?.enabled ?? false;
 
-String _usenetPriorityLabel(int n) => n == 1 ? '1 (highest)' : (n == 5 ? '5 (lowest)' : '$n');
+String _usenetPriorityLabel(int n) => n == 1 ? tr('1 (highest)') : (n == 5 ? tr('5 (lowest)') : '$n');
 
-final _usenetPriorities = [for (var n = 1; n <= 5; n++) (n, _usenetPriorityLabel(n))];
+List<(int, String)> get _usenetPriorities => [for (var n = 1; n <= 5; n++) (n, _usenetPriorityLabel(n))];
 
 /// Saves [next] as your Usenet sources. Null when it was saved, or when it took effect but the
 /// keychain didn't keep it (the line under the sources says so). Otherwise why it wasn't saved:
@@ -56,11 +56,11 @@ Future<void> _setUsenetOn(BuildContext context, bool on) async {
   await UsenetSourcesStore.load();
   if (!UsenetSourcesStore.current.value.firstUseAccepted) {
     if (!context.mounted) return;
-    final yes = await showDialog<bool>(context: context, builder: (_) => const _UsenetNotice()) ?? false;
+    final yes = await showVyseDialog<bool>(context: context, builder: (_) => const _UsenetNotice()) ?? false;
     if (!yes) return;
     final problem = await _storeUsenet(UsenetSourcesStore.current.value.copyWith(firstUseAccepted: true), own: true);
     if (problem != null) {
-      if (context.mounted) showToast(context, Text(problem, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.error_outline_rounded);
+      if (context.mounted) showToast(context, ownText(problem, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.error_outline_rounded);
       return;
     }
   }
@@ -84,23 +84,23 @@ void _openUsenetTab(BuildContext context) => context.findAncestorStateOfType<_Pr
 /// so the navbar never covers its foot).
 Future<T?> _showUsenetSheet<T>(BuildContext context, Widget child, {double maxWidth = 540}) {
   if (Layout.isPhone(context)) {
-    return showModalBottomSheet<T>(
+    return showVyseSheet<T>(
       context: context,
       isScrollControlled: true,
       useRootNavigator: true,
       useSafeArea: true,
-      backgroundColor: const Color(0xFF0B0D16),
+      backgroundColor: const Color(0xFF141416),
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
       builder: (context) => Padding(padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom), child: child),
     );
   }
-  return showDialog<T>(
+  return showVyseDialog<T>(
     context: context,
     barrierColor: Colors.black.withValues(alpha: .65),
-    builder: (context) => Dialog(
-      backgroundColor: const Color(0xFF0B0D16),
+    builder: (context) => VyseDialog(
+      backgroundColor: const Color(0xFF141416),
       insetPadding: const EdgeInsets.all(24),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: BorderSide(color: VyseColors.stroke)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
       clipBehavior: Clip.antiAlias,
       child: ConstrainedBox(constraints: BoxConstraints(maxWidth: maxWidth), child: child),
     ),
@@ -109,12 +109,12 @@ Future<T?> _showUsenetSheet<T>(BuildContext context, Widget child, {double maxWi
 
 /// One of a few values, in a list: the one in use is ticked, and a D-pad starts on it. Answers
 /// the value picked (in a record, as it can be null), or null when closed.
-Future<(T,)?> _pickOne<T>(BuildContext context, {required String title, String? subtitle, required List<(T, String)> options, required T current}) => showDialog<(T,)>(
+Future<(T,)?> _pickOne<T>(BuildContext context, {required String title, String? subtitle, required List<(T, String)> options, required T current}) => showVyseDialog<(T,)>(
   context: context,
   builder: (ctx) => _UDialog(
     title: title,
     subtitle: subtitle,
-    close: 'Cancel',
+    close: tr('Cancel'),
     children: [
       for (final (v, label) in options)
         DpadStart(
@@ -131,18 +131,18 @@ Future<(T,)?> _pickOne<T>(BuildContext context, {required String title, String? 
 );
 
 Future<bool> _confirmUsenetDelete(BuildContext context) async =>
-    await showDialog<bool>(
+    await showVyseDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: VyseColors.surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Text('Delete source', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-        content: Text('Remove this source, and its saved password or API key, from this device?', style: TextStyle(color: VyseColors.textDim, height: 1.4)),
+      builder: (ctx) => VyseAlertDialog(
+        backgroundColor: VyseColors.surfaceHi,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
+        title: Text(tr('Delete source'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+        content: Text(tr('Remove this source, and its saved password or API key, from this device?'), style: TextStyle(color: VyseColors.textDim, height: 1.4)),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Cancel'))),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Delete source', style: TextStyle(color: _danger, fontWeight: FontWeight.w700)),
+            child: Text(tr('Delete source'), style: const TextStyle(color: _danger, fontWeight: FontWeight.w700)),
           ),
         ],
       ),
@@ -153,18 +153,18 @@ Future<bool> _confirmUsenetDelete(BuildContext context) async =>
 class _UsenetNotice extends StatelessWidget {
   const _UsenetNotice();
 
-  static const _points = [
-    "Your indexers and providers see this device's IP address, as they would with any other app you use at home.",
-    'API keys and logins stay on this device, in its keychain. They never go to your VyseTV account.',
-    'Every search uses API hits on each indexer that is on. Give indexers with low limits a lower priority, and turn on Search lower priorities only as fallback.',
-    'Each indexer and provider still applies its own rules and limits.',
+  static List<String> get _points => [
+    tr("Your indexers and providers see this device's IP address, as they would with any other app you use at home."),
+    tr('API keys and logins stay on this device, in its keychain. They never go to your VyseTV account.'),
+    tr('Every search uses API hits on each indexer that is on. Give indexers with low limits a lower priority, and turn on Search lower priorities only as fallback.'),
+    tr('Each indexer and provider still applies its own rules and limits.'),
   ];
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
-    backgroundColor: VyseColors.surface,
-    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-    title: const Text('Built-in Usenet', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+  Widget build(BuildContext context) => VyseAlertDialog(
+    backgroundColor: VyseColors.surfaceHi,
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
+    title: Text(tr('Built-in Usenet'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
     content: SizedBox(
       width: 460,
       child: SingleChildScrollView(
@@ -173,7 +173,7 @@ class _UsenetNotice extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              "VyseTV connects to your indexers and Usenet providers straight from this device, with your own accounts. Nothing goes through a VyseTV server or anyone else's.",
+              tr("VyseTV connects to your indexers and Usenet providers straight from this device, with your own accounts. Nothing goes through a VyseTV server or anyone else's."),
               style: TextStyle(fontSize: 14, color: VyseColors.text, height: 1.4),
             ),
             const SizedBox(height: 6),
@@ -190,7 +190,7 @@ class _UsenetNotice extends StatelessWidget {
                       decoration: BoxDecoration(color: VyseColors.accent, shape: BoxShape.circle),
                     ),
                     const SizedBox(width: 10),
-                    Expanded(child: Text(p, style: TextStyle(fontSize: 13.5, color: VyseColors.textDim, height: 1.4))),
+                    Expanded(child: ownText(p, style: TextStyle(fontSize: 13.5, color: VyseColors.textDim, height: 1.4))),
                   ],
                 ),
               ),
@@ -199,10 +199,10 @@ class _UsenetNotice extends StatelessWidget {
       ),
     ),
     actions: [
-      TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+      TextButton(onPressed: () => Navigator.pop(context, false), child: Text(tr('Cancel'))),
       TextButton(
         onPressed: () => Navigator.pop(context, true),
-        child: Text('Turn on', style: TextStyle(fontWeight: FontWeight.w800, color: VyseColors.accent)),
+        child: Text(tr('Turn on'), style: TextStyle(fontWeight: FontWeight.w800, color: VyseColors.accent)),
       ),
     ],
   );
@@ -229,12 +229,12 @@ class _UsenetAddonNoteState extends State<_UsenetAddonNote> {
     valueListenable: UsenetSourcesStore.current,
     builder: (context, s, _) {
       final text = !s.configured
-          ? 'Add a provider and an indexer in Settings > Sources > Usenet to use it.'
-          : (widget.on && !s.usable ? 'Turn on at least one provider and one indexer in Settings > Sources > Usenet to search.' : null);
+          ? tr('Add a provider and an indexer in Settings > Sources > Usenet to use it.')
+          : (widget.on && !s.usable ? tr('Turn on at least one provider and one indexer in Settings > Sources > Usenet to search.') : null);
       if (text == null) return const SizedBox.shrink();
       return Padding(
         padding: const EdgeInsets.only(top: 6),
-        child: Text(text, style: TextStyle(fontSize: 12.5, color: widget.on ? _usenetCaution : VyseColors.textDim, height: 1.35)),
+        child: ownText(text, style: TextStyle(fontSize: 12.5, color: widget.on ? _usenetCaution : VyseColors.textDim, height: 1.35)),
       );
     },
   );
@@ -283,9 +283,9 @@ class _UsenetTabState extends State<_UsenetTab> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (!UsenetEngine.supported)
-            const _UBanner(
+            _UBanner(
               icon: Icons.info_outline_rounded,
-              text: "This device can't run the Usenet engine, so Usenet releases don't play here. Your providers and indexers are kept all the same.",
+              text: tr("This device can't run the Usenet engine, so Usenet releases don't play here. Your providers and indexers are kept all the same."),
             ),
           if (!_loaded)
             const Padding(
@@ -293,10 +293,10 @@ class _UsenetTabState extends State<_UsenetTab> {
               child: Center(child: SizedBox.square(dimension: 22, child: CircularProgressIndicator(strokeWidth: 2))),
             )
           else if (UsenetSourcesStore.unreadable)
-            const _UBanner(
+            _UBanner(
               bad: true,
               icon: Icons.error_outline_rounded,
-              text: "Your Usenet sources couldn't be read from this device's keychain, so they can't be shown or changed. Restart VyseTV and try again.",
+              text: tr("Your Usenet sources couldn't be read from this device's keychain, so they can't be shown or changed. Restart VyseTV and try again."),
             )
           else ...[
             _master(context, s),
@@ -317,21 +317,21 @@ class _UsenetTabState extends State<_UsenetTab> {
   Widget _master(BuildContext context, UsenetSources s) {
     final on = _usenetOn;
     return _UCard(
-      title: 'Built-in Usenet',
-      subtitle: 'Your own Newznab indexers find releases, and your own Usenet providers play them, straight from this device.',
+      title: tr('Built-in Usenet'),
+      subtitle: tr('Your own Newznab indexers find releases, and your own Usenet providers play them, straight from this device.'),
       children: [
         _URow(
-          title: 'Search built-in indexers',
+          title: tr('Search built-in indexers'),
           subtitle:
-              "Usenet results show with your addons' sources (with Streaming mode off). Logins and API keys stay in this device's keychain and never go to your VyseTV account.",
+              tr("Usenet results show with your addons' sources (with Streaming mode off). Logins and API keys stay in this device's keychain and never go to your VyseTV account."),
           trailing: _Switch(value: on, onChanged: (v) => unawaited(_setUsenetOn(context, v))),
         ),
-        if (on && !s.usable) const _UWarn('Add and turn on at least one provider and one indexer to search.'),
+        if (on && !s.usable) _UWarn(tr('Add and turn on at least one provider and one indexer to search.')),
         if (PlatformDetector.isTV() && PhoneSession.available)
           _URow(
-            title: 'Set up from your phone',
-            subtitle: 'Type server addresses, passwords and API keys on your phone instead of with the remote.',
-            control: _SmallButton(label: 'Edit on your phone', icon: Icons.qr_code_2_rounded, onTap: () => showPhoneEditDialog(context)),
+            title: tr('Set up from your phone'),
+            subtitle: tr('Type server addresses, passwords and API keys on your phone instead of with the remote.'),
+            control: _SmallButton(label: tr('Edit on your phone'), icon: Icons.qr_code_2_rounded, onTap: () => showPhoneEditDialog(context)),
           ),
       ],
     );
@@ -343,22 +343,22 @@ class _UsenetTabState extends State<_UsenetTab> {
     final n = s.providers.length, on = s.providers.where((p) => p.enabled).length;
     return _UFold(
       icon: Icons.dns_outlined,
-      title: 'NNTP providers',
-      summary: n == 0 ? 'None added yet' : '$n ${n == 1 ? 'provider' : 'providers'}, $on on',
+      title: tr('NNTP providers'),
+      summary: n == 0 ? tr('None added yet') : trn(n, '{n} provider, {on} on', '{n} providers, {on} on', {'on': on}),
       open: _isOpen('providers'),
       onToggle: () => _flip('providers'),
       children: [
         for (final (i, p) in s.providers.indexed)
           _USourceRow(
             title: p.name,
-            subtitle: '${i + 1}. ${p.host}:${p.port} • ${p.connections} ${p.connections == 1 ? 'connection' : 'connections'} • Priority ${p.priority}',
+            subtitle: trn(p.connections, '{count}. {host}:{port} • {n} connection • Priority {priority}', '{count}. {host}:{port} • {n} connections • Priority {priority}', {'count': i + 1, 'host': p.host, 'port': p.port, 'priority': p.priority}),
             on: p.enabled,
             onTap: () => _providerOptions(context, p),
           ),
         if (n < UsenetSources.maxProviders)
-          _UAddRow(title: 'Add NNTP provider', subtitle: _usenetProviderHint, onTap: () => _editProvider(context, null))
+          _UAddRow(title: tr('Add NNTP provider'), subtitle: _usenetProviderHint, onTap: () => _editProvider(context, null))
         else
-          const _UWarn('That is as many providers as there can be (64).'),
+          _UWarn(tr('That is as many providers as there can be (64).')),
       ],
     );
   }
@@ -372,7 +372,7 @@ class _UsenetTabState extends State<_UsenetTab> {
     final list = _now.providers;
     final i = list.indexWhere((x) => x.id == p.id);
     if (i < 0) return;
-    final a = await showDialog<_USourceAction>(
+    final a = await showVyseDialog<_USourceAction>(
       context: context,
       builder: (_) => _USourceOptions(
         name: p.name,
@@ -391,7 +391,7 @@ class _UsenetTabState extends State<_UsenetTab> {
         final now = saved();
         if (now != null) await _editProvider(context, now);
       case _USourceAction.priority:
-        final r = await _pickOne<int>(context, title: 'Priority', subtitle: _usenetProviderHint, options: _usenetPriorities, current: p.priority);
+        final r = await _pickOne<int>(context, title: tr('Priority'), subtitle: _usenetProviderHint, options: _usenetPriorities, current: p.priority);
         if (r != null) await _storeUsenet(_now.copyWith(providers: changed((x) => x.copyWith(priority: r.$1))));
       case _USourceAction.tune:
         // the saved provider is measured, never what an editor holds
@@ -427,7 +427,7 @@ class _UsenetTabState extends State<_UsenetTab> {
         rows.add(
           _USourceRow(
             title: x.name,
-            subtitle: ['${i + 1}. ${x.shownEndpoint}', 'Priority ${x.priority}', ?status].join(' • '),
+            subtitle: ['${i + 1}. ${x.shownEndpoint}', tr('Priority {priority}', {'priority': x.priority}), ?status].join(' • '),
             on: x.enabled,
             onTap: () => _indexerOptions(context, x),
           ),
@@ -435,24 +435,24 @@ class _UsenetTabState extends State<_UsenetTab> {
       }
       return _UFold(
         icon: Icons.manage_search_rounded,
-        title: 'Newznab indexers',
-        summary: n == 0 ? 'None added yet' : '$n ${n == 1 ? 'indexer' : 'indexers'}, $on on',
+        title: tr('Newznab indexers'),
+        summary: n == 0 ? tr('None added yet') : trn(n, '{n} indexer, {on} on', '{n} indexers, {on} on', {'on': on}),
         open: _isOpen('indexers'),
         onToggle: () => _flip('indexers'),
         children: [
           ...rows,
           if (n < UsenetSources.maxIndexers)
-            _UAddRow(title: 'Add Newznab indexer', subtitle: _usenetIndexerHint, onTap: () => _editIndexer(context, null))
+            _UAddRow(title: tr('Add Newznab indexer'), subtitle: _usenetIndexerHint, onTap: () => _editIndexer(context, null))
           else
-            const _UWarn('That is as many indexers as there can be (20).'),
+            _UWarn(tr('That is as many indexers as there can be (20).')),
           _URow(
-            title: 'Search lower priorities only as fallback',
-            subtitle: 'Off: every indexer is searched. On: lower-priority indexers are searched only when the higher ones find nothing, which saves API hits.',
+            title: tr('Search lower priorities only as fallback'),
+            subtitle: tr('Off: every indexer is searched. On: lower-priority indexers are searched only when the higher ones find nothing, which saves API hits.'),
             trailing: _Switch(value: s.indexerFallback, onChanged: (v) => unawaited(_storeUsenet(_now.copyWith(indexerFallback: v)))),
           ),
           _URow(
-            title: 'Hide repeated releases',
-            subtitle: 'A release found by several indexers is listed once, from the indexer with the highest priority.',
+            title: tr('Hide repeated releases'),
+            subtitle: tr('A release found by several indexers is listed once, from the indexer with the highest priority.'),
             trailing: _Switch(value: s.hideDuplicates, onChanged: (v) => unawaited(_storeUsenet(_now.copyWith(hideDuplicates: v)))),
           ),
         ],
@@ -469,7 +469,7 @@ class _UsenetTabState extends State<_UsenetTab> {
     final list = _now.indexers;
     final i = list.indexWhere((y) => y.id == x.id);
     if (i < 0) return;
-    final a = await showDialog<_USourceAction>(
+    final a = await showVyseDialog<_USourceAction>(
       context: context,
       builder: (_) => _USourceOptions(
         name: x.name,
@@ -487,7 +487,7 @@ class _UsenetTabState extends State<_UsenetTab> {
         final now = _now.indexers.where((y) => y.id == x.id).firstOrNull;
         if (now != null) await _editIndexer(context, now);
       case _USourceAction.priority:
-        final r = await _pickOne<int>(context, title: 'Priority', subtitle: _usenetIndexerPriorityHint, options: _usenetPriorities, current: x.priority);
+        final r = await _pickOne<int>(context, title: tr('Priority'), subtitle: _usenetIndexerPriorityHint, options: _usenetPriorities, current: x.priority);
         if (r != null) await _storeUsenet(_now.copyWith(indexers: changed((y) => y.copyWith(priority: r.$1))));
       case _USourceAction.tune:
         return;
@@ -528,25 +528,25 @@ class _UsenetTabState extends State<_UsenetTab> {
     Widget toggle(String title, String? subtitle, bool value, UsenetSources Function(UsenetSources, bool) apply) =>
         _URow(title: title, subtitle: subtitle, trailing: _Switch(value: value, onChanged: (v) => unawaited(_storeUsenet(apply(_now, v)))));
 
-    String noLimit(int v, String Function(int) f) => v == 0 ? 'No limit' : f(v);
+    String noLimit(int v, String Function(int) f) => v == 0 ? tr('No limit') : f(v);
 
     return _UFold(
       icon: Icons.filter_list_rounded,
-      title: 'Search results',
-      summary: 'Sorting, quality, size and age filters',
+      title: tr('Search results'),
+      summary: tr('Sorting, quality, size and age filters'),
       open: _isOpen('search'),
       onToggle: () => _flip('search'),
       children: [
         _URow(
-          title: 'Sorting profile',
+          title: tr('Sorting profile'),
           subtitle: UsenetProfileJson.presetDescription(s.preset),
           control: _UPick(
             value: presetName(s.preset),
             onTap: () async {
               final r = await _pickOne<UsenetPreset>(
                 context,
-                title: 'Sorting profile',
-                subtitle: 'How built-in Usenet results are ordered. Other sources keep their own order.',
+                title: tr('Sorting profile'),
+                subtitle: tr('How built-in Usenet results are ordered. Other sources keep their own order.'),
                 options: [for (final p in UsenetPreset.values) if (p != UsenetPreset.custom || custom != null) (p, presetName(p))],
                 current: s.preset,
               );
@@ -556,14 +556,14 @@ class _UsenetTabState extends State<_UsenetTab> {
         ),
         if (builtIn)
           _URow(
-            title: 'Preferred language',
-            subtitle: 'Releases labelled with this audio language come before quality and size. Other and unlabelled releases stay available.',
+            title: tr('Preferred language'),
+            subtitle: tr('Releases labelled with this audio language come before quality and size. Other and unlabelled releases stay available.'),
             control: _UPick(
               value: UsenetProfileJson.languageLabel(s.preferredLanguage),
               onTap: () async {
                 final r = await _pickOne<String>(
                   context,
-                  title: 'Preferred language',
+                  title: tr('Preferred language'),
                   options: [('', UsenetProfileJson.languageLabel('')), for (final c in UsenetSources.languages) (c, UsenetProfileJson.languageLabel(c))],
                   current: s.preferredLanguage,
                 );
@@ -572,27 +572,27 @@ class _UsenetTabState extends State<_UsenetTab> {
             ),
           ),
         _URow(
-          title: 'Your own sorting profile',
+          title: tr('Your own sorting profile'),
           subtitle: custom == null
-              ? 'Quality tiers, priorities and scoring rules of your own. Once it is saved, it is the sorting profile.'
-              : '${UsenetProfileJson.nameOf(custom)}: ${UsenetProfileJson.summary(custom)}. ${s.preset == UsenetPreset.custom ? 'In use.' : 'Pick it above to use it.'}',
-          control: _SmallButton(label: custom == null ? 'Create' : 'Edit', icon: custom == null ? Icons.add_rounded : Icons.edit_outlined, onTap: () => _editProfile(context)),
+              ? tr('Quality tiers, priorities and scoring rules of your own. Once it is saved, it is the sorting profile.')
+              : '${UsenetProfileJson.nameOf(custom)}: ${UsenetProfileJson.summary(custom)}. ${s.preset == UsenetPreset.custom ? tr('In use.') : tr('Pick it above to use it.')}',
+          control: _SmallButton(label: custom == null ? tr('Create') : tr('Edit'), icon: custom == null ? Icons.add_rounded : Icons.edit_outlined, onTap: () => _editProfile(context)),
         ),
         if (PlatformDetector.isTV() && PhoneSession.available)
           _URow(
-            title: 'Edit sorting from your phone',
-            subtitle: 'Choose a profile and a language on your phone, or paste a profile of your own there.',
-            control: _SmallButton(label: 'Edit on your phone', icon: Icons.qr_code_2_rounded, onTap: () => showPhoneEditDialog(context)),
+            title: tr('Edit sorting from your phone'),
+            subtitle: tr('Choose a profile and a language on your phone, or paste a profile of your own there.'),
+            control: _SmallButton(label: tr('Edit on your phone'), icon: Icons.qr_code_2_rounded, onTap: () => showPhoneEditDialog(context)),
           ),
         if (s.preset == UsenetPreset.original)
           _URow(
-            title: 'Sort results',
+            title: tr('Sort results'),
             control: _UPick(
               value: _usenetSortLabel(s.sort),
               onTap: () async {
                 final r = await _pickOne<UsenetSort>(
                   context,
-                  title: 'Sort results',
+                  title: tr('Sort results'),
                   options: [for (final o in UsenetSort.values) (o, _usenetSortLabel(o))],
                   current: s.sort,
                 );
@@ -601,65 +601,65 @@ class _UsenetTabState extends State<_UsenetTab> {
             ),
           ),
         _URow(
-          title: 'Minimum resolution',
+          title: tr('Minimum resolution'),
           control: _UPick(
             value: noLimit(s.minResolution, (v) => '${v}p'),
-            onTap: () => pick('Minimum resolution', null, const [0, 480, 720, 1080, 2160], s.minResolution, (v) => noLimit(v, (v) => '${v}p'), (n, v) => n.copyWith(minResolution: v)),
+            onTap: () => pick(tr('Minimum resolution'), null, const [0, 480, 720, 1080, 2160], s.minResolution, (v) => noLimit(v, (v) => '${v}p'), (n, v) => n.copyWith(minResolution: v)),
           ),
         ),
         _URow(
-          title: 'Maximum release size',
+          title: tr('Maximum release size'),
           control: _UPick(
             value: noLimit(s.maxSizeGb, (v) => '$v GB'),
-            onTap: () => pick('Maximum release size', 'A season pack counts per episode when the season says how many it has.', const [0, 5, 10, 20, 40, 80, 120, 200], s.maxSizeGb,
+            onTap: () => pick(tr('Maximum release size'), tr('A season pack counts per episode when the season says how many it has.'), const [0, 5, 10, 20, 40, 80, 120, 200], s.maxSizeGb,
                 (v) => noLimit(v, (v) => '$v GB'), (n, v) => n.copyWith(maxSizeGb: v)),
           ),
         ),
         _URow(
-          title: 'Maximum release age',
+          title: tr('Maximum release age'),
           control: _UPick(
-            value: noLimit(s.maxAgeDays, (v) => '$v days'),
-            onTap: () => pick('Maximum release age', null, const [0, 30, 90, 365, 1000, 3000, 5000], s.maxAgeDays, (v) => noLimit(v, (v) => '$v days'), (n, v) => n.copyWith(maxAgeDays: v)),
+            value: noLimit(s.maxAgeDays, (v) => trn(v, '{n} days', '{n} days')),
+            onTap: () => pick(tr('Maximum release age'), null, const [0, 30, 90, 365, 1000, 3000, 5000], s.maxAgeDays, (v) => noLimit(v, (v) => trn(v, '{n} days', '{n} days')), (n, v) => n.copyWith(maxAgeDays: v)),
           ),
         ),
         _URow(
-          title: 'Maximum results',
-          subtitle: "Results shown in all, from every indexer, after the filters and sorting. An indexer's own fetch limit stays as it is.",
+          title: tr('Maximum results'),
+          subtitle: tr("Results shown in all, from every indexer, after the filters and sorting. An indexer's own fetch limit stays as it is."),
           control: _UPick(
             value: noLimit(s.maxResults, (v) => '$v'),
-            onTap: () => pick('Maximum results', null, const [0, 10, 25, 50, 100, 200, 500], s.maxResults, (v) => noLimit(v, (v) => '$v'), (n, v) => n.copyWith(maxResults: v)),
+            onTap: () => pick(tr('Maximum results'), null, const [0, 10, 25, 50, 100, 200, 500], s.maxResults, (v) => noLimit(v, (v) => '$v'), (n, v) => n.copyWith(maxResults: v)),
           ),
         ),
         _URow(
-          title: 'Default fetch limit',
-          subtitle: 'Results read per search from each indexer that has no limit of its own. Each page is an API hit. Auto follows Maximum results above 200, up to 1000.',
+          title: tr('Default fetch limit'),
+          subtitle: tr('Results read per search from each indexer that has no limit of its own. Each page is an API hit. Auto follows Maximum results above 200, up to 1000.'),
           control: _UPick(
-            value: s.defaultFetch == 0 ? 'Auto ($auto)' : '${s.defaultFetch}',
-            onTap: () => pick('Default fetch limit', null, const [0, 100, 200, 500, 1000], s.defaultFetch, (v) => v == 0 ? 'Auto ($auto)' : '$v', (n, v) => n.copyWith(defaultFetch: v)),
+            value: s.defaultFetch == 0 ? tr('Auto ({auto})', {'auto': auto}) : '${s.defaultFetch}',
+            onTap: () => pick(tr('Default fetch limit'), null, const [0, 100, 200, 500, 1000], s.defaultFetch, (v) => v == 0 ? tr('Auto ({auto})', {'auto': auto}) : '$v', (n, v) => n.copyWith(defaultFetch: v)),
           ),
         ),
-        toggle('Exclude CAM, telesync and screener releases', null, s.excludeLowQuality, (n, v) => n.copyWith(excludeLowQuality: v)),
+        toggle(tr('Exclude CAM, telesync and screener releases'), null, s.excludeLowQuality, (n, v) => n.copyWith(excludeLowQuality: v)),
         toggle(
-          'Exclude full Blu-ray and DVD discs',
-          "Hides whole-disc releases. A Blu-ray disc plays from its main film; a DVD disc doesn't play. Remuxes of a disc always show.",
+          tr('Exclude full Blu-ray and DVD discs'),
+          tr("Hides whole-disc releases. A Blu-ray disc plays from its main film; a DVD disc doesn't play. Remuxes of a disc always show."),
           s.excludeFullDisc,
           (n, v) => n.copyWith(excludeFullDisc: v),
         ),
         toggle(
-          'Show results as each indexer answers',
-          'Off: the list shows once every indexer has answered, or after 5 seconds if one is slow, and fills in from there. On: it grows and reorders as each answers.',
+          tr('Show results as each indexer answers'),
+          tr('Off: the list shows once every indexer has answered, or after 5 seconds if one is slow, and fills in from there. On: it grows and reorders as each answers.'),
           s.progressiveResults,
           (n, v) => n.copyWith(progressiveResults: v),
         ),
         toggle(
-          'Show available releases first',
-          'Releases marked AVAILABLE played lately with your providers, here or in another episode of the same pack. On: they come first whatever the sorting, and fallback tries them first.',
+          tr('Show available releases first'),
+          tr('Releases marked AVAILABLE played lately with your providers, here or in another episode of the same pack. On: they come first whatever the sorting, and fallback tries them first.'),
           s.availableFirst,
           (n, v) => n.copyWith(availableFirst: v),
         ),
         toggle(
-          'Show release names',
-          "Each result shows its release name above its details. Hidden, the release group ends the details.",
+          tr('Show release names'),
+          tr("Each result shows its release name above its details. Hidden, the release group ends the details."),
           s.showReleaseNames,
           (n, v) => n.copyWith(showReleaseNames: v),
         ),
@@ -702,7 +702,7 @@ class _UsenetTabState extends State<_UsenetTab> {
     builder: (context, _) {
       final missing = AppSettings.usenetMaxMissing.value.clamp(1, 50);
       final inRow = AppSettings.usenetMaxConsecutiveMissing.value.clamp(1, missing < 10 ? missing : 10);
-      String automatic(int v) => v == 0 ? 'Automatic' : '$v';
+      String automatic(int v) => v == 0 ? tr('Automatic') : '$v';
 
       Future<void> pick(Setting<int> setting, String title, String? subtitle, List<int> choices, String Function(int) label, {void Function(int)? also}) async {
         final options = [...choices];
@@ -718,62 +718,62 @@ class _UsenetTabState extends State<_UsenetTab> {
       }
 
       final profile = AppSettings.usenetProfile.value;
-      const profiles = [('low-memory', 'Low memory'), ('balanced', 'Balanced'), ('throughput', 'High throughput')];
-      final profileName = profiles.where((p) => p.$1 == profile).firstOrNull?.$2 ?? 'Balanced';
+      final profiles = [('low-memory', tr('Low memory')), ('balanced', tr('Balanced')), ('throughput', tr('High throughput'))];
+      final profileName = profiles.where((p) => p.$1 == profile).firstOrNull?.$2 ?? tr('Balanced');
 
       return _UFold(
         icon: Icons.tune_rounded,
-        title: 'Playback and engine',
-        summary: 'Fallback, missing articles, startup and connections',
+        title: tr('Playback and engine'),
+        summary: tr('Fallback, missing articles, startup and connections'),
         open: _isOpen('playback'),
         onToggle: () => _flip('playback'),
         children: [
           _URow(
-            title: 'Allow self-hosted servers',
+            title: tr('Allow self-hosted servers'),
             subtitle:
-                'Lets providers, and NZB and provider addresses from addons, be on your local network or this device. Only for addons and services you trust. '
-                'Link-local addresses stay blocked. Applies to the next stream.',
+                tr('Lets providers, and NZB and provider addresses from addons, be on your local network or this device. Only for addons and services you trust. '
+                'Link-local addresses stay blocked. Applies to the next stream.'),
             trailing: _Toggle(AppSettings.usenetAllowPrivate),
           ),
           _uaRow(
             context,
             AppSettings.usenetSearchUserAgent,
-            'Search User-Agent',
-            'How VyseTV names itself to indexers: searches, capability checks and Test indexer. Change it only if an indexer asks for another.',
+            tr('Search User-Agent'),
+            tr('How VyseTV names itself to indexers: searches, capability checks and Test indexer. Change it only if an indexer asks for another.'),
           ),
           _uaRow(
             context,
             AppSettings.usenetDownloadUserAgent,
-            'NZB download User-Agent',
-            "How VyseTV names itself when it downloads an NZB. An addon's own User-Agent comes first. Change it only if an indexer asks for another.",
+            tr('NZB download User-Agent'),
+            tr("How VyseTV names itself when it downloads an NZB. An addon's own User-Agent comes first. Change it only if an indexer asks for another."),
           ),
           _URow(
-            title: 'Automatic Usenet fallback',
-            subtitle: "When a Usenet release won't play, the next Usenet results are tried, up to the attempts below. Torrents and other sources never switch by themselves.",
+            title: tr('Automatic Usenet fallback'),
+            subtitle: tr("When a Usenet release won't play, the next Usenet results are tried, up to the attempts below. Torrents and other sources never switch by themselves."),
             trailing: _Toggle(AppSettings.usenetFallback),
           ),
           _URow(
-            title: 'Maximum fallback attempts',
-            subtitle: 'Up to this many other releases are tried (1 to 50), all within two minutes of preparing. Applies from the next pick.',
+            title: tr('Maximum fallback attempts'),
+            subtitle: tr('Up to this many other releases are tried (1 to 50), all within two minutes of preparing. Applies from the next pick.'),
             control: _UPick(
               value: '${AppSettings.usenetFallbackMax.value.clamp(1, 50)}',
-              onTap: () => pick(AppSettings.usenetFallbackMax, 'Maximum fallback attempts', null, [for (var n = 1; n <= 50; n++) n], (v) => '$v'),
+              onTap: () => pick(AppSettings.usenetFallbackMax, tr('Maximum fallback attempts'), null, [for (var n = 1; n <= 50; n++) n], (v) => '$v'),
             ),
           ),
           _URow(
-            title: 'Fill missing articles',
-            subtitle: 'Carries on through small gaps in a damaged video. What is missing can glitch the picture or sound, and some videos still fail. Applies to the next stream.',
+            title: tr('Fill missing articles'),
+            subtitle: tr('Carries on through small gaps in a damaged video. What is missing can glitch the picture or sound, and some videos still fail. Applies to the next stream.'),
             trailing: _Toggle(AppSettings.usenetHoleFilling),
           ),
           if (AppSettings.usenetHoleFilling.value) ...[
             _URow(
-              title: 'Maximum missing articles',
-              subtitle: 'In all, across one playback (1 to 50). Lower turns damaged releases away sooner.',
+              title: tr('Maximum missing articles'),
+              subtitle: tr('In all, across one playback (1 to 50). Lower turns damaged releases away sooner.'),
               control: _UPick(
                 value: '$missing',
                 onTap: () => pick(
                   AppSettings.usenetMaxMissing,
-                  'Maximum missing articles',
+                  tr('Maximum missing articles'),
                   null,
                   [for (var n = 1; n <= 50; n++) n],
                   (v) => '$v',
@@ -785,37 +785,37 @@ class _UsenetTabState extends State<_UsenetTab> {
               ),
             ),
             _URow(
-              title: 'Maximum missing in a row',
-              subtitle: 'The largest gap allowed at once (1 to 10). Lower allows only smaller gaps. Header articles a video needs are never filled.',
+              title: tr('Maximum missing in a row'),
+              subtitle: tr('The largest gap allowed at once (1 to 10). Lower allows only smaller gaps. Header articles a video needs are never filled.'),
               control: _UPick(
                 value: '$inRow',
-                onTap: () => pick(AppSettings.usenetMaxConsecutiveMissing, 'Maximum missing in a row', null, [for (var n = 1; n <= (missing < 10 ? missing : 10); n++) n], (v) => '$v'),
+                onTap: () => pick(AppSettings.usenetMaxConsecutiveMissing, tr('Maximum missing in a row'), null, [for (var n = 1; n <= (missing < 10 ? missing : 10); n++) n], (v) => '$v'),
               ),
             ),
           ],
           _URow(
-            title: 'Prefetch the first Usenet result',
-            subtitle: 'Prepares the first Usenet result as soon as the sources list shows, and keeps it ready for up to two minutes. Uses provider connections and some data.',
+            title: tr('Prefetch the first Usenet result'),
+            subtitle: tr('Prepares the first Usenet result as soon as the sources list shows, and keeps it ready for up to two minutes. Uses provider connections and some data.'),
             trailing: _Toggle(AppSettings.usenetPrefetch),
           ),
           _URow(
-            title: 'Cache NZB files',
-            subtitle: 'Keeps NZB files of up to 64 MB each, 256 MB in all, across restarts. One unused for 14 days goes, and the least used go first when room is needed. Turned off, the ones kept are deleted.',
+            title: tr('Cache NZB files'),
+            subtitle: tr('Keeps NZB files of up to 64 MB each, 256 MB in all, across restarts. One unused for 14 days goes, and the least used go first when room is needed. Turned off, the ones kept are deleted.'),
             trailing: _Toggle(AppSettings.usenetCacheNzb),
           ),
           _URow(
-            title: 'Fast MKV start',
-            subtitle: 'Prepares the start of a video and its seek index together. Uses a little more data and memory. Applies to the next stream.',
+            title: tr('Fast MKV start'),
+            subtitle: tr('Prepares the start of a video and its seek index together. Uses a little more data and memory. Applies to the next stream.'),
             trailing: _Toggle(AppSettings.usenetFastMkv),
           ),
           _URow(
-            title: 'Fast NZB fetch',
-            subtitle: 'Asks for NZB files compressed, so playback starts sooner. Applies to the next stream.',
+            title: tr('Fast NZB fetch'),
+            subtitle: tr('Asks for NZB files compressed, so playback starts sooner. Applies to the next stream.'),
             trailing: _Toggle(AppSettings.usenetFastNzb),
           ),
           _URow(
-            title: 'Pre-warm the Usenet engine',
-            subtitle: 'Keeps the engine ready while you browse. Uses extra memory; by itself it opens no provider connections.',
+            title: tr('Pre-warm the Usenet engine'),
+            subtitle: tr('Keeps the engine ready while you browse. Uses extra memory; by itself it opens no provider connections.'),
             trailing: _Switch(
               value: AppSettings.usenetPrewarm.value,
               onChanged: (v) {
@@ -825,33 +825,33 @@ class _UsenetTabState extends State<_UsenetTab> {
             ),
           ),
           _URow(
-            title: 'Performance profile',
-            subtitle: 'How much memory the engine works with, and how far it reads ahead. Applies to the next stream.',
+            title: tr('Performance profile'),
+            subtitle: tr('How much memory the engine works with, and how far it reads ahead. Applies to the next stream.'),
             control: _UPick(
               value: profileName,
               onTap: () async {
-                final r = await _pickOne<String>(context, title: 'Performance profile', options: profiles, current: profile);
+                final r = await _pickOne<String>(context, title: tr('Performance profile'), options: profiles, current: profile);
                 if (r != null) AppSettings.usenetProfile.set(r.$1);
               },
             ),
           ),
           _URow(
-            title: 'Read-ahead segments',
-            subtitle: "How many upcoming segments are prepared, within the profile's memory.",
+            title: tr('Read-ahead segments'),
+            subtitle: tr("How many upcoming segments are prepared, within the profile's memory."),
             control: _UPick(
               value: automatic(AppSettings.usenetReadAhead.value),
-              onTap: () => pick(AppSettings.usenetReadAhead, 'Read-ahead segments', null, const [0, 2, 4, 8, 16, 24, 32, 48, 64, 96, 128, 256, 512], automatic),
+              onTap: () => pick(AppSettings.usenetReadAhead, tr('Read-ahead segments'), null, const [0, 2, 4, 8, 16, 24, 32, 48, 64, 96, 128, 256, 512], automatic),
             ),
           ),
           _URow(
-            title: 'Maximum connections',
-            subtitle: "In all, across your providers. Automatic: each provider's own connection allowance, or what an addon's servers say.",
+            title: tr('Maximum connections'),
+            subtitle: tr("In all, across your providers. Automatic: each provider's own connection allowance, or what an addon's servers say."),
             control: _UPick(
               value: automatic(AppSettings.usenetMaxConnections.value),
               onTap: () => pick(
                 AppSettings.usenetMaxConnections,
-                'Maximum connections',
-                'The highest priority gets its share first; each lower one keeps one connection for when it is needed.',
+                tr('Maximum connections'),
+                tr('The highest priority gets its share first; each lower one keeps one connection for when it is needed.'),
                 const [0, 4, 8, 12, 16, 20, 24, 32, 40, 50, 60, 80, 100, 150, 200, 300, 500],
                 automatic,
               ),
@@ -864,14 +864,14 @@ class _UsenetTabState extends State<_UsenetTab> {
 
   Widget _uaRow(BuildContext context, Setting<String> setting, String title, String subtitle) {
     final mine = setting.value.trim();
-    final shown = mine.isEmpty || !UsenetPlay.validUserAgent(mine) ? '${UsenetPlay.defaultUserAgent} (default)' : mine;
+    final shown = mine.isEmpty || !UsenetPlay.validUserAgent(mine) ? tr('{defaultUserAgent} (default)', {'defaultUserAgent': UsenetPlay.defaultUserAgent}) : mine;
     return _URow(
       title: title,
       subtitle: subtitle,
       control: _UPick(
         value: shown,
         icon: Icons.edit_outlined,
-        onTap: () => showDialog<void>(context: context, builder: (_) => _UUserAgentDialog(setting: setting, title: title, subtitle: subtitle)),
+        onTap: () => showVyseDialog<void>(context: context, builder: (_) => _UUserAgentDialog(setting: setting, title: title, subtitle: subtitle)),
       ),
     );
   }
@@ -880,8 +880,8 @@ class _UsenetTabState extends State<_UsenetTab> {
 
   Widget _diagnostics() => _UFold(
     icon: Icons.insights_rounded,
-    title: 'Diagnostics',
-    summary: 'Startup timings and source statistics',
+    title: tr('Diagnostics'),
+    summary: tr('Startup timings and source statistics'),
     open: _isOpen('diagnostics'),
     onToggle: () => _flip('diagnostics'),
     apart: true,
@@ -890,11 +890,11 @@ class _UsenetTabState extends State<_UsenetTab> {
 }
 
 String _usenetSortLabel(UsenetSort s) => switch (s) {
-  UsenetSort.quality => 'Best resolution first',
-  UsenetSort.largest => 'Largest first',
-  UsenetSort.smallest => 'Smallest first',
-  UsenetSort.newest => 'Newest first',
-  UsenetSort.indexer => 'Indexer priority',
+  UsenetSort.quality => tr('Best resolution first'),
+  UsenetSort.largest => tr('Largest first'),
+  UsenetSort.smallest => tr('Smallest first'),
+  UsenetSort.newest => tr('Newest first'),
+  UsenetSort.indexer => tr('Indexer priority'),
 };
 
 // ── building blocks ──
@@ -912,11 +912,11 @@ class _UCard extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(title, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, letterSpacing: -.4)),
-        if (subtitle != null) ...[const SizedBox(height: 5), Text(subtitle!, style: TextStyle(fontSize: 13, color: VyseColors.textDim, height: 1.35))],
+        ownText(title, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, letterSpacing: tracking(-.4))),
+        if (subtitle != null) ...[const SizedBox(height: 5), ownText(subtitle!, style: TextStyle(fontSize: 13, color: VyseColors.textDim, height: 1.35))],
         const SizedBox(height: 14),
         DecoratedBox(
-          decoration: BoxDecoration(color: _card, borderRadius: BorderRadius.circular(14), border: Border.all(color: VyseColors.stroke)),
+          decoration: Look.box(color: _card, borderRadius: BorderRadius.circular(18)),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
             child: Column(
@@ -954,14 +954,14 @@ class _UFold extends StatelessWidget {
     final header = Pressable(
       onTap: onToggle,
       builder: (context, hovered, _) => Container(
-        padding: const EdgeInsets.fromLTRB(16, 14, 14, 14),
-        decoration: BoxDecoration(color: Colors.white.withValues(alpha: hovered ? .04 : 0), borderRadius: BorderRadius.circular(14)),
+        padding: const EdgeInsetsDirectional.fromSTEB(16, 14, 14, 14),
+        decoration: Look.box(color: Colors.white.withValues(alpha: hovered ? .04 : 0), borderRadius: BorderRadius.circular(18)),
         child: Row(
           children: [
             Container(
               width: 38,
               height: 38,
-              decoration: BoxDecoration(color: VyseColors.accent.withValues(alpha: .13), borderRadius: BorderRadius.circular(10)),
+              decoration: BoxDecoration(color: VyseColors.accent.withValues(alpha: .13), borderRadius: BorderRadius.circular(14)),
               child: Icon(icon, size: 19, color: VyseColors.accent),
             ),
             const SizedBox(width: 14),
@@ -970,9 +970,9 @@ class _UFold extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, letterSpacing: -.2)),
+                  ownText(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, letterSpacing: -.2)),
                   const SizedBox(height: 3),
-                  Text(summary, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, color: VyseColors.textDim, height: 1.3)),
+                  ownText(summary, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, color: VyseColors.textDim, height: 1.3)),
                 ],
               ),
             ),
@@ -986,7 +986,7 @@ class _UFold extends StatelessWidget {
         ),
       ),
     );
-    final card = BoxDecoration(color: _card, borderRadius: BorderRadius.circular(14), border: Border.all(color: VyseColors.stroke));
+    final card = Look.box(color: _card, borderRadius: BorderRadius.circular(18));
     if (apart) {
       return Padding(
         padding: const EdgeInsets.only(bottom: 14),
@@ -1050,10 +1050,10 @@ class _URow extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+            ownText(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
             if (subtitle != null) ...[
               const SizedBox(height: 4),
-              Text(subtitle!, style: TextStyle(fontSize: 13, color: VyseColors.textDim, height: 1.35)),
+              ownText(subtitle!, style: TextStyle(fontSize: 13, color: VyseColors.textDim, height: 1.35)),
             ],
           ],
         );
@@ -1082,13 +1082,13 @@ class _UPick extends StatelessWidget {
     onTap: onTap,
     builder: (context, hovered, _) => Container(
       constraints: const BoxConstraints(maxWidth: 230),
-      padding: const EdgeInsets.fromLTRB(14, 9, 9, 9),
-      decoration: BoxDecoration(color: Colors.white.withValues(alpha: hovered ? .12 : .07), borderRadius: BorderRadius.circular(10)),
+      padding: const EdgeInsetsDirectional.fromSTEB(14, 9, 9, 9),
+      decoration: Look.box(color: Colors.white.withValues(alpha: hovered ? .12 : .07), borderRadius: BorderRadius.circular(14)),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           Flexible(
-            child: Text(value, maxLines: 1, softWrap: false, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700)),
+            child: ownText(value, maxLines: 1, softWrap: false, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700)),
           ),
           const SizedBox(width: 5),
           Icon(icon, size: 17, color: VyseColors.textDim),
@@ -1112,8 +1112,8 @@ class _USourceRow extends StatelessWidget {
     child: Pressable(
       onTap: onTap,
       builder: (context, hovered, _) => Container(
-        padding: const EdgeInsets.fromLTRB(10, 11, 6, 11),
-        decoration: BoxDecoration(color: Colors.white.withValues(alpha: hovered ? .05 : 0), borderRadius: BorderRadius.circular(10)),
+        padding: const EdgeInsetsDirectional.fromSTEB(10, 11, 6, 11),
+        decoration: Look.box(color: Colors.white.withValues(alpha: hovered ? .05 : 0), borderRadius: BorderRadius.circular(14)),
         child: Row(
           children: [
             Expanded(
@@ -1121,19 +1121,19 @@ class _USourceRow extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(
+                  ownText(
                     title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: on ? VyseColors.text : VyseColors.textDim),
                   ),
                   const SizedBox(height: 3),
-                  Text(subtitle, maxLines: 3, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, color: VyseColors.textDim, height: 1.35)),
+                  ownText(subtitle, maxLines: 3, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, color: VyseColors.textDim, height: 1.35)),
                 ],
               ),
             ),
             const SizedBox(width: 10),
-            _Kind(on ? 'On' : 'Off', on ? Icons.check_rounded : Icons.block_rounded),
+            _Kind(on ? tr('On') : tr('Off'), on ? Icons.check_rounded : Icons.block_rounded),
             const SizedBox(width: 2),
             Icon(Icons.chevron_right_rounded, size: 20, color: VyseColors.textFaint),
           ],
@@ -1156,7 +1156,7 @@ class _UAddRow extends StatelessWidget {
       onTap: onTap,
       builder: (context, hovered, _) => Container(
         padding: const EdgeInsets.fromLTRB(10, 11, 10, 11),
-        decoration: BoxDecoration(color: Colors.white.withValues(alpha: hovered ? .05 : 0), borderRadius: BorderRadius.circular(10)),
+        decoration: Look.box(color: Colors.white.withValues(alpha: hovered ? .05 : 0), borderRadius: BorderRadius.circular(14)),
         child: Row(
           children: [
             Container(
@@ -1171,9 +1171,9 @@ class _UAddRow extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700)),
+                  ownText(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700)),
                   const SizedBox(height: 3),
-                  Text(subtitle, style: TextStyle(fontSize: 12.5, color: VyseColors.textDim, height: 1.35)),
+                  ownText(subtitle, style: TextStyle(fontSize: 12.5, color: VyseColors.textDim, height: 1.35)),
                 ],
               ),
             ),
@@ -1196,7 +1196,7 @@ class _UWarn extends StatelessWidget {
       children: [
         const Icon(Icons.warning_amber_rounded, size: 17, color: _usenetCaution),
         const SizedBox(width: 8),
-        Expanded(child: Text(text, style: const TextStyle(fontSize: 13, color: _usenetCaution, height: 1.35))),
+        Expanded(child: ownText(text, style: const TextStyle(fontSize: 13, color: _usenetCaution, height: 1.35))),
       ],
     ),
   );
@@ -1216,15 +1216,14 @@ class _UBanner extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: color.withValues(alpha: .08),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: color.withValues(alpha: .4)),
+        borderRadius: BorderRadius.circular(18),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Icon(icon, size: 19, color: color),
           const SizedBox(width: 12),
-          Expanded(child: Text(text, style: TextStyle(fontSize: 13.5, color: VyseColors.text, height: 1.4))),
+          Expanded(child: ownText(text, style: TextStyle(fontSize: 13.5, color: VyseColors.text, height: 1.4))),
         ],
       ),
     );
@@ -1233,17 +1232,17 @@ class _UBanner extends StatelessWidget {
 
 /// A short list in a dialog: options, a choice, an action each.
 class _UDialog extends StatelessWidget {
-  const _UDialog({required this.title, required this.children, this.subtitle, this.close = 'Close'});
+  const _UDialog({required this.title, required this.children, this.subtitle, this.close});
   final String title;
   final String? subtitle;
   final List<Widget> children;
-  final String close;
+  final String? close;
 
   @override
-  Widget build(BuildContext context) => Dialog(
+  Widget build(BuildContext context) => VyseDialog(
     backgroundColor: VyseColors.surfaceHi,
     insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
-    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: VyseColors.stroke)),
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
     child: ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 460),
       child: Padding(
@@ -1254,12 +1253,12 @@ class _UDialog extends StatelessWidget {
           children: [
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 4),
-              child: Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+              child: ownText(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
             ),
             if (subtitle != null)
               Padding(
                 padding: const EdgeInsets.fromLTRB(4, 6, 4, 0),
-                child: Text(subtitle!, style: TextStyle(fontSize: 13, color: VyseColors.textDim, height: 1.35)),
+                child: ownText(subtitle!, style: TextStyle(fontSize: 13, color: VyseColors.textDim, height: 1.35)),
               ),
             const SizedBox(height: 12),
             Flexible(
@@ -1269,8 +1268,8 @@ class _UDialog extends StatelessWidget {
             ),
             const SizedBox(height: 4),
             Align(
-              alignment: Alignment.centerRight,
-              child: TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(close)),
+              alignment: AlignmentDirectional.centerEnd,
+              child: TextButton(onPressed: () => Navigator.of(context).pop(), child: ownText(close ?? tr('Close'))),
             ),
           ],
         ),
@@ -1297,9 +1296,9 @@ class _UOption extends StatelessWidget {
       onTap: onTap,
       builder: (context, hovered, _) => Container(
         padding: const EdgeInsets.fromLTRB(12, 11, 12, 11),
-        decoration: BoxDecoration(
+        decoration: Look.box(
           color: selected ? VyseColors.accent.withValues(alpha: .14) : Colors.white.withValues(alpha: hovered ? .06 : 0),
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(14),
         ),
         child: Row(
           children: [
@@ -1312,7 +1311,7 @@ class _UOption extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(
+                  ownText(
                     title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -1320,7 +1319,7 @@ class _UOption extends StatelessWidget {
                   ),
                   if (subtitle != null) ...[
                     const SizedBox(height: 2),
-                    Text(subtitle!, style: TextStyle(fontSize: 12.5, color: VyseColors.textDim, height: 1.3)),
+                    ownText(subtitle!, style: TextStyle(fontSize: 12.5, color: VyseColors.textDim, height: 1.3)),
                   ],
                 ],
               ),
@@ -1329,7 +1328,7 @@ class _UOption extends StatelessWidget {
               const SizedBox(width: 10),
               ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 140),
-                child: Text(value!, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13, color: VyseColors.textDim)),
+                child: ownText(value!, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13, color: VyseColors.textDim)),
               ),
             ],
             if (trailing != null) ...[const SizedBox(width: 10), trailing!],
@@ -1350,8 +1349,8 @@ class _USwitchLook extends StatelessWidget {
     width: 42,
     height: 24,
     padding: const EdgeInsets.all(3),
-    alignment: on ? Alignment.centerRight : Alignment.centerLeft,
-    decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), color: on ? VyseColors.accent : Colors.white.withValues(alpha: .14)),
+    alignment: on ? AlignmentDirectional.centerEnd : AlignmentDirectional.centerStart,
+    decoration: Look.box(borderRadius: BorderRadius.circular(16), color: on ? VyseColors.accent : Colors.white.withValues(alpha: .14)),
     child: Container(width: 18, height: 18, decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle)),
   );
 }
@@ -1376,25 +1375,25 @@ class _USourceOptions extends StatelessWidget {
     return _UDialog(
       title: name,
       children: [
-        _UOption(icon: Icons.edit_outlined, title: 'Edit', onTap: () => pick(_USourceAction.edit)),
-        _UOption(icon: Icons.low_priority_rounded, title: 'Priority', value: _usenetPriorityLabel(priority), onTap: () => pick(_USourceAction.priority)),
+        _UOption(icon: Icons.edit_outlined, title: tr('Edit'), onTap: () => pick(_USourceAction.edit)),
+        _UOption(icon: Icons.low_priority_rounded, title: tr('Priority'), value: _usenetPriorityLabel(priority), onTap: () => pick(_USourceAction.priority)),
         if (tune)
           _UOption(
             icon: Icons.speed_rounded,
-            title: 'Tune connections',
-            subtitle: 'Find the connection limit, port and connection allowance that work best on this network',
+            title: tr('Tune connections'),
+            subtitle: tr('Find the connection limit, port and connection allowance that work best on this network'),
             onTap: () => pick(_USourceAction.tune),
           ),
         _UOption(
           icon: enabled ? Icons.toggle_on_outlined : Icons.toggle_off_outlined,
-          title: 'On',
-          subtitle: enabled ? 'Used for searching and playing' : 'Kept, but not used',
+          title: tr('On'),
+          subtitle: enabled ? tr('Used for searching and playing') : tr('Kept, but not used'),
           trailing: _USwitchLook(enabled),
           onTap: () => pick(_USourceAction.toggle),
         ),
-        if (canUp) _UOption(icon: Icons.arrow_upward_rounded, title: 'Move up', onTap: () => pick(_USourceAction.up)),
-        if (canDown) _UOption(icon: Icons.arrow_downward_rounded, title: 'Move down', onTap: () => pick(_USourceAction.down)),
-        _UOption(icon: Icons.delete_outline_rounded, title: 'Delete source', danger: true, onTap: () => pick(_USourceAction.delete)),
+        if (canUp) _UOption(icon: Icons.arrow_upward_rounded, title: tr('Move up'), onTap: () => pick(_USourceAction.up)),
+        if (canDown) _UOption(icon: Icons.arrow_downward_rounded, title: tr('Move down'), onTap: () => pick(_USourceAction.down)),
+        _UOption(icon: Icons.delete_outline_rounded, title: tr('Delete source'), danger: true, onTap: () => pick(_USourceAction.delete)),
       ],
     );
   }
@@ -1426,8 +1425,8 @@ class _USheetBody extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(title, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, letterSpacing: -.4)),
-            if (subtitle != null) ...[const SizedBox(height: 6), Text(subtitle!, style: TextStyle(fontSize: 13, color: VyseColors.textDim, height: 1.4))],
+            ownText(title, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, letterSpacing: tracking(-.4))),
+            if (subtitle != null) ...[const SizedBox(height: 6), ownText(subtitle!, style: TextStyle(fontSize: 13, color: VyseColors.textDim, height: 1.4))],
           ],
         ),
       ),
@@ -1475,7 +1474,7 @@ class _UMessage extends StatelessWidget {
       else
         Icon(bad ? Icons.error_outline_rounded : (good ? Icons.check_circle_rounded : Icons.info_outline_rounded), size: 17, color: bad ? _danger : (good ? _usenetGood : VyseColors.textDim)),
       const SizedBox(width: 8),
-      Expanded(child: Text(text, style: TextStyle(fontSize: 13, color: bad ? _danger : VyseColors.textDim, height: 1.35))),
+      Expanded(child: ownText(text, style: TextStyle(fontSize: 13, color: bad ? _danger : VyseColors.textDim, height: 1.35))),
     ],
   );
 }
@@ -1513,8 +1512,8 @@ class _UField extends StatelessWidget {
     mainAxisSize: MainAxisSize.min,
     children: [
       Padding(
-        padding: const EdgeInsets.only(left: 2, bottom: 6),
-        child: Text(label, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: VyseColors.textDim)),
+        padding: const EdgeInsetsDirectional.only(start: 2, bottom: 6),
+        child: ownText(label, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: VyseColors.textDim)),
       ),
       TextField(
         controller: controller,
@@ -1538,15 +1537,15 @@ class _UField extends StatelessWidget {
           suffixIcon: onReveal == null
               ? null
               : IconButton(
-                  tooltip: obscure ? 'Show' : 'Hide',
+                  tooltip: obscure ? tr('Show') : tr('Hide'),
                   iconSize: 18,
                   color: VyseColors.textDim,
                   onPressed: onReveal,
                   icon: Icon(obscure ? Icons.visibility_rounded : Icons.visibility_off_rounded),
                 ),
-          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: VyseColors.stroke)),
-          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: VyseColors.stroke)),
-          focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: VyseColors.accent.withValues(alpha: .7), width: 1.5)),
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: VyseColors.stroke)),
+          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: VyseColors.stroke)),
+          focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: VyseColors.accent.withValues(alpha: .7), width: 1.5)),
         ),
       ),
     ],
@@ -1565,8 +1564,7 @@ class _UPhoneRow extends StatelessWidget {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: VyseColors.accent.withValues(alpha: hovered ? .14 : .08),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: VyseColors.accent.withValues(alpha: .35)),
+        borderRadius: BorderRadius.circular(16),
       ),
       child: Row(
         children: [
@@ -1577,10 +1575,10 @@ class _UPhoneRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text('Set up from your phone', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700)),
+                Text(tr('Set up from your phone'), maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700)),
                 SizedBox(height: 3),
                 Text(
-                  'Type server addresses, passwords and API keys on your phone instead of with the remote.',
+                  tr('Type server addresses, passwords and API keys on your phone instead of with the remote.'),
                   style: TextStyle(fontSize: 12.5, color: VyseColors.textDim, height: 1.35),
                 ),
               ],
@@ -1718,13 +1716,13 @@ class _UProviderEditorState extends State<_UProviderEditor> {
     final fresh = widget.provider == null;
     final digits = [FilteringTextInputFormatter.digitsOnly];
     return _USheetBody(
-      title: fresh ? 'Add NNTP provider' : 'Edit NNTP provider',
-      subtitle: "Your Usenet provider's news server, and your account on it.",
+      title: fresh ? tr('Add NNTP provider') : tr('Edit NNTP provider'),
+      subtitle: tr("Your Usenet provider's news server, and your account on it."),
       fields: [
         if (fresh && PlatformDetector.isTV() && PhoneSession.available) _UPhoneRow(onTap: () => Navigator.of(context).pop(_UEditorExit.phone)),
-        _UField(controller: _name, label: 'Name', hint: 'My provider', maxLength: 80),
-        _UField(controller: _host, label: 'Server host', hint: 'news.example.com', keyboard: TextInputType.url, maxLength: 253),
-        _UField(controller: _port, label: 'Port', hint: '563', keyboard: TextInputType.number, formatters: digits, maxLength: 5),
+        _UField(controller: _name, label: tr('Name'), hint: tr('My provider'), maxLength: 80),
+        _UField(controller: _host, label: tr('Server host'), hint: 'news.example.com', keyboard: TextInputType.url, maxLength: 253),
+        _UField(controller: _port, label: tr('Port'), hint: '563', keyboard: TextInputType.number, formatters: digits, maxLength: 5),
         Row(
           children: [
             Expanded(
@@ -1732,9 +1730,9 @@ class _UProviderEditorState extends State<_UProviderEditor> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text('Use TLS', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700)),
+                  Text(tr('Use TLS'), style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700)),
                   SizedBox(height: 2),
-                  Text('A secure connection: usually port 563, or 119 without', style: TextStyle(fontSize: 12.5, color: VyseColors.textDim, height: 1.3)),
+                  Text(tr('A secure connection: usually port 563, or 119 without'), style: TextStyle(fontSize: 12.5, color: VyseColors.textDim, height: 1.3)),
                 ],
               ),
             ),
@@ -1742,33 +1740,33 @@ class _UProviderEditorState extends State<_UProviderEditor> {
             _Switch(value: _tls, onChanged: _setTls),
           ],
         ),
-        _UField(controller: _user, label: 'Username', maxLength: 500),
-        _UField(controller: _pass, label: 'Password', obscure: !_reveal, onReveal: () => setState(() => _reveal = !_reveal), maxLength: 500),
-        _UField(controller: _conn, label: 'Connection allowance', hint: '20', keyboard: TextInputType.number, formatters: digits, maxLength: 4, last: true, onSubmitted: _save),
+        _UField(controller: _user, label: tr('Username'), maxLength: 500),
+        _UField(controller: _pass, label: tr('Password'), obscure: !_reveal, onReveal: () => setState(() => _reveal = !_reveal), maxLength: 500),
+        _UField(controller: _conn, label: tr('Connection allowance'), hint: '20', keyboard: TextInputType.number, formatters: digits, maxLength: 4, last: true, onSubmitted: _save),
         Text(
-          "How many connections your account allows at once (1 to 4096). Tune connections, in the provider's options once it is saved, finds the number that works best.",
+          tr("How many connections your account allows at once (1 to 4096). Tune connections, in the provider's options once it is saved, finds the number that works best."),
           style: TextStyle(fontSize: 12.5, color: VyseColors.textDim, height: 1.35),
         ),
       ],
       footer: [
         if (_error != null) _UMessage(_error!, bad: true),
         if (_testing)
-          const _UMessage('Connecting to the provider…', busy: true)
+          _UMessage(tr('Connecting to the provider…'), busy: true)
         else if (_result != null && _tested == _fields)
           _UMessage(_result!, bad: !_resultOk, good: _resultOk),
       ],
       actions: [
-        _SmallButton(label: 'Cancel', onTap: () => Navigator.of(context).pop()),
-        _SmallButton(label: _testing ? 'Testing…' : 'Test provider', icon: Icons.wifi_tethering_rounded, onTap: _test),
-        _SmallButton(label: _saving ? 'Saving…' : 'Save', icon: Icons.check_rounded, primary: true, onTap: _save),
+        _SmallButton(label: tr('Cancel'), onTap: () => Navigator.of(context).pop()),
+        _SmallButton(label: _testing ? tr('Testing…') : tr('Test provider'), icon: Icons.wifi_tethering_rounded, onTap: _test),
+        _SmallButton(label: _saving ? tr('Saving…') : tr('Save'), icon: Icons.check_rounded, primary: true, onTap: _save),
       ],
     );
   }
 }
 
 String _usenetFetchLabel(int? n) => switch (n) {
-  null => 'Use global setting',
-  0 => 'Unlimited',
+  null => tr('Use global setting'),
+  0 => tr('Unlimited'),
   _ => '$n',
 };
 
@@ -1849,7 +1847,7 @@ class _UIndexerEditorState extends State<_UIndexerEditor> {
   Future<void> _pickFetch() async {
     final r = await _pickOne<int?>(
       context,
-      title: 'Fetch limit',
+      title: tr('Fetch limit'),
       subtitle: _usenetFetchHint,
       options: [for (final n in const <int?>[null, 0, 100, 200, 500, 1000]) (n, _usenetFetchLabel(n))],
       current: _fetch,
@@ -1890,23 +1888,23 @@ class _UIndexerEditorState extends State<_UIndexerEditor> {
   Widget build(BuildContext context) {
     final fresh = widget.indexer == null;
     return _USheetBody(
-      title: fresh ? 'Add Newznab indexer' : 'Edit Newznab indexer',
+      title: fresh ? tr('Add Newznab indexer') : tr('Edit Newznab indexer'),
       subtitle: _usenetIndexerHint,
       fields: [
         if (fresh && PlatformDetector.isTV() && PhoneSession.available) _UPhoneRow(onTap: () => Navigator.of(context).pop(_UEditorExit.phone)),
-        _UField(controller: _name, label: 'Name', hint: 'My indexer', maxLength: 80),
-        _UField(controller: _url, label: 'URL', hint: 'https://indexer.example', keyboard: TextInputType.url, maxLength: 2000),
-        _UField(controller: _path, label: 'API path', hint: '/api', keyboard: TextInputType.url, maxLength: 200),
-        _UField(controller: _key, label: 'API key', obscure: !_reveal, onReveal: () => setState(() => _reveal = !_reveal), maxLength: 500, last: true, onSubmitted: _save),
+        _UField(controller: _name, label: tr('Name'), hint: tr('My indexer'), maxLength: 80),
+        _UField(controller: _url, label: tr('URL'), hint: 'https://indexer.example', keyboard: TextInputType.url, maxLength: 2000),
+        _UField(controller: _path, label: tr('API path'), hint: '/api', keyboard: TextInputType.url, maxLength: 200),
+        _UField(controller: _key, label: tr('API key'), obscure: !_reveal, onReveal: () => setState(() => _reveal = !_reveal), maxLength: 500, last: true, onSubmitted: _save),
         LayoutBuilder(
           builder: (context, c) {
             final words = Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text('Fetch limit', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700)),
+                Text(tr('Fetch limit'), style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700)),
                 SizedBox(height: 3),
-                Text(_usenetFetchHint, style: TextStyle(fontSize: 12.5, color: VyseColors.textDim, height: 1.35)),
+                ownText(_usenetFetchHint, style: TextStyle(fontSize: 12.5, color: VyseColors.textDim, height: 1.35)),
               ],
             );
             final pick = _UPick(value: _usenetFetchLabel(_fetch), onTap: _pickFetch);
@@ -1919,14 +1917,14 @@ class _UIndexerEditorState extends State<_UIndexerEditor> {
       footer: [
         if (_error != null) _UMessage(_error!, bad: true),
         if (_testing)
-          const _UMessage('Checking indexer capabilities…', busy: true)
+          _UMessage(tr('Checking indexer capabilities…'), busy: true)
         else if (_result != null && _tested == _fields)
           _UMessage(_result!, bad: !_resultOk, good: _resultOk),
       ],
       actions: [
-        _SmallButton(label: 'Cancel', onTap: () => Navigator.of(context).pop()),
-        _SmallButton(label: _testing ? 'Testing…' : 'Test indexer', icon: Icons.wifi_tethering_rounded, onTap: _test),
-        _SmallButton(label: _saving ? 'Saving…' : 'Save', icon: Icons.check_rounded, primary: true, onTap: _save),
+        _SmallButton(label: tr('Cancel'), onTap: () => Navigator.of(context).pop()),
+        _SmallButton(label: _testing ? tr('Testing…') : tr('Test indexer'), icon: Icons.wifi_tethering_rounded, onTap: _test),
+        _SmallButton(label: _saving ? tr('Saving…') : tr('Save'), icon: Icons.check_rounded, primary: true, onTap: _save),
       ],
     );
   }
@@ -1962,7 +1960,7 @@ class _UUserAgentDialogState extends State<_UUserAgentDialog> {
   void _save() {
     final t = _text.text.trim();
     if (!UsenetPlay.validUserAgent(t)) {
-      setState(() => _error = 'Use plain text on one line, up to 256 characters.');
+      setState(() => _error = tr('Use plain text on one line, up to 256 characters.'));
       return;
     }
     widget.setting.set(t.isEmpty || t == UsenetPlay.defaultUserAgent ? '' : t);
@@ -1970,10 +1968,10 @@ class _UUserAgentDialogState extends State<_UUserAgentDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
-    backgroundColor: VyseColors.surface,
-    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-    title: Text(widget.title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+  Widget build(BuildContext context) => VyseAlertDialog(
+    backgroundColor: VyseColors.surfaceHi,
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
+    title: ownText(widget.title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
     content: SizedBox(
       width: 460,
       child: SingleChildScrollView(
@@ -1981,7 +1979,7 @@ class _UUserAgentDialogState extends State<_UUserAgentDialog> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(widget.subtitle, style: TextStyle(color: VyseColors.textDim, height: 1.4)),
+            ownText(widget.subtitle, style: TextStyle(color: VyseColors.textDim, height: 1.4)),
             const SizedBox(height: 14),
             TextField(
               controller: _text,
@@ -2013,10 +2011,10 @@ class _UUserAgentDialogState extends State<_UUserAgentDialog> {
           widget.setting.set('');
           Navigator.of(context).pop();
         },
-        child: const Text('Reset to default'),
+        child: Text(tr('Reset to default')),
       ),
-      TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Cancel')),
-      TextButton(onPressed: _save, child: const Text('Save', style: TextStyle(fontWeight: FontWeight.w700))),
+      TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(tr('Cancel'))),
+      TextButton(onPressed: _save, child: Text(tr('Save'), style: const TextStyle(fontWeight: FontWeight.w700))),
     ],
   );
 }
@@ -2035,8 +2033,8 @@ class _UBlock extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     mainAxisSize: MainAxisSize.min,
     children: [
-      Text(title, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800)),
-      if (subtitle != null) ...[const SizedBox(height: 4), Text(subtitle!, style: TextStyle(fontSize: 12.5, color: VyseColors.textDim, height: 1.35))],
+      ownText(title, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800)),
+      if (subtitle != null) ...[const SizedBox(height: 4), ownText(subtitle!, style: TextStyle(fontSize: 12.5, color: VyseColors.textDim, height: 1.35))],
       if (child != null) ...[const SizedBox(height: 10), child!],
     ],
   );
@@ -2055,16 +2053,15 @@ class _UChip extends StatelessWidget {
     builder: (context, hovered, _) => AnimatedContainer(
       duration: Lean.time(const Duration(milliseconds: 160)),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      decoration: BoxDecoration(
+      decoration: Look.box(
         color: on ? VyseColors.accent.withValues(alpha: .18) : Colors.white.withValues(alpha: hovered ? .09 : .05),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: on ? VyseColors.accent.withValues(alpha: .55) : VyseColors.stroke),
+        borderRadius: BorderRadius.circular(26),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           if (on) ...[Icon(Icons.check_rounded, size: 14, color: VyseColors.accent), const SizedBox(width: 5)],
-          Text(label, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: on ? VyseColors.text : VyseColors.textDim)),
+          ownText(label, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: on ? VyseColors.text : VyseColors.textDim)),
         ],
       ),
     ),
@@ -2087,20 +2084,20 @@ class _UListRow extends StatelessWidget {
       width: 30,
       height: 30,
       alignment: Alignment.center,
-      decoration: BoxDecoration(borderRadius: BorderRadius.circular(8), color: VyseColors.accent.withValues(alpha: .16)),
-      child: Text('$number', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: VyseColors.accent)),
+      decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), color: VyseColors.accent.withValues(alpha: .16)),
+      child: ownText('$number', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: VyseColors.accent)),
     );
     Widget words(bool hovered) => Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-      decoration: BoxDecoration(color: Colors.white.withValues(alpha: hovered ? .06 : 0), borderRadius: BorderRadius.circular(8)),
+      decoration: Look.box(color: Colors.white.withValues(alpha: hovered ? .06 : 0), borderRadius: BorderRadius.circular(12)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
+          ownText(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
           if (subtitle != null) ...[
             const SizedBox(height: 2),
-            Text(subtitle!, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: VyseColors.textDim, height: 1.3)),
+            ownText(subtitle!, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: VyseColors.textDim, height: 1.3)),
           ],
         ],
       ),
@@ -2116,7 +2113,7 @@ class _UListRow extends StatelessWidget {
                 children: [
                   Row(children: [badge, const SizedBox(width: 6), Expanded(child: main)]),
                   const SizedBox(height: 4),
-                  Align(alignment: Alignment.centerRight, child: buttons),
+                  Align(alignment: AlignmentDirectional.centerEnd, child: buttons),
                 ],
               )
             : Row(children: [badge, const SizedBox(width: 6), Expanded(child: main), const SizedBox(width: 8), buttons]),
@@ -2125,7 +2122,7 @@ class _UListRow extends StatelessWidget {
   }
 }
 
-String _usenetGb(num v) => v == 0 ? 'No preference' : '${v == v.roundToDouble() ? v.toInt() : v.toStringAsFixed(1)} GB';
+String _usenetGb(num v) => v == 0 ? tr('No preference') : '${v == v.roundToDouble() ? v.toInt() : v.toStringAsFixed(1)} GB';
 
 /// Your own sorting profile: languages, sizes, how results are sorted, quality tiers and rules.
 /// Answers the profile to save, or null when left.
@@ -2201,7 +2198,7 @@ class _URankingEditorState extends State<_URankingEditor> {
     await Clipboard.setData(ClipboardData(text: UsenetProfileJson.export(_current)));
     if (!mounted) return;
     setState(() {
-      _note = 'Copied. Paste it into VyseTV on another device, or keep it somewhere safe.';
+      _note = tr('Copied. Paste it into VyseTV on another device, or keep it somewhere safe.');
       _noteBad = false;
     });
   }
@@ -2219,7 +2216,7 @@ class _URankingEditorState extends State<_URankingEditor> {
     }
     _start(r.profile!);
     setState(() {
-      _note = 'Pasted. Look it over, then Save to use it.';
+      _note = tr('Pasted. Look it over, then Save to use it.');
       _noteBad = false;
     });
   }
@@ -2237,16 +2234,19 @@ class _URankingEditorState extends State<_URankingEditor> {
   String _tierText(Map t) {
     final res = [for (final r in t['resolutions'] as List) UsenetProfileJson.resolutionLabel((r as num).toInt())];
     final q = [for (final x in t['qualities'] as List) UsenetProfileJson.qualityLabels[x] ?? '$x'];
-    return '${res.isEmpty ? 'Any resolution' : res.join(', ')} · ${q.isEmpty ? 'any quality' : q.join(', ')}';
+    return '${res.isEmpty ? tr('Any resolution') : res.join(', ')} · ${q.isEmpty ? tr('any quality') : q.join(', ')}';
   }
+
+  /// A tier's or rule's name: one of the app's own in the interface's language, a person's as it is.
+  String _named(Map x) => tr('${x['name'] ?? ''}'.trim());
 
   String _ruleTitle(Map r) {
     final what = switch (r['action']) {
-      'EXCLUDE' => 'Exclude matches',
-      'REQUIRE' => 'Require matches',
-      _ => 'Score: ${(r['score'] as num).toInt()}',
+      'EXCLUDE' => tr('Exclude matches'),
+      'REQUIRE' => tr('Require matches'),
+      _ => tr('Score: {n}', {'n': (r['score'] as num).toInt()}),
     };
-    return '${r['name']} · $what${r['enabled'] == false ? ' · Off' : ''}';
+    return '${_named(r)} · $what${r['enabled'] == false ? ' · ${tr('Off')}' : ''}';
   }
 
   String _ruleText(Map r) => [
@@ -2257,8 +2257,8 @@ class _URankingEditorState extends State<_URankingEditor> {
   Widget _move(List<dynamic> list, int i) => Row(
     mainAxisSize: MainAxisSize.min,
     children: [
-      _IconAction(icon: Icons.arrow_upward_rounded, tooltip: 'Move up', onTap: i == 0 ? null : () => _set(() => list.insert(i - 1, list.removeAt(i)))),
-      _IconAction(icon: Icons.arrow_downward_rounded, tooltip: 'Move down', onTap: i == list.length - 1 ? null : () => _set(() => list.insert(i + 1, list.removeAt(i)))),
+      _IconAction(icon: Icons.arrow_upward_rounded, tooltip: tr('Move up'), onTap: i == 0 ? null : () => _set(() => list.insert(i - 1, list.removeAt(i)))),
+      _IconAction(icon: Icons.arrow_downward_rounded, tooltip: tr('Move down'), onTap: i == list.length - 1 ? null : () => _set(() => list.insert(i + 1, list.removeAt(i)))),
     ],
   );
 
@@ -2269,26 +2269,26 @@ class _URankingEditorState extends State<_URankingEditor> {
     final unused = UsenetProfileJson.sortKeys.where((k) => !_sorts(k)).toList();
     final codes = [...UsenetSources.languages, for (final l in _langs) if (!UsenetSources.languages.contains(l)) '$l'];
     return _USheetBody(
-      title: 'Your own sorting profile',
-      subtitle: 'How built-in Usenet results are ordered while this is the sorting profile. Other sources keep their own order.',
+      title: tr('Your own sorting profile'),
+      subtitle: tr('How built-in Usenet results are ordered while this is the sorting profile. Other sources keep their own order.'),
       fields: [
         if (widget.fresh)
           _UBlock(
-            title: 'Start from',
-            subtitle: 'Balanced has quality tiers and trusted release groups to build on.',
+            title: tr('Start from'),
+            subtitle: tr('Balanced has quality tiers and trusted release groups to build on.'),
             child: Wrap(
               spacing: 8,
               runSpacing: 8,
               children: [
-                _SmallButton(label: 'Balanced', icon: Icons.auto_awesome_rounded, onTap: () => _start(UsenetProfileJson.balanced())),
-                _SmallButton(label: 'An empty profile', onTap: () => _start(UsenetProfileJson.empty())),
+                _SmallButton(label: tr('Balanced'), icon: Icons.auto_awesome_rounded, onTap: () => _start(UsenetProfileJson.balanced())),
+                _SmallButton(label: tr('An empty profile'), onTap: () => _start(UsenetProfileJson.empty())),
               ],
             ),
           ),
-        _UField(controller: _name, label: 'Profile name', hint: 'My profile', maxLength: 80, last: true),
+        _UField(controller: _name, label: tr('Profile name'), hint: tr('My profile'), maxLength: 80, last: true),
         _UBlock(
-          title: 'Preferred languages',
-          subtitle: 'In the order picked: releases labelled with these audio languages come first wherever Preferred language is in the sorting. Unlabelled releases stay.',
+          title: tr('Preferred languages'),
+          subtitle: tr('In the order picked: releases labelled with these audio languages come first wherever Preferred language is in the sorting. Unlabelled releases stay.'),
           child: Wrap(
             spacing: 8,
             runSpacing: 8,
@@ -2305,37 +2305,37 @@ class _URankingEditorState extends State<_URankingEditor> {
           ),
         ),
         _UBlock(
-          title: 'Preferred size',
-          subtitle: 'A preference, not a filter: larger releases stay, below. A season pack counts per episode when that is known; an unknown size stays eligible.',
+          title: tr('Preferred size'),
+          subtitle: tr('A preference, not a filter: larger releases stay, below. A season pack counts per episode when that is known; an unknown size stays eligible.'),
           child: Wrap(
             spacing: 8,
             runSpacing: 8,
             children: [
               _UPick(
-                value: 'Films: ${_usenetGb(_p['preferredMovieSizeGb'] as num)}',
-                onTap: () => _pickNum('Preferred film size', 'preferredMovieSizeGb', const [0, 4, 8, 12, 15, 20, 30, 40, 50, 60, 80, 100], _usenetGb),
+                value: tr('Films: {size}', {'size': _usenetGb(_p['preferredMovieSizeGb'] as num)}),
+                onTap: () => _pickNum(tr('Preferred film size'), 'preferredMovieSizeGb', const [0, 4, 8, 12, 15, 20, 30, 40, 50, 60, 80, 100], _usenetGb),
               ),
               _UPick(
-                value: 'Episodes: ${_usenetGb(_p['preferredEpisodeSizeGb'] as num)}',
-                onTap: () => _pickNum('Preferred episode size', 'preferredEpisodeSizeGb', const [0, .5, 1, 1.5, 2, 3, 4, 5, 8, 10, 15], _usenetGb),
+                value: tr('Episodes: {size}', {'size': _usenetGb(_p['preferredEpisodeSizeGb'] as num)}),
+                onTap: () => _pickNum(tr('Preferred episode size'), 'preferredEpisodeSizeGb', const [0, .5, 1, 1.5, 2, 3, 4, 5, 8, 10, 15], _usenetGb),
               ),
             ],
           ),
         ),
         _UBlock(
-          title: 'Top results per category',
-          subtitle: 'Keeps this many results of each resolution and quality near the top; the rest follow, still there. 0 keeps the strict order.',
+          title: tr('Top results per category'),
+          subtitle: tr('Keeps this many results of each resolution and quality near the top; the rest follow, still there. 0 keeps the strict order.'),
           child: Align(
-            alignment: Alignment.centerLeft,
+            alignment: AlignmentDirectional.centerStart,
             child: _UPick(
-              value: top == 0 ? 'Strict order' : '$top',
-              onTap: () => _pickNum('Top results per category', 'topPerBucket', [for (var n = 0; n <= 20; n++) n], (v) => v == 0 ? '0 (strict order)' : '${v.toInt()}'),
+              value: top == 0 ? tr('Strict order') : '$top',
+              onTap: () => _pickNum(tr('Top results per category'), 'topPerBucket', [for (var n = 0; n <= 20; n++) n], (v) => v == 0 ? tr('0 (strict order)') : '${v.toInt()}'),
             ),
           ),
         ),
         _UBlock(
-          title: 'Sorting priorities',
-          subtitle: 'Applied from the top down. Put Rule score above Quality tier to let strong rules outweigh a tier. Releases known to fail always stay below.',
+          title: tr('Sorting priorities'),
+          subtitle: tr('Applied from the top down. Put Rule score above Quality tier to let strong rules outweigh a tier. Releases known to fail always stay below.'),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -2350,7 +2350,7 @@ class _URankingEditorState extends State<_URankingEditor> {
                     actions: [
                       _SmallButton(label: UsenetProfileJson.directionLabel(key, desc), icon: desc ? Icons.south_rounded : Icons.north_rounded, onTap: () => _set(() => e['descending'] = !desc)),
                       _move(_sort, i),
-                      _IconAction(icon: Icons.close_rounded, tooltip: 'Remove', danger: true, onTap: _sort.length == 1 ? null : () => _set(() => _sort.removeAt(i))),
+                      _IconAction(icon: Icons.close_rounded, tooltip: tr('Remove'), danger: true, onTap: _sort.length == 1 ? null : () => _set(() => _sort.removeAt(i))),
                     ],
                   );
                 }(),
@@ -2358,23 +2358,23 @@ class _URankingEditorState extends State<_URankingEditor> {
                 Padding(
                   padding: const EdgeInsets.only(top: 6),
                   child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: _SmallButton(label: 'Add priority', icon: Icons.add_rounded, onTap: () => _set(() => _sort.add({'key': unused.first, 'descending': true}))),
+                    alignment: AlignmentDirectional.centerStart,
+                    child: _SmallButton(label: tr('Add priority'), icon: Icons.add_rounded, onTap: () => _set(() => _sort.add({'key': unused.first, 'descending': true}))),
                   ),
                 ),
             ],
           ),
         ),
         _UBlock(
-          title: 'Quality tiers',
-          subtitle: 'The first tier a release matches is its tier. No resolutions or qualities picked matches any. Releases in no tier stay, below the named ones.',
+          title: tr('Quality tiers'),
+          subtitle: tr('The first tier a release matches is its tier. No resolutions or qualities picked matches any. Releases in no tier stay, below the named ones.'),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               for (var i = 0; i < _tiers.length; i++)
                 _UListRow(
                   number: i + 1,
-                  title: '${(_tiers[i] as Map)['name']}',
+                  title: _named(_tiers[i] as Map),
                   subtitle: _tierText(_tiers[i] as Map),
                   onTap: () async {
                     final t = await _editTier(_tiers[i] as Map);
@@ -2382,16 +2382,16 @@ class _URankingEditorState extends State<_URankingEditor> {
                   },
                   actions: [
                     _move(_tiers, i),
-                    _IconAction(icon: Icons.close_rounded, tooltip: 'Remove', danger: true, onTap: () => _set(() => _tiers.removeAt(i))),
+                    _IconAction(icon: Icons.close_rounded, tooltip: tr('Remove'), danger: true, onTap: () => _set(() => _tiers.removeAt(i))),
                   ],
                 ),
               if (_tiers.length < 24)
                 Padding(
                   padding: const EdgeInsets.only(top: 6),
                   child: Align(
-                    alignment: Alignment.centerLeft,
+                    alignment: AlignmentDirectional.centerStart,
                     child: _SmallButton(
-                      label: 'Add tier',
+                      label: tr('Add tier'),
                       icon: Icons.add_rounded,
                       onTap: () async {
                         final t = await _editTier(UsenetProfileJson.newTier());
@@ -2408,10 +2408,10 @@ class _URankingEditorState extends State<_URankingEditor> {
           ),
         ),
         _UBlock(
-          title: 'Rules',
+          title: tr('Rules'),
           subtitle:
-              'Every matching score rule adds its points. Require and Exclude are filters; a minimum remaining count applies one only when enough releases are left. '
-              'Rules read release names and what indexers say, not the video itself.',
+              tr('Every matching score rule adds its points. Require and Exclude are filters; a minimum remaining count applies one only when enough releases are left. '
+              'Rules read release names and what indexers say, not the video itself.'),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -2430,16 +2430,16 @@ class _URankingEditorState extends State<_URankingEditor> {
                   },
                   actions: [
                     _move(_rules, i),
-                    _IconAction(icon: Icons.close_rounded, tooltip: 'Remove', danger: true, onTap: () => _set(() => _rules.removeAt(i))),
+                    _IconAction(icon: Icons.close_rounded, tooltip: tr('Remove'), danger: true, onTap: () => _set(() => _rules.removeAt(i))),
                   ],
                 ),
               if (_rules.length < 80)
                 Padding(
                   padding: const EdgeInsets.only(top: 6),
                   child: Align(
-                    alignment: Alignment.centerLeft,
+                    alignment: AlignmentDirectional.centerStart,
                     child: _SmallButton(
-                      label: 'Add rule',
+                      label: tr('Add rule'),
                       icon: Icons.add_rounded,
                       onTap: () async {
                         final r = await _editRule(UsenetProfileJson.newRule());
@@ -2456,18 +2456,18 @@ class _URankingEditorState extends State<_URankingEditor> {
           ),
         ),
         _UBlock(
-          title: 'Copy and paste',
+          title: tr('Copy and paste'),
           subtitle: tv
-              ? 'To bring in a profile copied elsewhere, paste it on your phone: Edit on your phone, then Usenet.'
-              : 'Share this profile, or bring in one copied from VyseTV elsewhere. A profile holds no passwords or API keys.',
+              ? tr('To bring in a profile copied elsewhere, paste it on your phone: Edit on your phone, then Usenet.')
+              : tr('Share this profile, or bring in one copied from VyseTV elsewhere. A profile holds no passwords or API keys.'),
           child: tv
               ? null
               : Wrap(
                   spacing: 8,
                   runSpacing: 8,
                   children: [
-                    _SmallButton(label: 'Copy', icon: Icons.copy_rounded, onTap: _copy),
-                    _SmallButton(label: 'Paste', icon: Icons.content_paste_rounded, onTap: _paste),
+                    _SmallButton(label: tr('Copy'), icon: Icons.copy_rounded, onTap: _copy),
+                    _SmallButton(label: tr('Paste'), icon: Icons.content_paste_rounded, onTap: _paste),
                   ],
                 ),
         ),
@@ -2477,8 +2477,8 @@ class _URankingEditorState extends State<_URankingEditor> {
         if (_error != null) _UMessage(_error!, bad: true),
       ],
       actions: [
-        _SmallButton(label: 'Cancel', onTap: () => Navigator.of(context).pop()),
-        _SmallButton(label: 'Save', icon: Icons.check_rounded, primary: true, onTap: _save),
+        _SmallButton(label: tr('Cancel'), onTap: () => Navigator.of(context).pop()),
+        _SmallButton(label: tr('Save'), icon: Icons.check_rounded, primary: true, onTap: _save),
       ],
     );
   }
@@ -2521,12 +2521,12 @@ class _UTierEditorState extends State<_UTierEditor> {
 
   @override
   Widget build(BuildContext context) => _USheetBody(
-    title: 'Quality tier',
-    subtitle: 'A release whose resolution and quality are among those picked here is in this tier. Pick none of one kind to match any.',
+    title: tr('Quality tier'),
+    subtitle: tr('A release whose resolution and quality are among those picked here is in this tier. Pick none of one kind to match any.'),
     fields: [
-      _UField(controller: _name, label: 'Tier name', hint: '4K remux', maxLength: 80, last: true),
+      _UField(controller: _name, label: tr('Tier name'), hint: tr('4K remux'), maxLength: 80, last: true),
       _UBlock(
-        title: 'Resolutions',
+        title: tr('Resolutions'),
         child: Wrap(
           spacing: 8,
           runSpacing: 8,
@@ -2537,7 +2537,7 @@ class _UTierEditorState extends State<_UTierEditor> {
         ),
       ),
       _UBlock(
-        title: 'Qualities',
+        title: tr('Qualities'),
         child: Wrap(
           spacing: 8,
           runSpacing: 8,
@@ -2550,8 +2550,8 @@ class _UTierEditorState extends State<_UTierEditor> {
     ],
     footer: [if (_error != null) _UMessage(_error!, bad: true)],
     actions: [
-      _SmallButton(label: 'Cancel', onTap: () => Navigator.of(context).pop()),
-      _SmallButton(label: 'Done', icon: Icons.check_rounded, primary: true, onTap: _done),
+      _SmallButton(label: tr('Cancel'), onTap: () => Navigator.of(context).pop()),
+      _SmallButton(label: tr('Done'), icon: Icons.check_rounded, primary: true, onTap: _done),
     ],
   );
 }
@@ -2605,7 +2605,7 @@ class _URuleEditorState extends State<_URuleEditor> {
   }
 
   static String _hint(String field) => switch (field) {
-    'TITLE' => 'Part of the name, like REPACK',
+    'TITLE' => tr('Part of the name, like REPACK'),
     'GROUP' => 'NTb, FLUX',
     'QUALITY' => 'REMUX, BLURAY',
     'RESOLUTION' => '1080',
@@ -2613,7 +2613,7 @@ class _URuleEditorState extends State<_URuleEditor> {
     'VISUAL' => 'HDR, DV',
     'AUDIO' => 'ATMOS, TRUEHD',
     'LANGUAGE' => 'en, ja',
-    'INDEXER' => "An indexer's name",
+    'INDEXER' => tr("An indexer's name"),
     'SIZE_GB' => '20',
     'AGE_DAYS' => '30',
     'MEDIA_TYPE' => 'movie or series',
@@ -2621,7 +2621,7 @@ class _URuleEditorState extends State<_URuleEditor> {
   };
 
   Future<void> _pickField(_UCondition c) async {
-    final r = await _pickOne<String>(context, title: 'Looks at', options: [for (final f in UsenetProfileJson.fields) (f, UsenetProfileJson.fieldLabels[f]!)], current: c.field);
+    final r = await _pickOne<String>(context, title: tr('Looks at'), options: [for (final f in UsenetProfileJson.fields) (f, UsenetProfileJson.fieldLabels[f]!)], current: c.field);
     if (r == null || r.$1 == c.field || !mounted) return;
     // a new field starts over: numbers from at least 0, the rest from "is one of"
     final numeric = UsenetProfileJson.numericFields.contains(r.$1);
@@ -2636,7 +2636,7 @@ class _URuleEditorState extends State<_URuleEditor> {
   Future<void> _pickOperator(_UCondition c) async {
     final r = await _pickOne<String>(
       context,
-      title: 'How it compares',
+      title: tr('How it compares'),
       options: [for (final o in UsenetProfileJson.operatorsFor(c.field)) (o, UsenetProfileJson.operatorLabels[o]!)],
       current: c.op,
     );
@@ -2647,11 +2647,11 @@ class _URuleEditorState extends State<_URuleEditor> {
     final score = int.tryParse(_score.text.trim());
     final minimum = int.tryParse(_minimum.text.trim());
     if (_action == 'BOOST' && (score == null || score < -10000 || score > 10000)) {
-      setState(() => _error = 'The score is a whole number from -10000 to 10000.');
+      setState(() => _error = tr('The score is a whole number from -10000 to 10000.'));
       return;
     }
     if (_action != 'BOOST' && (minimum == null || minimum < 0 || minimum > 200)) {
-      setState(() => _error = 'The minimum remaining is a whole number from 0 to 200.');
+      setState(() => _error = tr('The minimum remaining is a whole number from 0 to 200.'));
       return;
     }
     final r = <String, dynamic>{
@@ -2677,13 +2677,13 @@ class _URuleEditorState extends State<_URuleEditor> {
   Widget build(BuildContext context) {
     final digits = [FilteringTextInputFormatter.digitsOnly];
     return _USheetBody(
-      title: 'Rule',
-      subtitle: 'Releases it matches get its score, are kept out, or are the only ones kept.',
+      title: tr('Rule'),
+      subtitle: tr('Releases it matches get its score, are kept out, or are the only ones kept.'),
       fields: [
-        _UField(controller: _name, label: 'Rule name', hint: 'Prefer my favourite group', maxLength: 80),
+        _UField(controller: _name, label: tr('Rule name'), hint: tr('Prefer my favourite group'), maxLength: 80),
         Row(
           children: [
-            const Expanded(child: Text('On', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700))),
+            Expanded(child: Text(tr('On'), style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700))),
             _Switch(value: _enabled, onChanged: (v) => setState(() => _enabled = v)),
           ],
         ),
@@ -2694,14 +2694,14 @@ class _URuleEditorState extends State<_URuleEditor> {
             _UPick(
               value: UsenetProfileJson.actionLabels[_action]!,
               onTap: () async {
-                final r = await _pickOne<String>(context, title: 'What it does', options: [for (final a in UsenetProfileJson.actions) (a, UsenetProfileJson.actionLabels[a]!)], current: _action);
+                final r = await _pickOne<String>(context, title: tr('What it does'), options: [for (final a in UsenetProfileJson.actions) (a, UsenetProfileJson.actionLabels[a]!)], current: _action);
                 if (r != null && mounted) setState(() => _action = r.$1);
               },
             ),
             _UPick(
-              value: _any ? 'Match any condition' : 'Match all conditions',
+              value: _any ? tr('Match any condition') : tr('Match all conditions'),
               onTap: () async {
-                final r = await _pickOne<bool>(context, title: 'Conditions', options: const [(false, 'Match all conditions'), (true, 'Match any condition')], current: _any);
+                final r = await _pickOne<bool>(context, title: tr('Conditions'), options: [(false, tr('Match all conditions')), (true, tr('Match any condition'))], current: _any);
                 if (r != null && mounted) setState(() => _any = r.$1);
               },
             ),
@@ -2710,33 +2710,33 @@ class _URuleEditorState extends State<_URuleEditor> {
         if (_action == 'BOOST')
           _UField(
             controller: _score,
-            label: 'Score',
+            label: tr('Score'),
             hint: '100',
             keyboard: const TextInputType.numberWithOptions(signed: true),
             formatters: [FilteringTextInputFormatter.allow(RegExp(r'^-?\d{0,5}'))],
           )
         else ...[
-          _UField(controller: _minimum, label: 'Minimum remaining results', hint: '0', keyboard: TextInputType.number, formatters: digits, maxLength: 3),
+          _UField(controller: _minimum, label: tr('Minimum remaining results'), hint: '0', keyboard: TextInputType.number, formatters: digits, maxLength: 3),
           Text(
-            '0 applies the filter strictly. Higher keeps what there is when filtering would leave fewer releases than this. Releases known to fail never count.',
+            tr('0 applies the filter strictly. Higher keeps what there is when filtering would leave fewer releases than this. Releases known to fail never count.'),
             style: TextStyle(fontSize: 12.5, color: VyseColors.textDim, height: 1.35),
           ),
         ],
         for (final (i, c) in _conditions.indexed)
           Container(
             key: ObjectKey(c),
-            padding: const EdgeInsets.fromLTRB(12, 8, 8, 12),
-            decoration: BoxDecoration(color: Colors.white.withValues(alpha: .03), borderRadius: BorderRadius.circular(12), border: Border.all(color: VyseColors.stroke)),
+            padding: const EdgeInsetsDirectional.fromSTEB(12, 8, 8, 12),
+            decoration: Look.box(color: Colors.white.withValues(alpha: .03), borderRadius: BorderRadius.circular(16)),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Row(
                   children: [
-                    Expanded(child: Text('Condition ${i + 1}', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: VyseColors.textDim))),
+                    Expanded(child: Text(tr('Condition {n}', {'n': i + 1}), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: VyseColors.textDim))),
                     if (_conditions.length > 1)
                       _IconAction(
                         icon: Icons.close_rounded,
-                        tooltip: 'Remove this condition',
+                        tooltip: tr('Remove this condition'),
                         danger: true,
                         onTap: () {
                           final gone = _conditions[i];
@@ -2764,7 +2764,7 @@ class _URuleEditorState extends State<_URuleEditor> {
                 const SizedBox(height: 10),
                 _UField(
                   controller: c.value,
-                  label: 'Value',
+                  label: tr('Value'),
                   hint: _hint(c.field),
                   keyboard: c.op == 'AT_LEAST' || c.op == 'AT_MOST' ? const TextInputType.numberWithOptions(decimal: true) : TextInputType.text,
                   maxLength: c.op == 'MATCHES' ? 256 : 512,
@@ -2774,9 +2774,9 @@ class _URuleEditorState extends State<_URuleEditor> {
           ),
         if (_conditions.length < 8)
           Align(
-            alignment: Alignment.centerLeft,
+            alignment: AlignmentDirectional.centerStart,
             child: _SmallButton(
-              label: 'Add condition',
+              label: tr('Add condition'),
               icon: Icons.add_rounded,
               onTap: () => setState(() {
                 final c = UsenetProfileJson.newCondition();
@@ -2784,12 +2784,12 @@ class _URuleEditorState extends State<_URuleEditor> {
               }),
             ),
           ),
-        Text(UsenetProfileJson.valuesHint, style: TextStyle(fontSize: 12.5, color: VyseColors.textDim, height: 1.4)),
+        ownText(UsenetProfileJson.valuesHint, style: TextStyle(fontSize: 12.5, color: VyseColors.textDim, height: 1.4)),
       ],
       footer: [if (_error != null) _UMessage(_error!, bad: true)],
       actions: [
-        _SmallButton(label: 'Cancel', onTap: () => Navigator.of(context).pop()),
-        _SmallButton(label: 'Done', icon: Icons.check_rounded, primary: true, onTap: _done),
+        _SmallButton(label: tr('Cancel'), onTap: () => Navigator.of(context).pop()),
+        _SmallButton(label: tr('Done'), icon: Icons.check_rounded, primary: true, onTap: _done),
       ],
     );
   }

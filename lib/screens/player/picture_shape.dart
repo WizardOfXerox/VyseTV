@@ -1,4 +1,5 @@
 import 'dart:ui' show Size;
+import '../../core/lang.dart';
 
 /// The picture's shape on the screen (the player's More > Picture > Aspect ratio, and on a phone
 /// a button of its own).
@@ -21,11 +22,12 @@ enum PictureShape {
   square('4:3', '4:3'),
   cinema('21:9', '21:9');
 
-  const PictureShape(this.id, this.label);
+  const PictureShape(this.id, this._label);
 
   /// What is kept in Settings, and for the forced shapes what mpv is given.
   final String id;
-  final String label;
+  final String _label;
+  String get label => tr(_label);
 
   /// Fit, Fill and Stretch are remembered on this device: they are about its screen. A forced
   /// shape is about one video, and lasts until the player closes.

@@ -5,6 +5,8 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import '../../core/lang.dart';
+
 /// What kind of chat a [TgChat] is.
 enum TgChatKind { channel, group, person, bot, saved }
 
@@ -48,11 +50,11 @@ class TgChat {
 
   /// The kind in a word or two, for the line under the name.
   String get kindLabel => switch (kind) {
-        TgChatKind.channel => 'Channel',
-        TgChatKind.group => 'Group',
-        TgChatKind.person => 'Person',
-        TgChatKind.bot => 'Bot',
-        TgChatKind.saved => 'Saved Messages',
+        TgChatKind.channel => tr('Channel'),
+        TgChatKind.group => tr('Group'),
+        TgChatKind.person => tr('Person'),
+        TgChatKind.bot => tr('Bot'),
+        TgChatKind.saved => tr('Saved Messages'),
       };
 }
 

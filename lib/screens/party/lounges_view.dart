@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../core/format.dart';
+import '../../core/lang.dart';
 import '../../core/layout.dart';
 import '../../core/nav.dart';
 import '../../core/theme.dart';
@@ -12,6 +14,8 @@ import '../../widgets/section_chrome.dart';
 import 'lounge_page.dart';
 import 'party_widgets.dart';
 import 'rooms_view.dart' show PartyField, PartySheet;
+import '../../widgets/ambient.dart';
+import '../../widgets/liquid.dart';
 
 // Lounges: public chat rooms in Party, for talking rather than watching. Party's Lounges tab
 // (official ones on top, then yours), the page to find others, and making one.
@@ -28,7 +32,7 @@ IconData loungeIcon(String topic) => switch (topic) {
 };
 
 void _toast(BuildContext context, String text, {IconData icon = Icons.error_outline_rounded}) =>
-    showToast(context, Text(text, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: icon);
+    showToast(context, ownText(text, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: icon);
 
 /// Opens a lounge in the current tab (or stays on it when it's on top already).
 Future<void> openLounge(NavigatorState nav, Lounge lounge) async {
@@ -75,17 +79,17 @@ class PartyLoungesTab extends StatelessWidget {
             spacing: 8,
             runSpacing: 8,
             children: [
-              PartyChipButton(icon: Icons.explore_outlined, label: 'Find lounges', onTap: () => openLoungeList(nav)),
-              PartyChipButton(icon: Icons.add_rounded, label: 'Make a lounge', onTap: () => showMakeLoungeDialog(context)),
+              PartyChipButton(icon: Icons.explore_outlined, label: tr('Find lounges'), onTap: () => openLoungeList(nav)),
+              PartyChipButton(icon: Icons.add_rounded, label: tr('Make a lounge'), onTap: () => showMakeLoungeDialog(context)),
             ],
           ),
           const SizedBox(height: 16),
           if (official.isEmpty && yours.isEmpty)
-            const PartyNote(icon: Icons.forum_outlined, text: 'Public chat rooms. Find one to join, or make your own.')
+            PartyNote(icon: Icons.forum_outlined, text: tr('Public chat rooms. Find one to join, or make your own.'))
           else ...[
-            if (official.isNotEmpty) _LoungeList(title: 'Official', lounges: official),
+            if (official.isNotEmpty) _LoungeList(title: tr('Official'), lounges: official),
             if (official.isNotEmpty && yours.isNotEmpty) const SizedBox(height: 18),
-            if (yours.isNotEmpty) _LoungeList(title: 'Yours', lounges: yours),
+            if (yours.isNotEmpty) _LoungeList(title: tr('Yours'), lounges: yours),
           ],
         ],
       );
@@ -106,17 +110,16 @@ class _LoungeList extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
-          padding: const EdgeInsets.only(left: 4, bottom: 8),
-          child: Text(
-            title.toUpperCase(),
-            style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: .7, color: VyseColors.textDim),
+          padding: const EdgeInsetsDirectional.only(start: 4, bottom: 8),
+          child: ownText(
+            title,
+            style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: tracking(.7), color: VyseColors.textDim),
           ),
         ),
         Container(
           decoration: BoxDecoration(
             color: partyCard,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: VyseColors.stroke),
+            borderRadius: BorderRadius.circular(18),
           ),
           clipBehavior: Clip.antiAlias,
           child: Column(
@@ -148,7 +151,7 @@ class LoungeRow extends StatelessWidget {
     final full = l.full && !l.joined;
     return Pressable(
       onTap: onTap,
-      tooltip: l.joined ? null : (full ? 'Full' : 'Take a seat to read it'),
+      tooltip: l.joined ? null : (full ? tr('Full') : tr('Take a seat to read it')),
       builder: (context, hovered, _) => AnimatedContainer(
         duration: const Duration(milliseconds: 120),
         color: Colors.white.withValues(alpha: hovered ? .05 : 0),
@@ -160,7 +163,7 @@ class LoungeRow extends StatelessWidget {
               height: 40,
               decoration: BoxDecoration(
                 color: VyseColors.accent.withValues(alpha: lit ? .22 : .1),
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(16),
               ),
               child: Icon(loungeIcon(l.topic), size: 20, color: lit ? VyseColors.accent : VyseColors.textDim),
             ),
@@ -169,7 +172,7 @@ class LoungeRow extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
+                  ownText(
                     l.name,
                     maxLines: 1,
                     softWrap: false,
@@ -181,7 +184,7 @@ class LoungeRow extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 2),
-                  Text(
+                  ownText(
                     l.description.isEmpty ? l.topicName : l.description,
                     maxLines: 1,
                     softWrap: false,
@@ -195,8 +198,8 @@ class LoungeRow extends StatelessWidget {
               const SizedBox(width: 8),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-                decoration: BoxDecoration(color: VyseColors.accent, borderRadius: BorderRadius.circular(9)),
-                child: Text(
+                decoration: BoxDecoration(color: VyseColors.accent, borderRadius: BorderRadius.circular(13)),
+                child: ownText(
                   '@${l.replies > 9 ? '9+' : l.replies}',
                   style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: Colors.black),
                 ),
@@ -212,7 +215,7 @@ class LoungeRow extends StatelessWidget {
             const SizedBox(width: 10),
             Icon(Icons.event_seat_rounded, size: 13, color: full ? const Color(0xFFFF8A8C) : VyseColors.textFaint),
             const SizedBox(width: 4),
-            Text(
+            ownText(
               '${l.size}/${l.limit}',
               style: TextStyle(fontSize: 12, color: full ? const Color(0xFFFF8A8C) : VyseColors.textFaint, fontWeight: FontWeight.w700),
             ),
@@ -281,35 +284,35 @@ class _LoungesPageState extends State<LoungesPage> {
     final right = pageRight(context);
     final nav = Navigator.of(context);
     return Material(
-      color: VyseColors.bg,
+      color: Ambient.base(context),
       child: CustomScrollView(
         slivers: [
           SliverPadding(
-            padding: EdgeInsets.fromLTRB(side - 8, Layout.windowChrome(context) + (phone ? 6 : 14), right, 0),
+            padding: EdgeInsetsDirectional.fromSTEB(side - 8, Layout.windowChrome(context) + (phone ? 6 : 14), right, 0),
             sliver: SliverToBoxAdapter(
               child: Row(
                 children: [
                   if (nav.canPop())
                     IconButton(
-                      tooltip: 'Back',
+                      tooltip: tr('Back'),
                       onPressed: () => nav.maybePop(),
                       icon: Icon(Icons.arrow_back_rounded, color: VyseColors.textDim),
                     ),
                   const SizedBox(width: 4),
                   Expanded(
                     child: Text(
-                      'Lounges',
+                      tr('Lounges'),
                       maxLines: 1,
                       softWrap: false,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: phone ? 24 : 30, fontWeight: FontWeight.w900, letterSpacing: -.6),
+                      style: TextStyle(fontSize: phone ? 24 : 30, fontWeight: FontWeight.w900, letterSpacing: tracking(-.6)),
                     ),
                   ),
                   ValueListenableBuilder<LoungeMaking>(
                     valueListenable: Lounges.making,
                     builder: (context, m, _) => PartyChipButton(
                       icon: Icons.add_rounded,
-                      label: phone ? 'Make' : 'Make a lounge',
+                      label: phone ? tr('Make') : tr('Make a lounge'),
                       primary: m.can,
                       onTap: () => m.can ? showMakeLoungeDialog(context) : _toast(context, _whyNot(m), icon: Icons.info_outline_rounded),
                     ),
@@ -319,7 +322,7 @@ class _LoungesPageState extends State<LoungesPage> {
             ),
           ),
           SliverPadding(
-            padding: EdgeInsets.fromLTRB(side, 14, right, 0),
+            padding: EdgeInsetsDirectional.fromSTEB(side, 14, right, 0),
             sliver: SliverToBoxAdapter(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -334,18 +337,18 @@ class _LoungesPageState extends State<LoungesPage> {
                     cursorColor: VyseColors.accent,
                     decoration: InputDecoration(
                       counterText: '',
-                      hintText: 'Search lounges',
+                      hintText: tr('Search lounges'),
                       hintStyle: TextStyle(color: VyseColors.textFaint),
                       prefixIcon: Icon(Icons.search_rounded, color: VyseColors.textFaint),
                       filled: true,
                       fillColor: Colors.white.withValues(alpha: .05),
                       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                       enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(14),
+                        borderRadius: BorderRadius.circular(18),
                         borderSide: BorderSide(color: Colors.white.withValues(alpha: .06)),
                       ),
                       focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(14),
+                        borderRadius: BorderRadius.circular(18),
                         borderSide: BorderSide(color: VyseColors.accent.withValues(alpha: .7), width: 1.5),
                       ),
                     ),
@@ -355,7 +358,7 @@ class _LoungesPageState extends State<LoungesPage> {
                     scrollDirection: Axis.horizontal,
                     child: Row(
                       children: [
-                        for (final (id, label) in [('', 'All'), for (final e in loungeTopics.entries) (e.key, e.value)]) ...[
+                        for (final (id, label) in [('', tr('All')), for (final e in loungeTopics.entries) (e.key, tr(e.value))]) ...[
                           FilterChipPill(
                             label: label,
                             icon: id.isEmpty ? null : loungeIcon(id),
@@ -386,8 +389,8 @@ class _LoungesPageState extends State<LoungesPage> {
     if (_error != null && _results == null) {
       return [
         SliverPadding(
-          padding: EdgeInsets.fromLTRB(side, 24, right, 0),
-          sliver: SliverToBoxAdapter(child: Text(_error!, style: TextStyle(color: VyseColors.textDim))),
+          padding: EdgeInsetsDirectional.fromSTEB(side, 24, right, 0),
+          sliver: SliverToBoxAdapter(child: ownText(_error!, style: TextStyle(color: VyseColors.textDim))),
         ),
       ];
     }
@@ -403,14 +406,14 @@ class _LoungesPageState extends State<LoungesPage> {
     }
     final nav = Navigator.of(context);
     Widget section(String title, List<Lounge> list) => SliverPadding(
-      padding: EdgeInsets.fromLTRB(side, 18, right, 0),
+      padding: EdgeInsetsDirectional.fromSTEB(side, 18, right, 0),
       sliver: SliverToBoxAdapter(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Padding(
               padding: const EdgeInsets.only(bottom: 10),
-              child: Text(title, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: .7, color: VyseColors.textDim)),
+              child: ownText(title, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: tracking(.7), color: VyseColors.textDim)),
             ),
             LayoutBuilder(
               builder: (context, c) {
@@ -440,10 +443,10 @@ class _LoungesPageState extends State<LoungesPage> {
         section(searching ? 'FOUND' : 'MADE BY PEOPLE', made)
       else
         SliverPadding(
-          padding: EdgeInsets.fromLTRB(side, 24, right, 0),
+          padding: EdgeInsetsDirectional.fromSTEB(side, 24, right, 0),
           sliver: SliverToBoxAdapter(
-            child: Text(
-              searching ? 'No lounge like that. Make it yourself?' : 'Nobody has made a lounge yet. Be the first.',
+            child: ownText(
+              searching ? tr('No lounge like that. Make it yourself?') : tr('Nobody has made a lounge yet. Be the first.'),
               style: TextStyle(fontSize: 13.5, color: VyseColors.textDim),
             ),
           ),
@@ -455,10 +458,9 @@ class _LoungesPageState extends State<LoungesPage> {
 String _whyNot(LoungeMaking m) {
   final at = m.at;
   if (at != null) {
-    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-    return 'Accounts can make a lounge once they are 7 days old. Yours can from ${at.day} ${months[at.month - 1]}.';
+    return tr('Accounts can make a lounge once they are 7 days old. Yours can from {day} {month}.', {'day': at.day, 'month': fmtMonth(at.month)});
   }
-  return m.why.isEmpty ? "You can't make a lounge right now." : m.why;
+  return m.why.isEmpty ? tr("You can't make a lounge right now.") : m.why;
 }
 
 /// A lounge in the list: name, topic, what it's about, seats and who's there now.
@@ -478,9 +480,8 @@ class LoungeCard extends StatelessWidget {
         height: 128,
         padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
         decoration: BoxDecoration(
-          color: hovered ? const Color(0xFF141725) : partyCard,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: l.joined ? VyseColors.accent.withValues(alpha: .45) : VyseColors.stroke),
+          color: hovered ? const Color(0xFF1D1D20) : partyCard,
+          borderRadius: BorderRadius.circular(18),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -490,7 +491,7 @@ class LoungeCard extends StatelessWidget {
                 Icon(loungeIcon(l.topic), size: 18, color: VyseColors.accent),
                 const SizedBox(width: 8),
                 Expanded(
-                  child: Text(
+                  child: ownText(
                     l.name,
                     maxLines: 1,
                     softWrap: false,
@@ -500,16 +501,16 @@ class LoungeCard extends StatelessWidget {
                 ),
                 if (l.replies > 0)
                   Container(
-                    margin: const EdgeInsets.only(left: 6),
+                    margin: const EdgeInsetsDirectional.only(start: 6),
                     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-                    decoration: BoxDecoration(color: VyseColors.accent, borderRadius: BorderRadius.circular(9)),
-                    child: Text('@${l.replies}', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: Colors.black)),
+                    decoration: BoxDecoration(color: VyseColors.accent, borderRadius: BorderRadius.circular(13)),
+                    child: ownText('@${l.replies}', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: Colors.black)),
                   ),
               ],
             ),
             const SizedBox(height: 6),
             Expanded(
-              child: Text(
+              child: ownText(
                 l.description.isEmpty ? l.topicName : l.description,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
@@ -520,20 +521,20 @@ class LoungeCard extends StatelessWidget {
               children: [
                 Icon(Icons.event_seat_rounded, size: 13, color: full ? const Color(0xFFFF8A8C) : VyseColors.textFaint),
                 const SizedBox(width: 4),
-                Text(
-                  full ? 'Full · ${l.size}/${l.limit}' : '${l.size}/${l.limit}',
+                ownText(
+                  full ? tr('Full · {size}/{limit}', {'size': l.size, 'limit': l.limit}) : '${l.size}/${l.limit}',
                   style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: full ? const Color(0xFFFF8A8C) : VyseColors.textFaint),
                 ),
                 if (l.here > 0) ...[
                   const SizedBox(width: 12),
                   Container(width: 7, height: 7, decoration: BoxDecoration(color: presenceColor('online'), shape: BoxShape.circle)),
                   const SizedBox(width: 5),
-                  Text('${l.here} here', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: VyseColors.textFaint)),
+                  Text(trn(l.here, '{n} here', '{n} here'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: VyseColors.textFaint)),
                 ],
                 const Spacer(),
                 Flexible(
-                  child: Text(
-                    l.joined ? 'Your seat' : l.topicName,
+                  child: ownText(
+                    l.joined ? tr('Your seat') : l.topicName,
                     maxLines: 1,
                     softWrap: false,
                     overflow: TextOverflow.ellipsis,
@@ -560,7 +561,7 @@ Future<void> showMakeLoungeDialog(BuildContext context, {Lounge? edit}) async {
     final m = Lounges.making.value;
     if (!m.can) return _toast(context, _whyNot(m), icon: Icons.info_outline_rounded);
   }
-  final made = await showDialog<Lounge>(
+  final made = await showVyseDialog<Lounge>(
     context: context,
     useRootNavigator: true,
     barrierColor: Colors.black.withValues(alpha: .6),
@@ -620,30 +621,30 @@ class _MakeLoungeState extends State<_MakeLounge> {
 
   @override
   Widget build(BuildContext context) => PartySheet(
-    title: widget.edit == null ? 'Make a lounge' : 'Edit lounge',
+    title: widget.edit == null ? tr('Make a lounge') : tr('Edit lounge'),
     subtitle: widget.edit == null
-        ? 'A public chat room for up to 30 people. It goes after 3 days without a message. You can have one.'
-        : 'Everyone in it sees the change.',
+        ? tr('A public chat room for up to 30 people. It goes after 3 days without a message. You can have one.')
+        : tr('Everyone in it sees the change.'),
     error: _error,
-    action: widget.edit == null ? 'Make lounge' : 'Save',
+    action: widget.edit == null ? tr('Make lounge') : tr('Save'),
     busy: _busy,
     enabled: _ready,
     onAction: _save,
     children: [
-      PartyField(controller: _name, label: 'Name', hint: 'Horror club', maxLength: 32, onSubmit: _save),
+      PartyField(controller: _name, label: tr('Name'), hint: tr('Horror club'), maxLength: 32, onSubmit: _save),
       const SizedBox(height: 12),
-      PartyField(controller: _about, label: 'What it is about (optional)', hint: 'Scary films, old and new', maxLength: 200, onSubmit: _save),
+      PartyField(controller: _about, label: tr('What it is about (optional)'), hint: tr('Scary films, old and new'), maxLength: 200, onSubmit: _save),
       const SizedBox(height: 16),
       Padding(
-        padding: EdgeInsets.only(left: 4, bottom: 8),
-        child: Text('Topic', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: VyseColors.textDim)),
+        padding: EdgeInsetsDirectional.only(start: 4, bottom: 8),
+        child: Text(tr('Topic'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: VyseColors.textDim)),
       ),
       Wrap(
         spacing: 8,
         runSpacing: 8,
         children: [
           for (final e in loungeTopics.entries)
-            FilterChipPill(label: e.value, icon: loungeIcon(e.key), selected: _topic == e.key, onTap: () => setState(() => _topic = e.key)),
+            FilterChipPill(label: tr(e.value), icon: loungeIcon(e.key), selected: _topic == e.key, onTap: () => setState(() => _topic = e.key)),
         ],
       ),
     ],

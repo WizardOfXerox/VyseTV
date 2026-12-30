@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../core/lang.dart';
 import '../../core/layout.dart';
 import '../../core/nav.dart';
 import '../../core/theme.dart';
@@ -13,6 +14,7 @@ import '../../widgets/common.dart';
 import '../../widgets/page_scrollbar.dart';
 import '../../widgets/section_chrome.dart';
 import 'novels_page.dart';
+import '../../widgets/ambient.dart';
 
 /// Opens the novel Sources page.
 void openNovelSources(BuildContext context) => Navigator.of(context).push(ShellRoute(child: const NovelSourcesPage()));
@@ -91,9 +93,9 @@ class _NovelSourcesPageState extends State<NovelSourcesPage> {
     final top = Layout.topChrome(context) + (phone ? 12 : 34);
 
     return ColoredBox(
-      color: VyseColors.bg,
+      color: Ambient.base(context),
       child: Stack(children: [
-        const Positioned(top: -220, right: -160, child: PageGlow()),
+        const PositionedDirectional(top: -220, end: -160, child: PageGlow()),
         ListenableBuilder(
           listenable: NovelSourcesPrefs.changes,
           builder: (context, _) {
@@ -115,21 +117,21 @@ class _NovelSourcesPageState extends State<NovelSourcesPage> {
               controller: _scroll,
               child: CustomScrollView(controller: _scroll, slivers: [
                 SliverPadding(
-                  padding: EdgeInsets.fromLTRB(inset, top, right, 18),
+                  padding: EdgeInsetsDirectional.fromSTEB(inset, top, right, 18),
                   sliver: SliverToBoxAdapter(
                     child: SectionHeader(
-                      title: 'Sources',
+                      title: tr('Sources'),
                       subtitle: _loading
-                          ? 'Novel plugins'
-                          : '${_sources.length} novel ${_sources.length == 1 ? 'plugin' : 'plugins'}. Pin one to give it a slider on the Novels tab.',
+                          ? tr('Novel plugins')
+                          : trn(_sources.length, '{n} novel plugin. Pin one to give it a slider on the Novels tab.', '{n} novel plugins. Pin one to give it a slider on the Novels tab.'),
                     ),
                   ),
                 ),
                 SliverPadding(
-                  padding: EdgeInsets.fromLTRB(inset, 0, right, 18),
+                  padding: EdgeInsetsDirectional.fromSTEB(inset, 0, right, 18),
                   sliver: SliverToBoxAdapter(
                     child: Align(
-                      alignment: Alignment.centerLeft,
+                      alignment: AlignmentDirectional.centerStart,
                       child: ConstrainedBox(
                         constraints: const BoxConstraints(maxWidth: 820),
                         child: _RepoCard(
@@ -145,13 +147,13 @@ class _NovelSourcesPageState extends State<NovelSourcesPage> {
                 ),
                 if (_sources.isNotEmpty) ...[
                   SliverPadding(
-                    padding: EdgeInsets.fromLTRB(inset, 0, right, 14),
+                    padding: EdgeInsetsDirectional.fromSTEB(inset, 0, right, 14),
                     sliver: SliverToBoxAdapter(
                       child: Align(
-                        alignment: Alignment.centerLeft,
+                        alignment: AlignmentDirectional.centerStart,
                         child: ConstrainedBox(
                           constraints: const BoxConstraints(maxWidth: 620),
-                          child: VyseSearchField(controller: _find, hint: 'Find a source'),
+                          child: VyseSearchField(controller: _find, hint: tr('Find a source')),
                         ),
                       ),
                     ),
@@ -163,12 +165,12 @@ class _NovelSourcesPageState extends State<NovelSourcesPage> {
                         child: DpadRail(
                           child: ListView(
                             scrollDirection: Axis.horizontal,
-                            padding: EdgeInsets.only(left: inset, right: right),
+                            padding: EdgeInsetsDirectional.only(start: inset, end: right),
                             children: [
                               for (final (i, l) in ['All', ...langs].indexed) ...[
                                 if (i > 0) const SizedBox(width: 8),
                                 FilterChipPill(
-                                  label: l == 'All' ? 'All languages' : l,
+                                  label: l == 'All' ? tr('All languages') : tr(l),
                                   selected: picked == l,
                                   onTap: () => unawaited(NovelSourcesPrefs.setLang(l)),
                                 ),
@@ -188,20 +190,20 @@ class _NovelSourcesPageState extends State<NovelSourcesPage> {
                     ),
                   )
                 else if (_sources.isEmpty)
-                  const SliverToBoxAdapter(
+                  SliverToBoxAdapter(
                     child: EmptyState(
                       icon: Icons.extension_rounded,
-                      title: 'No novel plugins yet',
-                      body: "Add LNReader's plugins above in one press, or paste the link of another novel plugin repository (an LNReader plugins.min.json or a repo.json) and press Add.",
+                      title: tr('No novel plugins yet'),
+                      body: tr("Add LNReader's plugins above in one press, or paste the link of another novel plugin repository (an LNReader plugins.min.json or a repo.json) and press Add."),
                     ),
                   )
                 else if (shown.isEmpty)
-                  const SliverToBoxAdapter(
-                    child: EmptyState(icon: Icons.search_off_rounded, title: 'No source by that name', body: 'Try another name or language.'),
+                  SliverToBoxAdapter(
+                    child: EmptyState(icon: Icons.search_off_rounded, title: tr('No source by that name'), body: tr('Try another name or language.')),
                   )
                 else
                   SliverPadding(
-                    padding: EdgeInsets.fromLTRB(inset, 0, right, 0),
+                    padding: EdgeInsetsDirectional.fromSTEB(inset, 0, right, 0),
                     sliver: SliverList.separated(
                       itemCount: shown.length,
                       separatorBuilder: (_, _) => const SizedBox(height: 6),
@@ -234,13 +236,12 @@ class _RepoCard extends StatelessWidget {
     padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
     decoration: BoxDecoration(
       color: VyseColors.surface,
-      borderRadius: BorderRadius.circular(12),
-      border: Border.all(color: VyseColors.stroke),
+      borderRadius: BorderRadius.circular(16),
     ),
     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      const Text('Add a plugin repository', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+      Text(tr('Add a plugin repository'), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
       const SizedBox(height: 3),
-      Text('Its plugins become sources here. Each one is fetched when you first open it.', style: TextStyle(fontSize: 12.5, color: VyseColors.textDim)),
+      Text(tr('Its plugins become sources here. Each one is fetched when you first open it.'), style: TextStyle(fontSize: 12.5, color: VyseColors.textDim)),
       const SizedBox(height: 12),
       Row(children: [
         Expanded(
@@ -260,19 +261,19 @@ class _RepoCard extends StatelessWidget {
               filled: true,
               fillColor: VyseColors.ink.withValues(alpha: .05),
               contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
             ),
           ),
         ),
         const SizedBox(width: 10),
         // (while one is being added, pressing again does nothing)
-        PillButton(label: installing ? 'Adding…' : 'Add', icon: Icons.add_rounded, primary: true, onTap: installing ? () {} : onAdd),
+        PillButton(label: installing ? tr('Adding…') : tr('Add'), icon: Icons.add_rounded, primary: true, onTap: installing ? () {} : onAdd),
       ]),
       if (onLnReader != null && !installing) ...[
         const SizedBox(height: 12),
         Wrap(spacing: 12, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
-          PillButton(label: "Add LNReader's plugins", icon: Icons.auto_stories_rounded, onTap: onLnReader),
-          Text('About 390 novel sites, in many languages', style: TextStyle(fontSize: 12.5, color: VyseColors.textDim)),
+          PillButton(label: tr("Add LNReader's plugins"), icon: Icons.auto_stories_rounded, onTap: onLnReader),
+          Text(tr('About 390 novel sites, in many languages'), style: TextStyle(fontSize: 12.5, color: VyseColors.textDim)),
         ]),
       ],
       if (installing)
@@ -280,8 +281,8 @@ class _RepoCard extends StatelessWidget {
           valueListenable: PluginRepos.installing,
           builder: (_, prog, _) => Padding(
             padding: const EdgeInsets.only(top: 10),
-            child: Text(
-              prog == null || prog.total == 0 ? 'Fetching the repository…' : 'Fetching plugins (${prog.done} of ${prog.total})…',
+            child: ownText(
+              prog == null || prog.total == 0 ? tr('Fetching the repository…') : tr('Fetching plugins ({done} of {total})…', {'done': prog.done, 'total': prog.total}),
               style: TextStyle(fontSize: 12.5, color: VyseColors.textDim),
             ),
           ),
@@ -289,7 +290,7 @@ class _RepoCard extends StatelessWidget {
       if (error != null)
         Padding(
           padding: const EdgeInsets.only(top: 10),
-          child: Text(error!, style: TextStyle(fontSize: 12.5, color: VyseColors.alert)),
+          child: ownText(error!, style: TextStyle(fontSize: 12.5, color: VyseColors.alert)),
         ),
     ]),
   );
@@ -321,12 +322,11 @@ class _SourceRow extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
               decoration: BoxDecoration(
                 color: hovered ? VyseColors.surfaceHi : VyseColors.surface,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: VyseColors.stroke),
+                borderRadius: BorderRadius.circular(16),
               ),
               child: Row(children: [
                 ClipRRect(
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: BorderRadius.circular(12),
                   child: SizedBox.square(
                     dimension: 34,
                     child: source.iconUrl.isEmpty
@@ -337,10 +337,10 @@ class _SourceRow extends StatelessWidget {
                 const SizedBox(width: 14),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(source.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+                    ownText(source.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
                     if (about.isNotEmpty) ...[
                       const SizedBox(height: 2),
-                      Text(about, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, color: VyseColors.textDim)),
+                      ownText(about, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, color: VyseColors.textDim)),
                     ],
                   ]),
                 ),
@@ -352,7 +352,7 @@ class _SourceRow extends StatelessWidget {
         const SizedBox(width: 8),
         Pressable(
           onTap: () => NovelSourcesPrefs.togglePin(source.key),
-          tooltip: pinned ? 'Unpin' : 'Give it a slider on the Novels tab',
+          tooltip: pinned ? tr('Unpin') : tr('Give it a slider on the Novels tab'),
           focusRadius: 22,
           builder: (context, hovered, pressed) => Container(
             width: 44,

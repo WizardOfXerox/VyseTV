@@ -61,7 +61,8 @@ void * vysetv_whisper_open(const char * model_path, int aheads) {
     whisper_log_set(quiet, nullptr);
     whisper_context_params cp = whisper_context_default_params();
     cp.use_gpu = false;
-    cp.flash_attn = false;
+    // (word times by DTW need the slower attention; without them the faster one is used)
+    cp.flash_attn = aheads <= 0;
     if (aheads > 0) {
         cp.dtw_token_timestamps = true;
         cp.dtw_aheads_preset = (whisper_alignment_heads_preset) aheads;
@@ -94,6 +95,11 @@ void vysetv_whisper_abort(void * handle) {
 // was stopped or failed. Free the answer with vysetv_whisper_free.
 VYSETV_WHISPER_EXPORT
 char * vysetv_whisper_transcribe(void * handle, const float * pcm, int n, const char * lang, int threads) {
+    // Nearly all the work is the encoder's, which takes half a minute at a time however little
+    // sound there is, so: a short stretch gets a window of its own size (half the full one at
+    // the least: under that the words suffer); the language, when it is to be found out, is
+    // asked of the same window; and a stretch that comes out badly is not tried again hotter
+    // and hotter (six times the work: the next stretch says more).
     Handle * h = (Handle *) handle;
     if (!h || !pcm || n <= 0) return nullptr;
     h->abort.store(false);
@@ -108,8 +114,16 @@ char * vysetv_whisper_transcribe(void * handle, const float * pcm, int n, const 
     p.print_timestamps = false;
     p.token_timestamps = true;
     p.suppress_nst = true;
-    p.language = (lang && *lang) ? lang : "auto";
+    p.language = (lang && *lang && whisper_lang_id(lang) >= 0) ? lang : "auto";
     p.detect_language = false;
+    p.temperature_inc = 0.0f;
+    const double seconds = n / 16000.0;
+    if (seconds <= 29.5) {
+        // 50 positions a second of sound, and a second to spare
+        p.audio_ctx = std::min(whisper_n_audio_ctx(h->ctx), std::max(768, (int) ((seconds + 1) * 50)));
+    }
+    // (nobody says more than this; words made up over music go on for ever)
+    p.max_tokens = std::max(40, (int) (seconds * 6));
     p.abort_callback = [](void * data) { return ((Handle *) data)->abort.load(); };
     p.abort_callback_user_data = h;
     if (whisper_full(h->ctx, p, pcm, n) != 0 || h->abort.load()) return nullptr;

@@ -133,7 +133,9 @@ void main() {
       ];
       final files = Bed.http.route;
       Bed.http.route = (method, uri) => uri.host == 'hls.test'
-          ? FakeReply(200, utf8.encode(uri.path.endsWith('master.m3u8') ? master : playlist), type: 'application/vnd.apple.mpegurl')
+          ? (uri.path.endsWith('.ts')
+                ? FakeReply(200, List<int>.filled(188, 0x47), type: 'video/mp2t')
+                : FakeReply(200, utf8.encode(uri.path.endsWith('master.m3u8') ? master : playlist), type: 'application/vnd.apple.mpegurl'))
           : files(method, uri);
       // what the player was asked to open, as the address behind the relay
       List<String> opened() => [
@@ -145,6 +147,7 @@ void main() {
       await t.runAsync(() => StreamProxy.instance.wrap('http://hls.test/master.m3u8'));
       Bed.exoCalls.clear();
       await Bed.openPlayer(t);
+      await t.pump(const Duration(seconds: 6));
       await Bed.realIo(t, until: () => opened().isNotEmpty);
       expect(opened(), ['http://hls.test/master.m3u8'], reason: 'Auto on Media3: the whole master');
 

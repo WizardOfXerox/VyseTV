@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../core/lang.dart';
 import '../../core/layout.dart';
 import '../../core/nav.dart';
 import '../../core/theme.dart';
@@ -46,26 +47,26 @@ class _NetworkSharesCardState extends State<NetworkSharesCard> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              TextField(controller: nameCtrl, decoration: const InputDecoration(labelText: 'Name (optional)')),
+              TextField(controller: nameCtrl, decoration: InputDecoration(labelText: tr('Name (optional)'))),
               const SizedBox(height: 10),
               TextField(
                 controller: urlCtrl,
                 decoration: InputDecoration(
-                  labelText: kind == NetworkShareKind.webdav ? 'WebDAV URL' : r'Share path (\\NAS\Media or /mnt/nas)',
+                  labelText: kind == NetworkShareKind.webdav ? tr('WebDAV URL') : r'Share path (\\NAS\Media or /mnt/nas)',
                 ),
               ),
               if (kind == NetworkShareKind.webdav) ...[
                 const SizedBox(height: 10),
-                TextField(controller: userCtrl, decoration: const InputDecoration(labelText: 'Username (optional)')),
+                TextField(controller: userCtrl, decoration: InputDecoration(labelText: tr('Username (optional)'))),
                 const SizedBox(height: 10),
-                TextField(controller: passCtrl, obscureText: true, decoration: const InputDecoration(labelText: 'Password (optional)')),
+                TextField(controller: passCtrl, obscureText: true, decoration: InputDecoration(labelText: tr('Password (optional)'))),
               ],
             ],
           ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Save')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Cancel'))),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(tr('Save'))),
         ],
       ),
     );
@@ -120,19 +121,19 @@ class _NetworkSharesCardState extends State<NetworkSharesCard> {
       radius: 18,
       padding: const EdgeInsets.all(18),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Text('Network Shares & LAN Media', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+        Text(tr('Network Shares & LAN Media'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
         const SizedBox(height: 4),
         Text(
-          'Browse and play videos directly over WebDAV, DLNA / UPnP, or mounted SMB folders.',
+          tr('Browse and play videos directly over WebDAV, DLNA / UPnP, or mounted SMB folders.'),
           style: TextStyle(fontSize: 12.5, color: VyseColors.textDim),
         ),
         const SizedBox(height: 14),
         Wrap(spacing: 8, runSpacing: 8, children: [
-          PillButton(icon: Icons.cloud_queue_rounded, label: 'Add WebDAV', onTap: () => _addShare(NetworkShareKind.webdav)),
-          PillButton(icon: Icons.folder_shared_outlined, label: 'Add SMB folder', onTap: () => _addShare(NetworkShareKind.smb)),
+          PillButton(icon: Icons.cloud_queue_rounded, label: tr('Add WebDAV'), onTap: () => _addShare(NetworkShareKind.webdav)),
+          PillButton(icon: Icons.folder_shared_outlined, label: tr('Add SMB folder'), onTap: () => _addShare(NetworkShareKind.smb)),
           PillButton(
             icon: _busyDlna ? Icons.hourglass_top_rounded : Icons.cast_connected_rounded,
-            label: _busyDlna ? 'Scanning DLNA…' : 'Scan DLNA',
+            label: _busyDlna ? tr('Scanning DLNA…') : tr('Scan DLNA'),
             onTap: _busyDlna ? null : _scanDlna,
           ),
         ]),
@@ -145,7 +146,7 @@ class _NetworkSharesCardState extends State<NetworkSharesCard> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Saved shares', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: VyseColors.textFaint)),
+                  Text(tr('Saved shares'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: VyseColors.textFaint)),
                   const SizedBox(height: 6),
                   for (final s in list)
                     Padding(
@@ -176,7 +177,7 @@ class _NetworkSharesCardState extends State<NetworkSharesCard> {
                         ),
                         const SizedBox(width: 6),
                         Pressable(
-                          tooltip: 'Remove share',
+                          tooltip: tr('Remove share'),
                           onTap: () => NetworkShareStore.remove(s.id),
                           builder: (_, hovered, _) => Padding(
                             padding: const EdgeInsets.all(8),
@@ -199,7 +200,7 @@ class _NetworkSharesCardState extends State<NetworkSharesCard> {
               if (servers.isEmpty) {
                 return Padding(
                   padding: const EdgeInsets.only(top: 12),
-                  child: Text('No DLNA media servers responded on this LAN.', style: TextStyle(fontSize: 12, color: VyseColors.textFaint)),
+                  child: Text(tr('No DLNA media servers responded on this LAN.'), style: TextStyle(fontSize: 12, color: VyseColors.textFaint)),
                 );
               }
               return Padding(
@@ -280,15 +281,15 @@ class _ShareBrowserPageState extends State<_ShareBrowserPage> {
                 if (snap.hasError) {
                   return EmptyState(
                     icon: Icons.wifi_off_rounded,
-                    title: "Couldn't read folder",
+                    title: tr("Couldn't read folder"),
                     body: '${snap.error}',
-                    action: ('Retry', () => setState(() => _future = widget.load(_stack.isEmpty ? widget.rootLocation : _stack.last.$2))),
+                    action: (tr('Retry'), () => setState(() => _future = widget.load(_stack.isEmpty ? widget.rootLocation : _stack.last.$2))),
                   );
                 }
                 final items = snap.data;
                 if (items == null) return const Center(child: CircularProgressIndicator());
                 if (items.isEmpty) {
-                  return const EmptyState(icon: Icons.folder_off_outlined, title: 'Empty folder', body: 'No files or subfolders found here.');
+                  return EmptyState(icon: Icons.folder_off_outlined, title: tr('Empty folder'), body: tr('No files or subfolders found here.'));
                 }
                 return ListView.builder(
                   padding: EdgeInsets.fromLTRB(inset, 8, right, pageBottom(context)),
@@ -329,7 +330,7 @@ class _ShareBrowserPageState extends State<_ShareBrowserPage> {
                             const SizedBox(width: 12),
                             Expanded(child: Text(e.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600))),
                             if (e.sizeBytes > 0)
-                              Text('${(e.sizeBytes / (1024 * 1024)).toStringAsFixed(1)} MB', style: TextStyle(fontSize: 12, color: VyseColors.textFaint)),
+                              ownText('${(e.sizeBytes / (1024 * 1024)).toStringAsFixed(1)} MB', style: TextStyle(fontSize: 12, color: VyseColors.textFaint)),
                           ]),
                         ),
                       ),

@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../core/format.dart';
+import '../../core/lang.dart';
 import '../../core/layout.dart';
 import '../../core/nav.dart';
 import '../../core/theme.dart';
@@ -14,9 +16,8 @@ import '../../widgets/media_rows.dart';
 import '../../widgets/page_scrollbar.dart';
 import '../../widgets/section_chrome.dart';
 import 'live_tv_pages.dart';
+import '../../widgets/ambient.dart';
 
-const _weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-const _months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 /// Live TV → Matches: pick a day and a sport, see every fixture by league with where it's on.
 class MatchesView extends StatefulWidget {
@@ -68,11 +69,11 @@ class _MatchesViewState extends State<MatchesView> {
       });
 
   String _dayLabel(int o) {
-    if (o == -1) return 'Yesterday';
-    if (o == 0) return 'Today';
-    if (o == 1) return 'Tomorrow';
+    if (o == -1) return tr('Yesterday');
+    if (o == 0) return tr('Today');
+    if (o == 1) return tr('Tomorrow');
     final d = DateTime.now().add(Duration(days: o));
-    return '${_weekdays[d.weekday - 1]} ${d.day}';
+    return tr('{weekday} {day}', {'weekday': fmtWeekday(d.weekday), 'day': d.day});
   }
 
   @override
@@ -112,10 +113,10 @@ class _MatchesViewState extends State<MatchesView> {
         return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           SizedBox(
             height: 36,
-            child: ListView(scrollDirection: Axis.horizontal, padding: EdgeInsets.only(left: inset, right: right), children: [
+            child: ListView(scrollDirection: Axis.horizontal, padding: EdgeInsetsDirectional.only(start: inset, end: right), children: [
               for (var o = -1; o <= 6; o++)
                 Padding(
-                  padding: const EdgeInsets.only(right: 4),
+                  padding: const EdgeInsetsDirectional.only(end: 4),
                   child: FilterChipPill(label: _dayLabel(o), selected: _offset == o, onTap: () => _pickDay(o)),
                 ),
             ]),
@@ -124,12 +125,12 @@ class _MatchesViewState extends State<MatchesView> {
           if (sports.length > 1)
             SizedBox(
               height: 36,
-              child: ListView(scrollDirection: Axis.horizontal, padding: EdgeInsets.only(left: inset, right: right), children: [
-                FilterChipPill(label: 'All sports', selected: _sport == null, onTap: () => setState(() => _sport = _lastSport = null)),
+              child: ListView(scrollDirection: Axis.horizontal, padding: EdgeInsetsDirectional.only(start: inset, end: right), children: [
+                FilterChipPill(label: tr('All sports'), selected: _sport == null, onTap: () => setState(() => _sport = _lastSport = null)),
                 for (final s in SportKind.values)
                   if (sports.contains(s))
                     Padding(
-                      padding: const EdgeInsets.only(left: 4),
+                      padding: const EdgeInsetsDirectional.only(start: 4),
                       child: FilterChipPill(
                         label: s.label,
                         icon: s.icon,
@@ -153,16 +154,22 @@ class _MatchesViewState extends State<MatchesView> {
           else if (list.isEmpty)
             EmptyState(
               icon: Icons.event_busy_rounded,
-              title: snap.hasError ? "Couldn't load fixtures" : 'No matches ${_dayLabel(_offset).toLowerCase()}',
-              body: snap.hasError ? 'Check your connection and try again.' : 'Try another day or sport.',
-              action: snap.hasError ? ('Retry', () => _pickDay(_offset)) : null,
+              title: snap.hasError ? tr("Couldn't load fixtures") : switch (_offset) {
+                  -1 => tr('No matches yesterday'),
+                  0 => tr('No matches today'),
+                  1 => tr('No matches tomorrow'),
+                  _ => tr('No matches {day}', {'day': _dayLabel(_offset).toLowerCase()}),
+                },
+              body: snap.hasError ? tr('Check your connection and try again.') : tr('Try another day or sport.'),
+              action: snap.hasError ? (tr('Retry'), () => _pickDay(_offset)) : (_offset < 6 ? (tr('Look at {dayLabel}', {'dayLabel': _dayLabel(_offset + 1)}), () => _pickDay(_offset + 1)) : null),
+              actionIcon: snap.hasError ? Icons.refresh_rounded : Icons.arrow_forward_rounded,
             )
           else ...[
-            if (live.isNotEmpty) shelf('Live now', live, 'live'),
+            if (live.isNotEmpty) shelf(tr('Live now'), live, 'live'),
             for (final e in byLeague.entries) shelf(e.key.name, e.value, e.key.path),
             Padding(
-              padding: EdgeInsets.fromLTRB(inset, 4, right, 0),
-              child: Text('Fixtures and US listings from ESPN. International channels added by VyseTV.',
+              padding: EdgeInsetsDirectional.fromSTEB(inset, 4, right, 0),
+              child: Text(tr('Fixtures and US listings from ESPN. International channels added by VyseTV.'),
                   style: TextStyle(fontSize: 11, color: VyseColors.textFaint)),
             ),
           ],
@@ -185,6 +192,17 @@ class MatchPage extends StatefulWidget {
 class _MatchPageState extends State<MatchPage> {
   final _scroll = ScrollController();
 
+  /// Its TV networks, asked of 365Scores when it opens.
+  List<String> _tv = const [];
+
+  @override
+  void initState() {
+    super.initState();
+    SportsSchedule.tvFor(widget.match).then((tv) {
+      if (mounted && tv.isNotEmpty) setState(() => _tv = tv);
+    });
+  }
+
   @override
   void dispose() {
     _scroll.dispose();
@@ -198,34 +216,35 @@ class _MatchPageState extends State<MatchPage> {
     final inset = Layout.inset(context);
     final right = pageRight(context);
     final top = Layout.topChrome(context) + (phone ? 12 : 30);
-    final channels = m.channels;
+    final seen = <String>{};
+    final channels = [...m.channels, for (final b in _tv) resolveBroadcast(b)].where((c) => seen.add(c.id)).toList();
     final tileW = phone ? 230.0 : (MediaQuery.sizeOf(context).width * .2).clamp(250.0, 340.0);
-    final when = '${_weekdays[m.start.weekday - 1]} ${m.start.day} ${_months[m.start.month - 1]}  ·  ${hhmm(m.start)}';
+    final when = '${tr('{weekday} {day} {month}', {'weekday': fmtWeekday(m.start.weekday), 'day': m.start.day, 'month': fmtMonth(m.start.month)})}  ·  ${hhmm(m.start)}';
 
     return ColoredBox(
-      color: VyseColors.bg,
+      color: Ambient.base(context),
       child: Stack(children: [
-        const Positioned(top: -220, right: -160, child: PageGlow()),
+        const PositionedDirectional(top: -220, end: -160, child: PageGlow()),
         PageScrollbar(
           controller: _scroll,
           child: CustomScrollView(controller: _scroll, slivers: [
             SliverPadding(
-              padding: EdgeInsets.fromLTRB(inset - 8, top, right, 18),
+              padding: EdgeInsetsDirectional.fromSTEB(inset - 8, top, right, 18),
               sliver: SliverToBoxAdapter(
-                child: Align(alignment: Alignment.centerLeft, child: BackLink(onTap: () => Navigator.of(context).maybePop())),
+                child: Align(alignment: AlignmentDirectional.centerStart, child: BackLink(onTap: () => Navigator.of(context).maybePop())),
               ),
             ),
             SliverPadding(
-              padding: EdgeInsets.fromLTRB(inset, 0, right, 34),
+              padding: EdgeInsetsDirectional.fromSTEB(inset, 0, right, 34),
               sliver: SliverToBoxAdapter(
                 child: FadeSlideIn(
                   offset: 12,
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Row(children: [
                       if (m.leagueLogo != null) ...[TeamBadge(url: m.leagueLogo, size: 20), const SizedBox(width: 8)],
-                      Text(m.league.name, style: TextStyle(fontSize: 13, color: VyseColors.textDim, fontWeight: FontWeight.w600)),
+                      ownText(m.league.name, style: TextStyle(fontSize: 13, color: VyseColors.textDim, fontWeight: FontWeight.w600)),
                       const SizedBox(width: 10),
-                      if (m.state == MatchState.live) LivePill(m.status),
+                      if (m.state == MatchState.live) LivePill(tr(m.status)),
                     ]),
                     const SizedBox(height: 22),
                     if (m.hasTeams)
@@ -239,28 +258,28 @@ class _MatchPageState extends State<MatchPage> {
                               style: TextStyle(
                                 fontSize: phone ? 30 : 44,
                                 fontWeight: FontWeight.w800,
-                                letterSpacing: -1,
+                                letterSpacing: tracking(-1),
                                 fontFeatures: const [FontFeature.tabularFigures()],
                               ),
                             ),
                             const SizedBox(height: 4),
-                            Text(m.state == MatchState.upcoming ? 'Kick-off' : m.status,
+                            ownText(m.state == MatchState.upcoming ? tr('Kick-off') : tr(m.status),
                                 style: TextStyle(fontSize: 12, color: VyseColors.textFaint)),
                           ]),
                           Expanded(child: _BigSide(team: m.away!)),
                         ]),
                       )
                     else
-                      Text(m.name, style: TextStyle(fontSize: phone ? 26 : 38, fontWeight: FontWeight.w800, letterSpacing: -1.1, height: 1.05)),
+                      ownText(m.name, style: TextStyle(fontSize: phone ? 26 : 38, fontWeight: FontWeight.w800, letterSpacing: tracking(-1.1), height: leading(1.05))),
                     const SizedBox(height: 18),
-                    Text([when, ?m.venue].join('  ·  '), style: TextStyle(fontSize: 13, color: VyseColors.textSoft)),
+                    ownText([when, ?m.venue].join('  ·  '), style: TextStyle(fontSize: 13, color: VyseColors.textSoft)),
                   ]),
                 ),
               ),
             ),
-            const SliverToBoxAdapter(child: ShelfHeader(title: 'Where to watch')),
+            SliverToBoxAdapter(child: ShelfHeader(title: tr('Where to watch'))),
             SliverPadding(
-              padding: EdgeInsets.fromLTRB(inset, 4, right, 0),
+              padding: EdgeInsetsDirectional.fromSTEB(inset, 4, right, 0),
               sliver: SliverGrid.builder(
                 gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
                   maxCrossAxisExtent: tileW,
@@ -295,7 +314,7 @@ class _MatchPageState extends State<MatchPage> {
                                 Container(
                                   padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
                                   decoration: BoxDecoration(color: Colors.black.withValues(alpha: .78), borderRadius: BorderRadius.circular(5)),
-                                  child: Text(l, style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: Colors.white)),
+                                  child: ownText(l, style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: Colors.white)),
                                 ),
                             ]),
                           ),
@@ -307,9 +326,9 @@ class _MatchPageState extends State<MatchPage> {
               ),
             ),
             SliverPadding(
-              padding: EdgeInsets.fromLTRB(inset, 16, right, 0),
+              padding: EdgeInsetsDirectional.fromSTEB(inset, 16, right, 0),
               sliver: SliverToBoxAdapter(
-                child: Text('Pick a channel and VyseTV searches your portals, then reads their TV guides to find the exact feed (beIN Sports 2, AR…).',
+                child: Text(tr('Pick a channel and VyseTV searches your portals, then reads their TV guides to find the exact feed (beIN Sports 2, AR…).'),
                     style: TextStyle(fontSize: 12, color: VyseColors.textFaint)),
               ),
             ),
@@ -331,7 +350,7 @@ class _BigSide extends StatelessWidget {
     return Column(children: [
       TeamBadge(url: team.logo, size: phone ? 64 : 96),
       const SizedBox(height: 12),
-      Text(team.name,
+      ownText(team.name,
           maxLines: 2,
           textAlign: TextAlign.center,
           overflow: TextOverflow.ellipsis,

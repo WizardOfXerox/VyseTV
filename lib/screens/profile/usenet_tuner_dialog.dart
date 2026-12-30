@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../core/lang.dart';
 import '../../core/platform/platform_detector.dart';
 import '../../core/theme.dart';
 import '../../data/app_settings.dart';
@@ -9,6 +10,7 @@ import '../../data/usenet/nntp_tuner.dart';
 import '../../data/usenet/usenet_play.dart';
 import '../../data/usenet/usenet_sources.dart';
 import '../../dpad/dpad_traversal.dart' show DpadStart;
+import '../../widgets/liquid.dart';
 
 /// Settings > Usenet > a provider > Tune connections: finds how many connections the account
 /// accepts from here, which port is fastest and how many connections reach full speed, then
@@ -21,7 +23,7 @@ import '../../dpad/dpad_traversal.dart' show DpadStart;
 /// With a remote: one main button, always in the same place on the right, whose words and job
 /// change as the run goes (Start, Stop, Apply or Close), so the ring stays on it; Back while
 /// measuring is Stop; Up and Down scroll what is written when there is more than fits.
-Future<int?> showConnectionTuner(BuildContext context, UsenetProvider provider) => showDialog<int>(
+Future<int?> showConnectionTuner(BuildContext context, UsenetProvider provider) => showVyseDialog<int>(
   context: context,
   useRootNavigator: true,
   barrierColor: Colors.black.withValues(alpha: .6),
@@ -131,7 +133,7 @@ class _TunerDialogState extends State<_TunerDialog> {
     if (applied) return _close(r.connections);
     setState(() {
       _saving = false;
-      _saveProblem = problem ?? "The change couldn't be saved.";
+      _saveProblem = problem ?? tr("The change couldn't be saved.");
     });
   }
 
@@ -156,11 +158,11 @@ class _TunerDialogState extends State<_TunerDialog> {
       case _Stage.intro:
         return [
           Text(
-            "Checks how many connections the account accepts, then measures the download speed on the provider's ports and with more and more connections. "
+            tr("Checks how many connections the account accepts, then measures the download speed on the provider's ports and with more and more connections. "
             'It takes about two minutes and downloads a lot of test data: often more than 1 GB, and up to about 4 GB on a fast line. '
             'It counts against a block account. Do not play anything meanwhile. '
             'Other devices using this account at the same time lower the limit found. '
-            'Nothing is saved until you apply the result.',
+            'Nothing is saved until you apply the result.'),
             style: dim,
           ),
         ];
@@ -170,23 +172,23 @@ class _TunerDialogState extends State<_TunerDialog> {
             children: [
               SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2, color: VyseColors.accent)),
               const SizedBox(width: 12),
-              Expanded(child: Text(_stopping ? 'Stopping…' : tuneProgressText(_progress), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, height: 1.4))),
+              Expanded(child: ownText(_stopping ? tr('Stopping…') : tuneProgressText(_progress), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, height: 1.4))),
             ],
           ),
           ..._readings(_progress?.readings ?? const []),
         ];
       case _Stage.stopped:
-        return [Text('Stopped. Nothing was changed.', style: dim), ..._readings(o?.readings ?? const [])];
+        return [Text(tr('Stopped. Nothing was changed.'), style: dim), ..._readings(o?.readings ?? const [])];
       case _Stage.failed:
         final f = o as TuneFailed;
-        return [Text(tuneFailureText(f), style: const TextStyle(fontSize: 14, color: Color(0xFFF87171), height: 1.45)), ..._readings(f.readings)];
+        return [ownText(tuneFailureText(f), style: const TextStyle(fontSize: 14, color: Color(0xFFF87171), height: 1.45)), ..._readings(f.readings)];
       case _Stage.done:
         final r = o as TuneSucceeded;
         return [
           for (final line in tuneSummary(r, _measured))
-            Padding(padding: const EdgeInsets.only(bottom: 6), child: Text(line, style: const TextStyle(fontSize: 14, height: 1.45))),
+            Padding(padding: const EdgeInsets.only(bottom: 6), child: ownText(line, style: const TextStyle(fontSize: 14, height: 1.45))),
           if (_saveProblem != null)
-            Padding(padding: const EdgeInsets.only(top: 4), child: Text(_saveProblem!, style: const TextStyle(fontSize: 13.5, color: Color(0xFFF87171), height: 1.4))),
+            Padding(padding: const EdgeInsets.only(top: 4), child: ownText(_saveProblem!, style: const TextStyle(fontSize: 13.5, color: Color(0xFFF87171), height: 1.4))),
           ..._readings(r.readings),
         ];
     }
@@ -206,7 +208,7 @@ class _TunerDialogState extends State<_TunerDialog> {
               for (final r in readings)
                 SizedBox(
                   width: each,
-                  child: Text(
+                  child: ownText(
                     '$r',
                     maxLines: 1,
                     softWrap: false,
@@ -225,11 +227,11 @@ class _TunerDialogState extends State<_TunerDialog> {
   ((String, VoidCallback)?, (String, VoidCallback)) _buttons() {
     final o = _outcome;
     return switch (_stage) {
-      _Stage.intro => (('Cancel', _close), ('Start', _start)),
-      _Stage.running => (null, ('Stop', _stop)),
-      _Stage.stopped || _Stage.failed => (('Run again', _start), ('Close', _close)),
-      _Stage.done when o is TuneSucceeded && o.differsFrom(_measured) => (('Cancel', _close), (_saving ? 'Applying…' : 'Apply', () => _apply(o))),
-      _Stage.done => (('Run again', _start), ('Close', _close)),
+      _Stage.intro => ((tr('Cancel'), _close), (tr('Start'), _start)),
+      _Stage.running => (null, (tr('Stop'), _stop)),
+      _Stage.stopped || _Stage.failed => ((tr('Run again'), _start), (tr('Close'), _close)),
+      _Stage.done when o is TuneSucceeded && o.differsFrom(_measured) => ((tr('Cancel'), _close), (_saving ? tr('Applying…') : tr('Apply'), () => _apply(o))),
+      _Stage.done => ((tr('Run again'), _start), (tr('Close'), _close)),
     };
   }
 
@@ -247,10 +249,10 @@ class _TunerDialogState extends State<_TunerDialog> {
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) _stop();
       },
-      child: Dialog(
-        backgroundColor: VyseColors.surface,
+      child: VyseDialog(
+        backgroundColor: VyseColors.surfaceHi,
         insetPadding: EdgeInsets.symmetric(horizontal: size.width < 520 ? 16 : 24, vertical: 24),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: VyseColors.stroke)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
         child: Focus(
           canRequestFocus: false,
           skipTraversal: true,
@@ -274,7 +276,7 @@ class _TunerDialogState extends State<_TunerDialog> {
                       const SizedBox(width: 12),
                       Expanded(
                         child: Text(
-                          'Tune $_name',
+                          tr('Tune {name}', {'name': _name}),
                           maxLines: 1,
                           softWrap: false,
                           overflow: TextOverflow.ellipsis,
@@ -294,18 +296,18 @@ class _TunerDialogState extends State<_TunerDialog> {
                           key: ValueKey('secondary-${secondary.$1}'),
                           child: TextButton(
                             onPressed: secondary.$2,
-                            child: Text(secondary.$1, maxLines: 1, overflow: TextOverflow.ellipsis),
+                            child: ownText(secondary.$1, maxLines: 1, overflow: TextOverflow.ellipsis),
                           ),
                         ),
                       // one main button in one place: the ring stays on it as its words change
                       Padding(
                         key: const ValueKey('primary'),
-                        padding: const EdgeInsets.only(left: 8),
+                        padding: const EdgeInsetsDirectional.only(start: 8),
                         child: DpadStart(
                           child: FilledButton(
                             style: FilledButton.styleFrom(backgroundColor: VyseColors.accent, foregroundColor: Colors.black),
                             onPressed: primary.$2,
-                            child: Text(primary.$1, maxLines: 1, style: const TextStyle(fontWeight: FontWeight.w800)),
+                            child: ownText(primary.$1, maxLines: 1, style: const TextStyle(fontWeight: FontWeight.w800)),
                           ),
                         ),
                       ),
@@ -323,32 +325,32 @@ class _TunerDialogState extends State<_TunerDialog> {
 
 /// The line saying what a run is doing.
 String tuneProgressText(TuneProgress? p) => switch (p?.phase) {
-  null => 'Connecting to the provider…',
-  TunePhase.limit => 'Checking the connection limit: ${p!.count} accepted so far…',
-  TunePhase.port => 'Measuring port ${p!.port} with ${p.count} connections…',
-  TunePhase.connections => 'Measuring ${p!.count} connections…',
+  null => tr('Connecting to the provider…'),
+  TunePhase.limit => tr('Checking the connection limit: {count} accepted so far…', {'count': p!.count}),
+  TunePhase.port => trn(p!.count, 'Measuring port {port} with {n} connections…', 'Measuring port {port} with {n} connections…', {'port': p.port}),
+  TunePhase.connections => trn(p!.count, 'Measuring {n} connections…', 'Measuring {n} connections…'),
 };
 
 /// Why a run ended without a result.
 String tuneFailureText(TuneFailed f) => switch (f.failure) {
   TuneFailure.connect => nntpResultText(f.result == null || f.result == NntpResult.success ? NntpResult.unreachable : f.result!),
-  TuneFailure.testData => 'Could not download the test data. Check the internet connection and try again.',
-  TuneFailure.missingArticles => 'This provider does not have the test articles, so its speed could not be measured.',
-  TuneFailure.tooSlow => 'Too little arrived to measure a speed. Try again later.',
+  TuneFailure.testData => tr('Could not download the test data. Check the internet connection and try again.'),
+  TuneFailure.missingArticles => tr('This provider does not have the test articles, so its speed could not be measured.'),
+  TuneFailure.tooSlow => tr('Too little arrived to measure a speed. Try again later.'),
 };
 
 /// What a run found, line by line, against [saved] (the provider as it was measured).
 List<String> tuneSummary(TuneSucceeded r, UsenetProvider saved) {
   final limit = r.limit;
   return [
-    limit != null ? 'Connection limit: $limit. The next connection was refused.' : 'Connection limit: none found up to ${r.tried} connections.',
+    limit != null ? tr('Connection limit: {limit}. The next connection was refused.', {'limit': limit}) : tr('Connection limit: none found up to {tried} connections.', {'tried': r.tried}),
     if (limit != null && saved.connections > limit)
-      'The current allowance of ${saved.connections} is above the limit: playback would get refused connections and stall while the engine retries them.',
-    '${r.fastestConnections} connections already reach ${r.fastestMbps.toStringAsFixed(0)} Mbps.',
+      tr('The current allowance of {connections} is above the limit: playback would get refused connections and stall while the engine retries them.', {'connections': saved.connections}),
+    tr('{fastestConnections} connections already reach {fastestMbps} Mbps.', {'fastestConnections': r.fastestConnections, 'fastestMbps': r.fastestMbps.toStringAsFixed(0)}),
     r.differsFrom(saved)
-        ? 'Recommended: port ${r.port} with a connection allowance of ${r.connections} (now port ${saved.port} with ${saved.connections}). It stays under the limit and is otherwise not lowered.'
-        : 'Nothing to apply: the current port and connection allowance are already the best choice.',
-    'Test data downloaded: ${shortSize(r.downloadedBytes)}',
+        ? tr('Recommended: port {port} with a connection allowance of {connections} (now port {port2} with {connections2}). It stays under the limit and is otherwise not lowered.', {'port': r.port, 'connections': r.connections, 'port2': saved.port, 'connections2': saved.connections})
+        : tr('Nothing to apply: the current port and connection allowance are already the best choice.'),
+    tr('Test data downloaded: {shortSize}', {'shortSize': shortSize(r.downloadedBytes)}),
   ];
 }
 

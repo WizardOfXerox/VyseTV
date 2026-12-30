@@ -209,7 +209,7 @@ class StreamProxy {
       final line = raw.trim();
       if (line.isEmpty) continue;
       if (line.startsWith('#EXT-X-MAP:')) {
-        final u = _uriRe.firstMatch(line)?.group(1);
+        final m = _uriRe.firstMatch(line), u = m?.group(1) ?? m?.group(2) ?? m?.group(3);
         if (u == null) return null;
         out.add('!mp4_dash,init=${_esc(piped(u))}');
       } else if (line.startsWith('#EXTINF:')) {
@@ -235,7 +235,10 @@ class StreamProxy {
     final base = Uri.parse(url);
     // audio kept as its own track (anime sources): a quality's own playlist is silent, so each
     // quality plays as the master narrowed to it
-    final splitAudio = RegExp(r'#EXT-X-MEDIA:[^\n]*TYPE=AUDIO[^\n]*URI=').hasMatch(text);
+    // (what a line says comes in any order: YouTube's name the address before the type)
+    final splitAudio = const LineSplitter().convert(text).map((l) => l.trim()).any(
+      (l) => l.startsWith('#EXT-X-MEDIA:') && _attr(l, 'TYPE') == 'AUDIO' && _attr(l, 'URI') != null,
+    );
     final out = <StreamVariant>[];
     final seen = <String>{};
     String? inf;
@@ -391,7 +394,7 @@ class StreamProxy {
         }
         inf = null;
         streamInf = false;
-      } else if (streamInf || u.contains('.m3u8')) {
+      } else if (streamInf || (u.contains('.m3u8') && !_pieceUnder.hasMatch(u))) {
         out.writeln(hls(u));
         streamInf = false;
       } else {
@@ -1220,8 +1223,13 @@ class StreamProxy {
     return i < 0 ? null : Uri.decodeComponent(url.substring(i + 6));
   }
 
-  static final _uriRe = RegExp(r'''URI=["']?([^"',\s]+)["']?''');
-  static String _replaceUri(String line, String Function(String) f) => line.replaceFirstMapped(_uriRe, (m) => 'URI="${f(m.group(1)!)}"');
+  /// A piece whose address goes on after its playlist's name, as YouTube's do
+  /// (`…/playlist/index.m3u8/…/file/seg.ts`): not a playlist.
+  static final _pieceUnder = RegExp(r'^[^?]*\.m3u8/[^?]*\.(ts|m4s|mp4|aac|m4a)(\?|$)', caseSensitive: false);
+
+  // (in quotes an address may hold commas, as YouTube's do)
+  static final _uriRe = RegExp(r'''URI=(?:"([^"]+)"|'([^']+)'|([^"',\s]+))''');
+  static String _replaceUri(String line, String Function(String) f) => line.replaceFirstMapped(_uriRe, (m) => 'URI="${f((m.group(1) ?? m.group(2) ?? m.group(3))!)}"');
   static String? _attr(String line, String name) {
     final m = RegExp('(?:^|[,:])$name=(?:"([^"]*)"|([^,]*))').firstMatch(line);
     return m == null ? null : (m.group(1) ?? m.group(2));

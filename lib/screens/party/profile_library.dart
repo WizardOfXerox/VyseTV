@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/accent.dart';
+import '../../core/lang.dart';
 import '../../core/layout.dart';
 import '../../core/nav.dart';
 import '../../core/theme.dart';
@@ -17,6 +18,7 @@ import '../../widgets/section_chrome.dart';
 import '../music/music_pages.dart';
 import '../music/music_ui.dart';
 import 'party_widgets.dart';
+import '../../widgets/in_language.dart';
 
 void openProfileLibrary(NavigatorState nav, PartyProfile p) => nav.push(
   ShellRoute(settings: RouteSettings(name: 'library/${p.id}'), child: ProfileLibraryPage(profile: p)),
@@ -57,21 +59,26 @@ class _ProfileLibraryPageState extends State<ProfileLibraryPage> {
           art: p.bannerUrl.isNotEmpty ? p.bannerUrl : (p.avatarUrl.isNotEmpty ? p.avatarUrl : null),
           slivers: (context, _) => [
             SliverPadding(
-              padding: EdgeInsets.fromLTRB(inset, 0, right, 22),
+              padding: EdgeInsetsDirectional.fromSTEB(inset, 0, right, 22),
               sliver: SliverToBoxAdapter(
                 child: Row(children: [
                   PartyAvatar(url: p.avatarUrl, name: p.name, size: Layout.isPhone(context) ? 64 : 84),
                   const SizedBox(width: 18),
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(p.isMe ? 'YOUR LIBRARY' : 'LIBRARY', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1.2, color: accentOf(context))),
+                      ownText(p.isMe ? tr('YOUR LIBRARY') : tr('LIBRARY'), style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: tracking(1.2), color: accentOf(context))),
                       const SizedBox(height: 6),
-                      Text(p.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: Layout.isPhone(context) ? 26 : 36, fontWeight: FontWeight.w800, letterSpacing: -1)),
+                      ownText(p.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: Layout.isPhone(context) ? 26 : 36, fontWeight: FontWeight.w800, letterSpacing: tracking(-1))),
                       const SizedBox(height: 4),
-                      Text(
+                      ownText(
                         lib == null
                             ? '@${p.username}'
-                            : '@${p.username}  ·  ${lib.titles.length} to watch  ·  ${lib.likes.length} liked songs  ·  ${lib.playlists.length} playlists',
+                            : [
+                                '@${p.username}',
+                                trn(lib.titles.length, '{n} to watch', '{n} to watch'),
+                                trn(lib.likes.length, '{n} liked songs', '{n} liked songs'),
+                                trn(lib.playlists.length, '{n} playlists', '{n} playlists'),
+                              ].join('  ·  '),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(fontSize: 13, color: VyseColors.textDim),
@@ -86,8 +93,8 @@ class _ProfileLibraryPageState extends State<ProfileLibraryPage> {
                 child: EmptyState(
                   icon: Icons.lock_outline_rounded,
                   title: _why(snap.error!),
-                  body: p.private ? 'Private profiles share their library with friends only.' : 'Try again in a bit.',
-                  action: ('Retry', () => setState(() => _future = _load())),
+                  body: p.private ? tr('Private profiles share their library with friends only.') : tr('Try again in a bit.'),
+                  action: (tr('Retry'), () => setState(() => _future = _load())),
                 ),
               )
             else if (lib == null)
@@ -96,17 +103,17 @@ class _ProfileLibraryPageState extends State<ProfileLibraryPage> {
               SliverToBoxAdapter(
                 child: EmptyState(
                   icon: Icons.inventory_2_outlined,
-                  title: p.isMe ? 'Your library is empty' : '$first hasn’t saved anything yet',
-                  body: 'Titles on My List, liked songs and public playlists show up here.',
+                  title: p.isMe ? tr('Your library is empty') : tr('{first} hasn’t saved anything yet', {'first': first}),
+                  body: tr('Titles on My List, liked songs and public playlists show up here.'),
                 ),
               )
             else ...[
               SliverPadding(
-                padding: EdgeInsets.fromLTRB(inset, 0, right, 18),
+                padding: EdgeInsetsDirectional.fromSTEB(inset, 0, right, 18),
                 sliver: SliverToBoxAdapter(
                   child: MusicChips<_Part>(
                     value: _part,
-                    options: [(_Part.watch, 'Watchlist ${lib.titles.length}'), (_Part.music, 'Music ${lib.musicCount}')],
+                    options: [(_Part.watch, tr('Watchlist {n}', {'n': lib.titles.length})), (_Part.music, tr('Music {musicCount}', {'musicCount': lib.musicCount}))],
                     onChanged: (v) => setState(() => _part = v),
                   ),
                 ),
@@ -121,7 +128,7 @@ class _ProfileLibraryPageState extends State<ProfileLibraryPage> {
 
   String _why(Object e) {
     final text = Account.describe(e);
-    return text.isEmpty ? "Couldn't load this library" : text;
+    return text.isEmpty ? tr("Couldn't load this library") : text;
   }
 
   List<Widget> _watch(ProfileLibrary lib) {
@@ -141,25 +148,25 @@ class _ProfileLibraryPageState extends State<ProfileLibraryPage> {
     final w = Layout.isPhone(context) ? 110.0 : 150.0;
     return [
       SliverPadding(
-        padding: EdgeInsets.fromLTRB(inset, 0, right, 18),
+        padding: EdgeInsetsDirectional.fromSTEB(inset, 0, right, 18),
         sliver: SliverToBoxAdapter(
           child: MusicChips<_Kind>(
             value: _kind,
             options: [
-              (_Kind.all, 'All ${all.length}'),
-              if (movies.isNotEmpty) (_Kind.movies, 'Movies ${movies.length}'),
-              if (shows.isNotEmpty) (_Kind.shows, 'Shows ${shows.length}'),
-              if (anime.isNotEmpty) (_Kind.anime, 'Anime ${anime.length}'),
+              (_Kind.all, tr('All {n}', {'n': all.length})),
+              if (movies.isNotEmpty) (_Kind.movies, tr('Movies {n}', {'n': movies.length})),
+              if (shows.isNotEmpty) (_Kind.shows, tr('Shows {n}', {'n': shows.length})),
+              if (anime.isNotEmpty) (_Kind.anime, tr('Anime {n}', {'n': anime.length})),
             ],
             onChanged: (v) => setState(() => _kind = v),
           ),
         ),
       ),
       if (shown.isEmpty)
-        const SliverToBoxAdapter(child: EmptyState(icon: Icons.movie_outlined, title: 'Nothing here', body: 'Nothing of this kind on their list.'))
+        SliverToBoxAdapter(child: EmptyState(icon: Icons.movie_outlined, title: tr('Nothing here'), body: tr('Nothing of this kind on their list.')))
       else
         SliverPadding(
-          padding: EdgeInsets.fromLTRB(inset, 0, right, 0),
+          padding: EdgeInsetsDirectional.fromSTEB(inset, 0, right, 0),
           sliver: SliverGrid.builder(
             gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(maxCrossAxisExtent: w + 16, mainAxisSpacing: 18, crossAxisSpacing: 12, childAspectRatio: (w + 16) / ((w + 16) * 1.5 + 44)),
             itemCount: shown.length,
@@ -177,7 +184,7 @@ class _ProfileLibraryPageState extends State<ProfileLibraryPage> {
       if (lists.isNotEmpty)
         SliverToBoxAdapter(
           child: Shelf<Object>(
-            title: 'Playlists',
+            title: tr('Playlists'),
             load: () async => lists,
             maxItems: 60,
             itemWidth: w,
@@ -186,9 +193,9 @@ class _ProfileLibraryPageState extends State<ProfileLibraryPage> {
           ),
         ),
       if (lib.likes.isNotEmpty) ...[
-        const SliverToBoxAdapter(child: ShelfHeader(title: 'Recently liked')),
+        SliverToBoxAdapter(child: ShelfHeader(title: tr('Recently liked'))),
         SliverPadding(
-          padding: EdgeInsets.fromLTRB(Layout.inset(context) - 10, 0, pageRight(context) - 10, 24),
+          padding: EdgeInsetsDirectional.fromSTEB(Layout.inset(context) - 10, 0, pageRight(context) - 10, 24),
           sliver: SliverList.builder(
             itemCount: lib.likes.length.clamp(0, 8),
             itemBuilder: (context, i) => TrackRow(track: lib.likes[i].track, queue: [for (final l in lib.likes) l.track], index: i),
@@ -198,7 +205,7 @@ class _ProfileLibraryPageState extends State<ProfileLibraryPage> {
       if (lib.artists.isNotEmpty)
         SliverToBoxAdapter(
           child: Shelf<SavedRef>(
-            title: 'Artists they follow',
+            title: tr('Artists they follow'),
             load: () async => lib.artists,
             maxItems: 60,
             itemWidth: aw,
@@ -209,7 +216,7 @@ class _ProfileLibraryPageState extends State<ProfileLibraryPage> {
       if (lib.albums.isNotEmpty)
         SliverToBoxAdapter(
           child: Shelf<SavedRef>(
-            title: 'Saved albums',
+            title: tr('Saved albums'),
             load: () async => lib.albums,
             maxItems: 60,
             itemWidth: w,
@@ -220,7 +227,7 @@ class _ProfileLibraryPageState extends State<ProfileLibraryPage> {
       if (lib.savedPlaylists.isNotEmpty)
         SliverToBoxAdapter(
           child: Shelf<SavedRef>(
-            title: 'Saved playlists',
+            title: tr('Saved playlists'),
             load: () async => lib.savedPlaylists,
             maxItems: 60,
             itemWidth: w,
@@ -237,31 +244,33 @@ class _Poster extends StatelessWidget {
   final SavedTitle title;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => InLanguage(media: title.media, builder: _drawn);
+
+  Widget _drawn(BuildContext context) {
     final m = title.media;
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Expanded(
         child: OutlineCard(
-          label: m.title,
+          label: m.shown,
           radius: 10,
           onTap: () => openDetails(context, m),
           builder: (hovered) => Stack(fit: StackFit.expand, children: [
             AnimatedScale(scale: hovered ? 1.05 : 1, duration: const Duration(milliseconds: 400), curve: Curves.easeOutCubic, child: NetImage(url: m.poster(), fallback: Icons.movie_outlined)),
-            Positioned(
-              left: 6,
+            PositionedDirectional(
+              start: 6,
               top: 6,
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                decoration: BoxDecoration(borderRadius: BorderRadius.circular(6), color: Colors.black.withValues(alpha: .65)),
-                child: Text(m.anime ? 'Anime' : (m.isTv ? 'Show' : 'Movie'), style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w800)),
+                decoration: BoxDecoration(borderRadius: BorderRadius.circular(10), color: Colors.black.withValues(alpha: .65)),
+                child: ownText(m.anime ? tr('Anime') : (m.isTv ? trAs('Show (a series)', 'Show') : tr('Movie')), style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w800)),
               ),
             ),
           ]),
         ),
       ),
       const SizedBox(height: 7),
-      Text(m.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
-      Text(m.date.length >= 4 ? m.date.substring(0, 4) : '', style: TextStyle(fontSize: 11, color: VyseColors.textFaint)),
+      ownText(m.shown, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
+      ownText(m.date.length >= 4 ? m.date.substring(0, 4) : '', style: TextStyle(fontSize: 11, color: VyseColors.textFaint)),
     ]);
   }
 }

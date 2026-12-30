@@ -18,6 +18,7 @@ class MediaRef {
     this.season,
     this.episode,
     this.film = false,
+    this.single = false,
   });
 
   final MediaKind kind;
@@ -31,6 +32,10 @@ class MediaRef {
   final int? season; // shows (TMDB numbering)
   final int? episode; // shows; anime: counted straight through (a film is 1)
   final bool film; // an anime film
+  final bool single; // the same, going by the title alone (marked or listed, not played)
+
+  /// An anime film, however it's known.
+  bool get isFilm => film || single;
 
   /// This exact episode (or the film).
   String get itemKey => '$key/${season ?? ''}/${episode ?? ''}';
@@ -67,6 +72,7 @@ class MediaRef {
         mal: anime?.idMal,
         episode: n,
         film: anime?.isMovie ?? false,
+        single: anime == null && !media.isTv,
       );
     }
     if (media.isTv && (season == null || episode == null)) return null;
@@ -91,6 +97,7 @@ class MediaRef {
     tmdb: media.anime || !media.tmdbKnown ? null : media.id,
     imdb: media.anime ? null : _imdbOf(media),
     anilist: media.anime ? media.id : null,
+    single: media.anime && !media.isTv,
   );
 
   Map<String, dynamic> toJson() => {
@@ -105,6 +112,7 @@ class MediaRef {
     's': ?season,
     'e': ?episode,
     if (film) 'f': true,
+    if (single) 'o': true,
   };
 
   static MediaRef? fromJson(Object? j) {
@@ -123,6 +131,7 @@ class MediaRef {
         season: i('s'),
         episode: i('e'),
         film: j['f'] == true,
+        single: j['o'] == true,
       );
     } catch (_) {
       return null;

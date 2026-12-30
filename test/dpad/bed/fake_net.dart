@@ -11,7 +11,7 @@ import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 
 /// What a fake answer is made of.
 class FakeReply {
-  const FakeReply(this.status, this.body, {this.type = 'application/json; charset=utf-8', this.ranged = false});
+  const FakeReply(this.status, this.body, {this.type = 'application/json; charset=utf-8', this.ranged = false, this.location});
   FakeReply.json(Object data, {int status = 200}) : this(status, utf8.encode(jsonEncode(data)));
   static const notFound = FakeReply(404, <int>[]);
 
@@ -22,6 +22,9 @@ class FakeReply {
   /// A file a request can ask part of ("Range: bytes=…"), as a video host answers: 206 and the
   /// part asked for.
   final bool ranged;
+
+  /// Where a redirect (a 302) sends the app.
+  final String? location;
 }
 
 /// Decides the answer for one request. Return null for "no such page" (a 404).
@@ -179,6 +182,7 @@ class _Request implements HttpClientRequest {
 class _Response extends Stream<List<int>> implements HttpClientResponse {
   _Response(this.reply) {
     headers.set('content-type', reply.type);
+    if (reply.location case final to?) headers.set('location', to);
     headers.set('content-length', reply.body.length);
   }
   final FakeReply reply;

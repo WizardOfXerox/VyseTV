@@ -1,36 +1,36 @@
 import 'package:flutter/material.dart';
 
+import '../../core/lang.dart';
 import '../../core/theme.dart';
 import '../../data/app_settings.dart';
 import '../../data/party/rooms.dart';
 import '../../data/party/watch_party.dart';
+import '../liquid.dart';
 
 /// Before a torrent source plays with P2P streaming off: says what it means and asks.
 /// Allow turns P2P streaming on (it can be turned off again in the Playback settings).
 /// [who]: the room's host asking everyone, in a watch party.
 Future<bool> allowP2p(BuildContext context, {String? who}) async {
   if (AppSettings.p2pStreaming.value) return true;
-  final ok = await showDialog<bool>(
+  final ok = await showVyseDialog<bool>(
     context: context,
-    builder: (ctx) => AlertDialog(
-      backgroundColor: VyseColors.surface,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      title: const Text('Allow P2P streaming?', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+    builder: (ctx) => VyseAlertDialog(
+      backgroundColor: VyseColors.surfaceHi,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
+      title: Text(tr('Allow P2P streaming?'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
       content: SizedBox(
         width: 380,
-        child: Text(
-          '${who == null ? 'This source' : '$who wants to watch a source together that'} streams peer to peer, so you connect '
-          'directly to other people sharing it. They can see your IP address and your internet provider.\n\n'
-          'Allowing turns on P2P streaming. You can turn it off any time in your Playback settings.',
+        child: ownText(
+          '${who == null ? tr('This source streams peer to peer, so you connect directly to other people sharing it. They can see your IP address and your internet provider.') : tr('{who} wants to watch a source together that streams peer to peer, so you connect directly to other people sharing it. They can see your IP address and your internet provider.', {'who': who})}\n\n${tr('Allowing turns on P2P streaming. You can turn it off any time in your Playback settings.')}',
           style: TextStyle(color: VyseColors.textDim, height: 1.5),
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+        TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Cancel'))),
         FilledButton(
           style: FilledButton.styleFrom(backgroundColor: VyseColors.accent, foregroundColor: VyseColors.onAccent),
           onPressed: () => Navigator.pop(ctx, true),
-          child: const Text('Allow', style: TextStyle(fontWeight: FontWeight.w800)),
+          child: Text(tr('Allow'), style: const TextStyle(fontWeight: FontWeight.w800)),
         ),
       ],
     ),
@@ -51,7 +51,7 @@ Future<bool> allowP2pTogether(BuildContext context) async {
     return false;
   }
   if (!context.mounted) return false;
-  final ok = await showDialog<bool>(
+  final ok = await showVyseDialog<bool>(
     context: context,
     barrierDismissible: false,
     builder: (ctx) => _Waiting(others: others),
@@ -92,10 +92,10 @@ class _WaitingState extends State<_Waiting> {
     listenable: _all,
     builder: (context, _) {
       final r = WatchParty.p2pReplies.value;
-      return AlertDialog(
-        backgroundColor: VyseColors.surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Text('Waiting for everyone', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+      return VyseAlertDialog(
+        backgroundColor: VyseColors.surfaceHi,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
+        title: Text(tr('Waiting for everyone'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
         content: SizedBox(
           width: 380,
           child: Column(
@@ -103,8 +103,8 @@ class _WaitingState extends State<_Waiting> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'This source streams peer to peer, so everyone in the room needs P2P streaming on first. '
-                "It starts once they've all allowed it.",
+                tr('This source streams peer to peer, so everyone in the room needs P2P streaming on first. '
+                "It starts once they've all allowed it."),
                 style: TextStyle(color: VyseColors.textDim, height: 1.5),
               ),
               const SizedBox(height: 14),
@@ -113,9 +113,9 @@ class _WaitingState extends State<_Waiting> {
                   padding: const EdgeInsets.symmetric(vertical: 3),
                   child: Row(
                     children: [
-                      Expanded(child: Text(m.name, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600))),
-                      Text(
-                        switch (r[m.id]) { true => 'Allowed', false => 'Said no', null => 'Waiting…' },
+                      Expanded(child: ownText(m.name, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600))),
+                      ownText(
+                        switch (r[m.id]) { true => tr('Allowed'), false => tr('Said no'), null => tr('Waiting…') },
                         style: TextStyle(color: r[m.id] == true ? VyseColors.accent : VyseColors.textDim, fontSize: 13),
                       ),
                     ],
@@ -124,7 +124,7 @@ class _WaitingState extends State<_Waiting> {
             ],
           ),
         ),
-        actions: [TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel'))],
+        actions: [TextButton(onPressed: () => Navigator.pop(context, false), child: Text(tr('Cancel')))],
       );
     },
   );

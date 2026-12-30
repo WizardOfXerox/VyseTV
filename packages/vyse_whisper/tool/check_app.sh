@@ -32,6 +32,10 @@ if [ -e "$framework" ]; then
     exit 1
   fi
   echo "$(basename "$main") loads vyse_whisper.framework"
+elif [ -f "$main.debug.dylib" ]; then
+  # (a debug build from Xcode: the program is a stub that loads <program>.debug.dylib, where the
+  # app's own code is; the Apple TV simulator's start test is one)
+  image="$main.debug.dylib"
 else
   image="$main"
 fi

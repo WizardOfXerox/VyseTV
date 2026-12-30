@@ -6,6 +6,7 @@ import 'dart:typed_data';
 import 'package:crypto/crypto.dart';
 import 'package:pointycastle/export.dart';
 
+import '../../../core/lang.dart';
 import 'common.dart';
 
 /// FebBox (febbox.js): films and shows from your own FebBox account. The title is found through
@@ -129,7 +130,7 @@ class FebBoxUser {
   static String _size(num mb) => mb >= 1024 ? '${(mb / 1024).toStringAsFixed(mb >= 10240 ? 0 : 1)} GB' : '${mb.round()} MB';
 
   /// 'ayman · VIP · 82 GB of 100 GB left'.
-  String get describe => [name, if (vip) 'VIP', if (limitMb > 0) '${_size(leftMb)} of ${_size(limitMb)} left'].join(' · ');
+  String get describe => [name, if (vip) 'VIP', if (limitMb > 0) tr('{leftMb} of {limitMb} left', {'leftMb': _size(leftMb), 'limitMb': _size(limitMb)})].join(' · ');
 }
 
 /// A token as people paste it: the cookie's value, without "ui=", quotes or the ";" after it.
@@ -151,7 +152,7 @@ Future<FebBoxUser?> febboxUser(String token) async {
     headers: {..._febboxHeaders, 'cookie': 'ui=$t', 'accept': 'application/json, text/javascript, */*; q=0.01'},
     timeout: const Duration(seconds: 8),
   );
-  if (r.statusCode >= 500) throw HttpException('FebBox answered ${r.statusCode}');
+  if (r.statusCode >= 500) throw HttpException(tr('FebBox answered {statusCode}', {'statusCode': r.statusCode}));
   if (r.statusCode < 200 || r.statusCode >= 300) return null;
   final dynamic data;
   try {
@@ -163,7 +164,7 @@ Future<FebBoxUser?> febboxUser(String token) async {
   final user = dig(data, ['data', 'user']), flow = dig(data, ['data', 'flow']);
   num n(dynamic v) => v is num ? v : (num.tryParse('${v ?? ''}') ?? 0);
   return FebBoxUser(
-    name: '${firstTruthy([dig(user, ['username']), dig(user, ['email'])]) ?? 'Your account'}',
+    name: '${firstTruthy([dig(user, ['username']), dig(user, ['email'])]) ?? tr('Your account')}',
     vip: truthy(dig(user, ['is_vip'])),
     limitMb: n(dig(flow, ['traffic_limit_mb'])),
     usedMb: n(dig(flow, ['traffic_usage_mb'])),

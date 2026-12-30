@@ -122,7 +122,7 @@ abstract final class DesktopWindowLayout {
 
   /// Initializes and shows the desktop window without overriding native fullscreen in Game Mode
   /// and sizing cleanly for any primary or multi-monitor setup.
-  static Future<void> initialize({required Color backgroundColor}) async {
+  static Future<void> initialize({required Color backgroundColor, String title = 'VyseTV'}) async {
     await windowManager.ensureInitialized();
     final gameMode = isGameModeEnvironment();
     bool alreadyFullScreen = false;
@@ -142,7 +142,7 @@ abstract final class DesktopWindowLayout {
           );
 
     final options = WindowOptions(
-      title: 'VyseTV',
+      title: title,
       size: initialRect?.size,
       minimumSize: minWindowSize,
       center: initialRect == null && !fullStart,

@@ -5,6 +5,8 @@ import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:pocketbase/pocketbase.dart' show ClientException;
 
+import '../../core/format.dart';
+import '../../core/lang.dart';
 import '../../core/layout.dart';
 import '../../core/theme.dart';
 import '../../data/account/account.dart';
@@ -16,6 +18,8 @@ import '../../widgets/common.dart';
 import '../../widgets/section_chrome.dart' show NetImage;
 import 'dm_page.dart';
 import 'profile_library.dart';
+import '../../widgets/liquid.dart';
+import '../../core/look.dart';
 
 Color get partyCard => VyseColors.bg;
 
@@ -29,8 +33,6 @@ void dismissKeyboard([PointerDownEvent? _]) => FocusManager.instance.primaryFocu
 /// Send key, so Enter doesn't have to double as one.
 bool get hasSoftKeyboard => !kIsWeb && (defaultTargetPlatform == TargetPlatform.android || defaultTargetPlatform == TargetPlatform.iOS);
 
-final _months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-
 Color presenceColor(String presence) => switch (presence) {
   'online' => const Color(0xFF3DDC97),
   'idle' => VyseColors.star,
@@ -40,11 +42,11 @@ Color presenceColor(String presence) => switch (presence) {
 
 String _ago(DateTime t) {
   final d = DateTime.now().difference(t);
-  if (d.inMinutes < 1) return 'just now';
-  if (d.inHours < 1) return '${d.inMinutes}m ago';
-  if (d.inDays < 1) return '${d.inHours}h ago';
-  if (d.inDays < 30) return '${d.inDays}d ago';
-  return '${_months[t.month - 1]} ${t.year}';
+  if (d.inMinutes < 1) return tr('just now');
+  if (d.inHours < 1) return trn(d.inMinutes, '{n}m ago', '{n}m ago');
+  if (d.inDays < 1) return trn(d.inHours, '{n}h ago', '{n}h ago');
+  if (d.inDays < 30) return trn(d.inDays, '{n}d ago', '{n}d ago');
+  return tr('{month} {year}', {'month': fmtMonth(t.month), 'year': t.year});
 }
 
 /// "Watching" block on a profile card: poster, title, episode, for how long.
@@ -66,14 +68,14 @@ class _Watching extends StatelessWidget {
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
         color: const Color(0xFF3DDC97).withValues(alpha: .07),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: const Color(0xFF3DDC97).withValues(alpha: .18)),
       ),
       child: Row(
         children: [
           if (poster != null) ...[
             ClipRRect(
-              borderRadius: BorderRadius.circular(6),
+              borderRadius: BorderRadius.circular(10),
               child: CachedNetworkImage(imageUrl: 'https://image.tmdb.org/t/p/w92$poster', width: 40, height: 60, fit: BoxFit.cover, memCacheWidth: NetImage.decodeWidthFor(context, 40)),
             ),
             const SizedBox(width: 12),
@@ -82,22 +84,22 @@ class _Watching extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'WATCHING',
-                  style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, letterSpacing: .8, color: Color(0xFF3DDC97)),
+                Text(
+                  tr('WATCHING'),
+                  style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, letterSpacing: tracking(.8), color: Color(0xFF3DDC97)),
                 ),
                 const SizedBox(height: 3),
-                Text(
+                ownText(
                   a['title'] as String? ?? '',
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
                 ),
                 const SizedBox(height: 2),
-                Text(
+                ownText(
                   [
-                    if (a['kind'] == 'tv' && a['episode'] != null) 'Season ${a['season'] ?? 1} · Episode ${a['episode']}',
-                    if (known) mins < 1 ? 'just started' : 'for ${mins < 60 ? '${mins}m' : '${mins ~/ 60}h ${mins % 60}m'}',
+                    if (a['kind'] == 'tv' && a['episode'] != null) tr('Season {season} · Episode {episode}', {'season': a['season'] ?? 1, 'episode': a['episode']}),
+                    if (known) mins < 1 ? tr('just started') : mins < 60 ? tr('for {m}m', {'m': mins}) : tr('for {h}h {m}m', {'h': mins ~/ 60, 'm': mins % 60}),
                   ].join('  ·  '),
                   style: TextStyle(fontSize: 12, color: VyseColors.textDim),
                 ),
@@ -111,11 +113,11 @@ class _Watching extends StatelessWidget {
 }
 
 String presenceLabel(String presence) => switch (presence) {
-  'online' => 'Online',
-  'idle' => 'Idle',
-  'dnd' => 'Do not disturb',
-  'invisible' => 'Invisible',
-  _ => 'Offline',
+  'online' => tr('Online'),
+  'idle' => tr('Idle'),
+  'dnd' => tr('Do not disturb'),
+  'invisible' => tr('Invisible'),
+  _ => tr('Offline'),
 };
 
 /// Two colours picked from a name, for avatars and banners without an image.
@@ -174,7 +176,7 @@ class PartyAvatar extends StatelessWidget {
       decoration: BoxDecoration(
         gradient: LinearGradient(colors: [a, b], begin: Alignment.topLeft, end: Alignment.bottomRight),
       ),
-      child: Text(
+      child: ownText(
         name.isEmpty ? '?' : name.characters.first.toUpperCase(),
         style: TextStyle(fontSize: size * .42, fontWeight: FontWeight.w900, color: Colors.white),
       ),
@@ -189,8 +191,8 @@ class PartyAvatar extends StatelessWidget {
             child: PartyImage(url: url, width: size, height: size, fallback: initials),
           ),
           if (presence != null)
-            Positioned(
-              right: -dot * .08,
+            PositionedDirectional(
+              end: -dot * .08,
               bottom: -dot * .08,
               child: Container(
                 width: dot,
@@ -198,7 +200,6 @@ class PartyAvatar extends StatelessWidget {
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   color: presenceColor(presence!),
-                  border: Border.all(color: ring, width: dot * .22),
                 ),
               ),
             ),
@@ -234,9 +235,7 @@ class PartyProfileCard extends StatelessWidget {
       return Container(
         decoration: BoxDecoration(
           color: partyCard,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: VyseColors.stroke),
-          boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .35), blurRadius: 30, offset: const Offset(0, 14))],
+          borderRadius: BorderRadius.circular(24),
         ),
         clipBehavior: Clip.antiAlias,
         child: Column(
@@ -244,7 +243,7 @@ class PartyProfileCard extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             SizedBox(
-              height: bannerH + avatar / 2,
+              height: bannerH + avatar / 2 + 10,
               child: Stack(
                 children: [
                   SizedBox(
@@ -252,8 +251,8 @@ class PartyProfileCard extends StatelessWidget {
                     height: bannerH,
                     child: PartyImage(url: p.bannerUrl, width: w, height: bannerH, fallback: banner),
                   ),
-                  Positioned(
-                    left: 18,
+                  PositionedDirectional(
+                    start: 18,
                     top: bannerH - avatar / 2,
                     child: Container(
                       padding: const EdgeInsets.all(5),
@@ -262,10 +261,10 @@ class PartyProfileCard extends StatelessWidget {
                     ),
                   ),
                   if (p.private)
-                    Positioned(
-                      right: 12,
+                    PositionedDirectional(
+                      end: 12,
                       top: bannerH + 8,
-                      child: _Badge(icon: Icons.lock_rounded, label: 'Private'),
+                      child: _Badge(icon: Icons.lock_rounded, label: tr('Private')),
                     ),
                 ],
               ),
@@ -275,14 +274,14 @@ class PartyProfileCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
+                  ownText(
                     p.name,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, letterSpacing: -.4),
+                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, letterSpacing: tracking(-.4)),
                   ),
                   const SizedBox(height: 2),
-                  Text(
+                  ownText(
                     '@${p.username}',
                     style: TextStyle(fontSize: 13, color: VyseColors.textDim, fontWeight: FontWeight.w600),
                   ),
@@ -295,21 +294,21 @@ class PartyProfileCard extends StatelessWidget {
                         decoration: BoxDecoration(color: presenceColor(p.presence), shape: BoxShape.circle),
                       ),
                       const SizedBox(width: 6),
-                      Text(
-                        p.presence == 'offline' && p.lastSeen != null && !p.isMe ? 'Last seen ${_ago(p.lastSeen!)}' : presenceLabel(p.presence),
+                      ownText(
+                        p.presence == 'offline' && p.lastSeen != null && !p.isMe ? tr('Last seen {ago}', {'ago': _ago(p.lastSeen!)}) : presenceLabel(p.presence),
                         style: TextStyle(fontSize: 12, color: VyseColors.textDim),
                       ),
                     ],
                   ),
                   if (!hidden && p.customStatus.isNotEmpty) ...[
                     const SizedBox(height: 10),
-                    Text(p.customStatus, style: TextStyle(fontSize: 13.5, color: VyseColors.text)),
+                    ownText(p.customStatus, style: TextStyle(fontSize: 13.5, color: VyseColors.text)),
                   ],
                   if (!hidden && p.activity != null) ...[const SizedBox(height: 12), _Watching(activity: p.activity!)],
                   const SizedBox(height: 14),
                   Container(
                     padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(color: VyseColors.ink.withValues(alpha: .04), borderRadius: BorderRadius.circular(12)),
+                    decoration: Look.box(color: VyseColors.ink.withValues(alpha: .04), borderRadius: BorderRadius.circular(16)),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -320,7 +319,7 @@ class PartyProfileCard extends StatelessWidget {
                               SizedBox(width: 8),
                               Expanded(
                                 child: Text(
-                                  "This profile is private. Only they can send friend requests, and only their friends can message them or see what they're watching.",
+                                  tr("This profile is private. Only they can send friend requests, and only their friends can message them or see what they're watching."),
                                   style: TextStyle(fontSize: 13, height: 1.35, color: VyseColors.textDim),
                                 ),
                               ),
@@ -328,18 +327,18 @@ class PartyProfileCard extends StatelessWidget {
                           )
                         else ...[
                           Text(
-                            'ABOUT ME',
-                            style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: .8, color: VyseColors.textDim),
+                            tr('ABOUT ME'),
+                            style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: tracking(.8), color: VyseColors.textDim),
                           ),
                           const SizedBox(height: 6),
-                          Text(
-                            p.bio.isEmpty ? (p.isMe ? 'Add a bio in Settings.' : 'Nothing here yet.') : p.bio,
+                          ownText(
+                            p.bio.isEmpty ? (p.isMe ? tr('Add a bio in Settings.') : tr('Nothing here yet.')) : p.bio,
                             style: TextStyle(fontSize: 13.5, height: 1.4, color: p.bio.isEmpty ? VyseColors.textFaint : VyseColors.text),
                           ),
                           if (preview && p.private) ...[
                             const SizedBox(height: 10),
                             Text(
-                              "Your profile is private: nobody else can add or message you, and only friends see your bio, banner, status line and what you watch.",
+                              tr("Your profile is private: nobody else can add or message you, and only friends see your bio, banner, status line and what you watch."),
                               style: TextStyle(fontSize: 12, color: VyseColors.textFaint),
                             ),
                           ],
@@ -347,11 +346,11 @@ class PartyProfileCard extends StatelessWidget {
                         if (p.joined != null) ...[
                           const SizedBox(height: 12),
                           Text(
-                            'MEMBER SINCE',
-                            style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: .8, color: VyseColors.textDim),
+                            tr('MEMBER SINCE'),
+                            style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: tracking(.8), color: VyseColors.textDim),
                           ),
                           const SizedBox(height: 4),
-                          Text('${_months[p.joined!.month - 1]} ${p.joined!.day}, ${p.joined!.year}', style: const TextStyle(fontSize: 13)),
+                          ownText(fmtDate(p.joined!), style: const TextStyle(fontSize: 13)),
                         ],
                       ],
                     ),
@@ -375,13 +374,13 @@ class _Badge extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-    decoration: BoxDecoration(color: VyseColors.ink.withValues(alpha: .07), borderRadius: BorderRadius.circular(20)),
+    decoration: Look.box(color: VyseColors.ink.withValues(alpha: .07), borderRadius: BorderRadius.circular(26)),
     child: Row(
       mainAxisSize: MainAxisSize.min,
       children: [
         Icon(icon, size: 13, color: VyseColors.textDim),
         const SizedBox(width: 5),
-        Text(
+        ownText(
           label,
           style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: VyseColors.textDim),
         ),
@@ -395,7 +394,7 @@ Future<void> showPartyProfile(BuildContext context, String id, {PartyProfile? in
   // "Message" opens the chat in the tab this was opened from, not over the whole app
   final body = _ProfileLoader(id: id, initial: initial, nav: Navigator.of(context));
   if (Layout.isPhone(context)) {
-    return showModalBottomSheet<void>(
+    return showVyseSheet<void>(
       context: context,
       // over the whole app: opened inside the tab, the navbar covered the card's last buttons
       // (Block, Mute, Report)
@@ -410,10 +409,10 @@ Future<void> showPartyProfile(BuildContext context, String id, {PartyProfile? in
       ),
     );
   }
-  return showDialog<void>(
+  return showVyseDialog<void>(
     context: context,
     barrierColor: Colors.black.withValues(alpha: .55),
-    builder: (_) => Dialog(
+    builder: (_) => VyseDialog(
       backgroundColor: Colors.transparent,
       insetPadding: const EdgeInsets.all(24),
       child: ConstrainedBox(
@@ -463,7 +462,7 @@ class _ProfileLoaderState extends State<_ProfileLoader> {
       if (mounted) {
         showToast(
           context,
-          Text(Account.describe(e), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+          ownText(Account.describe(e), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
           icon: Icons.error_outline_rounded,
         );
       }
@@ -477,22 +476,22 @@ class _ProfileLoaderState extends State<_ProfileLoader> {
   }
 
   Future<void> _unfriend(PartyProfile p) async {
-    final ok = await showDialog<bool>(
+    final ok = await showVyseDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: VyseColors.bg,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: Text('Remove ${p.name}?', style: const TextStyle(fontWeight: FontWeight.w800)),
-        content: Text("You'll stop being friends. You can add each other again later.", style: TextStyle(color: VyseColors.textDim, height: 1.4)),
+      builder: (ctx) => VyseAlertDialog(
+        backgroundColor: VyseColors.surfaceHi,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
+        title: Text(tr('Remove {name}?', {'name': p.name}), style: const TextStyle(fontWeight: FontWeight.w800)),
+        content: Text(tr("You'll stop being friends. You can add each other again later."), style: TextStyle(color: VyseColors.textDim, height: 1.4)),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: Text('Cancel', style: TextStyle(color: VyseColors.text)),
+            child: Text(tr('Cancel'), style: TextStyle(color: VyseColors.text)),
           ),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: const Color(0xFFFF4D4F), foregroundColor: Colors.white),
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Remove', style: TextStyle(fontWeight: FontWeight.w800)),
+            child: Text(tr('Remove'), style: const TextStyle(fontWeight: FontWeight.w800)),
           ),
         ],
       ),
@@ -506,7 +505,7 @@ class _ProfileLoaderState extends State<_ProfileLoader> {
     final open = p.relation != 'blocked' && (!p.private || p.relation == 'friends' || p.isMe);
     final library = PartyChipButton(
       icon: Icons.video_library_rounded,
-      label: p.isMe ? 'Your library' : 'Library',
+      label: p.isMe ? tr('Your library') : tr('Library'),
       onTap: () {
         Navigator.pop(context);
         openProfileLibrary(widget.nav, p);
@@ -524,59 +523,59 @@ class _ProfileLoaderState extends State<_ProfileLoader> {
             final muted = PartyMutes.has(p.id);
             return PartyChipButton(
               icon: muted ? Icons.notifications_off_rounded : Icons.notifications_none_rounded,
-              label: muted ? 'Unmute' : 'Mute',
+              label: muted ? tr('Unmute') : tr('Mute'),
               onTap: () => PartyMutes.toggle(p.id),
             );
           },
         ),
       PartyChipButton(
         icon: Icons.flag_outlined,
-        label: 'Report',
+        label: tr('Report'),
         onTap: () => showReportDialog(context, userId: p.id, name: p.name, kind: 'profile'),
       ),
     ];
   }
 
   List<Widget> _relationActions(PartyProfile p) {
-    final block = PartyChipButton(icon: Icons.block_rounded, label: 'Block', danger: true, onTap: _busy ? null : () => _block(p));
+    final block = PartyChipButton(icon: Icons.block_rounded, label: tr('Block'), danger: true, onTap: _busy ? null : () => _block(p));
     return switch (p.relation) {
       // private profiles can't be added (the server refuses too); they can add you
       'none' when p.private => [
         PartyChipButton(
           icon: Icons.lock_outline_rounded,
-          label: 'Private profile',
+          label: tr('Private profile'),
           onTap: () => showToast(
             context,
-            const Text('This profile is private. Only they can send friend requests.', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+            Text(tr('This profile is private. Only they can send friend requests.'), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
             icon: Icons.lock_outline_rounded,
           ),
         ),
         block,
       ],
       'none' => [
-        PartyChipButton(icon: Icons.person_add_alt_1_rounded, label: 'Add friend', primary: true, busy: _busy, onTap: () => _do(Friends.request)),
+        PartyChipButton(icon: Icons.person_add_alt_1_rounded, label: tr('Add friend'), primary: true, busy: _busy, onTap: () => _do(Friends.request)),
         block,
       ],
-      'outgoing' => [PartyChipButton(icon: Icons.schedule_rounded, label: 'Request sent · Cancel', busy: _busy, onTap: () => _do(Friends.remove)), block],
+      'outgoing' => [PartyChipButton(icon: Icons.schedule_rounded, label: tr('Request sent · Cancel'), busy: _busy, onTap: () => _do(Friends.remove)), block],
       'incoming' => [
-        PartyChipButton(icon: Icons.check_rounded, label: 'Accept', primary: true, busy: _busy, onTap: () => _do(Friends.accept)),
-        PartyChipButton(icon: Icons.close_rounded, label: 'Decline', onTap: _busy ? null : () => _do(Friends.remove)),
+        PartyChipButton(icon: Icons.check_rounded, label: tr('Accept'), primary: true, busy: _busy, onTap: () => _do(Friends.accept)),
+        PartyChipButton(icon: Icons.close_rounded, label: tr('Decline'), onTap: _busy ? null : () => _do(Friends.remove)),
         block,
       ],
       'friends' => [
         PartyChipButton(
           icon: Icons.chat_bubble_rounded,
-          label: 'Message',
+          label: tr('Message'),
           primary: true,
           onTap: () {
             Navigator.pop(context);
             openDm(widget.nav, p);
           },
         ),
-        PartyChipButton(icon: Icons.how_to_reg_rounded, label: 'Friends', busy: _busy, onTap: () => _unfriend(p)),
+        PartyChipButton(icon: Icons.how_to_reg_rounded, label: tr('Friends'), busy: _busy, onTap: () => _unfriend(p)),
         block,
       ],
-      'blocked' => [PartyChipButton(icon: Icons.lock_open_rounded, label: 'Unblock', busy: _busy, onTap: () => _do(Friends.unblock))],
+      'blocked' => [PartyChipButton(icon: Icons.lock_open_rounded, label: tr('Unblock'), busy: _busy, onTap: () => _do(Friends.unblock))],
       _ => const [],
     };
   }
@@ -590,11 +589,10 @@ class _ProfileLoaderState extends State<_ProfileLoader> {
         alignment: Alignment.center,
         decoration: BoxDecoration(
           color: partyCard,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: VyseColors.stroke),
+          borderRadius: BorderRadius.circular(24),
         ),
         child: _failed
-            ? Text("Couldn't load this profile.", style: TextStyle(color: VyseColors.textDim))
+            ? Text(tr("Couldn't load this profile."), style: TextStyle(color: VyseColors.textDim))
             : SizedBox.square(dimension: 22, child: CircularProgressIndicator(strokeWidth: 2, color: VyseColors.textDim)),
       );
     }
@@ -604,25 +602,25 @@ class _ProfileLoaderState extends State<_ProfileLoader> {
 
 /// Asks before blocking someone.
 Future<bool> confirmBlock(BuildContext context, PartyProfile p) async =>
-    await showDialog<bool>(
+    await showVyseDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: VyseColors.bg,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: Text('Block ${p.name}?', style: const TextStyle(fontWeight: FontWeight.w800)),
+      builder: (ctx) => VyseAlertDialog(
+        backgroundColor: VyseColors.surfaceHi,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
+        title: Text(tr('Block {name}?', {'name': p.name}), style: const TextStyle(fontWeight: FontWeight.w800)),
         content: Text(
-          "They won't be able to add you, message you or see your profile, and you'll stop being friends. They aren't told.",
+          tr("They won't be able to add you, message you or see your profile, and you'll stop being friends. They aren't told."),
           style: TextStyle(color: VyseColors.textDim, height: 1.4),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: Text('Cancel', style: TextStyle(color: VyseColors.text)),
+            child: Text(tr('Cancel'), style: TextStyle(color: VyseColors.text)),
           ),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: const Color(0xFFFF4D4F), foregroundColor: Colors.white),
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Block', style: TextStyle(fontWeight: FontWeight.w800)),
+            child: Text(tr('Block'), style: const TextStyle(fontWeight: FontWeight.w800)),
           ),
         ],
       ),
@@ -647,18 +645,18 @@ class PartyChipButton extends StatelessWidget {
       builder: (context, hovered, _) => AnimatedContainer(
         duration: const Duration(milliseconds: 150),
         padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 9),
-        decoration: BoxDecoration(
+        decoration: Look.box(
           color: primary
               ? (hovered ? Colors.white : const Color(0xFFF1F1F5))
               : (danger ? const Color(0xFFFF4D4F).withValues(alpha: hovered ? .2 : .1) : VyseColors.ink.withValues(alpha: hovered ? .14 : .08)),
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(14),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             busy ? SizedBox.square(dimension: 14, child: CircularProgressIndicator(strokeWidth: 2, color: fg)) : Icon(icon, size: 16, color: fg),
             const SizedBox(width: 7),
-            Text(
+            ownText(
               label,
               style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: fg),
             ),
@@ -764,7 +762,7 @@ class _ImageLinkEditorState extends State<ImageLinkEditor> {
         if (!mounted || _c.text.trim() != url) return;
         setState(() {
           _state = _Check.bad;
-          _note = "That link doesn't open as an image.";
+          _note = tr("That link doesn't open as an image.");
         });
       },
     );
@@ -781,11 +779,10 @@ class _ImageLinkEditorState extends State<ImageLinkEditor> {
       width: w,
       height: h,
       alignment: Alignment.center,
-      decoration: BoxDecoration(
+      decoration: Look.box(
         color: VyseColors.ink.withValues(alpha: .05),
         shape: widget.circle ? BoxShape.circle : BoxShape.rectangle,
-        borderRadius: widget.circle ? null : BorderRadius.circular(14),
-        border: Border.all(color: _state == _Check.bad ? const Color(0xFFFF8A8C).withValues(alpha: .5) : VyseColors.stroke),
+        borderRadius: widget.circle ? null : BorderRadius.circular(18),
       ),
       child: switch (_state) {
         _Check.checking => SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2, color: VyseColors.textDim)),
@@ -830,22 +827,22 @@ class _ImageLinkEditorState extends State<ImageLinkEditor> {
             fillColor: VyseColors.ink.withValues(alpha: .05),
             contentPadding: const EdgeInsets.symmetric(vertical: 14),
             enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(18),
               borderSide: BorderSide(color: VyseColors.ink.withValues(alpha: .06)),
             ),
             focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(18),
               borderSide: BorderSide(color: VyseColors.accent.withValues(alpha: .7), width: 1.5),
             ),
           ),
         ),
         const SizedBox(height: 8),
-        Text(
+        ownText(
           _note ??
               switch (_state) {
-                _Check.ok => 'Looks good. This is how others will see it.',
-                _Check.checking => 'Checking the link…',
-                _ => 'Paste a direct link to a JPG, PNG, GIF or WebP. GIFs stay animated.',
+                _Check.ok => tr('Looks good. This is how others will see it.'),
+                _Check.checking => tr('Checking the link…'),
+                _ => tr('Paste a direct link to a JPG, PNG, GIF or WebP. GIFs stay animated.'),
               },
           style: TextStyle(
             fontSize: 12.5,
@@ -861,7 +858,7 @@ class _ImageLinkEditorState extends State<ImageLinkEditor> {
 
 /// Change or remove the profile banner.
 Future<void> showBannerDialog(BuildContext context) =>
-    showDialog<void>(context: context, barrierColor: Colors.black.withValues(alpha: .6), builder: (_) => const _BannerDialog());
+    showVyseDialog<void>(context: context, barrierColor: Colors.black.withValues(alpha: .6), builder: (_) => const _BannerDialog());
 
 class _BannerDialog extends StatefulWidget {
   const _BannerDialog();
@@ -892,12 +889,11 @@ class _BannerDialogState extends State<_BannerDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => Dialog(
-    backgroundColor: VyseColors.bg,
+  Widget build(BuildContext context) => VyseDialog(
+    backgroundColor: VyseColors.surfaceHi,
     insetPadding: const EdgeInsets.all(20),
     shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(20),
-      side: BorderSide(color: VyseColors.stroke),
+      borderRadius: BorderRadius.circular(26),
     ),
     child: ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 460),
@@ -907,14 +903,14 @@ class _BannerDialogState extends State<_BannerDialog> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Text('Profile banner', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900)),
+            Text(tr('Profile banner'), style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900)),
             const SizedBox(height: 4),
-            Text('Shown across the top of your profile. Wide images (5:2) fit best.', style: TextStyle(fontSize: 13, color: VyseColors.textDim)),
+            Text(tr('Shown across the top of your profile. Wide images (5:2) fit best.'), style: TextStyle(fontSize: 13, color: VyseColors.textDim)),
             const SizedBox(height: 18),
             ImageLinkEditor(initial: _current, onValid: (v) => setState(() => _valid = v)),
             if (_error != null) ...[
               const SizedBox(height: 10),
-              Text(
+              ownText(
                 _error!,
                 style: const TextStyle(fontSize: 12.5, color: Color(0xFFFF8A8C), fontWeight: FontWeight.w600),
               ),
@@ -925,15 +921,15 @@ class _BannerDialogState extends State<_BannerDialog> {
                 if (_current.isNotEmpty)
                   TextButton(
                     onPressed: _busy ? null : () => _save(''),
-                    child: const Text(
-                      'Remove',
-                      style: TextStyle(color: Color(0xFFFF8A8C), fontWeight: FontWeight.w700),
+                    child: Text(
+                      tr('Remove'),
+                      style: const TextStyle(color: Color(0xFFFF8A8C), fontWeight: FontWeight.w700),
                     ),
                   ),
                 const Spacer(),
                 TextButton(
                   onPressed: () => Navigator.pop(context),
-                  child: Text('Cancel', style: TextStyle(color: VyseColors.textDim)),
+                  child: Text(tr('Cancel'), style: TextStyle(color: VyseColors.textDim)),
                 ),
                 const SizedBox(width: 6),
                 FilledButton(
@@ -941,7 +937,7 @@ class _BannerDialogState extends State<_BannerDialog> {
                   onPressed: _busy || _valid == null || _valid == _current ? null : () => _save(_valid!),
                   child: _busy
                       ? const SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.black))
-                      : const Text('Save', style: TextStyle(fontWeight: FontWeight.w800)),
+                      : Text(tr('Save'), style: const TextStyle(fontWeight: FontWeight.w800)),
                 ),
               ],
             ),
@@ -962,12 +958,12 @@ Future<String?> showTextEditDialog(
   int maxLines = 1,
 }) async {
   final c = TextEditingController(text: initial);
-  final out = await showDialog<String>(
+  final out = await showVyseDialog<String>(
     context: context,
-    builder: (ctx) => AlertDialog(
-      backgroundColor: VyseColors.surface,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      title: Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+    builder: (ctx) => VyseAlertDialog(
+      backgroundColor: VyseColors.surfaceHi,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
+      title: ownText(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
       content: SizedBox(
         width: 400,
         child: TextField(
@@ -982,8 +978,8 @@ Future<String?> showTextEditDialog(
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-        TextButton(onPressed: () => Navigator.pop(ctx, c.text), child: const Text('Save')),
+        TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('Cancel'))),
+        TextButton(onPressed: () => Navigator.pop(ctx, c.text), child: Text(tr('Save'))),
       ],
     ),
   );
@@ -999,7 +995,7 @@ Future<void> saveProfile(BuildContext context, Map<String, dynamic> body) async 
     if (context.mounted) {
       showToast(
         context,
-        Text(Account.describe(e), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+        ownText(Account.describe(e), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
         icon: Icons.error_outline_rounded,
       );
     }
@@ -1016,17 +1012,16 @@ class PartyNote extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     width: double.infinity,
     padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 22),
-    decoration: BoxDecoration(
+    decoration: Look.box(
       color: VyseColors.ink.withValues(alpha: .03),
-      borderRadius: BorderRadius.circular(14),
-      border: Border.all(color: VyseColors.stroke),
+      borderRadius: BorderRadius.circular(18),
     ),
     child: Row(
       children: [
         Icon(icon, size: 20, color: VyseColors.textFaint),
         const SizedBox(width: 12),
         Expanded(
-          child: Text(text, style: TextStyle(fontSize: 13.5, color: VyseColors.textDim)),
+          child: ownText(text, style: TextStyle(fontSize: 13.5, color: VyseColors.textDim)),
         ),
       ],
     ),
@@ -1044,8 +1039,8 @@ class PartyPersonRow extends StatelessWidget {
     final p = profile;
     final act = p.activity;
     final line = act != null
-        ? 'Watching ${activityTitle(act)}'
-        : (p.customStatus.isNotEmpty ? p.customStatus : (p.presence == 'offline' && p.lastSeen != null ? 'Last seen ${_ago(p.lastSeen!)}' : '@${p.username}'));
+        ? tr('Watching {activityTitle}', {'activityTitle': activityTitle(act)})
+        : (p.customStatus.isNotEmpty ? p.customStatus : (p.presence == 'offline' && p.lastSeen != null ? tr('Last seen {ago}', {'ago': _ago(p.lastSeen!)}) : '@${p.username}'));
     return Pressable(
       onTap: () => showPartyProfile(context, p.id, initial: p),
       builder: (context, hovered, _) => AnimatedContainer(
@@ -1063,7 +1058,7 @@ class PartyPersonRow extends StatelessWidget {
                   Row(
                     children: [
                       Flexible(
-                        child: Text(
+                        child: ownText(
                           p.name,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -1085,7 +1080,7 @@ class PartyPersonRow extends StatelessWidget {
                     children: [
                       if (act != null) ...[const Icon(Icons.play_circle_fill_rounded, size: 12, color: Color(0xFF3DDC97)), const SizedBox(width: 4)],
                       Expanded(
-                        child: Text(
+                        child: ownText(
                           line,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -1119,7 +1114,7 @@ const _reasons = [
 
 /// Reports someone: their profile, a message ([ref] = its id) or what happened in a room. The
 /// server keeps a copy of the evidence, so it still counts after messages disappear.
-Future<void> showReportDialog(BuildContext context, {required String userId, required String name, required String kind, String? ref}) => showDialog<void>(
+Future<void> showReportDialog(BuildContext context, {required String userId, required String name, required String kind, String? ref}) => showVyseDialog<void>(
   context: context,
   barrierColor: Colors.black.withValues(alpha: .6),
   builder: (_) => _ReportDialog(userId: userId, name: name, kind: kind, ref: ref),
@@ -1151,7 +1146,7 @@ class _ReportDialogState extends State<_ReportDialog> {
   Future<void> _send() async {
     if (_busy) return;
     if (_reason == null) {
-      setState(() => _error = "Pick what's wrong first.");
+      setState(() => _error = tr("Pick what's wrong first."));
       return;
     }
     setState(() {
@@ -1168,7 +1163,7 @@ class _ReportDialogState extends State<_ReportDialog> {
       Navigator.pop(context);
       showToast(
         context,
-        const Text("Thanks. We'll take a look.", style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+        Text(tr("Thanks. We'll take a look."), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
         icon: Icons.flag_rounded,
       );
     } catch (e) {
@@ -1181,12 +1176,11 @@ class _ReportDialogState extends State<_ReportDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => Dialog(
-    backgroundColor: VyseColors.bg,
+  Widget build(BuildContext context) => VyseDialog(
+    backgroundColor: VyseColors.surfaceHi,
     insetPadding: const EdgeInsets.all(20),
     shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(20),
-      side: BorderSide(color: VyseColors.stroke),
+      borderRadius: BorderRadius.circular(26),
     ),
     child: ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 440),
@@ -1196,12 +1190,12 @@ class _ReportDialogState extends State<_ReportDialog> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(
-              widget.kind == 'profile' ? 'Report ${widget.name}' : (widget.kind == 'voice' ? 'Report ${widget.name} in this room' : 'Report this message'),
+            ownText(
+              widget.kind == 'profile' ? tr('Report {name}', {'name': widget.name}) : (widget.kind == 'voice' ? tr('Report {name} in this room', {'name': widget.name}) : tr('Report this message')),
               style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900),
             ),
             const SizedBox(height: 4),
-            Text("They won't know who reported them.", style: TextStyle(fontSize: 13, color: VyseColors.textDim)),
+            Text(tr("They won't know who reported them."), style: TextStyle(fontSize: 13, color: VyseColors.textDim)),
             const SizedBox(height: 14),
             for (final (id, label) in _reasons)
               Pressable(
@@ -1213,10 +1207,9 @@ class _ReportDialogState extends State<_ReportDialog> {
                   duration: const Duration(milliseconds: 120),
                   margin: const EdgeInsets.only(bottom: 6),
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(12),
+                  decoration: Look.box(
+                    borderRadius: BorderRadius.circular(16),
                     color: VyseColors.ink.withValues(alpha: _reason == id ? .1 : (hovered ? .05 : .03)),
-                    border: Border.all(color: _reason == id ? VyseColors.accent.withValues(alpha: .7) : VyseColors.stroke),
                   ),
                   child: Row(
                     children: [
@@ -1226,7 +1219,7 @@ class _ReportDialogState extends State<_ReportDialog> {
                         color: _reason == id ? VyseColors.accent : VyseColors.textFaint,
                       ),
                       const SizedBox(width: 10),
-                      Text(label, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600)),
+                      Text(tr(label), style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600)),
                     ],
                   ),
                 ),
@@ -1241,15 +1234,15 @@ class _ReportDialogState extends State<_ReportDialog> {
               style: const TextStyle(fontSize: 14),
               cursorColor: VyseColors.accent,
               decoration: InputDecoration(
-                hintText: 'Anything else we should know? (optional)',
+                hintText: tr('Anything else we should know? (optional)'),
                 hintStyle: TextStyle(color: VyseColors.textFaint),
                 filled: true,
                 fillColor: VyseColors.ink.withValues(alpha: .05),
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
               ),
             ),
             if (_error != null)
-              Text(
+              ownText(
                 _error!,
                 style: const TextStyle(fontSize: 13, color: Color(0xFFFF8A8C), fontWeight: FontWeight.w600),
               ),
@@ -1259,7 +1252,7 @@ class _ReportDialogState extends State<_ReportDialog> {
                 const Spacer(),
                 TextButton(
                   onPressed: () => Navigator.pop(context),
-                  child: Text('Cancel', style: TextStyle(color: VyseColors.textDim)),
+                  child: Text(tr('Cancel'), style: TextStyle(color: VyseColors.textDim)),
                 ),
                 const SizedBox(width: 6),
                 FilledButton(
@@ -1267,7 +1260,7 @@ class _ReportDialogState extends State<_ReportDialog> {
                   onPressed: _busy ? null : _send,
                   child: _busy
                       ? const SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                      : const Text('Send report', style: TextStyle(fontWeight: FontWeight.w800)),
+                      : Text(tr('Send report'), style: const TextStyle(fontWeight: FontWeight.w800)),
                 ),
               ],
             ),
@@ -1287,15 +1280,14 @@ const partyRules = [
 ];
 
 /// The rules you accepted, to read again from settings.
-Future<void> showPartyRules(BuildContext context) => showDialog<void>(
+Future<void> showPartyRules(BuildContext context) => showVyseDialog<void>(
   context: context,
   barrierColor: Colors.black.withValues(alpha: .6),
-  builder: (context) => Dialog(
-    backgroundColor: VyseColors.bg,
+  builder: (context) => VyseDialog(
+    backgroundColor: VyseColors.surfaceHi,
     insetPadding: const EdgeInsets.all(20),
     shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(20),
-      side: BorderSide(color: VyseColors.stroke),
+      borderRadius: BorderRadius.circular(26),
     ),
     child: ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 460),
@@ -1305,7 +1297,7 @@ Future<void> showPartyRules(BuildContext context) => showDialog<void>(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Text('Party rules', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900)),
+            Text(tr('Party rules'), style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900)),
             const SizedBox(height: 16),
             for (final (icon, title, body) in partyRules)
               Padding(
@@ -1319,9 +1311,9 @@ Future<void> showPartyRules(BuildContext context) => showDialog<void>(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(title, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
+                          Text(tr(title), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
                           const SizedBox(height: 2),
-                          Text(body, style: TextStyle(fontSize: 13, height: 1.35, color: VyseColors.textDim)),
+                          Text(tr(body), style: TextStyle(fontSize: 13, height: 1.35, color: VyseColors.textDim)),
                         ],
                       ),
                     ),
@@ -1329,8 +1321,8 @@ Future<void> showPartyRules(BuildContext context) => showDialog<void>(
                 ),
               ),
             Align(
-              alignment: Alignment.centerRight,
-              child: TextButton(onPressed: () => Navigator.pop(context), child: const Text('Close')),
+              alignment: AlignmentDirectional.centerEnd,
+              child: TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('Close'))),
             ),
           ],
         ),

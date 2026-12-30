@@ -8,6 +8,7 @@ enum Service {
   emby('emby_icon', tile: [Color(0xFF1C2A1E), Color(0xFF0E1510)], mark: [Color(0xFF52B54B)], pad: .2),
   trakt('trakt_circlemark', tile: [Color(0xFFED2224), Color(0xFFB0122A)], mark: [Colors.white], pad: .18),
   simkl('simkl_mark', tile: [Color(0xFF1E2024), Color(0xFF0B0C0E)], mark: [Colors.white], pad: .24),
+  wetrakr('wetrakr_mark', tile: [Color(0xFF1E2024), Color(0xFF0B0C0E)], mark: [Colors.white], pad: .08),
   anilist('anilist_mark', tile: [Color(0xFF1F2A3A), Color(0xFF0B1622)], mark: [Colors.white], pad: .2),
   mal('mal_mark', tile: [Color(0xFF3360C4), Color(0xFF223D7A)], mark: [Colors.white], pad: .14);
 
@@ -60,10 +61,6 @@ class ServiceLogo extends StatelessWidget {
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(size * .28),
         gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: s.tile),
-        border: Border.all(color: Colors.white.withValues(alpha: .09), width: size > 30 ? 1 : .6),
-        boxShadow: [
-          if (glow) BoxShadow(color: s.accent.withValues(alpha: .32), blurRadius: size * .45, offset: Offset(0, size * .1)),
-        ],
       ),
       child: mark,
     );
