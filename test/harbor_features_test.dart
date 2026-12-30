@@ -107,4 +107,32 @@ https://cdn.example.com/seg_002.ts
     expect(Addons.isAnimeIdentifier('Hentaimama'), isTrue);
     expect(Addons.isAnimeIdentifier('hanime1'), isTrue);
   });
+
+  test('Addons.canonicalRepoUrl and deduplicate collapse duplicate plugin repos', () {
+    expect(
+      Addons.canonicalRepoUrl('https://raw.githubusercontent.com/WizardOfXerox/VyseTV-Extensions/refs/heads/main/manifest.json/'),
+      'https://raw.githubusercontent.com/wizardofxerox/vysetv-extensions/main/manifest.json',
+    );
+    const a1 = Addon(
+      manifestUrl: 'https://raw.githubusercontent.com/WizardOfXerox/VyseTV-Extensions/main/manifest.json',
+      id: 'plugins.vysetv',
+      name: 'VyseTV Extensions',
+      plugins: true,
+    );
+    const a2 = Addon(
+      manifestUrl: 'https://raw.githubusercontent.com/wizardofxerox/VyseTV-Extensions/refs/heads/main/manifest.json/',
+      id: 'plugins.vysetv',
+      name: 'VyseTV Extensions',
+      plugins: true,
+    );
+    const a3 = Addon(
+      manifestUrl: 'https://example.com/other/repo.json',
+      id: 'plugins.other',
+      name: 'Other',
+      plugins: true,
+    );
+    final deduped = Addons.deduplicate([a1, a2, a3]);
+    expect(deduped.length, 2);
+    expect(deduped.map((a) => a.id).toList(), ['plugins.vysetv', 'plugins.other']);
+  });
 }

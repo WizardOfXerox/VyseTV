@@ -375,6 +375,20 @@ class _SectionExtensionsDialogState extends State<_SectionExtensionsDialog> {
                     final addons = [for (final a in Addons.list.value) if (!a.builtIn) a];
                     final repos = snap.data ?? const <String, PluginRepoInfo>{};
                     final rows = <_ExtensionItem>[];
+                    final seenKeys = <String, int>{};
+                    void addDeduped(String dedupeKey, _ExtensionItem item) {
+                      final prevIdx = seenKeys[dedupeKey];
+                      if (prevIdx == null) {
+                        seenKeys[dedupeKey] = rows.length;
+                        rows.add(item);
+                        return;
+                      }
+                      final prev = rows[prevIdx];
+                      // Prefer enabled entries and entries that provide an Open button (catalog).
+                      final better = (item.enabled && !prev.enabled) ||
+                          (item.enabled == prev.enabled && item.onOpen != null && prev.onOpen == null);
+                      if (better) rows[prevIdx] = item;
+                    }
                     for (final a in addons) {
                       if (a.plugins) {
                         final info = repos[a.manifestUrl];
@@ -396,29 +410,33 @@ class _SectionExtensionsDialogState extends State<_SectionExtensionsDialog> {
                             }
 
                             final catRef = _preferredPluginCatalog(a, p, kind);
-                            rows.add(_ExtensionItem(
-                              title: PluginCatalogs.plainName(p.name),
-                              subtitle: _describePlugin(p, a),
-                              enabled: enabled,
-                              matches: matches,
-                              onToggle: () => enableAndToggle(false),
-                              onOpen: p.comic
-                                  ? () {
-                                      enableAndToggle(true);
-                                      _openComicPlugin(a, p);
-                                    }
-                                  : p.novel
-                                      ? () {
-                                          enableAndToggle(true);
-                                          _openNovelPlugin(a, p);
-                                        }
-                                      : catRef == null
-                                          ? null
-                                          : () {
-                                              enableAndToggle(true);
-                                              _openCatalog(catRef);
-                                            },
-                            ));
+                            final plain = PluginCatalogs.plainName(p.name);
+                            addDeduped(
+                              'plugin:${plain.trim().toLowerCase()}|${p.comic ? 'c' : p.novel ? 'n' : 'v'}',
+                              _ExtensionItem(
+                                title: plain,
+                                subtitle: _describePlugin(p, a),
+                                enabled: enabled,
+                                matches: matches,
+                                onToggle: () => enableAndToggle(false),
+                                onOpen: p.comic
+                                    ? () {
+                                        enableAndToggle(true);
+                                        _openComicPlugin(a, p);
+                                      }
+                                    : p.novel
+                                        ? () {
+                                            enableAndToggle(true);
+                                            _openNovelPlugin(a, p);
+                                          }
+                                        : catRef == null
+                                            ? null
+                                            : () {
+                                                enableAndToggle(true);
+                                                _openCatalog(catRef);
+                                              },
+                              ),
+                            );
                           }
                           continue;
                         }
@@ -426,19 +444,22 @@ class _SectionExtensionsDialogState extends State<_SectionExtensionsDialog> {
                       final matches = _addonMatchesKind(a, kind);
                       if (_onlyMatching && !matches) continue;
                       final catRef = _preferredAddonCatalog(a, kind);
-                      rows.add(_ExtensionItem(
-                        title: a.name,
-                        subtitle: a.description.isNotEmpty ? a.description : a.manifestUrl,
-                        enabled: a.enabled,
-                        matches: matches,
-                        onToggle: () => Addons.setEnabled(a, !a.enabled),
-                        onOpen: catRef == null
-                            ? null
-                            : () {
-                                if (!a.enabled) Addons.setEnabled(a, true);
-                                _openCatalog(catRef);
-                              },
-                      ));
+                      addDeduped(
+                        'addon:${a.name.trim().toLowerCase()}',
+                        _ExtensionItem(
+                          title: a.name,
+                          subtitle: a.description.isNotEmpty ? a.description : a.manifestUrl,
+                          enabled: a.enabled,
+                          matches: matches,
+                          onToggle: () => Addons.setEnabled(a, !a.enabled),
+                          onOpen: catRef == null
+                              ? null
+                              : () {
+                                  if (!a.enabled) Addons.setEnabled(a, true);
+                                  _openCatalog(catRef);
+                                },
+                        ),
+                      );
                     }
                     if (!_onlyMatching && rows.length > 1) {
                       final indexed = [...rows.indexed]..sort((a, b) {

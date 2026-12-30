@@ -1412,6 +1412,31 @@ class Addons {
     ]);
   }
 
+  /// Canonical form of a plugin repo URL so `refs/heads/main` and `main`, casing, or trailing
+  /// slashes resolve to the same repo entry instead of creating duplicates.
+  static String canonicalRepoUrl(String url) => url
+      .trim()
+      .toLowerCase()
+      .replaceAll('/refs/heads/', '/')
+      .replaceFirst(RegExp(r'/+$'), '');
+
+  static List<Addon> deduplicate(List<Addon> items) {
+    final seenUrl = <String>{};
+    final seenPluginId = <String>{};
+    final out = <Addon>[];
+    for (final a in items) {
+      if (a.builtIn) {
+        out.add(a);
+        continue;
+      }
+      final key = canonicalRepoUrl(a.manifestUrl);
+      if (!seenUrl.add(key)) continue;
+      if (a.plugins && !seenPluginId.add(a.id.toLowerCase())) continue;
+      out.add(a);
+    }
+    return out;
+  }
+
   static void _load() {
     List<Addon> saved;
     try {
@@ -1421,7 +1446,8 @@ class Addons {
     } catch (_) {
       saved = const [];
     }
-    list.value = withBuiltIns(saved);
+    final deduped = deduplicate(saved);
+    list.value = withBuiltIns(deduped);
     for (final a in list.value) {
       if (!a.builtIn && !a.plugins && !a.catalogsRead && _reread.add(a.manifestUrl)) unawaited(_readAgain(a));
     }
@@ -1600,7 +1626,8 @@ class Addons {
       throw e.message;
     }
     final l = [...list.value];
-    final i = l.indexWhere((x) => x.manifestUrl == url);
+    final canon = canonicalRepoUrl(url);
+    final i = l.indexWhere((x) => canonicalRepoUrl(x.manifestUrl) == canon);
     final a = Addon.ofPlugins(
       info,
       browse: i >= 0 ? l[i].browse : null,
@@ -1609,8 +1636,9 @@ class Addons {
       pluginsOff: i >= 0 ? l[i].pluginsOff : const [],
       adultOn: i >= 0 ? l[i].adultOn : const [],
     );
-    if (i >= 0) {
-      l[i] = a.copyWith(enabled: l[i].enabled);
+    final matchIdx = i >= 0 ? i : l.indexWhere((x) => x.plugins && x.id.toLowerCase() == a.id.toLowerCase());
+    if (matchIdx >= 0) {
+      l[matchIdx] = a.copyWith(enabled: l[matchIdx].enabled);
     } else if (a.catalogs.isNotEmpty) {
       // (with catalogs, like a metadata addon: just above TMDB, so its rows lead on Home)
       final t = l.indexWhere((x) => x.manifestUrl == Addon.tmdb.manifestUrl);
