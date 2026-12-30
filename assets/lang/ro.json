@@ -391,13 +391,13 @@
   "TV Shows": "Seriale",
   "Anime": "Anime",
   "Shorts": "Drame scurte",
+  "Manga": "Manga",
+  "Novels": "Romane",
   "Top Rated": "Top evaluări",
   "Party": "Social",
   "My List": "Lista mea",
   "Downloads": "Descărcări",
   "Servers": "Servere",
-  "Manga": "Manga",
-  "Novels": "Romane",
   "Audiobooks": "Cărți audio",
   "Radio": "Radio",
   "Live TV": "TV în direct",
@@ -442,11 +442,7 @@
   "Debrid keys, FebBox token, custom TMDB key, AI Translation keys, and Usenet providers/indexers. Keep private.": "Chei debrid, token FebBox, cheie TMDB personalizată, chei Traducere AI și furnizori/indexatori Usenet. Păstrează-le private.",
   "VyseTV Backup & Restore": "Backup și restaurare VyseTV",
   "Connected to {device} (profile: {profile}).": "Conectat la {device} (profil: {profile}).",
-  "Selected backup holds {n} items.": {
-    "one": "Backupul selectat conține {n} element.",
-    "few": "Backupul selectat conține {n} elemente.",
-    "other": "Backupul selectat conține {n} de elemente."
-  },
+  "Selected backup holds {n} items.": {"one": "Backupul selectat conține {n} element.", "few": "Backupul selectat conține {n} elemente.", "other": "Backupul selectat conține {n} de elemente."},
   "It includes API keys.": "Include chei API.",
   "Download Backup (.json)": "Descarcă backupul (.json)",
   "Restore onto {device}": "Restaurează pe {device}",
@@ -584,6 +580,10 @@
   "Not on Home, Discover, catalog rows or in Search. Coming soon still lists them": "Nu apar pe Acasă, Descoperă, în cataloage sau în Căutare. În curând le afișează în continuare",
   "Shown": "Afișate",
   "Every title shows wherever it comes up, out or not": "Fiecare titlu apare oriunde este listat, indiferent dacă a fost lansat sau nu",
+  "Download progress and completion alerts": "Download progress and completion alerts",
+  "{n} downloads active": {"one": "{n} download active", "other": "{n} downloads active"},
+  "Download failed": "Download failed",
+  "Download complete": "Download complete",
   "Choose where downloads go": "Alege unde se salvează descărcările",
   "This device": "Acest dispozitiv",
   "USB drive or memory card": "Unitate USB sau card de memorie",
@@ -597,17 +597,15 @@
   "It stopped answering. Try again.": "Nu mai răspunde. Încearcă din nou.",
   "Couldn't reach it. The link may have run out: download it again from the player.": "Nu a putut fi accesat. Linkul ar putea fi expirat: descarcă-l din nou din player.",
   "It couldn't be downloaded. Try again, or pick another source.": "Nu a putut fi descărcat. Încearcă din nou sau alege altă sursă.",
+  "Novel downloads are not initialized yet.": "Novel downloads are not initialized yet.",
+  "This chapter returned no text to save.": "This chapter returned no text to save.",
   "Music downloads are not initialized yet.": "Descărcările de muzică nu sunt încă inițializate.",
   "Couldn't find a downloadable audio stream for this song.": "Nu s-a găsit un flux audio descărcabil pentru această melodie.",
   "This chapter's file isn't there any more. Try another result for this book.": "Fișierul acestui capitol nu mai există. Încearcă un alt rezultat pentru această carte.",
   "This link isn't a video file. Pick another source and try again.": "Acest link nu este un fișier video. Alege altă sursă și încearcă din nou.",
   "This chapter has no pages to download (it may be locked on its site).": "Acest capitol nu are pagini de descărcat (ar putea fi blocat pe site-ul său).",
   "Live streams can't be downloaded.": "Fluxurile în direct nu pot fi descărcate.",
-  "Wrong 6-digit code ({n} attempts remaining)": {
-    "one": "Cod din 6 cifre greșit ({n} încercare rămasă)",
-    "few": "Cod din 6 cifre greșit ({n} încercări rămase)",
-    "other": "Cod din 6 cifre greșit ({n} de încercări rămase)"
-  },
+  "Wrong 6-digit code ({n} attempts remaining)": {"one": "Cod din 6 cifre greșit ({n} încercare rămasă)", "few": "Cod din 6 cifre greșit ({n} încercări rămase)", "other": "Cod din 6 cifre greșit ({n} de încercări rămase)"},
   "Disabled": "Dezactivat",
   "Scanned QR code is empty": "Codul QR scanat este gol",
   "Joined Bubble {bubbleId}": "Te-ai alăturat Bulei {bubbleId}",
@@ -1273,11 +1271,7 @@
   "Dolby Vision is not shown · {whyNot}": "Dolby Vision nu este afișat · {whyNot}",
   "mono": "mono",
   "stereo": "stereo",
-  "{n} channels": {
-    "one": "{n} canal",
-    "few": "{n} canale",
-    "other": "{n} de canale"
-  },
+  "{n} channels": {"one": "{n} canal", "few": "{n} canale", "other": "{n} de canale"},
   "As the TV's sound settings send it · immersive ({immersive})": "Așa cum trimit setările audio ale TV-ului · imersiv ({immersive})",
   "As the TV's sound settings send it": "Așa cum trimit setările audio ale TV-ului",
   "Passthrough is off": "Passthrough audio este oprit",
@@ -1343,16 +1337,8 @@
   "Favorites": "Favorite",
   "Recent": "Recente",
   "My Streams": "Fluxurile mele",
-  "{n} plugins: {names} and {more} more": {
-    "one": "{n} plugin: {names} și încă {more}",
-    "few": "{n} pluginuri: {names} și încă {more}",
-    "other": "{n} de pluginuri: {names} și încă {more}"
-  },
-  "{n} plugins: {names}": {
-    "one": "{n} plugin: {names}",
-    "few": "{n} pluginuri: {names}",
-    "other": "{n} de pluginuri: {names}"
-  },
+  "{n} plugins: {names} and {more} more": {"one": "{n} plugin: {names} și încă {more}", "few": "{n} pluginuri: {names} și încă {more}", "other": "{n} de pluginuri: {names} și încă {more}"},
+  "{n} plugins: {names}": {"one": "{n} plugin: {names}", "few": "{n} pluginuri: {names}", "other": "{n} de pluginuri: {names}"},
   "Anything": "Orice",
   "That link is gone (404): the file was deleted or moved.": "Acel link nu mai există (404): fișierul depozitului a fost șters sau mutat.",
   "Couldn't read that link. Check it (a repo.json, or an addon's manifest.json).": "Nu s-a putut citi acel link. Verifică-l (un repo.json sau fișierul manifest.json al unei extensii).",
@@ -1588,16 +1574,8 @@
   "Couldn't download it: {why}": "Nu s-a putut descărca: {why}",
   "no connection": "fără conexiune",
   "Telegram can't be reached. Check the connection; if Telegram is blocked where you are, add a proxy.": "Telegram nu poate fi contactat. Verifică conexiunea; dacă Telegram este blocat unde te afli, adaugă un proxy.",
-  "Telegram asks to wait {n} minutes before trying again.": {
-    "one": "Telegram cere să aștepți {n} minut înainte de a încerca din nou.",
-    "few": "Telegram cere să aștepți {n} minute înainte de a încerca din nou.",
-    "other": "Telegram cere să aștepți {n} de minute înainte de a încerca din nou."
-  },
-  "Telegram asks to wait {n} seconds before trying again.": {
-    "one": "Telegram cere să aștepți {n} secundă înainte de a încerca din nou.",
-    "few": "Telegram cere să aștepți {n} secunde înainte de a încerca din nou.",
-    "other": "Telegram cere să aștepți {n} de secunde înainte de a încerca din nou."
-  },
+  "Telegram asks to wait {n} minutes before trying again.": {"one": "Telegram cere să aștepți {n} minut înainte de a încerca din nou.", "few": "Telegram cere să aștepți {n} minute înainte de a încerca din nou.", "other": "Telegram cere să aștepți {n} de minute înainte de a încerca din nou."},
+  "Telegram asks to wait {n} seconds before trying again.": {"one": "Telegram cere să aștepți {n} secundă înainte de a încerca din nou.", "few": "Telegram cere să aștepți {n} secunde înainte de a încerca din nou.", "other": "Telegram cere să aștepți {n} de secunde înainte de a încerca din nou."},
   "Telegram asks to wait a moment before trying again.": "Telegram cere să aștepți un moment înainte de a încerca din nou.",
   "That phone number isn't right. Put it with the country code, as +44 7700 900123.": "Acel număr de telefon nu este corect. Introdu-l cu prefixul țării, de exemplu +40 712 345 678.",
   "Telegram has blocked this phone number.": "Telegram a blocat acest număr de telefon.",
@@ -1770,16 +1748,8 @@
   "Last request failed: API key rejected": "Ultima cerere a eșuat: cheia API a fost respinsă",
   "Last request failed: could not reach the indexer": "Ultima cerere a eșuat: indexatorul nu a putut fi contactat",
   "Last request failed: unexpected response": "Ultima cerere a eșuat: răspuns neașteptat",
-  "{n} API hits left": {
-    "one": "{n} cerere API rămasă",
-    "few": "{n} cereri API rămase",
-    "other": "{n} de cereri API rămase"
-  },
-  "{n} grabs left": {
-    "one": "{n} preluare rămasă",
-    "few": "{n} preluări rămase",
-    "other": "{n} de preluări rămase"
-  },
+  "{n} API hits left": {"one": "{n} cerere API rămasă", "few": "{n} cereri API rămase", "other": "{n} de cereri API rămase"},
+  "{n} grabs left": {"one": "{n} preluare rămasă", "few": "{n} preluări rămase", "other": "{n} de preluări rămase"},
   "{parts} (as of {at})": "{parts} (la {at})",
   "Indexer connection succeeded.": "Conectarea la indexator a reușit.",
   "Could not connect. Check the API URL, key and indexer limits.": "Nu s-a putut conecta. Verifică URL-ul API, cheia și limitele indexatorului.",
@@ -1909,16 +1879,8 @@
   "That is too long for a sorting profile.": "Textul este prea lung pentru un profil de sortare.",
   "That isn't a sorting profile. Paste all of what was copied.": "Nu este un profil de sortare. Lipește tot ce a fost copiat.",
   "That isn't a sorting profile.": "Nu este un profil de sortare.",
-  "{n} tiers": {
-    "one": "{n} nivel",
-    "few": "{n} niveluri",
-    "other": "{n} de niveluri"
-  },
-  "{n} rules": {
-    "one": "{n} regulă",
-    "few": "{n} reguli",
-    "other": "{n} de reguli"
-  },
+  "{n} tiers": {"one": "{n} nivel", "few": "{n} niveluri", "other": "{n} de niveluri"},
+  "{n} rules": {"one": "{n} regulă", "few": "{n} reguli", "other": "{n} de reguli"},
   "Multiple audio languages": "Mai multe limbi audio",
   "Dual audio": "Audio dual",
   "Quality tier": "Nivel de calitate",
@@ -2019,11 +1981,7 @@
   "{pausedSearches} paused": "{pausedSearches} în pauză",
   "Searches": "Căutări",
   "Searches with results": "Căutări cu rezultate",
-  "{percent}% · {n} releases on average": {
-    "one": "{percent}% · {n} lansare în medie",
-    "few": "{percent}% · {n} lansări în medie",
-    "other": "{percent}% · {n} de lansări în medie"
-  },
+  "{percent}% · {n} releases on average": {"one": "{percent}% · {n} lansare în medie", "few": "{percent}% · {n} lansări în medie", "other": "{percent}% · {n} de lansări în medie"},
   "Average response": "Răspuns mediu",
   "{avg} ms": "{avg} ms",
   "Limit answers": "Răspunsuri de limită",
@@ -2221,12 +2179,28 @@
   "Sharper upscale · light on the GPU": "Upscaling mai clar · solicitare redusă pe GPU",
   "ArtCNN": "ArtCNN",
   "Anime & art · neural upscale": "Anime și artă · upscaling neural",
+  "ArtCNN · denoise": "ArtCNN · denoise",
+  "Anime & art · neural upscale + denoise": "Anime & art · neural upscale + denoise",
+  "ArtCNN · sharpen": "ArtCNN · sharpen",
+  "Anime & art · neural upscale + sharpen": "Anime & art · neural upscale + sharpen",
   "ArtCNN · high quality": "ArtCNN · calitate ridicată",
   "Anime & art · needs a strong GPU": "Anime și artă · necesită un GPU puternic",
+  "ArtCNN HQ · denoise": "ArtCNN HQ · denoise",
+  "Anime & art · high quality + denoise": "Anime & art · high quality + denoise",
+  "ArtCNN HQ · sharpen": "ArtCNN HQ · sharpen",
+  "Anime & art · high quality + sharpen": "Anime & art · high quality + sharpen",
   "Anime4K": "Anime4K",
   "Anime · restores lines": "Anime · reface liniile",
   "Anime4K · high quality": "Anime4K · calitate ridicată",
   "Anime · needs a strong GPU": "Anime · necesită un GPU puternic",
+  "Anime4K · 2× upscale": "Anime4K · 2× upscale",
+  "Anime · 2× neural upscale": "Anime · 2× neural upscale",
+  "Anime4K · 2× upscale (HQ)": "Anime4K · 2× upscale (HQ)",
+  "Anime · HQ 2× neural upscale": "Anime · HQ 2× neural upscale",
+  "Anime4K · Mode A": "Anime4K · Mode A",
+  "Anime · restore lines + 2× upscale": "Anime · restore lines + 2× upscale",
+  "Anime4K · Mode A (HQ)": "Anime4K · Mode A (HQ)",
+  "Anime · HQ restore + 2× upscale": "Anime · HQ restore + 2× upscale",
   "Picture-in-picture is turned off for VyseTV in Android settings": "Imagine în imagine este dezactivat pentru VyseTV în setările Android",
   "Picture-in-picture needs Android 8 or newer": "Imagine în imagine necesită Android 8 sau mai nou",
   "This device doesn't do picture-in-picture": "Acest dispozitiv nu acceptă imagine în imagine",
@@ -2240,18 +2214,10 @@
   "From AniList": "De pe AniList",
   "Close search": "Închide căutarea",
   "Search anime": "Caută anime",
-  "{n} episodes": {
-    "one": "{n} episod",
-    "few": "{n} episoade",
-    "other": "{n} de episoade"
-  },
+  "{n} episodes": {"one": "{n} episod", "few": "{n} episoade", "other": "{n} de episoade"},
   "See it": "Vezi",
   "Any genre": "Orice gen",
-  "{n} picked": {
-    "one": "{n} selectat",
-    "few": "{n} selectate",
-    "other": "{n} selectate"
-  },
+  "{n} picked": {"one": "{n} selectat", "few": "{n} selectate", "other": "{n} selectate"},
   "Not {first}": "Fără {first}",
   "Sort": "Sortează",
   "Best match": "Cea mai bună potrivire",
@@ -2274,18 +2240,10 @@
   "Couldn't load more · Retry": "Nu s-au putut încărca mai multe · Reîncearcă",
   "That's everything": "Asta e tot",
   "5,000+ titles": "5.000+ titluri",
-  "{n} titles": {
-    "one": "{n} titlu",
-    "few": "{n} titluri",
-    "other": "{n} de titluri"
-  },
+  "{n} titles": {"one": "{n} titlu", "few": "{n} titluri", "other": "{n} de titluri"},
   "Search anime by name (English, romaji or Japanese)": "Caută anime după nume (engleză, romaji sau japoneză)",
   "Clear": "Șterge",
-  "{n} ep": {
-    "one": "{n} ep.",
-    "few": "{n} ep.",
-    "other": "{n} ep."
-  },
+  "{n} ep": {"one": "{n} ep.", "few": "{n} ep.", "other": "{n} ep."},
   "Must have {g}": "Trebuie să aibă {g}",
   "Not {g}": "Fără {g}",
   "Not {t}": "Fără {t}",
@@ -2332,16 +2290,8 @@
   "Any": "Oricare",
   "Downloading {title}": "Se descarcă {title}",
   "Every chapter is in Downloads": "Toate capitolele sunt în Descărcări",
-  "Downloading {n} chapters": {
-    "one": "Se descarcă {n} capitol",
-    "few": "Se descarcă {n} capitole",
-    "other": "Se descarcă {n} de capitole"
-  },
-  "{done} of {n} downloaded": {
-    "one": "{done} din {n} descărcat",
-    "few": "{done} din {n} descărcate",
-    "other": "{done} din {n} descărcate"
-  },
+  "Downloading {n} chapters": {"one": "Se descarcă {n} capitol", "few": "Se descarcă {n} capitole", "other": "Se descarcă {n} de capitole"},
+  "{done} of {n} downloaded": {"one": "{done} din {n} descărcat", "few": "{done} din {n} descărcate", "other": "{done} din {n} descărcate"},
   "Download": "Descarcă",
   "Download the rest": "Descarcă restul",
   "Unavailable": "Indisponibil",
@@ -2354,11 +2304,7 @@
   "This source may be down. Try again, or pick another result.": "Această sursă ar putea fi indisponibilă. Încearcă din nou sau alege alt rezultat.",
   "No chapters found": "Nu s-au găsit capitole",
   "Try another result for this book.": "Încearcă un alt rezultat pentru această carte.",
-  "{n} chapters": {
-    "one": "{n} capitol",
-    "few": "{n} capitole",
-    "other": "{n} de capitole"
-  },
+  "{n} chapters": {"one": "{n} capitol", "few": "{n} capitole", "other": "{n} de capitole"},
   "On this device": "Pe acest dispozitiv",
   "Download this chapter": "Descarcă acest capitol",
   "Go on downloading": "Continuă descărcarea",
@@ -2375,16 +2321,8 @@
   "Playback speed": "Viteză de redare",
   "End of chapter": "Sfârșitul capitolului",
   "Sleep timer": "Temporizator de oprire",
-  "{n} min": {
-    "one": "{n} min",
-    "few": "{n} min",
-    "other": "{n} min"
-  },
-  "{n} minutes": {
-    "one": "{n} minut",
-    "few": "{n} minute",
-    "other": "{n} de minute"
-  },
+  "{n} min": {"one": "{n} min", "few": "{n} min", "other": "{n} min"},
+  "{n} minutes": {"one": "{n} minut", "few": "{n} minute", "other": "{n} de minute"},
   "Turn off": "Oprește",
   "Thousands of books, read aloud": "Mii de cărți, citite cu voce tare",
   "Titles and authors": "Titluri și autori",
@@ -2394,11 +2332,7 @@
   "Couldn't search right now": "Nu s-a putut căuta acum",
   "No audiobooks for \"{query}\"": "Nicio carte audio pentru „{query}”",
   "Try the author, or fewer words.": "Încearcă autorul sau mai puține cuvinte.",
-  "{n} results": {
-    "one": "{n} rezultat",
-    "few": "{n} rezultate",
-    "other": "{n} de rezultate"
-  },
+  "{n} results": {"one": "{n} rezultat", "few": "{n} rezultate", "other": "{n} de rezultate"},
   "Business": "Afaceri",
   "Philosophy": "Filosofie",
   "Detective": "Polițist",
@@ -2445,31 +2379,15 @@
   "Japanese audio with subtitles": "Audio japonez cu subtitrări",
   "Sub": "Sub",
   "Dub": "Dub",
-  "{n} films": {
-    "one": "{n} film",
-    "few": "{n} filme",
-    "other": "{n} de filme"
-  },
-  "{n} videos": {
-    "one": "{n} videoclip",
-    "few": "{n} videoclipuri",
-    "other": "{n} de videoclipuri"
-  },
-  "{name} · {n} films, in release order": {
-    "one": "{name} · {n} film, în ordinea lansării",
-    "few": "{name} · {n} filme, în ordinea lansării",
-    "other": "{name} · {n} de filme, în ordinea lansării"
-  },
+  "{n} films": {"one": "{n} film", "few": "{n} filme", "other": "{n} de filme"},
+  "{n} videos": {"one": "{n} videoclip", "few": "{n} videoclipuri", "other": "{n} de videoclipuri"},
+  "{name} · {n} films, in release order": {"one": "{name} · {n} film, în ordinea lansării", "few": "{name} · {n} filme, în ordinea lansării", "other": "{name} · {n} de filme, în ordinea lansării"},
   "The whole series": "Întreaga serie",
   "Cast": "Distribuție",
   "Starring": "Cu",
   "Franchise": "Franciză",
   "Picked from what fans of this also watch": "Alese din ce vizionează și fanii acestui titlu",
-  "{n} seasons": {
-    "one": "{n} sezon",
-    "few": "{n} sezoane",
-    "other": "{n} de sezoane"
-  },
+  "{n} seasons": {"one": "{n} sezon", "few": "{n} sezoane", "other": "{n} de sezoane"},
   "Couldn't open the link": "Nu s-a putut deschide linkul",
   "Back (Esc)": "Înapoi (Esc)",
   "Created by": "Creat de",
@@ -2496,11 +2414,7 @@
   "Play E{number}": "Redă E{number}",
   "Watched": "Vizionat",
   "Mark watched": "Marchează vizionat",
-  "{n} of {out} watched": {
-    "one": "{n} din {out} vizionat",
-    "few": "{n} din {out} vizionate",
-    "other": "{n} din {out} vizionate"
-  },
+  "{n} of {out} watched": {"one": "{n} din {out} vizionat", "few": "{n} din {out} vizionate", "other": "{n} din {out} vizionate"},
   "Mark season unwatched": "Marchează sezonul nevizionat",
   "Mark season watched": "Marchează sezonul vizionat",
   "Mark all unwatched": "Marchează totul nevizionat",
@@ -2508,35 +2422,24 @@
   "Download episodes…": "Descarcă episoade…",
   "Download Specials": "Descarcă episoadele speciale",
   "Download Season {season}": "Descarcă sezonul {season}",
-  "Download {n}": {
-    "one": "Descarcă {n}",
-    "few": "Descarcă {n}",
-    "other": "Descarcă {n}"
-  },
-  "Finding streams for {n} episode(s)…": {
-    "one": "Se caută fluxuri pentru {n} episod…",
-    "few": "Se caută fluxuri pentru {n} episoade…",
-    "other": "Se caută fluxuri pentru {n} de episoade…"
-  },
-  "{n} queued": {
-    "one": "{n} în coadă",
-    "few": "{n} în coadă",
-    "other": "{n} în coadă"
-  },
-  "{n} already in Downloads": {
-    "one": "{n} deja în Descărcări",
-    "few": "{n} deja în Descărcări",
-    "other": "{n} deja în Descărcări"
-  },
-  "{n} had no direct source": {
-    "one": "{n} nu a avut sursă directă",
-    "few": "{n} nu au avut sursă directă",
-    "other": "{n} nu au avut sursă directă"
-  },
+  "Any audio": "Any audio",
+  "Pick stream…": "Pick stream…",
+  "Download {n}": {"one": "Descarcă {n}", "few": "Descarcă {n}", "other": "Descarcă {n}"},
+  "Searching available streams…": "Searching available streams…",
+  "No matching streams found": "No matching streams found",
+  "{n} subs": {"one": "{n} sub", "other": "{n} subs"},
+  "Queued {info} · downloading": "Queued {info} · downloading",
+  "Finding streams for {n} episode(s)…": {"one": "Se caută fluxuri pentru {n} episod…", "few": "Se caută fluxuri pentru {n} episoade…", "other": "Se caută fluxuri pentru {n} de episoade…"},
+  "Finding stream for {code} ({i}/{n})": "Finding stream for {code} ({i}/{n})",
+  "Queued {code} · downloading": "Queued {code} · downloading",
+  "{n} queued": {"one": "{n} în coadă", "few": "{n} în coadă", "other": "{n} în coadă"},
+  "{n} already in Downloads": {"one": "{n} deja în Descărcări", "few": "{n} deja în Descărcări", "other": "{n} deja în Descărcări"},
+  "{n} had no direct source": {"one": "{n} nu a avut sursă directă", "few": "{n} nu au avut sursă directă", "other": "{n} nu au avut sursă directă"},
   "Nothing queued": "Nimic în coadă",
   "EPISODES {from}–{to}": "EPISOADELE {from}–{to}",
   "of {total}": "din {total}",
   "Go to #": "Mergi la #",
+  "Pick stream": "Pick stream",
   "Getting the trailer…": "Se încarcă trailerul…",
   "YouTube doesn't play this trailer in your country, or took it down": "YouTube nu redă acest trailer în țara ta sau l-a eliminat",
   "YouTube doesn't play that one here. This is another trailer": "YouTube nu îl redă pe acela aici. Acesta este un alt trailer",
@@ -2545,11 +2448,7 @@
   "Known for": "Cunoscut pentru",
   "Photos": "Fotografii",
   "Age {age}": "{age} ani",
-  "{n} credits": {
-    "one": "{n} credit",
-    "few": "{n} credite",
-    "other": "{n} de credite"
-  },
+  "{n} credits": {"one": "{n} credit", "few": "{n} credite", "other": "{n} de credite"},
   "No biography yet.": "Încă nu există o biografie.",
   "Show less": "Afișează mai puțin",
   "Read more": "Citește mai mult",
@@ -2560,23 +2459,11 @@
   "Birthplace": "Locul nașterii",
   "Credits (of a person)": "Filmografie",
   "Filmography": "Filmografie",
-  "Show all {n}": {
-    "one": "Afișează {n}",
-    "few": "Afișează toate cele {n}",
-    "other": "Afișează toate cele {n}"
-  },
+  "Show all {n}": {"one": "Afișează {n}", "few": "Afișează toate cele {n}", "other": "Afișează toate cele {n}"},
   "Upcoming": "În curând",
-  "{n} eps": {
-    "one": "{n} ep.",
-    "few": "{n} ep.",
-    "other": "{n} ep."
-  },
+  "{n} eps": {"one": "{n} ep.", "few": "{n} ep.", "other": "{n} ep."},
   "No Shorts sources installed. Open Browse plugins > Shorts to install DramaBox or ReelShort.": "Nicio sursă de drame scurte instalată. Deschide Răsfoiește pluginuri > Drame scurte pentru a instala DramaBox sau ReelShort.",
-  "Show {n} titles": {
-    "one": "Afișează {n} titlu",
-    "few": "Afișează {n} titluri",
-    "other": "Afișează {n} de titluri"
-  },
+  "Show {n} titles": {"one": "Afișează {n} titlu", "few": "Afișează {n} titluri", "other": "Afișează {n} de titluri"},
   "From your addons": "Din extensiile tale",
   "No Shorts sources installed yet. Install DramaBox, ReelShort, or ShortTV in Browse plugins.": "Nicio sursă de drame scurte instalată încă. Instalează DramaBox, ReelShort sau ShortTV din Răsfoiește pluginuri.",
   "TMDB is off and none of your metadata addons has a catalog for this page. Turn one on in Settings > Sources > Addons.": "TMDB este oprit și niciuna dintre extensiile tale de metadate nu are un catalog pentru această pagină. Activează una în Setări > Surse > Extensii.",
@@ -2608,7 +2495,7 @@
   "From {from}": "Din {from}",
   "Before {n}": "Înainte de {n}",
   "Nothing downloaded yet": "Nimic descărcat încă",
-  "While something plays, open the player's More menu and choose Download. For manga and audiobooks, Download is on their own page.": "În timp ce rulează ceva, deschide meniul Mai multe al playerului și alege Descarcă. Pentru manga și cărți audio, butonul Descarcă este pe pagina lor.",
+  "While something plays, open the player's More menu and choose Download. For manga, novels, songs, and audiobooks, Download is on their own page or player.": "While something plays, open the player's More menu and choose Download. For manga, novels, songs, and audiobooks, Download is on their own page or player.",
   "Nothing here matches": "Nimic de aici nu se potrivește",
   "Try another word": "Încearcă alt cuvânt",
   "What you download from the player shows up here": "Ce descarci din player apare aici",
@@ -2617,39 +2504,27 @@
   "Open the downloads folder": "Deschide folderul de descărcări",
   "Stopped": "Oprite",
   "On their way": "Pe drum",
+  "Retry failed": "Retry failed",
   "Pause all": "Pune totul pe pauză",
   "Resume all": "Reia tot",
+  "Waiting for network connection": "Waiting for network connection",
+  "Waiting for Wi-Fi (Wi-Fi only mode is on)": "Waiting for Wi-Fi (Wi-Fi only mode is on)",
   "Show fewer": "Arată mai puține",
-  "{n} more": {
-    "one": "Încă {n}",
-    "few": "Încă {n}",
-    "other": "Încă {n}"
-  },
+  "{n} more": {"one": "Încă {n}", "few": "Încă {n}", "other": "Încă {n}"},
+  "Open in external downloader": "Open in external downloader",
   "Remove": "Elimină",
   "Search your downloads": "Caută în descărcări",
   "Done": "Gata",
-  "{n} selected": {
-    "one": "{n} selectat",
-    "few": "{n} selectate",
-    "other": "{n} selectate"
-  },
+  "{n} selected": {"one": "{n} selectat", "few": "{n} selectate", "other": "{n} selectate"},
   "Play all": "Redă tot",
   "Shuffle": "Amestecă",
   "See all": "Vezi tot",
   "Downloaded file is missing from this device": "Fișierul descărcat lipsește de pe acest dispozitiv",
   "Stop and remove this download?": "Oprești și elimini această descărcare?",
-  "Delete {n} downloads?": {
-    "one": "Ștergi această descărcare?",
-    "few": "Ștergi {n} descărcări?",
-    "other": "Ștergi {n} de descărcări?"
-  },
+  "Delete {n} downloads?": {"one": "Ștergi această descărcare?", "few": "Ștergi {n} descărcări?", "other": "Ștergi {n} de descărcări?"},
   "What's been downloaded of {title} so far is deleted.": "Ce s-a descărcat din {title} până acum va fi șters.",
   "{title} is deleted from this device.": "{title} va fi șters de pe acest dispozitiv.",
-  "{n} downloads of {title} are deleted from this device.": {
-    "one": "{n} descărcare din {title} se șterge de pe acest dispozitiv.",
-    "few": "{n} descărcări din {title} se șterg de pe acest dispozitiv.",
-    "other": "{n} de descărcări din {title} se șterg de pe acest dispozitiv."
-  },
+  "{n} downloads of {title} are deleted from this device.": {"one": "{n} descărcare din {title} se șterge de pe acest dispozitiv.", "few": "{n} descărcări din {title} se șterg de pe acest dispozitiv.", "other": "{n} de descărcări din {title} se șterg de pe acest dispozitiv."},
   "They are deleted from this device.": "Se șterg de pe acest dispozitiv.",
   "Keep it": "Păstrează-l",
   "Keep them": "Păstrează-le",
@@ -2657,16 +2532,8 @@
   "Open folder": "Deschide folderul",
   "Select several": "Selectează mai multe",
   "under a minute left": "sub un minut rămas",
-  "{n} min left": {
-    "one": "{n} min rămas",
-    "few": "{n} min rămase",
-    "other": "{n} min rămase"
-  },
-  "{n} h left": {
-    "one": "{n} h rămasă",
-    "few": "{n} h rămase",
-    "other": "{n} h rămase"
-  },
+  "{n} min left": {"one": "{n} min rămas", "few": "{n} min rămase", "other": "{n} min rămase"},
+  "{n} h left": {"one": "{n} h rămasă", "few": "{n} h rămase", "other": "{n} h rămase"},
   "{h} h {m} min left": "{h} h {m} min rămase",
   "{size} in all": "{size} în total",
   "More": "Mai multe",
@@ -2678,40 +2545,20 @@
   "waiting for peers": "se așteaptă parteneri",
   "Paused": "În pauză",
   "It couldn't be downloaded.": "Nu a putut fi descărcat.",
-  "{n} pages": {
-    "one": "{n} pagină",
-    "few": "{n} pagini",
-    "other": "{n} de pagini"
-  },
+  "{n} pages": {"one": "{n} pagină", "few": "{n} pagini", "other": "{n} de pagini"},
   "stopped at {n}": "oprit la {n}",
   "Pause": "Pauză",
   "Try again": "Încearcă din nou",
-  "{n} songs": {
-    "one": "{n} melodie",
-    "few": "{n} melodii",
-    "other": "{n} de melodii"
-  },
-  "{n} left": {
-    "one": "A rămas {n}",
-    "few": "Au rămas {n}",
-    "other": "Au rămas {n}"
-  },
+  "{n} songs": {"one": "{n} melodie", "few": "{n} melodii", "other": "{n} de melodii"},
+  "{n} left": {"one": "A rămas {n}", "few": "Au rămas {n}", "other": "Au rămas {n}"},
   "{done} of {total} ready": "{done} din {total} gata",
-  "{n} couldn't be downloaded": {
-    "one": "{n} nu a putut fi descărcat",
-    "few": "{n} nu au putut fi descărcate",
-    "other": "{n} nu au putut fi descărcate"
-  },
+  "{n} couldn't be downloaded": {"one": "{n} nu a putut fi descărcat", "few": "{n} nu au putut fi descărcate", "other": "{n} nu au putut fi descărcate"},
   "None of it is here now": "Nu mai e nimic din el aici",
   "Read": "Citește",
   "Resume {episode}": "Reia {episode}",
   "Play {episode}": "Redă {episode}",
   "Finish downloading": "Termină descărcarea",
-  "Delete {n} watched": {
-    "one": "Șterge {n} văzut",
-    "few": "Șterge {n} văzute",
-    "other": "Șterge {n} văzute"
-  },
+  "Delete {n} watched": {"one": "Șterge {n} văzut", "few": "Șterge {n} văzute", "other": "Șterge {n} văzute"},
   "Delete all": "Șterge tot",
   "More from {name}": "Mai multe de la {name}",
   "Explore genres": "Explorează genurile",
@@ -2720,11 +2567,7 @@
   "Open Addons": "Deschide Extensii",
   "Continue watching": "Continuă vizionarea",
   "Almost done": "Aproape gata",
-  "{n} h {rest} min left": {
-    "one": "{n} h {rest} min rămase",
-    "few": "{n} h {rest} min rămase",
-    "other": "{n} h {rest} min rămase"
-  },
+  "{n} h {rest} min left": {"one": "{n} h {rest} min rămase", "few": "{n} h {rest} min rămase", "other": "{n} h {rest} min rămase"},
   "Mark as watched": "Marchează ca vizionat",
   "Remove from Continue watching": "Elimină din Continuă vizionarea",
   "Go to show": "Mergi la serial",
@@ -2760,31 +2603,11 @@
   "This product uses the TSDB API but is not endorsed by or affiliated with TSDB.": "Acest produs utilizează API-ul TSDB, dar nu este aprobat de TSDB și nici afiliat cu acesta.",
   "If you like {title}": "Dacă îți place {title}",
   "just now": "chiar acum",
-  "{n}m ago": {
-    "one": "acum {n} min",
-    "few": "acum {n} min",
-    "other": "acum {n} min"
-  },
-  "{n}h ago": {
-    "one": "acum {n} h",
-    "few": "acum {n} h",
-    "other": "acum {n} h"
-  },
-  "{n}d ago": {
-    "one": "acum {n} zi",
-    "few": "acum {n} zile",
-    "other": "acum {n} de zile"
-  },
-  "{n}w ago": {
-    "one": "acum {n} săpt.",
-    "few": "acum {n} săpt.",
-    "other": "acum {n} săpt."
-  },
-  "{n}mo ago": {
-    "one": "acum {n} lună",
-    "few": "acum {n} luni",
-    "other": "acum {n} de luni"
-  },
+  "{n}m ago": {"one": "acum {n} min", "few": "acum {n} min", "other": "acum {n} min"},
+  "{n}h ago": {"one": "acum {n} h", "few": "acum {n} h", "other": "acum {n} h"},
+  "{n}d ago": {"one": "acum {n} zi", "few": "acum {n} zile", "other": "acum {n} de zile"},
+  "{n}w ago": {"one": "acum {n} săpt.", "few": "acum {n} săpt.", "other": "acum {n} săpt."},
+  "{n}mo ago": {"one": "acum {n} lună", "few": "acum {n} luni", "other": "acum {n} de luni"},
   "Yesterday": "Ieri",
   "This week": "Săptămâna aceasta",
   "This month": "Luna aceasta",
@@ -2793,65 +2616,25 @@
   "This removes everything here and empties Continue watching. It can't be undone.": "Aceasta elimină tot de aici și golește Continuă vizionarea. Acțiunea nu poate fi anulată.",
   "Watch History": "Istoric de vizionare",
   "What you watch shows up here": "Ce vizionezi apare aici",
-  "{n} finished": {
-    "one": "{n} finalizat",
-    "few": "{n} finalizate",
-    "other": "{n} finalizate"
-  },
-  "{n} in progress": {
-    "one": "{n} în curs",
-    "few": "{n} în curs",
-    "other": "{n} în curs"
-  },
+  "{n} finished": {"one": "{n} finalizat", "few": "{n} finalizate", "other": "{n} finalizate"},
+  "{n} in progress": {"one": "{n} în curs", "few": "{n} în curs", "other": "{n} în curs"},
   "Clear watch history": "Șterge istoricul de vizionare",
   "Search history": "Caută în istoric",
-  "{n} episodes watched": {
-    "one": "{n} episod vizionat",
-    "few": "{n} episoade vizionate",
-    "other": "{n} de episoade vizionate"
-  },
+  "{n} episodes watched": {"one": "{n} episod vizionat", "few": "{n} episoade vizionate", "other": "{n} de episoade vizionate"},
   "Watch again": "Vizionează din nou",
   "Remove from history": "Elimină din istoric",
   "Nothing watched yet": "Nimic vizionat încă",
   "Start anything and it shows up here, with how far you got.": "Pornește orice titlu și va apărea aici, cu progresul tău.",
-  "{n} min ago": {
-    "one": "acum {n} min",
-    "few": "acum {n} min",
-    "other": "acum {n} min"
-  },
-  "{n} h ago": {
-    "one": "acum {n} h",
-    "few": "acum {n} h",
-    "other": "acum {n} h"
-  },
-  "{n} d ago": {
-    "one": "acum {n} zi",
-    "few": "acum {n} zile",
-    "other": "acum {n} de zile"
-  },
-  "{n} wk ago": {
-    "one": "acum {n} săpt.",
-    "few": "acum {n} săpt.",
-    "other": "acum {n} săpt."
-  },
-  "{n} mo ago": {
-    "one": "acum {n} lună",
-    "few": "acum {n} luni",
-    "other": "acum {n} de luni"
-  },
+  "{n} min ago": {"one": "acum {n} min", "few": "acum {n} min", "other": "acum {n} min"},
+  "{n} h ago": {"one": "acum {n} h", "few": "acum {n} h", "other": "acum {n} h"},
+  "{n} d ago": {"one": "acum {n} zi", "few": "acum {n} zile", "other": "acum {n} de zile"},
+  "{n} wk ago": {"one": "acum {n} săpt.", "few": "acum {n} săpt.", "other": "acum {n} săpt."},
+  "{n} mo ago": {"one": "acum {n} lună", "few": "acum {n} luni", "other": "acum {n} de luni"},
   "{n} h {r} min left": "{n} h {r} min rămase",
   "Try another filter or search": "Încearcă alt filtru sau altă căutare",
   "Pick for me": "Alege pentru mine",
-  "{n} series": {
-    "one": "{n} serial",
-    "few": "{n} seriale",
-    "other": "{n} de seriale"
-  },
-  "{n} anime": {
-    "one": "{n} anime",
-    "few": "{n} anime",
-    "other": "{n} de anime"
-  },
+  "{n} series": {"one": "{n} serial", "few": "{n} seriale", "other": "{n} de seriale"},
+  "{n} anime": {"one": "{n} anime", "few": "{n} anime", "other": "{n} de anime"},
   "Titles you save show up here": "Titlurile pe care le salvezi apar aici",
   "Pick something from your list": "Alege ceva din lista ta",
   "Can't decide?": "Nu te poți hotărî?",
@@ -2903,11 +2686,7 @@
   "Import JSON": "Importă JSON",
   "Edit": "Editează",
   "Select none": "Deselectează tot",
-  "Delete {n}": {
-    "one": "Șterge {n}",
-    "few": "Șterge {n}",
-    "other": "Șterge {n}"
-  },
+  "Delete {n}": {"one": "Șterge {n}", "few": "Șterge {n}", "other": "Șterge {n}"},
   "Working…": "Se procesează…",
   "No portals yet": "Niciun portal încă",
   "Add one with its URL and login, import a JSON list, or let VyseTV find some.": "Adaugă unul cu URL-ul și datele de conectare, importă o listă JSON sau lasă VyseTV să caute câteva.",
@@ -2972,20 +2751,12 @@
   "The portal didn't answer. Try again.": "Portalul nu a răspuns. Încearcă din nou.",
   "No episodes": "Fără episoade",
   "This series has no episodes on this portal.": "Acest serial nu are episoade pe acest portal.",
-  "{n} groups": {
-    "one": "{n} grup",
-    "few": "{n} grupuri",
-    "other": "{n} de grupuri"
-  },
+  "{n} groups": {"one": "{n} grup", "few": "{n} grupuri", "other": "{n} de grupuri"},
   "Filter channels or groups": "Filtrează canale sau grupuri",
   "No matches": "Nicio potrivire",
   "Try another group or filter.": "Încearcă alt grup sau alt filtru.",
   "Search your portals for this channel": "Caută acest canal în portalurile tale",
-  "{n} sources found": {
-    "one": "{n} sursă găsită",
-    "few": "{n} surse găsite",
-    "other": "{n} de surse găsite"
-  },
+  "{n} sources found": {"one": "{n} sursă găsită", "few": "{n} surse găsite", "other": "{n} de surse găsite"},
   "Fast": "Rapid",
   "Slow": "Lent",
   "Not answering": "Nu răspunde",
@@ -3031,21 +2802,13 @@
   "All channels": "Toate canalele",
   "All movies": "Toate filmele",
   "All series": "Toate serialele",
-  "{n} movies": {
-    "one": "{n} film",
-    "few": "{n} filme",
-    "other": "{n} de filme"
-  },
+  "{n} movies": {"one": "{n} film", "few": "{n} filme", "other": "{n} de filme"},
   "Portal": "Portal",
   "Unfavorite portal": "Elimină portalul de la favorite",
   "Favorite portal": "Adaugă portalul la favorite",
   "Search categories": "Caută categorii",
   "Categories": "Categorii",
-  "{n} categories": {
-    "one": "{n} categorie",
-    "few": "{n} categorii",
-    "other": "{n} de categorii"
-  },
+  "{n} categories": {"one": "{n} categorie", "few": "{n} categorii", "other": "{n} de categorii"},
   "Back to portal order": "Înapoi la ordinea portalului",
   "Sort A to Z": "Sortează de la A la Z",
   "No category matches": "Nicio categorie potrivită",
@@ -3096,6 +2859,7 @@
   "Start reading": "Începe lectura",
   "In Favorites": "La favorite",
   "Find Mirrors": "Caută surse alternative",
+  "Metadata": "Metadata",
   "Check your connection or try another mirror source.": "Verifică conexiunea sau încearcă o altă sursă alternativă.",
   "No chapters yet": "Niciun capitol încă",
   "Check back later.": "Revino mai târziu.",
@@ -3107,28 +2871,21 @@
   "Exact match": "Potrivire exactă",
   "Pick the chapters to download first": "Alege mai întâi capitolele de descărcat",
   "Those chapters are already in Downloads": "Acele capitole sunt deja în Descărcări",
-  "Downloading {n} chapters. They are in Downloads.": {
-    "one": "Se descarcă {n} capitol. Îl găsești în Descărcări.",
-    "few": "Se descarcă {n} capitole. Le găsești în Descărcări.",
-    "other": "Se descarcă {n} de capitole. Le găsești în Descărcări."
-  },
+  "Downloading {n} chapters. They are in Downloads.": {"one": "Se descarcă {n} capitol. Îl găsești în Descărcări.", "few": "Se descarcă {n} capitole. Le găsești în Descărcări.", "other": "Se descarcă {n} de capitole. Le găsești în Descărcări."},
+  "Delete downloaded chapters?": "Delete downloaded chapters?",
+  "Remove {n} downloaded chapters from this device?": "Remove {n} downloaded chapters from this device?",
+  "Deleted {n} chapters": "Deleted {n} chapters",
   "All downloaded": "Toate descărcate",
-  "All {n} chapters": {
-    "one": "Toate ({n} capitol)",
-    "few": "Toate cele {n} capitole",
-    "other": "Toate cele {n} de capitole"
-  },
-  "The other {n}": {
-    "one": "Celălalt ({n})",
-    "few": "Celelalte {n}",
-    "other": "Celelalte {n}"
-  },
+  "All {n} chapters": "All {n} chapters",
+  "The other {n}": {"one": "Celălalt ({n})", "few": "Celelalte {n}", "other": "Celelalte {n}"},
   "Download picked": "Descarcă selecția",
-  "Download {n} picked": {
-    "one": "Descarcă {n} selectat",
-    "few": "Descarcă {n} selectate",
-    "other": "Descarcă {n} selectate"
-  },
+  "Download {n} picked": {"one": "Descarcă {n} selectat", "few": "Descarcă {n} selectate", "other": "Descarcă {n} selectate"},
+  "Delete {n} saved": "Delete {n} saved",
+  "Next 1": "Next 1",
+  "Next 5": "Next 5",
+  "Next 10": "Next 10",
+  "Next 25": "Next 25",
+  "Unread": "Unread",
   "Pick all": "Alege tot",
   "Pick none": "Nu alege nimic",
   "Paused in Downloads": "În pauză în Descărcări",
@@ -3153,11 +2910,7 @@
   "Just updated": "Actualizate recent",
   "Results from {name}": "Rezultate de pe {name}",
   "Merged Matches": "Potriviri combinate",
-  "{n} sources": {
-    "one": "{n} sursă",
-    "few": "{n} surse",
-    "other": "{n} de surse"
-  },
+  "{n} sources": {"one": "{n} sursă", "few": "{n} surse", "other": "{n} de surse"},
   "Searching {value} of {asked} sources…": "Se caută în {value} din {asked} surse…",
   "No results for \"{query}\"": "Niciun rezultat pentru „{query}”",
   "None of the {asked} sources has it. Try another title.": "Niciuna dintre cele {asked} surse nu îl are. Încearcă alt titlu.",
@@ -3165,11 +2918,7 @@
   "Nothing here yet": "Nimic aici încă",
   "Try a different title or tag.": "Încearcă un alt titlu sau o altă etichetă.",
   "Manga Favorites": "Manga favorite",
-  "{n} saved": {
-    "one": "{n} salvat",
-    "few": "{n} salvate",
-    "other": "{n} salvate"
-  },
+  "{n} saved": {"one": "{n} salvat", "few": "{n} salvate", "other": "{n} salvate"},
   "Search favorites": "Caută în favorite",
   "No favorite matching \"{q}\"": "Niciun favorit potrivit pentru \"{q}\"",
   "Bookmark a manga to keep it here.": "Salvează o manga la favorite pentru a o păstra aici.",
@@ -3190,18 +2939,17 @@
   "Hide bubble translation": "Ascunde traducerea bulelor",
   "Show bubble translation": "Afișează traducerea bulelor",
   "AI translate this page": "Tradu această pagină cu AI",
+  "Crisp": "Crisp",
   "End of {shown}": "Sfârșitul {shown}",
   "Next: {shown}": "Următorul: {shown}",
   "You're all caught up.": "Ești la zi cu lectura.",
   "Back to series": "Înapoi la serie",
+  "Chapters · {n}": "Capitole · {n}",
+  "Find a chapter": "Găsește un capitol",
   "Fit page": "Încadrează pagina",
   "Fit width": "Potrivește la lățime",
   "Stretch": "Întinde",
-  "{n} manga sites, each a slider on the Manga page. Pin one to put it first.": {
-    "one": "{n} site manga, fiecare ca rând pe pagina Manga. Fixează unul pentru a-l pune primul.",
-    "few": "{n} site-uri manga, fiecare ca rând pe pagina Manga. Fixează unul pentru a-l pune primul.",
-    "other": "{n} de site-uri manga, fiecare ca rând pe pagina Manga. Fixează unul pentru a-l pune primul."
-  },
+  "{n} manga sites, each a slider on the Manga page. Pin one to put it first.": {"one": "{n} site manga, fiecare ca rând pe pagina Manga. Fixează unul pentru a-l pune primul.", "few": "{n} site-uri manga, fiecare ca rând pe pagina Manga. Fixează unul pentru a-l pune primul.", "other": "{n} de site-uri manga, fiecare ca rând pe pagina Manga. Fixează unul pentru a-l pune primul."},
   "Find a site": "Găsește un site",
   "All languages": "Toate limbile",
   "No site by that name": "Niciun site cu acest nume",
@@ -3209,17 +2957,9 @@
   "no search": "fără căutare",
   "Unpin": "Anulează fixarea",
   "Put first on the Manga page": "Pune primul pe pagina Manga",
-  "{n} tracks": {
-    "one": "{n} pistă",
-    "few": "{n} piste",
-    "other": "{n} de piste"
-  },
+  "{n} tracks": {"one": "{n} pistă", "few": "{n} piste", "other": "{n} de piste"},
   "ARTIST": "ARTIST",
-  "{n} fans": {
-    "one": "{n} fan",
-    "few": "{n} fani",
-    "other": "{n} de fani"
-  },
+  "{n} fans": {"one": "{n} fan", "few": "{n} fani", "other": "{n} de fani"},
   "Couldn't load this artist": "Nu s-a putut încărca acest artist",
   "Discography": "Discografie",
   "Fans also like": "Fanilor le mai place",
@@ -3237,11 +2977,7 @@
   "Charts, moods, new releases": "Topuri, stări, lansări noi",
   "Podcasts": "Podcasturi",
   "Shows & episodes": "Emisiuni și episoade",
-  "{n} plays": {
-    "one": "{n} redare",
-    "few": "{n} redări",
-    "other": "{n} de redări"
-  },
+  "{n} plays": {"one": "{n} redare", "few": "{n} redări", "other": "{n} de redări"},
   "Liked songs": "Melodii apreciate",
   "Recently played": "Redate recent",
   "Your playlists": "Playlisturile tale",
@@ -3255,11 +2991,7 @@
   "Podcast": "Podcast",
   "Song": "Melodie",
   "All songs already in Downloads": "Toate melodiile sunt deja în Descărcări",
-  "Queued {n} songs for offline": {
-    "one": "{n} melodie adăugată în coadă pentru offline",
-    "few": "{n} melodii adăugate în coadă pentru offline",
-    "other": "{n} de melodii adăugate în coadă pentru offline"
-  },
+  "Queued {n} songs for offline": {"one": "{n} melodie adăugată în coadă pentru offline", "few": "{n} melodii adăugate în coadă pentru offline", "other": "{n} de melodii adăugate în coadă pentru offline"},
   "Following": "Urmărești",
   "Follow": "Urmărește",
   "Show more": "Afișează mai mult",
@@ -3336,6 +3068,10 @@
   "Lyrics": "Versuri",
   "Press any key": "Apasă orice tastă",
   "Add to playlist": "Adaugă în playlist",
+  "Remove downloaded song": "Remove downloaded song",
+  "Download song for offline": "Download song for offline",
+  "Removed from Downloads": "Removed from Downloads",
+  "Downloading song": "Downloading song",
   "Start radio from this song": "Pornește radio din această melodie",
   "Equalizer ({preset})": "Egalizator ({preset})",
   "Equalizer preset": "Presetare egalizator",
@@ -3361,23 +3097,11 @@
   "Remove from Liked songs": "Elimină din Melodii apreciate",
   "Like": "Apreciază",
   "Made a playlist with {title}": "S-a creat un playlist cu {title}",
-  "Made a playlist with {n} songs": {
-    "one": "S-a creat un playlist cu {n} melodie",
-    "few": "S-a creat un playlist cu {n} melodii",
-    "other": "S-a creat un playlist cu {n} de melodii"
-  },
+  "Made a playlist with {n} songs": {"one": "S-a creat un playlist cu {n} melodie", "few": "S-a creat un playlist cu {n} melodii", "other": "S-a creat un playlist cu {n} de melodii"},
   "playlist": "playlist",
   "Already in {name}": "Deja în {name}",
-  "Added {n} songs to {name}": {
-    "one": "S-a adăugat {n} melodie în {name}",
-    "few": "S-au adăugat {n} melodii în {name}",
-    "other": "S-au adăugat {n} de melodii în {name}"
-  },
-  "Add {n} songs to a playlist": {
-    "one": "Adaugă {n} melodie într-un playlist",
-    "few": "Adaugă {n} melodii într-un playlist",
-    "other": "Adaugă {n} de melodii într-un playlist"
-  },
+  "Added {n} songs to {name}": {"one": "S-a adăugat {n} melodie în {name}", "few": "S-au adăugat {n} melodii în {name}", "other": "S-au adăugat {n} de melodii în {name}"},
+  "Add {n} songs to a playlist": {"one": "Adaugă {n} melodie într-un playlist", "few": "Adaugă {n} melodii într-un playlist", "other": "Adaugă {n} de melodii într-un playlist"},
   "Your playlists sync to your account": "Playlisturile tale se sincronizează cu contul tău",
   "Name it, and these go in first": "Dă-i un nume, iar acestea intră primele",
   "Edit playlist": "Editează playlistul",
@@ -3400,16 +3124,8 @@
   "Couldn't load every song ({got})": "Nu s-au putut încărca toate melodiile ({got})",
   "Loading songs: {got}": "Se încarcă melodii: {got}",
   "In your playlists as {name}": "În playlisturile tale ca {name}",
-  "In your playlists as {name} and {n} more parts": {
-    "one": "În playlisturile tale ca {name} și încă {n} parte",
-    "few": "În playlisturile tale ca {name} și încă {n} părți",
-    "other": "În playlisturile tale ca {name} și încă {n} de părți"
-  },
-  "{n} songs on it are no longer on YouTube and are left out": {
-    "one": "{n} melodie din el nu mai este pe YouTube și a fost omisă",
-    "few": "{n} melodii din el nu mai sunt pe YouTube și au fost omise",
-    "other": "{n} de melodii din el nu mai sunt pe YouTube și au fost omise"
-  },
+  "In your playlists as {name} and {n} more parts": {"one": "În playlisturile tale ca {name} și încă {n} parte", "few": "În playlisturile tale ca {name} și încă {n} părți", "other": "În playlisturile tale ca {name} și încă {n} de părți"},
+  "{n} songs on it are no longer on YouTube and are left out": {"one": "{n} melodie din el nu mai este pe YouTube și a fost omisă", "few": "{n} melodii din el nu mai sunt pe YouTube și au fost omise", "other": "{n} de melodii din el nu mai sunt pe YouTube și au fost omise"},
   "Update my copy": "Actualizează copia mea",
   "Save to my playlists": "Salvează în playlisturile mele",
   "Open my copy": "Deschide copia mea",
@@ -3431,7 +3147,6 @@
   "Couldn't load the chapters": "Nu s-au putut încărca capitolele",
   "{error}\nTry again, or read it from another source.": "{error}\nÎncearcă din nou sau citește din altă sursă.",
   "Check back later, or read it from another source.": "Revino mai târziu sau citește din altă sursă.",
-  "Find a chapter": "Găsește un capitol",
   "No chapter called \"{chapterQuery}\"": "Niciun capitol numit „{chapterQuery}”",
   "Try a number or another word.": "Încearcă un număr sau alt cuvânt.",
   "The same novel on your other sources. A linked one is offered under \"Read from\", and tried when this one fails.": "Același roman pe celelalte surse ale tale. O sursă conectată apare la „Citește din” și este încercată când aceasta eșuează.",
@@ -3448,11 +3163,7 @@
   "Find in chapter…": "Caută în capitol…",
   "Previous match": "Potrivirea anterioară",
   "Next match": "Potrivirea următoare",
-  "Translating {transDone} of {n} passages ({label})…": {
-    "one": "Se traduce {transDone} din {n} pasaj ({label})…",
-    "few": "Se traduc {transDone} din {n} pasaje ({label})…",
-    "other": "Se traduc {transDone} din {n} de pasaje ({label})…"
-  },
+  "Translating {transDone} of {n} passages ({label})…": {"one": "Se traduce {transDone} din {n} pasaj ({label})…", "few": "Se traduc {transDone} din {n} pasaje ({label})…", "other": "Se traduc {transDone} din {n} de pasaje ({label})…"},
   "{title} · {n} of {n2}": "{title} · {n} din {n2}",
   "Find in chapter": "Caută în capitol",
   "AI translation": "Traducere AI",
@@ -3462,9 +3173,13 @@
   "Faster": "Mai rapid",
   "Stop scrolling": "Oprește derularea",
   "Scroll by itself (A)": "Derulare automată (A)",
+  "Light theme": "Temă deschisă",
+  "Dark theme": "Temă întunecată",
   "Prev": "Înapoi",
-  "Chapters · {n}": "Capitole · {n}",
   "Controls": "Comenzi",
+  "Reading mode": "Mod citire",
+  "Scroll": "Derulare",
+  "Page flip": "Răsfoire",
   "Theme": "Temă",
   "Type (letters)": "Font",
   "Line spacing": "Spațiere între rânduri",
@@ -3473,7 +3188,7 @@
   "Column width": "Lățime coloană",
   "Justify paragraphs": "Aliniază paragrafele stânga-dreapta",
   "Both edges of each line even": "Ambele margini ale fiecărui rând aliniate",
-  "Tap the edges to scroll": "Atinge marginile pentru a derula",
+  "Tap zones": "Zone de atingere",
   "Smooth scrolling": "Derulare lină",
   "A screenful glides instead of jumping": "O pagină alunecă lin în loc să sară",
   "Volume keys scroll": "Tastele de volum derulează",
@@ -3512,11 +3227,7 @@
   "Glossary": "Glosar",
   "This chapter returned empty content.": "Acest capitol a returnat conținut gol.",
   "Novel plugins": "Pluginuri de romane",
-  "{n} novel plugins. Pin one to give it a slider on the Novels tab.": {
-    "one": "{n} plugin de romane. Fixează unul pentru a avea un rând pe fila Romane.",
-    "few": "{n} pluginuri de romane. Fixează unul pentru a avea un rând pe fila Romane.",
-    "other": "{n} de pluginuri de romane. Fixează unul pentru a avea un rând pe fila Romane."
-  },
+  "{n} novel plugins. Pin one to give it a slider on the Novels tab.": {"one": "{n} plugin de romane. Fixează unul pentru a avea un rând pe fila Romane.", "few": "{n} pluginuri de romane. Fixează unul pentru a avea un rând pe fila Romane.", "other": "{n} de pluginuri de romane. Fixează unul pentru a avea un rând pe fila Romane."},
   "Find a source": "Găsește o sursă",
   "No novel plugins yet": "Niciun plugin de romane încă",
   "Add LNReader's plugins above in one press, or paste the link of another novel plugin repository (an LNReader plugins.min.json or a repo.json) and press Add.": "Adaugă pluginurile LNReader mai sus printr-o atingere sau lipește linkul unui alt depozit de pluginuri de romane (un plugins.min.json LNReader sau un repo.json) și apasă Adaugă.",
@@ -3619,16 +3330,8 @@
   "{name} is banned.": "{name} are accesul interzis.",
   "{name} lost their seat.": "{name} și-a pierdut locul.",
   "{name} can post again.": "{name} poate posta din nou.",
-  "{name} is timed out for {n} h.": {
-    "one": "{name} are suspendare temporară pentru {n} h.",
-    "few": "{name} are suspendare temporară pentru {n} h.",
-    "other": "{name} are suspendare temporară pentru {n} h."
-  },
-  "{name} is timed out for {n} min.": {
-    "one": "{name} are suspendare temporară pentru {n} min.",
-    "few": "{name} are suspendare temporară pentru {n} min.",
-    "other": "{name} are suspendare temporară pentru {n} min."
-  },
+  "{name} is timed out for {n} h.": {"one": "{name} are suspendare temporară pentru {n} h.", "few": "{name} are suspendare temporară pentru {n} h.", "other": "{name} are suspendare temporară pentru {n} h."},
+  "{name} is timed out for {n} min.": {"one": "{name} are suspendare temporară pentru {n} min.", "few": "{name} are suspendare temporară pentru {n} min.", "other": "{name} are suspendare temporară pentru {n} min."},
   "Time out 10 minutes": "Suspendă 10 minute",
   "Time out 1 hour": "Suspendă 1 oră",
   "Time out 1 day": "Suspendă 1 zi",
@@ -3656,42 +3359,22 @@
   "Delete lounge": "Șterge salonul",
   "Everyone loses their seat and the messages are gone. This can't be undone.": "Toți își pierd locul, iar mesajele dispar. Această acțiune nu poate fi anulată.",
   "How long each person waits between messages. Moderators don't wait.": "Cât așteaptă fiecare persoană între mesaje. Moderatorii nu așteaptă.",
-  "{n} seconds": {
-    "one": "{n} secundă",
-    "few": "{n} secunde",
-    "other": "{n} de secunde"
-  },
+  "{n} seconds": {"one": "{n} secundă", "few": "{n} secunde", "other": "{n} de secunde"},
   "Nobody is banned.": "Nimeni nu are interdicție.",
   "Unban": "Ridică interdicția",
   "Nothing this week.": "Nimic săptămâna aceasta.",
   "A moderator timed you out until {chatClock}. You can still read.": "Un moderator ți-a aplicat o suspendare temporară până la {chatClock}. Poți citi în continuare.",
   "New in Party: you can post from {chatClock}. Read along until then.": "Nou în Social: poți posta de la {chatClock}. Până atunci poți doar să citești.",
-  "{n}/{limit} seats": {
-    "one": "{n}/{limit} loc",
-    "few": "{n}/{limit} locuri",
-    "other": "{n}/{limit} locuri"
-  },
-  "{n} here": {
-    "one": "{n} aici",
-    "few": "{n} aici",
-    "other": "{n} aici"
-  },
+  "{n}/{limit} seats": {"one": "{n}/{limit} loc", "few": "{n}/{limit} locuri", "other": "{n}/{limit} locuri"},
+  "{n} here": {"one": "{n} aici", "few": "{n} aici", "other": "{n} aici"},
   "slow mode {slow} s": "mod lent {slow} s",
   "Hide who is here": "Ascunde cine este aici",
   "Show who is here": "Afișează cine este aici",
   "Who is here": "Cine este aici",
   "Official": "Oficial",
-  "{size}/{n} seats": {
-    "one": "{size}/{n} loc",
-    "few": "{size}/{n} locuri",
-    "other": "{size}/{n} locuri"
-  },
+  "{size}/{n} seats": {"one": "{size}/{n} loc", "few": "{size}/{n} locuri", "other": "{size}/{n} locuri"},
   "Take a seat to read and post. Messages go after 24 hours, and so does your seat if you send nothing in that time.": "Ia un loc ca să citești și să postezi. Mesajele dispar după 24 de ore, la fel și locul tău dacă nu trimiți nimic în acest timp.",
-  "Full: all {n} seats are taken. Try again later.": {
-    "one": "Plin: singurul loc ({n}) este ocupat. Încearcă mai târziu.",
-    "few": "Plin: toate cele {n} locuri sunt ocupate. Încearcă mai târziu.",
-    "other": "Plin: toate cele {n} de locuri sunt ocupate. Încearcă mai târziu."
-  },
+  "Full: all {n} seats are taken. Try again later.": {"one": "Plin: singurul loc ({n}) este ocupat. Încearcă mai târziu.", "few": "Plin: toate cele {n} locuri sunt ocupate. Încearcă mai târziu.", "other": "Plin: toate cele {n} de locuri sunt ocupate. Încearcă mai târziu."},
   "Take a seat": "Ia un loc",
   "IN THE LOUNGE — {size}/{limit}": "ÎN SALON — {size}/{limit}",
   "{name} (you)": "{name} (tu)",
@@ -3749,20 +3432,12 @@
   "Full screen": "Ecran complet",
   "Back to the room": "Înapoi în cameră",
   "Waiting for {name}…": "Se așteaptă după {name}…",
-  "Waiting for {name} and {n} more…": {
-    "one": "Se așteaptă după {name} și încă {n}…",
-    "few": "Se așteaptă după {name} și încă {n}…",
-    "other": "Se așteaptă după {name} și încă {n}…"
-  },
+  "Waiting for {name} and {n} more…": {"one": "Se așteaptă după {name} și încă {n}…", "few": "Se așteaptă după {name} și încă {n}…", "other": "Se așteaptă după {name} și încă {n}…"},
   "Listening together": "Ascultați împreună",
   "Listening with {host}": "Asculți împreună cu {host}",
   "Play / pause": "Redare / pauză",
   "Listen along": "Ascultă împreună",
-  "{name} and {n} more": {
-    "one": "{name} și încă {n}",
-    "few": "{name} și încă {n}",
-    "other": "{name} și încă {n}"
-  },
+  "{name} and {n} more": {"one": "{name} și încă {n}", "few": "{name} și încă {n}", "other": "{name} și încă {n}"},
   "You've been removed from Party": "Ai fost eliminat din Social",
   "After a report, your access to Party (rooms, voice, messages and friends) was turned off. Everything else in VyseTV works as usual.": "În urma unei raportări, accesul tău la Social (camere, voce, mesaje și prieteni) a fost dezactivat. Tot restul în VyseTV funcționează normal.",
   "Hang out with everyone on VyseTV. Profiles, friends, rooms, voice chat and watch parties, all in one place.": "Petrece timp cu toată lumea pe VyseTV. Profiluri, prieteni, camere, chat vocal și vizionări împreună, toate într-un singur loc.",
@@ -3774,11 +3449,7 @@
   "Join the party": "Intră în Social",
   "Edit profile": "Editează profilul",
   "Your profile and the people of VyseTV.": "Profilul tău și comunitatea VyseTV.",
-  "{n} online now": {
-    "one": "{n} online acum",
-    "few": "{n} online acum",
-    "other": "{n} online acum"
-  },
+  "{n} online now": {"one": "{n} online acum", "few": "{n} online acum", "other": "{n} online acum"},
   "Turn Party sounds off": "Oprește sunetele Social",
   "Turn Party sounds on": "Pornește sunetele Social",
   "Sounds": "Sunete",
@@ -3857,21 +3528,9 @@
   "Breaking the rules can get you removed from Party.": "Încălcarea regulilor poate duce la eliminarea ta din Social.",
   "YOUR LIBRARY": "BIBLIOTECA TA",
   "LIBRARY": "BIBLIOTECĂ",
-  "{n} to watch": {
-    "one": "{n} de vizionat",
-    "few": "{n} de vizionat",
-    "other": "{n} de vizionat"
-  },
-  "{n} liked songs": {
-    "one": "{n} melodie apreciată",
-    "few": "{n} melodii apreciate",
-    "other": "{n} de melodii apreciate"
-  },
-  "{n} playlists": {
-    "one": "{n} playlist",
-    "few": "{n} playlisturi",
-    "other": "{n} de playlisturi"
-  },
+  "{n} to watch": {"one": "{n} de vizionat", "few": "{n} de vizionat", "other": "{n} de vizionat"},
+  "{n} liked songs": {"one": "{n} melodie apreciată", "few": "{n} melodii apreciate", "other": "{n} de melodii apreciate"},
+  "{n} playlists": {"one": "{n} playlist", "few": "{n} playlisturi", "other": "{n} de playlisturi"},
   "Private profiles share their library with friends only.": "Profilurile private își partajează biblioteca doar cu prietenii.",
   "Try again in a bit.": "Încearcă din nou peste puțin timp.",
   "Your library is empty": "Biblioteca ta este goală",
@@ -3910,11 +3569,7 @@
   "The room is public now": "Camera este publică acum",
   "The room is private; share the invite code": "Camera este privată; distribuie codul de invitație",
   "New invite code made; the old one stopped working": "A fost creat un cod nou de invitație; cel vechi nu mai funcționează",
-  "Up to {n} people now": {
-    "one": "Până la {n} persoană acum",
-    "few": "Până la {n} persoane acum",
-    "other": "Până la {n} de persoane acum"
-  },
+  "Up to {n} people now": {"one": "Până la {n} persoană acum", "few": "Până la {n} persoane acum", "other": "Până la {n} de persoane acum"},
   "Only you and the people you pick control the watch party now": "Doar tu și persoanele alese de tine controlați vizionarea împreună acum",
   "Edit name and topic": "Editează numele și subiectul",
   "Room size (up to {limit})": "Capacitatea camerei (până la {limit})",
@@ -3979,11 +3634,7 @@
   "Dune, then Dune Part Two": "Dune, apoi Dune: Partea a doua",
   "Listed for everyone": "Listată pentru toată lumea",
   "People": "Persoane",
-  "Up to {n}": {
-    "one": "Până la {n}",
-    "few": "Până la {n}",
-    "other": "Până la {n}"
-  },
+  "Up to {n}": {"one": "Până la {n}", "few": "Până la {n}", "other": "Până la {n}"},
   "Room size": "Capacitate cameră",
   "Join with a code": "Intră cu un cod",
   "Private rooms share an 8-character invite code.": "Camerele private folosesc un cod de invitație din 8 caractere.",
@@ -4074,22 +3725,10 @@
   "Looking for links…": "Se caută linkuri…",
   "Trying {name}…": "Se încearcă {name}…",
   "Nothing for this one · look again": "Nimic pentru acesta · caută din nou",
-  "{n} servers": {
-    "one": "{n} server",
-    "few": "{n} servere",
-    "other": "{n} de servere"
-  },
-  "{n} links": {
-    "one": "{n} link",
-    "few": "{n} linkuri",
-    "other": "{n} de linkuri"
-  },
+  "{n} servers": {"one": "{n} server", "few": "{n} servere", "other": "{n} de servere"},
+  "{n} links": {"one": "{n} link", "few": "{n} linkuri", "other": "{n} de linkuri"},
   "up to {best}": "până la {best}",
-  "{n} didn’t play": {
-    "one": "{n} nu s-a redat",
-    "few": "{n} nu s-au redat",
-    "other": "{n} nu s-au redat"
-  },
+  "{n} didn’t play": {"one": "{n} nu s-a redat", "few": "{n} nu s-au redat", "other": "{n} nu s-au redat"},
   "Still extracting links on {name}…": "Încă se extrag linkuri pe {name}…",
   "Looking for links on {name}…": "Se caută linkuri pe {name}…",
   "Playing now": "Se redă acum",
@@ -4106,16 +3745,8 @@
   "On another server": "Pe alt server",
   "The host can switch the room to one": "Gazda poate comuta camera la una dintre ele",
   "Ends {ends}": "Se termină la {ends}",
-  "{n} min sooner": {
-    "one": "cu {n} min mai devreme",
-    "few": "cu {n} min mai devreme",
-    "other": "cu {n} min mai devreme"
-  },
-  "{n} min later": {
-    "one": "cu {n} min mai târziu",
-    "few": "cu {n} min mai târziu",
-    "other": "cu {n} min mai târziu"
-  },
+  "{n} min sooner": {"one": "cu {n} min mai devreme", "few": "cu {n} min mai devreme", "other": "cu {n} min mai devreme"},
+  "{n} min later": {"one": "cu {n} min mai târziu", "few": "cu {n} min mai târziu", "other": "cu {n} min mai târziu"},
   "Ends {TimeOfDay}": "Se termină la {TimeOfDay}",
   "Follow the host's subtitles": "Urmărește subtitrările gazdei",
   "Back to their file and timing": "Înapoi la fișierul și sincronizarea gazdei",
@@ -4134,11 +3765,7 @@
   "Off · show a second language alongside": "Oprit · afișează o a doua limbă alături",
   "No subtitles found for this one": "Nu s-au găsit subtitrări pentru acesta",
   "Auto-translated": "Tradus automat",
-  "{n} files": {
-    "one": "{n} fișier",
-    "few": "{n} fișiere",
-    "other": "{n} de fișiere"
-  },
+  "{n} files": {"one": "{n} fișier", "few": "{n} fișiere", "other": "{n} de fișiere"},
   "Translated on demand": "Tradus la cerere",
   "Built in": "Integrat",
   "From {provider}": "De la {provider}",
@@ -4222,16 +3849,8 @@
   "Usenet stream stopped": "Fluxul Usenet s-a oprit",
   "This Usenet release stopped. Try another source.": "Această lansare Usenet s-a oprit. Încearcă altă sursă.",
   "{why}. Trying the next release…": "{why}. Se încearcă următoarea lansare…",
-  "and {n} more sources": {
-    "one": "și încă {n} sursă",
-    "few": "și încă {n} surse",
-    "other": "și încă {n} de surse"
-  },
-  "Asking all {n} sources at once  ·  {done} answered": {
-    "one": "Se consultă sursa ({n})  ·  {done} a răspuns",
-    "few": "Se consultă toate cele {n} surse simultan  ·  {done} au răspuns",
-    "other": "Se consultă toate cele {n} de surse simultan  ·  {done} au răspuns"
-  },
+  "and {n} more sources": {"one": "și încă {n} sursă", "few": "și încă {n} surse", "other": "și încă {n} de surse"},
+  "Asking all {n} sources at once  ·  {done} answered": {"one": "Se consultă sursa ({n})  ·  {done} a răspuns", "few": "Se consultă toate cele {n} surse simultan  ·  {done} au răspuns", "other": "Se consultă toate cele {n} de surse simultan  ·  {done} au răspuns"},
   "Trying {value}  ·  {n} of {n2}": "Se încearcă {value}  ·  {n} din {n2}",
   "{name} doesn't have this one": "{name} nu are acest titlu",
   "That's the latest episode": "Acesta este cel mai recent episod",
@@ -4240,11 +3859,7 @@
   "{what} is DASH, which this player can't play": "{what} este DASH, pe care acest player nu îl poate reda",
   "{what} isn't playing this one": "{what} nu îl poate reda pe acesta",
   "Couldn't load {language} subtitles from {provider}. Try another.": "Nu s-au putut încărca subtitrările în {language} de la {provider}. Încearcă altul.",
-  "Couldn't load any of {n} {language} subtitles. Try another.": {
-    "one": "Nu s-a putut încărca subtitrarea ({n}) în {language}. Încearcă alta.",
-    "few": "Nu s-a putut încărca niciuna dintre cele {n} subtitrări în {language}. Încearcă alta.",
-    "other": "Nu s-a putut încărca niciuna dintre cele {n} de subtitrări în {language}. Încearcă alta."
-  },
+  "Couldn't load any of {n} {language} subtitles. Try another.": {"one": "Nu s-a putut încărca subtitrarea ({n}) în {language}. Încearcă alta.", "few": "Nu s-a putut încărca niciuna dintre cele {n} subtitrări în {language}. Încearcă alta.", "other": "Nu s-a putut încărca niciuna dintre cele {n} de subtitrări în {language}. Încearcă alta."},
   "Translating subtitles to {tr}…": "Se traduc subtitrările în {tr}…",
   "These subtitles stop at {end} of {total}. They are probably for another video; try another.": "Aceste subtitrări se opresc la {end} din {total}. Probabil sunt pentru alt videoclip; încearcă altele.",
   "Getting ready to time this file…": "Se pregătește sincronizarea acestui fișier…",
@@ -4281,11 +3896,7 @@
   "the words spoken, through {language}": "cuvintele rostite, prin {language}",
   "Synced by {by} ({shift}s)": "Sincronizat după {by} ({shift}s)",
   "Synced by {by}, all the way through": "Sincronizat după {by}, pe tot parcursul",
-  "checked at {n} places": {
-    "one": "verificat în {n} punct",
-    "few": "verificat în {n} puncte",
-    "other": "verificat în {n} de puncte"
-  },
+  "checked at {n} places": {"one": "verificat în {n} punct", "few": "verificat în {n} puncte", "other": "verificat în {n} de puncte"},
   "Subtitles synced to the video ({value}{d}s)": "Subtitrări sincronizate cu videoclipul ({value}{d}s)",
   "Subtitles synced to the video, all the way through": "Subtitrări sincronizate cu videoclipul, pe tot parcursul",
   " · mpv is showing the line from {start}s, {value}s off": " · mpv afișează replica de la {start}s, cu un decalaj de {value}s",
@@ -4363,11 +3974,7 @@
   "Brightness {percent}%": "Luminozitate {percent}%",
   "Volume {percent}%": "Volum {percent}%",
   "Waiting for {name} to load…": "Se așteaptă ca {name} să încarce…",
-  "Waiting for {name} and {n} more to load…": {
-    "one": "Se așteaptă ca {name} și încă {n} să încarce…",
-    "few": "Se așteaptă ca {name} și încă {n} să încarce…",
-    "other": "Se așteaptă ca {name} și încă {n} să încarce…"
-  },
+  "Waiting for {name} and {n} more to load…": {"one": "Se așteaptă ca {name} și încă {n} să încarce…", "few": "Se așteaptă ca {name} și încă {n} să încarce…", "other": "Se așteaptă ca {name} și încă {n} să încarce…"},
   "Watch party · you're the host": "Vizionare împreună · ești gazda",
   "Watch party · you can play and pause for everyone": "Vizionare împreună · poți reda și pune pauză pentru toți",
   "Watch party · the host controls playback": "Vizionare împreună · gazda controlează redarea",
@@ -4400,11 +4007,7 @@
   "Add addons": "Adaugă extensii",
   "No sources": "Fără surse",
   "Loosen a filter to see more.": "Relaxează un filtru pentru a vedea mai multe.",
-  "Your addons found {n} torrents, but this device can only play them through a debrid service set up in the addon.": {
-    "one": "Extensiile tale au găsit {n} torrent, dar acest dispozitiv îl poate reda doar printr-un serviciu debrid configurat în extensie.",
-    "few": "Extensiile tale au găsit {n} torrente, dar acest dispozitiv le poate reda doar printr-un serviciu debrid configurat în extensie.",
-    "other": "Extensiile tale au găsit {n} de torrente, dar acest dispozitiv le poate reda doar printr-un serviciu debrid configurat în extensie."
-  },
+  "Your addons found {n} torrents, but this device can only play them through a debrid service set up in the addon.": {"one": "Extensiile tale au găsit {n} torrent, dar acest dispozitiv îl poate reda doar printr-un serviciu debrid configurat în extensie.", "few": "Extensiile tale au găsit {n} torrente, dar acest dispozitiv le poate reda doar printr-un serviciu debrid configurat în extensie.", "other": "Extensiile tale au găsit {n} de torrente, dar acest dispozitiv le poate reda doar printr-un serviciu debrid configurat în extensie."},
   "Your addons have nothing for this right now.\n\n{notes}": "Extensiile tale nu au nimic pentru acest titlu acum.\n\n{notes}",
   "Your addons have nothing for this right now.": "Extensiile tale nu au nimic pentru acest titlu acum.",
   "Play with VyseTV’s servers instead": "Redă cu serverele VyseTV în schimb",
@@ -4531,12 +4134,11 @@
   "Saved translations cleared": "Traducerile salvate au fost șterse",
   "Names, sects and skills always translated the same way, in every chapter.": "Numele, sectele și abilitățile traduse mereu la fel, în fiecare capitol.",
   "No terms yet": "Niciun termen încă",
-  "{n} terms": {
-    "one": "{n} termen",
-    "few": "{n} termeni",
-    "other": "{n} de termeni"
-  },
+  "{n} terms": {"one": "{n} termen", "few": "{n} termeni", "other": "{n} de termeni"},
   "Holding a paragraph in the reader can pin one too": "Poți fixa un termen și ținând apăsat un paragraf în cititor",
+  "AI Quota": "AI Quota",
+  "Monthly budget": "Monthly budget",
+  "KOReader Sync (kosync)": "KOReader Sync (kosync)",
   "Native llama.cpp engine loaded on-device.": "Motorul nativ llama.cpp este încărcat pe dispozitiv.",
   "Native libvysetv_llama runtime not found on this OS build.": "Mediul de execuție nativ libvysetv_llama nu a fost găsit pe această versiune de sistem.",
   "Use": "Folosește",
@@ -4598,17 +4200,9 @@
   "Select at least one scope below first.": "Selectează mai întâi cel puțin o categorie de mai jos.",
   "Save Backup As": "Salvează backupul ca",
   "Enter the full destination path for your .json backup file.": "Introdu calea completă de destinație pentru fișierul tău de backup .json.",
-  "Saved {n} items to {path}": {
-    "one": "S-a salvat {n} element în {path}",
-    "few": "S-au salvat {n} elemente în {path}",
-    "other": "S-au salvat {n} de elemente în {path}"
-  },
+  "Saved {n} items to {path}": {"one": "S-a salvat {n} element în {path}", "few": "S-au salvat {n} elemente în {path}", "other": "S-au salvat {n} de elemente în {path}"},
   "Backup failed: {e}": "Backupul a eșuat: {e}",
-  "Copied {n} items ({kb} KB JSON) to clipboard": {
-    "one": "S-a copiat {n} element ({kb} KB JSON) în clipboard",
-    "few": "S-au copiat {n} elemente ({kb} KB JSON) în clipboard",
-    "other": "S-au copiat {n} de elemente ({kb} KB JSON) în clipboard"
-  },
+  "Copied {n} items ({kb} KB JSON) to clipboard": {"one": "S-a copiat {n} element ({kb} KB JSON) în clipboard", "few": "S-au copiat {n} elemente ({kb} KB JSON) în clipboard", "other": "S-au copiat {n} de elemente ({kb} KB JSON) în clipboard"},
   "Copy failed: {e}": "Copierea a eșuat: {e}",
   "Paste Backup JSON": "Lipește JSON de backup",
   "Clipboard is empty. Paste VyseTV backup JSON below:": "Clipboardul este gol. Lipește mai jos codul JSON de backup VyseTV:",
@@ -4628,26 +4222,10 @@
   "Deleted {fileName}": "{fileName} a fost șters",
   "This backup contains no restorable sections.": "Acest backup nu conține secțiuni restaurabile.",
   "Restored {items} across {sections}": "Restaurat: {items} din {sections}",
-  "{n} items": {
-    "one": "{n} element",
-    "few": "{n} elemente",
-    "other": "{n} de elemente"
-  },
-  "{n} sections": {
-    "one": "{n} secțiune",
-    "few": "{n} secțiuni",
-    "other": "{n} de secțiuni"
-  },
-  "{n} removed": {
-    "one": "{n} eliminat",
-    "few": "{n} eliminate",
-    "other": "{n} eliminate"
-  },
-  "{n} notes": {
-    "one": "{n} notă",
-    "few": "{n} note",
-    "other": "{n} de note"
-  },
+  "{n} items": {"one": "{n} element", "few": "{n} elemente", "other": "{n} de elemente"},
+  "{n} sections": {"one": "{n} secțiune", "few": "{n} secțiuni", "other": "{n} de secțiuni"},
+  "{n} removed": {"one": "{n} eliminat", "few": "{n} eliminate", "other": "{n} eliminate"},
+  "{n} notes": {"one": "{n} notă", "few": "{n} note", "other": "{n} de note"},
   "Restore failed: {e}": "Restaurarea a eșuat: {e}",
   "Export Backup": "Exportă backup",
   "Your setup, lists and preferences in one .json file, to keep or to move to another device.": "Configurația, listele și preferințele tale într-un singur fișier .json, pentru păstrare sau mutare pe alt dispozitiv.",
@@ -4693,11 +4271,7 @@
   "A dated snapshot of this device, to go back to.": "O copie datată a acestui dispozitiv, la care poți reveni.",
   "Restore ({n})": "Restaurează ({n})",
   "Browser Backup & Restore": "Backup și restaurare prin browser",
-  "Scan this QR code or open the address in any browser on the same Wi-Fi/LAN to download this backup ({n} items) or upload a .json backup file to this device.": {
-    "one": "Scanează acest cod QR sau deschide adresa în orice browser pe aceeași rețea Wi-Fi/LAN pentru a descărca acest backup ({n} element) sau a încărca un fișier de backup .json pe acest dispozitiv.",
-    "few": "Scanează acest cod QR sau deschide adresa în orice browser pe aceeași rețea Wi-Fi/LAN pentru a descărca acest backup ({n} elemente) sau a încărca un fișier de backup .json pe acest dispozitiv.",
-    "other": "Scanează acest cod QR sau deschide adresa în orice browser pe aceeași rețea Wi-Fi/LAN pentru a descărca acest backup ({n} de elemente) sau a încărca un fișier de backup .json pe acest dispozitiv."
-  },
+  "Scan this QR code or open the address in any browser on the same Wi-Fi/LAN to download this backup ({n} items) or upload a .json backup file to this device.": {"one": "Scanează acest cod QR sau deschide adresa în orice browser pe aceeași rețea Wi-Fi/LAN pentru a descărca acest backup ({n} element) sau a încărca un fișier de backup .json pe acest dispozitiv.", "few": "Scanează acest cod QR sau deschide adresa în orice browser pe aceeași rețea Wi-Fi/LAN pentru a descărca acest backup ({n} elemente) sau a încărca un fișier de backup .json pe acest dispozitiv.", "other": "Scanează acest cod QR sau deschide adresa în orice browser pe aceeași rețea Wi-Fi/LAN pentru a descărca acest backup ({n} de elemente) sau a încărca un fișier de backup .json pe acest dispozitiv."},
   "Copy URL": "Copiază URL-ul",
   "Household Bubble Invite": "Invitație în Bula de acasă",
   "{senderDeviceName} ({senderPlatform}) wants to add this device to Bubble {bubbleId}.": "{senderDeviceName} ({senderPlatform}) dorește să adauge acest dispozitiv în Bula {bubbleId}.",
@@ -4786,11 +4360,7 @@
   "Here now": "Aici acum",
   "Away": "Plecat",
   "Host: {address}": "Gazdă: {address}",
-  "{n} tries left": {
-    "one": "{n} încercare rămasă",
-    "few": "{n} încercări rămase",
-    "other": "{n} de încercări rămase"
-  },
+  "{n} tries left": {"one": "{n} încercare rămasă", "few": "{n} încercări rămase", "other": "{n} de încercări rămase"},
   "Liquid Glass": "Liquid Glass",
   "Move a slider and all the glass in the app follows": "Mută un glisor și toată sticla din aplicație se ajustează",
   "Turn it on to choose how it looks and moves": "Activează-l pentru a alege cum arată și cum se mișcă",
@@ -4883,21 +4453,9 @@
   "and type": "și introdu",
   "Portuguese (BR)": "Portugheză (BR)",
   "Many languages": "Mai multe limbi",
-  "{n} days ago": {
-    "one": "acum {n} zi",
-    "few": "acum {n} zile",
-    "other": "acum {n} de zile"
-  },
-  "{n} months ago": {
-    "one": "acum {n} lună",
-    "few": "acum {n} luni",
-    "other": "acum {n} de luni"
-  },
-  "{n} years ago": {
-    "one": "acum {n} an",
-    "few": "acum {n} ani",
-    "other": "acum {n} de ani"
-  },
+  "{n} days ago": {"one": "acum {n} zi", "few": "acum {n} zile", "other": "acum {n} de zile"},
+  "{n} months ago": {"one": "acum {n} lună", "few": "acum {n} luni", "other": "acum {n} de luni"},
+  "{n} years ago": {"one": "acum {n} an", "few": "acum {n} ani", "other": "acum {n} de ani"},
   "{name} is in Your addons ({description}).": "{name} se află în Extensiile tale ({description}).",
   "This removes {name} and its local plugin scripts from Your addons.": "Aceasta elimină {name} și scripturile locale din Addon-urile tale.",
   "Uninstall": "Dezinstalează",
@@ -4907,21 +4465,13 @@
   "Show all": "Afișează tot",
   "Find plugins": "Găsește pluginuri",
   "Repositories of scraper plugins from the community, checked every day.": "Depozite de pluginuri scraper din comunitate, verificate zilnic.",
-  "{n} repositories with {plugins} plugins from the community, checked every day. One press adds a repository to Your addons.": {
-    "one": "{n} depozit cu {plugins} pluginuri din comunitate, verificat zilnic. O apăsare adaugă un depozit în Extensiile tale.",
-    "few": "{n} depozite cu {plugins} pluginuri din comunitate, verificate zilnic. O apăsare adaugă un depozit în Extensiile tale.",
-    "other": "{n} de depozite cu {plugins} pluginuri din comunitate, verificate zilnic. O apăsare adaugă un depozit în Extensiile tale."
-  },
+  "{n} repositories with {plugins} plugins from the community, checked every day. One press adds a repository to Your addons.": {"one": "{n} depozit cu {plugins} pluginuri din comunitate, verificat zilnic. O apăsare adaugă un depozit în Extensiile tale.", "few": "{n} depozite cu {plugins} pluginuri din comunitate, verificate zilnic. O apăsare adaugă un depozit în Extensiile tale.", "other": "{n} de depozite cu {plugins} pluginuri din comunitate, verificate zilnic. O apăsare adaugă un depozit în Extensiile tale."},
   "Every language": "Toate limbile",
   "Picked": "Recomandate",
   "by {author}": "de {author}",
   "Vega providers": "Furnizori Vega",
   "Scraper list": "Listă scraper",
-  "{n} plugins": {
-    "one": "{n} plugin",
-    "few": "{n} pluginuri",
-    "other": "{n} de pluginuri"
-  },
+  "{n} plugins": {"one": "{n} plugin", "few": "{n} pluginuri", "other": "{n} de pluginuri"},
   "Installed": "Instalat",
   "Install": "Instalează",
   "Search plugins, sites, languages": "Caută pluginuri, site-uri, limbi",
@@ -4966,19 +4516,11 @@
   "Names and posters of films, shows, songs, books and manga. Off: only \"Watching a movie\", \"Listening to music\" and the like": "Numele și posterele filmelor, serialelor, melodiilor, cărților și manga. Oprit: doar „Vizionează un film”, „Ascultă muzică” și similare",
   "Not set up yet": "Neconfigurat încă",
   "Sign in again to keep it updated": "Conectează-te din nou pentru a-l menține actualizat",
-  "{n} waiting": {
-    "one": "{n} în așteptare",
-    "few": "{n} în așteptare",
-    "other": "{n} în așteptare"
-  },
+  "{n} waiting": {"one": "{n} în așteptare", "few": "{n} în așteptare", "other": "{n} în așteptare"},
   "Connected as {userName}": "Conectat ca {userName}",
   "sign-in ends soon": "conectarea expiră curând",
   "updated {ago}": "actualizat {ago}",
-  "{n} not found there": {
-    "one": "{n} negăsit acolo",
-    "few": "{n} negăsite acolo",
-    "other": "{n} negăsite acolo"
-  },
+  "{n} not found there": {"one": "{n} negăsit acolo", "few": "{n} negăsite acolo", "other": "{n} negăsite acolo"},
   "last update didn't go through: {problem}": "ultima actualizare nu a reușit: {problem}",
   "Connected services": "Servicii conectate",
   "What you watch in VyseTV keeps your lists there up to date. Signing in stays on this device.": "Ce vizionezi în VyseTV îți actualizează automat listele de acolo. Conectarea rămâne pe acest dispozitiv.",
@@ -5069,6 +4611,7 @@
   "The page dimmed for reading in the dark": "Pagina estompată pentru citit pe întuneric",
   "Justify text": "Aliniază textul stânga-dreapta",
   "Paragraphs straight on both sides": "Paragrafe drepte pe ambele margini",
+  "Tap the edges to scroll": "Atinge marginile pentru a derula",
   "A tap on the left or right margin moves a page; in the middle it shows the controls": "O atingere pe marginea stângă sau dreaptă mută o pagină; la mijloc afișează comenzile",
   "Smooth page turns": "Schimbare lină a paginilor",
   "A page glides into place instead of jumping": "Pagina alunecă lin în loc să sară",
@@ -5148,6 +4691,43 @@
   "The drive you picked isn't plugged in, so downloads go on this device until it's back": "Unitatea aleasă nu este conectată, așa că descărcările merg pe acest dispozitiv până revine",
   "Where new downloads go": "Unde merg noile descărcări",
   "Plug in a USB drive or put in a memory card to save downloads on it": "Conectează o unitate USB sau introdu un card de memorie pentru a salva descărcările pe el",
+  "Wi-Fi only": "Wi-Fi only",
+  "Pause queued downloads when using mobile data": "Pause queued downloads when using mobile data",
+  "Download notifications": "Download notifications",
+  "Show progress and completion alerts": "Show progress and completion alerts",
+  "Speed limit": "Speed limit",
+  "Cap total download speed across active tasks": "Cap total download speed across active tasks",
+  "Video download slots": "Video download slots",
+  "How many videos or torrents run at once": "How many videos or torrents run at once",
+  "Chapter & song slots": "Chapter & song slots",
+  "How many manga, novel, song, or audiobook tasks run at once": "How many manga, novel, song, or audiobook tasks run at once",
+  "Video parallel connections": "Video parallel connections",
+  "Split direct HTTP video downloads across multiple Range requests": "Split direct HTTP video downloads across multiple Range requests",
+  "Resumable video downloads": "Resumable video downloads",
+  "Keep partial files and resume with HTTP Range headers": "Keep partial files and resume with HTTP Range headers",
+  "Manga page concurrency": "Manga page concurrency",
+  "Parallel page downloads per chapter": "Parallel page downloads per chapter",
+  "Save manga as CBZ": "Save manga as CBZ",
+  "Pack each finished chapter into a portable .cbz archive with ComicInfo.xml": "Pack each finished chapter into a portable .cbz archive with ComicInfo.xml",
+  "Split tall manga images": "Split tall manga images",
+  "Slice very tall webtoon strips into smaller PNG segments": "Slice very tall webtoon strips into smaller PNG segments",
+  "HLS segment concurrency": "HLS segment concurrency",
+  "Parallel segment workers for HLS streams": "Parallel segment workers for HLS streams",
+  "Novel download format": "Novel download format",
+  "File format written for saved novel chapters": "File format written for saved novel chapters",
+  "Translate novels on download": "Translate novels on download",
+  "Run AI translation before saving novel chapters offline": "Run AI translation before saving novel chapters offline",
+  "Novel request delay": "Novel request delay",
+  "Pause between novel chapter requests to avoid rate limits": "Pause between novel chapter requests to avoid rate limits",
+  "Novel failure cooldown": "Novel failure cooldown",
+  "Pause novel requests after a failure before retrying": "Pause novel requests after a failure before retrying",
+  "Auto-download while reading": "Auto-download while reading",
+  "Automatically queue the next chapters when reading manga or novels": "Automatically queue the next chapters when reading manga or novels",
+  "Auto-delete read chapters": "Auto-delete read chapters",
+  "Remove downloaded chapters once you read past them": "Remove downloaded chapters once you read past them",
+  "External downloader": "External downloader",
+  "Optional URL template with {url}, such as idmp://{url}": "Optional URL template with {url}, such as idmp://{url}",
+  "Set": "Set",
   "Names are looked up with your server now": "Numele sunt rezolvate acum cu serverul tău",
   "Look up the sites VyseTV uses over HTTPS with the service you pick, instead of your network's DNS. It gets past DNS blocks and keeps the lookups private. Off: your network's DNS": "Rezolvă site-urile folosite de VyseTV prin HTTPS cu serviciul ales, în locul DNS-ului rețelei tale. Trece de blocările DNS și păstrează cererile private. Oprit: DNS-ul rețelei tale",
   "Custom…": "Personalizat…",
@@ -5158,11 +4738,7 @@
   "Check and save": "Verifică și salvează",
   "One per line, like udp://tracker.example.org:1337/announce": "Câte unul pe linie, precum udp://tracker.example.org:1337/announce",
   "No trackers of your own": "Niciun tracker propriu",
-  "{n} trackers saved": {
-    "one": "{n} tracker salvat",
-    "few": "{n} trackere salvate",
-    "other": "{n} de trackere salvate"
-  },
+  "{n} trackers saved": {"one": "{n} tracker salvat", "few": "{n} trackere salvate", "other": "{n} de trackere salvate"},
   "For torrent sources, with P2P streaming on. Changes apply from the next torrent you play": "Pentru sursele torrent, cu streamingul P2P pornit. Modificările se aplică de la următorul torrent redat",
   "How much of the video is kept ready. More plays smoother; too much can close VyseTV on a device with little memory": "Cât din videoclip este pregătit în avans. Mai mult redă mai fluid; prea mult poate închide VyseTV pe un dispozitiv cu puțină memorie",
   "Peers per torrent at once. Fewer can help a slow router": "Parteneri simultan per torrent. Mai puțini pot ajuta un router lent",
@@ -5174,16 +4750,8 @@
   "{PlayerEngine}. Applies from the next video": "{PlayerEngine}. Se aplică de la următorul videoclip",
   "Automatically skips CPU-heavy 1080p/4K/48fps AV1 streams when this device has no hardware AV1 decoder": "Omite automat fluxurile AV1 1080p/4K/48fps solicitante pentru procesor când acest dispozitiv nu are decodor hardware AV1",
   "Recent playbacks": "Redări recente",
-  "Nothing played yet. The last {n} videos you open are kept here, each with a report card to photograph when one will not play": {
-    "one": "Nimic redat încă. Ultimul videoclip ({n}) pe care îl deschizi este păstrat aici, cu o fișă de diagnostic de fotografiat dacă nu se redă",
-    "few": "Nimic redat încă. Ultimele {n} videoclipuri pe care le deschizi sunt păstrate aici, fiecare cu o fișă de diagnostic de fotografiat dacă unul nu se redă",
-    "other": "Nimic redat încă. Ultimele {n} de videoclipuri pe care le deschizi sunt păstrate aici, fiecare cu o fișă de diagnostic de fotografiat dacă unul nu se redă"
-  },
-  "The last {n} videos you opened. Pick one for its report card, and take a photo of it when you report a problem": {
-    "one": "Ultimul videoclip ({n}) pe care l-ai deschis. Alege-l pentru fișa sa de diagnostic și fă-i o fotografie când raportezi o problemă",
-    "few": "Ultimele {n} videoclipuri pe care le-ai deschis. Alege unul pentru fișa sa de diagnostic și fă-i o fotografie când raportezi o problemă",
-    "other": "Ultimele {n} de videoclipuri pe care le-ai deschis. Alege unul pentru fișa sa de diagnostic și fă-i o fotografie când raportezi o problemă"
-  },
+  "Nothing played yet. The last {n} videos you open are kept here, each with a report card to photograph when one will not play": {"one": "Nimic redat încă. Ultimul videoclip ({n}) pe care îl deschizi este păstrat aici, cu o fișă de diagnostic de fotografiat dacă nu se redă", "few": "Nimic redat încă. Ultimele {n} videoclipuri pe care le deschizi sunt păstrate aici, fiecare cu o fișă de diagnostic de fotografiat dacă unul nu se redă", "other": "Nimic redat încă. Ultimele {n} de videoclipuri pe care le deschizi sunt păstrate aici, fiecare cu o fișă de diagnostic de fotografiat dacă unul nu se redă"},
+  "The last {n} videos you opened. Pick one for its report card, and take a photo of it when you report a problem": {"one": "Ultimul videoclip ({n}) pe care l-ai deschis. Alege-l pentru fișa sa de diagnostic și fă-i o fotografie când raportezi o problemă", "few": "Ultimele {n} videoclipuri pe care le-ai deschis. Alege unul pentru fișa sa de diagnostic și fă-i o fotografie când raportezi o problemă", "other": "Ultimele {n} de videoclipuri pe care le-ai deschis. Alege unul pentru fișa sa de diagnostic și fă-i o fotografie când raportezi o problemă"},
   "Skip buttons": "Butoane de salt",
   "Which ones the player offers. A part you turn off just plays": "Pe care le oferă playerul. O parte pe care o dezactivezi pur și simplu se redă",
   "Autoplay order": "Ordine redare automată",
@@ -5258,36 +4826,20 @@
   "No Usenet setup on this device": "Nicio configurare Usenet pe acest dispozitiv",
   "Forget Usenet setup?": "Uiți configurarea Usenet?",
   "Your {providers} and {indexers} are removed from this device, with what releases did and the statistics.": "{providers} și {indexers} se elimină de pe acest dispozitiv, împreună cu rezultatele lansărilor și statisticile.",
-  "{n} providers": {
-    "one": "{n} furnizor",
-    "few": "{n} furnizori",
-    "other": "{n} de furnizori"
-  },
-  "{n} indexers": {
-    "one": "{n} indexator",
-    "few": "{n} indexatori",
-    "other": "{n} de indexatori"
-  },
+  "{n} providers": {"one": "{n} furnizor", "few": "{n} furnizori", "other": "{n} de furnizori"},
+  "{n} indexers": {"one": "{n} indexator", "few": "{n} indexatori", "other": "{n} de indexatori"},
   "Usenet setup forgotten": "Configurarea Usenet a fost uitată",
   "Clear manga reading history": "Șterge istoricul de lectură manga",
   "Empties Continue reading and forgets every saved page.": "Golește Continuă lectura și uită toate paginile salvate.",
   "No reading history to clear": "Nu există istoric de lectură de șters",
   "Clear reading history?": "Ștergi istoricul de lectură?",
-  "Continue reading will be empty ({n} titles).": {
-    "one": "Continuă lectura va fi gol ({n} titlu).",
-    "few": "Continuă lectura va fi gol ({n} titluri).",
-    "other": "Continuă lectura va fi gol ({n} de titluri)."
-  },
+  "Continue reading will be empty ({n} titles).": {"one": "Continuă lectura va fi gol ({n} titlu).", "few": "Continuă lectura va fi gol ({n} titluri).", "other": "Continuă lectura va fi gol ({n} de titluri)."},
   "Reading history cleared": "Istoricul de lectură a fost șters",
   "Clear novel reading history": "Șterge istoricul de lectură al romanelor",
   "Empties Continue reading and forgets every saved chapter position.": "Golește Continuă lectura și uită toate pozițiile salvate din capitole.",
   "No novel history to clear": "Nu există istoric de romane de șters",
   "Clear novel reading history?": "Ștergi istoricul de lectură al romanelor?",
-  "Continue reading will be empty ({n} novels).": {
-    "one": "Continuă lectura va fi gol ({n} roman).",
-    "few": "Continuă lectura va fi gol ({n} romane).",
-    "other": "Continuă lectura va fi gol ({n} de romane)."
-  },
+  "Continue reading will be empty ({n} novels).": {"one": "Continuă lectura va fi gol ({n} roman).", "few": "Continuă lectura va fi gol ({n} romane).", "other": "Continuă lectura va fi gol ({n} de romane)."},
   "Novel reading history cleared": "Istoricul de lectură al romanelor a fost șters",
   "Delete account": "Șterge contul",
   "Deletes @{username} with your profile, friends, messages and synced data. This can't be undone.": "Șterge @{username}, împreună cu profilul, prietenii, mesajele și datele sincronizate. Această acțiune nu poate fi anulată.",
@@ -5336,11 +4888,7 @@
   "From the lists your addons offer. Installing one adds it to Your addons.": "Din listele oferite de extensiile tale. Instalarea uneia o adaugă în Extensiile tale.",
   "Couldn't load this list from {name}.": "Nu s-a putut încărca această listă de la {name}.",
   "This list is empty.": "Această listă este goală.",
-  "Search {name} ({n} addons)": {
-    "one": "Caută în {name} ({n} extensie)",
-    "few": "Caută în {name} ({n} extensii)",
-    "other": "Caută în {name} ({n} de extensii)"
-  },
+  "Search {name} ({n} addons)": {"one": "Caută în {name} ({n} extensie)", "few": "Caută în {name} ({n} extensii)", "other": "Caută în {name} ({n} de extensii)"},
   "No addons match \"{query}\".": "Nicio extensie nu se potrivește cu „{query}”.",
   "Set up": "Configurează",
   "Catalogs": "Cataloage",
@@ -5350,10 +4898,7 @@
   "Reading its plugins…": "Se citesc pluginurile…",
   "Reading its plugins: {done} of {total}": "Se citesc pluginurile: {done} din {total}",
   "No plugins in this repository.": "Nu există pluginuri în acest depozit.",
-  "{enabled} of {total} plugins enabled": {
-    "one": "{enabled} din {total} plugin activat",
-    "other": "{enabled} din {total} pluginuri activate"
-  },
+  "{enabled} of {total} plugins enabled": {"one": "{enabled} din {total} plugin activat", "other": "{enabled} din {total} pluginuri activate"},
   "All on": "Toate pornite",
   "All off": "Toate oprite",
   "Search {count} plugins…": "Caută în {count} pluginuri…",
@@ -5363,11 +4908,7 @@
   "None of its plugins lists titles to browse. They still find sources for what you play.": "Niciunul dintre pluginuri nu listează titluri de răsfoit. Găsesc în continuare surse pentru ce redai.",
   "Turned on, a plugin's catalogs show on Home, Discover and search, and its titles open on their own pages. Comic and novel plugins show in Manga and Novels.": "Când este activat, cataloagele unui plugin apar pe Acasă, în Descoperă și în căutare, iar titlurile sale se deschid pe propriile pagini. Pluginurile de benzi desenate și romane apar în Manga și Romane.",
   "In Manga": "În Manga",
-  "{n} catalogs: {names}{value}": {
-    "one": "{n} catalog: {names}{value}",
-    "few": "{n} cataloage: {names}{value}",
-    "other": "{n} de cataloage: {names}{value}"
-  },
+  "{n} catalogs: {names}{value}": {"one": "{n} catalog: {names}{value}", "few": "{n} cataloage: {names}{value}", "other": "{n} de cataloage: {names}{value}"},
   "Rows on Home · {name}": "Rânduri pe Acasă · {name}",
   "A row on Home": "Un rând pe Acasă",
   "A card under \"More from {name}\", and on Discover": "Un card în „Mai multe de la {name}” și în Descoperă",
@@ -5473,11 +5014,7 @@
   "The sections in the navbar, in order: top to bottom on the rail; on a phone, the first three in the bar and the rest under More.": "Secțiunile din bara de navigare, în ordine: de sus în jos pe bara laterală; pe telefon, primele trei în bară și restul în Mai multe.",
   "The sections in the navbar, in order: top to bottom on the rail; on a phone, left to right in a bar that slides.": "Secțiunile din bara de navigare, în ordine: de sus în jos pe bara laterală; pe telefon, de la stânga la dreapta într-o bară care glisează.",
   "Drag a row or use the arrows to move it; switch one off to hide it. VyseTV opens on the first one showing, and Back returns to it. Profile and settings are always there.": "Trage un rând sau folosește săgețile pentru a-l muta; oprește unul pentru a-l ascunde. VyseTV se deschide pe prima secțiune afișată, iar Înapoi revine la ea. Profilul și setările sunt mereu acolo.",
-  "Left out {n} that aren't trackers": {
-    "one": "S-a omis {n} care nu este tracker",
-    "few": "S-au omis {n} care nu sunt trackere",
-    "other": "S-au omis {n} care nu sunt trackere"
-  },
+  "Left out {n} that aren't trackers": {"one": "S-a omis {n} care nu este tracker", "few": "S-au omis {n} care nu sunt trackere", "other": "S-au omis {n} care nu sunt trackere"},
   "Offer": "Oferă",
   "Stop offering": "Nu mai oferi",
   "Open its report card": "Deschide fișa de diagnostic",
@@ -5509,25 +5046,13 @@
   "Type server addresses, passwords and API keys on your phone instead of with the remote.": "Introdu adresele serverelor, parolele și cheile API de pe telefon în loc de telecomandă.",
   "NNTP providers": "Furnizori NNTP",
   "None added yet": "Niciunul adăugat încă",
-  "{n} providers, {on} on": {
-    "one": "{n} furnizor, activi: {on}",
-    "few": "{n} furnizori, activi: {on}",
-    "other": "{n} de furnizori, activi: {on}"
-  },
-  "{count}. {host}:{port} • {n} connections • Priority {priority}": {
-    "one": "{count}. {host}:{port} • {n} conexiune • Prioritate {priority}",
-    "few": "{count}. {host}:{port} • {n} conexiuni • Prioritate {priority}",
-    "other": "{count}. {host}:{port} • {n} de conexiuni • Prioritate {priority}"
-  },
+  "{n} providers, {on} on": {"one": "{n} furnizor, activi: {on}", "few": "{n} furnizori, activi: {on}", "other": "{n} de furnizori, activi: {on}"},
+  "{count}. {host}:{port} • {n} connections • Priority {priority}": {"one": "{count}. {host}:{port} • {n} conexiune • Prioritate {priority}", "few": "{count}. {host}:{port} • {n} conexiuni • Prioritate {priority}", "other": "{count}. {host}:{port} • {n} de conexiuni • Prioritate {priority}"},
   "Add NNTP provider": "Adaugă furnizor NNTP",
   "That is as many providers as there can be (64).": "Acesta este numărul maxim de furnizori permiși (64).",
   "Priority {priority}": "Prioritate {priority}",
   "Newznab indexers": "Indexatori Newznab",
-  "{n} indexers, {on} on": {
-    "one": "{n} indexator, activi: {on}",
-    "few": "{n} indexatori, activi: {on}",
-    "other": "{n} de indexatori, activi: {on}"
-  },
+  "{n} indexers, {on} on": {"one": "{n} indexator, activi: {on}", "few": "{n} indexatori, activi: {on}", "other": "{n} de indexatori, activi: {on}"},
   "Add Newznab indexer": "Adaugă indexator Newznab",
   "That is as many indexers as there can be (20).": "Acesta este numărul maxim de indexatori permiși (20).",
   "Search lower priorities only as fallback": "Caută prioritățile mai mici doar ca rezervă",
@@ -5546,11 +5071,7 @@
   "Maximum release size": "Dimensiune maximă lansare",
   "A season pack counts per episode when the season says how many it has.": "Un pachet de sezon se calculează per episod atunci când sezonul indică numărul de episoade.",
   "Maximum release age": "Vechime maximă lansare",
-  "{n} days": {
-    "one": "{n} zi",
-    "few": "{n} zile",
-    "other": "{n} de zile"
-  },
+  "{n} days": {"one": "{n} zi", "few": "{n} zile", "other": "{n} de zile"},
   "Maximum results": "Număr maxim de rezultate",
   "Results shown in all, from every indexer, after the filters and sorting. An indexer's own fetch limit stays as it is.": "Totalul rezultatelor afișate de la toți indexatorii, după filtre și sortare. Limita proprie de preluare a fiecărui indexator rămâne neschimbată.",
   "Default fetch limit": "Limită implicită de preluare",
@@ -5701,16 +5222,8 @@
   "Applying…": "Se aplică…",
   "Tune {name}": "Optimizează {name}",
   "Checking the connection limit: {count} accepted so far…": "Se verifică limita de conexiuni: {count} acceptate până acum…",
-  "Measuring port {port} with {n} connections…": {
-    "one": "Se măsoară portul {port} cu {n} conexiune…",
-    "few": "Se măsoară portul {port} cu {n} conexiuni…",
-    "other": "Se măsoară portul {port} cu {n} de conexiuni…"
-  },
-  "Measuring {n} connections…": {
-    "one": "Se măsoară {n} conexiune…",
-    "few": "Se măsoară {n} conexiuni…",
-    "other": "Se măsoară {n} de conexiuni…"
-  },
+  "Measuring port {port} with {n} connections…": {"one": "Se măsoară portul {port} cu {n} conexiune…", "few": "Se măsoară portul {port} cu {n} conexiuni…", "other": "Se măsoară portul {port} cu {n} de conexiuni…"},
+  "Measuring {n} connections…": {"one": "Se măsoară {n} conexiune…", "few": "Se măsoară {n} conexiuni…", "other": "Se măsoară {n} de conexiuni…"},
   "Could not download the test data. Check the internet connection and try again.": "Nu s-au putut descărca datele de test. Verifică conexiunea la internet și încearcă din nou.",
   "This provider does not have the test articles, so its speed could not be measured.": "Acest furnizor nu are articolele de test, așa că viteza sa nu a putut fi măsurată.",
   "Too little arrived to measure a speed. Try again later.": "S-au primit prea puține date pentru a măsura viteza. Încearcă din nou mai târziu.",
@@ -5756,11 +5269,7 @@
   "Previous station": "Postul anterior",
   "Next station": "Postul următor",
   "Sleep timer (15, 30, 60 minutes)": "Temporizator de oprire (15, 30, 60 de minute)",
-  "Stops in {n} min": {
-    "one": "Se oprește în {n} min",
-    "few": "Se oprește în {n} min",
-    "other": "Se oprește în {n} min"
-  },
+  "Stops in {n} min": {"one": "Se oprește în {n} min", "few": "Se oprește în {n} min", "other": "Se oprește în {n} min"},
   "Remove this stream": "Elimină acest flux",
   "A stream link starts with http:// or https://": "Un link de flux începe cu http:// sau https://",
   "Stream link": "Link flux",
@@ -5790,11 +5299,7 @@
   "Mixed genres": "Genuri combinate",
   "TV shows": "Seriale TV",
   "Mix genres": "Combină genuri",
-  "  ·  {n} titles": {
-    "one": "  ·  {n} titlu",
-    "few": "  ·  {n} titluri",
-    "other": "  ·  {n} de titluri"
-  },
+  "  ·  {n} titles": {"one": "  ·  {n} titlu", "few": "  ·  {n} titluri", "other": "  ·  {n} de titluri"},
   "Nothing has all of these. Try fewer must-haves or exclusions.": "Nimic nu are toate acestea. Încearcă mai puține condiții obligatorii sau excluderi.",
   "Remove {label}": "Elimină {label}",
   "Nothing to search": "Nimic de căutat",
@@ -5833,11 +5338,7 @@
   "No episodes in this season yet.": "Încă nu există episoade în acest sezon.",
   "Mark unwatched": "Marchează ca nevizionat",
   "Directed by": "Regizat de",
-  "{n} shows": {
-    "one": "{n} serial",
-    "few": "{n} seriale",
-    "other": "{n} de seriale"
-  },
+  "{n} shows": {"one": "{n} serial", "few": "{n} seriale", "other": "{n} de seriale"},
   "Couldn't load {title}": "Nu s-a putut încărca {title}",
   "Empty for now": "Gol momentan",
   "Nothing in this library yet.": "Încă nu este nimic în această bibliotecă.",
@@ -5846,11 +5347,7 @@
   "You're in, {who}": "Ești conectat, {who}",
   "No servers on this account yet. Ones shared with you later will show up here.": "Încă nu există servere pe acest cont. Cele partajate cu tine ulterior vor apărea aici.",
   "Found {name}.": "S-a găsit {name}.",
-  "Found {n} servers.": {
-    "one": "S-a găsit {n} server.",
-    "few": "S-au găsit {n} servere.",
-    "other": "S-au găsit {n} de servere."
-  },
+  "Found {n} servers.": {"one": "S-a găsit {n} server.", "few": "S-au găsit {n} servere.", "other": "S-au găsit {n} de servere."},
   "Welcome, {who}": "Bun venit, {who}",
   "Connected to {serverName}.": "Conectat la {serverName}.",
   "The code expired. Get a new one.": "Codul a expirat. Obține unul nou.",
@@ -5927,11 +5424,7 @@
   "The highest-rated titles of all time": "Cele mai apreciate titluri din toate timpurile",
   "Joined LAN Bubble {bubbleId}": "Te-ai alăturat Bulei LAN {bubbleId}",
   "{name} sent you a friend request": "{name} ți-a trimis o cerere de prietenie",
-  "{n} new friend requests": {
-    "one": "{n} cerere nouă de prietenie",
-    "few": "{n} cereri noi de prietenie",
-    "other": "{n} de cereri noi de prietenie"
-  },
+  "{n} new friend requests": {"one": "{n} cerere nouă de prietenie", "few": "{n} cereri noi de prietenie", "other": "{n} de cereri noi de prietenie"},
   "Music is on in your room. Open the room to listen along.": "Muzica rulează în camera ta. Deschide camera pentru a asculta împreună.",
   "{title} is on in your room. Open the room to watch together.": "{title} rulează în camera ta. Deschide camera pentru a viziona împreună.",
   "Lounge": "Salon",
@@ -6141,80 +5634,32 @@
   "Any (OR)": "Oricare (SAU)",
   "Must have (AND)": "Obligatoriu (ȘI)",
   "Exclude (NOT)": "Exclude (NU)",
-  "Removed {n} songs from Liked songs": {
-    "one": "S-a eliminat {n} melodie din Melodii apreciate",
-    "few": "S-au eliminat {n} melodii din Melodii apreciate",
-    "other": "S-au eliminat {n} de melodii din Melodii apreciate"
-  },
+  "Removed {n} songs from Liked songs": {"one": "S-a eliminat {n} melodie din Melodii apreciate", "few": "S-au eliminat {n} melodii din Melodii apreciate", "other": "S-au eliminat {n} de melodii din Melodii apreciate"},
   "Already in Liked songs": "Deja în Melodii apreciate",
-  "Added {n} songs to Liked songs": {
-    "one": "S-a adăugat {n} melodie în Melodii apreciate",
-    "few": "S-au adăugat {n} melodii în Melodii apreciate",
-    "other": "S-au adăugat {n} de melodii în Melodii apreciate"
-  },
-  "Playing next: {n} songs": {
-    "one": "Urmează: {n} melodie",
-    "few": "Urmează: {n} melodii",
-    "other": "Urmează: {n} de melodii"
-  },
-  "Added {n} songs to the queue": {
-    "one": "S-a adăugat {n} melodie în coadă",
-    "few": "S-au adăugat {n} melodii în coadă",
-    "other": "S-au adăugat {n} de melodii în coadă"
-  },
+  "Added {n} songs to Liked songs": {"one": "S-a adăugat {n} melodie în Melodii apreciate", "few": "S-au adăugat {n} melodii în Melodii apreciate", "other": "S-au adăugat {n} de melodii în Melodii apreciate"},
+  "Playing next: {n} songs": {"one": "Urmează: {n} melodie", "few": "Urmează: {n} melodii", "other": "Urmează: {n} de melodii"},
+  "Added {n} songs to the queue": {"one": "S-a adăugat {n} melodie în coadă", "few": "S-au adăugat {n} melodii în coadă", "other": "S-au adăugat {n} de melodii în coadă"},
   "Tap songs": "Atinge melodii",
   "Click the songs you want": "Apasă pe melodiile dorite",
   "Like them all": "Apreciază-le pe toate",
   "Unlike": "Elimină aprecierea",
   "Select songs": "Selectează melodii",
   "Nothing new from {label}": "Nimic nou din {label}",
-  "Brought in {n} from {label}": {
-    "one": "S-a importat {n} titlu din {label}",
-    "few": "S-au importat {n} titluri din {label}",
-    "other": "S-au importat {n} de titluri din {label}"
-  },
+  "Brought in {n} from {label}": {"one": "S-a importat {n} titlu din {label}", "few": "S-au importat {n} titluri din {label}", "other": "S-au importat {n} de titluri din {label}"},
   "plan to watch, watching and on hold lists": "listele de vizionat, în curs și în așteptare",
   "Planning list": "Lista de planificare",
   "Couldn't read your {label} lists: {e}": "Nu s-au putut citi listele tale {label}: {e}",
   "The import stopped part-way: {e}": "Importul s-a oprit pe parcurs: {e}",
   "Reading your {label} lists…": "Se citesc listele tale {label}…",
   "Everything on {label} is already in VyseTV.": "Tot ce este pe {label} se află deja în VyseTV.",
-  "Found {n} titles on {label}. Nothing there changes.": {
-    "one": "S-a găsit {n} titlu pe {label}. Acolo nu se schimbă nimic.",
-    "few": "S-au găsit {n} titluri pe {label}. Acolo nu se schimbă nimic.",
-    "other": "S-au găsit {n} de titluri pe {label}. Acolo nu se schimbă nimic."
-  },
-  "{n} from your {watchlist}. New ones there keep coming in.": {
-    "one": "{n} titlu din {watchlist}. Cele noi de acolo vor continua să apară.",
-    "few": "{n} titluri din {watchlist}. Cele noi de acolo vor continua să apară.",
-    "other": "{n} de titluri din {watchlist}. Cele noi de acolo vor continua să apară."
-  },
+  "Found {n} titles on {label}. Nothing there changes.": {"one": "S-a găsit {n} titlu pe {label}. Acolo nu se schimbă nimic.", "few": "S-au găsit {n} titluri pe {label}. Acolo nu se schimbă nimic.", "other": "S-au găsit {n} de titluri pe {label}. Acolo nu se schimbă nimic."},
+  "{n} from your {watchlist}. New ones there keep coming in.": {"one": "{n} titlu din {watchlist}. Cele noi de acolo vor continua să apară.", "few": "{n} titluri din {watchlist}. Cele noi de acolo vor continua să apară.", "other": "{n} de titluri din {watchlist}. Cele noi de acolo vor continua să apară."},
   "History and Continue watching": "Istoric și Continuă vizionarea",
-  "{n} with films or episodes watched there (the newest), ticked here": {
-    "one": "{n} titlu cu filme sau episoade vizionate acolo (cel mai nou), bifat aici",
-    "few": "{n} titluri cu filme sau episoade vizionate acolo (cele mai noi), bifate aici",
-    "other": "{n} de titluri cu filme sau episoade vizionate acolo (cele mai noi), bifate aici"
-  },
-  "{n} with films or episodes watched there, ticked here": {
-    "one": "{n} titlu cu filme sau episoade vizionate acolo, bifat aici",
-    "few": "{n} titluri cu filme sau episoade vizionate acolo, bifate aici",
-    "other": "{n} de titluri cu filme sau episoade vizionate acolo, bifate aici"
-  },
-  "{n} watched (the newest)": {
-    "one": "{n} vizionat (cel mai nou)",
-    "few": "{n} vizionate (cele mai noi)",
-    "other": "{n} vizionate (cele mai noi)"
-  },
-  "{n} watched": {
-    "one": "{n} vizionat",
-    "few": "{n} vizionate",
-    "other": "{n} vizionate"
-  },
-  "{n} to pick up where you left off": {
-    "one": "{n} de reluat de unde ai rămas",
-    "few": "{n} de reluat de unde ai rămas",
-    "other": "{n} de reluat de unde ai rămas"
-  },
+  "{n} with films or episodes watched there (the newest), ticked here": {"one": "{n} titlu cu filme sau episoade vizionate acolo (cel mai nou), bifat aici", "few": "{n} titluri cu filme sau episoade vizionate acolo (cele mai noi), bifate aici", "other": "{n} de titluri cu filme sau episoade vizionate acolo (cele mai noi), bifate aici"},
+  "{n} with films or episodes watched there, ticked here": {"one": "{n} titlu cu filme sau episoade vizionate acolo, bifat aici", "few": "{n} titluri cu filme sau episoade vizionate acolo, bifate aici", "other": "{n} de titluri cu filme sau episoade vizionate acolo, bifate aici"},
+  "{n} watched (the newest)": {"one": "{n} vizionat (cel mai nou)", "few": "{n} vizionate (cele mai noi)", "other": "{n} vizionate (cele mai noi)"},
+  "{n} watched": {"one": "{n} vizionat", "few": "{n} vizionate", "other": "{n} vizionate"},
+  "{n} to pick up where you left off": {"one": "{n} de reluat de unde ai rămas", "few": "{n} de reluat de unde ai rămas", "other": "{n} de reluat de unde ai rămas"},
   "Connect {label} from VyseTV on a computer for now": "Conectează {label} din VyseTV pe computer momentan",
   "{label} connected": "{label} conectat",
   "{label} connected as {name}": "{label} conectat ca {name}",
@@ -6245,32 +5690,5 @@
   "Every episode": "Toate episoadele",
   "Mark all unwatched?": "Marchezi toate ca nevizionate?",
   "Every episode of {title} goes back to unwatched, here and on Trakt or Simkl if you use them.": "Fiecare episod din {title} revine la nevizionat, aici și pe Trakt sau Simkl dacă le folosești.",
-  "All watched": "Toate vizionate",
-  "Light theme": "Temă deschisă",
-  "Dark theme": "Temă întunecată",
-  "Reading mode": "Mod citire",
-  "Scroll": "Derulare",
-  "Page flip": "Răsfoire",
-  "Tap zones": "Zone de atingere",
-  "Metadata": "Metadata",
-  "Crisp": "Crisp",
-  "AI Quota": "AI Quota",
-  "Monthly budget": "Monthly budget",
-  "KOReader Sync (kosync)": "KOReader Sync (kosync)",
-  "ArtCNN · denoise": "ArtCNN · denoise",
-  "Anime & art · neural upscale + denoise": "Anime & art · neural upscale + denoise",
-  "ArtCNN · sharpen": "ArtCNN · sharpen",
-  "Anime & art · neural upscale + sharpen": "Anime & art · neural upscale + sharpen",
-  "ArtCNN HQ · denoise": "ArtCNN HQ · denoise",
-  "Anime & art · high quality + denoise": "Anime & art · high quality + denoise",
-  "ArtCNN HQ · sharpen": "ArtCNN HQ · sharpen",
-  "Anime & art · high quality + sharpen": "Anime & art · high quality + sharpen",
-  "Anime4K · 2× upscale": "Anime4K · 2× upscale",
-  "Anime · 2× neural upscale": "Anime · 2× neural upscale",
-  "Anime4K · 2× upscale (HQ)": "Anime4K · 2× upscale (HQ)",
-  "Anime · HQ 2× neural upscale": "Anime · HQ 2× neural upscale",
-  "Anime4K · Mode A": "Anime4K · Mode A",
-  "Anime · restore lines + 2× upscale": "Anime · restore lines + 2× upscale",
-  "Anime4K · Mode A (HQ)": "Anime4K · Mode A (HQ)",
-  "Anime · HQ restore + 2× upscale": "Anime · HQ restore + 2× upscale"
+  "All watched": "Toate vizionate"
 }

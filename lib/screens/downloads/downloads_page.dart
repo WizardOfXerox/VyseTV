@@ -13,6 +13,7 @@ import '../../core/platform/platform_detector.dart' show PlatformDetector;
 import '../../core/platform/tizen_tv.dart';
 import '../../core/theme.dart';
 import '../../core/nav.dart';
+import '../../data/app_settings.dart';
 import '../../data/audiobooks/audiobook_downloads.dart';
 import '../../data/audiobooks/audiobook_player.dart';
 import '../../data/catalog/tmdb.dart' show episodeLabel;
@@ -22,6 +23,7 @@ import '../../data/manga/manga_downloads.dart';
 import '../../data/manga/manga_library.dart' show ChapterLabel;
 import '../../data/music/music_downloads.dart';
 import '../../data/music/music_player.dart';
+import '../../data/novel/novel_downloads.dart';
 import '../../data/playback/outside_play.dart';
 import '../../data/playback/stream_proxy.dart';
 import '../../data/subtitles/subtitles.dart' as sub;
@@ -36,6 +38,7 @@ import '../../widgets/dialogs/torrent_file_dialog.dart' show bytesLabel;
 import '../audiobooks/audiobook_player_page.dart' show openAudiobookPlayer;
 import '../manga/manga_reader_page.dart' show openReader;
 import '../music/music_detail_pages.dart' show openMusicPlayer;
+import '../novel/novel_reader_page.dart' show NovelReaderPage;
 import '../search/open_link.dart';
 import '../../widgets/ambient.dart';
 import '../../widgets/liquid.dart';
@@ -50,6 +53,7 @@ String _shelfName(Shelf s) => switch (s) {
   Shelf.anime => tr('Anime'),
   Shelf.music => tr('Music'),
   Shelf.manga => tr('Manga'),
+  Shelf.novels => tr('Novels'),
   Shelf.audiobooks => tr('Audiobooks'),
 };
 
@@ -59,6 +63,7 @@ IconData _shelfIcon(Shelf s) => switch (s) {
   Shelf.anime => Icons.auto_awesome_outlined,
   Shelf.music => Icons.music_note_rounded,
   Shelf.manga => Icons.menu_book_rounded,
+  Shelf.novels => Icons.auto_stories_rounded,
   Shelf.audiobooks => Icons.headphones_rounded,
 };
 
@@ -186,7 +191,7 @@ class _DownloadsPageState extends State<DownloadsPage> {
                       child: EmptyState(
                         icon: Icons.download_outlined,
                         title: tr('Nothing downloaded yet'),
-                        body: tr("While something plays, open the player's More menu and choose Download. For manga and audiobooks, Download is on their own page."),
+                        body: tr("While something plays, open the player's More menu and choose Download. For manga, novels, songs, and audiobooks, Download is on their own page or player."),
                       ),
                     ),
                   if (coming.isNotEmpty) SliverPadding(padding: edge(phone ? 20 : 28), sliver: SliverToBoxAdapter(child: _coming(context, coming, phone))),
@@ -245,6 +250,12 @@ class _DownloadsPageState extends State<DownloadsPage> {
         Row(
           children: [
             Expanded(child: ownText(moving.isEmpty ? tr('Stopped') : tr('On their way'), style: Look.heading)),
+            if (moving.isNotEmpty && Downloads.instance.speedTracker.samples.length >= 2) ...[
+              _SpeedSparkline(samples: Downloads.instance.speedTracker.samples),
+              const SizedBox(width: 12),
+            ],
+            if (stopped.any((d) => d.state == DownloadState.failed))
+              _Word(tr('Retry failed'), () => Downloads.instance.retryFailed(), count: stopped.where((d) => d.state == DownloadState.failed).length),
             if (all.length > 1)
               moving.isNotEmpty
                   ? _Word(tr('Pause all'), () {
@@ -263,6 +274,34 @@ class _DownloadsPageState extends State<DownloadsPage> {
                     }),
           ],
         ),
+        if (Downloads.instance.waitingForNetwork) ...[
+          const SizedBox(height: 10),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(Look.control),
+              color: VyseColors.accent.withValues(alpha: .14),
+            ),
+            child: Row(
+              children: [
+                Icon(
+                  Downloads.instance.networkStatus == DownloadNetworkStatus.offline ? Icons.wifi_off_rounded : Icons.signal_cellular_alt_rounded,
+                  size: 18,
+                  color: VyseColors.accent,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: ownText(
+                    Downloads.instance.networkStatus == DownloadNetworkStatus.offline
+                        ? tr('Waiting for network connection')
+                        : tr('Waiting for Wi-Fi (Wi-Fi only mode is on)'),
+                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: VyseColors.text),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
         const SizedBox(height: 12),
         LayoutBuilder(
           builder: (context, c) {
@@ -297,10 +336,15 @@ class _DownloadsPageState extends State<DownloadsPage> {
       final set = c.set;
       final what = await _menu(row, at, [
         if (set != null && !set.single) ('open', Icons.format_list_bulleted_rounded, tr('Open')),
+        if (AppSettings.externalDownloaderUrl.value.trim().isNotEmpty && c.items.length == 1 && c.items.first.url.startsWith('http'))
+          ('external', Icons.open_in_new_rounded, tr('Open in external downloader')),
         ('delete', Icons.delete_outline_rounded, tr('Remove')),
       ]);
       if (!context.mounted) return;
       if (what == 'open') _open(set!);
+      if (what == 'external') {
+        await openInExternalDownloader(AppSettings.externalDownloaderUrl.value, c.items.first.url);
+      }
       if (what == 'delete') await _delete(context, c.items, title: set?.title ?? tr('Music'));
     },
   );

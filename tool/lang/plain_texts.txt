@@ -33,3 +33,4 @@ Open Library
 Project Gutenberg / Open Library
 https://sync.koreader.rocks
 kosync
+idmp://{url}

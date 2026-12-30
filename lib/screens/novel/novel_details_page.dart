@@ -7,8 +7,11 @@ import 'package:flutter/material.dart';
 import '../../core/lang.dart';
 import '../../core/layout.dart';
 import '../../core/nav.dart' show ShellRoute;
+import '../../core/nav_sections.dart' show NavLayout;
 import '../../core/theme.dart';
+import '../../data/downloads/downloads.dart' show DownloadKind, DownloadState, Downloads;
 import '../../data/merge/cross_source_merge.dart';
+import '../../data/novel/novel_downloads.dart';
 import '../../data/novel/novel_library.dart';
 import '../../data/novel/novel_plugins.dart';
 import '../../data/translation/translation_service.dart';
@@ -18,6 +21,7 @@ import '../../widgets/common.dart';
 import '../../widgets/media_rows.dart';
 import '../../widgets/page_scrollbar.dart';
 import '../../widgets/section_chrome.dart';
+import 'novel_download_page.dart';
 import 'novel_reader_page.dart';
 import '../../widgets/ambient.dart';
 import '../../core/look.dart';
@@ -70,6 +74,8 @@ class _NovelDetailsPageState extends State<NovelDetailsPage> {
   void initState() {
     super.initState();
     NovelHistory.revision.addListener(_onHistoryChanged);
+    Downloads.instance.addListener(_onDownloads);
+    Downloads.instance.initialize().then((_) => _onDownloads());
     _filter.addListener(() {
       final q = _filter.text.trim().toLowerCase();
       if (q != _chapterQuery && mounted) setState(() => _chapterQuery = q);
@@ -87,9 +93,18 @@ class _NovelDetailsPageState extends State<NovelDetailsPage> {
   @override
   void dispose() {
     NovelHistory.revision.removeListener(_onHistoryChanged);
+    Downloads.instance.removeListener(_onDownloads);
     _scroll.dispose();
     _filter.dispose();
     super.dispose();
+  }
+
+  int _savedCount = -1;
+  void _onDownloads() {
+    final n = Downloads.instance.items.where((d) => d.kind == DownloadKind.novel && d.state == DownloadState.done).length;
+    if (n == _savedCount || !mounted) return;
+    _savedCount = n;
+    setState(() {});
   }
 
   void _onHistoryChanged() {
@@ -425,6 +440,21 @@ class _NovelDetailsPageState extends State<NovelDetailsPage> {
         },
       ),
       PillButton(icon: Icons.merge_type_rounded, label: tr('Find mirrors'), onTap: _openMirrors),
+      if (NavLayout.downloadsHere && _chapters.isNotEmpty && _source != null)
+        PillButton(
+          icon: Icons.download_rounded,
+          label: tr('Download'),
+          onTap: () => Navigator.of(context).push(
+            ShellRoute(
+              child: NovelDownloadPage(
+                novel: _active,
+                source: _source!,
+                chapters: _chapters,
+                startIndex: _progress == null ? 0 : _resumeAt,
+              ),
+            ),
+          ),
+        ),
     ]);
   }
 
@@ -581,6 +611,7 @@ class _NovelDetailsPageState extends State<NovelDetailsPage> {
                 chapter: _chapters[index],
                 current: here,
                 read: current != null && index < current,
+                saved: NovelDownloads.isDownloaded(_active, _chapters[index]),
                 onTap: () => _openReader(index, fraction: here ? p!.scrollFraction : 0, offset: here ? p!.scrollOffset : null),
               );
             },
@@ -640,10 +671,11 @@ class _TextLink extends StatelessWidget {
 /// One chapter: a flat tile with the white hover outline. Chapters before the one you are on
 /// dim; the one you are on carries an amber edge.
 class _ChapterTile extends StatelessWidget {
-  const _ChapterTile({required this.chapter, required this.current, required this.read, required this.onTap});
+  const _ChapterTile({required this.chapter, required this.current, required this.read, required this.saved, required this.onTap});
   final NovelChapter chapter;
   final bool current;
   final bool read;
+  final bool saved;
   final VoidCallback onTap;
 
   @override
@@ -676,6 +708,7 @@ class _ChapterTile extends StatelessWidget {
             ],
           ]),
         ),
+        if (saved) Padding(padding: EdgeInsetsDirectional.only(end: read ? 4 : 12), child: Icon(Icons.download_done_rounded, size: 16, color: VyseColors.accent)),
         if (read) Padding(padding: const EdgeInsetsDirectional.only(end: 12), child: Icon(Icons.check_rounded, size: 16, color: VyseColors.textFaint)),
       ]),
     ),

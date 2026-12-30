@@ -411,7 +411,7 @@ class _MangaDetailsPageState extends State<MangaDetailsPage> {
                 PillButton(
                   icon: Icons.download_rounded,
                   label: tr('Download'),
-                  onTap: () => Navigator.of(context).push(ShellRoute(child: MangaDownloadPage(manga: _activeManga, chapters: order))),
+                  onTap: () => Navigator.of(context).push(ShellRoute(child: MangaDownloadPage(manga: _activeManga, chapters: order, startIndex: resume ? alignedAt : 0))),
                 ),
             ]);
           },

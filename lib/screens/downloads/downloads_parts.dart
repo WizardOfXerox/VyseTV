@@ -1,5 +1,52 @@
 part of 'downloads_page.dart';
 
+/// Compact rolling throughput sparkline shown beside the active downloads header.
+class _SpeedSparkline extends StatelessWidget {
+  const _SpeedSparkline({required this.samples});
+  final List<double> samples;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: 72,
+    height: 22,
+    child: CustomPaint(
+      painter: _SparkPainter(samples: samples, color: VyseColors.accent),
+    ),
+  );
+}
+
+class _SparkPainter extends CustomPainter {
+  const _SparkPainter({required this.samples, required this.color});
+  final List<double> samples;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (samples.length < 2) return;
+    final peak = math.max(1024.0, samples.reduce(math.max));
+    final path = Path();
+    for (var i = 0; i < samples.length; i++) {
+      final x = i / (samples.length - 1) * size.width;
+      final y = size.height - (samples[i] / peak).clamp(0.0, 1.0) * (size.height - 2) - 1;
+      if (i == 0) {
+        path.moveTo(x, y);
+      } else {
+        path.lineTo(x, y);
+      }
+    }
+    final paint = Paint()
+      ..color = color
+      ..strokeWidth = 1.8
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    canvas.drawPath(path, paint);
+  }
+
+  @override
+  bool shouldRepaint(_SparkPainter old) => old.samples != samples || old.color != color;
+}
+
 /// Where a menu opens: the control it is for, and the point pressed (null: from a remote).
 typedef _OnMenu = void Function(BuildContext card, Offset? at);
 
@@ -227,8 +274,16 @@ class _Art extends StatelessWidget {
 String _status(DownloadItem d) {
   final got = bytesLabel(d.received), size = bytesLabel(d.expected);
   final pct = d.progress == null ? null : '${(d.progress! * 100).floor()}%';
+  final audTag = switch ('${d.meta['audioTag'] ?? ''}') {
+    'sub' => 'Sub',
+    'dub' => 'Dub',
+    'dual' => 'Dual',
+    _ => '',
+  };
+  final srcName = '${d.meta['source'] ?? ''}'.trim();
+  final subCodes = [for (final s in d.subtitles) if ((s['lang'] ?? '').isNotEmpty) s['lang']!.toUpperCase()].join('/');
   return switch (d.state) {
-    DownloadState.queued => tr('Waiting its turn'),
+    DownloadState.queued => [tr('Waiting its turn'), if (audTag.isNotEmpty) audTag, if (srcName.isNotEmpty) srcName].join('  ·  '),
     DownloadState.running => [
       if (d.kind == DownloadKind.manga)
         d.parts == 0 ? tr('Starting…') : tr('{partsDone} of {parts} pages', {'partsDone': d.partsDone, 'parts': d.parts})
@@ -237,14 +292,19 @@ String _status(DownloadItem d) {
       else
         size.isEmpty ? got : tr('{got} of {size}', {'got': got, 'size': size}),
       ?pct,
+      if (audTag.isNotEmpty) audTag,
+      if (srcName.isNotEmpty) srcName,
       if (d.speed >= 1024) '${bytesLabel(d.speed.round())}/s' else if (d.kind == DownloadKind.torrent && got.isNotEmpty) tr('waiting for peers'),
       if (d.secondsLeft case final s?) _left(s),
     ].join('  ·  '),
-    DownloadState.paused => [tr('Paused'), ?pct, if (got.isNotEmpty) got].join('  ·  '),
+    DownloadState.paused => [tr('Paused'), ?pct, if (got.isNotEmpty) got, if (audTag.isNotEmpty) audTag, if (srcName.isNotEmpty) srcName].join('  ·  '),
     DownloadState.failed => d.error ?? tr("It couldn't be downloaded."),
     DownloadState.done => [
       if (d.kind == DownloadKind.manga && d.parts > 0) trn(d.parts, '{n} page', '{n} pages'),
       if (bytesLabel(d.total).isNotEmpty) bytesLabel(d.total),
+      if (audTag.isNotEmpty) audTag,
+      if (srcName.isNotEmpty) srcName,
+      if (subCodes.isNotEmpty) '$subCodes sub',
       if (SavedSet.isHalfway(d)) tr('stopped at {n}', {'n': _clock(d.positionMs ~/ 1000)}) else if (SavedSet.isWatched(d)) tr('Watched'),
     ].join('  ·  '),
   };
@@ -396,7 +456,7 @@ class _CoverCard extends StatelessWidget {
     final size = bytesLabel(set.size);
     final detail = [
       if (one == null)
-        set.shelf == Shelf.manga || set.shelf == Shelf.audiobooks ? trn(ready, '{n} chapter', '{n} chapters') : trn(ready, '{n} episode', '{n} episodes')
+        set.shelf == Shelf.manga || set.shelf == Shelf.novels || set.shelf == Shelf.audiobooks ? trn(ready, '{n} chapter', '{n} chapters') : trn(ready, '{n} episode', '{n} episodes')
       else if (SavedSet.isHalfway(one))
         tr('stopped at {n}', {'n': _clock(one.positionMs ~/ 1000)})
       else if (one.detail.isNotEmpty)

@@ -442,11 +442,7 @@
   "Debrid keys, FebBox token, custom TMDB key, AI Translation keys, and Usenet providers/indexers. Keep private.": "Klíče debridu, token FebBox, vlastní klíč TMDB, klíče pro AI překlad a poskytovatelé/indexery Usenet. Uchovávejte v soukromí.",
   "VyseTV Backup & Restore": "Zálohování a obnovení VyseTV",
   "Connected to {device} (profile: {profile}).": "Připojeno k zařízení {device} (profil: {profile}).",
-  "Selected backup holds {n} items.": {
-    "one": "Vybraná záloha obsahuje {n} položku.",
-    "few": "Vybraná záloha obsahuje {n} položky.",
-    "other": "Vybraná záloha obsahuje {n} položek."
-  },
+  "Selected backup holds {n} items.": {"one": "Vybraná záloha obsahuje {n} položku.", "few": "Vybraná záloha obsahuje {n} položky.", "other": "Vybraná záloha obsahuje {n} položek."},
   "It includes API keys.": "Obsahuje klíče API.",
   "Download Backup (.json)": "Stáhnout zálohu (.json)",
   "Restore onto {device}": "Obnovit do zařízení {device}",
@@ -584,6 +580,10 @@
   "Not on Home, Discover, catalog rows or in Search. Coming soon still lists them": "Nezobrazuje se na Domů, v Objevovat, v řádcích katalogu ani ve Vyhledávání. Stále jsou v sekci Již brzy",
   "Shown": "Zobrazeno",
   "Every title shows wherever it comes up, out or not": "Každý titul se zobrazí všude, kde se objeví, bez ohledu na datum vydání",
+  "Download progress and completion alerts": "Download progress and completion alerts",
+  "{n} downloads active": {"one": "{n} download active", "other": "{n} downloads active"},
+  "Download failed": "Download failed",
+  "Download complete": "Download complete",
   "Choose where downloads go": "Vyberte, kam se ukládají stažené soubory",
   "This device": "Toto zařízení",
   "USB drive or memory card": "USB disk nebo paměťová karta",
@@ -597,17 +597,15 @@
   "It stopped answering. Try again.": "Přestal odpovídat. Zkuste to znovu.",
   "Couldn't reach it. The link may have run out: download it again from the player.": "Nelze se k němu připojit. Platnost odkazu možná vypršela: stáhněte jej znovu z přehrávače.",
   "It couldn't be downloaded. Try again, or pick another source.": "Nepodařilo se jej stáhnout. Zkuste to znovu nebo vyberte jiný zdroj.",
+  "Novel downloads are not initialized yet.": "Novel downloads are not initialized yet.",
+  "This chapter returned no text to save.": "This chapter returned no text to save.",
   "Music downloads are not initialized yet.": "Stahování hudby ještě není připraveno.",
   "Couldn't find a downloadable audio stream for this song.": "Pro tuto skladbu se nepodařilo najít zvukový stream ke stažení.",
   "This chapter's file isn't there any more. Try another result for this book.": "Soubor této kapitoly už neexistuje. Zkuste jiný výsledek pro tuto knihu.",
   "This link isn't a video file. Pick another source and try again.": "Tento odkaz není soubor videa. Vyberte jiný zdroj a zkuste to znovu.",
   "This chapter has no pages to download (it may be locked on its site).": "Tato kapitola nemá žádné stránky ke stažení (na svém webu může být uzamčená).",
   "Live streams can't be downloaded.": "Živé streamy nelze stahovat.",
-  "Wrong 6-digit code ({n} attempts remaining)": {
-    "one": "Chybný 6místný kód (zbývá {n} pokus)",
-    "few": "Chybný 6místný kód (zbývají {n} pokusy)",
-    "other": "Chybný 6místný kód (zbývá {n} pokusů)"
-  },
+  "Wrong 6-digit code ({n} attempts remaining)": {"one": "Chybný 6místný kód (zbývá {n} pokus)", "few": "Chybný 6místný kód (zbývají {n} pokusy)", "other": "Chybný 6místný kód (zbývá {n} pokusů)"},
   "Disabled": "Vypnuto",
   "Scanned QR code is empty": "Naskenovaný QR kód je prázdný",
   "Joined Bubble {bubbleId}": "Připojeno k bublině {bubbleId}",
@@ -1273,11 +1271,7 @@
   "Dolby Vision is not shown · {whyNot}": "Dolby Vision se nezobrazuje · {whyNot}",
   "mono": "mono",
   "stereo": "stereo",
-  "{n} channels": {
-    "one": "{n} kanál",
-    "few": "{n} kanály",
-    "other": "{n} kanálů"
-  },
+  "{n} channels": {"one": "{n} kanál", "few": "{n} kanály", "other": "{n} kanálů"},
   "As the TV's sound settings send it · immersive ({immersive})": "Podle nastavení zvuku TV · prostorový ({immersive})",
   "As the TV's sound settings send it": "Podle nastavení zvuku TV",
   "Passthrough is off": "Passthrough zvuku je vypnutý",
@@ -1343,16 +1337,8 @@
   "Favorites": "Oblíbené",
   "Recent": "Nedávné",
   "My Streams": "Moje streamy",
-  "{n} plugins: {names} and {more} more": {
-    "one": "{n} plugin: {names} a další ({more})",
-    "few": "{n} pluginy: {names} a další ({more})",
-    "other": "{n} pluginů: {names} a další ({more})"
-  },
-  "{n} plugins: {names}": {
-    "one": "{n} plugin: {names}",
-    "few": "{n} pluginy: {names}",
-    "other": "{n} pluginů: {names}"
-  },
+  "{n} plugins: {names} and {more} more": {"one": "{n} plugin: {names} a další ({more})", "few": "{n} pluginy: {names} a další ({more})", "other": "{n} pluginů: {names} a další ({more})"},
+  "{n} plugins: {names}": {"one": "{n} plugin: {names}", "few": "{n} pluginy: {names}", "other": "{n} pluginů: {names}"},
   "Anything": "Cokoli",
   "That link is gone (404): the file was deleted or moved.": "Tento odkaz už neexistuje (404): soubor byl smazán nebo přesunut.",
   "Couldn't read that link. Check it (a repo.json, or an addon's manifest.json).": "Tento odkaz se nepodařilo přečíst. Zkontrolujte jej (repo.json nebo manifest.json doplňku).",
@@ -1588,16 +1574,8 @@
   "Couldn't download it: {why}": "Nepodařilo se jej stáhnout: {why}",
   "no connection": "bez připojení",
   "Telegram can't be reached. Check the connection; if Telegram is blocked where you are, add a proxy.": "K Telegramu se nelze připojit. Zkontrolujte připojení; pokud je Telegram ve vaší oblasti blokován, přidejte proxy.",
-  "Telegram asks to wait {n} minutes before trying again.": {
-    "one": "Telegram žádá počkat {n} minutu, než to zkusíte znovu.",
-    "few": "Telegram žádá počkat {n} minuty, než to zkusíte znovu.",
-    "other": "Telegram žádá počkat {n} minut, než to zkusíte znovu."
-  },
-  "Telegram asks to wait {n} seconds before trying again.": {
-    "one": "Telegram žádá počkat {n} sekundu, než to zkusíte znovu.",
-    "few": "Telegram žádá počkat {n} sekundy, než to zkusíte znovu.",
-    "other": "Telegram žádá počkat {n} sekund, než to zkusíte znovu."
-  },
+  "Telegram asks to wait {n} minutes before trying again.": {"one": "Telegram žádá počkat {n} minutu, než to zkusíte znovu.", "few": "Telegram žádá počkat {n} minuty, než to zkusíte znovu.", "other": "Telegram žádá počkat {n} minut, než to zkusíte znovu."},
+  "Telegram asks to wait {n} seconds before trying again.": {"one": "Telegram žádá počkat {n} sekundu, než to zkusíte znovu.", "few": "Telegram žádá počkat {n} sekundy, než to zkusíte znovu.", "other": "Telegram žádá počkat {n} sekund, než to zkusíte znovu."},
   "Telegram asks to wait a moment before trying again.": "Telegram žádá chvilku počkat, než to zkusíte znovu.",
   "That phone number isn't right. Put it with the country code, as +44 7700 900123.": "Toto telefonní číslo není správné. Zadejte jej s předvolbou země, například +420 601 123 456.",
   "Telegram has blocked this phone number.": "Telegram toto telefonní číslo zablokoval.",
@@ -1770,16 +1748,8 @@
   "Last request failed: API key rejected": "Poslední požadavek selhal: klíč API byl odmítnut",
   "Last request failed: could not reach the indexer": "Poslední požadavek selhal: k indexeru se nelze připojit",
   "Last request failed: unexpected response": "Poslední požadavek selhal: neočekávaná odpověď",
-  "{n} API hits left": {
-    "one": "Zbývá {n} požadavek API",
-    "few": "Zbývají {n} požadavky API",
-    "other": "Zbývá {n} požadavků API"
-  },
-  "{n} grabs left": {
-    "one": "Zbývá {n} stažení",
-    "few": "Zbývají {n} stažení",
-    "other": "Zbývá {n} stažení"
-  },
+  "{n} API hits left": {"one": "Zbývá {n} požadavek API", "few": "Zbývají {n} požadavky API", "other": "Zbývá {n} požadavků API"},
+  "{n} grabs left": {"one": "Zbývá {n} stažení", "few": "Zbývají {n} stažení", "other": "Zbývá {n} stažení"},
   "{parts} (as of {at})": "{parts} (k {at})",
   "Indexer connection succeeded.": "Připojení k indexeru bylo úspěšné.",
   "Could not connect. Check the API URL, key and indexer limits.": "Nepodařilo se připojit. Zkontrolujte URL API, klíč a limity indexeru.",
@@ -1909,16 +1879,8 @@
   "That is too long for a sorting profile.": "Na profil řazení je tento text příliš dlouhý.",
   "That isn't a sorting profile. Paste all of what was copied.": "Toto není profil řazení. Vložte vše, co bylo zkopírováno.",
   "That isn't a sorting profile.": "Toto není profil řazení.",
-  "{n} tiers": {
-    "one": "{n} úroveň",
-    "few": "{n} úrovně",
-    "other": "{n} úrovní"
-  },
-  "{n} rules": {
-    "one": "{n} pravidlo",
-    "few": "{n} pravidla",
-    "other": "{n} pravidel"
-  },
+  "{n} tiers": {"one": "{n} úroveň", "few": "{n} úrovně", "other": "{n} úrovní"},
+  "{n} rules": {"one": "{n} pravidlo", "few": "{n} pravidla", "other": "{n} pravidel"},
   "Multiple audio languages": "Více jazyků zvuku",
   "Dual audio": "Dvojitý zvuk",
   "Quality tier": "Úroveň kvality",
@@ -2019,11 +1981,7 @@
   "{pausedSearches} paused": "pozastaveno: {pausedSearches}",
   "Searches": "Vyhledávání",
   "Searches with results": "Vyhledávání s výsledky",
-  "{percent}% · {n} releases on average": {
-    "one": "{percent} % · průměrně {n} vydání",
-    "few": "{percent} % · průměrně {n} vydání",
-    "other": "{percent} % · průměrně {n} vydání"
-  },
+  "{percent}% · {n} releases on average": {"one": "{percent} % · průměrně {n} vydání", "few": "{percent} % · průměrně {n} vydání", "other": "{percent} % · průměrně {n} vydání"},
   "Average response": "Průměrná odezva",
   "{avg} ms": "{avg} ms",
   "Limit answers": "Odpovědi s limitem",
@@ -2221,12 +2179,28 @@
   "Sharper upscale · light on the GPU": "Ostřejší zvýšení rozlišení · šetrné ke grafice",
   "ArtCNN": "ArtCNN",
   "Anime & art · neural upscale": "Anime a kresba · neuronové zvýšení rozlišení",
+  "ArtCNN · denoise": "ArtCNN · denoise",
+  "Anime & art · neural upscale + denoise": "Anime & art · neural upscale + denoise",
+  "ArtCNN · sharpen": "ArtCNN · sharpen",
+  "Anime & art · neural upscale + sharpen": "Anime & art · neural upscale + sharpen",
   "ArtCNN · high quality": "ArtCNN · vysoká kvalita",
   "Anime & art · needs a strong GPU": "Anime a kresba · vyžaduje výkonnou grafiku",
+  "ArtCNN HQ · denoise": "ArtCNN HQ · denoise",
+  "Anime & art · high quality + denoise": "Anime & art · high quality + denoise",
+  "ArtCNN HQ · sharpen": "ArtCNN HQ · sharpen",
+  "Anime & art · high quality + sharpen": "Anime & art · high quality + sharpen",
   "Anime4K": "Anime4K",
   "Anime · restores lines": "Anime · obnovuje linie",
   "Anime4K · high quality": "Anime4K · vysoká kvalita",
   "Anime · needs a strong GPU": "Anime · vyžaduje výkonnou grafiku",
+  "Anime4K · 2× upscale": "Anime4K · 2× upscale",
+  "Anime · 2× neural upscale": "Anime · 2× neural upscale",
+  "Anime4K · 2× upscale (HQ)": "Anime4K · 2× upscale (HQ)",
+  "Anime · HQ 2× neural upscale": "Anime · HQ 2× neural upscale",
+  "Anime4K · Mode A": "Anime4K · Mode A",
+  "Anime · restore lines + 2× upscale": "Anime · restore lines + 2× upscale",
+  "Anime4K · Mode A (HQ)": "Anime4K · Mode A (HQ)",
+  "Anime · HQ restore + 2× upscale": "Anime · HQ restore + 2× upscale",
   "Picture-in-picture is turned off for VyseTV in Android settings": "Obraz v obraze je pro VyseTV v nastavení Androidu vypnutý",
   "Picture-in-picture needs Android 8 or newer": "Obraz v obraze vyžaduje Android 8 nebo novější",
   "This device doesn't do picture-in-picture": "Toto zařízení nepodporuje obraz v obraze",
@@ -2240,18 +2214,10 @@
   "From AniList": "Z AniList",
   "Close search": "Zavřít vyhledávání",
   "Search anime": "Hledat anime",
-  "{n} episodes": {
-    "one": "{n} díl",
-    "few": "{n} díly",
-    "other": "{n} dílů"
-  },
+  "{n} episodes": {"one": "{n} díl", "few": "{n} díly", "other": "{n} dílů"},
   "See it": "Zobrazit",
   "Any genre": "Jakýkoli žánr",
-  "{n} picked": {
-    "one": "Vybráno: {n}",
-    "few": "Vybráno: {n}",
-    "other": "Vybráno: {n}"
-  },
+  "{n} picked": {"one": "Vybráno: {n}", "few": "Vybráno: {n}", "other": "Vybráno: {n}"},
   "Not {first}": "Bez: {first}",
   "Sort": "Řadit",
   "Best match": "Nejlepší shoda",
@@ -2274,18 +2240,10 @@
   "Couldn't load more · Retry": "Nepodařilo se načíst další · Zkusit znovu",
   "That's everything": "To je vše",
   "5,000+ titles": "5 000+ titulů",
-  "{n} titles": {
-    "one": "{n} titul",
-    "few": "{n} tituly",
-    "other": "{n} titulů"
-  },
+  "{n} titles": {"one": "{n} titul", "few": "{n} tituly", "other": "{n} titulů"},
   "Search anime by name (English, romaji or Japanese)": "Hledat anime podle názvu (anglicky, romaji nebo japonsky)",
   "Clear": "Vymazat",
-  "{n} ep": {
-    "one": "{n} díl",
-    "few": "{n} díly",
-    "other": "{n} dílů"
-  },
+  "{n} ep": {"one": "{n} díl", "few": "{n} díly", "other": "{n} dílů"},
   "Must have {g}": "Musí mít: {g}",
   "Not {g}": "Bez: {g}",
   "Not {t}": "Bez: {t}",
@@ -2332,16 +2290,8 @@
   "Any": "Jakékoli",
   "Downloading {title}": "Stahování: {title}",
   "Every chapter is in Downloads": "Všechny kapitoly jsou ve Stažených",
-  "Downloading {n} chapters": {
-    "one": "Stahuje se {n} kapitola",
-    "few": "Stahují se {n} kapitoly",
-    "other": "Stahuje se {n} kapitol"
-  },
-  "{done} of {n} downloaded": {
-    "one": "Staženo {done} z {n}",
-    "few": "Staženo {done} z {n}",
-    "other": "Staženo {done} z {n}"
-  },
+  "Downloading {n} chapters": {"one": "Stahuje se {n} kapitola", "few": "Stahují se {n} kapitoly", "other": "Stahuje se {n} kapitol"},
+  "{done} of {n} downloaded": {"one": "Staženo {done} z {n}", "few": "Staženo {done} z {n}", "other": "Staženo {done} z {n}"},
   "Download": "Stáhnout",
   "Download the rest": "Stáhnout zbytek",
   "Unavailable": "Nedostupné",
@@ -2354,11 +2304,7 @@
   "This source may be down. Try again, or pick another result.": "Tento zdroj může být nedostupný. Zkuste to znovu nebo vyberte jiný výsledek.",
   "No chapters found": "Nebyly nalezeny žádné kapitoly",
   "Try another result for this book.": "Zkuste jiný výsledek pro tuto knihu.",
-  "{n} chapters": {
-    "one": "{n} kapitola",
-    "few": "{n} kapitoly",
-    "other": "{n} kapitol"
-  },
+  "{n} chapters": {"one": "{n} kapitola", "few": "{n} kapitoly", "other": "{n} kapitol"},
   "On this device": "Na tomto zařízení",
   "Download this chapter": "Stáhnout tuto kapitolu",
   "Go on downloading": "Pokračovat ve stahování",
@@ -2375,16 +2321,8 @@
   "Playback speed": "Rychlost přehrávání",
   "End of chapter": "Konec kapitoly",
   "Sleep timer": "Časovač vypnutí",
-  "{n} min": {
-    "one": "{n} min",
-    "few": "{n} min",
-    "other": "{n} min"
-  },
-  "{n} minutes": {
-    "one": "{n} minuta",
-    "few": "{n} minuty",
-    "other": "{n} minut"
-  },
+  "{n} min": {"one": "{n} min", "few": "{n} min", "other": "{n} min"},
+  "{n} minutes": {"one": "{n} minuta", "few": "{n} minuty", "other": "{n} minut"},
   "Turn off": "Vypnout",
   "Thousands of books, read aloud": "Tisíce namluvených knih",
   "Titles and authors": "Tituly a autoři",
@@ -2394,11 +2332,7 @@
   "Couldn't search right now": "Momentálně nelze vyhledávat",
   "No audiobooks for \"{query}\"": "Žádné audioknihy pro „{query}“",
   "Try the author, or fewer words.": "Zkuste autora nebo méně slov.",
-  "{n} results": {
-    "one": "{n} výsledek",
-    "few": "{n} výsledky",
-    "other": "{n} výsledků"
-  },
+  "{n} results": {"one": "{n} výsledek", "few": "{n} výsledky", "other": "{n} výsledků"},
   "Business": "Byznys",
   "Philosophy": "Filozofie",
   "Detective": "Detektivky",
@@ -2445,31 +2379,15 @@
   "Japanese audio with subtitles": "Japonský zvuk s titulky",
   "Sub": "Titulky",
   "Dub": "Dabing",
-  "{n} films": {
-    "one": "{n} film",
-    "few": "{n} filmy",
-    "other": "{n} filmů"
-  },
-  "{n} videos": {
-    "one": "{n} video",
-    "few": "{n} videa",
-    "other": "{n} videí"
-  },
-  "{name} · {n} films, in release order": {
-    "one": "{name} · {n} film v pořadí vydání",
-    "few": "{name} · {n} filmy v pořadí vydání",
-    "other": "{name} · {n} filmů v pořadí vydání"
-  },
+  "{n} films": {"one": "{n} film", "few": "{n} filmy", "other": "{n} filmů"},
+  "{n} videos": {"one": "{n} video", "few": "{n} videa", "other": "{n} videí"},
+  "{name} · {n} films, in release order": {"one": "{name} · {n} film v pořadí vydání", "few": "{name} · {n} filmy v pořadí vydání", "other": "{name} · {n} filmů v pořadí vydání"},
   "The whole series": "Celá série",
   "Cast": "Obsazení",
   "Starring": "Hrají",
   "Franchise": "Série",
   "Picked from what fans of this also watch": "Podle toho, co také sledují fanoušci tohoto titulu",
-  "{n} seasons": {
-    "one": "{n} řada",
-    "few": "{n} řady",
-    "other": "{n} řad"
-  },
+  "{n} seasons": {"one": "{n} řada", "few": "{n} řady", "other": "{n} řad"},
   "Couldn't open the link": "Odkaz se nepodařilo otevřít",
   "Back (Esc)": "Zpět (Esc)",
   "Created by": "Tvůrci",
@@ -2496,11 +2414,7 @@
   "Play E{number}": "Přehrát díl {number}",
   "Watched": "Zhlédnuto",
   "Mark watched": "Označit jako zhlédnuté",
-  "{n} of {out} watched": {
-    "one": "Zhlédnuto {n} z {out}",
-    "few": "Zhlédnuto {n} z {out}",
-    "other": "Zhlédnuto {n} z {out}"
-  },
+  "{n} of {out} watched": {"one": "Zhlédnuto {n} z {out}", "few": "Zhlédnuto {n} z {out}", "other": "Zhlédnuto {n} z {out}"},
   "Mark season unwatched": "Označit řadu jako nezhlédnutou",
   "Mark season watched": "Označit řadu jako zhlédnutou",
   "Mark all unwatched": "Označit vše jako nezhlédnuté",
@@ -2508,35 +2422,24 @@
   "Download episodes…": "Stáhnout díly…",
   "Download Specials": "Stáhnout speciály",
   "Download Season {season}": "Stáhnout řadu {season}",
-  "Download {n}": {
-    "one": "Stáhnout {n}",
-    "few": "Stáhnout {n}",
-    "other": "Stáhnout {n}"
-  },
-  "Finding streams for {n} episode(s)…": {
-    "one": "Hledání streamů pro {n} díl…",
-    "few": "Hledání streamů pro {n} díly…",
-    "other": "Hledání streamů pro {n} dílů…"
-  },
-  "{n} queued": {
-    "one": "{n} ve frontě",
-    "few": "{n} ve frontě",
-    "other": "{n} ve frontě"
-  },
-  "{n} already in Downloads": {
-    "one": "{n} už je ve Stažených",
-    "few": "{n} už jsou ve Stažených",
-    "other": "{n} už je ve Stažených"
-  },
-  "{n} had no direct source": {
-    "one": "{n} bez přímého zdroje",
-    "few": "{n} bez přímého zdroje",
-    "other": "{n} bez přímého zdroje"
-  },
+  "Any audio": "Any audio",
+  "Pick stream…": "Pick stream…",
+  "Download {n}": {"one": "Stáhnout {n}", "few": "Stáhnout {n}", "other": "Stáhnout {n}"},
+  "Searching available streams…": "Searching available streams…",
+  "No matching streams found": "No matching streams found",
+  "{n} subs": {"one": "{n} sub", "other": "{n} subs"},
+  "Queued {info} · downloading": "Queued {info} · downloading",
+  "Finding streams for {n} episode(s)…": {"one": "Hledání streamů pro {n} díl…", "few": "Hledání streamů pro {n} díly…", "other": "Hledání streamů pro {n} dílů…"},
+  "Finding stream for {code} ({i}/{n})": "Finding stream for {code} ({i}/{n})",
+  "Queued {code} · downloading": "Queued {code} · downloading",
+  "{n} queued": {"one": "{n} ve frontě", "few": "{n} ve frontě", "other": "{n} ve frontě"},
+  "{n} already in Downloads": {"one": "{n} už je ve Stažených", "few": "{n} už jsou ve Stažených", "other": "{n} už je ve Stažených"},
+  "{n} had no direct source": {"one": "{n} bez přímého zdroje", "few": "{n} bez přímého zdroje", "other": "{n} bez přímého zdroje"},
   "Nothing queued": "Nic ve frontě",
   "EPISODES {from}–{to}": "DÍLY {from}–{to}",
   "of {total}": "z {total}",
   "Go to #": "Přejít na #",
+  "Pick stream": "Pick stream",
   "Getting the trailer…": "Načítání traileru…",
   "YouTube doesn't play this trailer in your country, or took it down": "YouTube tento trailer ve vaší zemi nepřehrává nebo byl odstraněn",
   "YouTube doesn't play that one here. This is another trailer": "YouTube tento trailer zde nepřehrává. Zde je jiný trailer",
@@ -2545,11 +2448,7 @@
   "Known for": "Známý z",
   "Photos": "Fotografie",
   "Age {age}": "Věk: {age}",
-  "{n} credits": {
-    "one": "{n} titul",
-    "few": "{n} tituly",
-    "other": "{n} titulů"
-  },
+  "{n} credits": {"one": "{n} titul", "few": "{n} tituly", "other": "{n} titulů"},
   "No biography yet.": "Zatím bez životopisu.",
   "Show less": "Zobrazit méně",
   "Read more": "Číst více",
@@ -2560,23 +2459,11 @@
   "Birthplace": "Místo narození",
   "Credits (of a person)": "Tvorba",
   "Filmography": "Filmografie",
-  "Show all {n}": {
-    "one": "Zobrazit vše ({n})",
-    "few": "Zobrazit vše ({n})",
-    "other": "Zobrazit vše ({n})"
-  },
+  "Show all {n}": {"one": "Zobrazit vše ({n})", "few": "Zobrazit vše ({n})", "other": "Zobrazit vše ({n})"},
   "Upcoming": "Nadcházející",
-  "{n} eps": {
-    "one": "{n} díl",
-    "few": "{n} díly",
-    "other": "{n} dílů"
-  },
+  "{n} eps": {"one": "{n} díl", "few": "{n} díly", "other": "{n} dílů"},
   "No Shorts sources installed. Open Browse plugins > Shorts to install DramaBox or ReelShort.": "Nejsou nainstalovány žádné zdroje pro krátké seriály. Otevřete Procházet pluginy > Krátké seriály a nainstalujte DramaBox nebo ReelShort.",
-  "Show {n} titles": {
-    "one": "Zobrazit {n} titul",
-    "few": "Zobrazit {n} tituly",
-    "other": "Zobrazit {n} titulů"
-  },
+  "Show {n} titles": {"one": "Zobrazit {n} titul", "few": "Zobrazit {n} tituly", "other": "Zobrazit {n} titulů"},
   "From your addons": "Z vašich doplňků",
   "No Shorts sources installed yet. Install DramaBox, ReelShort, or ShortTV in Browse plugins.": "Zatím nejsou nainstalovány žádné zdroje pro krátké seriály. Nainstalujte DramaBox, ReelShort nebo ShortTV v Procházet pluginy.",
   "TMDB is off and none of your metadata addons has a catalog for this page. Turn one on in Settings > Sources > Addons.": "TMDB je vypnuté a žádný z vašich doplňků metadat nemá katalog pro tuto stránku. Zapněte některý v Nastavení > Zdroje > Doplňky.",
@@ -2608,7 +2495,7 @@
   "From {from}": "Od {from}",
   "Before {n}": "Před rokem {n}",
   "Nothing downloaded yet": "Zatím nic staženo",
-  "While something plays, open the player's More menu and choose Download. For manga and audiobooks, Download is on their own page.": "Během přehrávání otevřete v přehrávači nabídku Další a vyberte Stáhnout. U mangy a audioknih najdete Stáhnout přímo na jejich stránce.",
+  "While something plays, open the player's More menu and choose Download. For manga, novels, songs, and audiobooks, Download is on their own page or player.": "While something plays, open the player's More menu and choose Download. For manga, novels, songs, and audiobooks, Download is on their own page or player.",
   "Nothing here matches": "Nic zde neodpovídá",
   "Try another word": "Zkuste jiné slovo",
   "What you download from the player shows up here": "Zde se zobrazí vše, co stáhnete z přehrávače",
@@ -2617,39 +2504,27 @@
   "Open the downloads folder": "Otevřít složku stažených souborů",
   "Stopped": "Zastavené",
   "On their way": "Na cestě",
+  "Retry failed": "Retry failed",
   "Pause all": "Pozastavit vše",
   "Resume all": "Pokračovat ve všem",
+  "Waiting for network connection": "Waiting for network connection",
+  "Waiting for Wi-Fi (Wi-Fi only mode is on)": "Waiting for Wi-Fi (Wi-Fi only mode is on)",
   "Show fewer": "Zobrazit méně",
-  "{n} more": {
-    "one": "{n} další",
-    "few": "{n} další",
-    "other": "{n} dalších"
-  },
+  "{n} more": {"one": "{n} další", "few": "{n} další", "other": "{n} dalších"},
+  "Open in external downloader": "Open in external downloader",
   "Remove": "Odebrat",
   "Search your downloads": "Hledat ve stažených",
   "Done": "Hotovo",
-  "{n} selected": {
-    "one": "Vybráno: {n}",
-    "few": "Vybráno: {n}",
-    "other": "Vybráno: {n}"
-  },
+  "{n} selected": {"one": "Vybráno: {n}", "few": "Vybráno: {n}", "other": "Vybráno: {n}"},
   "Play all": "Přehrát vše",
   "Shuffle": "Náhodně",
   "See all": "Zobrazit vše",
   "Downloaded file is missing from this device": "Stažený soubor na tomto zařízení chybí",
   "Stop and remove this download?": "Zastavit a odebrat toto stahování?",
-  "Delete {n} downloads?": {
-    "one": "Smazat toto stažení?",
-    "few": "Smazat {n} stažení?",
-    "other": "Smazat {n} stažení?"
-  },
+  "Delete {n} downloads?": {"one": "Smazat toto stažení?", "few": "Smazat {n} stažení?", "other": "Smazat {n} stažení?"},
   "What's been downloaded of {title} so far is deleted.": "Vše, co se zatím z titulu {title} stáhlo, bude smazáno.",
   "{title} is deleted from this device.": "Titul {title} bude z tohoto zařízení smazán.",
-  "{n} downloads of {title} are deleted from this device.": {
-    "one": "Z tohoto zařízení se smaže {n} stažení titulu {title}.",
-    "few": "Z tohoto zařízení se smažou {n} stažení titulu {title}.",
-    "other": "Z tohoto zařízení se smaže {n} stažení titulu {title}."
-  },
+  "{n} downloads of {title} are deleted from this device.": {"one": "Z tohoto zařízení se smaže {n} stažení titulu {title}.", "few": "Z tohoto zařízení se smažou {n} stažení titulu {title}.", "other": "Z tohoto zařízení se smaže {n} stažení titulu {title}."},
   "They are deleted from this device.": "Smažou se z tohoto zařízení.",
   "Keep it": "Ponechat",
   "Keep them": "Ponechat je",
@@ -2657,16 +2532,8 @@
   "Open folder": "Otevřít složku",
   "Select several": "Vybrat více",
   "under a minute left": "zbývá méně než minuta",
-  "{n} min left": {
-    "one": "Zbývá {n} min",
-    "few": "Zbývají {n} min",
-    "other": "Zbývá {n} min"
-  },
-  "{n} h left": {
-    "one": "Zbývá {n} h",
-    "few": "Zbývají {n} h",
-    "other": "Zbývá {n} h"
-  },
+  "{n} min left": {"one": "Zbývá {n} min", "few": "Zbývají {n} min", "other": "Zbývá {n} min"},
+  "{n} h left": {"one": "Zbývá {n} h", "few": "Zbývají {n} h", "other": "Zbývá {n} h"},
   "{h} h {m} min left": "Zbývá {h} h {m} min",
   "{size} in all": "Celkem {size}",
   "More": "Další",
@@ -2678,40 +2545,20 @@
   "waiting for peers": "čekání na uzly",
   "Paused": "Pozastaveno",
   "It couldn't be downloaded.": "Nepodařilo se jej stáhnout.",
-  "{n} pages": {
-    "one": "{n} stránka",
-    "few": "{n} stránky",
-    "other": "{n} stránek"
-  },
+  "{n} pages": {"one": "{n} stránka", "few": "{n} stránky", "other": "{n} stránek"},
   "stopped at {n}": "zastaveno na {n}",
   "Pause": "Pozastavit",
   "Try again": "Zkusit znovu",
-  "{n} songs": {
-    "one": "{n} skladba",
-    "few": "{n} skladby",
-    "other": "{n} skladeb"
-  },
-  "{n} left": {
-    "one": "Zbývá {n}",
-    "few": "Zbývají {n}",
-    "other": "Zbývá {n}"
-  },
+  "{n} songs": {"one": "{n} skladba", "few": "{n} skladby", "other": "{n} skladeb"},
+  "{n} left": {"one": "Zbývá {n}", "few": "Zbývají {n}", "other": "Zbývá {n}"},
   "{done} of {total} ready": "Připraveno {done} z {total}",
-  "{n} couldn't be downloaded": {
-    "one": "{n} se nepodařilo stáhnout",
-    "few": "{n} se nepodařilo stáhnout",
-    "other": "{n} se nepodařilo stáhnout"
-  },
+  "{n} couldn't be downloaded": {"one": "{n} se nepodařilo stáhnout", "few": "{n} se nepodařilo stáhnout", "other": "{n} se nepodařilo stáhnout"},
   "None of it is here now": "Už tu z toho nic není",
   "Read": "Číst",
   "Resume {episode}": "Pokračovat v {episode}",
   "Play {episode}": "Přehrát {episode}",
   "Finish downloading": "Dokončit stahování",
-  "Delete {n} watched": {
-    "one": "Smazat {n} zhlédnutý",
-    "few": "Smazat {n} zhlédnuté",
-    "other": "Smazat {n} zhlédnutých"
-  },
+  "Delete {n} watched": {"one": "Smazat {n} zhlédnutý", "few": "Smazat {n} zhlédnuté", "other": "Smazat {n} zhlédnutých"},
   "Delete all": "Smazat vše",
   "More from {name}": "Více od {name}",
   "Explore genres": "Procházet žánry",
@@ -2720,11 +2567,7 @@
   "Open Addons": "Otevřít Doplňky",
   "Continue watching": "Pokračovat ve sledování",
   "Almost done": "Téměř hotovo",
-  "{n} h {rest} min left": {
-    "one": "Zbývá {n} h {rest} min",
-    "few": "Zbývají {n} h {rest} min",
-    "other": "Zbývá {n} h {rest} min"
-  },
+  "{n} h {rest} min left": {"one": "Zbývá {n} h {rest} min", "few": "Zbývají {n} h {rest} min", "other": "Zbývá {n} h {rest} min"},
   "Mark as watched": "Označit jako zhlédnuté",
   "Remove from Continue watching": "Odebrat z Pokračovat ve sledování",
   "Go to show": "Přejít na seriál",
@@ -2760,31 +2603,11 @@
   "This product uses the TSDB API but is not endorsed by or affiliated with TSDB.": "Tento produkt používá rozhraní TSDB API, ale není společností TSDB schválen ani s ní není spojen.",
   "If you like {title}": "Pokud se vám líbí {title}",
   "just now": "právě teď",
-  "{n}m ago": {
-    "one": "před {n} min",
-    "few": "před {n} min",
-    "other": "před {n} min"
-  },
-  "{n}h ago": {
-    "one": "před {n} h",
-    "few": "před {n} h",
-    "other": "před {n} h"
-  },
-  "{n}d ago": {
-    "one": "před {n} dnem",
-    "few": "před {n} dny",
-    "other": "před {n} dny"
-  },
-  "{n}w ago": {
-    "one": "před {n} týdnem",
-    "few": "před {n} týdny",
-    "other": "před {n} týdny"
-  },
-  "{n}mo ago": {
-    "one": "před {n} měsícem",
-    "few": "před {n} měsíci",
-    "other": "před {n} měsíci"
-  },
+  "{n}m ago": {"one": "před {n} min", "few": "před {n} min", "other": "před {n} min"},
+  "{n}h ago": {"one": "před {n} h", "few": "před {n} h", "other": "před {n} h"},
+  "{n}d ago": {"one": "před {n} dnem", "few": "před {n} dny", "other": "před {n} dny"},
+  "{n}w ago": {"one": "před {n} týdnem", "few": "před {n} týdny", "other": "před {n} týdny"},
+  "{n}mo ago": {"one": "před {n} měsícem", "few": "před {n} měsíci", "other": "před {n} měsíci"},
   "Yesterday": "Včera",
   "This week": "Tento týden",
   "This month": "Tento měsíc",
@@ -2793,65 +2616,25 @@
   "This removes everything here and empties Continue watching. It can't be undone.": "Tímto zde vše odeberete a vyprázdníte Pokračovat ve sledování. Tuto akci nelze vrátit zpět.",
   "Watch History": "Historie sledování",
   "What you watch shows up here": "Zde se zobrazí vše, co sledujete",
-  "{n} finished": {
-    "one": "Dokončeno: {n}",
-    "few": "Dokončeno: {n}",
-    "other": "Dokončeno: {n}"
-  },
-  "{n} in progress": {
-    "one": "Rozkoukáno: {n}",
-    "few": "Rozkoukáno: {n}",
-    "other": "Rozkoukáno: {n}"
-  },
+  "{n} finished": {"one": "Dokončeno: {n}", "few": "Dokončeno: {n}", "other": "Dokončeno: {n}"},
+  "{n} in progress": {"one": "Rozkoukáno: {n}", "few": "Rozkoukáno: {n}", "other": "Rozkoukáno: {n}"},
   "Clear watch history": "Vymazat historii sledování",
   "Search history": "Prohledat historii",
-  "{n} episodes watched": {
-    "one": "Zhlédnut {n} díl",
-    "few": "Zhlédnuty {n} díly",
-    "other": "Zhlédnuto {n} dílů"
-  },
+  "{n} episodes watched": {"one": "Zhlédnut {n} díl", "few": "Zhlédnuty {n} díly", "other": "Zhlédnuto {n} dílů"},
   "Watch again": "Sledovat znovu",
   "Remove from history": "Odebrat z historie",
   "Nothing watched yet": "Zatím nic nezhlédnuto",
   "Start anything and it shows up here, with how far you got.": "Spusťte cokoliv a objeví se to tady, včetně toho, kde jste skončili.",
-  "{n} min ago": {
-    "one": "před {n} min",
-    "few": "před {n} min",
-    "other": "před {n} min"
-  },
-  "{n} h ago": {
-    "one": "před {n} h",
-    "few": "před {n} h",
-    "other": "před {n} h"
-  },
-  "{n} d ago": {
-    "one": "před {n} dnem",
-    "few": "před {n} dny",
-    "other": "před {n} dny"
-  },
-  "{n} wk ago": {
-    "one": "před {n} týdnem",
-    "few": "před {n} týdny",
-    "other": "před {n} týdny"
-  },
-  "{n} mo ago": {
-    "one": "před {n} měsícem",
-    "few": "před {n} měsíci",
-    "other": "před {n} měsíci"
-  },
+  "{n} min ago": {"one": "před {n} min", "few": "před {n} min", "other": "před {n} min"},
+  "{n} h ago": {"one": "před {n} h", "few": "před {n} h", "other": "před {n} h"},
+  "{n} d ago": {"one": "před {n} dnem", "few": "před {n} dny", "other": "před {n} dny"},
+  "{n} wk ago": {"one": "před {n} týdnem", "few": "před {n} týdny", "other": "před {n} týdny"},
+  "{n} mo ago": {"one": "před {n} měsícem", "few": "před {n} měsíci", "other": "před {n} měsíci"},
   "{n} h {r} min left": "Zbývá {n} h {r} min",
   "Try another filter or search": "Zkuste jiný filtr nebo vyhledávání",
   "Pick for me": "Vyber za mě",
-  "{n} series": {
-    "one": "{n} seriál",
-    "few": "{n} seriály",
-    "other": "{n} seriálů"
-  },
-  "{n} anime": {
-    "one": "{n} anime",
-    "few": "{n} anime",
-    "other": "{n} anime"
-  },
+  "{n} series": {"one": "{n} seriál", "few": "{n} seriály", "other": "{n} seriálů"},
+  "{n} anime": {"one": "{n} anime", "few": "{n} anime", "other": "{n} anime"},
   "Titles you save show up here": "Tituly, které si uložíte, se zobrazí zde",
   "Pick something from your list": "Vyberte něco ze svého seznamu",
   "Can't decide?": "Nemůžete se rozhodnout?",
@@ -2903,11 +2686,7 @@
   "Import JSON": "Importovat JSON",
   "Edit": "Upravit",
   "Select none": "Zrušit výběr",
-  "Delete {n}": {
-    "one": "Smazat ({n})",
-    "few": "Smazat ({n})",
-    "other": "Smazat ({n})"
-  },
+  "Delete {n}": {"one": "Smazat ({n})", "few": "Smazat ({n})", "other": "Smazat ({n})"},
   "Working…": "Zpracování…",
   "No portals yet": "Zatím žádné portály",
   "Add one with its URL and login, import a JSON list, or let VyseTV find some.": "Přidejte jej pomocí URL a přihlašovacích údajů, importujte seznam JSON nebo nechte VyseTV nějaké najít.",
@@ -2972,20 +2751,12 @@
   "The portal didn't answer. Try again.": "Portál neodpověděl. Zkuste to znovu.",
   "No episodes": "Žádné díly",
   "This series has no episodes on this portal.": "Tento seriál nemá na tomto portálu žádné díly.",
-  "{n} groups": {
-    "one": "{n} skupina",
-    "few": "{n} skupiny",
-    "other": "{n} skupin"
-  },
+  "{n} groups": {"one": "{n} skupina", "few": "{n} skupiny", "other": "{n} skupin"},
   "Filter channels or groups": "Filtrovat kanály nebo skupiny",
   "No matches": "Žádné shody",
   "Try another group or filter.": "Zkuste jinou skupinu nebo filtr.",
   "Search your portals for this channel": "Vyhledat tento kanál ve vašich portálech",
-  "{n} sources found": {
-    "one": "Nalezen {n} zdroj",
-    "few": "Nalezeny {n} zdroje",
-    "other": "Nalezeno {n} zdrojů"
-  },
+  "{n} sources found": {"one": "Nalezen {n} zdroj", "few": "Nalezeny {n} zdroje", "other": "Nalezeno {n} zdrojů"},
   "Fast": "Rychlý",
   "Slow": "Pomalý",
   "Not answering": "Neodpovídá",
@@ -3031,21 +2802,13 @@
   "All channels": "Všechny kanály",
   "All movies": "Všechny filmy",
   "All series": "Všechny seriály",
-  "{n} movies": {
-    "one": "{n} film",
-    "few": "{n} filmy",
-    "other": "{n} filmů"
-  },
+  "{n} movies": {"one": "{n} film", "few": "{n} filmy", "other": "{n} filmů"},
   "Portal": "Portál",
   "Unfavorite portal": "Odebrat portál z oblíbených",
   "Favorite portal": "Přidat portál do oblíbených",
   "Search categories": "Hledat kategorie",
   "Categories": "Kategorie",
-  "{n} categories": {
-    "one": "{n} kategorie",
-    "few": "{n} kategorie",
-    "other": "{n} kategorií"
-  },
+  "{n} categories": {"one": "{n} kategorie", "few": "{n} kategorie", "other": "{n} kategorií"},
   "Back to portal order": "Zpět na pořadí portálu",
   "Sort A to Z": "Řadit A až Z",
   "No category matches": "Žádná kategorie neodpovídá",
@@ -3096,6 +2859,7 @@
   "Start reading": "Začít číst",
   "In Favorites": "V oblíbených",
   "Find Mirrors": "Najít zrcadla",
+  "Metadata": "Metadata",
   "Check your connection or try another mirror source.": "Zkontrolujte připojení nebo zkuste jiný záložní zdroj.",
   "No chapters yet": "Zatím žádné kapitoly",
   "Check back later.": "Zkuste to později.",
@@ -3107,28 +2871,21 @@
   "Exact match": "Přesná shoda",
   "Pick the chapters to download first": "Nejprve vyberte kapitoly ke stažení",
   "Those chapters are already in Downloads": "Tyto kapitoly už jsou ve Stažených",
-  "Downloading {n} chapters. They are in Downloads.": {
-    "one": "Stahuje se {n} kapitola. Najdete ji ve Stažených.",
-    "few": "Stahují se {n} kapitoly. Najdete je ve Stažených.",
-    "other": "Stahuje se {n} kapitol. Najdete je ve Stažených."
-  },
+  "Downloading {n} chapters. They are in Downloads.": {"one": "Stahuje se {n} kapitola. Najdete ji ve Stažených.", "few": "Stahují se {n} kapitoly. Najdete je ve Stažených.", "other": "Stahuje se {n} kapitol. Najdete je ve Stažených."},
+  "Delete downloaded chapters?": "Delete downloaded chapters?",
+  "Remove {n} downloaded chapters from this device?": "Remove {n} downloaded chapters from this device?",
+  "Deleted {n} chapters": "Deleted {n} chapters",
   "All downloaded": "Vše staženo",
-  "All {n} chapters": {
-    "one": "Vše ({n} kapitola)",
-    "few": "Všechny {n} kapitoly",
-    "other": "Všech {n} kapitol"
-  },
-  "The other {n}": {
-    "one": "Zbývající {n}",
-    "few": "Zbývající {n}",
-    "other": "Zbývajících {n}"
-  },
+  "All {n} chapters": "All {n} chapters",
+  "The other {n}": {"one": "Zbývající {n}", "few": "Zbývající {n}", "other": "Zbývajících {n}"},
   "Download picked": "Stáhnout vybrané",
-  "Download {n} picked": {
-    "one": "Stáhnout {n} vybranou",
-    "few": "Stáhnout {n} vybrané",
-    "other": "Stáhnout {n} vybraných"
-  },
+  "Download {n} picked": {"one": "Stáhnout {n} vybranou", "few": "Stáhnout {n} vybrané", "other": "Stáhnout {n} vybraných"},
+  "Delete {n} saved": "Delete {n} saved",
+  "Next 1": "Next 1",
+  "Next 5": "Next 5",
+  "Next 10": "Next 10",
+  "Next 25": "Next 25",
+  "Unread": "Unread",
   "Pick all": "Vybrat vše",
   "Pick none": "Zrušit výběr",
   "Paused in Downloads": "Pozastaveno ve Stažených",
@@ -3153,11 +2910,7 @@
   "Just updated": "Právě aktualizováno",
   "Results from {name}": "Výsledky z {name}",
   "Merged Matches": "Sloučené shody",
-  "{n} sources": {
-    "one": "{n} zdroj",
-    "few": "{n} zdroje",
-    "other": "{n} zdrojů"
-  },
+  "{n} sources": {"one": "{n} zdroj", "few": "{n} zdroje", "other": "{n} zdrojů"},
   "Searching {value} of {asked} sources…": "Prohledávání {value} z {asked} zdrojů…",
   "No results for \"{query}\"": "Žádné výsledky pro „{query}“",
   "None of the {asked} sources has it. Try another title.": "Žádný ze zdrojů ({asked}) jej neobsahuje. Zkuste jiný název.",
@@ -3165,11 +2918,7 @@
   "Nothing here yet": "Zatím tu nic není",
   "Try a different title or tag.": "Zkuste jiný název nebo štítek.",
   "Manga Favorites": "Oblíbená manga",
-  "{n} saved": {
-    "one": "Uloženo: {n}",
-    "few": "Uloženo: {n}",
-    "other": "Uloženo: {n}"
-  },
+  "{n} saved": {"one": "Uloženo: {n}", "few": "Uloženo: {n}", "other": "Uloženo: {n}"},
   "Search favorites": "Hledat v oblíbených",
   "No favorite matching \"{q}\"": "Žádná oblíbená neodpovídá \"{q}\"",
   "Bookmark a manga to keep it here.": "Uložte si mangu do záložek, abyste ji měli tady.",
@@ -3190,18 +2939,17 @@
   "Hide bubble translation": "Skrýt překlad bublin",
   "Show bubble translation": "Zobrazit překlad bublin",
   "AI translate this page": "Přeložit tuto stránku pomocí AI",
+  "Crisp": "Crisp",
   "End of {shown}": "Konec: {shown}",
   "Next: {shown}": "Další: {shown}",
   "You're all caught up.": "Máte dočteno vše.",
   "Back to series": "Zpět na sérii",
+  "Chapters · {n}": "Kapitoly · {n}",
+  "Find a chapter": "Najít kapitolu",
   "Fit page": "Přizpůsobit stránku",
   "Fit width": "Přizpůsobit šířku",
   "Stretch": "Roztáhnout",
-  "{n} manga sites, each a slider on the Manga page. Pin one to put it first.": {
-    "one": "{n} web s mangou, každý jako řádek na stránce Manga. Připněte jej pro zobrazení na prvním místě.",
-    "few": "{n} weby s mangou, každý jako řádek na stránce Manga. Připněte web pro zobrazení na prvním místě.",
-    "other": "{n} webů s mangou, každý jako řádek na stránce Manga. Připněte web pro zobrazení na prvním místě."
-  },
+  "{n} manga sites, each a slider on the Manga page. Pin one to put it first.": {"one": "{n} web s mangou, každý jako řádek na stránce Manga. Připněte jej pro zobrazení na prvním místě.", "few": "{n} weby s mangou, každý jako řádek na stránce Manga. Připněte web pro zobrazení na prvním místě.", "other": "{n} webů s mangou, každý jako řádek na stránce Manga. Připněte web pro zobrazení na prvním místě."},
   "Find a site": "Najít web",
   "All languages": "Všechny jazyky",
   "No site by that name": "Žádný web s tímto názvem",
@@ -3209,17 +2957,9 @@
   "no search": "bez vyhledávání",
   "Unpin": "Odepnout",
   "Put first on the Manga page": "Zobrazit jako první na stránce Manga",
-  "{n} tracks": {
-    "one": "{n} skladba",
-    "few": "{n} skladby",
-    "other": "{n} skladeb"
-  },
+  "{n} tracks": {"one": "{n} skladba", "few": "{n} skladby", "other": "{n} skladeb"},
   "ARTIST": "INTERPRET",
-  "{n} fans": {
-    "one": "{n} fanoušek",
-    "few": "{n} fanoušci",
-    "other": "{n} fanoušků"
-  },
+  "{n} fans": {"one": "{n} fanoušek", "few": "{n} fanoušci", "other": "{n} fanoušků"},
   "Couldn't load this artist": "Tohoto interpreta se nepodařilo načíst",
   "Discography": "Diskografie",
   "Fans also like": "Fanouškům se také líbí",
@@ -3237,11 +2977,7 @@
   "Charts, moods, new releases": "Žebříčky, nálady, novinky",
   "Podcasts": "Podcasty",
   "Shows & episodes": "Pořady a epizody",
-  "{n} plays": {
-    "one": "{n} přehrání",
-    "few": "{n} přehrání",
-    "other": "{n} přehrání"
-  },
+  "{n} plays": {"one": "{n} přehrání", "few": "{n} přehrání", "other": "{n} přehrání"},
   "Liked songs": "Oblíbené skladby",
   "Recently played": "Nedávno přehrané",
   "Your playlists": "Vaše playlisty",
@@ -3255,11 +2991,7 @@
   "Podcast": "Podcast",
   "Song": "Skladba",
   "All songs already in Downloads": "Všechny skladby už jsou ve Stažených",
-  "Queued {n} songs for offline": {
-    "one": "Do fronty pro offline přidána {n} skladba",
-    "few": "Do fronty pro offline přidány {n} skladby",
-    "other": "Do fronty pro offline přidáno {n} skladeb"
-  },
+  "Queued {n} songs for offline": {"one": "Do fronty pro offline přidána {n} skladba", "few": "Do fronty pro offline přidány {n} skladby", "other": "Do fronty pro offline přidáno {n} skladeb"},
   "Following": "Sledujete",
   "Follow": "Sledovat",
   "Show more": "Zobrazit více",
@@ -3336,6 +3068,10 @@
   "Lyrics": "Text písně",
   "Press any key": "Stiskněte libovolnou klávesu",
   "Add to playlist": "Přidat do playlistu",
+  "Remove downloaded song": "Remove downloaded song",
+  "Download song for offline": "Download song for offline",
+  "Removed from Downloads": "Removed from Downloads",
+  "Downloading song": "Downloading song",
   "Start radio from this song": "Spustit rádio podle této skladby",
   "Equalizer ({preset})": "Ekvalizér ({preset})",
   "Equalizer preset": "Předvolba ekvalizéru",
@@ -3361,23 +3097,11 @@
   "Remove from Liked songs": "Odebrat z Oblíbených skladeb",
   "Like": "To se mi líbí",
   "Made a playlist with {title}": "Vytvořen playlist se skladbou {title}",
-  "Made a playlist with {n} songs": {
-    "one": "Vytvořen playlist ({n} skladba)",
-    "few": "Vytvořen playlist ({n} skladby)",
-    "other": "Vytvořen playlist ({n} skladeb)"
-  },
+  "Made a playlist with {n} songs": {"one": "Vytvořen playlist ({n} skladba)", "few": "Vytvořen playlist ({n} skladby)", "other": "Vytvořen playlist ({n} skladeb)"},
   "playlist": "playlist",
   "Already in {name}": "Už je v playlistu {name}",
-  "Added {n} songs to {name}": {
-    "one": "Přidána {n} skladba do {name}",
-    "few": "Přidány {n} skladby do {name}",
-    "other": "Přidáno {n} skladeb do {name}"
-  },
-  "Add {n} songs to a playlist": {
-    "one": "Přidat {n} skladbu do playlistu",
-    "few": "Přidat {n} skladby do playlistu",
-    "other": "Přidat {n} skladeb do playlistu"
-  },
+  "Added {n} songs to {name}": {"one": "Přidána {n} skladba do {name}", "few": "Přidány {n} skladby do {name}", "other": "Přidáno {n} skladeb do {name}"},
+  "Add {n} songs to a playlist": {"one": "Přidat {n} skladbu do playlistu", "few": "Přidat {n} skladby do playlistu", "other": "Přidat {n} skladeb do playlistu"},
   "Your playlists sync to your account": "Vaše playlisty se synchronizují s vaším účtem",
   "Name it, and these go in first": "Pojmenujte jej a tyto skladby se přidají jako první",
   "Edit playlist": "Upravit playlist",
@@ -3400,16 +3124,8 @@
   "Couldn't load every song ({got})": "Nepodařilo se načíst všechny skladby ({got})",
   "Loading songs: {got}": "Načítání skladeb: {got}",
   "In your playlists as {name}": "Ve vašich playlistech jako {name}",
-  "In your playlists as {name} and {n} more parts": {
-    "one": "Ve vašich playlistech jako {name} a {n} další část",
-    "few": "Ve vašich playlistech jako {name} a {n} další části",
-    "other": "Ve vašich playlistech jako {name} a {n} dalších částí"
-  },
-  "{n} songs on it are no longer on YouTube and are left out": {
-    "one": "{n} skladba v něm už na YouTube není a byla vynechána",
-    "few": "{n} skladby v něm už na YouTube nejsou a byly vynechány",
-    "other": "{n} skladeb v něm už na YouTube není a bylo vynecháno"
-  },
+  "In your playlists as {name} and {n} more parts": {"one": "Ve vašich playlistech jako {name} a {n} další část", "few": "Ve vašich playlistech jako {name} a {n} další části", "other": "Ve vašich playlistech jako {name} a {n} dalších částí"},
+  "{n} songs on it are no longer on YouTube and are left out": {"one": "{n} skladba v něm už na YouTube není a byla vynechána", "few": "{n} skladby v něm už na YouTube nejsou a byly vynechány", "other": "{n} skladeb v něm už na YouTube není a bylo vynecháno"},
   "Update my copy": "Aktualizovat mou kopii",
   "Save to my playlists": "Uložit do mých playlistů",
   "Open my copy": "Otevřít mou kopii",
@@ -3431,7 +3147,6 @@
   "Couldn't load the chapters": "Kapitoly se nepodařilo načíst",
   "{error}\nTry again, or read it from another source.": "{error}\nZkuste to znovu nebo čtěte z jiného zdroje.",
   "Check back later, or read it from another source.": "Zkuste to později nebo čtěte z jiného zdroje.",
-  "Find a chapter": "Najít kapitolu",
   "No chapter called \"{chapterQuery}\"": "Žádná kapitola s názvem „{chapterQuery}“",
   "Try a number or another word.": "Zkuste číslo nebo jiné slovo.",
   "The same novel on your other sources. A linked one is offered under \"Read from\", and tried when this one fails.": "Stejný román na vašich dalších zdrojích. Propojený zdroj se zobrazí v „Číst ze zdroje“ a použije se, když tento selže.",
@@ -3448,11 +3163,7 @@
   "Find in chapter…": "Najít v kapitole…",
   "Previous match": "Předchozí výskyt",
   "Next match": "Další výskyt",
-  "Translating {transDone} of {n} passages ({label})…": {
-    "one": "Překládání odstavců: {transDone} z {n} ({label})…",
-    "few": "Překládání odstavců: {transDone} z {n} ({label})…",
-    "other": "Překládání odstavců: {transDone} z {n} ({label})…"
-  },
+  "Translating {transDone} of {n} passages ({label})…": {"one": "Překládání odstavců: {transDone} z {n} ({label})…", "few": "Překládání odstavců: {transDone} z {n} ({label})…", "other": "Překládání odstavců: {transDone} z {n} ({label})…"},
   "{title} · {n} of {n2}": "{title} · {n} z {n2}",
   "Find in chapter": "Najít v kapitole",
   "AI translation": "AI překlad",
@@ -3465,7 +3176,6 @@
   "Light theme": "Světlý motiv",
   "Dark theme": "Tmavý motiv",
   "Prev": "Předchozí",
-  "Chapters · {n}": "Kapitoly · {n}",
   "Controls": "Ovládání",
   "Reading mode": "Režim čtení",
   "Scroll": "Posouvání",
@@ -3517,11 +3227,7 @@
   "Glossary": "Slovníček",
   "This chapter returned empty content.": "Tato kapitola vrátila prázdný obsah.",
   "Novel plugins": "Pluginy pro romány",
-  "{n} novel plugins. Pin one to give it a slider on the Novels tab.": {
-    "one": "{n} plugin pro romány. Připněte jej a získá vlastní řádek na kartě Romány.",
-    "few": "{n} pluginy pro romány. Připněte plugin a získá vlastní řádek na kartě Romány.",
-    "other": "{n} pluginů pro romány. Připněte plugin a získá vlastní řádek na kartě Romány."
-  },
+  "{n} novel plugins. Pin one to give it a slider on the Novels tab.": {"one": "{n} plugin pro romány. Připněte jej a získá vlastní řádek na kartě Romány.", "few": "{n} pluginy pro romány. Připněte plugin a získá vlastní řádek na kartě Romány.", "other": "{n} pluginů pro romány. Připněte plugin a získá vlastní řádek na kartě Romány."},
   "Find a source": "Najít zdroj",
   "No novel plugins yet": "Zatím žádné pluginy pro romány",
   "Add LNReader's plugins above in one press, or paste the link of another novel plugin repository (an LNReader plugins.min.json or a repo.json) and press Add.": "Přidejte pluginy LNReader výše jedním klepnutím, nebo vložte odkaz na jiný repozitář pluginů pro romány (LNReader plugins.min.json nebo repo.json) a stiskněte Přidat.",
@@ -3624,16 +3330,8 @@
   "{name} is banned.": "Uživatel {name} byl zablokován.",
   "{name} lost their seat.": "Uživatel {name} přišel o místo.",
   "{name} can post again.": "Uživatel {name} může znovu psát.",
-  "{name} is timed out for {n} h.": {
-    "one": "{name} má dočasné ztlumení na {n} h.",
-    "few": "{name} má dočasné ztlumení na {n} h.",
-    "other": "{name} má dočasné ztlumení na {n} h."
-  },
-  "{name} is timed out for {n} min.": {
-    "one": "{name} má dočasné ztlumení na {n} min.",
-    "few": "{name} má dočasné ztlumení na {n} min.",
-    "other": "{name} má dočasné ztlumení na {n} min."
-  },
+  "{name} is timed out for {n} h.": {"one": "{name} má dočasné ztlumení na {n} h.", "few": "{name} má dočasné ztlumení na {n} h.", "other": "{name} má dočasné ztlumení na {n} h."},
+  "{name} is timed out for {n} min.": {"one": "{name} má dočasné ztlumení na {n} min.", "few": "{name} má dočasné ztlumení na {n} min.", "other": "{name} má dočasné ztlumení na {n} min."},
   "Time out 10 minutes": "Ztlumit na 10 minut",
   "Time out 1 hour": "Ztlumit na 1 hodinu",
   "Time out 1 day": "Ztlumit na 1 den",
@@ -3661,42 +3359,22 @@
   "Delete lounge": "Smazat salonek",
   "Everyone loses their seat and the messages are gone. This can't be undone.": "Všichni přijdou o své místo a zprávy zmizí. Tuto akci nelze vrátit zpět.",
   "How long each person waits between messages. Moderators don't wait.": "Jak dlouho musí každý čekat mezi zprávami. Moderátoři nečekají.",
-  "{n} seconds": {
-    "one": "{n} sekunda",
-    "few": "{n} sekundy",
-    "other": "{n} sekund"
-  },
+  "{n} seconds": {"one": "{n} sekunda", "few": "{n} sekundy", "other": "{n} sekund"},
   "Nobody is banned.": "Nikdo není zablokován.",
   "Unban": "Odblokovat",
   "Nothing this week.": "Tento týden nic.",
   "A moderator timed you out until {chatClock}. You can still read.": "Moderátor vás dočasně ztlumil do {chatClock}. Stále můžete číst.",
   "New in Party: you can post from {chatClock}. Read along until then.": "Nováček v Párty: psát můžete od {chatClock}. Do té doby můžete jen číst.",
-  "{n}/{limit} seats": {
-    "one": "{n}/{limit} míst",
-    "few": "{n}/{limit} míst",
-    "other": "{n}/{limit} míst"
-  },
-  "{n} here": {
-    "one": "{n} zde",
-    "few": "{n} zde",
-    "other": "{n} zde"
-  },
+  "{n}/{limit} seats": {"one": "{n}/{limit} míst", "few": "{n}/{limit} míst", "other": "{n}/{limit} míst"},
+  "{n} here": {"one": "{n} zde", "few": "{n} zde", "other": "{n} zde"},
   "slow mode {slow} s": "pomalý režim {slow} s",
   "Hide who is here": "Skrýt přítomné",
   "Show who is here": "Zobrazit přítomné",
   "Who is here": "Kdo je tady",
   "Official": "Oficiální",
-  "{size}/{n} seats": {
-    "one": "{size}/{n} místo",
-    "few": "{size}/{n} místa",
-    "other": "{size}/{n} míst"
-  },
+  "{size}/{n} seats": {"one": "{size}/{n} místo", "few": "{size}/{n} místa", "other": "{size}/{n} míst"},
   "Take a seat to read and post. Messages go after 24 hours, and so does your seat if you send nothing in that time.": "Zaujměte místo, abyste mohli číst a psát. Zprávy po 24 hodinách zmizí, stejně jako vaše místo, pokud za tu dobu nic nenapíšete.",
-  "Full: all {n} seats are taken. Try again later.": {
-    "one": "Plno: jediné ({n}) místo je obsazené. Zkuste to později.",
-    "few": "Plno: všechna {n} místa jsou obsazena. Zkuste to později.",
-    "other": "Plno: všech {n} míst je obsazeno. Zkuste to později."
-  },
+  "Full: all {n} seats are taken. Try again later.": {"one": "Plno: jediné ({n}) místo je obsazené. Zkuste to později.", "few": "Plno: všechna {n} místa jsou obsazena. Zkuste to později.", "other": "Plno: všech {n} míst je obsazeno. Zkuste to později."},
   "Take a seat": "Zaujmout místo",
   "IN THE LOUNGE — {size}/{limit}": "V SALONKU — {size}/{limit}",
   "{name} (you)": "{name} (vy)",
@@ -3754,20 +3432,12 @@
   "Full screen": "Celá obrazovka",
   "Back to the room": "Zpět do místnosti",
   "Waiting for {name}…": "Čekání na {name}…",
-  "Waiting for {name} and {n} more…": {
-    "one": "Čekání na {name} a {n} dalšího…",
-    "few": "Čekání na {name} a {n} další…",
-    "other": "Čekání na {name} a {n} dalších…"
-  },
+  "Waiting for {name} and {n} more…": {"one": "Čekání na {name} a {n} dalšího…", "few": "Čekání na {name} a {n} další…", "other": "Čekání na {name} a {n} dalších…"},
   "Listening together": "Společný poslech",
   "Listening with {host}": "Posloucháte s {host}",
   "Play / pause": "Přehrát / pozastavit",
   "Listen along": "Poslouchat společně",
-  "{name} and {n} more": {
-    "one": "{name} a {n} další",
-    "few": "{name} a {n} další",
-    "other": "{name} a {n} dalších"
-  },
+  "{name} and {n} more": {"one": "{name} a {n} další", "few": "{name} a {n} další", "other": "{name} a {n} dalších"},
   "You've been removed from Party": "Byli jste odebráni z Párty",
   "After a report, your access to Party (rooms, voice, messages and friends) was turned off. Everything else in VyseTV works as usual.": "Po nahlášení byl váš přístup do Párty (místnosti, hlas, zprávy a přátelé) vypnut. Vše ostatní ve VyseTV funguje jako obvykle.",
   "Hang out with everyone on VyseTV. Profiles, friends, rooms, voice chat and watch parties, all in one place.": "Setkávejte se se všemi na VyseTV. Profily, přátelé, místnosti, hlasový chat a společné sledování na jednom místě.",
@@ -3779,11 +3449,7 @@
   "Join the party": "Připojit se k Párty",
   "Edit profile": "Upravit profil",
   "Your profile and the people of VyseTV.": "Váš profil a lidé na VyseTV.",
-  "{n} online now": {
-    "one": "Právě online: {n}",
-    "few": "Právě online: {n}",
-    "other": "Právě online: {n}"
-  },
+  "{n} online now": {"one": "Právě online: {n}", "few": "Právě online: {n}", "other": "Právě online: {n}"},
   "Turn Party sounds off": "Vypnout zvuky Párty",
   "Turn Party sounds on": "Zapnout zvuky Párty",
   "Sounds": "Zvuky",
@@ -3862,21 +3528,9 @@
   "Breaking the rules can get you removed from Party.": "Porušování pravidel může vést k odebrání z Párty.",
   "YOUR LIBRARY": "VAŠE KNIHOVNA",
   "LIBRARY": "KNIHOVNA",
-  "{n} to watch": {
-    "one": "{n} ke zhlédnutí",
-    "few": "{n} ke zhlédnutí",
-    "other": "{n} ke zhlédnutí"
-  },
-  "{n} liked songs": {
-    "one": "{n} oblíbená skladba",
-    "few": "{n} oblíbené skladby",
-    "other": "{n} oblíbených skladeb"
-  },
-  "{n} playlists": {
-    "one": "{n} playlist",
-    "few": "{n} playlisty",
-    "other": "{n} playlistů"
-  },
+  "{n} to watch": {"one": "{n} ke zhlédnutí", "few": "{n} ke zhlédnutí", "other": "{n} ke zhlédnutí"},
+  "{n} liked songs": {"one": "{n} oblíbená skladba", "few": "{n} oblíbené skladby", "other": "{n} oblíbených skladeb"},
+  "{n} playlists": {"one": "{n} playlist", "few": "{n} playlisty", "other": "{n} playlistů"},
   "Private profiles share their library with friends only.": "Soukromé profily sdílejí svou knihovnu pouze s přáteli.",
   "Try again in a bit.": "Zkuste to za chvíli znovu.",
   "Your library is empty": "Vaše knihovna je prázdná",
@@ -3915,11 +3569,7 @@
   "The room is public now": "Místnost je nyní veřejná",
   "The room is private; share the invite code": "Místnost je soukromá; sdílejte zvací kód",
   "New invite code made; the old one stopped working": "Byl vytvořen nový zvací kód; starý přestal fungovat",
-  "Up to {n} people now": {
-    "one": "Nyní až pro {n} osobu",
-    "few": "Nyní až pro {n} osoby",
-    "other": "Nyní až pro {n} osob"
-  },
+  "Up to {n} people now": {"one": "Nyní až pro {n} osobu", "few": "Nyní až pro {n} osoby", "other": "Nyní až pro {n} osob"},
   "Only you and the people you pick control the watch party now": "Společné sledování nyní ovládáte jen vy a vámi vybraní lidé",
   "Edit name and topic": "Upravit název a téma",
   "Room size (up to {limit})": "Velikost místnosti (až {limit})",
@@ -3984,11 +3634,7 @@
   "Dune, then Dune Part Two": "Duna a pak Duna: Část druhá",
   "Listed for everyone": "Viditelné pro všechny",
   "People": "Lidé",
-  "Up to {n}": {
-    "one": "Až {n}",
-    "few": "Až {n}",
-    "other": "Až {n}"
-  },
+  "Up to {n}": {"one": "Až {n}", "few": "Až {n}", "other": "Až {n}"},
   "Room size": "Velikost místnosti",
   "Join with a code": "Připojit se kódem",
   "Private rooms share an 8-character invite code.": "Soukromé místnosti sdílejí 8znakový zvací kód.",
@@ -4079,22 +3725,10 @@
   "Looking for links…": "Hledání odkazů…",
   "Trying {name}…": "Zkouší se {name}…",
   "Nothing for this one · look again": "Pro tento titul nic · hledat znovu",
-  "{n} servers": {
-    "one": "{n} server",
-    "few": "{n} servery",
-    "other": "{n} serverů"
-  },
-  "{n} links": {
-    "one": "{n} odkaz",
-    "few": "{n} odkazy",
-    "other": "{n} odkazů"
-  },
+  "{n} servers": {"one": "{n} server", "few": "{n} servery", "other": "{n} serverů"},
+  "{n} links": {"one": "{n} odkaz", "few": "{n} odkazy", "other": "{n} odkazů"},
   "up to {best}": "až {best}",
-  "{n} didn’t play": {
-    "one": "{n} nešel přehrát",
-    "few": "{n} nešly přehrát",
-    "other": "{n} nešlo přehrát"
-  },
+  "{n} didn’t play": {"one": "{n} nešel přehrát", "few": "{n} nešly přehrát", "other": "{n} nešlo přehrát"},
   "Still extracting links on {name}…": "Stále se získávají odkazy z {name}…",
   "Looking for links on {name}…": "Hledání odkazů na {name}…",
   "Playing now": "Právě se přehrává",
@@ -4111,16 +3745,8 @@
   "On another server": "Na jiném serveru",
   "The host can switch the room to one": "Hostitel může místnost na některý přepnout",
   "Ends {ends}": "Končí v {ends}",
-  "{n} min sooner": {
-    "one": "o {n} min dříve",
-    "few": "o {n} min dříve",
-    "other": "o {n} min dříve"
-  },
-  "{n} min later": {
-    "one": "o {n} min později",
-    "few": "o {n} min později",
-    "other": "o {n} min později"
-  },
+  "{n} min sooner": {"one": "o {n} min dříve", "few": "o {n} min dříve", "other": "o {n} min dříve"},
+  "{n} min later": {"one": "o {n} min později", "few": "o {n} min později", "other": "o {n} min později"},
   "Ends {TimeOfDay}": "Končí v {TimeOfDay}",
   "Follow the host's subtitles": "Sledovat titulky hostitele",
   "Back to their file and timing": "Zpět na jeho soubor a časování",
@@ -4139,11 +3765,7 @@
   "Off · show a second language alongside": "Vypnuto · zobrazit druhý jazyk současně",
   "No subtitles found for this one": "Pro toto nebyly nalezeny žádné titulky",
   "Auto-translated": "Automaticky přeloženo",
-  "{n} files": {
-    "one": "{n} soubor",
-    "few": "{n} soubory",
-    "other": "{n} souborů"
-  },
+  "{n} files": {"one": "{n} soubor", "few": "{n} soubory", "other": "{n} souborů"},
   "Translated on demand": "Přeloženo na vyžádání",
   "Built in": "Vestavěné",
   "From {provider}": "Od {provider}",
@@ -4227,16 +3849,8 @@
   "Usenet stream stopped": "Stream Usenet se zastavil",
   "This Usenet release stopped. Try another source.": "Toto vydání Usenet se zastavilo. Zkuste jiný zdroj.",
   "{why}. Trying the next release…": "{why}. Zkouší se další vydání…",
-  "and {n} more sources": {
-    "one": "a {n} další zdroj",
-    "few": "a {n} další zdroje",
-    "other": "a {n} dalších zdrojů"
-  },
-  "Asking all {n} sources at once  ·  {done} answered": {
-    "one": "Dotazování {n} zdroje najednou  ·  odpovědělo: {done}",
-    "few": "Dotazování všech {n} zdrojů najednou  ·  odpovědělo: {done}",
-    "other": "Dotazování všech {n} zdrojů najednou  ·  odpovědělo: {done}"
-  },
+  "and {n} more sources": {"one": "a {n} další zdroj", "few": "a {n} další zdroje", "other": "a {n} dalších zdrojů"},
+  "Asking all {n} sources at once  ·  {done} answered": {"one": "Dotazování {n} zdroje najednou  ·  odpovědělo: {done}", "few": "Dotazování všech {n} zdrojů najednou  ·  odpovědělo: {done}", "other": "Dotazování všech {n} zdrojů najednou  ·  odpovědělo: {done}"},
   "Trying {value}  ·  {n} of {n2}": "Zkouší se {value}  ·  {n} z {n2}",
   "{name} doesn't have this one": "{name} tento titul nemá",
   "That's the latest episode": "Toto je nejnovější díl",
@@ -4245,11 +3859,7 @@
   "{what} is DASH, which this player can't play": "{what} je ve formátu DASH, který tento přehrávač neumí přehrát",
   "{what} isn't playing this one": "{what} toto nepřehrává",
   "Couldn't load {language} subtitles from {provider}. Try another.": "Nepodařilo se načíst titulky ({language}) od {provider}. Zkuste jiné.",
-  "Couldn't load any of {n} {language} subtitles. Try another.": {
-    "one": "Nepodařilo se načíst titulky ({language}, {n} soubor). Zkuste jiné.",
-    "few": "Nepodařilo se načíst žádné titulky ({language}, {n} soubory). Zkuste jiné.",
-    "other": "Nepodařilo se načíst žádné titulky ({language}, {n} souborů). Zkuste jiné."
-  },
+  "Couldn't load any of {n} {language} subtitles. Try another.": {"one": "Nepodařilo se načíst titulky ({language}, {n} soubor). Zkuste jiné.", "few": "Nepodařilo se načíst žádné titulky ({language}, {n} soubory). Zkuste jiné.", "other": "Nepodařilo se načíst žádné titulky ({language}, {n} souborů). Zkuste jiné."},
   "Translating subtitles to {tr}…": "Překládání titulků do jazyka {tr}…",
   "These subtitles stop at {end} of {total}. They are probably for another video; try another.": "Tyto titulky končí v {end} z {total}. Pravděpodobně patří k jinému videu; zkuste jiné.",
   "Getting ready to time this file…": "Příprava časování tohoto souboru…",
@@ -4286,11 +3896,7 @@
   "the words spoken, through {language}": "mluveného slova přes jazyk {language}",
   "Synced by {by} ({shift}s)": "Synchronizováno podle {by} ({shift} s)",
   "Synced by {by}, all the way through": "Synchronizováno podle {by} po celou dobu",
-  "checked at {n} places": {
-    "one": "ověřeno na {n} místě",
-    "few": "ověřeno na {n} místech",
-    "other": "ověřeno na {n} místech"
-  },
+  "checked at {n} places": {"one": "ověřeno na {n} místě", "few": "ověřeno na {n} místech", "other": "ověřeno na {n} místech"},
   "Subtitles synced to the video ({value}{d}s)": "Titulky synchronizovány s videem ({value}{d} s)",
   "Subtitles synced to the video, all the way through": "Titulky synchronizovány s videem po celou dobu",
   " · mpv is showing the line from {start}s, {value}s off": " · mpv zobrazuje řádek z {start} s, posun o {value} s",
@@ -4368,11 +3974,7 @@
   "Brightness {percent}%": "Jas {percent} %",
   "Volume {percent}%": "Hlasitost {percent} %",
   "Waiting for {name} to load…": "Čekání na načtení u {name}…",
-  "Waiting for {name} and {n} more to load…": {
-    "one": "Čekání na načtení u {name} a {n} dalšího…",
-    "few": "Čekání na načtení u {name} a {n} dalších…",
-    "other": "Čekání na načtení u {name} a {n} dalších…"
-  },
+  "Waiting for {name} and {n} more to load…": {"one": "Čekání na načtení u {name} a {n} dalšího…", "few": "Čekání na načtení u {name} a {n} dalších…", "other": "Čekání na načtení u {name} a {n} dalších…"},
   "Watch party · you're the host": "Společné sledování · jste hostitel",
   "Watch party · you can play and pause for everyone": "Společné sledování · můžete ovládat přehrávání pro všechny",
   "Watch party · the host controls playback": "Společné sledování · přehrávání ovládá hostitel",
@@ -4405,11 +4007,7 @@
   "Add addons": "Přidat doplňky",
   "No sources": "Žádné zdroje",
   "Loosen a filter to see more.": "Uvolněte některý filtr pro více výsledků.",
-  "Your addons found {n} torrents, but this device can only play them through a debrid service set up in the addon.": {
-    "one": "Vaše doplňky našly {n} torrent, ale toto zařízení jej může přehrát jen přes službu debrid nastavenou v doplňku.",
-    "few": "Vaše doplňky našly {n} torrenty, ale toto zařízení je může přehrát jen přes službu debrid nastavenou v doplňku.",
-    "other": "Vaše doplňky našly {n} torrentů, ale toto zařízení je může přehrát jen přes službu debrid nastavenou v doplňku."
-  },
+  "Your addons found {n} torrents, but this device can only play them through a debrid service set up in the addon.": {"one": "Vaše doplňky našly {n} torrent, ale toto zařízení jej může přehrát jen přes službu debrid nastavenou v doplňku.", "few": "Vaše doplňky našly {n} torrenty, ale toto zařízení je může přehrát jen přes službu debrid nastavenou v doplňku.", "other": "Vaše doplňky našly {n} torrentů, ale toto zařízení je může přehrát jen přes službu debrid nastavenou v doplňku."},
   "Your addons have nothing for this right now.\n\n{notes}": "Vaše doplňky pro toto momentálně nic nemají.\n\n{notes}",
   "Your addons have nothing for this right now.": "Vaše doplňky pro toto momentálně nic nemají.",
   "Play with VyseTV’s servers instead": "Přehrát raději přes servery VyseTV",
@@ -4536,12 +4134,11 @@
   "Saved translations cleared": "Uložené překlady vymazány",
   "Names, sects and skills always translated the same way, in every chapter.": "Jména, sekty a schopnosti budou v každé kapitole přeloženy vždy stejně.",
   "No terms yet": "Zatím žádné výrazy",
-  "{n} terms": {
-    "one": "{n} výraz",
-    "few": "{n} výrazy",
-    "other": "{n} výrazů"
-  },
+  "{n} terms": {"one": "{n} výraz", "few": "{n} výrazy", "other": "{n} výrazů"},
   "Holding a paragraph in the reader can pin one too": "Výraz můžete připnout i podržením odstavce ve čtečce",
+  "AI Quota": "AI Quota",
+  "Monthly budget": "Monthly budget",
+  "KOReader Sync (kosync)": "KOReader Sync (kosync)",
   "Native llama.cpp engine loaded on-device.": "Nativní jádro llama.cpp je načteno v zařízení.",
   "Native libvysetv_llama runtime not found on this OS build.": "Nativní běhové prostředí libvysetv_llama nebylo v tomto sestavení systému nalezeno.",
   "Use": "Použít",
@@ -4603,17 +4200,9 @@
   "Select at least one scope below first.": "Nejprve níže vyberte alespoň jednu oblast.",
   "Save Backup As": "Uložit zálohu jako",
   "Enter the full destination path for your .json backup file.": "Zadejte celou cílovou cestu pro záložní soubor .json.",
-  "Saved {n} items to {path}": {
-    "one": "Uložena {n} položka do {path}",
-    "few": "Uloženy {n} položky do {path}",
-    "other": "Uloženo {n} položek do {path}"
-  },
+  "Saved {n} items to {path}": {"one": "Uložena {n} položka do {path}", "few": "Uloženy {n} položky do {path}", "other": "Uloženo {n} položek do {path}"},
   "Backup failed: {e}": "Zálohování selhalo: {e}",
-  "Copied {n} items ({kb} KB JSON) to clipboard": {
-    "one": "Zkopírována {n} položka ({kb} KB JSON) do schránky",
-    "few": "Zkopírovány {n} položky ({kb} KB JSON) do schránky",
-    "other": "Zkopírováno {n} položek ({kb} KB JSON) do schránky"
-  },
+  "Copied {n} items ({kb} KB JSON) to clipboard": {"one": "Zkopírována {n} položka ({kb} KB JSON) do schránky", "few": "Zkopírovány {n} položky ({kb} KB JSON) do schránky", "other": "Zkopírováno {n} položek ({kb} KB JSON) do schránky"},
   "Copy failed: {e}": "Kopírování selhalo: {e}",
   "Paste Backup JSON": "Vložit zálohu JSON",
   "Clipboard is empty. Paste VyseTV backup JSON below:": "Schránka je prázdná. Níže vložte zálohu VyseTV ve formátu JSON:",
@@ -4633,26 +4222,10 @@
   "Deleted {fileName}": "Smazáno: {fileName}",
   "This backup contains no restorable sections.": "Tato záloha neobsahuje žádné obnovitelné sekce.",
   "Restored {items} across {sections}": "Obnoveno: {items} ({sections})",
-  "{n} items": {
-    "one": "{n} položka",
-    "few": "{n} položky",
-    "other": "{n} položek"
-  },
-  "{n} sections": {
-    "one": "{n} sekce",
-    "few": "{n} sekce",
-    "other": "{n} sekcí"
-  },
-  "{n} removed": {
-    "one": "Odebráno: {n}",
-    "few": "Odebráno: {n}",
-    "other": "Odebráno: {n}"
-  },
-  "{n} notes": {
-    "one": "{n} poznámka",
-    "few": "{n} poznámky",
-    "other": "{n} poznámek"
-  },
+  "{n} items": {"one": "{n} položka", "few": "{n} položky", "other": "{n} položek"},
+  "{n} sections": {"one": "{n} sekce", "few": "{n} sekce", "other": "{n} sekcí"},
+  "{n} removed": {"one": "Odebráno: {n}", "few": "Odebráno: {n}", "other": "Odebráno: {n}"},
+  "{n} notes": {"one": "{n} poznámka", "few": "{n} poznámky", "other": "{n} poznámek"},
   "Restore failed: {e}": "Obnovení selhalo: {e}",
   "Export Backup": "Exportovat zálohu",
   "Your setup, lists and preferences in one .json file, to keep or to move to another device.": "Vaše nastavení, seznamy a předvolby v jednom souboru .json pro úschovu nebo přenos na jiné zařízení.",
@@ -4698,11 +4271,7 @@
   "A dated snapshot of this device, to go back to.": "Datovaný snímek tohoto zařízení pro případný návrat.",
   "Restore ({n})": "Obnovit ({n})",
   "Browser Backup & Restore": "Zálohování a obnovení přes prohlížeč",
-  "Scan this QR code or open the address in any browser on the same Wi-Fi/LAN to download this backup ({n} items) or upload a .json backup file to this device.": {
-    "one": "Naskenujte tento QR kód nebo otevřete adresu v libovolném prohlížeči ve stejné síti Wi-Fi/LAN a stáhněte tuto zálohu ({n} položka), nebo do tohoto zařízení nahrajte záložní soubor .json.",
-    "few": "Naskenujte tento QR kód nebo otevřete adresu v libovolném prohlížeči ve stejné síti Wi-Fi/LAN a stáhněte tuto zálohu ({n} položky), nebo do tohoto zařízení nahrajte záložní soubor .json.",
-    "other": "Naskenujte tento QR kód nebo otevřete adresu v libovolném prohlížeči ve stejné síti Wi-Fi/LAN a stáhněte tuto zálohu ({n} položek), nebo do tohoto zařízení nahrajte záložní soubor .json."
-  },
+  "Scan this QR code or open the address in any browser on the same Wi-Fi/LAN to download this backup ({n} items) or upload a .json backup file to this device.": {"one": "Naskenujte tento QR kód nebo otevřete adresu v libovolném prohlížeči ve stejné síti Wi-Fi/LAN a stáhněte tuto zálohu ({n} položka), nebo do tohoto zařízení nahrajte záložní soubor .json.", "few": "Naskenujte tento QR kód nebo otevřete adresu v libovolném prohlížeči ve stejné síti Wi-Fi/LAN a stáhněte tuto zálohu ({n} položky), nebo do tohoto zařízení nahrajte záložní soubor .json.", "other": "Naskenujte tento QR kód nebo otevřete adresu v libovolném prohlížeči ve stejné síti Wi-Fi/LAN a stáhněte tuto zálohu ({n} položek), nebo do tohoto zařízení nahrajte záložní soubor .json."},
   "Copy URL": "Kopírovat URL",
   "Household Bubble Invite": "Pozvánka do domácí bubliny",
   "{senderDeviceName} ({senderPlatform}) wants to add this device to Bubble {bubbleId}.": "{senderDeviceName} ({senderPlatform}) chce přidat toto zařízení do bubliny {bubbleId}.",
@@ -4791,11 +4360,7 @@
   "Here now": "Právě dostupné",
   "Away": "Mimo dosah",
   "Host: {address}": "Server: {address}",
-  "{n} tries left": {
-    "one": "Zbývá {n} pokus",
-    "few": "Zbývají {n} pokusy",
-    "other": "Zbývá {n} pokusů"
-  },
+  "{n} tries left": {"one": "Zbývá {n} pokus", "few": "Zbývají {n} pokusy", "other": "Zbývá {n} pokusů"},
   "Liquid Glass": "Liquid Glass",
   "Move a slider and all the glass in the app follows": "Posuňte posuvník a veškeré sklo v aplikaci se přizpůsobí",
   "Turn it on to choose how it looks and moves": "Zapněte jej a vyberte, jak bude vypadat a pohybovat se",
@@ -4888,21 +4453,9 @@
   "and type": "a zadejte",
   "Portuguese (BR)": "Portugalština (BR)",
   "Many languages": "Více jazyků",
-  "{n} days ago": {
-    "one": "před {n} dnem",
-    "few": "před {n} dny",
-    "other": "před {n} dny"
-  },
-  "{n} months ago": {
-    "one": "před {n} měsícem",
-    "few": "před {n} měsíci",
-    "other": "před {n} měsíci"
-  },
-  "{n} years ago": {
-    "one": "před {n} rokem",
-    "few": "před {n} lety",
-    "other": "před {n} lety"
-  },
+  "{n} days ago": {"one": "před {n} dnem", "few": "před {n} dny", "other": "před {n} dny"},
+  "{n} months ago": {"one": "před {n} měsícem", "few": "před {n} měsíci", "other": "před {n} měsíci"},
+  "{n} years ago": {"one": "před {n} rokem", "few": "před {n} lety", "other": "před {n} lety"},
   "{name} is in Your addons ({description}).": "Doplněk {name} je ve Vašich doplňcích ({description}).",
   "This removes {name} and its local plugin scripts from Your addons.": "Tímto odeberete {name} a jeho místní skripty pluginů z Vašich doplňků.",
   "Uninstall": "Odinstalovat",
@@ -4912,21 +4465,13 @@
   "Show all": "Zobrazit vše",
   "Find plugins": "Najít pluginy",
   "Repositories of scraper plugins from the community, checked every day.": "Komunitní repozitáře scraper pluginů, kontrolované každý den.",
-  "{n} repositories with {plugins} plugins from the community, checked every day. One press adds a repository to Your addons.": {
-    "one": "{n} repozitář s pluginy ({plugins}) od komunity, kontrolováno každý den. Jedním stisknutím přidáte repozitář do Vašich doplňků.",
-    "few": "{n} repozitáře s pluginy ({plugins}) od komunity, kontrolováno každý den. Jedním stisknutím přidáte repozitář do Vašich doplňků.",
-    "other": "{n} repozitářů s pluginy ({plugins}) od komunity, kontrolováno každý den. Jedním stisknutím přidáte repozitář do Vašich doplňků."
-  },
+  "{n} repositories with {plugins} plugins from the community, checked every day. One press adds a repository to Your addons.": {"one": "{n} repozitář s pluginy ({plugins}) od komunity, kontrolováno každý den. Jedním stisknutím přidáte repozitář do Vašich doplňků.", "few": "{n} repozitáře s pluginy ({plugins}) od komunity, kontrolováno každý den. Jedním stisknutím přidáte repozitář do Vašich doplňků.", "other": "{n} repozitářů s pluginy ({plugins}) od komunity, kontrolováno každý den. Jedním stisknutím přidáte repozitář do Vašich doplňků."},
   "Every language": "Všechny jazyky",
   "Picked": "Doporučené",
   "by {author}": "od {author}",
   "Vega providers": "Poskytovatelé Vega",
   "Scraper list": "Seznam scraperů",
-  "{n} plugins": {
-    "one": "{n} plugin",
-    "few": "{n} pluginy",
-    "other": "{n} pluginů"
-  },
+  "{n} plugins": {"one": "{n} plugin", "few": "{n} pluginy", "other": "{n} pluginů"},
   "Installed": "Nainstalováno",
   "Install": "Nainstalovat",
   "Search plugins, sites, languages": "Hledat pluginy, weby, jazyky",
@@ -4971,19 +4516,11 @@
   "Names and posters of films, shows, songs, books and manga. Off: only \"Watching a movie\", \"Listening to music\" and the like": "Názvy a plakáty filmů, seriálů, skladeb, knih a mangy. Vypnuto: pouze „Sleduje film“, „Poslouchá hudbu“ a podobně",
   "Not set up yet": "Zatím nenastaveno",
   "Sign in again to keep it updated": "Pro udržení synchronizace se znovu přihlaste",
-  "{n} waiting": {
-    "one": "Čeká: {n}",
-    "few": "Čeká: {n}",
-    "other": "Čeká: {n}"
-  },
+  "{n} waiting": {"one": "Čeká: {n}", "few": "Čeká: {n}", "other": "Čeká: {n}"},
   "Connected as {userName}": "Přihlášeno jako {userName}",
   "sign-in ends soon": "přihlášení brzy vyprší",
   "updated {ago}": "aktualizováno {ago}",
-  "{n} not found there": {
-    "one": "Nenalezeno tam: {n}",
-    "few": "Nenalezeno tam: {n}",
-    "other": "Nenalezeno tam: {n}"
-  },
+  "{n} not found there": {"one": "Nenalezeno tam: {n}", "few": "Nenalezeno tam: {n}", "other": "Nenalezeno tam: {n}"},
   "last update didn't go through: {problem}": "poslední aktualizace neprošla: {problem}",
   "Connected services": "Propojené služby",
   "What you watch in VyseTV keeps your lists there up to date. Signing in stays on this device.": "To, co sledujete ve VyseTV, udržuje vaše tamní seznamy aktuální. Přihlášení zůstává v tomto zařízení.",
@@ -5154,6 +4691,43 @@
   "The drive you picked isn't plugged in, so downloads go on this device until it's back": "Vybraný disk není připojen, takže se stahování ukládají do tohoto zařízení, dokud jej nepřipojíte zpět",
   "Where new downloads go": "Kam se ukládají nová stahování",
   "Plug in a USB drive or put in a memory card to save downloads on it": "Připojte USB disk nebo vložte paměťovou kartu, abyste na ně mohli ukládat stahování",
+  "Wi-Fi only": "Wi-Fi only",
+  "Pause queued downloads when using mobile data": "Pause queued downloads when using mobile data",
+  "Download notifications": "Download notifications",
+  "Show progress and completion alerts": "Show progress and completion alerts",
+  "Speed limit": "Speed limit",
+  "Cap total download speed across active tasks": "Cap total download speed across active tasks",
+  "Video download slots": "Video download slots",
+  "How many videos or torrents run at once": "How many videos or torrents run at once",
+  "Chapter & song slots": "Chapter & song slots",
+  "How many manga, novel, song, or audiobook tasks run at once": "How many manga, novel, song, or audiobook tasks run at once",
+  "Video parallel connections": "Video parallel connections",
+  "Split direct HTTP video downloads across multiple Range requests": "Split direct HTTP video downloads across multiple Range requests",
+  "Resumable video downloads": "Resumable video downloads",
+  "Keep partial files and resume with HTTP Range headers": "Keep partial files and resume with HTTP Range headers",
+  "Manga page concurrency": "Manga page concurrency",
+  "Parallel page downloads per chapter": "Parallel page downloads per chapter",
+  "Save manga as CBZ": "Save manga as CBZ",
+  "Pack each finished chapter into a portable .cbz archive with ComicInfo.xml": "Pack each finished chapter into a portable .cbz archive with ComicInfo.xml",
+  "Split tall manga images": "Split tall manga images",
+  "Slice very tall webtoon strips into smaller PNG segments": "Slice very tall webtoon strips into smaller PNG segments",
+  "HLS segment concurrency": "HLS segment concurrency",
+  "Parallel segment workers for HLS streams": "Parallel segment workers for HLS streams",
+  "Novel download format": "Novel download format",
+  "File format written for saved novel chapters": "File format written for saved novel chapters",
+  "Translate novels on download": "Translate novels on download",
+  "Run AI translation before saving novel chapters offline": "Run AI translation before saving novel chapters offline",
+  "Novel request delay": "Novel request delay",
+  "Pause between novel chapter requests to avoid rate limits": "Pause between novel chapter requests to avoid rate limits",
+  "Novel failure cooldown": "Novel failure cooldown",
+  "Pause novel requests after a failure before retrying": "Pause novel requests after a failure before retrying",
+  "Auto-download while reading": "Auto-download while reading",
+  "Automatically queue the next chapters when reading manga or novels": "Automatically queue the next chapters when reading manga or novels",
+  "Auto-delete read chapters": "Auto-delete read chapters",
+  "Remove downloaded chapters once you read past them": "Remove downloaded chapters once you read past them",
+  "External downloader": "External downloader",
+  "Optional URL template with {url}, such as idmp://{url}": "Optional URL template with {url}, such as idmp://{url}",
+  "Set": "Set",
   "Names are looked up with your server now": "Názvy se nyní překládají přes váš server",
   "Look up the sites VyseTV uses over HTTPS with the service you pick, instead of your network's DNS. It gets past DNS blocks and keeps the lookups private. Off: your network's DNS": "Překládá weby používané VyseTV přes HTTPS pomocí vybrané služby místo DNS vaší sítě. Obchází blokování DNS a chrání soukromí dotazů. Vypnuto: DNS vaší sítě",
   "Custom…": "Vlastní…",
@@ -5164,11 +4738,7 @@
   "Check and save": "Ověřit a uložit",
   "One per line, like udp://tracker.example.org:1337/announce": "Jeden na řádek, např. udp://tracker.example.org:1337/announce",
   "No trackers of your own": "Žádné vlastní trackery",
-  "{n} trackers saved": {
-    "one": "Uložen {n} tracker",
-    "few": "Uloženy {n} trackery",
-    "other": "Uloženo {n} trackerů"
-  },
+  "{n} trackers saved": {"one": "Uložen {n} tracker", "few": "Uloženy {n} trackery", "other": "Uloženo {n} trackerů"},
   "For torrent sources, with P2P streaming on. Changes apply from the next torrent you play": "Pro torrentové zdroje při zapnutém P2P streamování. Změny platí od dalšího přehraného torrentu",
   "How much of the video is kept ready. More plays smoother; too much can close VyseTV on a device with little memory": "Kolik videa se drží připraveno. Více zajistí plynulejší přehrávání; příliš mnoho může na zařízení s malou pamětí ukončit VyseTV",
   "Peers per torrent at once. Fewer can help a slow router": "Počet současných uzlů na jeden torrent. Méně může pomoci pomalému routeru",
@@ -5180,16 +4750,8 @@
   "{PlayerEngine}. Applies from the next video": "{PlayerEngine}. Platí od dalšího videa",
   "Automatically skips CPU-heavy 1080p/4K/48fps AV1 streams when this device has no hardware AV1 decoder": "Automaticky přeskakuje procesorově náročné 1080p/4K/48fps streamy AV1, pokud zařízení nemá hardwarový dekodér AV1",
   "Recent playbacks": "Nedávná přehrávání",
-  "Nothing played yet. The last {n} videos you open are kept here, each with a report card to photograph when one will not play": {
-    "one": "Zatím nic nepřehráno. Zde se uchovává poslední {n} otevřené video s diagnostickou kartou k vyfocení, když se nepřehraje",
-    "few": "Zatím nic nepřehráno. Zde se uchovávají poslední {n} otevřená videa, každé s diagnostickou kartou k vyfocení, když se některé nepřehraje",
-    "other": "Zatím nic nepřehráno. Zde se uchovává posledních {n} otevřených videí, každé s diagnostickou kartou k vyfocení, když se některé nepřehraje"
-  },
-  "The last {n} videos you opened. Pick one for its report card, and take a photo of it when you report a problem": {
-    "one": "Poslední {n} otevřené video. Vyberte jej pro diagnostickou kartu a při hlášení problému ji vyfoťte",
-    "few": "Poslední {n} otevřená videa. Vyberte některé pro diagnostickou kartu a při hlášení problému ji vyfoťte",
-    "other": "Posledních {n} otevřených videí. Vyberte některé pro diagnostickou kartu a při hlášení problému ji vyfoťte"
-  },
+  "Nothing played yet. The last {n} videos you open are kept here, each with a report card to photograph when one will not play": {"one": "Zatím nic nepřehráno. Zde se uchovává poslední {n} otevřené video s diagnostickou kartou k vyfocení, když se nepřehraje", "few": "Zatím nic nepřehráno. Zde se uchovávají poslední {n} otevřená videa, každé s diagnostickou kartou k vyfocení, když se některé nepřehraje", "other": "Zatím nic nepřehráno. Zde se uchovává posledních {n} otevřených videí, každé s diagnostickou kartou k vyfocení, když se některé nepřehraje"},
+  "The last {n} videos you opened. Pick one for its report card, and take a photo of it when you report a problem": {"one": "Poslední {n} otevřené video. Vyberte jej pro diagnostickou kartu a při hlášení problému ji vyfoťte", "few": "Poslední {n} otevřená videa. Vyberte některé pro diagnostickou kartu a při hlášení problému ji vyfoťte", "other": "Posledních {n} otevřených videí. Vyberte některé pro diagnostickou kartu a při hlášení problému ji vyfoťte"},
   "Skip buttons": "Tlačítka přeskakování",
   "Which ones the player offers. A part you turn off just plays": "Která tlačítka přehrávač nabízí. Vypnutá část se normálně přehraje",
   "Autoplay order": "Pořadí automatického přehrávání",
@@ -5264,36 +4826,20 @@
   "No Usenet setup on this device": "Na tomto zařízení není nastaven žádný Usenet",
   "Forget Usenet setup?": "Zapomenout nastavení Usenetu?",
   "Your {providers} and {indexers} are removed from this device, with what releases did and the statistics.": "Z tohoto zařízení budou odebráni vaši poskytovatelé a indexery ({providers}, {indexers}) spolu s historií vydání a statistikami.",
-  "{n} providers": {
-    "one": "{n} poskytovatel",
-    "few": "{n} poskytovatelé",
-    "other": "{n} poskytovatelů"
-  },
-  "{n} indexers": {
-    "one": "{n} indexer",
-    "few": "{n} indexery",
-    "other": "{n} indexerů"
-  },
+  "{n} providers": {"one": "{n} poskytovatel", "few": "{n} poskytovatelé", "other": "{n} poskytovatelů"},
+  "{n} indexers": {"one": "{n} indexer", "few": "{n} indexery", "other": "{n} indexerů"},
   "Usenet setup forgotten": "Nastavení Usenetu bylo vymazáno",
   "Clear manga reading history": "Vymazat historii čtení mangy",
   "Empties Continue reading and forgets every saved page.": "Vyprázdní Pokračovat ve čtení a zapomene všechny uložené stránky.",
   "No reading history to clear": "Žádná historie čtení k vymazání",
   "Clear reading history?": "Vymazat historii čtení?",
-  "Continue reading will be empty ({n} titles).": {
-    "one": "Pokračovat ve čtení bude prázdné ({n} titul).",
-    "few": "Pokračovat ve čtení bude prázdné ({n} tituly).",
-    "other": "Pokračovat ve čtení bude prázdné ({n} titulů)."
-  },
+  "Continue reading will be empty ({n} titles).": {"one": "Pokračovat ve čtení bude prázdné ({n} titul).", "few": "Pokračovat ve čtení bude prázdné ({n} tituly).", "other": "Pokračovat ve čtení bude prázdné ({n} titulů)."},
   "Reading history cleared": "Historie čtení vymazána",
   "Clear novel reading history": "Vymazat historii čtení románů",
   "Empties Continue reading and forgets every saved chapter position.": "Vyprázdní Pokračovat ve čtení a zapomene všechny uložené pozice kapitol.",
   "No novel history to clear": "Žádná historie románů k vymazání",
   "Clear novel reading history?": "Vymazat historii čtení románů?",
-  "Continue reading will be empty ({n} novels).": {
-    "one": "Pokračovat ve čtení bude prázdné ({n} román).",
-    "few": "Pokračovat ve čtení bude prázdné ({n} romány).",
-    "other": "Pokračovat ve čtení bude prázdné ({n} románů)."
-  },
+  "Continue reading will be empty ({n} novels).": {"one": "Pokračovat ve čtení bude prázdné ({n} román).", "few": "Pokračovat ve čtení bude prázdné ({n} romány).", "other": "Pokračovat ve čtení bude prázdné ({n} románů)."},
   "Novel reading history cleared": "Historie čtení románů vymazána",
   "Delete account": "Smazat účet",
   "Deletes @{username} with your profile, friends, messages and synced data. This can't be undone.": "Smaže @{username} spolu s vaším profilem, přáteli, zprávami a synchronizovanými daty. Tuto akci nelze vrátit zpět.",
@@ -5342,11 +4888,7 @@
   "From the lists your addons offer. Installing one adds it to Your addons.": "Ze seznamů, které nabízejí vaše doplňky. Instalací jej přidáte do Vašich doplňků.",
   "Couldn't load this list from {name}.": "Tento seznam z {name} se nepodařilo načíst.",
   "This list is empty.": "Tento seznam je prázdný.",
-  "Search {name} ({n} addons)": {
-    "one": "Hledat v {name} ({n} doplněk)",
-    "few": "Hledat v {name} ({n} doplňky)",
-    "other": "Hledat v {name} ({n} doplňků)"
-  },
+  "Search {name} ({n} addons)": {"one": "Hledat v {name} ({n} doplněk)", "few": "Hledat v {name} ({n} doplňky)", "other": "Hledat v {name} ({n} doplňků)"},
   "No addons match \"{query}\".": "Žádné doplňky neodpovídají dotazu „{query}“.",
   "Set up": "Nastavit",
   "Catalogs": "Katalogy",
@@ -5356,10 +4898,7 @@
   "Reading its plugins…": "Načítání jeho pluginů…",
   "Reading its plugins: {done} of {total}": "Načítání jeho pluginů: {done} z {total}",
   "No plugins in this repository.": "V tomto repozitáři nejsou žádné pluginy.",
-  "{enabled} of {total} plugins enabled": {
-    "one": "Povolen {enabled} z {total} pluginu",
-    "other": "Povoleno {enabled} z {total} pluginů"
-  },
+  "{enabled} of {total} plugins enabled": {"one": "Povolen {enabled} z {total} pluginu", "other": "Povoleno {enabled} z {total} pluginů"},
   "All on": "Vše zapnout",
   "All off": "Vše vypnout",
   "Search {count} plugins…": "Hledat v {count} pluginech…",
@@ -5369,11 +4908,7 @@
   "None of its plugins lists titles to browse. They still find sources for what you play.": "Žádný z jeho pluginů nenabízí katalogy k procházení. Stále ale hledají zdroje pro přehrávání.",
   "Turned on, a plugin's catalogs show on Home, Discover and search, and its titles open on their own pages. Comic and novel plugins show in Manga and Novels.": "Po zapnutí se katalogy pluginu zobrazí na Domů, v Objevovat a ve vyhledávání a jeho tituly se otevírají na vlastních stránkách. Pluginy pro komiksy a romány se zobrazí v Manze a Románech.",
   "In Manga": "V Manze",
-  "{n} catalogs: {names}{value}": {
-    "one": "{n} katalog: {names}{value}",
-    "few": "{n} katalogy: {names}{value}",
-    "other": "{n} katalogů: {names}{value}"
-  },
+  "{n} catalogs: {names}{value}": {"one": "{n} katalog: {names}{value}", "few": "{n} katalogy: {names}{value}", "other": "{n} katalogů: {names}{value}"},
   "Rows on Home · {name}": "Řádky na Domů · {name}",
   "A row on Home": "Řádek na Domů",
   "A card under \"More from {name}\", and on Discover": "Karta v sekci „Více od {name}“ a v Objevovat",
@@ -5479,11 +5014,7 @@
   "The sections in the navbar, in order: top to bottom on the rail; on a phone, the first three in the bar and the rest under More.": "Sekce v navigační liště podle pořadí: shora dolů v postranní liště; na telefonu první tři v liště a zbytek pod Další.",
   "The sections in the navbar, in order: top to bottom on the rail; on a phone, left to right in a bar that slides.": "Sekce v navigační liště podle pořadí: shora dolů v postranní liště; na telefonu zleva doprava v posuvné liště.",
   "Drag a row or use the arrows to move it; switch one off to hide it. VyseTV opens on the first one showing, and Back returns to it. Profile and settings are always there.": "Pořadí změníte přetažením řádku nebo šipkami; vypnutím sekci skryjete. VyseTV se otevře na první zobrazené a Zpět se k ní vrátí. Profil a nastavení jsou vždy dostupné.",
-  "Left out {n} that aren't trackers": {
-    "one": "Vynechána {n} položka, která není tracker",
-    "few": "Vynechány {n} položky, které nejsou trackery",
-    "other": "Vynecháno {n} položek, které nejsou trackery"
-  },
+  "Left out {n} that aren't trackers": {"one": "Vynechána {n} položka, která není tracker", "few": "Vynechány {n} položky, které nejsou trackery", "other": "Vynecháno {n} položek, které nejsou trackery"},
   "Offer": "Nabízet",
   "Stop offering": "Přestat nabízet",
   "Open its report card": "Otevřít diagnostickou kartu",
@@ -5515,25 +5046,13 @@
   "Type server addresses, passwords and API keys on your phone instead of with the remote.": "Zadávejte adresy serverů, hesla a klíče API na telefonu místo ovladačem.",
   "NNTP providers": "Poskytovatelé NNTP",
   "None added yet": "Zatím žádný nepřidán",
-  "{n} providers, {on} on": {
-    "one": "{n} poskytovatel, zapnuto: {on}",
-    "few": "{n} poskytovatelé, zapnuto: {on}",
-    "other": "{n} poskytovatelů, zapnuto: {on}"
-  },
-  "{count}. {host}:{port} • {n} connections • Priority {priority}": {
-    "one": "{count}. {host}:{port} • {n} připojení • Priorita {priority}",
-    "few": "{count}. {host}:{port} • {n} připojení • Priorita {priority}",
-    "other": "{count}. {host}:{port} • {n} připojení • Priorita {priority}"
-  },
+  "{n} providers, {on} on": {"one": "{n} poskytovatel, zapnuto: {on}", "few": "{n} poskytovatelé, zapnuto: {on}", "other": "{n} poskytovatelů, zapnuto: {on}"},
+  "{count}. {host}:{port} • {n} connections • Priority {priority}": {"one": "{count}. {host}:{port} • {n} připojení • Priorita {priority}", "few": "{count}. {host}:{port} • {n} připojení • Priorita {priority}", "other": "{count}. {host}:{port} • {n} připojení • Priorita {priority}"},
   "Add NNTP provider": "Přidat poskytovatele NNTP",
   "That is as many providers as there can be (64).": "Dosáhli jste maximálního počtu poskytovatelů (64).",
   "Priority {priority}": "Priorita {priority}",
   "Newznab indexers": "Indexery Newznab",
-  "{n} indexers, {on} on": {
-    "one": "{n} indexer, zapnuto: {on}",
-    "few": "{n} indexery, zapnuto: {on}",
-    "other": "{n} indexerů, zapnuto: {on}"
-  },
+  "{n} indexers, {on} on": {"one": "{n} indexer, zapnuto: {on}", "few": "{n} indexery, zapnuto: {on}", "other": "{n} indexerů, zapnuto: {on}"},
   "Add Newznab indexer": "Přidat indexer Newznab",
   "That is as many indexers as there can be (20).": "Dosáhli jste maximálního počtu indexerů (20).",
   "Search lower priorities only as fallback": "Prohledávat nižší priority jen jako zálohu",
@@ -5552,11 +5071,7 @@
   "Maximum release size": "Maximální velikost vydání",
   "A season pack counts per episode when the season says how many it has.": "Balíček celé řady se počítá na jeden díl, pokud řada uvádí počet dílů.",
   "Maximum release age": "Maximální stáří vydání",
-  "{n} days": {
-    "one": "{n} den",
-    "few": "{n} dny",
-    "other": "{n} dní"
-  },
+  "{n} days": {"one": "{n} den", "few": "{n} dny", "other": "{n} dní"},
   "Maximum results": "Maximum výsledků",
   "Results shown in all, from every indexer, after the filters and sorting. An indexer's own fetch limit stays as it is.": "Celkový počet zobrazených výsledků ze všech indexerů po filtrování a řazení. Vlastní limit načtení indexeru zůstává zachován.",
   "Default fetch limit": "Výchozí limit načtení",
@@ -5707,16 +5222,8 @@
   "Applying…": "Používání…",
   "Tune {name}": "Vyladit {name}",
   "Checking the connection limit: {count} accepted so far…": "Kontrola limitu připojení: zatím přijato {count}…",
-  "Measuring port {port} with {n} connections…": {
-    "one": "Měření portu {port} (připojení: {n})…",
-    "few": "Měření portu {port} (připojení: {n})…",
-    "other": "Měření portu {port} (připojení: {n})…"
-  },
-  "Measuring {n} connections…": {
-    "one": "Měření {n} připojení…",
-    "few": "Měření {n} připojení…",
-    "other": "Měření {n} připojení…"
-  },
+  "Measuring port {port} with {n} connections…": {"one": "Měření portu {port} (připojení: {n})…", "few": "Měření portu {port} (připojení: {n})…", "other": "Měření portu {port} (připojení: {n})…"},
+  "Measuring {n} connections…": {"one": "Měření {n} připojení…", "few": "Měření {n} připojení…", "other": "Měření {n} připojení…"},
   "Could not download the test data. Check the internet connection and try again.": "Testovací data se nepodařilo stáhnout. Zkontrolujte připojení k internetu a zkuste to znovu.",
   "This provider does not have the test articles, so its speed could not be measured.": "Tento poskytovatel nemá testovací články, takže jeho rychlost nebylo možné změřit.",
   "Too little arrived to measure a speed. Try again later.": "Dorazilo příliš málo dat na změření rychlosti. Zkuste to později.",
@@ -5762,11 +5269,7 @@
   "Previous station": "Předchozí stanice",
   "Next station": "Další stanice",
   "Sleep timer (15, 30, 60 minutes)": "Časovač vypnutí (15, 30, 60 minut)",
-  "Stops in {n} min": {
-    "one": "Zastaví se za {n} min",
-    "few": "Zastaví se za {n} min",
-    "other": "Zastaví se za {n} min"
-  },
+  "Stops in {n} min": {"one": "Zastaví se za {n} min", "few": "Zastaví se za {n} min", "other": "Zastaví se za {n} min"},
   "Remove this stream": "Odebrat tento stream",
   "A stream link starts with http:// or https://": "Odkaz streamu začíná na http:// nebo https://",
   "Stream link": "Odkaz streamu",
@@ -5796,11 +5299,7 @@
   "Mixed genres": "Kombinace žánrů",
   "TV shows": "Seriály",
   "Mix genres": "Kombinovat žánry",
-  "  ·  {n} titles": {
-    "one": "  ·  {n} titul",
-    "few": "  ·  {n} tituly",
-    "other": "  ·  {n} titulů"
-  },
+  "  ·  {n} titles": {"one": "  ·  {n} titul", "few": "  ·  {n} tituly", "other": "  ·  {n} titulů"},
   "Nothing has all of these. Try fewer must-haves or exclusions.": "Nic nesplňuje všechny tyto podmínky. Zkuste méně požadavků nebo vyloučení.",
   "Remove {label}": "Odebrat {label}",
   "Nothing to search": "Není v čem hledat",
@@ -5839,11 +5338,7 @@
   "No episodes in this season yet.": "V této řadě zatím nejsou žádné díly.",
   "Mark unwatched": "Označit jako nezhlédnuté",
   "Directed by": "Režie",
-  "{n} shows": {
-    "one": "{n} seriál",
-    "few": "{n} seriály",
-    "other": "{n} seriálů"
-  },
+  "{n} shows": {"one": "{n} seriál", "few": "{n} seriály", "other": "{n} seriálů"},
   "Couldn't load {title}": "{title} se nepodařilo načíst",
   "Empty for now": "Zatím prázdné",
   "Nothing in this library yet.": "V této knihovně zatím nic není.",
@@ -5852,11 +5347,7 @@
   "You're in, {who}": "Jste uvnitř, {who}",
   "No servers on this account yet. Ones shared with you later will show up here.": "Na tomto účtu zatím nejsou žádné servery. Servery sdílené s vámi později se zobrazí zde.",
   "Found {name}.": "Nalezen server {name}.",
-  "Found {n} servers.": {
-    "one": "Nalezen {n} server.",
-    "few": "Nalezeny {n} servery.",
-    "other": "Nalezeno {n} serverů."
-  },
+  "Found {n} servers.": {"one": "Nalezen {n} server.", "few": "Nalezeny {n} servery.", "other": "Nalezeno {n} serverů."},
   "Welcome, {who}": "Vítejte, {who}",
   "Connected to {serverName}.": "Připojeno k serveru {serverName}.",
   "The code expired. Get a new one.": "Platnost kódu vypršela. Získejte nový.",
@@ -5933,11 +5424,7 @@
   "The highest-rated titles of all time": "Nejlépe hodnocené tituly všech dob",
   "Joined LAN Bubble {bubbleId}": "Připojeno k LAN bublině {bubbleId}",
   "{name} sent you a friend request": "Uživatel {name} vám poslal žádost o přátelství",
-  "{n} new friend requests": {
-    "one": "{n} nová žádost o přátelství",
-    "few": "{n} nové žádosti o přátelství",
-    "other": "{n} nových žádostí o přátelství"
-  },
+  "{n} new friend requests": {"one": "{n} nová žádost o přátelství", "few": "{n} nové žádosti o přátelství", "other": "{n} nových žádostí o přátelství"},
   "Music is on in your room. Open the room to listen along.": "Ve vaší místnosti hraje hudba. Otevřete místnost pro společný poslech.",
   "{title} is on in your room. Open the room to watch together.": "Ve vaší místnosti běží {title}. Otevřete místnost pro společné sledování.",
   "Lounge": "Salonek",
@@ -6147,80 +5634,32 @@
   "Any (OR)": "Jakýkoli (NEBO)",
   "Must have (AND)": "Musí mít (A)",
   "Exclude (NOT)": "Vyloučit (NE)",
-  "Removed {n} songs from Liked songs": {
-    "one": "Odebrána {n} skladba z Oblíbených skladeb",
-    "few": "Odebrány {n} skladby z Oblíbených skladeb",
-    "other": "Odebráno {n} skladeb z Oblíbených skladeb"
-  },
+  "Removed {n} songs from Liked songs": {"one": "Odebrána {n} skladba z Oblíbených skladeb", "few": "Odebrány {n} skladby z Oblíbených skladeb", "other": "Odebráno {n} skladeb z Oblíbených skladeb"},
   "Already in Liked songs": "Už je v Oblíbených skladbách",
-  "Added {n} songs to Liked songs": {
-    "one": "Přidána {n} skladba do Oblíbených skladeb",
-    "few": "Přidány {n} skladby do Oblíbených skladeb",
-    "other": "Přidáno {n} skladeb do Oblíbených skladeb"
-  },
-  "Playing next: {n} songs": {
-    "one": "Jako další hraje: {n} skladba",
-    "few": "Jako další hrají: {n} skladby",
-    "other": "Jako další hraje: {n} skladeb"
-  },
-  "Added {n} songs to the queue": {
-    "one": "Přidána {n} skladba do fronty",
-    "few": "Přidány {n} skladby do fronty",
-    "other": "Přidáno {n} skladeb do fronty"
-  },
+  "Added {n} songs to Liked songs": {"one": "Přidána {n} skladba do Oblíbených skladeb", "few": "Přidány {n} skladby do Oblíbených skladeb", "other": "Přidáno {n} skladeb do Oblíbených skladeb"},
+  "Playing next: {n} songs": {"one": "Jako další hraje: {n} skladba", "few": "Jako další hrají: {n} skladby", "other": "Jako další hraje: {n} skladeb"},
+  "Added {n} songs to the queue": {"one": "Přidána {n} skladba do fronty", "few": "Přidány {n} skladby do fronty", "other": "Přidáno {n} skladeb do fronty"},
   "Tap songs": "Klepněte na skladby",
   "Click the songs you want": "Klikněte na požadované skladby",
   "Like them all": "Přidat vše do oblíbených",
   "Unlike": "Odebrat z oblíbených",
   "Select songs": "Vybrat skladby",
   "Nothing new from {label}": "Nic nového z {label}",
-  "Brought in {n} from {label}": {
-    "one": "Naimportována {n} položka z {label}",
-    "few": "Naimportovány {n} položky z {label}",
-    "other": "Naimportováno {n} položek z {label}"
-  },
+  "Brought in {n} from {label}": {"one": "Naimportována {n} položka z {label}", "few": "Naimportovány {n} položky z {label}", "other": "Naimportováno {n} položek z {label}"},
   "plan to watch, watching and on hold lists": "seznamy Chci vidět, Sleduji a Pozastaveno",
   "Planning list": "Plán sledování",
   "Couldn't read your {label} lists: {e}": "Nepodařilo se načíst vaše seznamy z {label}: {e}",
   "The import stopped part-way: {e}": "Import se v polovině zastavil: {e}",
   "Reading your {label} lists…": "Načítání vašich seznamů z {label}…",
   "Everything on {label} is already in VyseTV.": "Vše ze služby {label} už ve VyseTV je.",
-  "Found {n} titles on {label}. Nothing there changes.": {
-    "one": "Na {label} nalezen {n} titul. Tam se nic nemění.",
-    "few": "Na {label} nalezeny {n} tituly. Tam se nic nemění.",
-    "other": "Na {label} nalezeno {n} titulů. Tam se nic nemění."
-  },
-  "{n} from your {watchlist}. New ones there keep coming in.": {
-    "one": "{n} z vašeho seznamu ({watchlist}). Nové odtamtud budou přibývat dál.",
-    "few": "{n} z vašeho seznamu ({watchlist}). Nové odtamtud budou přibývat dál.",
-    "other": "{n} z vašeho seznamu ({watchlist}). Nové odtamtud budou přibývat dál."
-  },
+  "Found {n} titles on {label}. Nothing there changes.": {"one": "Na {label} nalezen {n} titul. Tam se nic nemění.", "few": "Na {label} nalezeny {n} tituly. Tam se nic nemění.", "other": "Na {label} nalezeno {n} titulů. Tam se nic nemění."},
+  "{n} from your {watchlist}. New ones there keep coming in.": {"one": "{n} z vašeho seznamu ({watchlist}). Nové odtamtud budou přibývat dál.", "few": "{n} z vašeho seznamu ({watchlist}). Nové odtamtud budou přibývat dál.", "other": "{n} z vašeho seznamu ({watchlist}). Nové odtamtud budou přibývat dál."},
   "History and Continue watching": "Historie a Pokračovat ve sledování",
-  "{n} with films or episodes watched there (the newest), ticked here": {
-    "one": "{n} titul se zhlédnutými filmy či díly tam (nejnovější), označen zde",
-    "few": "{n} tituly se zhlédnutými filmy či díly tam (nejnovější), označeny zde",
-    "other": "{n} titulů se zhlédnutými filmy či díly tam (nejnovější), označeno zde"
-  },
-  "{n} with films or episodes watched there, ticked here": {
-    "one": "{n} titul se zhlédnutými filmy či díly tam, označen zde",
-    "few": "{n} tituly se zhlédnutými filmy či díly tam, označeny zde",
-    "other": "{n} titulů se zhlédnutými filmy či díly tam, označeno zde"
-  },
-  "{n} watched (the newest)": {
-    "one": "Zhlédnuto: {n} (nejnovější)",
-    "few": "Zhlédnuto: {n} (nejnovější)",
-    "other": "Zhlédnuto: {n} (nejnovější)"
-  },
-  "{n} watched": {
-    "one": "Zhlédnuto: {n}",
-    "few": "Zhlédnuto: {n}",
-    "other": "Zhlédnuto: {n}"
-  },
-  "{n} to pick up where you left off": {
-    "one": "{n} k pokračování tam, kde jste skončili",
-    "few": "{n} k pokračování tam, kde jste skončili",
-    "other": "{n} k pokračování tam, kde jste skončili"
-  },
+  "{n} with films or episodes watched there (the newest), ticked here": {"one": "{n} titul se zhlédnutými filmy či díly tam (nejnovější), označen zde", "few": "{n} tituly se zhlédnutými filmy či díly tam (nejnovější), označeny zde", "other": "{n} titulů se zhlédnutými filmy či díly tam (nejnovější), označeno zde"},
+  "{n} with films or episodes watched there, ticked here": {"one": "{n} titul se zhlédnutými filmy či díly tam, označen zde", "few": "{n} tituly se zhlédnutými filmy či díly tam, označeny zde", "other": "{n} titulů se zhlédnutými filmy či díly tam, označeno zde"},
+  "{n} watched (the newest)": {"one": "Zhlédnuto: {n} (nejnovější)", "few": "Zhlédnuto: {n} (nejnovější)", "other": "Zhlédnuto: {n} (nejnovější)"},
+  "{n} watched": {"one": "Zhlédnuto: {n}", "few": "Zhlédnuto: {n}", "other": "Zhlédnuto: {n}"},
+  "{n} to pick up where you left off": {"one": "{n} k pokračování tam, kde jste skončili", "few": "{n} k pokračování tam, kde jste skončili", "other": "{n} k pokračování tam, kde jste skončili"},
   "Connect {label} from VyseTV on a computer for now": "Prozatím propojte {label} z VyseTV na počítači",
   "{label} connected": "Služba {label} připojena",
   "{label} connected as {name}": "Služba {label} připojena jako {name}",
@@ -6251,26 +5690,5 @@
   "Every episode": "Všechny díly",
   "Mark all unwatched?": "Označit vše jako nezhlédnuté?",
   "Every episode of {title} goes back to unwatched, here and on Trakt or Simkl if you use them.": "Každý díl titulu {title} se vrátí mezi nezhlédnuté, zde i na Trakt nebo Simkl, pokud je používáte.",
-  "All watched": "Vše zhlédnuto",
-  "Metadata": "Metadata",
-  "Crisp": "Crisp",
-  "AI Quota": "AI Quota",
-  "Monthly budget": "Monthly budget",
-  "KOReader Sync (kosync)": "KOReader Sync (kosync)",
-  "ArtCNN · denoise": "ArtCNN · denoise",
-  "Anime & art · neural upscale + denoise": "Anime & art · neural upscale + denoise",
-  "ArtCNN · sharpen": "ArtCNN · sharpen",
-  "Anime & art · neural upscale + sharpen": "Anime & art · neural upscale + sharpen",
-  "ArtCNN HQ · denoise": "ArtCNN HQ · denoise",
-  "Anime & art · high quality + denoise": "Anime & art · high quality + denoise",
-  "ArtCNN HQ · sharpen": "ArtCNN HQ · sharpen",
-  "Anime & art · high quality + sharpen": "Anime & art · high quality + sharpen",
-  "Anime4K · 2× upscale": "Anime4K · 2× upscale",
-  "Anime · 2× neural upscale": "Anime · 2× neural upscale",
-  "Anime4K · 2× upscale (HQ)": "Anime4K · 2× upscale (HQ)",
-  "Anime · HQ 2× neural upscale": "Anime · HQ 2× neural upscale",
-  "Anime4K · Mode A": "Anime4K · Mode A",
-  "Anime · restore lines + 2× upscale": "Anime · restore lines + 2× upscale",
-  "Anime4K · Mode A (HQ)": "Anime4K · Mode A (HQ)",
-  "Anime · HQ restore + 2× upscale": "Anime · HQ restore + 2× upscale"
+  "All watched": "Vše zhlédnuto"
 }

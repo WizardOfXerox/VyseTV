@@ -391,13 +391,13 @@
   "TV Shows": "Diziler",
   "Anime": "Anime",
   "Shorts": "Kısa Diziler",
+  "Manga": "Manga",
+  "Novels": "Romanlar",
   "Top Rated": "En İyiler",
   "Party": "Birlikte",
   "My List": "Listem",
   "Downloads": "İndirilenler",
   "Servers": "Sunucular",
-  "Manga": "Manga",
-  "Novels": "Romanlar",
   "Audiobooks": "Sesli Kitaplar",
   "Radio": "Radyo",
   "Live TV": "Canlı TV",
@@ -442,10 +442,7 @@
   "Debrid keys, FebBox token, custom TMDB key, AI Translation keys, and Usenet providers/indexers. Keep private.": "Debrid anahtarları, FebBox belirteci, özel TMDB anahtarı, Yapay Zekâ Çeviri anahtarları ve Usenet sağlayıcıları/dizinleyicileri. Gizli tut.",
   "VyseTV Backup & Restore": "VyseTV Yedekleme ve Geri Yükleme",
   "Connected to {device} (profile: {profile}).": "{device} cihazına bağlanıldı (profil: {profile}).",
-  "Selected backup holds {n} items.": {
-    "one": "Seçilen yedekte {n} öğe bulunuyor.",
-    "other": "Seçilen yedekte {n} öğe bulunuyor."
-  },
+  "Selected backup holds {n} items.": {"one": "Seçilen yedekte {n} öğe bulunuyor.", "other": "Seçilen yedekte {n} öğe bulunuyor."},
   "It includes API keys.": "API anahtarlarını içerir.",
   "Download Backup (.json)": "Yedeği İndir (.json)",
   "Restore onto {device}": "{device} Cihazına Geri Yükle",
@@ -583,6 +580,10 @@
   "Not on Home, Discover, catalog rows or in Search. Coming soon still lists them": "Ana Sayfa, Keşfet, katalog satırlarında veya Aramada görünmez. Yakında bölümünde yine de listelenir",
   "Shown": "Gösteriliyor",
   "Every title shows wherever it comes up, out or not": "Çıkmış olsun ya da olmasın tüm yapımlar karşısına çıktığı her yerde görünür",
+  "Download progress and completion alerts": "Download progress and completion alerts",
+  "{n} downloads active": {"one": "{n} download active", "other": "{n} downloads active"},
+  "Download failed": "Download failed",
+  "Download complete": "Download complete",
   "Choose where downloads go": "İndirilenlerin kaydedileceği yeri seç",
   "This device": "Bu cihaz",
   "USB drive or memory card": "USB sürücü veya hafıza kartı",
@@ -596,16 +597,15 @@
   "It stopped answering. Try again.": "Yanıt vermeyi kesti. Tekrar dene.",
   "Couldn't reach it. The link may have run out: download it again from the player.": "Ulaşılamadı. Bağlantının süresi dolmuş olabilir: oynatıcıdan tekrar indir.",
   "It couldn't be downloaded. Try again, or pick another source.": "İndirilemedi. Tekrar dene veya başka bir kaynak seç.",
+  "Novel downloads are not initialized yet.": "Novel downloads are not initialized yet.",
+  "This chapter returned no text to save.": "This chapter returned no text to save.",
   "Music downloads are not initialized yet.": "Müzik indirmeleri henüz başlatılmadı.",
   "Couldn't find a downloadable audio stream for this song.": "Bu şarkı için indirilebilir bir ses yayını bulunamadı.",
   "This chapter's file isn't there any more. Try another result for this book.": "Bu bölümün dosyası artık mevcut değil. Bu kitap için başka bir sonuç dene.",
   "This link isn't a video file. Pick another source and try again.": "Bu bağlantı bir video dosyası değil. Başka bir kaynak seçip tekrar dene.",
   "This chapter has no pages to download (it may be locked on its site).": "Bu bölümde indirilecek sayfa yok (sitesinde kilitli olabilir).",
   "Live streams can't be downloaded.": "Canlı yayınlar indirilemez.",
-  "Wrong 6-digit code ({n} attempts remaining)": {
-    "one": "Yanlış 6 haneli kod ({n} deneme hakkı kaldı)",
-    "other": "Yanlış 6 haneli kod ({n} deneme hakkı kaldı)"
-  },
+  "Wrong 6-digit code ({n} attempts remaining)": {"one": "Yanlış 6 haneli kod ({n} deneme hakkı kaldı)", "other": "Yanlış 6 haneli kod ({n} deneme hakkı kaldı)"},
   "Disabled": "Devre dışı",
   "Scanned QR code is empty": "Taranan QR kodu boş",
   "Joined Bubble {bubbleId}": "Çember {bubbleId} grubuna katılındı",
@@ -1271,10 +1271,7 @@
   "Dolby Vision is not shown · {whyNot}": "Dolby Vision gösterilmiyor · {whyNot}",
   "mono": "mono",
   "stereo": "stereo",
-  "{n} channels": {
-    "one": "{n} kanal",
-    "other": "{n} kanal"
-  },
+  "{n} channels": {"one": "{n} kanal", "other": "{n} kanal"},
   "As the TV's sound settings send it · immersive ({immersive})": "TV ses ayarlarının gönderdiği gibi · çevresel ({immersive})",
   "As the TV's sound settings send it": "TV ses ayarlarının gönderdiği gibi",
   "Passthrough is off": "Doğrudan geçiş kapalı",
@@ -1340,14 +1337,8 @@
   "Favorites": "Favoriler",
   "Recent": "Son",
   "My Streams": "Yayınlarım",
-  "{n} plugins: {names} and {more} more": {
-    "one": "{n} uzantı: {names} ve {more} tane daha",
-    "other": "{n} uzantı: {names} ve {more} tane daha"
-  },
-  "{n} plugins: {names}": {
-    "one": "{n} uzantı: {names}",
-    "other": "{n} uzantı: {names}"
-  },
+  "{n} plugins: {names} and {more} more": {"one": "{n} uzantı: {names} ve {more} tane daha", "other": "{n} uzantı: {names} ve {more} tane daha"},
+  "{n} plugins: {names}": {"one": "{n} uzantı: {names}", "other": "{n} uzantı: {names}"},
   "Anything": "Herhangi biri",
   "That link is gone (404): the file was deleted or moved.": "Bu bağlantı artık yok (404): dosya silinmiş veya taşınmış.",
   "Couldn't read that link. Check it (a repo.json, or an addon's manifest.json).": "Bu bağlantı okunamadı. Kontrol et (bir repo.json veya bir eklentinin manifest.json dosyası olmalı).",
@@ -1583,14 +1574,8 @@
   "Couldn't download it: {why}": "İndirilemedi: {why}",
   "no connection": "bağlantı yok",
   "Telegram can't be reached. Check the connection; if Telegram is blocked where you are, add a proxy.": "Telegram'a ulaşılamıyor. Bağlantını kontrol et; bulunduğun yerde Telegram engelliyse bir proxy ekle.",
-  "Telegram asks to wait {n} minutes before trying again.": {
-    "one": "Telegram, tekrar denemeden önce {n} dakika beklemeni istiyor.",
-    "other": "Telegram, tekrar denemeden önce {n} dakika beklemeni istiyor."
-  },
-  "Telegram asks to wait {n} seconds before trying again.": {
-    "one": "Telegram, tekrar denemeden önce {n} saniye beklemeni istiyor.",
-    "other": "Telegram, tekrar denemeden önce {n} saniye beklemeni istiyor."
-  },
+  "Telegram asks to wait {n} minutes before trying again.": {"one": "Telegram, tekrar denemeden önce {n} dakika beklemeni istiyor.", "other": "Telegram, tekrar denemeden önce {n} dakika beklemeni istiyor."},
+  "Telegram asks to wait {n} seconds before trying again.": {"one": "Telegram, tekrar denemeden önce {n} saniye beklemeni istiyor.", "other": "Telegram, tekrar denemeden önce {n} saniye beklemeni istiyor."},
   "Telegram asks to wait a moment before trying again.": "Telegram, tekrar denemeden önce biraz beklemeni istiyor.",
   "That phone number isn't right. Put it with the country code, as +44 7700 900123.": "Bu telefon numarası doğru değil. Ülke koduyla birlikte gir (ör. +90 555 123 45 67).",
   "Telegram has blocked this phone number.": "Telegram bu telefon numarasını engelledi.",
@@ -1763,14 +1748,8 @@
   "Last request failed: API key rejected": "Son istek başarısız: API anahtarı reddedildi",
   "Last request failed: could not reach the indexer": "Son istek başarısız: dizinleyiciye ulaşılamadı",
   "Last request failed: unexpected response": "Son istek başarısız: beklenmeyen yanıt",
-  "{n} API hits left": {
-    "one": "{n} API isteği kaldı",
-    "other": "{n} API isteği kaldı"
-  },
-  "{n} grabs left": {
-    "one": "{n} indirme hakkı kaldı",
-    "other": "{n} indirme hakkı kaldı"
-  },
+  "{n} API hits left": {"one": "{n} API isteği kaldı", "other": "{n} API isteği kaldı"},
+  "{n} grabs left": {"one": "{n} indirme hakkı kaldı", "other": "{n} indirme hakkı kaldı"},
   "{parts} (as of {at})": "{parts} ({at} itibarıyla)",
   "Indexer connection succeeded.": "Dizinleyici bağlantısı başarılı.",
   "Could not connect. Check the API URL, key and indexer limits.": "Bağlanılamadı. API URL'sini, anahtarı ve dizinleyici sınırlarını kontrol et.",
@@ -1900,14 +1879,8 @@
   "That is too long for a sorting profile.": "Bu, bir sıralama profili için çok uzun.",
   "That isn't a sorting profile. Paste all of what was copied.": "Bu bir sıralama profili değil. Kopyalanan metnin tamamını yapıştır.",
   "That isn't a sorting profile.": "Bu bir sıralama profili değil.",
-  "{n} tiers": {
-    "one": "{n} katman",
-    "other": "{n} katman"
-  },
-  "{n} rules": {
-    "one": "{n} kural",
-    "other": "{n} kural"
-  },
+  "{n} tiers": {"one": "{n} katman", "other": "{n} katman"},
+  "{n} rules": {"one": "{n} kural", "other": "{n} kural"},
   "Multiple audio languages": "Çoklu ses dilleri",
   "Dual audio": "Çift ses",
   "Quality tier": "Kalite katmanı",
@@ -2008,10 +1981,7 @@
   "{pausedSearches} paused": "{pausedSearches} duraklatıldı",
   "Searches": "Aramalar",
   "Searches with results": "Sonuç veren aramalar",
-  "{percent}% · {n} releases on average": {
-    "one": "%{percent} · ortalama {n} sürüm",
-    "other": "%{percent} · ortalama {n} sürüm"
-  },
+  "{percent}% · {n} releases on average": {"one": "%{percent} · ortalama {n} sürüm", "other": "%{percent} · ortalama {n} sürüm"},
   "Average response": "Ortalama yanıt",
   "{avg} ms": "{avg} ms",
   "Limit answers": "Sınır yanıtları",
@@ -2209,12 +2179,28 @@
   "Sharper upscale · light on the GPU": "Daha keskin yükseltme · GPU'yu az yorar",
   "ArtCNN": "ArtCNN",
   "Anime & art · neural upscale": "Anime ve çizim · yapay zekâ yükseltme",
+  "ArtCNN · denoise": "ArtCNN · denoise",
+  "Anime & art · neural upscale + denoise": "Anime & art · neural upscale + denoise",
+  "ArtCNN · sharpen": "ArtCNN · sharpen",
+  "Anime & art · neural upscale + sharpen": "Anime & art · neural upscale + sharpen",
   "ArtCNN · high quality": "ArtCNN · yüksek kalite",
   "Anime & art · needs a strong GPU": "Anime ve çizim · güçlü GPU gerektirir",
+  "ArtCNN HQ · denoise": "ArtCNN HQ · denoise",
+  "Anime & art · high quality + denoise": "Anime & art · high quality + denoise",
+  "ArtCNN HQ · sharpen": "ArtCNN HQ · sharpen",
+  "Anime & art · high quality + sharpen": "Anime & art · high quality + sharpen",
   "Anime4K": "Anime4K",
   "Anime · restores lines": "Anime · çizgileri netleştirir",
   "Anime4K · high quality": "Anime4K · yüksek kalite",
   "Anime · needs a strong GPU": "Anime · güçlü GPU gerektirir",
+  "Anime4K · 2× upscale": "Anime4K · 2× upscale",
+  "Anime · 2× neural upscale": "Anime · 2× neural upscale",
+  "Anime4K · 2× upscale (HQ)": "Anime4K · 2× upscale (HQ)",
+  "Anime · HQ 2× neural upscale": "Anime · HQ 2× neural upscale",
+  "Anime4K · Mode A": "Anime4K · Mode A",
+  "Anime · restore lines + 2× upscale": "Anime · restore lines + 2× upscale",
+  "Anime4K · Mode A (HQ)": "Anime4K · Mode A (HQ)",
+  "Anime · HQ restore + 2× upscale": "Anime · HQ restore + 2× upscale",
   "Picture-in-picture is turned off for VyseTV in Android settings": "Android ayarlarında VyseTV için pencere içinde pencere kapalı",
   "Picture-in-picture needs Android 8 or newer": "Pencere içinde pencere için Android 8 veya üzeri gerekir",
   "This device doesn't do picture-in-picture": "Bu cihaz pencere içinde pencereyi desteklemiyor",
@@ -2228,16 +2214,10 @@
   "From AniList": "AniList'ten",
   "Close search": "Aramayı kapat",
   "Search anime": "Anime ara",
-  "{n} episodes": {
-    "one": "{n} bölüm",
-    "other": "{n} bölüm"
-  },
+  "{n} episodes": {"one": "{n} bölüm", "other": "{n} bölüm"},
   "See it": "Görüntüle",
   "Any genre": "Tüm türler",
-  "{n} picked": {
-    "one": "{n} seçildi",
-    "other": "{n} seçildi"
-  },
+  "{n} picked": {"one": "{n} seçildi", "other": "{n} seçildi"},
   "Not {first}": "{first} hariç",
   "Sort": "Sırala",
   "Best match": "En iyi eşleşme",
@@ -2260,16 +2240,10 @@
   "Couldn't load more · Retry": "Daha fazlası yüklenemedi · Tekrar dene",
   "That's everything": "Hepsi bu kadar",
   "5,000+ titles": "5.000+ yapım",
-  "{n} titles": {
-    "one": "{n} yapım",
-    "other": "{n} yapım"
-  },
+  "{n} titles": {"one": "{n} yapım", "other": "{n} yapım"},
   "Search anime by name (English, romaji or Japanese)": "Animeyi adına göre ara (İngilizce, romaji veya Japonca)",
   "Clear": "Temizle",
-  "{n} ep": {
-    "one": "{n} blm",
-    "other": "{n} blm"
-  },
+  "{n} ep": {"one": "{n} blm", "other": "{n} blm"},
   "Must have {g}": "{g} içermeli",
   "Not {g}": "{g} hariç",
   "Not {t}": "{t} hariç",
@@ -2316,14 +2290,8 @@
   "Any": "Tümü",
   "Downloading {title}": "{title} indiriliyor",
   "Every chapter is in Downloads": "Tüm bölümler İndirilenler'de",
-  "Downloading {n} chapters": {
-    "one": "{n} bölüm indiriliyor",
-    "other": "{n} bölüm indiriliyor"
-  },
-  "{done} of {n} downloaded": {
-    "one": "{done} / {n} indirildi",
-    "other": "{done} / {n} indirildi"
-  },
+  "Downloading {n} chapters": {"one": "{n} bölüm indiriliyor", "other": "{n} bölüm indiriliyor"},
+  "{done} of {n} downloaded": {"one": "{done} / {n} indirildi", "other": "{done} / {n} indirildi"},
   "Download": "İndir",
   "Download the rest": "Kalanları indir",
   "Unavailable": "Kullanılamıyor",
@@ -2336,10 +2304,7 @@
   "This source may be down. Try again, or pick another result.": "Bu kaynak kapalı olabilir. Tekrar dene veya başka bir sonuç seç.",
   "No chapters found": "Bölüm bulunamadı",
   "Try another result for this book.": "Bu kitap için başka bir sonuç dene.",
-  "{n} chapters": {
-    "one": "{n} bölüm",
-    "other": "{n} bölüm"
-  },
+  "{n} chapters": {"one": "{n} bölüm", "other": "{n} bölüm"},
   "On this device": "Bu cihazda",
   "Download this chapter": "Bu bölümü indir",
   "Go on downloading": "İndirmeye devam et",
@@ -2356,14 +2321,8 @@
   "Playback speed": "Oynatma hızı",
   "End of chapter": "Bölüm sonu",
   "Sleep timer": "Uyku zamanlayıcısı",
-  "{n} min": {
-    "one": "{n} dk",
-    "other": "{n} dk"
-  },
-  "{n} minutes": {
-    "one": "{n} dakika",
-    "other": "{n} dakika"
-  },
+  "{n} min": {"one": "{n} dk", "other": "{n} dk"},
+  "{n} minutes": {"one": "{n} dakika", "other": "{n} dakika"},
   "Turn off": "Kapat",
   "Thousands of books, read aloud": "Binlerce kitap, sesli olarak",
   "Titles and authors": "Kitaplar ve yazarlar",
@@ -2373,10 +2332,7 @@
   "Couldn't search right now": "Şu an arama yapılamadı",
   "No audiobooks for \"{query}\"": "\"{query}\" için sesli kitap bulunamadı",
   "Try the author, or fewer words.": "Yazarı veya daha az kelimeyi dene.",
-  "{n} results": {
-    "one": "{n} sonuç",
-    "other": "{n} sonuç"
-  },
+  "{n} results": {"one": "{n} sonuç", "other": "{n} sonuç"},
   "Business": "İş Dünyası",
   "Philosophy": "Felsefe",
   "Detective": "Polisiye",
@@ -2423,27 +2379,15 @@
   "Japanese audio with subtitles": "Altyazılı Japonca ses",
   "Sub": "Altyazı",
   "Dub": "Dublaj",
-  "{n} films": {
-    "one": "{n} film",
-    "other": "{n} film"
-  },
-  "{n} videos": {
-    "one": "{n} video",
-    "other": "{n} video"
-  },
-  "{name} · {n} films, in release order": {
-    "one": "{name} · çıkış sırasına göre {n} film",
-    "other": "{name} · çıkış sırasına göre {n} film"
-  },
+  "{n} films": {"one": "{n} film", "other": "{n} film"},
+  "{n} videos": {"one": "{n} video", "other": "{n} video"},
+  "{name} · {n} films, in release order": {"one": "{name} · çıkış sırasına göre {n} film", "other": "{name} · çıkış sırasına göre {n} film"},
   "The whole series": "Tüm seri",
   "Cast": "Oyuncular",
   "Starring": "Başrollerde",
   "Franchise": "Seri",
   "Picked from what fans of this also watch": "Bunu sevenlerin izlediği diğer yapımlardan seçildi",
-  "{n} seasons": {
-    "one": "{n} sezon",
-    "other": "{n} sezon"
-  },
+  "{n} seasons": {"one": "{n} sezon", "other": "{n} sezon"},
   "Couldn't open the link": "Bağlantı açılamadı",
   "Back (Esc)": "Geri (Esc)",
   "Created by": "Yaratıcı",
@@ -2470,10 +2414,7 @@
   "Play E{number}": "{number}. Bölümü oynat",
   "Watched": "İzlendi",
   "Mark watched": "İzlendi olarak işaretle",
-  "{n} of {out} watched": {
-    "one": "{n} / {out} izlendi",
-    "other": "{n} / {out} izlendi"
-  },
+  "{n} of {out} watched": {"one": "{n} / {out} izlendi", "other": "{n} / {out} izlendi"},
   "Mark season unwatched": "Sezonu izlenmedi olarak işaretle",
   "Mark season watched": "Sezonu izlendi olarak işaretle",
   "Mark all unwatched": "Tümünü izlenmedi olarak işaretle",
@@ -2481,30 +2422,24 @@
   "Download episodes…": "Bölümleri indir…",
   "Download Specials": "Özel Bölümleri İndir",
   "Download Season {season}": "{season}. Sezonu indir",
-  "Download {n}": {
-    "one": "İndir ({n})",
-    "other": "İndir ({n})"
-  },
-  "Finding streams for {n} episode(s)…": {
-    "one": "{n} bölüm için yayın aranıyor…",
-    "other": "{n} bölüm için yayın aranıyor…"
-  },
-  "{n} queued": {
-    "one": "{n} sıraya alındı",
-    "other": "{n} sıraya alındı"
-  },
-  "{n} already in Downloads": {
-    "one": "{n} zaten İndirilenler'de",
-    "other": "{n} zaten İndirilenler'de"
-  },
-  "{n} had no direct source": {
-    "one": "{n} için doğrudan kaynak bulunamadı",
-    "other": "{n} için doğrudan kaynak bulunamadı"
-  },
+  "Any audio": "Any audio",
+  "Pick stream…": "Pick stream…",
+  "Download {n}": {"one": "İndir ({n})", "other": "İndir ({n})"},
+  "Searching available streams…": "Searching available streams…",
+  "No matching streams found": "No matching streams found",
+  "{n} subs": {"one": "{n} sub", "other": "{n} subs"},
+  "Queued {info} · downloading": "Queued {info} · downloading",
+  "Finding streams for {n} episode(s)…": {"one": "{n} bölüm için yayın aranıyor…", "other": "{n} bölüm için yayın aranıyor…"},
+  "Finding stream for {code} ({i}/{n})": "Finding stream for {code} ({i}/{n})",
+  "Queued {code} · downloading": "Queued {code} · downloading",
+  "{n} queued": {"one": "{n} sıraya alındı", "other": "{n} sıraya alındı"},
+  "{n} already in Downloads": {"one": "{n} zaten İndirilenler'de", "other": "{n} zaten İndirilenler'de"},
+  "{n} had no direct source": {"one": "{n} için doğrudan kaynak bulunamadı", "other": "{n} için doğrudan kaynak bulunamadı"},
   "Nothing queued": "Sıraya alınan yok",
   "EPISODES {from}–{to}": "BÖLÜMLER {from}–{to}",
   "of {total}": "/ {total}",
   "Go to #": "Numaraya git",
+  "Pick stream": "Pick stream",
   "Getting the trailer…": "Fragman getiriliyor…",
   "YouTube doesn't play this trailer in your country, or took it down": "YouTube bu fragmanı ülkende oynatmıyor veya kaldırdı",
   "YouTube doesn't play that one here. This is another trailer": "YouTube o fragmanı burada oynatmıyor. Bu başka bir fragman",
@@ -2513,10 +2448,7 @@
   "Known for": "Bilindiği yapımlar",
   "Photos": "Fotoğraflar",
   "Age {age}": "{age} yaşında",
-  "{n} credits": {
-    "one": "{n} yapım",
-    "other": "{n} yapım"
-  },
+  "{n} credits": {"one": "{n} yapım", "other": "{n} yapım"},
   "No biography yet.": "Henüz biyografi yok.",
   "Show less": "Daha az göster",
   "Read more": "Devamını oku",
@@ -2527,20 +2459,11 @@
   "Birthplace": "Doğum yeri",
   "Credits (of a person)": "Yapımlar",
   "Filmography": "Filmografi",
-  "Show all {n}": {
-    "one": "Tümünü göster ({n})",
-    "other": "Tümünü göster ({n})"
-  },
+  "Show all {n}": {"one": "Tümünü göster ({n})", "other": "Tümünü göster ({n})"},
   "Upcoming": "Yaklaşan",
-  "{n} eps": {
-    "one": "{n} blm",
-    "other": "{n} blm"
-  },
+  "{n} eps": {"one": "{n} blm", "other": "{n} blm"},
   "No Shorts sources installed. Open Browse plugins > Shorts to install DramaBox or ReelShort.": "Hiç Kısa Diziler kaynağı yüklü değil. DramaBox veya ReelShort yüklemek için Uzantılara göz at > Kısa Diziler yolunu aç.",
-  "Show {n} titles": {
-    "one": "{n} yapımı göster",
-    "other": "{n} yapımı göster"
-  },
+  "Show {n} titles": {"one": "{n} yapımı göster", "other": "{n} yapımı göster"},
   "From your addons": "Eklentilerinden",
   "No Shorts sources installed yet. Install DramaBox, ReelShort, or ShortTV in Browse plugins.": "Henüz hiç Kısa Diziler kaynağı yüklü değil. Uzantılara göz at bölümünden DramaBox, ReelShort veya ShortTV yükle.",
   "TMDB is off and none of your metadata addons has a catalog for this page. Turn one on in Settings > Sources > Addons.": "TMDB kapalı ve hiçbir meta veri eklentinde bu sayfa için katalog yok. Ayarlar > Kaynaklar > Eklentiler bölümünden birini aç.",
@@ -2572,7 +2495,7 @@
   "From {from}": "{from} yılından itibaren",
   "Before {n}": "{n} öncesi",
   "Nothing downloaded yet": "Henüz hiçbir şey indirilmedi",
-  "While something plays, open the player's More menu and choose Download. For manga and audiobooks, Download is on their own page.": "Bir şey oynatılırken oynatıcının Daha fazla menüsünü aç ve İndir'i seç. Manga ve sesli kitaplar için İndir kendi sayfalarındadır.",
+  "While something plays, open the player's More menu and choose Download. For manga, novels, songs, and audiobooks, Download is on their own page or player.": "While something plays, open the player's More menu and choose Download. For manga, novels, songs, and audiobooks, Download is on their own page or player.",
   "Nothing here matches": "Burada eşleşen bir şey yok",
   "Try another word": "Başka bir kelime dene",
   "What you download from the player shows up here": "Oynatıcıdan indirdiklerin burada görünür",
@@ -2581,35 +2504,27 @@
   "Open the downloads folder": "İndirilenler klasörünü aç",
   "Stopped": "Durduruldu",
   "On their way": "Yolda",
+  "Retry failed": "Retry failed",
   "Pause all": "Tümünü duraklat",
   "Resume all": "Tümünü sürdür",
+  "Waiting for network connection": "Waiting for network connection",
+  "Waiting for Wi-Fi (Wi-Fi only mode is on)": "Waiting for Wi-Fi (Wi-Fi only mode is on)",
   "Show fewer": "Daha az göster",
-  "{n} more": {
-    "one": "{n} tane daha",
-    "other": "{n} tane daha"
-  },
+  "{n} more": {"one": "{n} tane daha", "other": "{n} tane daha"},
+  "Open in external downloader": "Open in external downloader",
   "Remove": "Kaldır",
   "Search your downloads": "İndirilenlerde ara",
   "Done": "Bitti",
-  "{n} selected": {
-    "one": "{n} seçildi",
-    "other": "{n} seçildi"
-  },
+  "{n} selected": {"one": "{n} seçildi", "other": "{n} seçildi"},
   "Play all": "Tümünü oynat",
   "Shuffle": "Karıştır",
   "See all": "Tümünü gör",
   "Downloaded file is missing from this device": "İndirilen dosya bu cihazda bulunamıyor",
   "Stop and remove this download?": "Bu indirme durdurulup kaldırılsın mı?",
-  "Delete {n} downloads?": {
-    "one": "Bu indirme silinsin mi?",
-    "other": "{n} indirme silinsin mi?"
-  },
+  "Delete {n} downloads?": {"one": "Bu indirme silinsin mi?", "other": "{n} indirme silinsin mi?"},
   "What's been downloaded of {title} so far is deleted.": "{title} için şimdiye kadar indirilenler silinir.",
   "{title} is deleted from this device.": "{title} bu cihazdan silinir.",
-  "{n} downloads of {title} are deleted from this device.": {
-    "one": "{title}: {n} indirme bu cihazdan silinir.",
-    "other": "{title}: {n} indirme bu cihazdan silinir."
-  },
+  "{n} downloads of {title} are deleted from this device.": {"one": "{title}: {n} indirme bu cihazdan silinir.", "other": "{title}: {n} indirme bu cihazdan silinir."},
   "They are deleted from this device.": "Bu cihazdan silinirler.",
   "Keep it": "Sakla",
   "Keep them": "Sakla",
@@ -2617,14 +2532,8 @@
   "Open folder": "Klasörü aç",
   "Select several": "Birkaç tane seç",
   "under a minute left": "bir dakikadan az kaldı",
-  "{n} min left": {
-    "one": "{n} dk kaldı",
-    "other": "{n} dk kaldı"
-  },
-  "{n} h left": {
-    "one": "{n} sa kaldı",
-    "other": "{n} sa kaldı"
-  },
+  "{n} min left": {"one": "{n} dk kaldı", "other": "{n} dk kaldı"},
+  "{n} h left": {"one": "{n} sa kaldı", "other": "{n} sa kaldı"},
   "{h} h {m} min left": "{h} sa {m} dk kaldı",
   "{size} in all": "Toplam {size}",
   "More": "Daha fazla",
@@ -2636,35 +2545,20 @@
   "waiting for peers": "eşler bekleniyor",
   "Paused": "Duraklatıldı",
   "It couldn't be downloaded.": "İndirilemedi.",
-  "{n} pages": {
-    "one": "{n} sayfa",
-    "other": "{n} sayfa"
-  },
+  "{n} pages": {"one": "{n} sayfa", "other": "{n} sayfa"},
   "stopped at {n}": "{n} noktasında durduruldu",
   "Pause": "Duraklat",
   "Try again": "Tekrar dene",
-  "{n} songs": {
-    "one": "{n} şarkı",
-    "other": "{n} şarkı"
-  },
-  "{n} left": {
-    "one": "{n} kaldı",
-    "other": "{n} kaldı"
-  },
+  "{n} songs": {"one": "{n} şarkı", "other": "{n} şarkı"},
+  "{n} left": {"one": "{n} kaldı", "other": "{n} kaldı"},
   "{done} of {total} ready": "{done}/{total} hazır",
-  "{n} couldn't be downloaded": {
-    "one": "{n} tanesi indirilemedi",
-    "other": "{n} tanesi indirilemedi"
-  },
+  "{n} couldn't be downloaded": {"one": "{n} tanesi indirilemedi", "other": "{n} tanesi indirilemedi"},
   "None of it is here now": "Artık burada hiçbiri yok",
   "Read": "Oku",
   "Resume {episode}": "Sürdür: {episode}",
   "Play {episode}": "Oynat: {episode}",
   "Finish downloading": "İndirmeyi tamamla",
-  "Delete {n} watched": {
-    "one": "İzlenen {n} bölümü sil",
-    "other": "İzlenen {n} bölümü sil"
-  },
+  "Delete {n} watched": {"one": "İzlenen {n} bölümü sil", "other": "İzlenen {n} bölümü sil"},
   "Delete all": "Tümünü sil",
   "More from {name}": "{name} kaynağından daha fazlası",
   "Explore genres": "Türleri keşfet",
@@ -2673,10 +2567,7 @@
   "Open Addons": "Eklentileri aç",
   "Continue watching": "İzlemeye devam et",
   "Almost done": "Neredeyse bitti",
-  "{n} h {rest} min left": {
-    "one": "{n} sa {rest} dk kaldı",
-    "other": "{n} sa {rest} dk kaldı"
-  },
+  "{n} h {rest} min left": {"one": "{n} sa {rest} dk kaldı", "other": "{n} sa {rest} dk kaldı"},
   "Mark as watched": "İzlendi olarak işaretle",
   "Remove from Continue watching": "İzlemeye devam et'ten kaldır",
   "Go to show": "Diziye git",
@@ -2712,26 +2603,11 @@
   "This product uses the TSDB API but is not endorsed by or affiliated with TSDB.": "Bu ürün TSDB API'sini kullanır ancak TSDB tarafından onaylanmamıştır ve TSDB ile bağlantılı değildir.",
   "If you like {title}": "{title} hoşuna gittiyse",
   "just now": "şimdi",
-  "{n}m ago": {
-    "one": "{n} dk önce",
-    "other": "{n} dk önce"
-  },
-  "{n}h ago": {
-    "one": "{n} sa önce",
-    "other": "{n} sa önce"
-  },
-  "{n}d ago": {
-    "one": "{n} gün önce",
-    "other": "{n} gün önce"
-  },
-  "{n}w ago": {
-    "one": "{n} hf önce",
-    "other": "{n} hf önce"
-  },
-  "{n}mo ago": {
-    "one": "{n} ay önce",
-    "other": "{n} ay önce"
-  },
+  "{n}m ago": {"one": "{n} dk önce", "other": "{n} dk önce"},
+  "{n}h ago": {"one": "{n} sa önce", "other": "{n} sa önce"},
+  "{n}d ago": {"one": "{n} gün önce", "other": "{n} gün önce"},
+  "{n}w ago": {"one": "{n} hf önce", "other": "{n} hf önce"},
+  "{n}mo ago": {"one": "{n} ay önce", "other": "{n} ay önce"},
   "Yesterday": "Dün",
   "This week": "Bu hafta",
   "This month": "Bu ay",
@@ -2740,55 +2616,25 @@
   "This removes everything here and empties Continue watching. It can't be undone.": "Bu işlem buradaki her şeyi kaldırır ve İzlemeye devam et listesini boşaltır. Geri alınamaz.",
   "Watch History": "İzleme Geçmişi",
   "What you watch shows up here": "İzlediklerin burada görünür",
-  "{n} finished": {
-    "one": "{n} tamamlandı",
-    "other": "{n} tamamlandı"
-  },
-  "{n} in progress": {
-    "one": "{n} devam ediyor",
-    "other": "{n} devam ediyor"
-  },
+  "{n} finished": {"one": "{n} tamamlandı", "other": "{n} tamamlandı"},
+  "{n} in progress": {"one": "{n} devam ediyor", "other": "{n} devam ediyor"},
   "Clear watch history": "İzleme geçmişini temizle",
   "Search history": "Arama geçmişi",
-  "{n} episodes watched": {
-    "one": "{n} bölüm izlendi",
-    "other": "{n} bölüm izlendi"
-  },
+  "{n} episodes watched": {"one": "{n} bölüm izlendi", "other": "{n} bölüm izlendi"},
   "Watch again": "Tekrar izle",
   "Remove from history": "Geçmişten kaldır",
   "Nothing watched yet": "Henüz hiçbir şey izlenmedi",
   "Start anything and it shows up here, with how far you got.": "Herhangi bir şey izlemeye başla, ne kadar ilerlediğinle birlikte burada görünsün.",
-  "{n} min ago": {
-    "one": "{n} dk önce",
-    "other": "{n} dk önce"
-  },
-  "{n} h ago": {
-    "one": "{n} sa önce",
-    "other": "{n} sa önce"
-  },
-  "{n} d ago": {
-    "one": "{n} gün önce",
-    "other": "{n} gün önce"
-  },
-  "{n} wk ago": {
-    "one": "{n} hf önce",
-    "other": "{n} hf önce"
-  },
-  "{n} mo ago": {
-    "one": "{n} ay önce",
-    "other": "{n} ay önce"
-  },
+  "{n} min ago": {"one": "{n} dk önce", "other": "{n} dk önce"},
+  "{n} h ago": {"one": "{n} sa önce", "other": "{n} sa önce"},
+  "{n} d ago": {"one": "{n} gün önce", "other": "{n} gün önce"},
+  "{n} wk ago": {"one": "{n} hf önce", "other": "{n} hf önce"},
+  "{n} mo ago": {"one": "{n} ay önce", "other": "{n} ay önce"},
   "{n} h {r} min left": "{n} sa {r} dk kaldı",
   "Try another filter or search": "Başka bir filtre veya arama dene",
   "Pick for me": "Benim yerime seç",
-  "{n} series": {
-    "one": "{n} dizi",
-    "other": "{n} dizi"
-  },
-  "{n} anime": {
-    "one": "{n} anime",
-    "other": "{n} anime"
-  },
+  "{n} series": {"one": "{n} dizi", "other": "{n} dizi"},
+  "{n} anime": {"one": "{n} anime", "other": "{n} anime"},
   "Titles you save show up here": "Kaydettiğin yapımlar burada görünür",
   "Pick something from your list": "Listenden bir şey seç",
   "Can't decide?": "Karar veremiyor musun?",
@@ -2840,10 +2686,7 @@
   "Import JSON": "JSON içe aktar",
   "Edit": "Düzenle",
   "Select none": "Seçimi kaldır",
-  "Delete {n}": {
-    "one": "Sil ({n})",
-    "other": "Sil ({n})"
-  },
+  "Delete {n}": {"one": "Sil ({n})", "other": "Sil ({n})"},
   "Working…": "İşleniyor…",
   "No portals yet": "Henüz portal yok",
   "Add one with its URL and login, import a JSON list, or let VyseTV find some.": "URL ve giriş bilgisiyle bir tane ekle, JSON listesi içe aktar veya VyseTV'nin bulmasına izin ver.",
@@ -2908,18 +2751,12 @@
   "The portal didn't answer. Try again.": "Portal yanıt vermedi. Tekrar dene.",
   "No episodes": "Bölüm yok",
   "This series has no episodes on this portal.": "Bu portalda bu diziye ait bölüm yok.",
-  "{n} groups": {
-    "one": "{n} grup",
-    "other": "{n} grup"
-  },
+  "{n} groups": {"one": "{n} grup", "other": "{n} grup"},
   "Filter channels or groups": "Kanalları veya grupları filtrele",
   "No matches": "Eşleşme yok",
   "Try another group or filter.": "Başka bir grup veya filtre dene.",
   "Search your portals for this channel": "Bu kanal için portallarında ara",
-  "{n} sources found": {
-    "one": "{n} kaynak bulundu",
-    "other": "{n} kaynak bulundu"
-  },
+  "{n} sources found": {"one": "{n} kaynak bulundu", "other": "{n} kaynak bulundu"},
   "Fast": "Hızlı",
   "Slow": "Yavaş",
   "Not answering": "Yanıt vermiyor",
@@ -2965,19 +2802,13 @@
   "All channels": "Tüm kanallar",
   "All movies": "Tüm filmler",
   "All series": "Tüm diziler",
-  "{n} movies": {
-    "one": "{n} film",
-    "other": "{n} film"
-  },
+  "{n} movies": {"one": "{n} film", "other": "{n} film"},
   "Portal": "Portal",
   "Unfavorite portal": "Portalı favorilerden çıkar",
   "Favorite portal": "Portalı favorilere ekle",
   "Search categories": "Kategori ara",
   "Categories": "Kategoriler",
-  "{n} categories": {
-    "one": "{n} kategori",
-    "other": "{n} kategori"
-  },
+  "{n} categories": {"one": "{n} kategori", "other": "{n} kategori"},
   "Back to portal order": "Portal sırasına dön",
   "Sort A to Z": "A'dan Z'ye sırala",
   "No category matches": "Eşleşen kategori yok",
@@ -3028,6 +2859,7 @@
   "Start reading": "Okumaya başla",
   "In Favorites": "Favorilerde",
   "Find Mirrors": "Yedek Kaynak Bul",
+  "Metadata": "Metadata",
   "Check your connection or try another mirror source.": "Bağlantını kontrol et veya başka bir yedek kaynak dene.",
   "No chapters yet": "Henüz bölüm yok",
   "Check back later.": "Daha sonra tekrar kontrol et.",
@@ -3039,24 +2871,21 @@
   "Exact match": "Tam eşleşme",
   "Pick the chapters to download first": "Önce indirilecek bölümleri seç",
   "Those chapters are already in Downloads": "Bu bölümler zaten İndirilenler'de",
-  "Downloading {n} chapters. They are in Downloads.": {
-    "one": "{n} bölüm indiriliyor. İndirilenler'de yer alır.",
-    "other": "{n} bölüm indiriliyor. İndirilenler'de yer alır."
-  },
+  "Downloading {n} chapters. They are in Downloads.": {"one": "{n} bölüm indiriliyor. İndirilenler'de yer alır.", "other": "{n} bölüm indiriliyor. İndirilenler'de yer alır."},
+  "Delete downloaded chapters?": "Delete downloaded chapters?",
+  "Remove {n} downloaded chapters from this device?": "Remove {n} downloaded chapters from this device?",
+  "Deleted {n} chapters": "Deleted {n} chapters",
   "All downloaded": "Tümü indirildi",
-  "All {n} chapters": {
-    "one": "Tüm {n} bölüm",
-    "other": "Tüm {n} bölüm"
-  },
-  "The other {n}": {
-    "one": "Diğer {n}",
-    "other": "Diğer {n}"
-  },
+  "All {n} chapters": "All {n} chapters",
+  "The other {n}": {"one": "Diğer {n}", "other": "Diğer {n}"},
   "Download picked": "Seçilenleri indir",
-  "Download {n} picked": {
-    "one": "Seçilen {n} bölümü indir",
-    "other": "Seçilen {n} bölümü indir"
-  },
+  "Download {n} picked": {"one": "Seçilen {n} bölümü indir", "other": "Seçilen {n} bölümü indir"},
+  "Delete {n} saved": "Delete {n} saved",
+  "Next 1": "Next 1",
+  "Next 5": "Next 5",
+  "Next 10": "Next 10",
+  "Next 25": "Next 25",
+  "Unread": "Unread",
   "Pick all": "Tümünü seç",
   "Pick none": "Seçimi kaldır",
   "Paused in Downloads": "İndirilenler'de duraklatıldı",
@@ -3081,10 +2910,7 @@
   "Just updated": "Az önce güncellendi",
   "Results from {name}": "{name} sonuçları",
   "Merged Matches": "Birleştirilen Eşleşmeler",
-  "{n} sources": {
-    "one": "{n} kaynak",
-    "other": "{n} kaynak"
-  },
+  "{n} sources": {"one": "{n} kaynak", "other": "{n} kaynak"},
   "Searching {value} of {asked} sources…": "{asked} kaynaktan {value} aranıyor…",
   "No results for \"{query}\"": "\"{query}\" için sonuç yok",
   "None of the {asked} sources has it. Try another title.": "{asked} kaynaktan hiçbirinde bulunamadı. Başka bir ad dene.",
@@ -3092,10 +2918,7 @@
   "Nothing here yet": "Burada henüz bir şey yok",
   "Try a different title or tag.": "Farklı bir ad veya etiket dene.",
   "Manga Favorites": "Manga Favorileri",
-  "{n} saved": {
-    "one": "{n} kayıtlı",
-    "other": "{n} kayıtlı"
-  },
+  "{n} saved": {"one": "{n} kayıtlı", "other": "{n} kayıtlı"},
   "Search favorites": "Favorilerde ara",
   "No favorite matching \"{q}\"": "\"{q}\" ile eşleşen favori yok",
   "Bookmark a manga to keep it here.": "Burada tutmak için bir mangayı favorilere ekleyin.",
@@ -3116,17 +2939,17 @@
   "Hide bubble translation": "Balon çevirisini gizle",
   "Show bubble translation": "Balon çevirisini göster",
   "AI translate this page": "Bu sayfayı yapay zekâ ile çevir",
+  "Crisp": "Crisp",
   "End of {shown}": "{shown} sonu",
   "Next: {shown}": "Sonraki: {shown}",
   "You're all caught up.": "Güncel bölümlere ulaştın.",
   "Back to series": "Seriye dön",
+  "Chapters · {n}": "Bölümler · {n}",
+  "Find a chapter": "Bölüm bul",
   "Fit page": "Sayfaya sığdır",
   "Fit width": "Genişliğe sığdır",
   "Stretch": "Uzat",
-  "{n} manga sites, each a slider on the Manga page. Pin one to put it first.": {
-    "one": "{n} manga sitesi, her biri Manga sayfasında bir satır olarak görünür. En başa almak için birini sabitle.",
-    "other": "{n} manga sitesi, her biri Manga sayfasında bir satır olarak görünür. En başa almak için birini sabitle."
-  },
+  "{n} manga sites, each a slider on the Manga page. Pin one to put it first.": {"one": "{n} manga sitesi, her biri Manga sayfasında bir satır olarak görünür. En başa almak için birini sabitle.", "other": "{n} manga sitesi, her biri Manga sayfasında bir satır olarak görünür. En başa almak için birini sabitle."},
   "Find a site": "Site bul",
   "All languages": "Tüm diller",
   "No site by that name": "Bu adda site yok",
@@ -3134,15 +2957,9 @@
   "no search": "arama yok",
   "Unpin": "Sabitlemeyi kaldır",
   "Put first on the Manga page": "Manga sayfasında en başa al",
-  "{n} tracks": {
-    "one": "{n} parça",
-    "other": "{n} parça"
-  },
+  "{n} tracks": {"one": "{n} parça", "other": "{n} parça"},
   "ARTIST": "SANATÇI",
-  "{n} fans": {
-    "one": "{n} hayran",
-    "other": "{n} hayran"
-  },
+  "{n} fans": {"one": "{n} hayran", "other": "{n} hayran"},
   "Couldn't load this artist": "Bu sanatçı yüklenemedi",
   "Discography": "Diskografi",
   "Fans also like": "Hayranlar şunları da beğeniyor",
@@ -3160,10 +2977,7 @@
   "Charts, moods, new releases": "Listeler, ruh halleri, yeni çıkanlar",
   "Podcasts": "Podcastler",
   "Shows & episodes": "Programlar ve bölümler",
-  "{n} plays": {
-    "one": "{n} dinlenme",
-    "other": "{n} dinlenme"
-  },
+  "{n} plays": {"one": "{n} dinlenme", "other": "{n} dinlenme"},
   "Liked songs": "Beğenilen şarkılar",
   "Recently played": "Son çalınanlar",
   "Your playlists": "Çalma listelerin",
@@ -3177,10 +2991,7 @@
   "Podcast": "Podcast",
   "Song": "Şarkı",
   "All songs already in Downloads": "Tüm şarkılar zaten İndirilenler'de",
-  "Queued {n} songs for offline": {
-    "one": "{n} şarkı çevrimdışı için sıraya alındı",
-    "other": "{n} şarkı çevrimdışı için sıraya alındı"
-  },
+  "Queued {n} songs for offline": {"one": "{n} şarkı çevrimdışı için sıraya alındı", "other": "{n} şarkı çevrimdışı için sıraya alındı"},
   "Following": "Takip ediliyor",
   "Follow": "Takip et",
   "Show more": "Daha fazla göster",
@@ -3257,6 +3068,10 @@
   "Lyrics": "Şarkı sözleri",
   "Press any key": "Herhangi bir tuşa bas",
   "Add to playlist": "Çalma listesine ekle",
+  "Remove downloaded song": "Remove downloaded song",
+  "Download song for offline": "Download song for offline",
+  "Removed from Downloads": "Removed from Downloads",
+  "Downloading song": "Downloading song",
   "Start radio from this song": "Bu şarkıdan radyo başlat",
   "Equalizer ({preset})": "Ekolayzır ({preset})",
   "Equalizer preset": "Ekolayzır ön ayarı",
@@ -3282,20 +3097,11 @@
   "Remove from Liked songs": "Beğenilen şarkılardan kaldır",
   "Like": "Beğen",
   "Made a playlist with {title}": "{title} ile bir çalma listesi oluşturuldu",
-  "Made a playlist with {n} songs": {
-    "one": "{n} şarkılık çalma listesi oluşturuldu",
-    "other": "{n} şarkılık çalma listesi oluşturuldu"
-  },
+  "Made a playlist with {n} songs": {"one": "{n} şarkılık çalma listesi oluşturuldu", "other": "{n} şarkılık çalma listesi oluşturuldu"},
   "playlist": "çalma listesi",
   "Already in {name}": "Zaten {name} listesinde",
-  "Added {n} songs to {name}": {
-    "one": "{name} listesine {n} şarkı eklendi",
-    "other": "{name} listesine {n} şarkı eklendi"
-  },
-  "Add {n} songs to a playlist": {
-    "one": "{n} şarkıyı bir çalma listesine ekle",
-    "other": "{n} şarkıyı bir çalma listesine ekle"
-  },
+  "Added {n} songs to {name}": {"one": "{name} listesine {n} şarkı eklendi", "other": "{name} listesine {n} şarkı eklendi"},
+  "Add {n} songs to a playlist": {"one": "{n} şarkıyı bir çalma listesine ekle", "other": "{n} şarkıyı bir çalma listesine ekle"},
   "Your playlists sync to your account": "Çalma listelerin hesabınla eşitlenir",
   "Name it, and these go in first": "Bir ad ver, bunlar ilk olarak eklensin",
   "Edit playlist": "Çalma listesini düzenle",
@@ -3318,14 +3124,8 @@
   "Couldn't load every song ({got})": "Tüm şarkılar yüklenemedi ({got})",
   "Loading songs: {got}": "Şarkılar yükleniyor: {got}",
   "In your playlists as {name}": "Çalma listelerinde {name} olarak kayıtlı",
-  "In your playlists as {name} and {n} more parts": {
-    "one": "Çalma listelerinde {name} ve {n} kısım daha olarak kayıtlı",
-    "other": "Çalma listelerinde {name} ve {n} kısım daha olarak kayıtlı"
-  },
-  "{n} songs on it are no longer on YouTube and are left out": {
-    "one": "Listedeki {n} şarkı artık YouTube'da olmadığı için dışarıda bırakıldı",
-    "other": "Listedeki {n} şarkı artık YouTube'da olmadığı için dışarıda bırakıldı"
-  },
+  "In your playlists as {name} and {n} more parts": {"one": "Çalma listelerinde {name} ve {n} kısım daha olarak kayıtlı", "other": "Çalma listelerinde {name} ve {n} kısım daha olarak kayıtlı"},
+  "{n} songs on it are no longer on YouTube and are left out": {"one": "Listedeki {n} şarkı artık YouTube'da olmadığı için dışarıda bırakıldı", "other": "Listedeki {n} şarkı artık YouTube'da olmadığı için dışarıda bırakıldı"},
   "Update my copy": "Kopyamı güncelle",
   "Save to my playlists": "Çalma listelerime kaydet",
   "Open my copy": "Kopyamı aç",
@@ -3347,7 +3147,6 @@
   "Couldn't load the chapters": "Bölümler yüklenemedi",
   "{error}\nTry again, or read it from another source.": "{error}\nTekrar dene veya başka bir kaynaktan oku.",
   "Check back later, or read it from another source.": "Daha sonra tekrar kontrol et veya başka bir kaynaktan oku.",
-  "Find a chapter": "Bölüm bul",
   "No chapter called \"{chapterQuery}\"": "\"{chapterQuery}\" adında bir bölüm yok",
   "Try a number or another word.": "Bir numara veya başka bir kelime dene.",
   "The same novel on your other sources. A linked one is offered under \"Read from\", and tried when this one fails.": "Diğer kaynaklarındaki aynı roman. Bağlanan kaynak \"Okuma kaynağı\" altında sunulur ve bu kaynak başarısız olduğunda denenir.",
@@ -3364,10 +3163,7 @@
   "Find in chapter…": "Bölümde ara…",
   "Previous match": "Önceki eşleşme",
   "Next match": "Sonraki eşleşme",
-  "Translating {transDone} of {n} passages ({label})…": {
-    "one": "{transDone} / {n} parça çevriliyor ({label})…",
-    "other": "{transDone} / {n} parça çevriliyor ({label})…"
-  },
+  "Translating {transDone} of {n} passages ({label})…": {"one": "{transDone} / {n} parça çevriliyor ({label})…", "other": "{transDone} / {n} parça çevriliyor ({label})…"},
   "{title} · {n} of {n2}": "{title} · {n} / {n2}",
   "Find in chapter": "Bölümde ara",
   "AI translation": "Yapay zekâ çevirisi",
@@ -3377,9 +3173,13 @@
   "Faster": "Daha hızlı",
   "Stop scrolling": "Kaydırmayı durdur",
   "Scroll by itself (A)": "Otomatik kaydır (A)",
+  "Light theme": "Açık tema",
+  "Dark theme": "Koyu tema",
   "Prev": "Önceki",
-  "Chapters · {n}": "Bölümler · {n}",
   "Controls": "Kontroller",
+  "Reading mode": "Okuma modu",
+  "Scroll": "Kaydırma",
+  "Page flip": "Sayfa çevirme",
   "Theme": "Tema",
   "Type (letters)": "Yazı tipi",
   "Line spacing": "Satır aralığı",
@@ -3388,7 +3188,7 @@
   "Column width": "Sütun genişliği",
   "Justify paragraphs": "Paragrafları iki yana yasla",
   "Both edges of each line even": "Her satırın iki kenarı da hizalanır",
-  "Tap the edges to scroll": "Kaydırmak için kenarlara dokun",
+  "Tap zones": "Dokunma bölgeleri",
   "Smooth scrolling": "Akıcı kaydırma",
   "A screenful glides instead of jumping": "Bir ekran boyu atlamak yerine yumuşak kayar",
   "Volume keys scroll": "Ses tuşlarıyla kaydır",
@@ -3427,10 +3227,7 @@
   "Glossary": "Sözlük",
   "This chapter returned empty content.": "Bu bölüm boş içerik döndürdü.",
   "Novel plugins": "Roman uzantıları",
-  "{n} novel plugins. Pin one to give it a slider on the Novels tab.": {
-    "one": "{n} roman uzantısı. Romanlar sekmesinde satır olarak görünmesi için birini sabitle.",
-    "other": "{n} roman uzantısı. Romanlar sekmesinde satır olarak görünmesi için birini sabitle."
-  },
+  "{n} novel plugins. Pin one to give it a slider on the Novels tab.": {"one": "{n} roman uzantısı. Romanlar sekmesinde satır olarak görünmesi için birini sabitle.", "other": "{n} roman uzantısı. Romanlar sekmesinde satır olarak görünmesi için birini sabitle."},
   "Find a source": "Kaynak bul",
   "No novel plugins yet": "Henüz roman uzantısı yok",
   "Add LNReader's plugins above in one press, or paste the link of another novel plugin repository (an LNReader plugins.min.json or a repo.json) and press Add.": "Yukarıdan tek dokunuşla LNReader uzantılarını ekle veya başka bir roman uzantı deposunun bağlantısını (LNReader plugins.min.json veya repo.json) yapıştırıp Ekle'ye bas.",
@@ -3533,14 +3330,8 @@
   "{name} is banned.": "{name} yasaklandı.",
   "{name} lost their seat.": "{name} koltuğunu kaybetti.",
   "{name} can post again.": "{name} tekrar mesaj gönderebilir.",
-  "{name} is timed out for {n} h.": {
-    "one": "{name} kullanıcısı {n} sa süreyle susturuldu.",
-    "other": "{name} kullanıcısı {n} sa süreyle susturuldu."
-  },
-  "{name} is timed out for {n} min.": {
-    "one": "{name} kullanıcısı {n} dk süreyle susturuldu.",
-    "other": "{name} kullanıcısı {n} dk süreyle susturuldu."
-  },
+  "{name} is timed out for {n} h.": {"one": "{name} kullanıcısı {n} sa süreyle susturuldu.", "other": "{name} kullanıcısı {n} sa süreyle susturuldu."},
+  "{name} is timed out for {n} min.": {"one": "{name} kullanıcısı {n} dk süreyle susturuldu.", "other": "{name} kullanıcısı {n} dk süreyle susturuldu."},
   "Time out 10 minutes": "10 dakika sustur",
   "Time out 1 hour": "1 saat sustur",
   "Time out 1 day": "1 gün sustur",
@@ -3568,37 +3359,22 @@
   "Delete lounge": "Salonu sil",
   "Everyone loses their seat and the messages are gone. This can't be undone.": "Herkes koltuğunu kaybeder ve mesajlar silinir. Bu işlem geri alınamaz.",
   "How long each person waits between messages. Moderators don't wait.": "Her kişinin mesajlar arasında ne kadar bekleyeceği. Moderatörler beklemez.",
-  "{n} seconds": {
-    "one": "{n} saniye",
-    "other": "{n} saniye"
-  },
+  "{n} seconds": {"one": "{n} saniye", "other": "{n} saniye"},
   "Nobody is banned.": "Kimse yasaklı değil.",
   "Unban": "Yasağı kaldır",
   "Nothing this week.": "Bu hafta bir şey yok.",
   "A moderator timed you out until {chatClock}. You can still read.": "Bir moderatör seni {chatClock} saatine kadar susturdu. Okumaya devam edebilirsin.",
   "New in Party: you can post from {chatClock}. Read along until then.": "Birlikte'de yenisin: {chatClock} itibarıyla mesaj gönderebilirsin. O zamana kadar okuyabilirsin.",
-  "{n}/{limit} seats": {
-    "one": "{n}/{limit} koltuk",
-    "other": "{n}/{limit} koltuk"
-  },
-  "{n} here": {
-    "one": "{n} kişi burada",
-    "other": "{n} kişi burada"
-  },
+  "{n}/{limit} seats": {"one": "{n}/{limit} koltuk", "other": "{n}/{limit} koltuk"},
+  "{n} here": {"one": "{n} kişi burada", "other": "{n} kişi burada"},
   "slow mode {slow} s": "yavaş mod {slow} sn",
   "Hide who is here": "Kimlerin burada olduğunu gizle",
   "Show who is here": "Kimlerin burada olduğunu göster",
   "Who is here": "Kimler burada",
   "Official": "Resmî",
-  "{size}/{n} seats": {
-    "one": "{size}/{n} koltuk",
-    "other": "{size}/{n} koltuk"
-  },
+  "{size}/{n} seats": {"one": "{size}/{n} koltuk", "other": "{size}/{n} koltuk"},
   "Take a seat to read and post. Messages go after 24 hours, and so does your seat if you send nothing in that time.": "Okumak ve yazmak için bir koltuğa geç. Mesajlar 24 saat sonra silinir; bu sürede hiç mesaj göndermezsen koltuğun da boşa çıkar.",
-  "Full: all {n} seats are taken. Try again later.": {
-    "one": "Dolu: {n} koltuğun tamamı dolu. Daha sonra tekrar dene.",
-    "other": "Dolu: {n} koltuğun tamamı dolu. Daha sonra tekrar dene."
-  },
+  "Full: all {n} seats are taken. Try again later.": {"one": "Dolu: {n} koltuğun tamamı dolu. Daha sonra tekrar dene.", "other": "Dolu: {n} koltuğun tamamı dolu. Daha sonra tekrar dene."},
   "Take a seat": "Koltuğa geç",
   "IN THE LOUNGE — {size}/{limit}": "SALONDA — {size}/{limit}",
   "{name} (you)": "{name} (sen)",
@@ -3656,18 +3432,12 @@
   "Full screen": "Tam ekran",
   "Back to the room": "Odaya dön",
   "Waiting for {name}…": "{name} bekleniyor…",
-  "Waiting for {name} and {n} more…": {
-    "one": "{name} ve {n} kişi daha bekleniyor…",
-    "other": "{name} ve {n} kişi daha bekleniyor…"
-  },
+  "Waiting for {name} and {n} more…": {"one": "{name} ve {n} kişi daha bekleniyor…", "other": "{name} ve {n} kişi daha bekleniyor…"},
   "Listening together": "Birlikte dinleniyor",
   "Listening with {host}": "{host} ile dinleniyor",
   "Play / pause": "Oynat / duraklat",
   "Listen along": "Birlikte dinle",
-  "{name} and {n} more": {
-    "one": "{name} ve {n} kişi daha",
-    "other": "{name} ve {n} kişi daha"
-  },
+  "{name} and {n} more": {"one": "{name} ve {n} kişi daha", "other": "{name} ve {n} kişi daha"},
   "You've been removed from Party": "Birlikte'den çıkarıldın",
   "After a report, your access to Party (rooms, voice, messages and friends) was turned off. Everything else in VyseTV works as usual.": "Bir bildirim sonrasında Birlikte erişimin (odalar, ses, mesajlar ve arkadaşlar) kapatıldı. VyseTV'deki diğer her şey normal çalışmaya devam eder.",
   "Hang out with everyone on VyseTV. Profiles, friends, rooms, voice chat and watch parties, all in one place.": "VyseTV'deki herkesle bir araya gel. Profiller, arkadaşlar, odalar, sesli sohbet ve izleme partileri tek yerde.",
@@ -3679,10 +3449,7 @@
   "Join the party": "Birlikte'ye katıl",
   "Edit profile": "Profili düzenle",
   "Your profile and the people of VyseTV.": "Profilin ve VyseTV kullanıcıları.",
-  "{n} online now": {
-    "one": "Şu an {n} çevrimiçi",
-    "other": "Şu an {n} çevrimiçi"
-  },
+  "{n} online now": {"one": "Şu an {n} çevrimiçi", "other": "Şu an {n} çevrimiçi"},
   "Turn Party sounds off": "Birlikte seslerini kapat",
   "Turn Party sounds on": "Birlikte seslerini aç",
   "Sounds": "Sesler",
@@ -3761,18 +3528,9 @@
   "Breaking the rules can get you removed from Party.": "Kuralları ihlal etmek Birlikte'den çıkarılmana yol açabilir.",
   "YOUR LIBRARY": "KİTAPLIĞIN",
   "LIBRARY": "KİTAPLIK",
-  "{n} to watch": {
-    "one": "{n} izlenecek",
-    "other": "{n} izlenecek"
-  },
-  "{n} liked songs": {
-    "one": "{n} beğenilen şarkı",
-    "other": "{n} beğenilen şarkı"
-  },
-  "{n} playlists": {
-    "one": "{n} çalma listesi",
-    "other": "{n} çalma listesi"
-  },
+  "{n} to watch": {"one": "{n} izlenecek", "other": "{n} izlenecek"},
+  "{n} liked songs": {"one": "{n} beğenilen şarkı", "other": "{n} beğenilen şarkı"},
+  "{n} playlists": {"one": "{n} çalma listesi", "other": "{n} çalma listesi"},
   "Private profiles share their library with friends only.": "Gizli profiller kitaplıklarını yalnızca arkadaşlarıyla paylaşır.",
   "Try again in a bit.": "Biraz sonra tekrar dene.",
   "Your library is empty": "Kitaplığın boş",
@@ -3811,10 +3569,7 @@
   "The room is public now": "Oda artık herkese açık",
   "The room is private; share the invite code": "Oda artık gizli; davet kodunu paylaş",
   "New invite code made; the old one stopped working": "Yeni davet kodu oluşturuldu; eskisi geçersiz oldu",
-  "Up to {n} people now": {
-    "one": "Artık en fazla {n} kişi",
-    "other": "Artık en fazla {n} kişi"
-  },
+  "Up to {n} people now": {"one": "Artık en fazla {n} kişi", "other": "Artık en fazla {n} kişi"},
   "Only you and the people you pick control the watch party now": "İzleme partisini artık yalnızca sen ve seçtiğin kişiler kontrol ediyor",
   "Edit name and topic": "Adı ve konuyu düzenle",
   "Room size (up to {limit})": "Oda boyutu (en fazla {limit})",
@@ -3879,10 +3634,7 @@
   "Dune, then Dune Part Two": "Dune, ardından Dune: Çöl Gezegeni Bölüm İki",
   "Listed for everyone": "Herkes için listelenir",
   "People": "Kişi",
-  "Up to {n}": {
-    "one": "En fazla {n}",
-    "other": "En fazla {n}"
-  },
+  "Up to {n}": {"one": "En fazla {n}", "other": "En fazla {n}"},
   "Room size": "Oda boyutu",
   "Join with a code": "Kodla katıl",
   "Private rooms share an 8-character invite code.": "Gizli odalar 8 karakterlik bir davet kodu paylaşır.",
@@ -3973,19 +3725,10 @@
   "Looking for links…": "Bağlantılar aranıyor…",
   "Trying {name}…": "{name} deneniyor…",
   "Nothing for this one · look again": "Bunun için bir şey yok · tekrar ara",
-  "{n} servers": {
-    "one": "{n} sunucu",
-    "other": "{n} sunucu"
-  },
-  "{n} links": {
-    "one": "{n} bağlantı",
-    "other": "{n} bağlantı"
-  },
+  "{n} servers": {"one": "{n} sunucu", "other": "{n} sunucu"},
+  "{n} links": {"one": "{n} bağlantı", "other": "{n} bağlantı"},
   "up to {best}": "{best} kalitesine kadar",
-  "{n} didn’t play": {
-    "one": "{n} oynatılamadı",
-    "other": "{n} oynatılamadı"
-  },
+  "{n} didn’t play": {"one": "{n} oynatılamadı", "other": "{n} oynatılamadı"},
   "Still extracting links on {name}…": "{name} üzerindeki bağlantılar hâlâ çıkarılıyor…",
   "Looking for links on {name}…": "{name} üzerinde bağlantılar aranıyor…",
   "Playing now": "Şimdi oynatılıyor",
@@ -4002,14 +3745,8 @@
   "On another server": "Başka bir sunucuda",
   "The host can switch the room to one": "Oda sahibi odayı birine geçirebilir",
   "Ends {ends}": "Bitiş {ends}",
-  "{n} min sooner": {
-    "one": "{n} dk daha erken",
-    "other": "{n} dk daha erken"
-  },
-  "{n} min later": {
-    "one": "{n} dk daha geç",
-    "other": "{n} dk daha geç"
-  },
+  "{n} min sooner": {"one": "{n} dk daha erken", "other": "{n} dk daha erken"},
+  "{n} min later": {"one": "{n} dk daha geç", "other": "{n} dk daha geç"},
   "Ends {TimeOfDay}": "Bitiş {TimeOfDay}",
   "Follow the host's subtitles": "Oda sahibinin altyazılarını takip et",
   "Back to their file and timing": "Onun dosyasına ve zamanlamasına dön",
@@ -4028,10 +3765,7 @@
   "Off · show a second language alongside": "Kapalı · yanında ikinci bir dil göster",
   "No subtitles found for this one": "Bunun için altyazı bulunamadı",
   "Auto-translated": "Otomatik çevrilmiş",
-  "{n} files": {
-    "one": "{n} dosya",
-    "other": "{n} dosya"
-  },
+  "{n} files": {"one": "{n} dosya", "other": "{n} dosya"},
   "Translated on demand": "İstek üzerine çevrildi",
   "Built in": "Yerleşik",
   "From {provider}": "{provider} kaynağından",
@@ -4115,14 +3849,8 @@
   "Usenet stream stopped": "Usenet yayını durdu",
   "This Usenet release stopped. Try another source.": "Bu Usenet sürümü durdu. Başka bir kaynak dene.",
   "{why}. Trying the next release…": "{why}. Sonraki sürüm deneniyor…",
-  "and {n} more sources": {
-    "one": "ve {n} kaynak daha",
-    "other": "ve {n} kaynak daha"
-  },
-  "Asking all {n} sources at once  ·  {done} answered": {
-    "one": "Tüm {n} kaynak aynı anda soruluyor  ·  {done} yanıt verdi",
-    "other": "Tüm {n} kaynak aynı anda soruluyor  ·  {done} yanıt verdi"
-  },
+  "and {n} more sources": {"one": "ve {n} kaynak daha", "other": "ve {n} kaynak daha"},
+  "Asking all {n} sources at once  ·  {done} answered": {"one": "Tüm {n} kaynak aynı anda soruluyor  ·  {done} yanıt verdi", "other": "Tüm {n} kaynak aynı anda soruluyor  ·  {done} yanıt verdi"},
   "Trying {value}  ·  {n} of {n2}": "{value} deneniyor  ·  {n} / {n2}",
   "{name} doesn't have this one": "{name} bunu içermiyor",
   "That's the latest episode": "Bu en son bölüm",
@@ -4131,10 +3859,7 @@
   "{what} is DASH, which this player can't play": "{what} bir DASH yayını ve bu oynatıcı bunu oynatamıyor",
   "{what} isn't playing this one": "{what} bunu oynatmıyor",
   "Couldn't load {language} subtitles from {provider}. Try another.": "{provider} kaynağından {language} altyazıları yüklenemedi. Başka bir tane dene.",
-  "Couldn't load any of {n} {language} subtitles. Try another.": {
-    "one": "{n} {language} altyazıdan hiçbiri yüklenemedi. Başka bir tane dene.",
-    "other": "{n} {language} altyazıdan hiçbiri yüklenemedi. Başka bir tane dene."
-  },
+  "Couldn't load any of {n} {language} subtitles. Try another.": {"one": "{n} {language} altyazıdan hiçbiri yüklenemedi. Başka bir tane dene.", "other": "{n} {language} altyazıdan hiçbiri yüklenemedi. Başka bir tane dene."},
   "Translating subtitles to {tr}…": "Altyazılar {tr} diline çevriliyor…",
   "These subtitles stop at {end} of {total}. They are probably for another video; try another.": "Bu altyazı {total} süresinin {end} noktasında bitiyor. Muhtemelen başka bir videoya ait; başka bir tane dene.",
   "Getting ready to time this file…": "Bu dosya zamanlamaya hazırlanıyor…",
@@ -4171,10 +3896,7 @@
   "the words spoken, through {language}": "{language} üzerinden konuşulan sözler",
   "Synced by {by} ({shift}s)": "{by} ile eşitlendi ({shift} sn)",
   "Synced by {by}, all the way through": "{by} ile baştan sona eşitlendi",
-  "checked at {n} places": {
-    "one": "{n} noktada denetlendi",
-    "other": "{n} noktada denetlendi"
-  },
+  "checked at {n} places": {"one": "{n} noktada denetlendi", "other": "{n} noktada denetlendi"},
   "Subtitles synced to the video ({value}{d}s)": "Altyazılar videoyla eşitlendi ({value}{d} sn)",
   "Subtitles synced to the video, all the way through": "Altyazılar baştan sona videoyla eşitlendi",
   " · mpv is showing the line from {start}s, {value}s off": " · mpv {start} sn satırını gösteriyor, {value} sn sapma var",
@@ -4252,10 +3974,7 @@
   "Brightness {percent}%": "Parlaklık %{percent}",
   "Volume {percent}%": "Ses %{percent}",
   "Waiting for {name} to load…": "{name} için yükleme bekleniyor…",
-  "Waiting for {name} and {n} more to load…": {
-    "one": "{name} ve {n} kişi daha için yükleme bekleniyor…",
-    "other": "{name} ve {n} kişi daha için yükleme bekleniyor…"
-  },
+  "Waiting for {name} and {n} more to load…": {"one": "{name} ve {n} kişi daha için yükleme bekleniyor…", "other": "{name} ve {n} kişi daha için yükleme bekleniyor…"},
   "Watch party · you're the host": "İzleme partisi · oda sahibi sensin",
   "Watch party · you can play and pause for everyone": "İzleme partisi · herkes için oynatıp duraklatabilirsin",
   "Watch party · the host controls playback": "İzleme partisi · oynatmayı oda sahibi kontrol ediyor",
@@ -4288,10 +4007,7 @@
   "Add addons": "Eklenti ekle",
   "No sources": "Kaynak yok",
   "Loosen a filter to see more.": "Daha fazlasını görmek için bir filtreyi gevşet.",
-  "Your addons found {n} torrents, but this device can only play them through a debrid service set up in the addon.": {
-    "one": "Eklentilerin {n} torrent buldu, ancak bu cihaz bunları yalnızca eklentide kurulu bir debrid hizmeti üzerinden oynatabilir.",
-    "other": "Eklentilerin {n} torrent buldu, ancak bu cihaz bunları yalnızca eklentide kurulu bir debrid hizmeti üzerinden oynatabilir."
-  },
+  "Your addons found {n} torrents, but this device can only play them through a debrid service set up in the addon.": {"one": "Eklentilerin {n} torrent buldu, ancak bu cihaz bunları yalnızca eklentide kurulu bir debrid hizmeti üzerinden oynatabilir.", "other": "Eklentilerin {n} torrent buldu, ancak bu cihaz bunları yalnızca eklentide kurulu bir debrid hizmeti üzerinden oynatabilir."},
   "Your addons have nothing for this right now.\n\n{notes}": "Eklentilerinde bunun için şu an bir şey yok.\n\n{notes}",
   "Your addons have nothing for this right now.": "Eklentilerinde bunun için şu an bir şey yok.",
   "Play with VyseTV’s servers instead": "Bunun yerine VyseTV sunucularıyla oynat",
@@ -4418,11 +4134,11 @@
   "Saved translations cleared": "Kayıtlı çeviriler temizlendi",
   "Names, sects and skills always translated the same way, in every chapter.": "Adlar, tarikatlar ve yetenekler her bölümde her zaman aynı şekilde çevrilir.",
   "No terms yet": "Henüz terim yok",
-  "{n} terms": {
-    "one": "{n} terim",
-    "other": "{n} terim"
-  },
+  "{n} terms": {"one": "{n} terim", "other": "{n} terim"},
   "Holding a paragraph in the reader can pin one too": "Okuyucuda bir paragrafa basılı tutarak da sabitleyebilirsin",
+  "AI Quota": "AI Quota",
+  "Monthly budget": "Monthly budget",
+  "KOReader Sync (kosync)": "KOReader Sync (kosync)",
   "Native llama.cpp engine loaded on-device.": "Yerleşik llama.cpp motoru cihazda yüklendi.",
   "Native libvysetv_llama runtime not found on this OS build.": "Bu işletim sistemi derlemesinde yerel libvysetv_llama çalışma zamanı bulunamadı.",
   "Use": "Kullan",
@@ -4484,15 +4200,9 @@
   "Select at least one scope below first.": "Önce aşağıdan en az bir kapsam seç.",
   "Save Backup As": "Yedeği Farklı Kaydet",
   "Enter the full destination path for your .json backup file.": ".json yedek dosyan için tam hedef yolu gir.",
-  "Saved {n} items to {path}": {
-    "one": "{n} öğe {path} konumuna kaydedildi",
-    "other": "{n} öğe {path} konumuna kaydedildi"
-  },
+  "Saved {n} items to {path}": {"one": "{n} öğe {path} konumuna kaydedildi", "other": "{n} öğe {path} konumuna kaydedildi"},
   "Backup failed: {e}": "Yedekleme başarısız: {e}",
-  "Copied {n} items ({kb} KB JSON) to clipboard": {
-    "one": "{n} öğe ({kb} KB JSON) panoya kopyalandı",
-    "other": "{n} öğe ({kb} KB JSON) panoya kopyalandı"
-  },
+  "Copied {n} items ({kb} KB JSON) to clipboard": {"one": "{n} öğe ({kb} KB JSON) panoya kopyalandı", "other": "{n} öğe ({kb} KB JSON) panoya kopyalandı"},
   "Copy failed: {e}": "Kopyalama başarısız: {e}",
   "Paste Backup JSON": "Yedek JSON'unu Yapıştır",
   "Clipboard is empty. Paste VyseTV backup JSON below:": "Pano boş. VyseTV yedek JSON'unu aşağıya yapıştır:",
@@ -4512,22 +4222,10 @@
   "Deleted {fileName}": "{fileName} silindi",
   "This backup contains no restorable sections.": "Bu yedek geri yüklenebilir bölüm içermiyor.",
   "Restored {items} across {sections}": "{sections} içinde {items} geri yüklendi",
-  "{n} items": {
-    "one": "{n} öğe",
-    "other": "{n} öğe"
-  },
-  "{n} sections": {
-    "one": "{n} bölüm",
-    "other": "{n} bölüm"
-  },
-  "{n} removed": {
-    "one": "{n} kaldırıldı",
-    "other": "{n} kaldırıldı"
-  },
-  "{n} notes": {
-    "one": "{n} not",
-    "other": "{n} not"
-  },
+  "{n} items": {"one": "{n} öğe", "other": "{n} öğe"},
+  "{n} sections": {"one": "{n} bölüm", "other": "{n} bölüm"},
+  "{n} removed": {"one": "{n} kaldırıldı", "other": "{n} kaldırıldı"},
+  "{n} notes": {"one": "{n} not", "other": "{n} not"},
   "Restore failed: {e}": "Geri yükleme başarısız: {e}",
   "Export Backup": "Yedeği Dışa Aktar",
   "Your setup, lists and preferences in one .json file, to keep or to move to another device.": "Kurulumun, listelerin ve tercihlerin tek bir .json dosyasında; saklamak veya başka bir cihaza taşımak için.",
@@ -4573,10 +4271,7 @@
   "A dated snapshot of this device, to go back to.": "Geri dönebilmen için bu cihazın tarihli bir anlık görüntüsü.",
   "Restore ({n})": "Geri Yükle ({n})",
   "Browser Backup & Restore": "Tarayıcıyla Yedekleme ve Geri Yükleme",
-  "Scan this QR code or open the address in any browser on the same Wi-Fi/LAN to download this backup ({n} items) or upload a .json backup file to this device.": {
-    "one": "Bu yedeği ({n} öğe) indirmek veya bu cihaza bir .json yedek dosyası yüklemek için bu QR kodunu tara ya da aynı Wi-Fi/LAN üzerindeki herhangi bir tarayıcıda adresi aç.",
-    "other": "Bu yedeği ({n} öğe) indirmek veya bu cihaza bir .json yedek dosyası yüklemek için bu QR kodunu tara ya da aynı Wi-Fi/LAN üzerindeki herhangi bir tarayıcıda adresi aç."
-  },
+  "Scan this QR code or open the address in any browser on the same Wi-Fi/LAN to download this backup ({n} items) or upload a .json backup file to this device.": {"one": "Bu yedeği ({n} öğe) indirmek veya bu cihaza bir .json yedek dosyası yüklemek için bu QR kodunu tara ya da aynı Wi-Fi/LAN üzerindeki herhangi bir tarayıcıda adresi aç.", "other": "Bu yedeği ({n} öğe) indirmek veya bu cihaza bir .json yedek dosyası yüklemek için bu QR kodunu tara ya da aynı Wi-Fi/LAN üzerindeki herhangi bir tarayıcıda adresi aç."},
   "Copy URL": "URL'yi Kopyala",
   "Household Bubble Invite": "Ev Çemberi Daveti",
   "{senderDeviceName} ({senderPlatform}) wants to add this device to Bubble {bubbleId}.": "{senderDeviceName} ({senderPlatform}), bu cihazı Çember {bubbleId} grubuna eklemek istiyor.",
@@ -4665,10 +4360,7 @@
   "Here now": "Şu an burada",
   "Away": "Uzakta",
   "Host: {address}": "Sunucu: {address}",
-  "{n} tries left": {
-    "one": "{n} deneme kaldı",
-    "other": "{n} deneme kaldı"
-  },
+  "{n} tries left": {"one": "{n} deneme kaldı", "other": "{n} deneme kaldı"},
   "Liquid Glass": "Liquid Glass",
   "Move a slider and all the glass in the app follows": "Bir kaydırıcıyı hareket ettir, uygulamadaki tüm cam efektleri buna uysun",
   "Turn it on to choose how it looks and moves": "Nasıl görüneceğini ve hareket edeceğini seçmek için aç",
@@ -4761,18 +4453,9 @@
   "and type": "ve yaz",
   "Portuguese (BR)": "Portekizce (BR)",
   "Many languages": "Çoklu dil",
-  "{n} days ago": {
-    "one": "{n} gün önce",
-    "other": "{n} gün önce"
-  },
-  "{n} months ago": {
-    "one": "{n} ay önce",
-    "other": "{n} ay önce"
-  },
-  "{n} years ago": {
-    "one": "{n} yıl önce",
-    "other": "{n} yıl önce"
-  },
+  "{n} days ago": {"one": "{n} gün önce", "other": "{n} gün önce"},
+  "{n} months ago": {"one": "{n} ay önce", "other": "{n} ay önce"},
+  "{n} years ago": {"one": "{n} yıl önce", "other": "{n} yıl önce"},
   "{name} is in Your addons ({description}).": "{name}, Eklentilerin listesinde ({description}).",
   "This removes {name} and its local plugin scripts from Your addons.": "Bu işlem {name} ve yerel eklenti betiklerini Eklentilerinizden kaldırır.",
   "Uninstall": "Kaldır",
@@ -4782,19 +4465,13 @@
   "Show all": "Tümünü göster",
   "Find plugins": "Uzantı bul",
   "Repositories of scraper plugins from the community, checked every day.": "Topluluktan her gün kontrol edilen kaynak tarayıcı uzantı depoları.",
-  "{n} repositories with {plugins} plugins from the community, checked every day. One press adds a repository to Your addons.": {
-    "one": "Topluluktan her gün kontrol edilen {plugins} uzantılı {n} depo. Tek dokunuşla bir depoyu Eklentilerin'e ekle.",
-    "other": "Topluluktan her gün kontrol edilen {plugins} uzantılı {n} depo. Tek dokunuşla bir depoyu Eklentilerin'e ekle."
-  },
+  "{n} repositories with {plugins} plugins from the community, checked every day. One press adds a repository to Your addons.": {"one": "Topluluktan her gün kontrol edilen {plugins} uzantılı {n} depo. Tek dokunuşla bir depoyu Eklentilerin'e ekle.", "other": "Topluluktan her gün kontrol edilen {plugins} uzantılı {n} depo. Tek dokunuşla bir depoyu Eklentilerin'e ekle."},
   "Every language": "Tüm diller",
   "Picked": "Seçilen",
   "by {author}": "{author} tarafından",
   "Vega providers": "Vega sağlayıcıları",
   "Scraper list": "Kaynak tarayıcı listesi",
-  "{n} plugins": {
-    "one": "{n} uzantı",
-    "other": "{n} uzantı"
-  },
+  "{n} plugins": {"one": "{n} uzantı", "other": "{n} uzantı"},
   "Installed": "Yüklü",
   "Install": "Yükle",
   "Search plugins, sites, languages": "Uzantı, site veya dil ara",
@@ -4839,17 +4516,11 @@
   "Names and posters of films, shows, songs, books and manga. Off: only \"Watching a movie\", \"Listening to music\" and the like": "Filmlerin, dizilerin, şarkıların, kitapların ve mangaların adları ve afişleri. Kapalı: yalnızca \"Film izliyor\", \"Müzik dinliyor\" ve benzeri görünür",
   "Not set up yet": "Henüz kurulmadı",
   "Sign in again to keep it updated": "Güncel tutmak için tekrar giriş yap",
-  "{n} waiting": {
-    "one": "{n} bekliyor",
-    "other": "{n} bekliyor"
-  },
+  "{n} waiting": {"one": "{n} bekliyor", "other": "{n} bekliyor"},
   "Connected as {userName}": "{userName} olarak bağlandı",
   "sign-in ends soon": "oturum yakında sona erecek",
   "updated {ago}": "{ago} güncellendi",
-  "{n} not found there": {
-    "one": "{n} orada bulunamadı",
-    "other": "{n} orada bulunamadı"
-  },
+  "{n} not found there": {"one": "{n} orada bulunamadı", "other": "{n} orada bulunamadı"},
   "last update didn't go through: {problem}": "son güncelleme tamamlanamadı: {problem}",
   "Connected services": "Bağlı hizmetler",
   "What you watch in VyseTV keeps your lists there up to date. Signing in stays on this device.": "VyseTV'de izlediklerin oradaki listelerini güncel tutar. Oturum bilgileri bu cihazda kalır.",
@@ -4940,6 +4611,7 @@
   "The page dimmed for reading in the dark": "Karanlıkta okumak için sayfa parlaklığı",
   "Justify text": "Metni iki yana yasla",
   "Paragraphs straight on both sides": "Paragrafları her iki kenardan hizalar",
+  "Tap the edges to scroll": "Kaydırmak için kenarlara dokun",
   "A tap on the left or right margin moves a page; in the middle it shows the controls": "Sol veya sağ kenara dokunmak sayfa çevirir; ortaya dokunmak kontrolleri gösterir",
   "Smooth page turns": "Akıcı sayfa çevirme",
   "A page glides into place instead of jumping": "Sayfa atlamak yerine yumuşakça kayar",
@@ -5019,6 +4691,43 @@
   "The drive you picked isn't plugged in, so downloads go on this device until it's back": "Seçtiğin sürücü takılı değil, bu yüzden tekrar takılana kadar indirmeler bu cihaza kaydedilir",
   "Where new downloads go": "Yeni indirmelerin kaydedileceği yer",
   "Plug in a USB drive or put in a memory card to save downloads on it": "İndirmeleri üzerine kaydetmek için bir USB sürücü veya hafıza kartı tak",
+  "Wi-Fi only": "Wi-Fi only",
+  "Pause queued downloads when using mobile data": "Pause queued downloads when using mobile data",
+  "Download notifications": "Download notifications",
+  "Show progress and completion alerts": "Show progress and completion alerts",
+  "Speed limit": "Speed limit",
+  "Cap total download speed across active tasks": "Cap total download speed across active tasks",
+  "Video download slots": "Video download slots",
+  "How many videos or torrents run at once": "How many videos or torrents run at once",
+  "Chapter & song slots": "Chapter & song slots",
+  "How many manga, novel, song, or audiobook tasks run at once": "How many manga, novel, song, or audiobook tasks run at once",
+  "Video parallel connections": "Video parallel connections",
+  "Split direct HTTP video downloads across multiple Range requests": "Split direct HTTP video downloads across multiple Range requests",
+  "Resumable video downloads": "Resumable video downloads",
+  "Keep partial files and resume with HTTP Range headers": "Keep partial files and resume with HTTP Range headers",
+  "Manga page concurrency": "Manga page concurrency",
+  "Parallel page downloads per chapter": "Parallel page downloads per chapter",
+  "Save manga as CBZ": "Save manga as CBZ",
+  "Pack each finished chapter into a portable .cbz archive with ComicInfo.xml": "Pack each finished chapter into a portable .cbz archive with ComicInfo.xml",
+  "Split tall manga images": "Split tall manga images",
+  "Slice very tall webtoon strips into smaller PNG segments": "Slice very tall webtoon strips into smaller PNG segments",
+  "HLS segment concurrency": "HLS segment concurrency",
+  "Parallel segment workers for HLS streams": "Parallel segment workers for HLS streams",
+  "Novel download format": "Novel download format",
+  "File format written for saved novel chapters": "File format written for saved novel chapters",
+  "Translate novels on download": "Translate novels on download",
+  "Run AI translation before saving novel chapters offline": "Run AI translation before saving novel chapters offline",
+  "Novel request delay": "Novel request delay",
+  "Pause between novel chapter requests to avoid rate limits": "Pause between novel chapter requests to avoid rate limits",
+  "Novel failure cooldown": "Novel failure cooldown",
+  "Pause novel requests after a failure before retrying": "Pause novel requests after a failure before retrying",
+  "Auto-download while reading": "Auto-download while reading",
+  "Automatically queue the next chapters when reading manga or novels": "Automatically queue the next chapters when reading manga or novels",
+  "Auto-delete read chapters": "Auto-delete read chapters",
+  "Remove downloaded chapters once you read past them": "Remove downloaded chapters once you read past them",
+  "External downloader": "External downloader",
+  "Optional URL template with {url}, such as idmp://{url}": "Optional URL template with {url}, such as idmp://{url}",
+  "Set": "Set",
   "Names are looked up with your server now": "Adresler artık kendi sunucunla sorgulanıyor",
   "Look up the sites VyseTV uses over HTTPS with the service you pick, instead of your network's DNS. It gets past DNS blocks and keeps the lookups private. Off: your network's DNS": "VyseTV'nin kullandığı siteleri ağının DNS'i yerine seçtiğin hizmetle HTTPS üzerinden sorgular. DNS engellerini aşar ve sorguları gizli tutar. Kapalı: ağının DNS'i",
   "Custom…": "Özel…",
@@ -5029,10 +4738,7 @@
   "Check and save": "Denetle ve kaydet",
   "One per line, like udp://tracker.example.org:1337/announce": "Satır başına bir tane, ör. udp://tracker.example.org:1337/announce",
   "No trackers of your own": "Kendi izleyicin yok",
-  "{n} trackers saved": {
-    "one": "{n} izleyici kaydedildi",
-    "other": "{n} izleyici kaydedildi"
-  },
+  "{n} trackers saved": {"one": "{n} izleyici kaydedildi", "other": "{n} izleyici kaydedildi"},
   "For torrent sources, with P2P streaming on. Changes apply from the next torrent you play": "P2P yayın açıkken torrent kaynakları için. Değişiklikler oynattığın sonraki torrentten itibaren geçerli olur",
   "How much of the video is kept ready. More plays smoother; too much can close VyseTV on a device with little memory": "Videonun ne kadarının hazır tutulacağı. Daha fazlası daha akıcı oynatır; çok fazlası belleği az cihazlarda VyseTV'yi kapatabilir",
   "Peers per torrent at once. Fewer can help a slow router": "Torrent başına aynı anda eş sayısı. Daha azı yavaş bir yönlendiricide yardımcı olabilir",
@@ -5044,14 +4750,8 @@
   "{PlayerEngine}. Applies from the next video": "{PlayerEngine}. Sonraki videodan itibaren geçerli olur",
   "Automatically skips CPU-heavy 1080p/4K/48fps AV1 streams when this device has no hardware AV1 decoder": "Bu cihazda donanımsal AV1 kod çözücüsü yoksa işlemciyi zorlayan 1080p/4K/48fps AV1 yayınlarını otomatik atlar",
   "Recent playbacks": "Son oynatmalar",
-  "Nothing played yet. The last {n} videos you open are kept here, each with a report card to photograph when one will not play": {
-    "one": "Henüz hiçbir şey oynatılmadı. Açtığın son {n} video burada saklanır; biri oynatılmazsa fotoğrafını çekmen için her birinin durum raporu bulunur",
-    "other": "Henüz hiçbir şey oynatılmadı. Açtığın son {n} video burada saklanır; biri oynatılmazsa fotoğrafını çekmen için her birinin durum raporu bulunur"
-  },
-  "The last {n} videos you opened. Pick one for its report card, and take a photo of it when you report a problem": {
-    "one": "Açtığın son {n} video. Durum raporunu görmek için birini seç ve sorun bildirirken fotoğrafını çek",
-    "other": "Açtığın son {n} video. Durum raporunu görmek için birini seç ve sorun bildirirken fotoğrafını çek"
-  },
+  "Nothing played yet. The last {n} videos you open are kept here, each with a report card to photograph when one will not play": {"one": "Henüz hiçbir şey oynatılmadı. Açtığın son {n} video burada saklanır; biri oynatılmazsa fotoğrafını çekmen için her birinin durum raporu bulunur", "other": "Henüz hiçbir şey oynatılmadı. Açtığın son {n} video burada saklanır; biri oynatılmazsa fotoğrafını çekmen için her birinin durum raporu bulunur"},
+  "The last {n} videos you opened. Pick one for its report card, and take a photo of it when you report a problem": {"one": "Açtığın son {n} video. Durum raporunu görmek için birini seç ve sorun bildirirken fotoğrafını çek", "other": "Açtığın son {n} video. Durum raporunu görmek için birini seç ve sorun bildirirken fotoğrafını çek"},
   "Skip buttons": "Atlama düğmeleri",
   "Which ones the player offers. A part you turn off just plays": "Oynatıcının hangilerini sunacağı. Kapattığın bölüm atlanmadan oynar",
   "Autoplay order": "Otomatik oynatma sırası",
@@ -5126,32 +4826,20 @@
   "No Usenet setup on this device": "Bu cihazda Usenet kurulumu yok",
   "Forget Usenet setup?": "Usenet kurulumu unutulsun mu?",
   "Your {providers} and {indexers} are removed from this device, with what releases did and the statistics.": "{providers} ve {indexers} bu cihazdan sürüm geçmişi ve istatistiklerle birlikte kaldırılır.",
-  "{n} providers": {
-    "one": "{n} sağlayıcı",
-    "other": "{n} sağlayıcı"
-  },
-  "{n} indexers": {
-    "one": "{n} dizinleyici",
-    "other": "{n} dizinleyici"
-  },
+  "{n} providers": {"one": "{n} sağlayıcı", "other": "{n} sağlayıcı"},
+  "{n} indexers": {"one": "{n} dizinleyici", "other": "{n} dizinleyici"},
   "Usenet setup forgotten": "Usenet kurulumu silindi",
   "Clear manga reading history": "Manga okuma geçmişini temizle",
   "Empties Continue reading and forgets every saved page.": "Okumaya devam et listesini boşaltır ve kayıtlı tüm sayfaları siler.",
   "No reading history to clear": "Temizlenecek okuma geçmişi yok",
   "Clear reading history?": "Okuma geçmişi temizlensin mi?",
-  "Continue reading will be empty ({n} titles).": {
-    "one": "Okumaya devam et listesi boşaltılacak ({n} yapım).",
-    "other": "Okumaya devam et listesi boşaltılacak ({n} yapım)."
-  },
+  "Continue reading will be empty ({n} titles).": {"one": "Okumaya devam et listesi boşaltılacak ({n} yapım).", "other": "Okumaya devam et listesi boşaltılacak ({n} yapım)."},
   "Reading history cleared": "Okuma geçmişi temizlendi",
   "Clear novel reading history": "Roman okuma geçmişini temizle",
   "Empties Continue reading and forgets every saved chapter position.": "Okumaya devam et listesini boşaltır ve kayıtlı tüm bölüm konumlarını siler.",
   "No novel history to clear": "Temizlenecek roman geçmişi yok",
   "Clear novel reading history?": "Roman okuma geçmişi temizlensin mi?",
-  "Continue reading will be empty ({n} novels).": {
-    "one": "Okumaya devam et listesi boşaltılacak ({n} roman).",
-    "other": "Okumaya devam et listesi boşaltılacak ({n} roman)."
-  },
+  "Continue reading will be empty ({n} novels).": {"one": "Okumaya devam et listesi boşaltılacak ({n} roman).", "other": "Okumaya devam et listesi boşaltılacak ({n} roman)."},
   "Novel reading history cleared": "Roman okuma geçmişi temizlendi",
   "Delete account": "Hesabı sil",
   "Deletes @{username} with your profile, friends, messages and synced data. This can't be undone.": "@{username} hesabını profilin, arkadaşların, mesajların ve eşitlenen verilerinle birlikte siler. Bu işlem geri alınamaz.",
@@ -5200,10 +4888,7 @@
   "From the lists your addons offer. Installing one adds it to Your addons.": "Eklentilerinin sunduğu listelerden. Birini yüklemek onu Eklentilerin'e ekler.",
   "Couldn't load this list from {name}.": "Bu liste {name} kaynağından yüklenemedi.",
   "This list is empty.": "Bu liste boş.",
-  "Search {name} ({n} addons)": {
-    "one": "{name} içinde ara ({n} eklenti)",
-    "other": "{name} içinde ara ({n} eklenti)"
-  },
+  "Search {name} ({n} addons)": {"one": "{name} içinde ara ({n} eklenti)", "other": "{name} içinde ara ({n} eklenti)"},
   "No addons match \"{query}\".": "\"{query}\" ile eşleşen eklenti yok.",
   "Set up": "Kur",
   "Catalogs": "Kataloglar",
@@ -5213,10 +4898,7 @@
   "Reading its plugins…": "Uzantıları okunuyor…",
   "Reading its plugins: {done} of {total}": "Uzantıları okunuyor: {done} / {total}",
   "No plugins in this repository.": "Bu depoda eklenti yok.",
-  "{enabled} of {total} plugins enabled": {
-    "one": "{total} eklentiden {enabled} tanesi etkin",
-    "other": "{total} eklentiden {enabled} tanesi etkin"
-  },
+  "{enabled} of {total} plugins enabled": {"one": "{total} eklentiden {enabled} tanesi etkin", "other": "{total} eklentiden {enabled} tanesi etkin"},
   "All on": "Tümü açık",
   "All off": "Tümü kapalı",
   "Search {count} plugins…": "{count} eklentide ara…",
@@ -5226,10 +4908,7 @@
   "None of its plugins lists titles to browse. They still find sources for what you play.": "Uzantılarından hiçbiri göz atılacak yapım listelemiyor. Yine de oynattıkların için kaynak bulurlar.",
   "Turned on, a plugin's catalogs show on Home, Discover and search, and its titles open on their own pages. Comic and novel plugins show in Manga and Novels.": "Açıldığında bir uzantının katalogları Ana Sayfa, Keşfet ve aramada görünür; yapımları kendi sayfalarında açılır. Çizgi roman ve roman uzantıları Manga ve Romanlar'da görünür.",
   "In Manga": "Manga'da",
-  "{n} catalogs: {names}{value}": {
-    "one": "{n} katalog: {names}{value}",
-    "other": "{n} katalog: {names}{value}"
-  },
+  "{n} catalogs: {names}{value}": {"one": "{n} katalog: {names}{value}", "other": "{n} katalog: {names}{value}"},
   "Rows on Home · {name}": "Ana Sayfa satırları · {name}",
   "A row on Home": "Ana Sayfa'da bir satır",
   "A card under \"More from {name}\", and on Discover": "\"{name} kaynağından daha fazlası\" altında bir kart ve Keşfet'te",
@@ -5335,10 +5014,7 @@
   "The sections in the navbar, in order: top to bottom on the rail; on a phone, the first three in the bar and the rest under More.": "Gezinme çubuğundaki bölümler sırayla: yan çubukta yukarıdan aşağıya; telefonda ilk üçü çubukta, geri kalanı Daha fazla altında.",
   "The sections in the navbar, in order: top to bottom on the rail; on a phone, left to right in a bar that slides.": "Gezinme çubuğundaki bölümler sırayla: yan çubukta yukarıdan aşağıya; telefonda kayan çubukta soldan sağa.",
   "Drag a row or use the arrows to move it; switch one off to hide it. VyseTV opens on the first one showing, and Back returns to it. Profile and settings are always there.": "Taşımak için bir satırı sürükle veya okları kullan; gizlemek için kapat. VyseTV görünür ilk bölümle açılır ve Geri tuşu oraya döner. Profil ve ayarlar her zaman yer alır.",
-  "Left out {n} that aren't trackers": {
-    "one": "İzleyici olmayan {n} satır dışarıda bırakıldı",
-    "other": "İzleyici olmayan {n} satır dışarıda bırakıldı"
-  },
+  "Left out {n} that aren't trackers": {"one": "İzleyici olmayan {n} satır dışarıda bırakıldı", "other": "İzleyici olmayan {n} satır dışarıda bırakıldı"},
   "Offer": "Göster",
   "Stop offering": "Göstermeyi bırak",
   "Open its report card": "Durum raporunu aç",
@@ -5370,22 +5046,13 @@
   "Type server addresses, passwords and API keys on your phone instead of with the remote.": "Sunucu adreslerini, parolaları ve API anahtarlarını kumanda yerine telefonundan yaz.",
   "NNTP providers": "NNTP sağlayıcıları",
   "None added yet": "Henüz hiç eklenmedi",
-  "{n} providers, {on} on": {
-    "one": "{n} sağlayıcı, {on} açık",
-    "other": "{n} sağlayıcı, {on} açık"
-  },
-  "{count}. {host}:{port} • {n} connections • Priority {priority}": {
-    "one": "{count}. {host}:{port} • {n} bağlantı • Öncelik {priority}",
-    "other": "{count}. {host}:{port} • {n} bağlantı • Öncelik {priority}"
-  },
+  "{n} providers, {on} on": {"one": "{n} sağlayıcı, {on} açık", "other": "{n} sağlayıcı, {on} açık"},
+  "{count}. {host}:{port} • {n} connections • Priority {priority}": {"one": "{count}. {host}:{port} • {n} bağlantı • Öncelik {priority}", "other": "{count}. {host}:{port} • {n} bağlantı • Öncelik {priority}"},
   "Add NNTP provider": "NNTP sağlayıcısı ekle",
   "That is as many providers as there can be (64).": "Eklenebilecek en fazla sağlayıcı sayısına ulaşıldı (64).",
   "Priority {priority}": "Öncelik {priority}",
   "Newznab indexers": "Newznab dizinleyicileri",
-  "{n} indexers, {on} on": {
-    "one": "{n} dizinleyici, {on} açık",
-    "other": "{n} dizinleyici, {on} açık"
-  },
+  "{n} indexers, {on} on": {"one": "{n} dizinleyici, {on} açık", "other": "{n} dizinleyici, {on} açık"},
   "Add Newznab indexer": "Newznab dizinleyicisi ekle",
   "That is as many indexers as there can be (20).": "Eklenebilecek en fazla dizinleyici sayısına ulaşıldı (20).",
   "Search lower priorities only as fallback": "Düşük önceliklileri yalnızca yedek olarak ara",
@@ -5404,10 +5071,7 @@
   "Maximum release size": "En fazla sürüm boyutu",
   "A season pack counts per episode when the season says how many it has.": "Sezonda kaç bölüm olduğu biliniyorsa sezon paketi bölüm başına hesaplanır.",
   "Maximum release age": "En fazla sürüm yaşı",
-  "{n} days": {
-    "one": "{n} gün",
-    "other": "{n} gün"
-  },
+  "{n} days": {"one": "{n} gün", "other": "{n} gün"},
   "Maximum results": "En fazla sonuç",
   "Results shown in all, from every indexer, after the filters and sorting. An indexer's own fetch limit stays as it is.": "Filtreleme ve sıralamadan sonra tüm dizinleyicilerden gösterilen toplam sonuç sayısı. Dizinleyicinin kendi getirme sınırı değişmez.",
   "Default fetch limit": "Varsayılan getirme sınırı",
@@ -5558,14 +5222,8 @@
   "Applying…": "Uygulanıyor…",
   "Tune {name}": "{name} ayarlaması",
   "Checking the connection limit: {count} accepted so far…": "Bağlantı sınırı denetleniyor: şimdiye kadar {count} kabul edildi…",
-  "Measuring port {port} with {n} connections…": {
-    "one": "{port} bağlantı noktası {n} bağlantıyla ölçülüyor…",
-    "other": "{port} bağlantı noktası {n} bağlantıyla ölçülüyor…"
-  },
-  "Measuring {n} connections…": {
-    "one": "{n} bağlantı ölçülüyor…",
-    "other": "{n} bağlantı ölçülüyor…"
-  },
+  "Measuring port {port} with {n} connections…": {"one": "{port} bağlantı noktası {n} bağlantıyla ölçülüyor…", "other": "{port} bağlantı noktası {n} bağlantıyla ölçülüyor…"},
+  "Measuring {n} connections…": {"one": "{n} bağlantı ölçülüyor…", "other": "{n} bağlantı ölçülüyor…"},
   "Could not download the test data. Check the internet connection and try again.": "Test verisi indirilemedi. İnternet bağlantını kontrol edip tekrar dene.",
   "This provider does not have the test articles, so its speed could not be measured.": "Bu sağlayıcıda test makaleleri olmadığı için hızı ölçülemedi.",
   "Too little arrived to measure a speed. Try again later.": "Hız ölçmek için çok az veri geldi. Daha sonra tekrar dene.",
@@ -5611,10 +5269,7 @@
   "Previous station": "Önceki istasyon",
   "Next station": "Sonraki istasyon",
   "Sleep timer (15, 30, 60 minutes)": "Uyku zamanlayıcısı (15, 30, 60 dakika)",
-  "Stops in {n} min": {
-    "one": "{n} dk sonra durur",
-    "other": "{n} dk sonra durur"
-  },
+  "Stops in {n} min": {"one": "{n} dk sonra durur", "other": "{n} dk sonra durur"},
   "Remove this stream": "Bu yayını kaldır",
   "A stream link starts with http:// or https://": "Yayın bağlantısı http:// veya https:// ile başlar",
   "Stream link": "Yayın bağlantısı",
@@ -5644,10 +5299,7 @@
   "Mixed genres": "Karışık türler",
   "TV shows": "Diziler",
   "Mix genres": "Türleri karıştır",
-  "  ·  {n} titles": {
-    "one": "  ·  {n} yapım",
-    "other": "  ·  {n} yapım"
-  },
+  "  ·  {n} titles": {"one": "  ·  {n} yapım", "other": "  ·  {n} yapım"},
   "Nothing has all of these. Try fewer must-haves or exclusions.": "Bunların hepsine sahip bir şey yok. Daha az zorunlu veya hariç tutulan filtre dene.",
   "Remove {label}": "{label} filtresini kaldır",
   "Nothing to search": "Aranacak bir şey yok",
@@ -5686,10 +5338,7 @@
   "No episodes in this season yet.": "Bu sezonda henüz bölüm yok.",
   "Mark unwatched": "İzlenmedi olarak işaretle",
   "Directed by": "Yönetmen",
-  "{n} shows": {
-    "one": "{n} dizi",
-    "other": "{n} dizi"
-  },
+  "{n} shows": {"one": "{n} dizi", "other": "{n} dizi"},
   "Couldn't load {title}": "{title} yüklenemedi",
   "Empty for now": "Şimdilik boş",
   "Nothing in this library yet.": "Bu kitaplıkta henüz hiçbir şey yok.",
@@ -5698,10 +5347,7 @@
   "You're in, {who}": "Giriş yapıldı, {who}",
   "No servers on this account yet. Ones shared with you later will show up here.": "Bu hesapta henüz sunucu yok. Daha sonra seninle paylaşılanlar burada görünür.",
   "Found {name}.": "{name} bulundu.",
-  "Found {n} servers.": {
-    "one": "{n} sunucu bulundu.",
-    "other": "{n} sunucu bulundu."
-  },
+  "Found {n} servers.": {"one": "{n} sunucu bulundu.", "other": "{n} sunucu bulundu."},
   "Welcome, {who}": "Hoş geldin, {who}",
   "Connected to {serverName}.": "{serverName} sunucusuna bağlanıldı.",
   "The code expired. Get a new one.": "Kodun süresi doldu. Yeni bir kod al.",
@@ -5778,10 +5424,7 @@
   "The highest-rated titles of all time": "Tüm zamanların en yüksek puanlı yapımları",
   "Joined LAN Bubble {bubbleId}": "LAN Çemberi {bubbleId} grubuna katılındı",
   "{name} sent you a friend request": "{name} sana arkadaşlık isteği gönderdi",
-  "{n} new friend requests": {
-    "one": "{n} yeni arkadaşlık isteği",
-    "other": "{n} yeni arkadaşlık isteği"
-  },
+  "{n} new friend requests": {"one": "{n} yeni arkadaşlık isteği", "other": "{n} yeni arkadaşlık isteği"},
   "Music is on in your room. Open the room to listen along.": "Odanda müzik çalıyor. Birlikte dinlemek için odayı aç.",
   "{title} is on in your room. Open the room to watch together.": "Odanda {title} açık. Birlikte izlemek için odayı aç.",
   "Lounge": "Salon",
@@ -5991,68 +5634,32 @@
   "Any (OR)": "Herhangi biri (VEYA)",
   "Must have (AND)": "Olmalı (VE)",
   "Exclude (NOT)": "Hariç tut (DEĞİL)",
-  "Removed {n} songs from Liked songs": {
-    "one": "{n} şarkı Beğenilen şarkılardan kaldırıldı",
-    "other": "{n} şarkı Beğenilen şarkılardan kaldırıldı"
-  },
+  "Removed {n} songs from Liked songs": {"one": "{n} şarkı Beğenilen şarkılardan kaldırıldı", "other": "{n} şarkı Beğenilen şarkılardan kaldırıldı"},
   "Already in Liked songs": "Zaten Beğenilen şarkılarda",
-  "Added {n} songs to Liked songs": {
-    "one": "{n} şarkı Beğenilen şarkılara eklendi",
-    "other": "{n} şarkı Beğenilen şarkılara eklendi"
-  },
-  "Playing next: {n} songs": {
-    "one": "Sıradaki olarak çalınacak: {n} şarkı",
-    "other": "Sıradaki olarak çalınacak: {n} şarkı"
-  },
-  "Added {n} songs to the queue": {
-    "one": "{n} şarkı sıraya eklendi",
-    "other": "{n} şarkı sıraya eklendi"
-  },
+  "Added {n} songs to Liked songs": {"one": "{n} şarkı Beğenilen şarkılara eklendi", "other": "{n} şarkı Beğenilen şarkılara eklendi"},
+  "Playing next: {n} songs": {"one": "Sıradaki olarak çalınacak: {n} şarkı", "other": "Sıradaki olarak çalınacak: {n} şarkı"},
+  "Added {n} songs to the queue": {"one": "{n} şarkı sıraya eklendi", "other": "{n} şarkı sıraya eklendi"},
   "Tap songs": "Şarkılara dokun",
   "Click the songs you want": "İstediğin şarkılara tıkla",
   "Like them all": "Hepsini beğen",
   "Unlike": "Beğeniyi kaldır",
   "Select songs": "Şarkıları seç",
   "Nothing new from {label}": "{label} kaynağından yeni bir şey yok",
-  "Brought in {n} from {label}": {
-    "one": "{label} kaynağından {n} öğe aktarıldı",
-    "other": "{label} kaynağından {n} öğe aktarıldı"
-  },
+  "Brought in {n} from {label}": {"one": "{label} kaynağından {n} öğe aktarıldı", "other": "{label} kaynağından {n} öğe aktarıldı"},
   "plan to watch, watching and on hold lists": "izlenecek, izlenen ve bekletilen listeleri",
   "Planning list": "Planlama listesi",
   "Couldn't read your {label} lists: {e}": "{label} listelerin okunamadı: {e}",
   "The import stopped part-way: {e}": "İçe aktarma yarıda kesildi: {e}",
   "Reading your {label} lists…": "{label} listelerin okunuyor…",
   "Everything on {label} is already in VyseTV.": "{label} üzerindeki her şey zaten VyseTV'de.",
-  "Found {n} titles on {label}. Nothing there changes.": {
-    "one": "{label} üzerinde {n} yapım bulundu. Orada hiçbir şey değişmez.",
-    "other": "{label} üzerinde {n} yapım bulundu. Orada hiçbir şey değişmez."
-  },
-  "{n} from your {watchlist}. New ones there keep coming in.": {
-    "one": "{watchlist} listenden {n} yapım. Oraya yeni eklenenler gelmeye devam eder.",
-    "other": "{watchlist} listenden {n} yapım. Oraya yeni eklenenler gelmeye devam eder."
-  },
+  "Found {n} titles on {label}. Nothing there changes.": {"one": "{label} üzerinde {n} yapım bulundu. Orada hiçbir şey değişmez.", "other": "{label} üzerinde {n} yapım bulundu. Orada hiçbir şey değişmez."},
+  "{n} from your {watchlist}. New ones there keep coming in.": {"one": "{watchlist} listenden {n} yapım. Oraya yeni eklenenler gelmeye devam eder.", "other": "{watchlist} listenden {n} yapım. Oraya yeni eklenenler gelmeye devam eder."},
   "History and Continue watching": "Geçmiş ve İzlemeye devam et",
-  "{n} with films or episodes watched there (the newest), ticked here": {
-    "one": "Orada izlenen film veya bölümleri olan {n} yapım (en yeniler) burada işaretlenir",
-    "other": "Orada izlenen film veya bölümleri olan {n} yapım (en yeniler) burada işaretlenir"
-  },
-  "{n} with films or episodes watched there, ticked here": {
-    "one": "Orada izlenen film veya bölümleri olan {n} yapım burada işaretlenir",
-    "other": "Orada izlenen film veya bölümleri olan {n} yapım burada işaretlenir"
-  },
-  "{n} watched (the newest)": {
-    "one": "{n} izlendi (en yeniler)",
-    "other": "{n} izlendi (en yeniler)"
-  },
-  "{n} watched": {
-    "one": "{n} izlendi",
-    "other": "{n} izlendi"
-  },
-  "{n} to pick up where you left off": {
-    "one": "Kaldığın yerden devam etmek için {n} yapım",
-    "other": "Kaldığın yerden devam etmek için {n} yapım"
-  },
+  "{n} with films or episodes watched there (the newest), ticked here": {"one": "Orada izlenen film veya bölümleri olan {n} yapım (en yeniler) burada işaretlenir", "other": "Orada izlenen film veya bölümleri olan {n} yapım (en yeniler) burada işaretlenir"},
+  "{n} with films or episodes watched there, ticked here": {"one": "Orada izlenen film veya bölümleri olan {n} yapım burada işaretlenir", "other": "Orada izlenen film veya bölümleri olan {n} yapım burada işaretlenir"},
+  "{n} watched (the newest)": {"one": "{n} izlendi (en yeniler)", "other": "{n} izlendi (en yeniler)"},
+  "{n} watched": {"one": "{n} izlendi", "other": "{n} izlendi"},
+  "{n} to pick up where you left off": {"one": "Kaldığın yerden devam etmek için {n} yapım", "other": "Kaldığın yerden devam etmek için {n} yapım"},
   "Connect {label} from VyseTV on a computer for now": "Şimdilik {label} bağlantısını bir bilgisayardaki VyseTV'den kur",
   "{label} connected": "{label} bağlandı",
   "{label} connected as {name}": "{label}, {name} olarak bağlandı",
@@ -6083,32 +5690,5 @@
   "Every episode": "Tüm bölümler",
   "Mark all unwatched?": "Tümü izlenmedi olarak işaretlensin mi?",
   "Every episode of {title} goes back to unwatched, here and on Trakt or Simkl if you use them.": "{title} yapımının tüm bölümleri burada ve kullanıyorsan Trakt veya Simkl üzerinde tekrar izlenmedi durumuna döner.",
-  "All watched": "Tümü izlendi",
-  "Light theme": "Açık tema",
-  "Dark theme": "Koyu tema",
-  "Reading mode": "Okuma modu",
-  "Scroll": "Kaydırma",
-  "Page flip": "Sayfa çevirme",
-  "Tap zones": "Dokunma bölgeleri",
-  "Metadata": "Metadata",
-  "Crisp": "Crisp",
-  "AI Quota": "AI Quota",
-  "Monthly budget": "Monthly budget",
-  "KOReader Sync (kosync)": "KOReader Sync (kosync)",
-  "ArtCNN · denoise": "ArtCNN · denoise",
-  "Anime & art · neural upscale + denoise": "Anime & art · neural upscale + denoise",
-  "ArtCNN · sharpen": "ArtCNN · sharpen",
-  "Anime & art · neural upscale + sharpen": "Anime & art · neural upscale + sharpen",
-  "ArtCNN HQ · denoise": "ArtCNN HQ · denoise",
-  "Anime & art · high quality + denoise": "Anime & art · high quality + denoise",
-  "ArtCNN HQ · sharpen": "ArtCNN HQ · sharpen",
-  "Anime & art · high quality + sharpen": "Anime & art · high quality + sharpen",
-  "Anime4K · 2× upscale": "Anime4K · 2× upscale",
-  "Anime · 2× neural upscale": "Anime · 2× neural upscale",
-  "Anime4K · 2× upscale (HQ)": "Anime4K · 2× upscale (HQ)",
-  "Anime · HQ 2× neural upscale": "Anime · HQ 2× neural upscale",
-  "Anime4K · Mode A": "Anime4K · Mode A",
-  "Anime · restore lines + 2× upscale": "Anime · restore lines + 2× upscale",
-  "Anime4K · Mode A (HQ)": "Anime4K · Mode A (HQ)",
-  "Anime · HQ restore + 2× upscale": "Anime · HQ restore + 2× upscale"
+  "All watched": "Tümü izlendi"
 }

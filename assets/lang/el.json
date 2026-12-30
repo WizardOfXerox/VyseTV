@@ -442,10 +442,7 @@
   "Debrid keys, FebBox token, custom TMDB key, AI Translation keys, and Usenet providers/indexers. Keep private.": "Κλειδιά debrid, διακριτικό FebBox, προσαρμοσμένο κλειδί TMDB, κλειδιά μετάφρασης AI και πάροχοι/ευρετήρια Usenet. Διατηρήστε τα ιδιωτικά.",
   "VyseTV Backup & Restore": "Αντίγραφα ασφαλείας και επαναφορά VyseTV",
   "Connected to {device} (profile: {profile}).": "Συνδέθηκε σε {device} (προφίλ: {profile}).",
-  "Selected backup holds {n} items.": {
-    "one": "Το επιλεγμένο αντίγραφο ασφαλείας περιέχει {n} στοιχείο.",
-    "other": "Το επιλεγμένο αντίγραφο ασφαλείας περιέχει {n} στοιχεία."
-  },
+  "Selected backup holds {n} items.": {"one": "Το επιλεγμένο αντίγραφο ασφαλείας περιέχει {n} στοιχείο.", "other": "Το επιλεγμένο αντίγραφο ασφαλείας περιέχει {n} στοιχεία."},
   "It includes API keys.": "Περιλαμβάνει κλειδιά API.",
   "Download Backup (.json)": "Λήψη αντιγράφου ασφαλείας (.json)",
   "Restore onto {device}": "Επαναφορά σε {device}",
@@ -583,6 +580,10 @@
   "Not on Home, Discover, catalog rows or in Search. Coming soon still lists them": "Δεν εμφανίζονται στην Αρχική, στην Ανακάλυψη, στις σειρές καταλόγου ή στην Αναζήτηση. Το Προσεχώς τα περιλαμβάνει ακόμη",
   "Shown": "Εμφανίζονται",
   "Every title shows wherever it comes up, out or not": "Κάθε τίτλος εμφανίζεται όπου προκύπτει, είτε έχει κυκλοφορήσει είτε όχι",
+  "Download progress and completion alerts": "Download progress and completion alerts",
+  "{n} downloads active": {"one": "{n} download active", "other": "{n} downloads active"},
+  "Download failed": "Download failed",
+  "Download complete": "Download complete",
   "Choose where downloads go": "Επιλέξτε πού αποθηκεύονται οι λήψεις",
   "This device": "Αυτή η συσκευή",
   "USB drive or memory card": "Μονάδα USB ή κάρτα μνήμης",
@@ -596,16 +597,15 @@
   "It stopped answering. Try again.": "Σταμάτησε να ανταποκρίνεται. Δοκιμάστε ξανά.",
   "Couldn't reach it. The link may have run out: download it again from the player.": "Δεν ήταν δυνατή η πρόσβαση. Ο σύνδεσμος ενδέχεται να έχει λήξει: κάντε ξανά λήψη από την αναπαραγωγή.",
   "It couldn't be downloaded. Try again, or pick another source.": "Δεν ήταν δυνατή η λήψη. Δοκιμάστε ξανά ή επιλέξτε άλλη πηγή.",
+  "Novel downloads are not initialized yet.": "Novel downloads are not initialized yet.",
+  "This chapter returned no text to save.": "This chapter returned no text to save.",
   "Music downloads are not initialized yet.": "Οι λήψεις μουσικής δεν έχουν αρχικοποιηθεί ακόμη.",
   "Couldn't find a downloadable audio stream for this song.": "Δεν βρέθηκε διαθέσιμη ροή ήχου για λήψη αυτού του τραγουδιού.",
   "This chapter's file isn't there any more. Try another result for this book.": "Το αρχείο αυτού του κεφαλαίου δεν υπάρχει πλέον. Δοκιμάστε άλλο αποτέλεσμα για αυτό το βιβλίο.",
   "This link isn't a video file. Pick another source and try again.": "Αυτός ο σύνδεσμος δεν είναι αρχείο βίντεο. Επιλέξτε άλλη πηγή και δοκιμάστε ξανά.",
   "This chapter has no pages to download (it may be locked on its site).": "Αυτό το κεφάλαιο δεν έχει σελίδες για λήψη (ενδέχεται να είναι κλειδωμένο στον ιστότοπό του).",
   "Live streams can't be downloaded.": "Οι ζωντανές ροές δεν μπορούν να ληφθούν.",
-  "Wrong 6-digit code ({n} attempts remaining)": {
-    "one": "Λάθος 6ψήφιος κωδικός (απομένει {n} προσπάθεια)",
-    "other": "Λάθος 6ψήφιος κωδικός (απομένουν {n} προσπάθειες)"
-  },
+  "Wrong 6-digit code ({n} attempts remaining)": {"one": "Λάθος 6ψήφιος κωδικός (απομένει {n} προσπάθεια)", "other": "Λάθος 6ψήφιος κωδικός (απομένουν {n} προσπάθειες)"},
   "Disabled": "Ανενεργό",
   "Scanned QR code is empty": "Ο σαρωμένος κωδικός QR είναι κενός",
   "Joined Bubble {bubbleId}": "Συμμετοχή στον κύκλο {bubbleId}",
@@ -1271,10 +1271,7 @@
   "Dolby Vision is not shown · {whyNot}": "Το Dolby Vision δεν προβάλλεται · {whyNot}",
   "mono": "μονοφωνικός",
   "stereo": "στερεοφωνικός",
-  "{n} channels": {
-    "one": "{n} κανάλι",
-    "other": "{n} κανάλια"
-  },
+  "{n} channels": {"one": "{n} κανάλι", "other": "{n} κανάλια"},
   "As the TV's sound settings send it · immersive ({immersive})": "Όπως το στέλνουν οι ρυθμίσεις ήχου της τηλεόρασης · καθηλωτικός ήχος ({immersive})",
   "As the TV's sound settings send it": "Όπως το στέλνουν οι ρυθμίσεις ήχου της τηλεόρασης",
   "Passthrough is off": "Η διέλευση ήχου είναι ανενεργή",
@@ -1340,14 +1337,8 @@
   "Favorites": "Αγαπημένα",
   "Recent": "Πρόσφατα",
   "My Streams": "Οι ροές μου",
-  "{n} plugins: {names} and {more} more": {
-    "one": "{n} επέκταση: {names} και {more} ακόμη",
-    "other": "{n} επεκτάσεις: {names} και {more} ακόμη"
-  },
-  "{n} plugins: {names}": {
-    "one": "{n} επέκταση: {names}",
-    "other": "{n} επεκτάσεις: {names}"
-  },
+  "{n} plugins: {names} and {more} more": {"one": "{n} επέκταση: {names} και {more} ακόμη", "other": "{n} επεκτάσεις: {names} και {more} ακόμη"},
+  "{n} plugins: {names}": {"one": "{n} επέκταση: {names}", "other": "{n} επεκτάσεις: {names}"},
   "Anything": "Οτιδήποτε",
   "That link is gone (404): the file was deleted or moved.": "Αυτός ο σύνδεσμος δεν υπάρχει πλέον (404): το αρχείο διαγράφηκε ή μετακινήθηκε.",
   "Couldn't read that link. Check it (a repo.json, or an addon's manifest.json).": "Δεν ήταν δυνατή η ανάγνωση αυτού του συνδέσμου. Ελέγξτε τον (ένα repo.json ή το manifest.json ενός πρόσθετου).",
@@ -1583,14 +1574,8 @@
   "Couldn't download it: {why}": "Δεν ήταν δυνατή η λήψη: {why}",
   "no connection": "χωρίς σύνδεση",
   "Telegram can't be reached. Check the connection; if Telegram is blocked where you are, add a proxy.": "Δεν είναι δυνατή η σύνδεση με το Telegram. Ελέγξτε τη σύνδεση· αν το Telegram είναι αποκλεισμένο στην περιοχή σας, προσθέστε έναν διακομιστή μεσολάβησης.",
-  "Telegram asks to wait {n} minutes before trying again.": {
-    "one": "Το Telegram ζητά να περιμένετε {n} λεπτό πριν δοκιμάσετε ξανά.",
-    "other": "Το Telegram ζητά να περιμένετε {n} λεπτά πριν δοκιμάσετε ξανά."
-  },
-  "Telegram asks to wait {n} seconds before trying again.": {
-    "one": "Το Telegram ζητά να περιμένετε {n} δευτερόλεπτο πριν δοκιμάσετε ξανά.",
-    "other": "Το Telegram ζητά να περιμένετε {n} δευτερόλεπτα πριν δοκιμάσετε ξανά."
-  },
+  "Telegram asks to wait {n} minutes before trying again.": {"one": "Το Telegram ζητά να περιμένετε {n} λεπτό πριν δοκιμάσετε ξανά.", "other": "Το Telegram ζητά να περιμένετε {n} λεπτά πριν δοκιμάσετε ξανά."},
+  "Telegram asks to wait {n} seconds before trying again.": {"one": "Το Telegram ζητά να περιμένετε {n} δευτερόλεπτο πριν δοκιμάσετε ξανά.", "other": "Το Telegram ζητά να περιμένετε {n} δευτερόλεπτα πριν δοκιμάσετε ξανά."},
   "Telegram asks to wait a moment before trying again.": "Το Telegram ζητά να περιμένετε λίγο πριν δοκιμάσετε ξανά.",
   "That phone number isn't right. Put it with the country code, as +44 7700 900123.": "Αυτός ο αριθμός τηλεφώνου δεν είναι σωστός. Εισαγάγετέ τον με τον κωδικό χώρας, π.χ. +30 6900 000000.",
   "Telegram has blocked this phone number.": "Το Telegram έχει αποκλείσει αυτόν τον αριθμό τηλεφώνου.",
@@ -1763,14 +1748,8 @@
   "Last request failed: API key rejected": "Το τελευταίο αίτημα απέτυχε: το κλειδί API απορρίφθηκε",
   "Last request failed: could not reach the indexer": "Το τελευταίο αίτημα απέτυχε: δεν ήταν δυνατή η σύνδεση με το ευρετήριο",
   "Last request failed: unexpected response": "Το τελευταίο αίτημα απέτυχε: μη αναμενόμενη απόκριση",
-  "{n} API hits left": {
-    "one": "Απομένει {n} αίτημα API",
-    "other": "Απομένουν {n} αιτήματα API"
-  },
-  "{n} grabs left": {
-    "one": "Απομένει {n} λήψη",
-    "other": "Απομένουν {n} λήψεις"
-  },
+  "{n} API hits left": {"one": "Απομένει {n} αίτημα API", "other": "Απομένουν {n} αιτήματα API"},
+  "{n} grabs left": {"one": "Απομένει {n} λήψη", "other": "Απομένουν {n} λήψεις"},
   "{parts} (as of {at})": "{parts} (στις {at})",
   "Indexer connection succeeded.": "Η σύνδεση με το ευρετήριο πέτυχε.",
   "Could not connect. Check the API URL, key and indexer limits.": "Δεν ήταν δυνατή η σύνδεση. Ελέγξτε το URL API, το κλειδί και τα όρια του ευρετηρίου.",
@@ -1900,14 +1879,8 @@
   "That is too long for a sorting profile.": "Αυτό είναι πολύ μεγάλο για προφίλ ταξινόμησης.",
   "That isn't a sorting profile. Paste all of what was copied.": "Αυτό δεν είναι προφίλ ταξινόμησης. Επικολλήστε ολόκληρο το κείμενο που αντιγράφηκε.",
   "That isn't a sorting profile.": "Αυτό δεν είναι προφίλ ταξινόμησης.",
-  "{n} tiers": {
-    "one": "{n} επίπεδο",
-    "other": "{n} επίπεδα"
-  },
-  "{n} rules": {
-    "one": "{n} κανόνας",
-    "other": "{n} κανόνες"
-  },
+  "{n} tiers": {"one": "{n} επίπεδο", "other": "{n} επίπεδα"},
+  "{n} rules": {"one": "{n} κανόνας", "other": "{n} κανόνες"},
   "Multiple audio languages": "Πολλαπλές γλώσσες ήχου",
   "Dual audio": "Διπλός ήχος",
   "Quality tier": "Επίπεδο ποιότητας",
@@ -2008,10 +1981,7 @@
   "{pausedSearches} paused": "{pausedSearches} σε παύση",
   "Searches": "Αναζητήσεις",
   "Searches with results": "Αναζητήσεις με αποτελέσματα",
-  "{percent}% · {n} releases on average": {
-    "one": "{percent}% · {n} έκδοση κατά μέσο όρο",
-    "other": "{percent}% · {n} εκδόσεις κατά μέσο όρο"
-  },
+  "{percent}% · {n} releases on average": {"one": "{percent}% · {n} έκδοση κατά μέσο όρο", "other": "{percent}% · {n} εκδόσεις κατά μέσο όρο"},
   "Average response": "Μέση απόκριση",
   "{avg} ms": "{avg} ms",
   "Limit answers": "Απαντήσεις ορίου",
@@ -2209,12 +2179,28 @@
   "Sharper upscale · light on the GPU": "Ευκρινέστερη αναβάθμιση · ελαφριά για την GPU",
   "ArtCNN": "ArtCNN",
   "Anime & art · neural upscale": "Άνιμε και εικονογράφηση · νευρωνική αναβάθμιση",
+  "ArtCNN · denoise": "ArtCNN · denoise",
+  "Anime & art · neural upscale + denoise": "Anime & art · neural upscale + denoise",
+  "ArtCNN · sharpen": "ArtCNN · sharpen",
+  "Anime & art · neural upscale + sharpen": "Anime & art · neural upscale + sharpen",
   "ArtCNN · high quality": "ArtCNN · υψηλή ποιότητα",
   "Anime & art · needs a strong GPU": "Άνιμε και εικονογράφηση · απαιτεί ισχυρή GPU",
+  "ArtCNN HQ · denoise": "ArtCNN HQ · denoise",
+  "Anime & art · high quality + denoise": "Anime & art · high quality + denoise",
+  "ArtCNN HQ · sharpen": "ArtCNN HQ · sharpen",
+  "Anime & art · high quality + sharpen": "Anime & art · high quality + sharpen",
   "Anime4K": "Anime4K",
   "Anime · restores lines": "Άνιμε · αποκαθιστά τις γραμμές",
   "Anime4K · high quality": "Anime4K · υψηλή ποιότητα",
   "Anime · needs a strong GPU": "Άνιμε · απαιτεί ισχυρή GPU",
+  "Anime4K · 2× upscale": "Anime4K · 2× upscale",
+  "Anime · 2× neural upscale": "Anime · 2× neural upscale",
+  "Anime4K · 2× upscale (HQ)": "Anime4K · 2× upscale (HQ)",
+  "Anime · HQ 2× neural upscale": "Anime · HQ 2× neural upscale",
+  "Anime4K · Mode A": "Anime4K · Mode A",
+  "Anime · restore lines + 2× upscale": "Anime · restore lines + 2× upscale",
+  "Anime4K · Mode A (HQ)": "Anime4K · Mode A (HQ)",
+  "Anime · HQ restore + 2× upscale": "Anime · HQ restore + 2× upscale",
   "Picture-in-picture is turned off for VyseTV in Android settings": "Η λειτουργία Εικόνα σε εικόνα είναι απενεργοποιημένη για το VyseTV στις ρυθμίσεις του Android",
   "Picture-in-picture needs Android 8 or newer": "Η λειτουργία Εικόνα σε εικόνα απαιτεί Android 8 ή νεότερο",
   "This device doesn't do picture-in-picture": "Αυτή η συσκευή δεν υποστηρίζει Εικόνα σε εικόνα",
@@ -2228,16 +2214,10 @@
   "From AniList": "Από AniList",
   "Close search": "Κλείσιμο αναζήτησης",
   "Search anime": "Αναζήτηση άνιμε",
-  "{n} episodes": {
-    "one": "{n} επεισόδιο",
-    "other": "{n} επεισόδια"
-  },
+  "{n} episodes": {"one": "{n} επεισόδιο", "other": "{n} επεισόδια"},
   "See it": "Δείτε το",
   "Any genre": "Οποιοδήποτε είδος",
-  "{n} picked": {
-    "one": "{n} επιλεγμένο",
-    "other": "{n} επιλεγμένα"
-  },
+  "{n} picked": {"one": "{n} επιλεγμένο", "other": "{n} επιλεγμένα"},
   "Not {first}": "Όχι {first}",
   "Sort": "Ταξινόμηση",
   "Best match": "Καλύτερη αντιστοιχία",
@@ -2260,16 +2240,10 @@
   "Couldn't load more · Retry": "Αποτυχία φόρτωσης περισσότερων · Δοκιμή ξανά",
   "That's everything": "Αυτά είναι όλα",
   "5,000+ titles": "5.000+ τίτλοι",
-  "{n} titles": {
-    "one": "{n} τίτλος",
-    "other": "{n} τίτλοι"
-  },
+  "{n} titles": {"one": "{n} τίτλος", "other": "{n} τίτλοι"},
   "Search anime by name (English, romaji or Japanese)": "Αναζήτηση άνιμε κατά όνομα (αγγλικά, romaji ή ιαπωνικά)",
   "Clear": "Εκκαθάριση",
-  "{n} ep": {
-    "one": "{n} επ.",
-    "other": "{n} επ."
-  },
+  "{n} ep": {"one": "{n} επ.", "other": "{n} επ."},
   "Must have {g}": "Πρέπει να περιλαμβάνει: {g}",
   "Not {g}": "Όχι {g}",
   "Not {t}": "Όχι {t}",
@@ -2316,14 +2290,8 @@
   "Any": "Οποιοδήποτε",
   "Downloading {title}": "Λήψη: {title}",
   "Every chapter is in Downloads": "Κάθε κεφάλαιο βρίσκεται στις Λήψεις",
-  "Downloading {n} chapters": {
-    "one": "Λήψη {n} κεφαλαίου",
-    "other": "Λήψη {n} κεφαλαίων"
-  },
-  "{done} of {n} downloaded": {
-    "one": "{done} από {n} λήφθηκε",
-    "other": "{done} από {n} λήφθηκαν"
-  },
+  "Downloading {n} chapters": {"one": "Λήψη {n} κεφαλαίου", "other": "Λήψη {n} κεφαλαίων"},
+  "{done} of {n} downloaded": {"one": "{done} από {n} λήφθηκε", "other": "{done} από {n} λήφθηκαν"},
   "Download": "Λήψη",
   "Download the rest": "Λήψη των υπολοίπων",
   "Unavailable": "Μη διαθέσιμο",
@@ -2336,10 +2304,7 @@
   "This source may be down. Try again, or pick another result.": "Αυτή η πηγή ίσως είναι εκτός λειτουργίας. Δοκιμάστε ξανά ή επιλέξτε άλλο αποτέλεσμα.",
   "No chapters found": "Δεν βρέθηκαν κεφάλαια",
   "Try another result for this book.": "Δοκιμάστε άλλο αποτέλεσμα για αυτό το βιβλίο.",
-  "{n} chapters": {
-    "one": "{n} κεφάλαιο",
-    "other": "{n} κεφάλαια"
-  },
+  "{n} chapters": {"one": "{n} κεφάλαιο", "other": "{n} κεφάλαια"},
   "On this device": "Σε αυτήν τη συσκευή",
   "Download this chapter": "Λήψη αυτού του κεφαλαίου",
   "Go on downloading": "Συνέχιση λήψης",
@@ -2356,14 +2321,8 @@
   "Playback speed": "Ταχύτητα αναπαραγωγής",
   "End of chapter": "Τέλος κεφαλαίου",
   "Sleep timer": "Χρονοδιακόπτης ύπνου",
-  "{n} min": {
-    "one": "{n} λεπτό",
-    "other": "{n} λεπτά"
-  },
-  "{n} minutes": {
-    "one": "{n} λεπτό",
-    "other": "{n} λεπτά"
-  },
+  "{n} min": {"one": "{n} λεπτό", "other": "{n} λεπτά"},
+  "{n} minutes": {"one": "{n} λεπτό", "other": "{n} λεπτά"},
   "Turn off": "Απενεργοποίηση",
   "Thousands of books, read aloud": "Χιλιάδες βιβλία σε ηχητική ανάγνωση",
   "Titles and authors": "Τίτλοι και συγγραφείς",
@@ -2373,10 +2332,7 @@
   "Couldn't search right now": "Δεν ήταν δυνατή η αναζήτηση τώρα",
   "No audiobooks for \"{query}\"": "Δεν βρέθηκαν ηχητικά βιβλία για «{query}»",
   "Try the author, or fewer words.": "Δοκιμάστε τον συγγραφέα ή λιγότερες λέξεις.",
-  "{n} results": {
-    "one": "{n} αποτέλεσμα",
-    "other": "{n} αποτελέσματα"
-  },
+  "{n} results": {"one": "{n} αποτέλεσμα", "other": "{n} αποτελέσματα"},
   "Business": "Επιχειρήσεις",
   "Philosophy": "Φιλοσοφία",
   "Detective": "Αστυνομικό",
@@ -2423,27 +2379,15 @@
   "Japanese audio with subtitles": "Ιαπωνικός ήχος με υπότιτλους",
   "Sub": "Υπότ.",
   "Dub": "Μεταγλ.",
-  "{n} films": {
-    "one": "{n} ταινία",
-    "other": "{n} ταινίες"
-  },
-  "{n} videos": {
-    "one": "{n} βίντεο",
-    "other": "{n} βίντεο"
-  },
-  "{name} · {n} films, in release order": {
-    "one": "{name} · {n} ταινία, με σειρά κυκλοφορίας",
-    "other": "{name} · {n} ταινίες, με σειρά κυκλοφορίας"
-  },
+  "{n} films": {"one": "{n} ταινία", "other": "{n} ταινίες"},
+  "{n} videos": {"one": "{n} βίντεο", "other": "{n} βίντεο"},
+  "{name} · {n} films, in release order": {"one": "{name} · {n} ταινία, με σειρά κυκλοφορίας", "other": "{name} · {n} ταινίες, με σειρά κυκλοφορίας"},
   "The whole series": "Ολόκληρη η σειρά",
   "Cast": "Ηθοποιοί",
   "Starring": "Πρωταγωνιστούν",
   "Franchise": "Σειρά ταινιών",
   "Picked from what fans of this also watch": "Με βάση όσα παρακολουθούν επίσης οι θαυμαστές αυτού του τίτλου",
-  "{n} seasons": {
-    "one": "{n} σεζόν",
-    "other": "{n} σεζόν"
-  },
+  "{n} seasons": {"one": "{n} σεζόν", "other": "{n} σεζόν"},
   "Couldn't open the link": "Δεν ήταν δυνατό το άνοιγμα του συνδέσμου",
   "Back (Esc)": "Πίσω (Esc)",
   "Created by": "Δημιουργία",
@@ -2470,10 +2414,7 @@
   "Play E{number}": "Αναπαραγωγή Επ. {number}",
   "Watched": "Προβλήθηκε",
   "Mark watched": "Σήμανση ως προβληθέν",
-  "{n} of {out} watched": {
-    "one": "{n} από {out} προβλήθηκε",
-    "other": "{n} από {out} προβλήθηκαν"
-  },
+  "{n} of {out} watched": {"one": "{n} από {out} προβλήθηκε", "other": "{n} από {out} προβλήθηκαν"},
   "Mark season unwatched": "Σήμανση σεζόν ως μη προβληθείσα",
   "Mark season watched": "Σήμανση σεζόν ως προβληθείσα",
   "Mark all unwatched": "Σήμανση όλων ως μη προβληθέντα",
@@ -2481,30 +2422,24 @@
   "Download episodes…": "Λήψη επεισοδίων…",
   "Download Specials": "Λήψη ειδικών επεισοδίων",
   "Download Season {season}": "Λήψη σεζόν {season}",
-  "Download {n}": {
-    "one": "Λήψη {n}",
-    "other": "Λήψη {n}"
-  },
-  "Finding streams for {n} episode(s)…": {
-    "one": "Εύρεση ροών για {n} επεισόδιο…",
-    "other": "Εύρεση ροών για {n} επεισόδια…"
-  },
-  "{n} queued": {
-    "one": "{n} στην ουρά",
-    "other": "{n} στην ουρά"
-  },
-  "{n} already in Downloads": {
-    "one": "{n} βρίσκεται ήδη στις Λήψεις",
-    "other": "{n} βρίσκονται ήδη στις Λήψεις"
-  },
-  "{n} had no direct source": {
-    "one": "{n} δεν είχε απευθείας πηγή",
-    "other": "{n} δεν είχαν απευθείας πηγή"
-  },
+  "Any audio": "Any audio",
+  "Pick stream…": "Pick stream…",
+  "Download {n}": {"one": "Λήψη {n}", "other": "Λήψη {n}"},
+  "Searching available streams…": "Searching available streams…",
+  "No matching streams found": "No matching streams found",
+  "{n} subs": {"one": "{n} sub", "other": "{n} subs"},
+  "Queued {info} · downloading": "Queued {info} · downloading",
+  "Finding streams for {n} episode(s)…": {"one": "Εύρεση ροών για {n} επεισόδιο…", "other": "Εύρεση ροών για {n} επεισόδια…"},
+  "Finding stream for {code} ({i}/{n})": "Finding stream for {code} ({i}/{n})",
+  "Queued {code} · downloading": "Queued {code} · downloading",
+  "{n} queued": {"one": "{n} στην ουρά", "other": "{n} στην ουρά"},
+  "{n} already in Downloads": {"one": "{n} βρίσκεται ήδη στις Λήψεις", "other": "{n} βρίσκονται ήδη στις Λήψεις"},
+  "{n} had no direct source": {"one": "{n} δεν είχε απευθείας πηγή", "other": "{n} δεν είχαν απευθείας πηγή"},
   "Nothing queued": "Δεν προστέθηκε τίποτα στην ουρά",
   "EPISODES {from}–{to}": "ΕΠΕΙΣΟΔΙΑ {from}–{to}",
   "of {total}": "από {total}",
   "Go to #": "Μετάβαση στο #",
+  "Pick stream": "Pick stream",
   "Getting the trailer…": "Ανάκτηση τρέιλερ…",
   "YouTube doesn't play this trailer in your country, or took it down": "Το YouTube δεν αναπαράγει αυτό το τρέιλερ στη χώρα σας ή το έχει αφαιρέσει",
   "YouTube doesn't play that one here. This is another trailer": "Το YouTube δεν αναπαράγει εκείνο εδώ. Αυτό είναι ένα άλλο τρέιλερ",
@@ -2513,10 +2448,7 @@
   "Known for": "Γνωστό για",
   "Photos": "Φωτογραφίες",
   "Age {age}": "Ηλικία {age}",
-  "{n} credits": {
-    "one": "{n} συμμετοχή",
-    "other": "{n} συμμετοχές"
-  },
+  "{n} credits": {"one": "{n} συμμετοχή", "other": "{n} συμμετοχές"},
   "No biography yet.": "Δεν υπάρχει βιογραφία ακόμη.",
   "Show less": "Εμφάνιση λιγότερων",
   "Read more": "Περισσότερα",
@@ -2527,20 +2459,11 @@
   "Birthplace": "Τόπος γέννησης",
   "Credits (of a person)": "Συμμετοχές",
   "Filmography": "Φιλμογραφία",
-  "Show all {n}": {
-    "one": "Εμφάνιση ({n})",
-    "other": "Εμφάνιση όλων ({n})"
-  },
+  "Show all {n}": {"one": "Εμφάνιση ({n})", "other": "Εμφάνιση όλων ({n})"},
   "Upcoming": "Επερχόμενα",
-  "{n} eps": {
-    "one": "{n} επ.",
-    "other": "{n} επ."
-  },
+  "{n} eps": {"one": "{n} επ.", "other": "{n} επ."},
   "No Shorts sources installed. Open Browse plugins > Shorts to install DramaBox or ReelShort.": "Δεν έχουν εγκατασταθεί πηγές για μικρές σειρές. Ανοίξτε Εξερεύνηση επεκτάσεων > Μικρές σειρές για να εγκαταστήσετε το DramaBox ή το ReelShort.",
-  "Show {n} titles": {
-    "one": "Εμφάνιση {n} τίτλου",
-    "other": "Εμφάνιση {n} τίτλων"
-  },
+  "Show {n} titles": {"one": "Εμφάνιση {n} τίτλου", "other": "Εμφάνιση {n} τίτλων"},
   "From your addons": "Από τα πρόσθετά σας",
   "No Shorts sources installed yet. Install DramaBox, ReelShort, or ShortTV in Browse plugins.": "Δεν έχουν εγκατασταθεί ακόμη πηγές για μικρές σειρές. Εγκαταστήστε το DramaBox, το ReelShort ή το ShortTV από την Εξερεύνηση επεκτάσεων.",
   "TMDB is off and none of your metadata addons has a catalog for this page. Turn one on in Settings > Sources > Addons.": "Το TMDB είναι ανενεργό και κανένα από τα πρόσθετα μεταδεδομένων σας δεν διαθέτει κατάλογο για αυτήν τη σελίδα. Ενεργοποιήστε ένα στις Ρυθμίσεις > Πηγές > Πρόσθετα.",
@@ -2572,7 +2495,7 @@
   "From {from}": "Από {from}",
   "Before {n}": "Πριν από το {n}",
   "Nothing downloaded yet": "Δεν υπάρχει ακόμη καμία λήψη",
-  "While something plays, open the player's More menu and choose Download. For manga and audiobooks, Download is on their own page.": "Κατά την αναπαραγωγή, ανοίξτε το μενού «Περισσότερα» και επιλέξτε Λήψη. Για μάνγκα και ηχητικά βιβλία, η επιλογή Λήψη βρίσκεται στη σελίδα τους.",
+  "While something plays, open the player's More menu and choose Download. For manga, novels, songs, and audiobooks, Download is on their own page or player.": "While something plays, open the player's More menu and choose Download. For manga, novels, songs, and audiobooks, Download is on their own page or player.",
   "Nothing here matches": "Δεν βρέθηκε τίποτα εδώ",
   "Try another word": "Δοκίμασε άλλη λέξη",
   "What you download from the player shows up here": "Όσα κατεβάζετε από την αναπαραγωγή εμφανίζονται εδώ",
@@ -2581,35 +2504,27 @@
   "Open the downloads folder": "Άνοιγμα του φακέλου λήψεων",
   "Stopped": "Σταματημένες",
   "On their way": "Καθ' οδόν",
+  "Retry failed": "Retry failed",
   "Pause all": "Παύση όλων",
   "Resume all": "Συνέχιση όλων",
+  "Waiting for network connection": "Waiting for network connection",
+  "Waiting for Wi-Fi (Wi-Fi only mode is on)": "Waiting for Wi-Fi (Wi-Fi only mode is on)",
   "Show fewer": "Εμφάνιση λιγότερων",
-  "{n} more": {
-    "one": "{n} ακόμη",
-    "other": "{n} ακόμη"
-  },
+  "{n} more": {"one": "{n} ακόμη", "other": "{n} ακόμη"},
+  "Open in external downloader": "Open in external downloader",
   "Remove": "Αφαίρεση",
   "Search your downloads": "Αναζήτηση στις λήψεις σου",
   "Done": "Τέλος",
-  "{n} selected": {
-    "one": "{n} επιλεγμένο",
-    "other": "{n} επιλεγμένα"
-  },
+  "{n} selected": {"one": "{n} επιλεγμένο", "other": "{n} επιλεγμένα"},
   "Play all": "Αναπαραγωγή όλων",
   "Shuffle": "Τυχαία σειρά",
   "See all": "Προβολή όλων",
   "Downloaded file is missing from this device": "Το ληφθέν αρχείο λείπει από αυτήν τη συσκευή",
   "Stop and remove this download?": "Διακοπή και αφαίρεση αυτής της λήψης;",
-  "Delete {n} downloads?": {
-    "one": "Διαγραφή αυτής της λήψης;",
-    "other": "Διαγραφή {n} λήψεων;"
-  },
+  "Delete {n} downloads?": {"one": "Διαγραφή αυτής της λήψης;", "other": "Διαγραφή {n} λήψεων;"},
   "What's been downloaded of {title} so far is deleted.": "Ό,τι έχει ληφθεί μέχρι στιγμής από το {title} θα διαγραφεί.",
   "{title} is deleted from this device.": "Το {title} θα διαγραφεί από αυτήν τη συσκευή.",
-  "{n} downloads of {title} are deleted from this device.": {
-    "one": "{n} λήψη από «{title}» διαγράφεται από αυτή τη συσκευή.",
-    "other": "{n} λήψεις από «{title}» διαγράφονται από αυτή τη συσκευή."
-  },
+  "{n} downloads of {title} are deleted from this device.": {"one": "{n} λήψη από «{title}» διαγράφεται από αυτή τη συσκευή.", "other": "{n} λήψεις από «{title}» διαγράφονται από αυτή τη συσκευή."},
   "They are deleted from this device.": "Διαγράφονται από αυτή τη συσκευή.",
   "Keep it": "Διατήρηση",
   "Keep them": "Διατήρηση",
@@ -2617,14 +2532,8 @@
   "Open folder": "Άνοιγμα φακέλου",
   "Select several": "Επιλογή πολλών",
   "under a minute left": "απομένει λιγότερο από ένα λεπτό",
-  "{n} min left": {
-    "one": "απομένει {n} λεπτό",
-    "other": "απομένουν {n} λεπτά"
-  },
-  "{n} h left": {
-    "one": "απομένει {n} ώρα",
-    "other": "απομένουν {n} ώρες"
-  },
+  "{n} min left": {"one": "απομένει {n} λεπτό", "other": "απομένουν {n} λεπτά"},
+  "{n} h left": {"one": "απομένει {n} ώρα", "other": "απομένουν {n} ώρες"},
   "{h} h {m} min left": "απομένουν {h} ώ. {m} λ.",
   "{size} in all": "{size} συνολικά",
   "More": "Περισσότερα",
@@ -2636,35 +2545,20 @@
   "waiting for peers": "αναμονή για χρήστες",
   "Paused": "Σε παύση",
   "It couldn't be downloaded.": "Δεν ήταν δυνατή η λήψη.",
-  "{n} pages": {
-    "one": "{n} σελίδα",
-    "other": "{n} σελίδες"
-  },
+  "{n} pages": {"one": "{n} σελίδα", "other": "{n} σελίδες"},
   "stopped at {n}": "σταμάτησε στο {n}",
   "Pause": "Παύση",
   "Try again": "Δοκιμή ξανά",
-  "{n} songs": {
-    "one": "{n} τραγούδι",
-    "other": "{n} τραγούδια"
-  },
-  "{n} left": {
-    "one": "Απομένει {n}",
-    "other": "Απομένουν {n}"
-  },
+  "{n} songs": {"one": "{n} τραγούδι", "other": "{n} τραγούδια"},
+  "{n} left": {"one": "Απομένει {n}", "other": "Απομένουν {n}"},
   "{done} of {total} ready": "{done} από {total} έτοιμα",
-  "{n} couldn't be downloaded": {
-    "one": "Δεν έγινε λήψη {n}",
-    "other": "Δεν έγινε λήψη {n}"
-  },
+  "{n} couldn't be downloaded": {"one": "Δεν έγινε λήψη {n}", "other": "Δεν έγινε λήψη {n}"},
   "None of it is here now": "Δεν υπάρχει πια τίποτα από αυτό εδώ",
   "Read": "Ανάγνωση",
   "Resume {episode}": "Συνέχιση {episode}",
   "Play {episode}": "Αναπαραγωγή {episode}",
   "Finish downloading": "Ολοκλήρωση λήψης",
-  "Delete {n} watched": {
-    "one": "Διαγραφή {n} που είδες",
-    "other": "Διαγραφή {n} που είδες"
-  },
+  "Delete {n} watched": {"one": "Διαγραφή {n} που είδες", "other": "Διαγραφή {n} που είδες"},
   "Delete all": "Διαγραφή όλων",
   "More from {name}": "Περισσότερα από {name}",
   "Explore genres": "Εξερεύνηση ειδών",
@@ -2673,10 +2567,7 @@
   "Open Addons": "Άνοιγμα πρόσθετων",
   "Continue watching": "Συνέχεια προβολής",
   "Almost done": "Σχεδόν ολοκληρώθηκε",
-  "{n} h {rest} min left": {
-    "one": "απομένει {n} ώ. {rest} λ.",
-    "other": "απομένουν {n} ώ. {rest} λ."
-  },
+  "{n} h {rest} min left": {"one": "απομένει {n} ώ. {rest} λ.", "other": "απομένουν {n} ώ. {rest} λ."},
   "Mark as watched": "Σήμανση ως προβληθέν",
   "Remove from Continue watching": "Αφαίρεση από τη Συνέχεια προβολής",
   "Go to show": "Μετάβαση στη σειρά",
@@ -2712,26 +2603,11 @@
   "This product uses the TSDB API but is not endorsed by or affiliated with TSDB.": "Αυτό το προϊόν χρησιμοποιεί το API του TSDB, αλλά δεν υποστηρίζεται από το TSDB ούτε συνδέεται με αυτό.",
   "If you like {title}": "Αν σας άρεσε το {title}",
   "just now": "μόλις τώρα",
-  "{n}m ago": {
-    "one": "πριν {n} λ.",
-    "other": "πριν {n} λ."
-  },
-  "{n}h ago": {
-    "one": "πριν {n} ώ.",
-    "other": "πριν {n} ώ."
-  },
-  "{n}d ago": {
-    "one": "πριν {n} ημ.",
-    "other": "πριν {n} ημ."
-  },
-  "{n}w ago": {
-    "one": "πριν {n} εβδ.",
-    "other": "πριν {n} εβδ."
-  },
-  "{n}mo ago": {
-    "one": "πριν {n} μήν.",
-    "other": "πριν {n} μήν."
-  },
+  "{n}m ago": {"one": "πριν {n} λ.", "other": "πριν {n} λ."},
+  "{n}h ago": {"one": "πριν {n} ώ.", "other": "πριν {n} ώ."},
+  "{n}d ago": {"one": "πριν {n} ημ.", "other": "πριν {n} ημ."},
+  "{n}w ago": {"one": "πριν {n} εβδ.", "other": "πριν {n} εβδ."},
+  "{n}mo ago": {"one": "πριν {n} μήν.", "other": "πριν {n} μήν."},
   "Yesterday": "Χθες",
   "This week": "Αυτήν την εβδομάδα",
   "This month": "Αυτόν τον μήνα",
@@ -2740,55 +2616,25 @@
   "This removes everything here and empties Continue watching. It can't be undone.": "Αυτό αφαιρεί τα πάντα από εδώ και αδειάζει τη Συνέχεια προβολής. Δεν μπορεί να αναιρεθεί.",
   "Watch History": "Ιστορικό προβολών",
   "What you watch shows up here": "Όσα παρακολουθείτε εμφανίζονται εδώ",
-  "{n} finished": {
-    "one": "{n} ολοκληρωμένο",
-    "other": "{n} ολοκληρωμένα"
-  },
-  "{n} in progress": {
-    "one": "{n} σε εξέλιξη",
-    "other": "{n} σε εξέλιξη"
-  },
+  "{n} finished": {"one": "{n} ολοκληρωμένο", "other": "{n} ολοκληρωμένα"},
+  "{n} in progress": {"one": "{n} σε εξέλιξη", "other": "{n} σε εξέλιξη"},
   "Clear watch history": "Εκκαθάριση ιστορικού προβολών",
   "Search history": "Αναζήτηση στο ιστορικό",
-  "{n} episodes watched": {
-    "one": "{n} επεισόδιο προβλήθηκε",
-    "other": "{n} επεισόδια προβλήθηκαν"
-  },
+  "{n} episodes watched": {"one": "{n} επεισόδιο προβλήθηκε", "other": "{n} επεισόδια προβλήθηκαν"},
   "Watch again": "Προβολή ξανά",
   "Remove from history": "Αφαίρεση από το ιστορικό",
   "Nothing watched yet": "Δεν έχετε δει τίποτα ακόμη",
   "Start anything and it shows up here, with how far you got.": "Ξεκινήστε οτιδήποτε και θα εμφανιστεί εδώ, μαζί με την πρόοδό σας.",
-  "{n} min ago": {
-    "one": "πριν από {n} λεπτό",
-    "other": "πριν από {n} λεπτά"
-  },
-  "{n} h ago": {
-    "one": "πριν από {n} ώρα",
-    "other": "πριν από {n} ώρες"
-  },
-  "{n} d ago": {
-    "one": "πριν από {n} ημέρα",
-    "other": "πριν από {n} ημέρες"
-  },
-  "{n} wk ago": {
-    "one": "πριν από {n} εβδομάδα",
-    "other": "πριν από {n} εβδομάδες"
-  },
-  "{n} mo ago": {
-    "one": "πριν από {n} μήνα",
-    "other": "πριν από {n} μήνες"
-  },
+  "{n} min ago": {"one": "πριν από {n} λεπτό", "other": "πριν από {n} λεπτά"},
+  "{n} h ago": {"one": "πριν από {n} ώρα", "other": "πριν από {n} ώρες"},
+  "{n} d ago": {"one": "πριν από {n} ημέρα", "other": "πριν από {n} ημέρες"},
+  "{n} wk ago": {"one": "πριν από {n} εβδομάδα", "other": "πριν από {n} εβδομάδες"},
+  "{n} mo ago": {"one": "πριν από {n} μήνα", "other": "πριν από {n} μήνες"},
   "{n} h {r} min left": "απομένουν {n} ώ. {r} λ.",
   "Try another filter or search": "Δοκιμάστε άλλο φίλτρο ή αναζήτηση",
   "Pick for me": "Επιλέξτε για μένα",
-  "{n} series": {
-    "one": "{n} σειρά",
-    "other": "{n} σειρές"
-  },
-  "{n} anime": {
-    "one": "{n} άνιμε",
-    "other": "{n} άνιμε"
-  },
+  "{n} series": {"one": "{n} σειρά", "other": "{n} σειρές"},
+  "{n} anime": {"one": "{n} άνιμε", "other": "{n} άνιμε"},
   "Titles you save show up here": "Οι τίτλοι που αποθηκεύετε εμφανίζονται εδώ",
   "Pick something from your list": "Επιλογή από τη λίστα σας",
   "Can't decide?": "Δεν μπορείτε να αποφασίσετε;",
@@ -2840,10 +2686,7 @@
   "Import JSON": "Εισαγωγή JSON",
   "Edit": "Επεξεργασία",
   "Select none": "Καμία επιλογή",
-  "Delete {n}": {
-    "one": "Διαγραφή ({n})",
-    "other": "Διαγραφή ({n})"
-  },
+  "Delete {n}": {"one": "Διαγραφή ({n})", "other": "Διαγραφή ({n})"},
   "Working…": "Επεξεργασία…",
   "No portals yet": "Δεν υπάρχουν πύλες ακόμη",
   "Add one with its URL and login, import a JSON list, or let VyseTV find some.": "Προσθέστε μία με το URL και τα στοιχεία σύνδεσής της, εισαγάγετε μια λίστα JSON ή αφήστε το VyseTV να βρει μερικές.",
@@ -2908,18 +2751,12 @@
   "The portal didn't answer. Try again.": "Η πύλη δεν απάντησε. Δοκιμάστε ξανά.",
   "No episodes": "Δεν υπάρχουν επεισόδια",
   "This series has no episodes on this portal.": "Αυτή η σειρά δεν έχει επεισόδια σε αυτήν την πύλη.",
-  "{n} groups": {
-    "one": "{n} ομάδα",
-    "other": "{n} ομάδες"
-  },
+  "{n} groups": {"one": "{n} ομάδα", "other": "{n} ομάδες"},
   "Filter channels or groups": "Φιλτράρισμα καναλιών ή ομάδων",
   "No matches": "Χωρίς αποτελέσματα",
   "Try another group or filter.": "Δοκιμάστε άλλη ομάδα ή φίλτρο.",
   "Search your portals for this channel": "Αναζητήστε αυτό το κανάλι στις πύλες σας",
-  "{n} sources found": {
-    "one": "Βρέθηκε {n} πηγή",
-    "other": "Βρέθηκαν {n} πηγές"
-  },
+  "{n} sources found": {"one": "Βρέθηκε {n} πηγή", "other": "Βρέθηκαν {n} πηγές"},
   "Fast": "Γρήγορο",
   "Slow": "Αργό",
   "Not answering": "Δεν απαντά",
@@ -2965,19 +2802,13 @@
   "All channels": "Όλα τα κανάλια",
   "All movies": "Όλες οι ταινίες",
   "All series": "Όλες οι σειρές",
-  "{n} movies": {
-    "one": "{n} ταινία",
-    "other": "{n} ταινίες"
-  },
+  "{n} movies": {"one": "{n} ταινία", "other": "{n} ταινίες"},
   "Portal": "Πύλη",
   "Unfavorite portal": "Αφαίρεση πύλης από αγαπημένα",
   "Favorite portal": "Προσθήκη πύλης στα αγαπημένα",
   "Search categories": "Αναζήτηση κατηγοριών",
   "Categories": "Κατηγορίες",
-  "{n} categories": {
-    "one": "{n} κατηγορία",
-    "other": "{n} κατηγορίες"
-  },
+  "{n} categories": {"one": "{n} κατηγορία", "other": "{n} κατηγορίες"},
   "Back to portal order": "Επιστροφή στη σειρά πύλης",
   "Sort A to Z": "Ταξινόμηση Α έως Ω",
   "No category matches": "Καμία κατηγορία δεν ταιριάζει",
@@ -3028,6 +2859,7 @@
   "Start reading": "Έναρξη ανάγνωσης",
   "In Favorites": "Στα αγαπημένα",
   "Find Mirrors": "Εύρεση εναλλακτικών",
+  "Metadata": "Metadata",
   "Check your connection or try another mirror source.": "Ελέγξτε τη σύνδεσή σας ή δοκιμάστε άλλη εναλλακτική πηγή.",
   "No chapters yet": "Δεν υπάρχουν κεφάλαια ακόμη",
   "Check back later.": "Ελέγξτε ξανά αργότερα.",
@@ -3039,24 +2871,21 @@
   "Exact match": "Ακριβής αντιστοιχία",
   "Pick the chapters to download first": "Επιλέξτε πρώτα τα κεφάλαια για λήψη",
   "Those chapters are already in Downloads": "Αυτά τα κεφάλαια βρίσκονται ήδη στις Λήψεις",
-  "Downloading {n} chapters. They are in Downloads.": {
-    "one": "Λήψη {n} κεφαλαίου. Βρίσκεται στις Λήψεις.",
-    "other": "Λήψη {n} κεφαλαίων. Βρίσκονται στις Λήψεις."
-  },
+  "Downloading {n} chapters. They are in Downloads.": {"one": "Λήψη {n} κεφαλαίου. Βρίσκεται στις Λήψεις.", "other": "Λήψη {n} κεφαλαίων. Βρίσκονται στις Λήψεις."},
+  "Delete downloaded chapters?": "Delete downloaded chapters?",
+  "Remove {n} downloaded chapters from this device?": "Remove {n} downloaded chapters from this device?",
+  "Deleted {n} chapters": "Deleted {n} chapters",
   "All downloaded": "Όλα λήφθηκαν",
-  "All {n} chapters": {
-    "one": "Και το {n} κεφάλαιο",
-    "other": "Όλα τα {n} κεφάλαια"
-  },
-  "The other {n}": {
-    "one": "Το υπόλοιπο {n}",
-    "other": "Τα υπόλοιπα {n}"
-  },
+  "All {n} chapters": "All {n} chapters",
+  "The other {n}": {"one": "Το υπόλοιπο {n}", "other": "Τα υπόλοιπα {n}"},
   "Download picked": "Λήψη επιλεγμένων",
-  "Download {n} picked": {
-    "one": "Λήψη {n} επιλεγμένου",
-    "other": "Λήψη {n} επιλεγμένων"
-  },
+  "Download {n} picked": {"one": "Λήψη {n} επιλεγμένου", "other": "Λήψη {n} επιλεγμένων"},
+  "Delete {n} saved": "Delete {n} saved",
+  "Next 1": "Next 1",
+  "Next 5": "Next 5",
+  "Next 10": "Next 10",
+  "Next 25": "Next 25",
+  "Unread": "Unread",
   "Pick all": "Επιλογή όλων",
   "Pick none": "Καμία επιλογή",
   "Paused in Downloads": "Σε παύση στις Λήψεις",
@@ -3081,10 +2910,7 @@
   "Just updated": "Μόλις ενημερώθηκε",
   "Results from {name}": "Αποτελέσματα από {name}",
   "Merged Matches": "Συγχωνευμένες αντιστοιχίες",
-  "{n} sources": {
-    "one": "{n} πηγή",
-    "other": "{n} πηγές"
-  },
+  "{n} sources": {"one": "{n} πηγή", "other": "{n} πηγές"},
   "Searching {value} of {asked} sources…": "Αναζήτηση σε {value} από {asked} πηγές…",
   "No results for \"{query}\"": "Κανένα αποτέλεσμα για «{query}»",
   "None of the {asked} sources has it. Try another title.": "Καμία από τις {asked} πηγές δεν το διαθέτει. Δοκιμάστε άλλον τίτλο.",
@@ -3092,10 +2918,7 @@
   "Nothing here yet": "Δεν υπάρχει τίποτα εδώ ακόμη",
   "Try a different title or tag.": "Δοκιμάστε διαφορετικό τίτλο ή ετικέτα.",
   "Manga Favorites": "Αγαπημένα Manga",
-  "{n} saved": {
-    "one": "{n} αποθηκευμένο",
-    "other": "{n} αποθηκευμένα"
-  },
+  "{n} saved": {"one": "{n} αποθηκευμένο", "other": "{n} αποθηκευμένα"},
   "Search favorites": "Αναζήτηση αγαπημένων",
   "No favorite matching \"{q}\"": "Κανένα αγαπημένο δεν ταιριάζει με \"{q}\"",
   "Bookmark a manga to keep it here.": "Αποθηκεύστε ένα manga για να το κρατήσετε εδώ.",
@@ -3116,17 +2939,17 @@
   "Hide bubble translation": "Απόκρυψη μετάφρασης συννεφακιών",
   "Show bubble translation": "Εμφάνιση μετάφρασης συννεφακιών",
   "AI translate this page": "Μετάφραση αυτής της σελίδας με AI",
+  "Crisp": "Crisp",
   "End of {shown}": "Τέλος: {shown}",
   "Next: {shown}": "Επόμενο: {shown}",
   "You're all caught up.": "Φτάσατε στο τελευταίο διαθέσιμο κεφάλαιο.",
   "Back to series": "Πίσω στη σειρά",
+  "Chapters · {n}": "Κεφάλαια · {n}",
+  "Find a chapter": "Εύρεση κεφαλαίου",
   "Fit page": "Προσαρμογή στη σελίδα",
   "Fit width": "Προσαρμογή στο πλάτος",
   "Stretch": "Έκταση",
-  "{n} manga sites, each a slider on the Manga page. Pin one to put it first.": {
-    "one": "{n} ιστότοπος μάνγκα, καθένας ως σειρά στη σελίδα Μάνγκα. Καρφιτσώστε έναν για να εμφανίζεται πρώτος.",
-    "other": "{n} ιστότοποι μάνγκα, καθένας ως σειρά στη σελίδα Μάνγκα. Καρφιτσώστε έναν για να εμφανίζεται πρώτος."
-  },
+  "{n} manga sites, each a slider on the Manga page. Pin one to put it first.": {"one": "{n} ιστότοπος μάνγκα, καθένας ως σειρά στη σελίδα Μάνγκα. Καρφιτσώστε έναν για να εμφανίζεται πρώτος.", "other": "{n} ιστότοποι μάνγκα, καθένας ως σειρά στη σελίδα Μάνγκα. Καρφιτσώστε έναν για να εμφανίζεται πρώτος."},
   "Find a site": "Εύρεση ιστότοπου",
   "All languages": "Όλες οι γλώσσες",
   "No site by that name": "Δεν υπάρχει ιστότοπος με αυτό το όνομα",
@@ -3134,15 +2957,9 @@
   "no search": "χωρίς αναζήτηση",
   "Unpin": "Ξεκαρφίτσωμα",
   "Put first on the Manga page": "Εμφάνιση πρώτου στη σελίδα Μάνγκα",
-  "{n} tracks": {
-    "one": "{n} κομμάτι",
-    "other": "{n} κομμάτια"
-  },
+  "{n} tracks": {"one": "{n} κομμάτι", "other": "{n} κομμάτια"},
   "ARTIST": "ΚΑΛΛΙΤΕΧΝΗΣ",
-  "{n} fans": {
-    "one": "{n} θαυμαστής",
-    "other": "{n} θαυμαστές"
-  },
+  "{n} fans": {"one": "{n} θαυμαστής", "other": "{n} θαυμαστές"},
   "Couldn't load this artist": "Δεν ήταν δυνατή η φόρτωση αυτού του καλλιτέχνη",
   "Discography": "Δισκογραφία",
   "Fans also like": "Στους θαυμαστές αρέσουν επίσης",
@@ -3160,10 +2977,7 @@
   "Charts, moods, new releases": "Κατατάξεις, διαθέσεις, νέες κυκλοφορίες",
   "Podcasts": "Podcasts",
   "Shows & episodes": "Εκπομπές & επεισόδια",
-  "{n} plays": {
-    "one": "{n} αναπαραγωγή",
-    "other": "{n} αναπαραγωγές"
-  },
+  "{n} plays": {"one": "{n} αναπαραγωγή", "other": "{n} αναπαραγωγές"},
   "Liked songs": "Αγαπημένα τραγούδια",
   "Recently played": "Πρόσφατη αναπαραγωγή",
   "Your playlists": "Οι λίστες αναπαραγωγής σας",
@@ -3177,10 +2991,7 @@
   "Podcast": "Podcast",
   "Song": "Τραγούδι",
   "All songs already in Downloads": "Όλα τα τραγούδια βρίσκονται ήδη στις Λήψεις",
-  "Queued {n} songs for offline": {
-    "one": "Μπήκε στην ουρά {n} τραγούδι για ακρόαση εκτός σύνδεσης",
-    "other": "Μπήκαν στην ουρά {n} τραγούδια για ακρόαση εκτός σύνδεσης"
-  },
+  "Queued {n} songs for offline": {"one": "Μπήκε στην ουρά {n} τραγούδι για ακρόαση εκτός σύνδεσης", "other": "Μπήκαν στην ουρά {n} τραγούδια για ακρόαση εκτός σύνδεσης"},
   "Following": "Ακολουθείτε",
   "Follow": "Ακολούθηση",
   "Show more": "Εμφάνιση περισσότερων",
@@ -3257,6 +3068,10 @@
   "Lyrics": "Στίχοι",
   "Press any key": "Πατήστε οποιοδήποτε πλήκτρο",
   "Add to playlist": "Προσθήκη σε λίστα αναπαραγωγής",
+  "Remove downloaded song": "Remove downloaded song",
+  "Download song for offline": "Download song for offline",
+  "Removed from Downloads": "Removed from Downloads",
+  "Downloading song": "Downloading song",
   "Start radio from this song": "Έναρξη ραδιοφώνου από αυτό το τραγούδι",
   "Equalizer ({preset})": "Ισοσταθμιστής ({preset})",
   "Equalizer preset": "Προεπιλογή ισοσταθμιστή",
@@ -3282,20 +3097,11 @@
   "Remove from Liked songs": "Αφαίρεση από τα Αγαπημένα τραγούδια",
   "Like": "Αγαπημένο",
   "Made a playlist with {title}": "Δημιουργήθηκε λίστα αναπαραγωγής με: {title}",
-  "Made a playlist with {n} songs": {
-    "one": "Δημιουργήθηκε λίστα αναπαραγωγής με {n} τραγούδι",
-    "other": "Δημιουργήθηκε λίστα αναπαραγωγής με {n} τραγούδια"
-  },
+  "Made a playlist with {n} songs": {"one": "Δημιουργήθηκε λίστα αναπαραγωγής με {n} τραγούδι", "other": "Δημιουργήθηκε λίστα αναπαραγωγής με {n} τραγούδια"},
   "playlist": "λίστα αναπαραγωγής",
   "Already in {name}": "Υπάρχει ήδη στη λίστα {name}",
-  "Added {n} songs to {name}": {
-    "one": "Προστέθηκε {n} τραγούδι στη λίστα {name}",
-    "other": "Προστέθηκαν {n} τραγούδια στη λίστα {name}"
-  },
-  "Add {n} songs to a playlist": {
-    "one": "Προσθήκη {n} τραγουδιού σε λίστα αναπαραγωγής",
-    "other": "Προσθήκη {n} τραγουδιών σε λίστα αναπαραγωγής"
-  },
+  "Added {n} songs to {name}": {"one": "Προστέθηκε {n} τραγούδι στη λίστα {name}", "other": "Προστέθηκαν {n} τραγούδια στη λίστα {name}"},
+  "Add {n} songs to a playlist": {"one": "Προσθήκη {n} τραγουδιού σε λίστα αναπαραγωγής", "other": "Προσθήκη {n} τραγουδιών σε λίστα αναπαραγωγής"},
   "Your playlists sync to your account": "Οι λίστες αναπαραγωγής σας συγχρονίζονται με τον λογαριασμό σας",
   "Name it, and these go in first": "Δώστε της ένα όνομα και αυτά θα προστεθούν πρώτα",
   "Edit playlist": "Επεξεργασία λίστας αναπαραγωγής",
@@ -3318,14 +3124,8 @@
   "Couldn't load every song ({got})": "Δεν ήταν δυνατή η φόρτωση όλων των τραγουδιών ({got})",
   "Loading songs: {got}": "Φόρτωση τραγουδιών: {got}",
   "In your playlists as {name}": "Στις λίστες αναπαραγωγής σας ως {name}",
-  "In your playlists as {name} and {n} more parts": {
-    "one": "Στις λίστες αναπαραγωγής σας ως {name} και {n} ακόμη μέρος",
-    "other": "Στις λίστες αναπαραγωγής σας ως {name} και {n} ακόμη μέρη"
-  },
-  "{n} songs on it are no longer on YouTube and are left out": {
-    "one": "{n} τραγούδι της δεν υπάρχει πλέον στο YouTube και παραλείφθηκε",
-    "other": "{n} τραγούδια της δεν υπάρχουν πλέον στο YouTube και παραλείφθηκαν"
-  },
+  "In your playlists as {name} and {n} more parts": {"one": "Στις λίστες αναπαραγωγής σας ως {name} και {n} ακόμη μέρος", "other": "Στις λίστες αναπαραγωγής σας ως {name} και {n} ακόμη μέρη"},
+  "{n} songs on it are no longer on YouTube and are left out": {"one": "{n} τραγούδι της δεν υπάρχει πλέον στο YouTube και παραλείφθηκε", "other": "{n} τραγούδια της δεν υπάρχουν πλέον στο YouTube και παραλείφθηκαν"},
   "Update my copy": "Ενημέρωση του αντιγράφου μου",
   "Save to my playlists": "Αποθήκευση στις λίστες μου",
   "Open my copy": "Άνοιγμα του αντιγράφου μου",
@@ -3347,7 +3147,6 @@
   "Couldn't load the chapters": "Δεν ήταν δυνατή η φόρτωση των κεφαλαίων",
   "{error}\nTry again, or read it from another source.": "{error}\nΔοκιμάστε ξανά ή διαβάστε το από άλλη πηγή.",
   "Check back later, or read it from another source.": "Ελέγξτε ξανά αργότερα ή διαβάστε το από άλλη πηγή.",
-  "Find a chapter": "Εύρεση κεφαλαίου",
   "No chapter called \"{chapterQuery}\"": "Δεν υπάρχει κεφάλαιο «{chapterQuery}»",
   "Try a number or another word.": "Δοκιμάστε έναν αριθμό ή άλλη λέξη.",
   "The same novel on your other sources. A linked one is offered under \"Read from\", and tried when this one fails.": "Το ίδιο μυθιστόρημα στις άλλες πηγές σας. Μια συνδεδεμένη πηγή εμφανίζεται στην επιλογή «Ανάγνωση από» και δοκιμάζεται όταν αυτή αποτύχει.",
@@ -3364,10 +3163,7 @@
   "Find in chapter…": "Εύρεση στο κεφάλαιο…",
   "Previous match": "Προηγούμενο αποτέλεσμα",
   "Next match": "Επόμενο αποτέλεσμα",
-  "Translating {transDone} of {n} passages ({label})…": {
-    "one": "Μετάφραση {transDone} από {n} απόσπασμα ({label})…",
-    "other": "Μετάφραση {transDone} από {n} αποσπάσματα ({label})…"
-  },
+  "Translating {transDone} of {n} passages ({label})…": {"one": "Μετάφραση {transDone} από {n} απόσπασμα ({label})…", "other": "Μετάφραση {transDone} από {n} αποσπάσματα ({label})…"},
   "{title} · {n} of {n2}": "{title} · {n} από {n2}",
   "Find in chapter": "Εύρεση στο κεφάλαιο",
   "AI translation": "Μετάφραση AI",
@@ -3380,7 +3176,6 @@
   "Light theme": "Φωτεινό θέμα",
   "Dark theme": "Σκούρο θέμα",
   "Prev": "Προηγ.",
-  "Chapters · {n}": "Κεφάλαια · {n}",
   "Controls": "Χειρισμός",
   "Reading mode": "Λειτουργία ανάγνωσης",
   "Scroll": "Κύλιση",
@@ -3432,10 +3227,7 @@
   "Glossary": "Γλωσσάρι",
   "This chapter returned empty content.": "Αυτό το κεφάλαιο επέστρεψε κενό περιεχόμενο.",
   "Novel plugins": "Επεκτάσεις μυθιστορημάτων",
-  "{n} novel plugins. Pin one to give it a slider on the Novels tab.": {
-    "one": "{n} επέκταση μυθιστορημάτων. Καρφιτσώστε την για να έχει δική της σειρά στην καρτέλα Μυθιστορήματα.",
-    "other": "{n} επεκτάσεις μυθιστορημάτων. Καρφιτσώστε μία για να έχει δική της σειρά στην καρτέλα Μυθιστορήματα."
-  },
+  "{n} novel plugins. Pin one to give it a slider on the Novels tab.": {"one": "{n} επέκταση μυθιστορημάτων. Καρφιτσώστε την για να έχει δική της σειρά στην καρτέλα Μυθιστορήματα.", "other": "{n} επεκτάσεις μυθιστορημάτων. Καρφιτσώστε μία για να έχει δική της σειρά στην καρτέλα Μυθιστορήματα."},
   "Find a source": "Εύρεση πηγής",
   "No novel plugins yet": "Δεν υπάρχουν επεκτάσεις μυθιστορημάτων ακόμη",
   "Add LNReader's plugins above in one press, or paste the link of another novel plugin repository (an LNReader plugins.min.json or a repo.json) and press Add.": "Προσθέστε τις επεκτάσεις του LNReader παραπάνω με ένα πάτημα ή επικολλήστε τον σύνδεσμο άλλου αποθετηρίου επεκτάσεων μυθιστορημάτων (ένα plugins.min.json του LNReader ή ένα repo.json) και πατήστε Προσθήκη.",
@@ -3538,14 +3330,8 @@
   "{name} is banned.": "Ο χρήστης {name} αποκλείστηκε.",
   "{name} lost their seat.": "Ο χρήστης {name} έχασε τη θέση του.",
   "{name} can post again.": "Ο χρήστης {name} μπορεί να δημοσιεύει ξανά.",
-  "{name} is timed out for {n} h.": {
-    "one": "Ο χρήστης {name} τέθηκε σε προσωρινό αποκλεισμό για {n} ώρα.",
-    "other": "Ο χρήστης {name} τέθηκε σε προσωρινό αποκλεισμό για {n} ώρες."
-  },
-  "{name} is timed out for {n} min.": {
-    "one": "Ο χρήστης {name} τέθηκε σε προσωρινό αποκλεισμό για {n} λεπτό.",
-    "other": "Ο χρήστης {name} τέθηκε σε προσωρινό αποκλεισμό για {n} λεπτά."
-  },
+  "{name} is timed out for {n} h.": {"one": "Ο χρήστης {name} τέθηκε σε προσωρινό αποκλεισμό για {n} ώρα.", "other": "Ο χρήστης {name} τέθηκε σε προσωρινό αποκλεισμό για {n} ώρες."},
+  "{name} is timed out for {n} min.": {"one": "Ο χρήστης {name} τέθηκε σε προσωρινό αποκλεισμό για {n} λεπτό.", "other": "Ο χρήστης {name} τέθηκε σε προσωρινό αποκλεισμό για {n} λεπτά."},
   "Time out 10 minutes": "Προσωρινός αποκλεισμός 10 λεπτών",
   "Time out 1 hour": "Προσωρινός αποκλεισμός 1 ώρας",
   "Time out 1 day": "Προσωρινός αποκλεισμός 1 ημέρας",
@@ -3573,37 +3359,22 @@
   "Delete lounge": "Διαγραφή σαλονιού",
   "Everyone loses their seat and the messages are gone. This can't be undone.": "Όλοι χάνουν τη θέση τους και τα μηνύματα διαγράφονται. Δεν μπορεί να αναιρεθεί.",
   "How long each person waits between messages. Moderators don't wait.": "Πόσο περιμένει κάθε άτομο μεταξύ μηνυμάτων. Οι συντονιστές δεν περιμένουν.",
-  "{n} seconds": {
-    "one": "{n} δευτερόλεπτο",
-    "other": "{n} δευτερόλεπτα"
-  },
+  "{n} seconds": {"one": "{n} δευτερόλεπτο", "other": "{n} δευτερόλεπτα"},
   "Nobody is banned.": "Κανείς δεν είναι αποκλεισμένος.",
   "Unban": "Άρση αποκλεισμού",
   "Nothing this week.": "Τίποτα αυτήν την εβδομάδα.",
   "A moderator timed you out until {chatClock}. You can still read.": "Ένας συντονιστής σάς έθεσε σε προσωρινό αποκλεισμό έως τις {chatClock}. Μπορείτε ακόμη να διαβάζετε.",
   "New in Party: you can post from {chatClock}. Read along until then.": "Νέος στην Παρέα: μπορείτε να δημοσιεύετε από τις {chatClock}. Διαβάστε ελεύθερα μέχρι τότε.",
-  "{n}/{limit} seats": {
-    "one": "{n}/{limit} θέση",
-    "other": "{n}/{limit} θέσεις"
-  },
-  "{n} here": {
-    "one": "{n} εδώ",
-    "other": "{n} εδώ"
-  },
+  "{n}/{limit} seats": {"one": "{n}/{limit} θέση", "other": "{n}/{limit} θέσεις"},
+  "{n} here": {"one": "{n} εδώ", "other": "{n} εδώ"},
   "slow mode {slow} s": "αργή λειτουργία {slow} δευτ.",
   "Hide who is here": "Απόκρυψη παρόντων",
   "Show who is here": "Εμφάνιση παρόντων",
   "Who is here": "Ποιοι είναι εδώ",
   "Official": "Επίσημο",
-  "{size}/{n} seats": {
-    "one": "{size}/{n} θέση",
-    "other": "{size}/{n} θέσεις"
-  },
+  "{size}/{n} seats": {"one": "{size}/{n} θέση", "other": "{size}/{n} θέσεις"},
   "Take a seat to read and post. Messages go after 24 hours, and so does your seat if you send nothing in that time.": "Πάρτε θέση για να διαβάζετε και να δημοσιεύετε. Τα μηνύματα εξαφανίζονται μετά από 24 ώρες, όπως και η θέση σας αν δεν στείλετε τίποτα στο διάστημα αυτό.",
-  "Full: all {n} seats are taken. Try again later.": {
-    "one": "Γεμάτο: η {n} θέση είναι κατειλημμένη. Δοκιμάστε ξανά αργότερα.",
-    "other": "Γεμάτο: όλες οι {n} θέσεις είναι κατειλημμένες. Δοκιμάστε ξανά αργότερα."
-  },
+  "Full: all {n} seats are taken. Try again later.": {"one": "Γεμάτο: η {n} θέση είναι κατειλημμένη. Δοκιμάστε ξανά αργότερα.", "other": "Γεμάτο: όλες οι {n} θέσεις είναι κατειλημμένες. Δοκιμάστε ξανά αργότερα."},
   "Take a seat": "Πάρτε θέση",
   "IN THE LOUNGE — {size}/{limit}": "ΣΤΟ ΣΑΛΟΝΙ — {size}/{limit}",
   "{name} (you)": "{name} (εσείς)",
@@ -3661,18 +3432,12 @@
   "Full screen": "Πλήρης οθόνη",
   "Back to the room": "Πίσω στο δωμάτιο",
   "Waiting for {name}…": "Αναμονή για {name}…",
-  "Waiting for {name} and {n} more…": {
-    "one": "Αναμονή για {name} και {n} ακόμη…",
-    "other": "Αναμονή για {name} και {n} ακόμη…"
-  },
+  "Waiting for {name} and {n} more…": {"one": "Αναμονή για {name} και {n} ακόμη…", "other": "Αναμονή για {name} και {n} ακόμη…"},
   "Listening together": "Ακρόαση μαζί",
   "Listening with {host}": "Ακρόαση με {host}",
   "Play / pause": "Αναπαραγωγή / παύση",
   "Listen along": "Ακούστε μαζί",
-  "{name} and {n} more": {
-    "one": "{name} και {n} ακόμη",
-    "other": "{name} και {n} ακόμη"
-  },
+  "{name} and {n} more": {"one": "{name} και {n} ακόμη", "other": "{name} και {n} ακόμη"},
   "You've been removed from Party": "Έχετε απομακρυνθεί από την Παρέα",
   "After a report, your access to Party (rooms, voice, messages and friends) was turned off. Everything else in VyseTV works as usual.": "Μετά από αναφορά, η πρόσβασή σας στην Παρέα (δωμάτια, φωνή, μηνύματα και φίλοι) απενεργοποιήθηκε. Όλα τα υπόλοιπα στο VyseTV λειτουργούν κανονικά.",
   "Hang out with everyone on VyseTV. Profiles, friends, rooms, voice chat and watch parties, all in one place.": "Κάντε παρέα με όλους στο VyseTV. Προφίλ, φίλοι, δωμάτια, φωνητική συνομιλία και κοινές προβολές, όλα σε ένα μέρος.",
@@ -3684,10 +3449,7 @@
   "Join the party": "Συμμετοχή στην Παρέα",
   "Edit profile": "Επεξεργασία προφίλ",
   "Your profile and the people of VyseTV.": "Το προφίλ σας και η κοινότητα του VyseTV.",
-  "{n} online now": {
-    "one": "{n} συνδεδεμένος τώρα",
-    "other": "{n} συνδεδεμένοι τώρα"
-  },
+  "{n} online now": {"one": "{n} συνδεδεμένος τώρα", "other": "{n} συνδεδεμένοι τώρα"},
   "Turn Party sounds off": "Απενεργοποίηση ήχων Παρέας",
   "Turn Party sounds on": "Ενεργοποίηση ήχων Παρέας",
   "Sounds": "Ήχοι",
@@ -3766,18 +3528,9 @@
   "Breaking the rules can get you removed from Party.": "Η παραβίαση των κανόνων μπορεί να οδηγήσει σε απομάκρυνσή σας από την Παρέα.",
   "YOUR LIBRARY": "Η ΒΙΒΛΙΟΘΗΚΗ ΣΑΣ",
   "LIBRARY": "ΒΙΒΛΙΟΘΗΚΗ",
-  "{n} to watch": {
-    "one": "{n} προς προβολή",
-    "other": "{n} προς προβολή"
-  },
-  "{n} liked songs": {
-    "one": "{n} αγαπημένο τραγούδι",
-    "other": "{n} αγαπημένα τραγούδια"
-  },
-  "{n} playlists": {
-    "one": "{n} λίστα αναπαραγωγής",
-    "other": "{n} λίστες αναπαραγωγής"
-  },
+  "{n} to watch": {"one": "{n} προς προβολή", "other": "{n} προς προβολή"},
+  "{n} liked songs": {"one": "{n} αγαπημένο τραγούδι", "other": "{n} αγαπημένα τραγούδια"},
+  "{n} playlists": {"one": "{n} λίστα αναπαραγωγής", "other": "{n} λίστες αναπαραγωγής"},
   "Private profiles share their library with friends only.": "Τα ιδιωτικά προφίλ μοιράζονται τη βιβλιοθήκη τους μόνο με φίλους.",
   "Try again in a bit.": "Δοκιμάστε ξανά σε λίγο.",
   "Your library is empty": "Η βιβλιοθήκη σας είναι κενή",
@@ -3816,10 +3569,7 @@
   "The room is public now": "Το δωμάτιο είναι πλέον δημόσιο",
   "The room is private; share the invite code": "Το δωμάτιο είναι ιδιωτικό· μοιραστείτε τον κωδικό πρόσκλησης",
   "New invite code made; the old one stopped working": "Δημιουργήθηκε νέος κωδικός πρόσκλησης· ο παλιός έπαψε να ισχύει",
-  "Up to {n} people now": {
-    "one": "Έως {n} άτομο πλέον",
-    "other": "Έως {n} άτομα πλέον"
-  },
+  "Up to {n} people now": {"one": "Έως {n} άτομο πλέον", "other": "Έως {n} άτομα πλέον"},
   "Only you and the people you pick control the watch party now": "Πλέον μόνο εσείς και τα άτομα που επιλέγετε ελέγχετε την κοινή προβολή",
   "Edit name and topic": "Επεξεργασία ονόματος και θέματος",
   "Room size (up to {limit})": "Μέγεθος δωματίου (έως {limit})",
@@ -3884,10 +3634,7 @@
   "Dune, then Dune Part Two": "Dune, και μετά Dune: Μέρος Δεύτερο",
   "Listed for everyone": "Ορατό σε όλους",
   "People": "Άτομα",
-  "Up to {n}": {
-    "one": "Έως {n}",
-    "other": "Έως {n}"
-  },
+  "Up to {n}": {"one": "Έως {n}", "other": "Έως {n}"},
   "Room size": "Μέγεθος δωματίου",
   "Join with a code": "Συμμετοχή με κωδικό",
   "Private rooms share an 8-character invite code.": "Τα ιδιωτικά δωμάτια μοιράζονται έναν 8ψήφιο κωδικό πρόσκλησης.",
@@ -3978,19 +3725,10 @@
   "Looking for links…": "Αναζήτηση συνδέσμων…",
   "Trying {name}…": "Δοκιμή: {name}…",
   "Nothing for this one · look again": "Τίποτα για αυτό · νέα αναζήτηση",
-  "{n} servers": {
-    "one": "{n} διακομιστής",
-    "other": "{n} διακομιστές"
-  },
-  "{n} links": {
-    "one": "{n} σύνδεσμος",
-    "other": "{n} σύνδεσμοι"
-  },
+  "{n} servers": {"one": "{n} διακομιστής", "other": "{n} διακομιστές"},
+  "{n} links": {"one": "{n} σύνδεσμος", "other": "{n} σύνδεσμοι"},
   "up to {best}": "έως {best}",
-  "{n} didn’t play": {
-    "one": "{n} δεν αναπαράχθηκε",
-    "other": "{n} δεν αναπαράχθηκαν"
-  },
+  "{n} didn’t play": {"one": "{n} δεν αναπαράχθηκε", "other": "{n} δεν αναπαράχθηκαν"},
   "Still extracting links on {name}…": "Εξαγωγή συνδέσμων στο {name} σε εξέλιξη…",
   "Looking for links on {name}…": "Αναζήτηση συνδέσμων στο {name}…",
   "Playing now": "Αναπαράγεται τώρα",
@@ -4007,14 +3745,8 @@
   "On another server": "Σε άλλον διακομιστή",
   "The host can switch the room to one": "Ο οικοδεσπότης μπορεί να αλλάξει το δωμάτιο σε μία",
   "Ends {ends}": "Τελειώνει στις {ends}",
-  "{n} min sooner": {
-    "one": "{n} λεπτό νωρίτερα",
-    "other": "{n} λεπτά νωρίτερα"
-  },
-  "{n} min later": {
-    "one": "{n} λεπτό αργότερα",
-    "other": "{n} λεπτά αργότερα"
-  },
+  "{n} min sooner": {"one": "{n} λεπτό νωρίτερα", "other": "{n} λεπτά νωρίτερα"},
+  "{n} min later": {"one": "{n} λεπτό αργότερα", "other": "{n} λεπτά αργότερα"},
   "Ends {TimeOfDay}": "Τελειώνει στις {TimeOfDay}",
   "Follow the host's subtitles": "Ακολούθηση υποτίτλων του οικοδεσπότη",
   "Back to their file and timing": "Επιστροφή στο αρχείο και τον συγχρονισμό τους",
@@ -4033,10 +3765,7 @@
   "Off · show a second language alongside": "Ανενεργό · εμφάνιση δεύτερης γλώσσας παράλληλα",
   "No subtitles found for this one": "Δεν βρέθηκαν υπότιτλοι για αυτό",
   "Auto-translated": "Αυτόματη μετάφραση",
-  "{n} files": {
-    "one": "{n} αρχείο",
-    "other": "{n} αρχεία"
-  },
+  "{n} files": {"one": "{n} αρχείο", "other": "{n} αρχεία"},
   "Translated on demand": "Μετάφραση κατά απαίτηση",
   "Built in": "Ενσωματωμένοι",
   "From {provider}": "Από {provider}",
@@ -4120,14 +3849,8 @@
   "Usenet stream stopped": "Η ροή Usenet διακόπηκε",
   "This Usenet release stopped. Try another source.": "Αυτή η έκδοση Usenet διακόπηκε. Δοκιμάστε άλλη πηγή.",
   "{why}. Trying the next release…": "{why}. Δοκιμή επόμενης έκδοσης…",
-  "and {n} more sources": {
-    "one": "και {n} ακόμη πηγή",
-    "other": "και {n} ακόμη πηγές"
-  },
-  "Asking all {n} sources at once  ·  {done} answered": {
-    "one": "Έλεγχος {n} πηγής  ·  απάντησαν {done}",
-    "other": "Έλεγχος όλων των {n} πηγών ταυτόχρονα  ·  απάντησαν {done}"
-  },
+  "and {n} more sources": {"one": "και {n} ακόμη πηγή", "other": "και {n} ακόμη πηγές"},
+  "Asking all {n} sources at once  ·  {done} answered": {"one": "Έλεγχος {n} πηγής  ·  απάντησαν {done}", "other": "Έλεγχος όλων των {n} πηγών ταυτόχρονα  ·  απάντησαν {done}"},
   "Trying {value}  ·  {n} of {n2}": "Δοκιμή {value}  ·  {n} από {n2}",
   "{name} doesn't have this one": "Το {name} δεν το διαθέτει",
   "That's the latest episode": "Αυτό είναι το πιο πρόσφατο επεισόδιο",
@@ -4136,10 +3859,7 @@
   "{what} is DASH, which this player can't play": "Το {what} είναι μορφής DASH, την οποία δεν υποστηρίζει αυτό το πρόγραμμα αναπαραγωγής",
   "{what} isn't playing this one": "Το {what} δεν μπορεί να το αναπαράγει",
   "Couldn't load {language} subtitles from {provider}. Try another.": "Δεν ήταν δυνατή η φόρτωση υποτίτλων ({language}) από {provider}. Δοκιμάστε άλλους.",
-  "Couldn't load any of {n} {language} subtitles. Try another.": {
-    "one": "Δεν ήταν δυνατή η φόρτωση του {n} υπότιτλου ({language}). Δοκιμάστε άλλον.",
-    "other": "Δεν ήταν δυνατή η φόρτωση κανενός από τους {n} υπότιτλους ({language}). Δοκιμάστε άλλους."
-  },
+  "Couldn't load any of {n} {language} subtitles. Try another.": {"one": "Δεν ήταν δυνατή η φόρτωση του {n} υπότιτλου ({language}). Δοκιμάστε άλλον.", "other": "Δεν ήταν δυνατή η φόρτωση κανενός από τους {n} υπότιτλους ({language}). Δοκιμάστε άλλους."},
   "Translating subtitles to {tr}…": "Μετάφραση υποτίτλων σε {tr}…",
   "These subtitles stop at {end} of {total}. They are probably for another video; try another.": "Αυτοί οι υπότιτλοι σταματούν στο {end} από {total}. Πιθανώς αντιστοιχούν σε άλλο βίντεο· δοκιμάστε άλλους.",
   "Getting ready to time this file…": "Προετοιμασία συγχρονισμού αυτού του αρχείου…",
@@ -4176,10 +3896,7 @@
   "the words spoken, through {language}": "τα λόγια που ακούγονται, μέσω {language}",
   "Synced by {by} ({shift}s)": "Συγχρονίστηκε με {by} ({shift} δευτ.)",
   "Synced by {by}, all the way through": "Συγχρονίστηκε με {by}, σε όλη τη διάρκεια",
-  "checked at {n} places": {
-    "one": "ελέγχθηκε σε {n} σημείο",
-    "other": "ελέγχθηκε σε {n} σημεία"
-  },
+  "checked at {n} places": {"one": "ελέγχθηκε σε {n} σημείο", "other": "ελέγχθηκε σε {n} σημεία"},
   "Subtitles synced to the video ({value}{d}s)": "Οι υπότιτλοι συγχρονίστηκαν με το βίντεο ({value}{d} δευτ.)",
   "Subtitles synced to the video, all the way through": "Οι υπότιτλοι συγχρονίστηκαν με το βίντεο, σε όλη τη διάρκεια",
   " · mpv is showing the line from {start}s, {value}s off": " · το mpv δείχνει τη γραμμή από {start} δευτ., με απόκλιση {value} δευτ.",
@@ -4257,10 +3974,7 @@
   "Brightness {percent}%": "Φωτεινότητα {percent}%",
   "Volume {percent}%": "Ένταση {percent}%",
   "Waiting for {name} to load…": "Αναμονή φόρτωσης για {name}…",
-  "Waiting for {name} and {n} more to load…": {
-    "one": "Αναμονή φόρτωσης για {name} και {n} ακόμη…",
-    "other": "Αναμονή φόρτωσης για {name} και {n} ακόμη…"
-  },
+  "Waiting for {name} and {n} more to load…": {"one": "Αναμονή φόρτωσης για {name} και {n} ακόμη…", "other": "Αναμονή φόρτωσης για {name} και {n} ακόμη…"},
   "Watch party · you're the host": "Κοινή προβολή · είστε ο οικοδεσπότης",
   "Watch party · you can play and pause for everyone": "Κοινή προβολή · μπορείτε να χειρίζεστε αναπαραγωγή/παύση για όλους",
   "Watch party · the host controls playback": "Κοινή προβολή · ο οικοδεσπότης ελέγχει την αναπαραγωγή",
@@ -4293,10 +4007,7 @@
   "Add addons": "Προσθήκη πρόσθετων",
   "No sources": "Χωρίς πηγές",
   "Loosen a filter to see more.": "Χαλαρώστε ένα φίλτρο για να δείτε περισσότερα.",
-  "Your addons found {n} torrents, but this device can only play them through a debrid service set up in the addon.": {
-    "one": "Τα πρόσθετά σας βρήκαν {n} torrent, αλλά αυτή η συσκευή μπορεί να το αναπαράγει μόνο μέσω υπηρεσίας debrid ρυθμισμένης στο πρόσθετο.",
-    "other": "Τα πρόσθετά σας βρήκαν {n} torrents, αλλά αυτή η συσκευή μπορεί να τα αναπαράγει μόνο μέσω υπηρεσίας debrid ρυθμισμένης στο πρόσθετο."
-  },
+  "Your addons found {n} torrents, but this device can only play them through a debrid service set up in the addon.": {"one": "Τα πρόσθετά σας βρήκαν {n} torrent, αλλά αυτή η συσκευή μπορεί να το αναπαράγει μόνο μέσω υπηρεσίας debrid ρυθμισμένης στο πρόσθετο.", "other": "Τα πρόσθετά σας βρήκαν {n} torrents, αλλά αυτή η συσκευή μπορεί να τα αναπαράγει μόνο μέσω υπηρεσίας debrid ρυθμισμένης στο πρόσθετο."},
   "Your addons have nothing for this right now.\n\n{notes}": "Τα πρόσθετά σας δεν έχουν κάτι για αυτό αυτήν τη στιγμή.\n\n{notes}",
   "Your addons have nothing for this right now.": "Τα πρόσθετά σας δεν έχουν κάτι για αυτό αυτήν τη στιγμή.",
   "Play with VyseTV’s servers instead": "Αναπαραγωγή με τους διακομιστές του VyseTV",
@@ -4423,11 +4134,11 @@
   "Saved translations cleared": "Οι αποθηκευμένες μεταφράσεις εκκαθαρίστηκαν",
   "Names, sects and skills always translated the same way, in every chapter.": "Ονόματα, αιρέσεις και ικανότητες που μεταφράζονται πάντα με τον ίδιο τρόπο, σε κάθε κεφάλαιο.",
   "No terms yet": "Δεν υπάρχουν όροι ακόμη",
-  "{n} terms": {
-    "one": "{n} όρος",
-    "other": "{n} όροι"
-  },
+  "{n} terms": {"one": "{n} όρος", "other": "{n} όροι"},
   "Holding a paragraph in the reader can pin one too": "Κρατώντας πατημένη μια παράγραφο στον αναγνώστη μπορείτε επίσης να καρφιτσώσετε έναν όρο",
+  "AI Quota": "AI Quota",
+  "Monthly budget": "Monthly budget",
+  "KOReader Sync (kosync)": "KOReader Sync (kosync)",
   "Native llama.cpp engine loaded on-device.": "Η εγγενής μηχανή llama.cpp φορτώθηκε στη συσκευή.",
   "Native libvysetv_llama runtime not found on this OS build.": "Το εγγενές runtime libvysetv_llama δεν βρέθηκε σε αυτήν την έκδοση λειτουργικού συστήματος.",
   "Use": "Χρήση",
@@ -4489,15 +4200,9 @@
   "Select at least one scope below first.": "Επιλέξτε πρώτα τουλάχιστον μία κατηγορία παρακάτω.",
   "Save Backup As": "Αποθήκευση αντιγράφου ασφαλείας ως",
   "Enter the full destination path for your .json backup file.": "Εισαγάγετε την πλήρη διαδρομή προορισμού για το αρχείο αντιγράφου ασφαλείας .json.",
-  "Saved {n} items to {path}": {
-    "one": "Αποθηκεύτηκε {n} στοιχείο σε {path}",
-    "other": "Αποθηκεύτηκαν {n} στοιχεία σε {path}"
-  },
+  "Saved {n} items to {path}": {"one": "Αποθηκεύτηκε {n} στοιχείο σε {path}", "other": "Αποθηκεύτηκαν {n} στοιχεία σε {path}"},
   "Backup failed: {e}": "Η δημιουργία αντιγράφου ασφαλείας απέτυχε: {e}",
-  "Copied {n} items ({kb} KB JSON) to clipboard": {
-    "one": "Αντιγράφηκε {n} στοιχείο ({kb} KB JSON) στο πρόχειρο",
-    "other": "Αντιγράφηκαν {n} στοιχεία ({kb} KB JSON) στο πρόχειρο"
-  },
+  "Copied {n} items ({kb} KB JSON) to clipboard": {"one": "Αντιγράφηκε {n} στοιχείο ({kb} KB JSON) στο πρόχειρο", "other": "Αντιγράφηκαν {n} στοιχεία ({kb} KB JSON) στο πρόχειρο"},
   "Copy failed: {e}": "Η αντιγραφή απέτυχε: {e}",
   "Paste Backup JSON": "Επικόλληση JSON αντιγράφου ασφαλείας",
   "Clipboard is empty. Paste VyseTV backup JSON below:": "Το πρόχειρο είναι κενό. Επικολλήστε το JSON αντιγράφου ασφαλείας VyseTV παρακάτω:",
@@ -4517,22 +4222,10 @@
   "Deleted {fileName}": "Διαγράφηκε: {fileName}",
   "This backup contains no restorable sections.": "Αυτό το αντίγραφο ασφαλείας δεν περιέχει ενότητες προς επαναφορά.",
   "Restored {items} across {sections}": "Επαναφέρθηκαν {items} σε {sections}",
-  "{n} items": {
-    "one": "{n} στοιχείο",
-    "other": "{n} στοιχεία"
-  },
-  "{n} sections": {
-    "one": "{n} ενότητα",
-    "other": "{n} ενότητες"
-  },
-  "{n} removed": {
-    "one": "{n} αφαιρέθηκε",
-    "other": "{n} αφαιρέθηκαν"
-  },
-  "{n} notes": {
-    "one": "{n} σημείωση",
-    "other": "{n} σημειώσεις"
-  },
+  "{n} items": {"one": "{n} στοιχείο", "other": "{n} στοιχεία"},
+  "{n} sections": {"one": "{n} ενότητα", "other": "{n} ενότητες"},
+  "{n} removed": {"one": "{n} αφαιρέθηκε", "other": "{n} αφαιρέθηκαν"},
+  "{n} notes": {"one": "{n} σημείωση", "other": "{n} σημειώσεις"},
   "Restore failed: {e}": "Η επαναφορά απέτυχε: {e}",
   "Export Backup": "Εξαγωγή αντιγράφου ασφαλείας",
   "Your setup, lists and preferences in one .json file, to keep or to move to another device.": "Οι ρυθμίσεις, οι λίστες και οι προτιμήσεις σας σε ένα αρχείο .json, για φύλαξη ή μεταφορά σε άλλη συσκευή.",
@@ -4578,10 +4271,7 @@
   "A dated snapshot of this device, to go back to.": "Ένα στιγμιότυπο με ημερομηνία αυτής της συσκευής, για επιστροφή αν χρειαστεί.",
   "Restore ({n})": "Επαναφορά ({n})",
   "Browser Backup & Restore": "Αντίγραφα ασφαλείας και επαναφορά μέσω περιήγησης",
-  "Scan this QR code or open the address in any browser on the same Wi-Fi/LAN to download this backup ({n} items) or upload a .json backup file to this device.": {
-    "one": "Σαρώστε αυτόν τον κωδικό QR ή ανοίξτε τη διεύθυνση σε οποιοδήποτε πρόγραμμα περιήγησης στο ίδιο Wi-Fi/LAN για λήψη αυτού του αντιγράφου ασφαλείας ({n} στοιχείο) ή μεταφόρτωση αρχείου .json σε αυτήν τη συσκευή.",
-    "other": "Σαρώστε αυτόν τον κωδικό QR ή ανοίξτε τη διεύθυνση σε οποιοδήποτε πρόγραμμα περιήγησης στο ίδιο Wi-Fi/LAN για λήψη αυτού του αντιγράφου ασφαλείας ({n} στοιχεία) ή μεταφόρτωση αρχείου .json σε αυτήν τη συσκευή."
-  },
+  "Scan this QR code or open the address in any browser on the same Wi-Fi/LAN to download this backup ({n} items) or upload a .json backup file to this device.": {"one": "Σαρώστε αυτόν τον κωδικό QR ή ανοίξτε τη διεύθυνση σε οποιοδήποτε πρόγραμμα περιήγησης στο ίδιο Wi-Fi/LAN για λήψη αυτού του αντιγράφου ασφαλείας ({n} στοιχείο) ή μεταφόρτωση αρχείου .json σε αυτήν τη συσκευή.", "other": "Σαρώστε αυτόν τον κωδικό QR ή ανοίξτε τη διεύθυνση σε οποιοδήποτε πρόγραμμα περιήγησης στο ίδιο Wi-Fi/LAN για λήψη αυτού του αντιγράφου ασφαλείας ({n} στοιχεία) ή μεταφόρτωση αρχείου .json σε αυτήν τη συσκευή."},
   "Copy URL": "Αντιγραφή URL",
   "Household Bubble Invite": "Πρόσκληση οικιακού κύκλου",
   "{senderDeviceName} ({senderPlatform}) wants to add this device to Bubble {bubbleId}.": "Η συσκευή {senderDeviceName} ({senderPlatform}) θέλει να προσθέσει αυτήν τη συσκευή στον Κύκλο {bubbleId}.",
@@ -4670,10 +4360,7 @@
   "Here now": "Εδώ τώρα",
   "Away": "Εκτός",
   "Host: {address}": "Διεύθυνση: {address}",
-  "{n} tries left": {
-    "one": "Απομένει {n} προσπάθεια",
-    "other": "Απομένουν {n} προσπάθειες"
-  },
+  "{n} tries left": {"one": "Απομένει {n} προσπάθεια", "other": "Απομένουν {n} προσπάθειες"},
   "Liquid Glass": "Liquid Glass",
   "Move a slider and all the glass in the app follows": "Μετακινήστε ένα ρυθμιστικό και όλο το γυαλί στην εφαρμογή προσαρμόζεται",
   "Turn it on to choose how it looks and moves": "Ενεργοποιήστε το για να επιλέξετε την όψη και την κίνησή του",
@@ -4766,18 +4453,9 @@
   "and type": "και πληκτρολογήστε",
   "Portuguese (BR)": "Πορτογαλικά (Βραζιλίας)",
   "Many languages": "Πολλές γλώσσες",
-  "{n} days ago": {
-    "one": "πριν από {n} ημέρα",
-    "other": "πριν από {n} ημέρες"
-  },
-  "{n} months ago": {
-    "one": "πριν από {n} μήνα",
-    "other": "πριν από {n} μήνες"
-  },
-  "{n} years ago": {
-    "one": "πριν από {n} έτος",
-    "other": "πριν από {n} έτη"
-  },
+  "{n} days ago": {"one": "πριν από {n} ημέρα", "other": "πριν από {n} ημέρες"},
+  "{n} months ago": {"one": "πριν από {n} μήνα", "other": "πριν από {n} μήνες"},
+  "{n} years ago": {"one": "πριν από {n} έτος", "other": "πριν από {n} έτη"},
   "{name} is in Your addons ({description}).": "Το {name} βρίσκεται στα Πρόσθετά σας ({description}).",
   "This removes {name} and its local plugin scripts from Your addons.": "Αυτό αφαιρεί το {name} και τα τοπικά του σενάρια από τα πρόσθετά σας.",
   "Uninstall": "Απεγκατάσταση",
@@ -4787,19 +4465,13 @@
   "Show all": "Εμφάνιση όλων",
   "Find plugins": "Εύρεση επεκτάσεων",
   "Repositories of scraper plugins from the community, checked every day.": "Αποθετήρια επεκτάσεων αναζήτησης από την κοινότητα, με καθημερινό έλεγχο.",
-  "{n} repositories with {plugins} plugins from the community, checked every day. One press adds a repository to Your addons.": {
-    "one": "{n} αποθετήριο με {plugins} επεκτάσεις από την κοινότητα, με καθημερινό έλεγχο. Με ένα πάτημα προστίθεται στα Πρόσθετά σας.",
-    "other": "{n} αποθετήρια με {plugins} επεκτάσεις από την κοινότητα, με καθημερινό έλεγχο. Με ένα πάτημα προστίθεται ένα αποθετήριο στα Πρόσθετά σας."
-  },
+  "{n} repositories with {plugins} plugins from the community, checked every day. One press adds a repository to Your addons.": {"one": "{n} αποθετήριο με {plugins} επεκτάσεις από την κοινότητα, με καθημερινό έλεγχο. Με ένα πάτημα προστίθεται στα Πρόσθετά σας.", "other": "{n} αποθετήρια με {plugins} επεκτάσεις από την κοινότητα, με καθημερινό έλεγχο. Με ένα πάτημα προστίθεται ένα αποθετήριο στα Πρόσθετά σας."},
   "Every language": "Κάθε γλώσσα",
   "Picked": "Επιλεγμένα",
   "by {author}": "από {author}",
   "Vega providers": "Πάροχοι Vega",
   "Scraper list": "Λίστα πηγών",
-  "{n} plugins": {
-    "one": "{n} επέκταση",
-    "other": "{n} επεκτάσεις"
-  },
+  "{n} plugins": {"one": "{n} επέκταση", "other": "{n} επεκτάσεις"},
   "Installed": "Εγκατεστημένο",
   "Install": "Εγκατάσταση",
   "Search plugins, sites, languages": "Αναζήτηση επεκτάσεων, ιστότοπων, γλωσσών",
@@ -4844,17 +4516,11 @@
   "Names and posters of films, shows, songs, books and manga. Off: only \"Watching a movie\", \"Listening to music\" and the like": "Ονόματα και αφίσες ταινιών, σειρών, τραγουδιών, βιβλίων και μάνγκα. Ανενεργό: μόνο «Βλέπει ταινία», «Ακούει μουσική» και παρόμοια",
   "Not set up yet": "Δεν έχει ρυθμιστεί ακόμη",
   "Sign in again to keep it updated": "Συνδεθείτε ξανά για να παραμένει ενημερωμένο",
-  "{n} waiting": {
-    "one": "{n} σε αναμονή",
-    "other": "{n} σε αναμονή"
-  },
+  "{n} waiting": {"one": "{n} σε αναμονή", "other": "{n} σε αναμονή"},
   "Connected as {userName}": "Συνδεδεμένοι ως {userName}",
   "sign-in ends soon": "η σύνδεση λήγει σύντομα",
   "updated {ago}": "ενημερώθηκε {ago}",
-  "{n} not found there": {
-    "one": "{n} δεν βρέθηκε εκεί",
-    "other": "{n} δεν βρέθηκαν εκεί"
-  },
+  "{n} not found there": {"one": "{n} δεν βρέθηκε εκεί", "other": "{n} δεν βρέθηκαν εκεί"},
   "last update didn't go through: {problem}": "η τελευταία ενημέρωση απέτυχε: {problem}",
   "Connected services": "Συνδεδεμένες υπηρεσίες",
   "What you watch in VyseTV keeps your lists there up to date. Signing in stays on this device.": "Όσα παρακολουθείτε στο VyseTV διατηρούν ενημερωμένες τις λίστες σας εκεί. Η σύνδεση παραμένει σε αυτήν τη συσκευή.",
@@ -5025,6 +4691,43 @@
   "The drive you picked isn't plugged in, so downloads go on this device until it's back": "Η μονάδα που επιλέξατε δεν είναι συνδεδεμένη, οπότε οι λήψεις αποθηκεύονται στη συσκευή μέχρι να συνδεθεί ξανά",
   "Where new downloads go": "Πού αποθηκεύονται οι νέες λήψεις",
   "Plug in a USB drive or put in a memory card to save downloads on it": "Συνδέστε μια μονάδα USB ή εισαγάγετε κάρτα μνήμης για αποθήκευση λήψεων σε αυτήν",
+  "Wi-Fi only": "Wi-Fi only",
+  "Pause queued downloads when using mobile data": "Pause queued downloads when using mobile data",
+  "Download notifications": "Download notifications",
+  "Show progress and completion alerts": "Show progress and completion alerts",
+  "Speed limit": "Speed limit",
+  "Cap total download speed across active tasks": "Cap total download speed across active tasks",
+  "Video download slots": "Video download slots",
+  "How many videos or torrents run at once": "How many videos or torrents run at once",
+  "Chapter & song slots": "Chapter & song slots",
+  "How many manga, novel, song, or audiobook tasks run at once": "How many manga, novel, song, or audiobook tasks run at once",
+  "Video parallel connections": "Video parallel connections",
+  "Split direct HTTP video downloads across multiple Range requests": "Split direct HTTP video downloads across multiple Range requests",
+  "Resumable video downloads": "Resumable video downloads",
+  "Keep partial files and resume with HTTP Range headers": "Keep partial files and resume with HTTP Range headers",
+  "Manga page concurrency": "Manga page concurrency",
+  "Parallel page downloads per chapter": "Parallel page downloads per chapter",
+  "Save manga as CBZ": "Save manga as CBZ",
+  "Pack each finished chapter into a portable .cbz archive with ComicInfo.xml": "Pack each finished chapter into a portable .cbz archive with ComicInfo.xml",
+  "Split tall manga images": "Split tall manga images",
+  "Slice very tall webtoon strips into smaller PNG segments": "Slice very tall webtoon strips into smaller PNG segments",
+  "HLS segment concurrency": "HLS segment concurrency",
+  "Parallel segment workers for HLS streams": "Parallel segment workers for HLS streams",
+  "Novel download format": "Novel download format",
+  "File format written for saved novel chapters": "File format written for saved novel chapters",
+  "Translate novels on download": "Translate novels on download",
+  "Run AI translation before saving novel chapters offline": "Run AI translation before saving novel chapters offline",
+  "Novel request delay": "Novel request delay",
+  "Pause between novel chapter requests to avoid rate limits": "Pause between novel chapter requests to avoid rate limits",
+  "Novel failure cooldown": "Novel failure cooldown",
+  "Pause novel requests after a failure before retrying": "Pause novel requests after a failure before retrying",
+  "Auto-download while reading": "Auto-download while reading",
+  "Automatically queue the next chapters when reading manga or novels": "Automatically queue the next chapters when reading manga or novels",
+  "Auto-delete read chapters": "Auto-delete read chapters",
+  "Remove downloaded chapters once you read past them": "Remove downloaded chapters once you read past them",
+  "External downloader": "External downloader",
+  "Optional URL template with {url}, such as idmp://{url}": "Optional URL template with {url}, such as idmp://{url}",
+  "Set": "Set",
   "Names are looked up with your server now": "Η επίλυση ονομάτων γίνεται πλέον μέσω του διακομιστή σας",
   "Look up the sites VyseTV uses over HTTPS with the service you pick, instead of your network's DNS. It gets past DNS blocks and keeps the lookups private. Off: your network's DNS": "Επίλυση των ιστότοπων που χρησιμοποιεί το VyseTV μέσω HTTPS με την υπηρεσία της επιλογής σας, αντί για το DNS του δικτύου σας. Παρακάμπτει αποκλεισμούς DNS και διατηρεί ιδιωτικές τις αναζητήσεις. Ανενεργό: το DNS του δικτύου σας",
   "Custom…": "Προσαρμοσμένο…",
@@ -5035,10 +4738,7 @@
   "Check and save": "Έλεγχος και αποθήκευση",
   "One per line, like udp://tracker.example.org:1337/announce": "Ένας ανά γραμμή, όπως udp://tracker.example.org:1337/announce",
   "No trackers of your own": "Χωρίς δικούς σας trackers",
-  "{n} trackers saved": {
-    "one": "Αποθηκεύτηκε {n} tracker",
-    "other": "Αποθηκεύτηκαν {n} trackers"
-  },
+  "{n} trackers saved": {"one": "Αποθηκεύτηκε {n} tracker", "other": "Αποθηκεύτηκαν {n} trackers"},
   "For torrent sources, with P2P streaming on. Changes apply from the next torrent you play": "Για πηγές torrent, με ενεργή τη ροή P2P. Οι αλλαγές ισχύουν από το επόμενο torrent που θα παίξετε",
   "How much of the video is kept ready. More plays smoother; too much can close VyseTV on a device with little memory": "Πόσο μέρος του βίντεο διατηρείται έτοιμο. Περισσότερο παίζει πιο ομαλά· υπερβολικό μπορεί να κλείσει το VyseTV σε συσκευή με λίγη μνήμη",
   "Peers per torrent at once. Fewer can help a slow router": "Ταυτόχρονοι χρήστες ανά torrent. Λιγότεροι βοηθούν σε αργό δρομολογητή",
@@ -5050,14 +4750,8 @@
   "{PlayerEngine}. Applies from the next video": "{PlayerEngine}. Εφαρμόζεται από το επόμενο βίντεο",
   "Automatically skips CPU-heavy 1080p/4K/48fps AV1 streams when this device has no hardware AV1 decoder": "Παραλείπει αυτόματα βαριές ροές AV1 1080p/4K/48fps όταν αυτή η συσκευή δεν διαθέτει αποκωδικοποιητή υλικού AV1",
   "Recent playbacks": "Πρόσφατες αναπαραγωγές",
-  "Nothing played yet. The last {n} videos you open are kept here, each with a report card to photograph when one will not play": {
-    "one": "Δεν έχει αναπαραχθεί τίποτα ακόμη. Το τελευταίο {n} βίντεο που ανοίγετε φυλάσσεται εδώ, με αναφορά αναπαραγωγής για να τη φωτογραφίσετε αν δεν παίξει",
-    "other": "Δεν έχει αναπαραχθεί τίποτα ακόμη. Τα τελευταία {n} βίντεο που ανοίγετε φυλάσσονται εδώ, καθένα με αναφορά αναπαραγωγής για να τη φωτογραφίσετε αν δεν παίξει"
-  },
-  "The last {n} videos you opened. Pick one for its report card, and take a photo of it when you report a problem": {
-    "one": "Το τελευταίο {n} βίντεο που ανοίξατε. Επιλέξτε το για την αναφορά αναπαραγωγής του και βγάλτε τη φωτογραφία όταν αναφέρετε πρόβλημα",
-    "other": "Τα τελευταία {n} βίντεο που ανοίξατε. Επιλέξτε ένα για την αναφορά αναπαραγωγής του και βγάλτε τη φωτογραφία όταν αναφέρετε πρόβλημα"
-  },
+  "Nothing played yet. The last {n} videos you open are kept here, each with a report card to photograph when one will not play": {"one": "Δεν έχει αναπαραχθεί τίποτα ακόμη. Το τελευταίο {n} βίντεο που ανοίγετε φυλάσσεται εδώ, με αναφορά αναπαραγωγής για να τη φωτογραφίσετε αν δεν παίξει", "other": "Δεν έχει αναπαραχθεί τίποτα ακόμη. Τα τελευταία {n} βίντεο που ανοίγετε φυλάσσονται εδώ, καθένα με αναφορά αναπαραγωγής για να τη φωτογραφίσετε αν δεν παίξει"},
+  "The last {n} videos you opened. Pick one for its report card, and take a photo of it when you report a problem": {"one": "Το τελευταίο {n} βίντεο που ανοίξατε. Επιλέξτε το για την αναφορά αναπαραγωγής του και βγάλτε τη φωτογραφία όταν αναφέρετε πρόβλημα", "other": "Τα τελευταία {n} βίντεο που ανοίξατε. Επιλέξτε ένα για την αναφορά αναπαραγωγής του και βγάλτε τη φωτογραφία όταν αναφέρετε πρόβλημα"},
   "Skip buttons": "Κουμπιά παράλειψης",
   "Which ones the player offers. A part you turn off just plays": "Ποια προσφέρει η αναπαραγωγή. Όποιο τμήμα απενεργοποιείτε απλώς παίζει κανονικά",
   "Autoplay order": "Σειρά αυτόματης αναπαραγωγής",
@@ -5132,32 +4826,20 @@
   "No Usenet setup on this device": "Δεν υπάρχουν ρυθμίσεις Usenet σε αυτήν τη συσκευή",
   "Forget Usenet setup?": "Διαγραφή ρυθμίσεων Usenet;",
   "Your {providers} and {indexers} are removed from this device, with what releases did and the statistics.": "Οι ρυθμίσεις σας ({providers} και {indexers}) θα αφαιρεθούν από αυτήν τη συσκευή, μαζί με το ιστορικό εκδόσεων και τα στατιστικά.",
-  "{n} providers": {
-    "one": "{n} πάροχος",
-    "other": "{n} πάροχοι"
-  },
-  "{n} indexers": {
-    "one": "{n} ευρετήριο",
-    "other": "{n} ευρετήρια"
-  },
+  "{n} providers": {"one": "{n} πάροχος", "other": "{n} πάροχοι"},
+  "{n} indexers": {"one": "{n} ευρετήριο", "other": "{n} ευρετήρια"},
   "Usenet setup forgotten": "Οι ρυθμίσεις Usenet διαγράφηκαν",
   "Clear manga reading history": "Εκκαθάριση ιστορικού ανάγνωσης μάνγκα",
   "Empties Continue reading and forgets every saved page.": "Αδειάζει τη Συνέχεια ανάγνωσης και διαγράφει κάθε αποθηκευμένη σελίδα.",
   "No reading history to clear": "Δεν υπάρχει ιστορικό ανάγνωσης για εκκαθάριση",
   "Clear reading history?": "Εκκαθάριση ιστορικού ανάγνωσης;",
-  "Continue reading will be empty ({n} titles).": {
-    "one": "Η Συνέχεια ανάγνωσης θα αδειάσει ({n} τίτλος).",
-    "other": "Η Συνέχεια ανάγνωσης θα αδειάσει ({n} τίτλοι)."
-  },
+  "Continue reading will be empty ({n} titles).": {"one": "Η Συνέχεια ανάγνωσης θα αδειάσει ({n} τίτλος).", "other": "Η Συνέχεια ανάγνωσης θα αδειάσει ({n} τίτλοι)."},
   "Reading history cleared": "Το ιστορικό ανάγνωσης εκκαθαρίστηκε",
   "Clear novel reading history": "Εκκαθάριση ιστορικού ανάγνωσης μυθιστορημάτων",
   "Empties Continue reading and forgets every saved chapter position.": "Αδειάζει τη Συνέχεια ανάγνωσης και διαγράφει κάθε αποθηκευμένη θέση κεφαλαίου.",
   "No novel history to clear": "Δεν υπάρχει ιστορικό μυθιστορημάτων για εκκαθάριση",
   "Clear novel reading history?": "Εκκαθάριση ιστορικού ανάγνωσης μυθιστορημάτων;",
-  "Continue reading will be empty ({n} novels).": {
-    "one": "Η Συνέχεια ανάγνωσης θα αδειάσει ({n} μυθιστόρημα).",
-    "other": "Η Συνέχεια ανάγνωσης θα αδειάσει ({n} μυθιστορήματα)."
-  },
+  "Continue reading will be empty ({n} novels).": {"one": "Η Συνέχεια ανάγνωσης θα αδειάσει ({n} μυθιστόρημα).", "other": "Η Συνέχεια ανάγνωσης θα αδειάσει ({n} μυθιστορήματα)."},
   "Novel reading history cleared": "Το ιστορικό ανάγνωσης μυθιστορημάτων εκκαθαρίστηκε",
   "Delete account": "Διαγραφή λογαριασμού",
   "Deletes @{username} with your profile, friends, messages and synced data. This can't be undone.": "Διαγράφει τον λογαριασμό @{username} μαζί με το προφίλ, τους φίλους, τα μηνύματα και τα συγχρονισμένα δεδομένα σας. Δεν μπορεί να αναιρεθεί.",
@@ -5206,10 +4888,7 @@
   "From the lists your addons offer. Installing one adds it to Your addons.": "Από τις λίστες που προσφέρουν τα πρόσθετά σας. Η εγκατάσταση προσθέτει το πρόσθετο στα Πρόσθετά σας.",
   "Couldn't load this list from {name}.": "Δεν ήταν δυνατή η φόρτωση αυτής της λίστας από {name}.",
   "This list is empty.": "Αυτή η λίστα είναι κενή.",
-  "Search {name} ({n} addons)": {
-    "one": "Αναζήτηση σε {name} ({n} πρόσθετο)",
-    "other": "Αναζήτηση σε {name} ({n} πρόσθετα)"
-  },
+  "Search {name} ({n} addons)": {"one": "Αναζήτηση σε {name} ({n} πρόσθετο)", "other": "Αναζήτηση σε {name} ({n} πρόσθετα)"},
   "No addons match \"{query}\".": "Κανένα πρόσθετο δεν ταιριάζει με «{query}».",
   "Set up": "Ρύθμιση",
   "Catalogs": "Κατάλογοι",
@@ -5219,10 +4898,7 @@
   "Reading its plugins…": "Ανάγνωση επεκτάσεων…",
   "Reading its plugins: {done} of {total}": "Ανάγνωση επεκτάσεων: {done} από {total}",
   "No plugins in this repository.": "Δεν υπάρχουν πρόσθετα σε αυτό το αποθετήριο.",
-  "{enabled} of {total} plugins enabled": {
-    "one": "Ενεργοποιημένο {enabled} από {total} πρόσθετο",
-    "other": "Ενεργοποιημένα {enabled} από {total} πρόσθετα"
-  },
+  "{enabled} of {total} plugins enabled": {"one": "Ενεργοποιημένο {enabled} από {total} πρόσθετο", "other": "Ενεργοποιημένα {enabled} από {total} πρόσθετα"},
   "All on": "Όλα ενεργά",
   "All off": "Όλα ανενεργά",
   "Search {count} plugins…": "Αναζήτηση σε {count} πρόσθετα…",
@@ -5232,10 +4908,7 @@
   "None of its plugins lists titles to browse. They still find sources for what you play.": "Καμία επέκτασή του δεν διαθέτει τίτλους για περιήγηση. Εξακολουθούν να βρίσκουν πηγές για όσα αναπαράγετε.",
   "Turned on, a plugin's catalogs show on Home, Discover and search, and its titles open on their own pages. Comic and novel plugins show in Manga and Novels.": "Όταν είναι ενεργό, οι κατάλογοι μιας επέκτασης εμφανίζονται στην Αρχική, στην Ανακάλυψη και στην αναζήτηση, και οι τίτλοι της ανοίγουν στις δικές τους σελίδες. Οι επεκτάσεις κόμικ και μυθιστορημάτων εμφανίζονται σε Μάνγκα και Μυθιστορήματα.",
   "In Manga": "Στο Μάνγκα",
-  "{n} catalogs: {names}{value}": {
-    "one": "{n} κατάλογος: {names}{value}",
-    "other": "{n} κατάλογοι: {names}{value}"
-  },
+  "{n} catalogs: {names}{value}": {"one": "{n} κατάλογος: {names}{value}", "other": "{n} κατάλογοι: {names}{value}"},
   "Rows on Home · {name}": "Σειρές στην Αρχική · {name}",
   "A row on Home": "Μια σειρά στην Αρχική",
   "A card under \"More from {name}\", and on Discover": "Μια κάρτα κάτω από «Περισσότερα από {name}» και στην Ανακάλυψη",
@@ -5341,10 +5014,7 @@
   "The sections in the navbar, in order: top to bottom on the rail; on a phone, the first three in the bar and the rest under More.": "Οι ενότητες στη γραμμή πλοήγησης, με τη σειρά: από πάνω προς τα κάτω στην πλαϊνή μπάρα· σε τηλέφωνο, οι τρεις πρώτες στη γραμμή και οι υπόλοιπες στο Περισσότερα.",
   "The sections in the navbar, in order: top to bottom on the rail; on a phone, left to right in a bar that slides.": "Οι ενότητες στη γραμμή πλοήγησης, με τη σειρά: από πάνω προς τα κάτω στην πλαϊνή μπάρα· σε τηλέφωνο, από αριστερά προς τα δεξιά σε κυλιόμενη γραμμή.",
   "Drag a row or use the arrows to move it; switch one off to hide it. VyseTV opens on the first one showing, and Back returns to it. Profile and settings are always there.": "Σύρετε μια σειρά ή χρησιμοποιήστε τα βέλη για μετακίνηση· απενεργοποιήστε μία για απόκρυψη. Το VyseTV ανοίγει στην πρώτη ορατή και το Πίσω επιστρέφει σε αυτήν. Το Προφίλ και οι Ρυθμίσεις παραμένουν πάντα διαθέσιμα.",
-  "Left out {n} that aren't trackers": {
-    "one": "Παραλείφθηκε {n} που δεν είναι tracker",
-    "other": "Παραλείφθηκαν {n} που δεν είναι trackers"
-  },
+  "Left out {n} that aren't trackers": {"one": "Παραλείφθηκε {n} που δεν είναι tracker", "other": "Παραλείφθηκαν {n} που δεν είναι trackers"},
   "Offer": "Προσφορά",
   "Stop offering": "Διακοπή προσφοράς",
   "Open its report card": "Άνοιγμα αναφοράς αναπαραγωγής",
@@ -5376,22 +5046,13 @@
   "Type server addresses, passwords and API keys on your phone instead of with the remote.": "Πληκτρολογήστε διευθύνσεις διακομιστών, κωδικούς και κλειδιά API στο τηλέφωνό σας αντί με το τηλεχειριστήριο.",
   "NNTP providers": "Πάροχοι NNTP",
   "None added yet": "Δεν έχει προστεθεί κανένας ακόμη",
-  "{n} providers, {on} on": {
-    "one": "{n} πάροχος, {on} ενεργός",
-    "other": "{n} πάροχοι, {on} ενεργοί"
-  },
-  "{count}. {host}:{port} • {n} connections • Priority {priority}": {
-    "one": "{count}. {host}:{port} • {n} σύνδεση • Προτεραιότητα {priority}",
-    "other": "{count}. {host}:{port} • {n} συνδέσεις • Προτεραιότητα {priority}"
-  },
+  "{n} providers, {on} on": {"one": "{n} πάροχος, {on} ενεργός", "other": "{n} πάροχοι, {on} ενεργοί"},
+  "{count}. {host}:{port} • {n} connections • Priority {priority}": {"one": "{count}. {host}:{port} • {n} σύνδεση • Προτεραιότητα {priority}", "other": "{count}. {host}:{port} • {n} συνδέσεις • Προτεραιότητα {priority}"},
   "Add NNTP provider": "Προσθήκη παρόχου NNTP",
   "That is as many providers as there can be (64).": "Αυτός είναι ο μέγιστος αριθμός παρόχων (64).",
   "Priority {priority}": "Προτεραιότητα {priority}",
   "Newznab indexers": "Ευρετήρια Newznab",
-  "{n} indexers, {on} on": {
-    "one": "{n} ευρετήριο, {on} ενεργό",
-    "other": "{n} ευρετήρια, {on} ενεργά"
-  },
+  "{n} indexers, {on} on": {"one": "{n} ευρετήριο, {on} ενεργό", "other": "{n} ευρετήρια, {on} ενεργά"},
   "Add Newznab indexer": "Προσθήκη ευρετηρίου Newznab",
   "That is as many indexers as there can be (20).": "Αυτός είναι ο μέγιστος αριθμός ευρετηρίων (20).",
   "Search lower priorities only as fallback": "Αναζήτηση χαμηλότερων προτεραιοτήτων μόνο ως εφεδρική",
@@ -5410,10 +5071,7 @@
   "Maximum release size": "Μέγιστο μέγεθος έκδοσης",
   "A season pack counts per episode when the season says how many it has.": "Ένα πακέτο σεζόν υπολογίζεται ανά επεισόδιο όταν η σεζόν αναφέρει πόσα περιέχει.",
   "Maximum release age": "Μέγιστη ηλικία έκδοσης",
-  "{n} days": {
-    "one": "{n} ημέρα",
-    "other": "{n} ημέρες"
-  },
+  "{n} days": {"one": "{n} ημέρα", "other": "{n} ημέρες"},
   "Maximum results": "Μέγιστα αποτελέσματα",
   "Results shown in all, from every indexer, after the filters and sorting. An indexer's own fetch limit stays as it is.": "Συνολικά αποτελέσματα που εμφανίζονται από όλα τα ευρετήρια μετά τα φίλτρα και την ταξινόμηση. Το όριο ανάκτησης κάθε ευρετηρίου παραμένει ως έχει.",
   "Default fetch limit": "Προεπιλεγμένο όριο ανάκτησης",
@@ -5564,14 +5222,8 @@
   "Applying…": "Εφαρμογή…",
   "Tune {name}": "Βελτιστοποίηση: {name}",
   "Checking the connection limit: {count} accepted so far…": "Έλεγχος ορίου συνδέσεων: {count} αποδεκτές μέχρι τώρα…",
-  "Measuring port {port} with {n} connections…": {
-    "one": "Μέτρηση θύρας {port} με {n} σύνδεση…",
-    "other": "Μέτρηση θύρας {port} με {n} συνδέσεις…"
-  },
-  "Measuring {n} connections…": {
-    "one": "Μέτρηση {n} σύνδεσης…",
-    "other": "Μέτρηση {n} συνδέσεων…"
-  },
+  "Measuring port {port} with {n} connections…": {"one": "Μέτρηση θύρας {port} με {n} σύνδεση…", "other": "Μέτρηση θύρας {port} με {n} συνδέσεις…"},
+  "Measuring {n} connections…": {"one": "Μέτρηση {n} σύνδεσης…", "other": "Μέτρηση {n} συνδέσεων…"},
   "Could not download the test data. Check the internet connection and try again.": "Δεν ήταν δυνατή η λήψη των δοκιμαστικών δεδομένων. Ελέγξτε τη σύνδεση internet και δοκιμάστε ξανά.",
   "This provider does not have the test articles, so its speed could not be measured.": "Αυτός ο πάροχος δεν διαθέτει τα δοκιμαστικά άρθρα, οπότε δεν ήταν δυνατή η μέτρηση ταχύτητας.",
   "Too little arrived to measure a speed. Try again later.": "Έφτασαν πολύ λίγα δεδομένα για μέτρηση ταχύτητας. Δοκιμάστε ξανά αργότερα.",
@@ -5617,10 +5269,7 @@
   "Previous station": "Προηγούμενος σταθμός",
   "Next station": "Επόμενος σταθμός",
   "Sleep timer (15, 30, 60 minutes)": "Χρονοδιακόπτης ύπνου (15, 30, 60 λεπτά)",
-  "Stops in {n} min": {
-    "one": "Διακοπή σε {n} λεπτό",
-    "other": "Διακοπή σε {n} λεπτά"
-  },
+  "Stops in {n} min": {"one": "Διακοπή σε {n} λεπτό", "other": "Διακοπή σε {n} λεπτά"},
   "Remove this stream": "Αφαίρεση αυτής της ροής",
   "A stream link starts with http:// or https://": "Ένας σύνδεσμος ροής ξεκινά με http:// ή https://",
   "Stream link": "Σύνδεσμος ροής",
@@ -5650,10 +5299,7 @@
   "Mixed genres": "Μικτά είδη",
   "TV shows": "Σειρές",
   "Mix genres": "Συνδυασμός ειδών",
-  "  ·  {n} titles": {
-    "one": "  ·  {n} τίτλος",
-    "other": "  ·  {n} τίτλοι"
-  },
+  "  ·  {n} titles": {"one": "  ·  {n} τίτλος", "other": "  ·  {n} τίτλοι"},
   "Nothing has all of these. Try fewer must-haves or exclusions.": "Τίποτα δεν πληροί όλα αυτά. Δοκιμάστε λιγότερα υποχρεωτικά κριτήρια ή αποκλεισμούς.",
   "Remove {label}": "Αφαίρεση: {label}",
   "Nothing to search": "Τίποτα προς αναζήτηση",
@@ -5692,10 +5338,7 @@
   "No episodes in this season yet.": "Δεν υπάρχουν επεισόδια σε αυτήν τη σεζόν ακόμη.",
   "Mark unwatched": "Σήμανση ως μη προβληθέν",
   "Directed by": "Σκηνοθεσία",
-  "{n} shows": {
-    "one": "{n} σειρά",
-    "other": "{n} σειρές"
-  },
+  "{n} shows": {"one": "{n} σειρά", "other": "{n} σειρές"},
   "Couldn't load {title}": "Δεν ήταν δυνατή η φόρτωση: {title}",
   "Empty for now": "Κενό προς το παρόν",
   "Nothing in this library yet.": "Δεν υπάρχει τίποτα σε αυτήν τη βιβλιοθήκη ακόμη.",
@@ -5704,10 +5347,7 @@
   "You're in, {who}": "Συνδεθήκατε, {who}",
   "No servers on this account yet. Ones shared with you later will show up here.": "Δεν υπάρχουν διακομιστές σε αυτόν τον λογαριασμό ακόμη. Όσοι κοινοποιηθούν σε εσάς αργότερα θα εμφανιστούν εδώ.",
   "Found {name}.": "Βρέθηκε: {name}.",
-  "Found {n} servers.": {
-    "one": "Βρέθηκε {n} διακομιστής.",
-    "other": "Βρέθηκαν {n} διακομιστές."
-  },
+  "Found {n} servers.": {"one": "Βρέθηκε {n} διακομιστής.", "other": "Βρέθηκαν {n} διακομιστές."},
   "Welcome, {who}": "Καλώς ήρθατε, {who}",
   "Connected to {serverName}.": "Συνδέθηκε σε {serverName}.",
   "The code expired. Get a new one.": "Ο κωδικός έληξε. Ζητήστε έναν νέο.",
@@ -5784,10 +5424,7 @@
   "The highest-rated titles of all time": "Οι τίτλοι με την υψηλότερη βαθμολογία όλων των εποχών",
   "Joined LAN Bubble {bubbleId}": "Συμμετοχή στον κύκλο LAN {bubbleId}",
   "{name} sent you a friend request": "Ο χρήστης {name} σάς έστειλε αίτημα φιλίας",
-  "{n} new friend requests": {
-    "one": "{n} νέο αίτημα φιλίας",
-    "other": "{n} νέα αιτήματα φιλίας"
-  },
+  "{n} new friend requests": {"one": "{n} νέο αίτημα φιλίας", "other": "{n} νέα αιτήματα φιλίας"},
   "Music is on in your room. Open the room to listen along.": "Παίζει μουσική στο δωμάτιό σας. Ανοίξτε το δωμάτιο για να ακούσετε μαζί.",
   "{title} is on in your room. Open the room to watch together.": "Το {title} παίζει στο δωμάτιό σας. Ανοίξτε το δωμάτιο για να δείτε μαζί.",
   "Lounge": "Σαλόνι",
@@ -5997,68 +5634,32 @@
   "Any (OR)": "Οποιοδήποτε (OR)",
   "Must have (AND)": "Υποχρεωτικά (AND)",
   "Exclude (NOT)": "Αποκλεισμός (NOT)",
-  "Removed {n} songs from Liked songs": {
-    "one": "Αφαιρέθηκε {n} τραγούδι από τα Αγαπημένα τραγούδια",
-    "other": "Αφαιρέθηκαν {n} τραγούδια από τα Αγαπημένα τραγούδια"
-  },
+  "Removed {n} songs from Liked songs": {"one": "Αφαιρέθηκε {n} τραγούδι από τα Αγαπημένα τραγούδια", "other": "Αφαιρέθηκαν {n} τραγούδια από τα Αγαπημένα τραγούδια"},
   "Already in Liked songs": "Υπάρχει ήδη στα Αγαπημένα τραγούδια",
-  "Added {n} songs to Liked songs": {
-    "one": "Προστέθηκε {n} τραγούδι στα Αγαπημένα τραγούδια",
-    "other": "Προστέθηκαν {n} τραγούδια στα Αγαπημένα τραγούδια"
-  },
-  "Playing next: {n} songs": {
-    "one": "Αναπαραγωγή επόμενου: {n} τραγούδι",
-    "other": "Αναπαραγωγή επόμενων: {n} τραγούδια"
-  },
-  "Added {n} songs to the queue": {
-    "one": "Προστέθηκε {n} τραγούδι στην ουρά",
-    "other": "Προστέθηκαν {n} τραγούδια στην ουρά"
-  },
+  "Added {n} songs to Liked songs": {"one": "Προστέθηκε {n} τραγούδι στα Αγαπημένα τραγούδια", "other": "Προστέθηκαν {n} τραγούδια στα Αγαπημένα τραγούδια"},
+  "Playing next: {n} songs": {"one": "Αναπαραγωγή επόμενου: {n} τραγούδι", "other": "Αναπαραγωγή επόμενων: {n} τραγούδια"},
+  "Added {n} songs to the queue": {"one": "Προστέθηκε {n} τραγούδι στην ουρά", "other": "Προστέθηκαν {n} τραγούδια στην ουρά"},
   "Tap songs": "Πατήστε τραγούδια",
   "Click the songs you want": "Κάντε κλικ στα τραγούδια που θέλετε",
   "Like them all": "Αγαπημένο σε όλα",
   "Unlike": "Αφαίρεση αγαπημένου",
   "Select songs": "Επιλογή τραγουδιών",
   "Nothing new from {label}": "Τίποτα νέο από {label}",
-  "Brought in {n} from {label}": {
-    "one": "Εισήχθη {n} από {label}",
-    "other": "Εισήχθησαν {n} από {label}"
-  },
+  "Brought in {n} from {label}": {"one": "Εισήχθη {n} από {label}", "other": "Εισήχθησαν {n} από {label}"},
   "plan to watch, watching and on hold lists": "λίστες προς παρακολούθηση, σε εξέλιξη και σε αναμονή",
   "Planning list": "Λίστα σχεδιασμού",
   "Couldn't read your {label} lists: {e}": "Δεν ήταν δυνατή η ανάγνωση των λιστών σας από {label}: {e}",
   "The import stopped part-way: {e}": "Η εισαγωγή διακόπηκε στη μέση: {e}",
   "Reading your {label} lists…": "Ανάγνωση των λιστών σας από {label}…",
   "Everything on {label} is already in VyseTV.": "Όλα από το {label} βρίσκονται ήδη στο VyseTV.",
-  "Found {n} titles on {label}. Nothing there changes.": {
-    "one": "Βρέθηκε {n} τίτλος στο {label}. Τίποτα δεν αλλάζει εκεί.",
-    "other": "Βρέθηκαν {n} τίτλοι στο {label}. Τίποτα δεν αλλάζει εκεί."
-  },
-  "{n} from your {watchlist}. New ones there keep coming in.": {
-    "one": "{n} από τη λίστα σας ({watchlist}). Όσα προστίθενται εκεί θα συνεχίσουν να έρχονται.",
-    "other": "{n} από τη λίστα σας ({watchlist}). Όσα προστίθενται εκεί θα συνεχίσουν να έρχονται."
-  },
+  "Found {n} titles on {label}. Nothing there changes.": {"one": "Βρέθηκε {n} τίτλος στο {label}. Τίποτα δεν αλλάζει εκεί.", "other": "Βρέθηκαν {n} τίτλοι στο {label}. Τίποτα δεν αλλάζει εκεί."},
+  "{n} from your {watchlist}. New ones there keep coming in.": {"one": "{n} από τη λίστα σας ({watchlist}). Όσα προστίθενται εκεί θα συνεχίσουν να έρχονται.", "other": "{n} από τη λίστα σας ({watchlist}). Όσα προστίθενται εκεί θα συνεχίσουν να έρχονται."},
   "History and Continue watching": "Ιστορικό και Συνέχεια προβολής",
-  "{n} with films or episodes watched there (the newest), ticked here": {
-    "one": "{n} με ταινίες ή επεισόδια που είδατε εκεί (τα νεότερα), σημειωμένο εδώ",
-    "other": "{n} με ταινίες ή επεισόδια που είδατε εκεί (τα νεότερα), σημειωμένα εδώ"
-  },
-  "{n} with films or episodes watched there, ticked here": {
-    "one": "{n} με ταινίες ή επεισόδια που είδατε εκεί, σημειωμένο εδώ",
-    "other": "{n} με ταινίες ή επεισόδια που είδατε εκεί, σημειωμένα εδώ"
-  },
-  "{n} watched (the newest)": {
-    "one": "{n} προβλήθηκε (τα νεότερα)",
-    "other": "{n} προβλήθηκαν (τα νεότερα)"
-  },
-  "{n} watched": {
-    "one": "{n} προβλήθηκε",
-    "other": "{n} προβλήθηκαν"
-  },
-  "{n} to pick up where you left off": {
-    "one": "{n} για να συνεχίσετε από εκεί που σταματήσατε",
-    "other": "{n} για να συνεχίσετε από εκεί που σταματήσατε"
-  },
+  "{n} with films or episodes watched there (the newest), ticked here": {"one": "{n} με ταινίες ή επεισόδια που είδατε εκεί (τα νεότερα), σημειωμένο εδώ", "other": "{n} με ταινίες ή επεισόδια που είδατε εκεί (τα νεότερα), σημειωμένα εδώ"},
+  "{n} with films or episodes watched there, ticked here": {"one": "{n} με ταινίες ή επεισόδια που είδατε εκεί, σημειωμένο εδώ", "other": "{n} με ταινίες ή επεισόδια που είδατε εκεί, σημειωμένα εδώ"},
+  "{n} watched (the newest)": {"one": "{n} προβλήθηκε (τα νεότερα)", "other": "{n} προβλήθηκαν (τα νεότερα)"},
+  "{n} watched": {"one": "{n} προβλήθηκε", "other": "{n} προβλήθηκαν"},
+  "{n} to pick up where you left off": {"one": "{n} για να συνεχίσετε από εκεί που σταματήσατε", "other": "{n} για να συνεχίσετε από εκεί που σταματήσατε"},
   "Connect {label} from VyseTV on a computer for now": "Συνδέστε το {label} από το VyseTV σε υπολογιστή προς το παρόν",
   "{label} connected": "Το {label} συνδέθηκε",
   "{label} connected as {name}": "Το {label} συνδέθηκε ως {name}",
@@ -6089,26 +5690,5 @@
   "Every episode": "Κάθε επεισόδιο",
   "Mark all unwatched?": "Σήμανση όλων ως μη προβληθέντα;",
   "Every episode of {title} goes back to unwatched, here and on Trakt or Simkl if you use them.": "Κάθε επεισόδιο του «{title}» επιστρέφει σε μη προβληθέν, εδώ και στο Trakt ή στο Simkl αν τα χρησιμοποιείτε.",
-  "All watched": "Όλα προβλήθηκαν",
-  "Metadata": "Metadata",
-  "Crisp": "Crisp",
-  "AI Quota": "AI Quota",
-  "Monthly budget": "Monthly budget",
-  "KOReader Sync (kosync)": "KOReader Sync (kosync)",
-  "ArtCNN · denoise": "ArtCNN · denoise",
-  "Anime & art · neural upscale + denoise": "Anime & art · neural upscale + denoise",
-  "ArtCNN · sharpen": "ArtCNN · sharpen",
-  "Anime & art · neural upscale + sharpen": "Anime & art · neural upscale + sharpen",
-  "ArtCNN HQ · denoise": "ArtCNN HQ · denoise",
-  "Anime & art · high quality + denoise": "Anime & art · high quality + denoise",
-  "ArtCNN HQ · sharpen": "ArtCNN HQ · sharpen",
-  "Anime & art · high quality + sharpen": "Anime & art · high quality + sharpen",
-  "Anime4K · 2× upscale": "Anime4K · 2× upscale",
-  "Anime · 2× neural upscale": "Anime · 2× neural upscale",
-  "Anime4K · 2× upscale (HQ)": "Anime4K · 2× upscale (HQ)",
-  "Anime · HQ 2× neural upscale": "Anime · HQ 2× neural upscale",
-  "Anime4K · Mode A": "Anime4K · Mode A",
-  "Anime · restore lines + 2× upscale": "Anime · restore lines + 2× upscale",
-  "Anime4K · Mode A (HQ)": "Anime4K · Mode A (HQ)",
-  "Anime · HQ restore + 2× upscale": "Anime · HQ restore + 2× upscale"
+  "All watched": "Όλα προβλήθηκαν"
 }

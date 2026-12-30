@@ -1,7 +1,7 @@
 import 'downloads.dart';
 
 /// The kinds of thing Downloads keeps apart, in the order it shows them.
-enum Shelf { films, shows, anime, music, manga, audiobooks }
+enum Shelf { films, shows, anime, music, manga, novels, audiobooks }
 
 /// An episode: its season (0: numbered straight through), its number, and its name.
 typedef SavedEpisode = ({int season, int number, String name});
@@ -56,7 +56,7 @@ final _code = RegExp(r'^(?:S(\d+))?E(\d+)(?:\s·\s(.*))?$');
 
 /// The episode [d] is, null for anything else.
 SavedEpisode? episodeOf(DownloadItem d) {
-  if (d.kind == DownloadKind.music || d.kind == DownloadKind.manga || d.bookId != null) return null;
+  if (d.kind == DownloadKind.music || d.kind == DownloadKind.manga || d.kind == DownloadKind.novel || d.bookId != null) return null;
   final m = _code.firstMatch(d.detail.trim());
   final kept = d.meta['ep'], lookup = d.subtitleLookup;
   int? number(Object? v) => v is num ? v.toInt() : null;
@@ -73,6 +73,7 @@ Shelf shelfOf(DownloadItem d) {
   if (d.bookId != null) return Shelf.audiobooks;
   if (d.kind == DownloadKind.music) return Shelf.music;
   if (d.kind == DownloadKind.manga) return Shelf.manga;
+  if (d.kind == DownloadKind.novel) return Shelf.novels;
   if (d.meta['anime'] == true) return Shelf.anime;
   return episodeOf(d) == null ? Shelf.films : Shelf.shows;
 }
@@ -83,6 +84,10 @@ String setKeyOf(DownloadItem d) {
   if (d.kind == DownloadKind.manga) {
     final s = d.meta['series'];
     return 'manga/${s is Map ? s['id'] : d.title}';
+  }
+  if (d.kind == DownloadKind.novel) {
+    final n = d.meta['novel'];
+    return 'novel/${n is Map ? n['id'] : d.title}';
   }
   final shelf = shelfOf(d);
   return switch (shelf) {
@@ -109,6 +114,8 @@ List<SavedSet> savedSets(Iterable<DownloadItem> items) {
         if (x == null || y == null) return x == null && y == null ? 0 : (x == null ? 1 : -1);
         return x.season != y.season ? x.season.compareTo(y.season) : x.number.compareTo(y.number);
       });
+    } else if (s.shelf == Shelf.novels) {
+      s.items.sort((a, b) => ((a.meta['index'] as num?)?.toInt() ?? 0).compareTo((b.meta['index'] as num?)?.toInt() ?? 0));
     } else if (s.shelf == Shelf.audiobooks) {
       s.items.sort((a, b) => (a.bookChapter ?? 0).compareTo(b.bookChapter ?? 0));
     }

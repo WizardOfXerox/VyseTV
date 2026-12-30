@@ -6,23 +6,119 @@ import '../sources/debrid/debrid.dart';
 import '../sources/film_sources/film_sources.dart';
 import '../sources/film_sources/source_settings.dart';
 import '../sources/torrents.dart';
+import '../subtitles/subtitles.dart' show SubtitleTrack;
 import 'downloads.dart';
 
-/// Resolves a downloadable [DownloadRequest] for one TV episode using user addons/debrid
-/// first (when enabled or streaming mode is off), then built-in film scrapers.
-Future<DownloadRequest?> resolveEpisodeDownload(
+/// Preferred audio track when resolving episode downloads.
+enum AudioTrackPref { sub, dub, any }
+
+/// A resolved stream option that can be chosen explicitly in the episode download picker.
+class EpisodeCandidate {
+  const EpisodeCandidate({
+    required this.sourceName,
+    required this.label,
+    required this.audioTag,
+    required this.quality,
+    required this.subtitleCount,
+    required this.request,
+  });
+
+  final String sourceName;
+  final String label;
+
+  /// `'sub'`, `'dub'`, `'dual'`, or `'unknown'`.
+  final String audioTag;
+  final String quality;
+  final int subtitleCount;
+  final DownloadRequest request;
+
+  String get displayAudio => switch (audioTag) {
+    'sub' => 'Sub',
+    'dub' => 'Dub',
+    'dual' => 'Dual',
+    _ => '',
+  };
+}
+
+/// Classifies a stream/source as `'sub'`, `'dub'`, `'dual'`, or `'unknown'` using explicit audio
+/// metadata and release/label text.
+String classifyStreamAudio(String text, {String? explicitAudio}) {
+  final lower = text.toLowerCase();
+  final hasDual = RegExp(r'\b(dual[\s._-]?audio|multi[\s._-]?audio)\b').hasMatch(lower);
+  if (hasDual) return 'dual';
+
+  final exp = (explicitAudio ?? '').trim().toLowerCase();
+  if (exp.isNotEmpty) {
+    if (exp.contains('jpn') || exp.contains('japan') || exp == 'ja' || exp.contains('sub')) {
+      return 'sub';
+    }
+    return 'dub';
+  }
+
+  final hasDub = RegExp(r'\b(dub|dubbed|eng(?:lish)?[\s._-]?dub|hindi[\s._-]?dub)\b').hasMatch(lower);
+  final hasSub = RegExp(r'\b(sub|subbed|eng(?:lish)?[\s._-]?sub|jpn|japanese|raw)\b').hasMatch(lower);
+  if (hasDub && hasSub) return 'dual';
+  if (hasDub) return 'dub';
+  if (hasSub) return 'sub';
+  return 'unknown';
+}
+
+bool _matchesAudioPref(String audioTag, AudioTrackPref pref) {
+  if (pref == AudioTrackPref.any) return true;
+  if (audioTag == 'dual') return true;
+  if (pref == AudioTrackPref.sub) return audioTag == 'sub';
+  return audioTag == 'dub';
+}
+
+List<Map<String, Object?>> _serializeSubs(List<SubtitleTrack> subs) => [
+  for (final t in subs)
+    if (t.url.startsWith('http'))
+      {
+        'id': t.id,
+        'provider': t.provider,
+        'lang': t.lang,
+        'language': t.language,
+        'release': t.release,
+        'url': t.url,
+        'format': t.format,
+        if (t.headers.isNotEmpty) 'headers': t.headers,
+      },
+];
+
+/// Default audio preference for [show] (honours `AppSettings.animeAudio` for anime).
+AudioTrackPref defaultAudioPrefFor(Media show) {
+  if (show.anime) {
+    return AppSettings.animeAudio.value.trim().isNotEmpty ? AudioTrackPref.dub : AudioTrackPref.sub;
+  }
+  return AudioTrackPref.any;
+}
+
+/// Resolves up to [maxResults] downloadable stream candidates for one episode, sorted so streams
+/// matching [audioPref] come first.
+Future<List<EpisodeCandidate>> resolveEpisodeCandidates(
   Media show,
   int season,
   int episode,
-  String episodeName,
-) async {
+  String episodeName, {
+  AudioTrackPref? audioPref,
+  int maxResults = 8,
+}) async {
+  final pref = audioPref ?? defaultAudioPrefFor(show);
   final detail = 'S${season.toString().padLeft(2, '0')}E${episode.toString().padLeft(2, '0')}'
       '${episodeName.trim().isEmpty ? '' : ' · $episodeName'}';
-  final meta = <String, Object?>{
+  final wantAudio = pref == AudioTrackPref.dub
+      ? (AppSettings.animeAudio.value.trim().isNotEmpty ? AppSettings.animeAudio.value.trim() : 'English')
+      : (pref == AudioTrackPref.sub
+          ? 'Japanese'
+          : (AppSettings.audioLanguage.value.trim().isEmpty ? null : AppSettings.audioLanguage.value.trim()));
+  final wantSub = AppSettings.subtitlesEnabled ? AppSettings.subtitleLanguage.value : null;
+
+  final baseMeta = <String, Object?>{
+    if (show.anime) 'anime': true,
     if (show.tmdbKnown) 'lookup': {'tmdb': show.id, 'tv': true, 'season': season, 'episode': episode},
   };
 
-  final wantAudio = AppSettings.audioLanguage.value.trim().isEmpty ? null : AppSettings.audioLanguage.value.trim();
+  final results = <EpisodeCandidate>[];
   final preferAddons = !AppSettings.streamingMode.value || Addons.streamAddons.isNotEmpty;
   if (preferAddons) {
     final target = await Addons.target(show, season: season, episode: episode);
@@ -32,59 +128,89 @@ Future<DownloadRequest?> resolveEpisodeDownload(
       where: (s) => s.playable && !s.usenet && (!s.torrent || Debrid.active || allowP2p),
     );
     for (final s in candidates) {
+      if (results.length >= maxResults * 2) break;
+      final hint = [s.name, s.description, s.filename ?? '', s.text].join(' ');
+      final audioTag = classifyStreamAudio(hint);
+      final quality = RegExp(r'\b(2160p|4k|1080p|720p|480p)\b', caseSensitive: false).firstMatch(hint)?.group(0) ?? '';
+      final srcName = s.addon.name.isNotEmpty ? s.addon.name : 'Addon';
+      final subsMeta = _serializeSubs(s.subtitles);
+      final meta = <String, Object?>{
+        ...baseMeta,
+        'source': srcName,
+        'audioTag': audioTag,
+        if (subsMeta.isNotEmpty) 'streamSubs': subsMeta,
+      };
       if (s.torrent && Debrid.active) {
         try {
           final file = await Debrid.resolve(s, season: season, episode: episode, episodeTitle: episodeName);
           if (file.downloadUrl.startsWith('http')) {
-            return DownloadRequest(
-              title: show.title,
-              detail: detail,
-              poster: show.poster(),
-              kind: file.downloadUrl.toLowerCase().contains('.m3u8') ? DownloadKind.hls : DownloadKind.file,
-              url: file.downloadUrl,
-              audioLanguage: wantAudio,
-              subtitleLanguage: AppSettings.subtitlesEnabled ? AppSettings.subtitleLanguage.value : null,
-              meta: meta,
-            );
+            results.add(EpisodeCandidate(
+              sourceName: srcName,
+              label: s.name.isNotEmpty ? s.name : (s.filename ?? srcName),
+              audioTag: audioTag,
+              quality: quality,
+              subtitleCount: subsMeta.length,
+              request: DownloadRequest(
+                title: show.title,
+                detail: detail,
+                poster: show.poster(),
+                kind: file.downloadUrl.toLowerCase().contains('.m3u8') ? DownloadKind.hls : DownloadKind.file,
+                url: file.downloadUrl,
+                audioLanguage: wantAudio,
+                subtitleLanguage: wantSub,
+                meta: meta,
+              ),
+            ));
           }
-        } catch (_) {
-          continue;
-        }
+        } catch (_) {}
       } else if (s.torrent && allowP2p && (s.infoHash?.isNotEmpty ?? false)) {
-        return DownloadRequest(
-          title: show.title,
-          detail: detail,
-          poster: show.poster(),
-          kind: DownloadKind.torrent,
-          url: Torrents.magnet(s.infoHash!, trackers: s.trackers, title: s.release ?? s.filename),
-          torrentHash: s.infoHash,
-          torrentFile: s.fileIdx ?? 0,
-          trackers: s.trackers,
-          torrentTitle: s.release ?? s.filename,
-          audioLanguage: wantAudio,
-          subtitleLanguage: AppSettings.subtitlesEnabled ? AppSettings.subtitleLanguage.value : null,
-          meta: meta,
-        );
+        results.add(EpisodeCandidate(
+          sourceName: srcName,
+          label: s.name.isNotEmpty ? s.name : (s.release ?? s.filename ?? srcName),
+          audioTag: audioTag,
+          quality: quality,
+          subtitleCount: subsMeta.length,
+          request: DownloadRequest(
+            title: show.title,
+            detail: detail,
+            poster: show.poster(),
+            kind: DownloadKind.torrent,
+            url: Torrents.magnet(s.infoHash!, trackers: s.trackers, title: s.release ?? s.filename),
+            torrentHash: s.infoHash,
+            torrentFile: s.fileIdx ?? 0,
+            trackers: s.trackers,
+            torrentTitle: s.release ?? s.filename,
+            audioLanguage: wantAudio,
+            subtitleLanguage: wantSub,
+            meta: meta,
+          ),
+        ));
       } else if (!s.torrent && s.url.startsWith('http')) {
         final hls = s.hls ?? s.url.toLowerCase().contains('.m3u8');
         if (!hls && RegExp(r'\.mpd($|\?)', caseSensitive: false).hasMatch(s.url)) continue;
-        return DownloadRequest(
-          title: show.title,
-          detail: detail,
-          poster: show.poster(),
-          kind: hls ? DownloadKind.hls : DownloadKind.file,
-          url: s.url,
-          headers: s.headers,
-          audioLanguage: wantAudio,
-          subtitleLanguage: AppSettings.subtitlesEnabled ? AppSettings.subtitleLanguage.value : null,
-          meta: meta,
-        );
+        results.add(EpisodeCandidate(
+          sourceName: srcName,
+          label: s.name.isNotEmpty ? s.name : srcName,
+          audioTag: audioTag,
+          quality: quality,
+          subtitleCount: subsMeta.length,
+          request: DownloadRequest(
+            title: show.title,
+            detail: detail,
+            poster: show.poster(),
+            kind: hls ? DownloadKind.hls : DownloadKind.file,
+            url: s.url,
+            headers: s.headers,
+            audioLanguage: wantAudio,
+            subtitleLanguage: wantSub,
+            meta: meta,
+          ),
+        ));
       }
     }
   }
 
-  if (!AppSettings.streamingMode.value && !show.tmdbKnown) return null;
-  if (show.tmdbKnown) {
+  if (show.tmdbKnown && results.length < maxResults) {
     final session = FilmSession(
       tmdbId: show.id,
       isTv: true,
@@ -94,7 +220,7 @@ Future<DownloadRequest?> resolveEpisodeDownload(
       dash: false,
     )..warmUp();
     FilmLink? cursor;
-    for (var attempt = 0; attempt < 4; attempt++) {
+    for (var attempt = 0; attempt < 6 && results.length < maxResults * 2; attempt++) {
       final hit = await session.firstHit(after: cursor, stop: () => false);
       if (hit == null) break;
       cursor = hit;
@@ -103,24 +229,82 @@ Future<DownloadRequest?> resolveEpisodeDownload(
       final uri = Uri.tryParse(src.url);
       final host = uri?.host ?? '';
       if (host == '127.0.0.1' || host == 'localhost' || host == '::1') continue;
-      final targetUrl = src.url;
+      final hint = '${hit.source.name} ${hit.name} ${src.server} ${hit.audio ?? ''} ${src.audio ?? ''}';
+      final audioTag = classifyStreamAudio(hint, explicitAudio: src.audio ?? hit.audio);
+      final subsMeta = _serializeSubs(src.subtitles);
+      final srcName = src.server.isNotEmpty ? src.server : hit.source.name;
       if (src.hls && src.headers.isNotEmpty) {
         StreamProxy.instance.useHeaders(src.url, src.headers);
       }
-      return DownloadRequest(
-        title: show.title,
-        detail: detail,
-        poster: show.poster(),
-        kind: src.hls ? DownloadKind.hls : DownloadKind.file,
-        url: targetUrl,
-        headers: src.headers,
-        audioLanguage: AppSettings.audioLanguage.value.isEmpty ? null : AppSettings.audioLanguage.value,
-        subtitleLanguage: AppSettings.subtitlesEnabled ? AppSettings.subtitleLanguage.value : null,
-        meta: meta,
-      );
+      results.add(EpisodeCandidate(
+        sourceName: srcName,
+        label: '${hit.source.name} · ${hit.name}',
+        audioTag: audioTag,
+        quality: hit.quality,
+        subtitleCount: subsMeta.length,
+        request: DownloadRequest(
+          title: show.title,
+          detail: detail,
+          poster: show.poster(),
+          kind: src.hls ? DownloadKind.hls : DownloadKind.file,
+          url: src.url,
+          headers: src.headers,
+          audioLanguage: wantAudio,
+          subtitleLanguage: wantSub,
+          meta: {
+            ...baseMeta,
+            'source': srcName,
+            'audioTag': audioTag,
+            if (subsMeta.isNotEmpty) 'streamSubs': subsMeta,
+          },
+        ),
+      ));
     }
   }
-  return null;
+
+  // Sort: exact audioPref matches first, then unknown, then mismatched fallback.
+  int rank(EpisodeCandidate c) {
+    if (_matchesAudioPref(c.audioTag, pref)) return 0;
+    if (c.audioTag == 'unknown') return 1;
+    return 2;
+  }
+
+  final indexed = [for (final (i, c) in results.indexed) (i, c)];
+  indexed.sort((a, b) {
+    final ra = rank(a.$2), rb = rank(b.$2);
+    if (ra != rb) return ra.compareTo(rb);
+    // Prefer candidates that include subtitles when searching for Sub.
+    if (pref == AudioTrackPref.sub && (a.$2.subtitleCount > 0) != (b.$2.subtitleCount > 0)) {
+      return a.$2.subtitleCount > 0 ? -1 : 1;
+    }
+    return a.$1.compareTo(b.$1);
+  });
+  return [for (final e in indexed.take(maxResults)) e.$2];
+}
+
+/// Resolves the best downloadable [DownloadRequest] for one TV/anime episode respecting [audioPref].
+Future<DownloadRequest?> resolveEpisodeDownload(
+  Media show,
+  int season,
+  int episode,
+  String episodeName, {
+  AudioTrackPref? audioPref,
+}) async {
+  final pref = audioPref ?? defaultAudioPrefFor(show);
+  final candidates = await resolveEpisodeCandidates(
+    show,
+    season,
+    episode,
+    episodeName,
+    audioPref: pref,
+    maxResults: 6,
+  );
+  if (candidates.isEmpty) return null;
+  // When Sub or Dub is explicitly requested, avoid silently picking the opposite audio track.
+  final top = candidates.first;
+  if (pref == AudioTrackPref.sub && top.audioTag == 'dub') return null;
+  if (pref == AudioTrackPref.dub && top.audioTag == 'sub') return null;
+  return top.request;
 }
 
 /// Queues a batch of selected episodes, skipping items already downloaded or in progress.
@@ -128,11 +312,15 @@ Future<({int queued, int skipped, int failed})> queueEpisodeDownloads(
   Media show,
   int season,
   List<({int number, String name, int? runtime})> episodes, {
+  AudioTrackPref? audioPref,
   Future<DownloadRequest?> Function(int episode, String name)? resolver,
+  void Function(int current, int total, String code, String state, String? sourceInfo)? onProgress,
 }) async {
   await Downloads.instance.initialize();
   var queued = 0, skipped = 0, failed = 0;
-  for (final ep in episodes) {
+  final total = episodes.length;
+  for (var i = 0; i < total; i++) {
+    final ep = episodes[i];
     final code = 'S${season.toString().padLeft(2, '0')}E${ep.number.toString().padLeft(2, '0')}';
     final already = Downloads.instance.items.any(
       (d) =>
@@ -142,22 +330,34 @@ Future<({int queued, int skipped, int failed})> queueEpisodeDownloads(
     );
     if (already) {
       skipped++;
+      onProgress?.call(i + 1, total, code, 'skipped', null);
       continue;
     }
+    onProgress?.call(i + 1, total, code, 'finding', null);
     try {
       final req = resolver != null
           ? await resolver(ep.number, ep.name)
-          : await resolveEpisodeDownload(show, season, ep.number, ep.name);
+          : await resolveEpisodeDownload(show, season, ep.number, ep.name, audioPref: audioPref);
       if (req == null) {
         failed++;
+        onProgress?.call(i + 1, total, code, 'failed', null);
         continue;
       }
       await Downloads.instance.add(req);
       queued++;
+      final src = '${req.meta['source'] ?? ''}'.trim();
+      final aud = '${req.meta['audioTag'] ?? ''}'.trim();
+      final info = [
+        if (aud == 'sub') 'Sub' else if (aud == 'dub') 'Dub' else if (aud == 'dual') 'Dual',
+        if (src.isNotEmpty) src,
+      ].join(' · ');
+      onProgress?.call(i + 1, total, code, 'queued', info.isEmpty ? null : info);
     } on DownloadRefused {
       skipped++;
+      onProgress?.call(i + 1, total, code, 'skipped', null);
     } catch (_) {
       failed++;
+      onProgress?.call(i + 1, total, code, 'failed', null);
     }
   }
   return (queued: queued, skipped: skipped, failed: failed);

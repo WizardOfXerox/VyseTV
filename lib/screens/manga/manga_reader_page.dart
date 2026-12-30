@@ -14,6 +14,9 @@ import '../../core/layout.dart';
 import '../../core/nav.dart';
 import '../../core/theme.dart';
 import '../../data/discord/discord_status.dart';
+import '../../data/app_settings.dart';
+import '../../data/downloads/downloads.dart' show Downloads;
+import '../../data/manga/manga_downloads.dart' show downloadChapters;
 import '../../data/manga/manga_library.dart';
 import '../../data/manga/manga_quality_probe.dart';
 import '../../data/manga/plugin_comics.dart';
@@ -199,6 +202,23 @@ class _MangaReaderPageState extends State<MangaReaderPage> {
       _prefetchedPages.remove(nextIdx);
       return const <String>[];
     });
+    // Tadami-style auto-download next N chapters while reading.
+    final autoN = AppSettings.autoDownloadWhileReading.value;
+    if (autoN > 0) {
+      final end = math.min(widget.chapters.length, nextIdx + autoN);
+      if (end > nextIdx) {
+        unawaited(downloadChapters(widget.manga, widget.chapters.sublist(nextIdx, end)));
+      }
+    }
+    // Tadami-style auto-delete chapters already read behind current position.
+    if (AppSettings.autoDeleteAfterRead.value) {
+      final keep = AppSettings.autoDeleteKeepSlots.value.clamp(0, 5);
+      final cutoff = _index - keep;
+      for (var i = 0; i < cutoff; i++) {
+        final d = Downloads.instance.savedChapter(widget.chapters[i].id);
+        if (d != null) unawaited(Downloads.instance.remove(d));
+      }
+    }
   }
 
   void _onStripZoomChanged() {

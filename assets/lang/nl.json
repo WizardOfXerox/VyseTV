@@ -391,13 +391,13 @@
   "TV Shows": "Series",
   "Anime": "Anime",
   "Shorts": "Shorts",
+  "Manga": "Manga",
+  "Novels": "Romans",
   "Top Rated": "Best beoordeeld",
   "Party": "Party",
   "My List": "Mijn lijst",
   "Downloads": "Downloads",
   "Servers": "Servers",
-  "Manga": "Manga",
-  "Novels": "Romans",
   "Audiobooks": "Luisterboeken",
   "Radio": "Radio",
   "Live TV": "Live-tv",
@@ -442,10 +442,7 @@
   "Debrid keys, FebBox token, custom TMDB key, AI Translation keys, and Usenet providers/indexers. Keep private.": "Debrid-sleutels, FebBox-token, eigen TMDB-sleutel, sleutels voor AI-vertaling en Usenet-aanbieders/indexers. Houd dit privé.",
   "VyseTV Backup & Restore": "VyseTV-back-up en herstel",
   "Connected to {device} (profile: {profile}).": "Verbonden met {device} (profiel: {profile}).",
-  "Selected backup holds {n} items.": {
-    "one": "De geselecteerde back-up bevat {n} item.",
-    "other": "De geselecteerde back-up bevat {n} items."
-  },
+  "Selected backup holds {n} items.": {"one": "De geselecteerde back-up bevat {n} item.", "other": "De geselecteerde back-up bevat {n} items."},
   "It includes API keys.": "Bevat ook API-sleutels.",
   "Download Backup (.json)": "Back-up downloaden (.json)",
   "Restore onto {device}": "Herstellen op {device}",
@@ -583,6 +580,10 @@
   "Not on Home, Discover, catalog rows or in Search. Coming soon still lists them": "Niet op Start, Ontdekken, in catalogusrijen of bij Zoeken. Binnenkort toont ze nog wel",
   "Shown": "Getoond",
   "Every title shows wherever it comes up, out or not": "Elke titel wordt overal getoond, al uitgekomen of niet",
+  "Download progress and completion alerts": "Download progress and completion alerts",
+  "{n} downloads active": {"one": "{n} download active", "other": "{n} downloads active"},
+  "Download failed": "Download failed",
+  "Download complete": "Download complete",
   "Choose where downloads go": "Kies waar downloads worden opgeslagen",
   "This device": "Dit apparaat",
   "USB drive or memory card": "USB-stick of geheugenkaart",
@@ -596,16 +597,15 @@
   "It stopped answering. Try again.": "Reageert niet meer. Probeer het opnieuw.",
   "Couldn't reach it. The link may have run out: download it again from the player.": "Kan niet bereiken. De link is mogelijk verlopen: download opnieuw vanuit de speler.",
   "It couldn't be downloaded. Try again, or pick another source.": "Downloaden mislukt. Probeer het opnieuw of kies een andere bron.",
+  "Novel downloads are not initialized yet.": "Novel downloads are not initialized yet.",
+  "This chapter returned no text to save.": "This chapter returned no text to save.",
   "Music downloads are not initialized yet.": "Muziekdownloads zijn nog niet geïnitialiseerd.",
   "Couldn't find a downloadable audio stream for this song.": "Geen downloadbare audiostream gevonden voor dit nummer.",
   "This chapter's file isn't there any more. Try another result for this book.": "Het bestand van dit hoofdstuk bestaat niet meer. Probeer een ander resultaat voor dit boek.",
   "This link isn't a video file. Pick another source and try again.": "Deze link is geen videobestand. Kies een andere bron en probeer het opnieuw.",
   "This chapter has no pages to download (it may be locked on its site).": "Dit hoofdstuk heeft geen pagina's om te downloaden (mogelijk vergrendeld op de site).",
   "Live streams can't be downloaded.": "Livestreams kunnen niet worden gedownload.",
-  "Wrong 6-digit code ({n} attempts remaining)": {
-    "one": "Onjuiste 6-cijferige code (nog {n} poging over)",
-    "other": "Onjuiste 6-cijferige code (nog {n} pogingen over)"
-  },
+  "Wrong 6-digit code ({n} attempts remaining)": {"one": "Onjuiste 6-cijferige code (nog {n} poging over)", "other": "Onjuiste 6-cijferige code (nog {n} pogingen over)"},
   "Disabled": "Uitgeschakeld",
   "Scanned QR code is empty": "Gescande QR-code is leeg",
   "Joined Bubble {bubbleId}": "Deelgenomen aan bubbel {bubbleId}",
@@ -1271,10 +1271,7 @@
   "Dolby Vision is not shown · {whyNot}": "Dolby Vision wordt niet weergegeven · {whyNot}",
   "mono": "mono",
   "stereo": "stereo",
-  "{n} channels": {
-    "one": "{n} kanaal",
-    "other": "{n} kanalen"
-  },
+  "{n} channels": {"one": "{n} kanaal", "other": "{n} kanalen"},
   "As the TV's sound settings send it · immersive ({immersive})": "Zoals de geluidsinstellingen van de tv het uitsturen · ruimtelijk ({immersive})",
   "As the TV's sound settings send it": "Zoals de geluidsinstellingen van de tv het uitsturen",
   "Passthrough is off": "Passthrough staat uit",
@@ -1340,14 +1337,8 @@
   "Favorites": "Favorieten",
   "Recent": "Recent",
   "My Streams": "Mijn streams",
-  "{n} plugins: {names} and {more} more": {
-    "one": "{n} plug-in: {names} en nog {more}",
-    "other": "{n} plug-ins: {names} en nog {more}"
-  },
-  "{n} plugins: {names}": {
-    "one": "{n} plug-in: {names}",
-    "other": "{n} plug-ins: {names}"
-  },
+  "{n} plugins: {names} and {more} more": {"one": "{n} plug-in: {names} en nog {more}", "other": "{n} plug-ins: {names} en nog {more}"},
+  "{n} plugins: {names}": {"one": "{n} plug-in: {names}", "other": "{n} plug-ins: {names}"},
   "Anything": "Alles",
   "That link is gone (404): the file was deleted or moved.": "Die link bestaat niet meer (404): het bestand is verwijderd of verplaatst.",
   "Couldn't read that link. Check it (a repo.json, or an addon's manifest.json).": "Kon die link niet lezen. Controleer het adres (een repo.json of een manifest.json van een add-on).",
@@ -1583,14 +1574,8 @@
   "Couldn't download it: {why}": "Downloaden mislukt: {why}",
   "no connection": "geen verbinding",
   "Telegram can't be reached. Check the connection; if Telegram is blocked where you are, add a proxy.": "Telegram is niet bereikbaar. Controleer de verbinding; als Telegram op jouw locatie is geblokkeerd, voeg dan een proxy toe.",
-  "Telegram asks to wait {n} minutes before trying again.": {
-    "one": "Telegram vraagt om {n} minuut te wachten voordat je het opnieuw probeert.",
-    "other": "Telegram vraagt om {n} minuten te wachten voordat je het opnieuw probeert."
-  },
-  "Telegram asks to wait {n} seconds before trying again.": {
-    "one": "Telegram vraagt om {n} seconde te wachten voordat je het opnieuw probeert.",
-    "other": "Telegram vraagt om {n} seconden te wachten voordat je het opnieuw probeert."
-  },
+  "Telegram asks to wait {n} minutes before trying again.": {"one": "Telegram vraagt om {n} minuut te wachten voordat je het opnieuw probeert.", "other": "Telegram vraagt om {n} minuten te wachten voordat je het opnieuw probeert."},
+  "Telegram asks to wait {n} seconds before trying again.": {"one": "Telegram vraagt om {n} seconde te wachten voordat je het opnieuw probeert.", "other": "Telegram vraagt om {n} seconden te wachten voordat je het opnieuw probeert."},
   "Telegram asks to wait a moment before trying again.": "Telegram vraagt om even te wachten voordat je het opnieuw probeert.",
   "That phone number isn't right. Put it with the country code, as +44 7700 900123.": "Dat telefoonnummer klopt niet. Voer het in met de landcode, zoals +31 6 12345678.",
   "Telegram has blocked this phone number.": "Telegram heeft dit telefoonnummer geblokkeerd.",
@@ -1763,14 +1748,8 @@
   "Last request failed: API key rejected": "Laatste verzoek mislukt: API-sleutel geweigerd",
   "Last request failed: could not reach the indexer": "Laatste verzoek mislukt: kan de indexer niet bereiken",
   "Last request failed: unexpected response": "Laatste verzoek mislukt: onverwacht antwoord",
-  "{n} API hits left": {
-    "one": "nog {n} API-aanvraag over",
-    "other": "nog {n} API-aanvragen over"
-  },
-  "{n} grabs left": {
-    "one": "nog {n} download over",
-    "other": "nog {n} downloads over"
-  },
+  "{n} API hits left": {"one": "nog {n} API-aanvraag over", "other": "nog {n} API-aanvragen over"},
+  "{n} grabs left": {"one": "nog {n} download over", "other": "nog {n} downloads over"},
   "{parts} (as of {at})": "{parts} (per {at})",
   "Indexer connection succeeded.": "Verbinding met indexer geslaagd.",
   "Could not connect. Check the API URL, key and indexer limits.": "Kan geen verbinding maken. Controleer de API-URL, sleutel en indexerlimieten.",
@@ -1900,14 +1879,8 @@
   "That is too long for a sorting profile.": "Dat is te lang voor een sorteerprofiel.",
   "That isn't a sorting profile. Paste all of what was copied.": "Dat is geen sorteerprofiel. Plak alles wat is gekopieerd.",
   "That isn't a sorting profile.": "Dat is geen sorteerprofiel.",
-  "{n} tiers": {
-    "one": "{n} niveau",
-    "other": "{n} niveaus"
-  },
-  "{n} rules": {
-    "one": "{n} regel",
-    "other": "{n} regels"
-  },
+  "{n} tiers": {"one": "{n} niveau", "other": "{n} niveaus"},
+  "{n} rules": {"one": "{n} regel", "other": "{n} regels"},
   "Multiple audio languages": "Meerdere audiotalen",
   "Dual audio": "Dubbele audio",
   "Quality tier": "Kwaliteitsniveau",
@@ -2008,10 +1981,7 @@
   "{pausedSearches} paused": "{pausedSearches} gepauzeerd",
   "Searches": "Zoekopdrachten",
   "Searches with results": "Zoekopdrachten met resultaten",
-  "{percent}% · {n} releases on average": {
-    "one": "{percent}% · gemiddeld {n} release",
-    "other": "{percent}% · gemiddeld {n} releases"
-  },
+  "{percent}% · {n} releases on average": {"one": "{percent}% · gemiddeld {n} release", "other": "{percent}% · gemiddeld {n} releases"},
   "Average response": "Gemiddelde reactietijd",
   "{avg} ms": "{avg} ms",
   "Limit answers": "Limietmeldingen",
@@ -2209,12 +2179,28 @@
   "Sharper upscale · light on the GPU": "Scherpere upscale · licht voor de GPU",
   "ArtCNN": "ArtCNN",
   "Anime & art · neural upscale": "Anime & kunst · neurale upscale",
+  "ArtCNN · denoise": "ArtCNN · denoise",
+  "Anime & art · neural upscale + denoise": "Anime & art · neural upscale + denoise",
+  "ArtCNN · sharpen": "ArtCNN · sharpen",
+  "Anime & art · neural upscale + sharpen": "Anime & art · neural upscale + sharpen",
   "ArtCNN · high quality": "ArtCNN · hoge kwaliteit",
   "Anime & art · needs a strong GPU": "Anime & kunst · krachtige GPU vereist",
+  "ArtCNN HQ · denoise": "ArtCNN HQ · denoise",
+  "Anime & art · high quality + denoise": "Anime & art · high quality + denoise",
+  "ArtCNN HQ · sharpen": "ArtCNN HQ · sharpen",
+  "Anime & art · high quality + sharpen": "Anime & art · high quality + sharpen",
   "Anime4K": "Anime4K",
   "Anime · restores lines": "Anime · herstelt lijnen",
   "Anime4K · high quality": "Anime4K · hoge kwaliteit",
   "Anime · needs a strong GPU": "Anime · krachtige GPU vereist",
+  "Anime4K · 2× upscale": "Anime4K · 2× upscale",
+  "Anime · 2× neural upscale": "Anime · 2× neural upscale",
+  "Anime4K · 2× upscale (HQ)": "Anime4K · 2× upscale (HQ)",
+  "Anime · HQ 2× neural upscale": "Anime · HQ 2× neural upscale",
+  "Anime4K · Mode A": "Anime4K · Mode A",
+  "Anime · restore lines + 2× upscale": "Anime · restore lines + 2× upscale",
+  "Anime4K · Mode A (HQ)": "Anime4K · Mode A (HQ)",
+  "Anime · HQ restore + 2× upscale": "Anime · HQ restore + 2× upscale",
   "Picture-in-picture is turned off for VyseTV in Android settings": "Beeld-in-beeld staat uit voor VyseTV in de Android-instellingen",
   "Picture-in-picture needs Android 8 or newer": "Beeld-in-beeld vereist Android 8 of nieuwer",
   "This device doesn't do picture-in-picture": "Dit apparaat ondersteunt geen beeld-in-beeld",
@@ -2228,16 +2214,10 @@
   "From AniList": "Van AniList",
   "Close search": "Zoeken sluiten",
   "Search anime": "Anime zoeken",
-  "{n} episodes": {
-    "one": "{n} aflevering",
-    "other": "{n} afleveringen"
-  },
+  "{n} episodes": {"one": "{n} aflevering", "other": "{n} afleveringen"},
   "See it": "Bekijken",
   "Any genre": "Elk genre",
-  "{n} picked": {
-    "one": "{n} gekozen",
-    "other": "{n} gekozen"
-  },
+  "{n} picked": {"one": "{n} gekozen", "other": "{n} gekozen"},
   "Not {first}": "Niet {first}",
   "Sort": "Sorteren",
   "Best match": "Beste match",
@@ -2260,16 +2240,10 @@
   "Couldn't load more · Retry": "Kon niet meer laden · Opnieuw proberen",
   "That's everything": "Dat was alles",
   "5,000+ titles": "5.000+ titels",
-  "{n} titles": {
-    "one": "{n} titel",
-    "other": "{n} titels"
-  },
+  "{n} titles": {"one": "{n} titel", "other": "{n} titels"},
   "Search anime by name (English, romaji or Japanese)": "Zoek anime op naam (Engels, romaji of Japans)",
   "Clear": "Wissen",
-  "{n} ep": {
-    "one": "{n} afl.",
-    "other": "{n} afl."
-  },
+  "{n} ep": {"one": "{n} afl.", "other": "{n} afl."},
   "Must have {g}": "Moet {g} hebben",
   "Not {g}": "Niet {g}",
   "Not {t}": "Niet {t}",
@@ -2316,14 +2290,8 @@
   "Any": "Alle",
   "Downloading {title}": "{title} downloaden",
   "Every chapter is in Downloads": "Alle hoofdstukken staan in Downloads",
-  "Downloading {n} chapters": {
-    "one": "{n} hoofdstuk downloaden",
-    "other": "{n} hoofdstukken downloaden"
-  },
-  "{done} of {n} downloaded": {
-    "one": "{done} van {n} gedownload",
-    "other": "{done} van {n} gedownload"
-  },
+  "Downloading {n} chapters": {"one": "{n} hoofdstuk downloaden", "other": "{n} hoofdstukken downloaden"},
+  "{done} of {n} downloaded": {"one": "{done} van {n} gedownload", "other": "{done} van {n} gedownload"},
   "Download": "Downloaden",
   "Download the rest": "De rest downloaden",
   "Unavailable": "Niet beschikbaar",
@@ -2336,10 +2304,7 @@
   "This source may be down. Try again, or pick another result.": "Deze bron is mogelijk offline. Probeer het opnieuw of kies een ander resultaat.",
   "No chapters found": "Geen hoofdstukken gevonden",
   "Try another result for this book.": "Probeer een ander resultaat voor dit boek.",
-  "{n} chapters": {
-    "one": "{n} hoofdstuk",
-    "other": "{n} hoofdstukken"
-  },
+  "{n} chapters": {"one": "{n} hoofdstuk", "other": "{n} hoofdstukken"},
   "On this device": "Op dit apparaat",
   "Download this chapter": "Dit hoofdstuk downloaden",
   "Go on downloading": "Doorgaan met downloaden",
@@ -2356,14 +2321,8 @@
   "Playback speed": "Afspeelsnelheid",
   "End of chapter": "Einde van hoofdstuk",
   "Sleep timer": "Slaaptimer",
-  "{n} min": {
-    "one": "{n} min",
-    "other": "{n} min"
-  },
-  "{n} minutes": {
-    "one": "{n} minuut",
-    "other": "{n} minuten"
-  },
+  "{n} min": {"one": "{n} min", "other": "{n} min"},
+  "{n} minutes": {"one": "{n} minuut", "other": "{n} minuten"},
   "Turn off": "Uitschakelen",
   "Thousands of books, read aloud": "Duizenden boeken, voorgelezen",
   "Titles and authors": "Titels en auteurs",
@@ -2373,10 +2332,7 @@
   "Couldn't search right now": "Kan nu niet zoeken",
   "No audiobooks for \"{query}\"": "Geen luisterboeken voor \"{query}\"",
   "Try the author, or fewer words.": "Probeer de auteur of minder woorden.",
-  "{n} results": {
-    "one": "{n} resultaat",
-    "other": "{n} resultaten"
-  },
+  "{n} results": {"one": "{n} resultaat", "other": "{n} resultaten"},
   "Business": "Zakelijk",
   "Philosophy": "Filosofie",
   "Detective": "Detective",
@@ -2423,27 +2379,15 @@
   "Japanese audio with subtitles": "Japanse audio met ondertiteling",
   "Sub": "Sub",
   "Dub": "Dub",
-  "{n} films": {
-    "one": "{n} film",
-    "other": "{n} films"
-  },
-  "{n} videos": {
-    "one": "{n} video",
-    "other": "{n} video's"
-  },
-  "{name} · {n} films, in release order": {
-    "one": "{name} · {n} film, op volgorde van verschijning",
-    "other": "{name} · {n} films, op volgorde van verschijning"
-  },
+  "{n} films": {"one": "{n} film", "other": "{n} films"},
+  "{n} videos": {"one": "{n} video", "other": "{n} video's"},
+  "{name} · {n} films, in release order": {"one": "{name} · {n} film, op volgorde van verschijning", "other": "{name} · {n} films, op volgorde van verschijning"},
   "The whole series": "De hele reeks",
   "Cast": "Cast",
   "Starring": "Hoofdrollen",
   "Franchise": "Franchise",
   "Picked from what fans of this also watch": "Gebaseerd op wat fans hiervan ook kijken",
-  "{n} seasons": {
-    "one": "{n} seizoen",
-    "other": "{n} seizoenen"
-  },
+  "{n} seasons": {"one": "{n} seizoen", "other": "{n} seizoenen"},
   "Couldn't open the link": "Kon de link niet openen",
   "Back (Esc)": "Terug (Esc)",
   "Created by": "Gemaakt door",
@@ -2470,10 +2414,7 @@
   "Play E{number}": "Afl. {number} afspelen",
   "Watched": "Bekeken",
   "Mark watched": "Markeren als bekeken",
-  "{n} of {out} watched": {
-    "one": "{n} van {out} bekeken",
-    "other": "{n} van {out} bekeken"
-  },
+  "{n} of {out} watched": {"one": "{n} van {out} bekeken", "other": "{n} van {out} bekeken"},
   "Mark season unwatched": "Seizoen als onbekeken markeren",
   "Mark season watched": "Seizoen als bekeken markeren",
   "Mark all unwatched": "Alles als onbekeken markeren",
@@ -2481,30 +2422,24 @@
   "Download episodes…": "Afleveringen downloaden…",
   "Download Specials": "Specials downloaden",
   "Download Season {season}": "Seizoen {season} downloaden",
-  "Download {n}": {
-    "one": "{n} downloaden",
-    "other": "{n} downloaden"
-  },
-  "Finding streams for {n} episode(s)…": {
-    "one": "Streams zoeken voor {n} aflevering…",
-    "other": "Streams zoeken voor {n} afleveringen…"
-  },
-  "{n} queued": {
-    "one": "{n} in wachtrij",
-    "other": "{n} in wachtrij"
-  },
-  "{n} already in Downloads": {
-    "one": "{n} staat al in Downloads",
-    "other": "{n} staan al in Downloads"
-  },
-  "{n} had no direct source": {
-    "one": "{n} had geen directe bron",
-    "other": "{n} hadden geen directe bron"
-  },
+  "Any audio": "Any audio",
+  "Pick stream…": "Pick stream…",
+  "Download {n}": {"one": "{n} downloaden", "other": "{n} downloaden"},
+  "Searching available streams…": "Searching available streams…",
+  "No matching streams found": "No matching streams found",
+  "{n} subs": {"one": "{n} sub", "other": "{n} subs"},
+  "Queued {info} · downloading": "Queued {info} · downloading",
+  "Finding streams for {n} episode(s)…": {"one": "Streams zoeken voor {n} aflevering…", "other": "Streams zoeken voor {n} afleveringen…"},
+  "Finding stream for {code} ({i}/{n})": "Finding stream for {code} ({i}/{n})",
+  "Queued {code} · downloading": "Queued {code} · downloading",
+  "{n} queued": {"one": "{n} in wachtrij", "other": "{n} in wachtrij"},
+  "{n} already in Downloads": {"one": "{n} staat al in Downloads", "other": "{n} staan al in Downloads"},
+  "{n} had no direct source": {"one": "{n} had geen directe bron", "other": "{n} hadden geen directe bron"},
   "Nothing queued": "Niets in wachtrij",
   "EPISODES {from}–{to}": "AFLEVERINGEN {from}–{to}",
   "of {total}": "van {total}",
   "Go to #": "Ga naar nr.",
+  "Pick stream": "Pick stream",
   "Getting the trailer…": "Trailer ophalen…",
   "YouTube doesn't play this trailer in your country, or took it down": "YouTube speelt deze trailer niet af in jouw land, of heeft hem verwijderd",
   "YouTube doesn't play that one here. This is another trailer": "YouTube speelt die hier niet af. Dit is een andere trailer",
@@ -2513,10 +2448,7 @@
   "Known for": "Bekend van",
   "Photos": "Foto's",
   "Age {age}": "{age} jaar",
-  "{n} credits": {
-    "one": "{n} vermelding",
-    "other": "{n} vermeldingen"
-  },
+  "{n} credits": {"one": "{n} vermelding", "other": "{n} vermeldingen"},
   "No biography yet.": "Nog geen biografie.",
   "Show less": "Minder tonen",
   "Read more": "Meer lezen",
@@ -2527,20 +2459,11 @@
   "Birthplace": "Geboorteplaats",
   "Credits (of a person)": "Vermeldingen",
   "Filmography": "Filmografie",
-  "Show all {n}": {
-    "one": "Alle {n} tonen",
-    "other": "Alle {n} tonen"
-  },
+  "Show all {n}": {"one": "Alle {n} tonen", "other": "Alle {n} tonen"},
   "Upcoming": "Binnenkort",
-  "{n} eps": {
-    "one": "{n} afl.",
-    "other": "{n} afl."
-  },
+  "{n} eps": {"one": "{n} afl.", "other": "{n} afl."},
   "No Shorts sources installed. Open Browse plugins > Shorts to install DramaBox or ReelShort.": "Geen Shorts-bronnen geïnstalleerd. Open Plug-ins bekijken > Shorts om DramaBox of ReelShort te installeren.",
-  "Show {n} titles": {
-    "one": "{n} titel tonen",
-    "other": "{n} titels tonen"
-  },
+  "Show {n} titles": {"one": "{n} titel tonen", "other": "{n} titels tonen"},
   "From your addons": "Van je add-ons",
   "No Shorts sources installed yet. Install DramaBox, ReelShort, or ShortTV in Browse plugins.": "Nog geen Shorts-bronnen geïnstalleerd. Installeer DramaBox, ReelShort of ShortTV via Plug-ins bekijken.",
   "TMDB is off and none of your metadata addons has a catalog for this page. Turn one on in Settings > Sources > Addons.": "TMDB staat uit en geen van je metadata-add-ons heeft een catalogus voor deze pagina. Schakel er een in via Instellingen > Bronnen > Add-ons.",
@@ -2572,7 +2495,7 @@
   "From {from}": "Vanaf {from}",
   "Before {n}": "Vóór {n}",
   "Nothing downloaded yet": "Nog niets gedownload",
-  "While something plays, open the player's More menu and choose Download. For manga and audiobooks, Download is on their own page.": "Open tijdens het afspelen het menu Meer in de speler en kies Downloaden. Voor manga en luisterboeken staat Downloaden op hun eigen pagina.",
+  "While something plays, open the player's More menu and choose Download. For manga, novels, songs, and audiobooks, Download is on their own page or player.": "While something plays, open the player's More menu and choose Download. For manga, novels, songs, and audiobooks, Download is on their own page or player.",
   "Nothing here matches": "Niets hier komt overeen",
   "Try another word": "Probeer een ander woord",
   "What you download from the player shows up here": "Wat je vanuit de speler downloadt verschijnt hier",
@@ -2581,35 +2504,27 @@
   "Open the downloads folder": "De map Downloads openen",
   "Stopped": "Gestopt",
   "On their way": "Onderweg",
+  "Retry failed": "Retry failed",
   "Pause all": "Alles pauzeren",
   "Resume all": "Alles hervatten",
+  "Waiting for network connection": "Waiting for network connection",
+  "Waiting for Wi-Fi (Wi-Fi only mode is on)": "Waiting for Wi-Fi (Wi-Fi only mode is on)",
   "Show fewer": "Minder tonen",
-  "{n} more": {
-    "one": "Nog {n}",
-    "other": "Nog {n}"
-  },
+  "{n} more": {"one": "Nog {n}", "other": "Nog {n}"},
+  "Open in external downloader": "Open in external downloader",
   "Remove": "Verwijderen",
   "Search your downloads": "Zoek in je downloads",
   "Done": "Gereed",
-  "{n} selected": {
-    "one": "{n} geselecteerd",
-    "other": "{n} geselecteerd"
-  },
+  "{n} selected": {"one": "{n} geselecteerd", "other": "{n} geselecteerd"},
   "Play all": "Alles afspelen",
   "Shuffle": "Shuffle",
   "See all": "Alles bekijken",
   "Downloaded file is missing from this device": "Gedownload bestand ontbreekt op dit apparaat",
   "Stop and remove this download?": "Deze download stoppen en verwijderen?",
-  "Delete {n} downloads?": {
-    "one": "Deze download verwijderen?",
-    "other": "{n} downloads verwijderen?"
-  },
+  "Delete {n} downloads?": {"one": "Deze download verwijderen?", "other": "{n} downloads verwijderen?"},
   "What's been downloaded of {title} so far is deleted.": "Wat er tot nu toe van {title} is gedownload, wordt verwijderd.",
   "{title} is deleted from this device.": "{title} wordt van dit apparaat verwijderd.",
-  "{n} downloads of {title} are deleted from this device.": {
-    "one": "{n} download van {title} wordt van dit apparaat verwijderd.",
-    "other": "{n} downloads van {title} worden van dit apparaat verwijderd."
-  },
+  "{n} downloads of {title} are deleted from this device.": {"one": "{n} download van {title} wordt van dit apparaat verwijderd.", "other": "{n} downloads van {title} worden van dit apparaat verwijderd."},
   "They are deleted from this device.": "Ze worden van dit apparaat verwijderd.",
   "Keep it": "Behouden",
   "Keep them": "Behouden",
@@ -2617,14 +2532,8 @@
   "Open folder": "Map openen",
   "Select several": "Meerdere selecteren",
   "under a minute left": "minder dan een minuut over",
-  "{n} min left": {
-    "one": "nog {n} min over",
-    "other": "nog {n} min over"
-  },
-  "{n} h left": {
-    "one": "nog {n} uur over",
-    "other": "nog {n} uur over"
-  },
+  "{n} min left": {"one": "nog {n} min over", "other": "nog {n} min over"},
+  "{n} h left": {"one": "nog {n} uur over", "other": "nog {n} uur over"},
   "{h} h {m} min left": "nog {h} u {m} min over",
   "{size} in all": "{size} in totaal",
   "More": "Meer",
@@ -2636,35 +2545,20 @@
   "waiting for peers": "wachten op peers",
   "Paused": "Gepauzeerd",
   "It couldn't be downloaded.": "Downloaden mislukt.",
-  "{n} pages": {
-    "one": "{n} pagina",
-    "other": "{n} pagina's"
-  },
+  "{n} pages": {"one": "{n} pagina", "other": "{n} pagina's"},
   "stopped at {n}": "gestopt bij {n}",
   "Pause": "Pauzeren",
   "Try again": "Opnieuw proberen",
-  "{n} songs": {
-    "one": "{n} nummer",
-    "other": "{n} nummers"
-  },
-  "{n} left": {
-    "one": "Nog {n} te gaan",
-    "other": "Nog {n} te gaan"
-  },
+  "{n} songs": {"one": "{n} nummer", "other": "{n} nummers"},
+  "{n} left": {"one": "Nog {n} te gaan", "other": "Nog {n} te gaan"},
   "{done} of {total} ready": "{done} van {total} klaar",
-  "{n} couldn't be downloaded": {
-    "one": "{n} kon niet worden gedownload",
-    "other": "{n} konden niet worden gedownload"
-  },
+  "{n} couldn't be downloaded": {"one": "{n} kon niet worden gedownload", "other": "{n} konden niet worden gedownload"},
   "None of it is here now": "Er staat hier niets meer van",
   "Read": "Lezen",
   "Resume {episode}": "{episode} hervatten",
   "Play {episode}": "{episode} afspelen",
   "Finish downloading": "Downloaden afmaken",
-  "Delete {n} watched": {
-    "one": "{n} bekeken verwijderen",
-    "other": "{n} bekeken verwijderen"
-  },
+  "Delete {n} watched": {"one": "{n} bekeken verwijderen", "other": "{n} bekeken verwijderen"},
   "Delete all": "Alles verwijderen",
   "More from {name}": "Meer van {name}",
   "Explore genres": "Genres verkennen",
@@ -2673,10 +2567,7 @@
   "Open Addons": "Add-ons openen",
   "Continue watching": "Verder kijken",
   "Almost done": "Bijna klaar",
-  "{n} h {rest} min left": {
-    "one": "nog {n} u {rest} min over",
-    "other": "nog {n} u {rest} min over"
-  },
+  "{n} h {rest} min left": {"one": "nog {n} u {rest} min over", "other": "nog {n} u {rest} min over"},
   "Mark as watched": "Markeren als bekeken",
   "Remove from Continue watching": "Verwijderen uit Verder kijken",
   "Go to show": "Naar serie",
@@ -2712,26 +2603,11 @@
   "This product uses the TSDB API but is not endorsed by or affiliated with TSDB.": "Dit product gebruikt de TSDB API, maar wordt niet onderschreven door en is niet verbonden aan TSDB.",
   "If you like {title}": "Als je {title} leuk vindt",
   "just now": "zojuist",
-  "{n}m ago": {
-    "one": "{n}m geleden",
-    "other": "{n}m geleden"
-  },
-  "{n}h ago": {
-    "one": "{n}u geleden",
-    "other": "{n}u geleden"
-  },
-  "{n}d ago": {
-    "one": "{n}d geleden",
-    "other": "{n}d geleden"
-  },
-  "{n}w ago": {
-    "one": "{n}w geleden",
-    "other": "{n}w geleden"
-  },
-  "{n}mo ago": {
-    "one": "{n} mnd geleden",
-    "other": "{n} mnd geleden"
-  },
+  "{n}m ago": {"one": "{n}m geleden", "other": "{n}m geleden"},
+  "{n}h ago": {"one": "{n}u geleden", "other": "{n}u geleden"},
+  "{n}d ago": {"one": "{n}d geleden", "other": "{n}d geleden"},
+  "{n}w ago": {"one": "{n}w geleden", "other": "{n}w geleden"},
+  "{n}mo ago": {"one": "{n} mnd geleden", "other": "{n} mnd geleden"},
   "Yesterday": "Gisteren",
   "This week": "Deze week",
   "This month": "Deze maand",
@@ -2740,55 +2616,25 @@
   "This removes everything here and empties Continue watching. It can't be undone.": "Dit verwijdert alles hier en maakt Verder kijken leeg. Dit kan niet ongedaan worden gemaakt.",
   "Watch History": "Kijkgeschiedenis",
   "What you watch shows up here": "Wat je kijkt verschijnt hier",
-  "{n} finished": {
-    "one": "{n} voltooid",
-    "other": "{n} voltooid"
-  },
-  "{n} in progress": {
-    "one": "{n} bezig",
-    "other": "{n} bezig"
-  },
+  "{n} finished": {"one": "{n} voltooid", "other": "{n} voltooid"},
+  "{n} in progress": {"one": "{n} bezig", "other": "{n} bezig"},
   "Clear watch history": "Kijkgeschiedenis wissen",
   "Search history": "Geschiedenis doorzoeken",
-  "{n} episodes watched": {
-    "one": "{n} aflevering bekeken",
-    "other": "{n} afleveringen bekeken"
-  },
+  "{n} episodes watched": {"one": "{n} aflevering bekeken", "other": "{n} afleveringen bekeken"},
   "Watch again": "Opnieuw kijken",
   "Remove from history": "Verwijderen uit geschiedenis",
   "Nothing watched yet": "Nog niets bekeken",
   "Start anything and it shows up here, with how far you got.": "Begin met kijken en het verschijnt hier, inclusief waar je gebleven bent.",
-  "{n} min ago": {
-    "one": "{n} min geleden",
-    "other": "{n} min geleden"
-  },
-  "{n} h ago": {
-    "one": "{n} u geleden",
-    "other": "{n} u geleden"
-  },
-  "{n} d ago": {
-    "one": "{n} d geleden",
-    "other": "{n} d geleden"
-  },
-  "{n} wk ago": {
-    "one": "{n} wk geleden",
-    "other": "{n} wk geleden"
-  },
-  "{n} mo ago": {
-    "one": "{n} mnd geleden",
-    "other": "{n} mnd geleden"
-  },
+  "{n} min ago": {"one": "{n} min geleden", "other": "{n} min geleden"},
+  "{n} h ago": {"one": "{n} u geleden", "other": "{n} u geleden"},
+  "{n} d ago": {"one": "{n} d geleden", "other": "{n} d geleden"},
+  "{n} wk ago": {"one": "{n} wk geleden", "other": "{n} wk geleden"},
+  "{n} mo ago": {"one": "{n} mnd geleden", "other": "{n} mnd geleden"},
   "{n} h {r} min left": "nog {n} u {r} min over",
   "Try another filter or search": "Probeer een ander filter of zoekopdracht",
   "Pick for me": "Kies voor mij",
-  "{n} series": {
-    "one": "{n} serie",
-    "other": "{n} series"
-  },
-  "{n} anime": {
-    "one": "{n} anime",
-    "other": "{n} anime"
-  },
+  "{n} series": {"one": "{n} serie", "other": "{n} series"},
+  "{n} anime": {"one": "{n} anime", "other": "{n} anime"},
   "Titles you save show up here": "Titels die je opslaat verschijnen hier",
   "Pick something from your list": "Kies iets uit je lijst",
   "Can't decide?": "Kun je niet kiezen?",
@@ -2840,10 +2686,7 @@
   "Import JSON": "JSON importeren",
   "Edit": "Bewerken",
   "Select none": "Niets selecteren",
-  "Delete {n}": {
-    "one": "{n} verwijderen",
-    "other": "{n} verwijderen"
-  },
+  "Delete {n}": {"one": "{n} verwijderen", "other": "{n} verwijderen"},
   "Working…": "Bezig…",
   "No portals yet": "Nog geen portals",
   "Add one with its URL and login, import a JSON list, or let VyseTV find some.": "Voeg er een toe met URL en inloggegevens, importeer een JSON-lijst of laat VyseTV er een paar zoeken.",
@@ -2908,18 +2751,12 @@
   "The portal didn't answer. Try again.": "De portal reageerde niet. Probeer het opnieuw.",
   "No episodes": "Geen afleveringen",
   "This series has no episodes on this portal.": "Deze serie heeft geen afleveringen op deze portal.",
-  "{n} groups": {
-    "one": "{n} groep",
-    "other": "{n} groepen"
-  },
+  "{n} groups": {"one": "{n} groep", "other": "{n} groepen"},
   "Filter channels or groups": "Kanalen of groepen filteren",
   "No matches": "Geen resultaten",
   "Try another group or filter.": "Probeer een andere groep of filter.",
   "Search your portals for this channel": "Doorzoek je portals naar deze zender",
-  "{n} sources found": {
-    "one": "{n} bron gevonden",
-    "other": "{n} bronnen gevonden"
-  },
+  "{n} sources found": {"one": "{n} bron gevonden", "other": "{n} bronnen gevonden"},
   "Fast": "Snel",
   "Slow": "Traag",
   "Not answering": "Reageert niet",
@@ -2965,19 +2802,13 @@
   "All channels": "Alle zenders",
   "All movies": "Alle films",
   "All series": "Alle series",
-  "{n} movies": {
-    "one": "{n} film",
-    "other": "{n} films"
-  },
+  "{n} movies": {"one": "{n} film", "other": "{n} films"},
   "Portal": "Portal",
   "Unfavorite portal": "Portal uit favorieten verwijderen",
   "Favorite portal": "Favoriete portal",
   "Search categories": "Categorieën zoeken",
   "Categories": "Categorieën",
-  "{n} categories": {
-    "one": "{n} categorie",
-    "other": "{n} categorieën"
-  },
+  "{n} categories": {"one": "{n} categorie", "other": "{n} categorieën"},
   "Back to portal order": "Terug naar portalvolgorde",
   "Sort A to Z": "Sorteren van A t/m Z",
   "No category matches": "Geen overeenkomende categorieën",
@@ -3028,6 +2859,7 @@
   "Start reading": "Begin met lezen",
   "In Favorites": "In favorieten",
   "Find Mirrors": "Mirrors zoeken",
+  "Metadata": "Metadata",
   "Check your connection or try another mirror source.": "Controleer je verbinding of probeer een andere mirrorbron.",
   "No chapters yet": "Nog geen hoofdstukken",
   "Check back later.": "Kom later terug.",
@@ -3039,24 +2871,21 @@
   "Exact match": "Exacte match",
   "Pick the chapters to download first": "Kies eerst de hoofdstukken om te downloaden",
   "Those chapters are already in Downloads": "Die hoofdstukken staan al in Downloads",
-  "Downloading {n} chapters. They are in Downloads.": {
-    "one": "{n} hoofdstuk wordt gedownload. Het staat in Downloads.",
-    "other": "{n} hoofdstukken worden gedownload. Ze staan in Downloads."
-  },
+  "Downloading {n} chapters. They are in Downloads.": {"one": "{n} hoofdstuk wordt gedownload. Het staat in Downloads.", "other": "{n} hoofdstukken worden gedownload. Ze staan in Downloads."},
+  "Delete downloaded chapters?": "Delete downloaded chapters?",
+  "Remove {n} downloaded chapters from this device?": "Remove {n} downloaded chapters from this device?",
+  "Deleted {n} chapters": "Deleted {n} chapters",
   "All downloaded": "Alles gedownload",
-  "All {n} chapters": {
-    "one": "{n} hoofdstuk (alles)",
-    "other": "Alle {n} hoofdstukken"
-  },
-  "The other {n}": {
-    "one": "De andere {n}",
-    "other": "De andere {n}"
-  },
+  "All {n} chapters": "All {n} chapters",
+  "The other {n}": {"one": "De andere {n}", "other": "De andere {n}"},
   "Download picked": "Gekozen downloaden",
-  "Download {n} picked": {
-    "one": "{n} gekozen downloaden",
-    "other": "{n} gekozen downloaden"
-  },
+  "Download {n} picked": {"one": "{n} gekozen downloaden", "other": "{n} gekozen downloaden"},
+  "Delete {n} saved": "Delete {n} saved",
+  "Next 1": "Next 1",
+  "Next 5": "Next 5",
+  "Next 10": "Next 10",
+  "Next 25": "Next 25",
+  "Unread": "Unread",
   "Pick all": "Alles kiezen",
   "Pick none": "Niets kiezen",
   "Paused in Downloads": "Gepauzeerd in Downloads",
@@ -3081,10 +2910,7 @@
   "Just updated": "Net bijgewerkt",
   "Results from {name}": "Resultaten van {name}",
   "Merged Matches": "Samengevoegde resultaten",
-  "{n} sources": {
-    "one": "{n} bron",
-    "other": "{n} bronnen"
-  },
+  "{n} sources": {"one": "{n} bron", "other": "{n} bronnen"},
   "Searching {value} of {asked} sources…": "Zoeken in {value} van {asked} bronnen…",
   "No results for \"{query}\"": "Geen resultaten voor \"{query}\"",
   "None of the {asked} sources has it. Try another title.": "Geen van de {asked} bronnen heeft het. Probeer een andere titel.",
@@ -3092,10 +2918,7 @@
   "Nothing here yet": "Hier staat nog niets",
   "Try a different title or tag.": "Probeer een andere titel of tag.",
   "Manga Favorites": "Manga-favorieten",
-  "{n} saved": {
-    "one": "{n} opgeslagen",
-    "other": "{n} opgeslagen"
-  },
+  "{n} saved": {"one": "{n} opgeslagen", "other": "{n} opgeslagen"},
   "Search favorites": "Favorieten zoeken",
   "No favorite matching \"{q}\"": "Geen favoriet komt overeen met \"{q}\"",
   "Bookmark a manga to keep it here.": "Bewaar een manga als favoriet om hem hier te houden.",
@@ -3116,17 +2939,17 @@
   "Hide bubble translation": "Tekstballonvertaling verbergen",
   "Show bubble translation": "Tekstballonvertaling tonen",
   "AI translate this page": "Deze pagina met AI vertalen",
+  "Crisp": "Crisp",
   "End of {shown}": "Einde van {shown}",
   "Next: {shown}": "Volgende: {shown}",
   "You're all caught up.": "Je bent helemaal bij.",
   "Back to series": "Terug naar serie",
+  "Chapters · {n}": "Hoofdstukken · {n}",
+  "Find a chapter": "Zoek een hoofdstuk",
   "Fit page": "Passend op pagina",
   "Fit width": "Passend in breedte",
   "Stretch": "Uitrekken",
-  "{n} manga sites, each a slider on the Manga page. Pin one to put it first.": {
-    "one": "{n} mangasite, elk als schuifrij op de Mangapagina. Zet er een vast om deze bovenaan te plaatsen.",
-    "other": "{n} mangasites, elk als schuifrij op de Mangapagina. Zet er een vast om deze bovenaan te plaatsen."
-  },
+  "{n} manga sites, each a slider on the Manga page. Pin one to put it first.": {"one": "{n} mangasite, elk als schuifrij op de Mangapagina. Zet er een vast om deze bovenaan te plaatsen.", "other": "{n} mangasites, elk als schuifrij op de Mangapagina. Zet er een vast om deze bovenaan te plaatsen."},
   "Find a site": "Zoek een site",
   "All languages": "Alle talen",
   "No site by that name": "Geen site met die naam",
@@ -3134,15 +2957,9 @@
   "no search": "geen zoekfunctie",
   "Unpin": "Losmaken",
   "Put first on the Manga page": "Bovenaan zetten op de Mangapagina",
-  "{n} tracks": {
-    "one": "{n} nummer",
-    "other": "{n} nummers"
-  },
+  "{n} tracks": {"one": "{n} nummer", "other": "{n} nummers"},
   "ARTIST": "ARTIEST",
-  "{n} fans": {
-    "one": "{n} fan",
-    "other": "{n} fans"
-  },
+  "{n} fans": {"one": "{n} fan", "other": "{n} fans"},
   "Couldn't load this artist": "Kon deze artiest niet laden",
   "Discography": "Discografie",
   "Fans also like": "Fans luisteren ook naar",
@@ -3160,10 +2977,7 @@
   "Charts, moods, new releases": "Hitlijsten, stemmingen, nieuwe releases",
   "Podcasts": "Podcasts",
   "Shows & episodes": "Shows & afleveringen",
-  "{n} plays": {
-    "one": "{n} keer afgespeeld",
-    "other": "{n} keer afgespeeld"
-  },
+  "{n} plays": {"one": "{n} keer afgespeeld", "other": "{n} keer afgespeeld"},
   "Liked songs": "Gelikete nummers",
   "Recently played": "Recent afgespeeld",
   "Your playlists": "Je afspeellijsten",
@@ -3177,10 +2991,7 @@
   "Podcast": "Podcast",
   "Song": "Nummer",
   "All songs already in Downloads": "Alle nummers staan al in Downloads",
-  "Queued {n} songs for offline": {
-    "one": "{n} nummer in wachtrij gezet voor offline",
-    "other": "{n} nummers in wachtrij gezet voor offline"
-  },
+  "Queued {n} songs for offline": {"one": "{n} nummer in wachtrij gezet voor offline", "other": "{n} nummers in wachtrij gezet voor offline"},
   "Following": "Volgend",
   "Follow": "Volgen",
   "Show more": "Meer tonen",
@@ -3257,6 +3068,10 @@
   "Lyrics": "Songtekst",
   "Press any key": "Druk op een toets",
   "Add to playlist": "Toevoegen aan afspeellijst",
+  "Remove downloaded song": "Remove downloaded song",
+  "Download song for offline": "Download song for offline",
+  "Removed from Downloads": "Removed from Downloads",
+  "Downloading song": "Downloading song",
   "Start radio from this song": "Radio starten vanaf dit nummer",
   "Equalizer ({preset})": "Equalizer ({preset})",
   "Equalizer preset": "Equalizervoorinstelling",
@@ -3282,20 +3097,11 @@
   "Remove from Liked songs": "Verwijderen uit Gelikete nummers",
   "Like": "Liken",
   "Made a playlist with {title}": "Afspeellijst gemaakt met {title}",
-  "Made a playlist with {n} songs": {
-    "one": "Afspeellijst gemaakt met {n} nummer",
-    "other": "Afspeellijst gemaakt met {n} nummers"
-  },
+  "Made a playlist with {n} songs": {"one": "Afspeellijst gemaakt met {n} nummer", "other": "Afspeellijst gemaakt met {n} nummers"},
   "playlist": "afspeellijst",
   "Already in {name}": "Staat al in {name}",
-  "Added {n} songs to {name}": {
-    "one": "{n} nummer toegevoegd aan {name}",
-    "other": "{n} nummers toegevoegd aan {name}"
-  },
-  "Add {n} songs to a playlist": {
-    "one": "{n} nummer aan een afspeellijst toevoegen",
-    "other": "{n} nummers aan een afspeellijst toevoegen"
-  },
+  "Added {n} songs to {name}": {"one": "{n} nummer toegevoegd aan {name}", "other": "{n} nummers toegevoegd aan {name}"},
+  "Add {n} songs to a playlist": {"one": "{n} nummer aan een afspeellijst toevoegen", "other": "{n} nummers aan een afspeellijst toevoegen"},
   "Your playlists sync to your account": "Je afspeellijsten synchroniseren met je account",
   "Name it, and these go in first": "Geef hem een naam, dan komen deze er als eerste in",
   "Edit playlist": "Afspeellijst bewerken",
@@ -3318,14 +3124,8 @@
   "Couldn't load every song ({got})": "Niet elk nummer kon worden geladen ({got})",
   "Loading songs: {got}": "Nummers laden: {got}",
   "In your playlists as {name}": "In je afspeellijsten als {name}",
-  "In your playlists as {name} and {n} more parts": {
-    "one": "In je afspeellijsten als {name} en {n} extra deel",
-    "other": "In je afspeellijsten als {name} en {n} extra delen"
-  },
-  "{n} songs on it are no longer on YouTube and are left out": {
-    "one": "{n} nummer hierop staat niet meer op YouTube en is weggelaten",
-    "other": "{n} nummers hierop staan niet meer op YouTube en zijn weggelaten"
-  },
+  "In your playlists as {name} and {n} more parts": {"one": "In je afspeellijsten als {name} en {n} extra deel", "other": "In je afspeellijsten als {name} en {n} extra delen"},
+  "{n} songs on it are no longer on YouTube and are left out": {"one": "{n} nummer hierop staat niet meer op YouTube en is weggelaten", "other": "{n} nummers hierop staan niet meer op YouTube en zijn weggelaten"},
   "Update my copy": "Mijn kopie bijwerken",
   "Save to my playlists": "Opslaan in mijn afspeellijsten",
   "Open my copy": "Mijn kopie openen",
@@ -3347,7 +3147,6 @@
   "Couldn't load the chapters": "Kon de hoofdstukken niet laden",
   "{error}\nTry again, or read it from another source.": "{error}\nProbeer het opnieuw of lees vanaf een andere bron.",
   "Check back later, or read it from another source.": "Kom later terug of lees vanaf een andere bron.",
-  "Find a chapter": "Zoek een hoofdstuk",
   "No chapter called \"{chapterQuery}\"": "Geen hoofdstuk met de naam \"{chapterQuery}\"",
   "Try a number or another word.": "Probeer een nummer of een ander woord.",
   "The same novel on your other sources. A linked one is offered under \"Read from\", and tried when this one fails.": "Dezelfde roman op je andere bronnen. Een gekoppelde bron staat onder \"Lezen vanaf\" en wordt geprobeerd als deze niet werkt.",
@@ -3364,10 +3163,7 @@
   "Find in chapter…": "Zoeken in hoofdstuk…",
   "Previous match": "Vorige treffer",
   "Next match": "Volgende treffer",
-  "Translating {transDone} of {n} passages ({label})…": {
-    "one": "{transDone} van {n} passage vertalen ({label})…",
-    "other": "{transDone} van {n} passages vertalen ({label})…"
-  },
+  "Translating {transDone} of {n} passages ({label})…": {"one": "{transDone} van {n} passage vertalen ({label})…", "other": "{transDone} van {n} passages vertalen ({label})…"},
   "{title} · {n} of {n2}": "{title} · {n} van {n2}",
   "Find in chapter": "Zoeken in hoofdstuk",
   "AI translation": "AI-vertaling",
@@ -3377,9 +3173,13 @@
   "Faster": "Sneller",
   "Stop scrolling": "Stoppen met scrollen",
   "Scroll by itself (A)": "Automatisch scrollen (A)",
+  "Light theme": "Licht thema",
+  "Dark theme": "Donker thema",
   "Prev": "Vorige",
-  "Chapters · {n}": "Hoofdstukken · {n}",
   "Controls": "Bediening",
+  "Reading mode": "Leesmodus",
+  "Scroll": "Scrollen",
+  "Page flip": "Omslaan",
   "Theme": "Thema",
   "Type (letters)": "Lettertype",
   "Line spacing": "Regelafstand",
@@ -3388,7 +3188,7 @@
   "Column width": "Kolombreedte",
   "Justify paragraphs": "Alinea's uitvullen",
   "Both edges of each line even": "Beide randen van elke regel gelijk",
-  "Tap the edges to scroll": "Tik op de randen om te scrollen",
+  "Tap zones": "Tikzones",
   "Smooth scrolling": "Vloeiend scrollen",
   "A screenful glides instead of jumping": "Een schermhoogte glijdt vloeiend in plaats van te springen",
   "Volume keys scroll": "Scrollen met volumeknoppen",
@@ -3427,10 +3227,7 @@
   "Glossary": "Woordenlijst",
   "This chapter returned empty content.": "Dit hoofdstuk had geen inhoud.",
   "Novel plugins": "Romanplug-ins",
-  "{n} novel plugins. Pin one to give it a slider on the Novels tab.": {
-    "one": "{n} romanplug-in. Zet er een vast voor een schuifrij op het tabblad Romans.",
-    "other": "{n} romanplug-ins. Zet er een vast voor een schuifrij op het tabblad Romans."
-  },
+  "{n} novel plugins. Pin one to give it a slider on the Novels tab.": {"one": "{n} romanplug-in. Zet er een vast voor een schuifrij op het tabblad Romans.", "other": "{n} romanplug-ins. Zet er een vast voor een schuifrij op het tabblad Romans."},
   "Find a source": "Zoek een bron",
   "No novel plugins yet": "Nog geen romanplug-ins",
   "Add LNReader's plugins above in one press, or paste the link of another novel plugin repository (an LNReader plugins.min.json or a repo.json) and press Add.": "Voeg hierboven met één druk de plug-ins van LNReader toe, of plak de link van een andere romanplug-inrepository (een LNReader plugins.min.json of een repo.json) en druk op Toevoegen.",
@@ -3533,14 +3330,8 @@
   "{name} is banned.": "{name} is verbannen.",
   "{name} lost their seat.": "{name} heeft de plek verloren.",
   "{name} can post again.": "{name} kan weer berichten sturen.",
-  "{name} is timed out for {n} h.": {
-    "one": "{name} heeft een time-out van {n} uur.",
-    "other": "{name} heeft een time-out van {n} uur."
-  },
-  "{name} is timed out for {n} min.": {
-    "one": "{name} heeft een time-out van {n} min.",
-    "other": "{name} heeft een time-out van {n} min."
-  },
+  "{name} is timed out for {n} h.": {"one": "{name} heeft een time-out van {n} uur.", "other": "{name} heeft een time-out van {n} uur."},
+  "{name} is timed out for {n} min.": {"one": "{name} heeft een time-out van {n} min.", "other": "{name} heeft een time-out van {n} min."},
   "Time out 10 minutes": "Time-out van 10 minuten",
   "Time out 1 hour": "Time-out van 1 uur",
   "Time out 1 day": "Time-out van 1 dag",
@@ -3568,37 +3359,22 @@
   "Delete lounge": "Lounge verwijderen",
   "Everyone loses their seat and the messages are gone. This can't be undone.": "Iedereen verliest zijn plek en de berichten verdwijnen. Dit kan niet ongedaan worden gemaakt.",
   "How long each person waits between messages. Moderators don't wait.": "Hoe lang iemand moet wachten tussen berichten. Moderators hoeven niet te wachten.",
-  "{n} seconds": {
-    "one": "{n} seconde",
-    "other": "{n} seconden"
-  },
+  "{n} seconds": {"one": "{n} seconde", "other": "{n} seconden"},
   "Nobody is banned.": "Er is niemand verbannen.",
   "Unban": "Verbanning opheffen",
   "Nothing this week.": "Niets deze week.",
   "A moderator timed you out until {chatClock}. You can still read.": "Een moderator heeft je een time-out gegeven tot {chatClock}. Je kunt nog wel meelezen.",
   "New in Party: you can post from {chatClock}. Read along until then.": "Nieuw in Party: je kunt berichten sturen vanaf {chatClock}. Lees tot die tijd gerust mee.",
-  "{n}/{limit} seats": {
-    "one": "{n}/{limit} plek",
-    "other": "{n}/{limit} plekken"
-  },
-  "{n} here": {
-    "one": "{n} aanwezig",
-    "other": "{n} aanwezig"
-  },
+  "{n}/{limit} seats": {"one": "{n}/{limit} plek", "other": "{n}/{limit} plekken"},
+  "{n} here": {"one": "{n} aanwezig", "other": "{n} aanwezig"},
   "slow mode {slow} s": "trage modus {slow} s",
   "Hide who is here": "Verbergen wie er is",
   "Show who is here": "Tonen wie er is",
   "Who is here": "Wie er is",
   "Official": "Officieel",
-  "{size}/{n} seats": {
-    "one": "{size}/{n} plek",
-    "other": "{size}/{n} plekken"
-  },
+  "{size}/{n} seats": {"one": "{size}/{n} plek", "other": "{size}/{n} plekken"},
   "Take a seat to read and post. Messages go after 24 hours, and so does your seat if you send nothing in that time.": "Neem een plek in om mee te lezen en te chatten. Berichten verdwijnen na 24 uur, en je plek ook als je in die tijd niets stuurt.",
-  "Full: all {n} seats are taken. Try again later.": {
-    "one": "Vol: de {n} plek is bezet. Probeer het later opnieuw.",
-    "other": "Vol: alle {n} plekken zijn bezet. Probeer het later opnieuw."
-  },
+  "Full: all {n} seats are taken. Try again later.": {"one": "Vol: de {n} plek is bezet. Probeer het later opnieuw.", "other": "Vol: alle {n} plekken zijn bezet. Probeer het later opnieuw."},
   "Take a seat": "Plek innemen",
   "IN THE LOUNGE — {size}/{limit}": "IN DE LOUNGE — {size}/{limit}",
   "{name} (you)": "{name} (jij)",
@@ -3656,18 +3432,12 @@
   "Full screen": "Volledig scherm",
   "Back to the room": "Terug naar de kamer",
   "Waiting for {name}…": "Wachten op {name}…",
-  "Waiting for {name} and {n} more…": {
-    "one": "Wachten op {name} en {n} ander…",
-    "other": "Wachten op {name} en {n} anderen…"
-  },
+  "Waiting for {name} and {n} more…": {"one": "Wachten op {name} en {n} ander…", "other": "Wachten op {name} en {n} anderen…"},
   "Listening together": "Samen luisteren",
   "Listening with {host}": "Luisteren met {host}",
   "Play / pause": "Afspelen / pauzeren",
   "Listen along": "Meeluisteren",
-  "{name} and {n} more": {
-    "one": "{name} en {n} ander",
-    "other": "{name} en {n} anderen"
-  },
+  "{name} and {n} more": {"one": "{name} en {n} ander", "other": "{name} en {n} anderen"},
   "You've been removed from Party": "Je bent verwijderd uit Party",
   "After a report, your access to Party (rooms, voice, messages and friends) was turned off. Everything else in VyseTV works as usual.": "Na een melding is je toegang tot Party (kamers, spraak, berichten en vrienden) uitgeschakeld. Al het andere in VyseTV werkt zoals gebruikelijk.",
   "Hang out with everyone on VyseTV. Profiles, friends, rooms, voice chat and watch parties, all in one place.": "Kom samen met iedereen op VyseTV. Profielen, vrienden, kamers, spraakchat en watchparty's, alles op één plek.",
@@ -3679,10 +3449,7 @@
   "Join the party": "Meedoen met Party",
   "Edit profile": "Profiel bewerken",
   "Your profile and the people of VyseTV.": "Jouw profiel en de mensen van VyseTV.",
-  "{n} online now": {
-    "one": "{n} nu online",
-    "other": "{n} nu online"
-  },
+  "{n} online now": {"one": "{n} nu online", "other": "{n} nu online"},
   "Turn Party sounds off": "Party-geluiden uitschakelen",
   "Turn Party sounds on": "Party-geluiden inschakelen",
   "Sounds": "Geluiden",
@@ -3761,18 +3528,9 @@
   "Breaking the rules can get you removed from Party.": "Het overtreden van de regels kan leiden tot verwijdering uit Party.",
   "YOUR LIBRARY": "JOUW BIBLIOTHEEK",
   "LIBRARY": "BIBLIOTHEEK",
-  "{n} to watch": {
-    "one": "{n} om te kijken",
-    "other": "{n} om te kijken"
-  },
-  "{n} liked songs": {
-    "one": "{n} geliket nummer",
-    "other": "{n} gelikete nummers"
-  },
-  "{n} playlists": {
-    "one": "{n} afspeellijst",
-    "other": "{n} afspeellijsten"
-  },
+  "{n} to watch": {"one": "{n} om te kijken", "other": "{n} om te kijken"},
+  "{n} liked songs": {"one": "{n} geliket nummer", "other": "{n} gelikete nummers"},
+  "{n} playlists": {"one": "{n} afspeellijst", "other": "{n} afspeellijsten"},
   "Private profiles share their library with friends only.": "Privéprofielen delen hun bibliotheek alleen met vrienden.",
   "Try again in a bit.": "Probeer het zo nog eens.",
   "Your library is empty": "Je bibliotheek is leeg",
@@ -3811,10 +3569,7 @@
   "The room is public now": "De kamer is nu openbaar",
   "The room is private; share the invite code": "De kamer is privé; deel de uitnodigingscode",
   "New invite code made; the old one stopped working": "Nieuwe uitnodigingscode aangemaakt; de oude werkt niet meer",
-  "Up to {n} people now": {
-    "one": "Nu maximaal {n} persoon",
-    "other": "Nu maximaal {n} personen"
-  },
+  "Up to {n} people now": {"one": "Nu maximaal {n} persoon", "other": "Nu maximaal {n} personen"},
   "Only you and the people you pick control the watch party now": "Alleen jij en de mensen die je kiest bedienen nu de watchparty",
   "Edit name and topic": "Naam en onderwerp bewerken",
   "Room size (up to {limit})": "Kamergrootte (max. {limit})",
@@ -3879,10 +3634,7 @@
   "Dune, then Dune Part Two": "Dune, daarna Dune Part Two",
   "Listed for everyone": "Zichtbaar voor iedereen",
   "People": "Mensen",
-  "Up to {n}": {
-    "one": "Maximaal {n}",
-    "other": "Maximaal {n}"
-  },
+  "Up to {n}": {"one": "Maximaal {n}", "other": "Maximaal {n}"},
   "Room size": "Kamergrootte",
   "Join with a code": "Deelnemen met code",
   "Private rooms share an 8-character invite code.": "Privékamers delen een uitnodigingscode van 8 tekens.",
@@ -3973,19 +3725,10 @@
   "Looking for links…": "Links zoeken…",
   "Trying {name}…": "{name} proberen…",
   "Nothing for this one · look again": "Niets hiervoor · opnieuw zoeken",
-  "{n} servers": {
-    "one": "{n} server",
-    "other": "{n} servers"
-  },
-  "{n} links": {
-    "one": "{n} link",
-    "other": "{n} links"
-  },
+  "{n} servers": {"one": "{n} server", "other": "{n} servers"},
+  "{n} links": {"one": "{n} link", "other": "{n} links"},
   "up to {best}": "tot {best}",
-  "{n} didn’t play": {
-    "one": "{n} speelde niet af",
-    "other": "{n} speelden niet af"
-  },
+  "{n} didn’t play": {"one": "{n} speelde niet af", "other": "{n} speelden niet af"},
   "Still extracting links on {name}…": "Nog links aan het ophalen bij {name}…",
   "Looking for links on {name}…": "Links zoeken bij {name}…",
   "Playing now": "Speelt nu af",
@@ -4002,14 +3745,8 @@
   "On another server": "Op een andere server",
   "The host can switch the room to one": "De host kan de kamer daarheen overschakelen",
   "Ends {ends}": "Eindigt om {ends}",
-  "{n} min sooner": {
-    "one": "{n} min eerder",
-    "other": "{n} min eerder"
-  },
-  "{n} min later": {
-    "one": "{n} min later",
-    "other": "{n} min later"
-  },
+  "{n} min sooner": {"one": "{n} min eerder", "other": "{n} min eerder"},
+  "{n} min later": {"one": "{n} min later", "other": "{n} min later"},
   "Ends {TimeOfDay}": "Eindigt om {TimeOfDay}",
   "Follow the host's subtitles": "Ondertiteling van host volgen",
   "Back to their file and timing": "Terug naar het bestand en de timing van de host",
@@ -4028,10 +3765,7 @@
   "Off · show a second language alongside": "Uit · toon een tweede taal ernaast",
   "No subtitles found for this one": "Geen ondertiteling hiervoor gevonden",
   "Auto-translated": "Automatisch vertaald",
-  "{n} files": {
-    "one": "{n} bestand",
-    "other": "{n} bestanden"
-  },
+  "{n} files": {"one": "{n} bestand", "other": "{n} bestanden"},
   "Translated on demand": "Op aanvraag vertaald",
   "Built in": "Ingebouwd",
   "From {provider}": "Van {provider}",
@@ -4115,14 +3849,8 @@
   "Usenet stream stopped": "Usenet-stream gestopt",
   "This Usenet release stopped. Try another source.": "Deze Usenet-release is gestopt. Probeer een andere bron.",
   "{why}. Trying the next release…": "{why}. Volgende release proberen…",
-  "and {n} more sources": {
-    "one": "en nog {n} bron",
-    "other": "en nog {n} bronnen"
-  },
-  "Asking all {n} sources at once  ·  {done} answered": {
-    "one": "{n} bron opvragen  ·  {done} beantwoord",
-    "other": "Alle {n} bronnen tegelijk opvragen  ·  {done} beantwoord"
-  },
+  "and {n} more sources": {"one": "en nog {n} bron", "other": "en nog {n} bronnen"},
+  "Asking all {n} sources at once  ·  {done} answered": {"one": "{n} bron opvragen  ·  {done} beantwoord", "other": "Alle {n} bronnen tegelijk opvragen  ·  {done} beantwoord"},
   "Trying {value}  ·  {n} of {n2}": "{value} proberen  ·  {n} van {n2}",
   "{name} doesn't have this one": "{name} heeft deze niet",
   "That's the latest episode": "Dit is de nieuwste aflevering",
@@ -4131,10 +3859,7 @@
   "{what} is DASH, which this player can't play": "{what} gebruikt DASH, wat deze speler niet kan afspelen",
   "{what} isn't playing this one": "{what} speelt deze niet af",
   "Couldn't load {language} subtitles from {provider}. Try another.": "Kon ondertiteling ({language}) van {provider} niet laden. Probeer een andere.",
-  "Couldn't load any of {n} {language} subtitles. Try another.": {
-    "one": "Kon de {n} ondertitel ({language}) niet laden. Probeer een andere.",
-    "other": "Kon geen van de {n} ondertitels ({language}) laden. Probeer een andere."
-  },
+  "Couldn't load any of {n} {language} subtitles. Try another.": {"one": "Kon de {n} ondertitel ({language}) niet laden. Probeer een andere.", "other": "Kon geen van de {n} ondertitels ({language}) laden. Probeer een andere."},
   "Translating subtitles to {tr}…": "Ondertiteling vertalen naar {tr}…",
   "These subtitles stop at {end} of {total}. They are probably for another video; try another.": "Deze ondertiteling stopt bij {end} van {total}. Waarschijnlijk hoort die bij een andere video; probeer een andere.",
   "Getting ready to time this file…": "Voorbereiden om dit bestand te timen…",
@@ -4171,10 +3896,7 @@
   "the words spoken, through {language}": "de gesproken woorden, via {language}",
   "Synced by {by} ({shift}s)": "Gesynchroniseerd op basis van {by} ({shift} s)",
   "Synced by {by}, all the way through": "Gesynchroniseerd op basis van {by}, voor de hele video",
-  "checked at {n} places": {
-    "one": "gecontroleerd op {n} plek",
-    "other": "gecontroleerd op {n} plekken"
-  },
+  "checked at {n} places": {"one": "gecontroleerd op {n} plek", "other": "gecontroleerd op {n} plekken"},
   "Subtitles synced to the video ({value}{d}s)": "Ondertiteling gesynchroniseerd met de video ({value}{d} s)",
   "Subtitles synced to the video, all the way through": "Ondertiteling gesynchroniseerd met de video, van begin tot eind",
   " · mpv is showing the line from {start}s, {value}s off": " · mpv toont de regel vanaf {start}s, {value}s verschoven",
@@ -4252,10 +3974,7 @@
   "Brightness {percent}%": "Helderheid {percent}%",
   "Volume {percent}%": "Volume {percent}%",
   "Waiting for {name} to load…": "Wachten tot {name} geladen is…",
-  "Waiting for {name} and {n} more to load…": {
-    "one": "Wachten tot {name} en {n} ander geladen zijn…",
-    "other": "Wachten tot {name} en {n} anderen geladen zijn…"
-  },
+  "Waiting for {name} and {n} more to load…": {"one": "Wachten tot {name} en {n} ander geladen zijn…", "other": "Wachten tot {name} en {n} anderen geladen zijn…"},
   "Watch party · you're the host": "Watchparty · jij bent de host",
   "Watch party · you can play and pause for everyone": "Watchparty · jij kunt voor iedereen afspelen en pauzeren",
   "Watch party · the host controls playback": "Watchparty · de host bedient het afspelen",
@@ -4288,10 +4007,7 @@
   "Add addons": "Add-ons toevoegen",
   "No sources": "Geen bronnen",
   "Loosen a filter to see more.": "Verruim een filter om meer te zien.",
-  "Your addons found {n} torrents, but this device can only play them through a debrid service set up in the addon.": {
-    "one": "Je add-ons vonden {n} torrent, maar dit apparaat kan die alleen afspelen via een debrid-dienst die in de add-on is ingesteld.",
-    "other": "Je add-ons vonden {n} torrents, maar dit apparaat kan die alleen afspelen via een debrid-dienst die in de add-on is ingesteld."
-  },
+  "Your addons found {n} torrents, but this device can only play them through a debrid service set up in the addon.": {"one": "Je add-ons vonden {n} torrent, maar dit apparaat kan die alleen afspelen via een debrid-dienst die in de add-on is ingesteld.", "other": "Je add-ons vonden {n} torrents, maar dit apparaat kan die alleen afspelen via een debrid-dienst die in de add-on is ingesteld."},
   "Your addons have nothing for this right now.\n\n{notes}": "Je add-ons hebben hier momenteel niets voor.\n\n{notes}",
   "Your addons have nothing for this right now.": "Je add-ons hebben hier momenteel niets voor.",
   "Play with VyseTV’s servers instead": "In plaats daarvan afspelen via VyseTV-servers",
@@ -4418,11 +4134,11 @@
   "Saved translations cleared": "Opgeslagen vertalingen gewist",
   "Names, sects and skills always translated the same way, in every chapter.": "Namen, sekten en vaardigheden worden in elk hoofdstuk op dezelfde manier vertaald.",
   "No terms yet": "Nog geen termen",
-  "{n} terms": {
-    "one": "{n} term",
-    "other": "{n} termen"
-  },
+  "{n} terms": {"one": "{n} term", "other": "{n} termen"},
   "Holding a paragraph in the reader can pin one too": "Door een alinea in de lezer ingedrukt te houden kun je er ook een vastzetten",
+  "AI Quota": "AI Quota",
+  "Monthly budget": "Monthly budget",
+  "KOReader Sync (kosync)": "KOReader Sync (kosync)",
   "Native llama.cpp engine loaded on-device.": "Native llama.cpp-engine geladen op dit apparaat.",
   "Native libvysetv_llama runtime not found on this OS build.": "Native libvysetv_llama-runtime niet gevonden op deze OS-build.",
   "Use": "Gebruiken",
@@ -4484,15 +4200,9 @@
   "Select at least one scope below first.": "Selecteer hieronder eerst minstens één onderdeel.",
   "Save Backup As": "Back-up opslaan als",
   "Enter the full destination path for your .json backup file.": "Voer het volledige doelpad in voor je .json-back-upbestand.",
-  "Saved {n} items to {path}": {
-    "one": "{n} item opgeslagen in {path}",
-    "other": "{n} items opgeslagen in {path}"
-  },
+  "Saved {n} items to {path}": {"one": "{n} item opgeslagen in {path}", "other": "{n} items opgeslagen in {path}"},
   "Backup failed: {e}": "Back-up mislukt: {e}",
-  "Copied {n} items ({kb} KB JSON) to clipboard": {
-    "one": "{n} item ({kb} KB JSON) naar klembord gekopieerd",
-    "other": "{n} items ({kb} KB JSON) naar klembord gekopieerd"
-  },
+  "Copied {n} items ({kb} KB JSON) to clipboard": {"one": "{n} item ({kb} KB JSON) naar klembord gekopieerd", "other": "{n} items ({kb} KB JSON) naar klembord gekopieerd"},
   "Copy failed: {e}": "Kopiëren mislukt: {e}",
   "Paste Backup JSON": "Back-up-JSON plakken",
   "Clipboard is empty. Paste VyseTV backup JSON below:": "Het klembord is leeg. Plak hieronder de VyseTV-back-up-JSON:",
@@ -4512,22 +4222,10 @@
   "Deleted {fileName}": "{fileName} verwijderd",
   "This backup contains no restorable sections.": "Deze back-up bevat geen herstelbare onderdelen.",
   "Restored {items} across {sections}": "{items} hersteld in {sections}",
-  "{n} items": {
-    "one": "{n} item",
-    "other": "{n} items"
-  },
-  "{n} sections": {
-    "one": "{n} sectie",
-    "other": "{n} secties"
-  },
-  "{n} removed": {
-    "one": "{n} verwijderd",
-    "other": "{n} verwijderd"
-  },
-  "{n} notes": {
-    "one": "{n} notitie",
-    "other": "{n} notities"
-  },
+  "{n} items": {"one": "{n} item", "other": "{n} items"},
+  "{n} sections": {"one": "{n} sectie", "other": "{n} secties"},
+  "{n} removed": {"one": "{n} verwijderd", "other": "{n} verwijderd"},
+  "{n} notes": {"one": "{n} notitie", "other": "{n} notities"},
   "Restore failed: {e}": "Herstellen mislukt: {e}",
   "Export Backup": "Back-up exporteren",
   "Your setup, lists and preferences in one .json file, to keep or to move to another device.": "Je instellingen, lijsten en voorkeuren in één .json-bestand, om te bewaren of over te zetten naar een ander apparaat.",
@@ -4573,10 +4271,7 @@
   "A dated snapshot of this device, to go back to.": "Een gedateerde momentopname van dit apparaat om naar terug te keren.",
   "Restore ({n})": "Herstellen ({n})",
   "Browser Backup & Restore": "Back-up en herstel via browser",
-  "Scan this QR code or open the address in any browser on the same Wi-Fi/LAN to download this backup ({n} items) or upload a .json backup file to this device.": {
-    "one": "Scan deze QR-code of open het adres in een browser op hetzelfde wifi- of LAN-netwerk om deze back-up ({n} item) te downloaden of een .json-back-upbestand naar dit apparaat te uploaden.",
-    "other": "Scan deze QR-code of open het adres in een browser op hetzelfde wifi- of LAN-netwerk om deze back-up ({n} items) te downloaden of een .json-back-upbestand naar dit apparaat te uploaden."
-  },
+  "Scan this QR code or open the address in any browser on the same Wi-Fi/LAN to download this backup ({n} items) or upload a .json backup file to this device.": {"one": "Scan deze QR-code of open het adres in een browser op hetzelfde wifi- of LAN-netwerk om deze back-up ({n} item) te downloaden of een .json-back-upbestand naar dit apparaat te uploaden.", "other": "Scan deze QR-code of open het adres in een browser op hetzelfde wifi- of LAN-netwerk om deze back-up ({n} items) te downloaden of een .json-back-upbestand naar dit apparaat te uploaden."},
   "Copy URL": "URL kopiëren",
   "Household Bubble Invite": "Uitnodiging voor Huisbubbel",
   "{senderDeviceName} ({senderPlatform}) wants to add this device to Bubble {bubbleId}.": "{senderDeviceName} ({senderPlatform}) wil dit apparaat toevoegen aan Bubbel {bubbleId}.",
@@ -4665,10 +4360,7 @@
   "Here now": "Nu aanwezig",
   "Away": "Afwezig",
   "Host: {address}": "Host: {address}",
-  "{n} tries left": {
-    "one": "Nog {n} poging over",
-    "other": "Nog {n} pogingen over"
-  },
+  "{n} tries left": {"one": "Nog {n} poging over", "other": "Nog {n} pogingen over"},
   "Liquid Glass": "Liquid Glass",
   "Move a slider and all the glass in the app follows": "Verschuif een regelaar en al het glas in de app past zich aan",
   "Turn it on to choose how it looks and moves": "Schakel het in om het uiterlijk en de beweging aan te passen",
@@ -4761,18 +4453,9 @@
   "and type": "en typ",
   "Portuguese (BR)": "Portugees (BR)",
   "Many languages": "Meerdere talen",
-  "{n} days ago": {
-    "one": "{n} dag geleden",
-    "other": "{n} dagen geleden"
-  },
-  "{n} months ago": {
-    "one": "{n} maand geleden",
-    "other": "{n} maanden geleden"
-  },
-  "{n} years ago": {
-    "one": "{n} jaar geleden",
-    "other": "{n} jaar geleden"
-  },
+  "{n} days ago": {"one": "{n} dag geleden", "other": "{n} dagen geleden"},
+  "{n} months ago": {"one": "{n} maand geleden", "other": "{n} maanden geleden"},
+  "{n} years ago": {"one": "{n} jaar geleden", "other": "{n} jaar geleden"},
   "{name} is in Your addons ({description}).": "{name} staat in Je add-ons ({description}).",
   "This removes {name} and its local plugin scripts from Your addons.": "Dit verwijdert {name} en de lokale plug-inscripts uit Jouw add-ons.",
   "Uninstall": "Verwijderen",
@@ -4782,19 +4465,13 @@
   "Show all": "Alles tonen",
   "Find plugins": "Plugins zoeken",
   "Repositories of scraper plugins from the community, checked every day.": "Repositories met scraper-plugins uit de community, dagelijks gecontroleerd.",
-  "{n} repositories with {plugins} plugins from the community, checked every day. One press adds a repository to Your addons.": {
-    "one": "{n} repository met {plugins} plugins uit de community, dagelijks gecontroleerd. Met één klik voeg je een repository toe aan Je add-ons.",
-    "other": "{n} repositories met {plugins} plugins uit de community, dagelijks gecontroleerd. Met één klik voeg je een repository toe aan Je add-ons."
-  },
+  "{n} repositories with {plugins} plugins from the community, checked every day. One press adds a repository to Your addons.": {"one": "{n} repository met {plugins} plugins uit de community, dagelijks gecontroleerd. Met één klik voeg je een repository toe aan Je add-ons.", "other": "{n} repositories met {plugins} plugins uit de community, dagelijks gecontroleerd. Met één klik voeg je een repository toe aan Je add-ons."},
   "Every language": "Alle talen",
   "Picked": "Uitgelicht",
   "by {author}": "door {author}",
   "Vega providers": "Vega-aanbieders",
   "Scraper list": "Scraperlijst",
-  "{n} plugins": {
-    "one": "{n} plugin",
-    "other": "{n} plugins"
-  },
+  "{n} plugins": {"one": "{n} plugin", "other": "{n} plugins"},
   "Installed": "Geïnstalleerd",
   "Install": "Installeren",
   "Search plugins, sites, languages": "Zoek plugins, sites, talen",
@@ -4839,17 +4516,11 @@
   "Names and posters of films, shows, songs, books and manga. Off: only \"Watching a movie\", \"Listening to music\" and the like": "Namen en posters van films, series, nummers, boeken en manga. Uit: alleen \"Kijkt een film\", \"Luistert naar muziek\" en dergelijke",
   "Not set up yet": "Nog niet ingesteld",
   "Sign in again to keep it updated": "Log opnieuw in om het bijgewerkt te houden",
-  "{n} waiting": {
-    "one": "{n} in afwachting",
-    "other": "{n} in afwachting"
-  },
+  "{n} waiting": {"one": "{n} in afwachting", "other": "{n} in afwachting"},
   "Connected as {userName}": "Verbonden als {userName}",
   "sign-in ends soon": "inlogsessie verloopt bijna",
   "updated {ago}": "bijgewerkt {ago}",
-  "{n} not found there": {
-    "one": "{n} daar niet gevonden",
-    "other": "{n} daar niet gevonden"
-  },
+  "{n} not found there": {"one": "{n} daar niet gevonden", "other": "{n} daar niet gevonden"},
   "last update didn't go through: {problem}": "laatste update is niet doorgekomen: {problem}",
   "Connected services": "Gekoppelde diensten",
   "What you watch in VyseTV keeps your lists there up to date. Signing in stays on this device.": "Wat je in VyseTV kijkt, houdt je lijsten daar bijgewerkt. Je inloggegevens blijven op dit apparaat.",
@@ -4940,6 +4611,7 @@
   "The page dimmed for reading in the dark": "De pagina gedimd om in het donker te lezen",
   "Justify text": "Tekst uitvullen",
   "Paragraphs straight on both sides": "Alinea's aan beide kanten recht uitgelijnd",
+  "Tap the edges to scroll": "Tik op de randen om te scrollen",
   "A tap on the left or right margin moves a page; in the middle it shows the controls": "Tikken op de linker- of rechtermarge bladert een pagina; in het midden toont de bediening",
   "Smooth page turns": "Vloeiend omslaan",
   "A page glides into place instead of jumping": "Een pagina schuift vloeiend in beeld in plaats van direct te verspringen",
@@ -5019,6 +4691,43 @@
   "The drive you picked isn't plugged in, so downloads go on this device until it's back": "De gekozen schijf is niet aangesloten, dus downloads worden op dit apparaat opgeslagen totdat hij terug is",
   "Where new downloads go": "Waar nieuwe downloads naartoe gaan",
   "Plug in a USB drive or put in a memory card to save downloads on it": "Sluit een USB-schijf aan of plaats een geheugenkaart om downloads daarop op te slaan",
+  "Wi-Fi only": "Wi-Fi only",
+  "Pause queued downloads when using mobile data": "Pause queued downloads when using mobile data",
+  "Download notifications": "Download notifications",
+  "Show progress and completion alerts": "Show progress and completion alerts",
+  "Speed limit": "Speed limit",
+  "Cap total download speed across active tasks": "Cap total download speed across active tasks",
+  "Video download slots": "Video download slots",
+  "How many videos or torrents run at once": "How many videos or torrents run at once",
+  "Chapter & song slots": "Chapter & song slots",
+  "How many manga, novel, song, or audiobook tasks run at once": "How many manga, novel, song, or audiobook tasks run at once",
+  "Video parallel connections": "Video parallel connections",
+  "Split direct HTTP video downloads across multiple Range requests": "Split direct HTTP video downloads across multiple Range requests",
+  "Resumable video downloads": "Resumable video downloads",
+  "Keep partial files and resume with HTTP Range headers": "Keep partial files and resume with HTTP Range headers",
+  "Manga page concurrency": "Manga page concurrency",
+  "Parallel page downloads per chapter": "Parallel page downloads per chapter",
+  "Save manga as CBZ": "Save manga as CBZ",
+  "Pack each finished chapter into a portable .cbz archive with ComicInfo.xml": "Pack each finished chapter into a portable .cbz archive with ComicInfo.xml",
+  "Split tall manga images": "Split tall manga images",
+  "Slice very tall webtoon strips into smaller PNG segments": "Slice very tall webtoon strips into smaller PNG segments",
+  "HLS segment concurrency": "HLS segment concurrency",
+  "Parallel segment workers for HLS streams": "Parallel segment workers for HLS streams",
+  "Novel download format": "Novel download format",
+  "File format written for saved novel chapters": "File format written for saved novel chapters",
+  "Translate novels on download": "Translate novels on download",
+  "Run AI translation before saving novel chapters offline": "Run AI translation before saving novel chapters offline",
+  "Novel request delay": "Novel request delay",
+  "Pause between novel chapter requests to avoid rate limits": "Pause between novel chapter requests to avoid rate limits",
+  "Novel failure cooldown": "Novel failure cooldown",
+  "Pause novel requests after a failure before retrying": "Pause novel requests after a failure before retrying",
+  "Auto-download while reading": "Auto-download while reading",
+  "Automatically queue the next chapters when reading manga or novels": "Automatically queue the next chapters when reading manga or novels",
+  "Auto-delete read chapters": "Auto-delete read chapters",
+  "Remove downloaded chapters once you read past them": "Remove downloaded chapters once you read past them",
+  "External downloader": "External downloader",
+  "Optional URL template with {url}, such as idmp://{url}": "Optional URL template with {url}, such as idmp://{url}",
+  "Set": "Set",
   "Names are looked up with your server now": "Namen worden nu via jouw server opgezocht",
   "Look up the sites VyseTV uses over HTTPS with the service you pick, instead of your network's DNS. It gets past DNS blocks and keeps the lookups private. Off: your network's DNS": "Zoek de sites die VyseTV gebruikt op via HTTPS met de gekozen dienst, in plaats van de DNS van je netwerk. Dit omzeilt DNS-blokkades en houdt opzoekingen privé. Uit: de DNS van je netwerk",
   "Custom…": "Aangepast…",
@@ -5029,10 +4738,7 @@
   "Check and save": "Controleren en opslaan",
   "One per line, like udp://tracker.example.org:1337/announce": "Eén per regel, zoals udp://tracker.example.org:1337/announce",
   "No trackers of your own": "Geen eigen trackers",
-  "{n} trackers saved": {
-    "one": "{n} tracker opgeslagen",
-    "other": "{n} trackers opgeslagen"
-  },
+  "{n} trackers saved": {"one": "{n} tracker opgeslagen", "other": "{n} trackers opgeslagen"},
   "For torrent sources, with P2P streaming on. Changes apply from the next torrent you play": "Voor torrentbronnen, met P2P-streaming aan. Wijzigingen gelden vanaf de volgende torrent die je afspeelt",
   "How much of the video is kept ready. More plays smoother; too much can close VyseTV on a device with little memory": "Hoeveel van de video vooraf klaarstaat. Meer speelt vloeiender af; te veel kan VyseTV sluiten op een apparaat met weinig geheugen",
   "Peers per torrent at once. Fewer can help a slow router": "Aantal gelijktijdige peers per torrent. Minder kan helpen bij een trage router",
@@ -5044,14 +4750,8 @@
   "{PlayerEngine}. Applies from the next video": "{PlayerEngine}. Geldt vanaf de volgende video",
   "Automatically skips CPU-heavy 1080p/4K/48fps AV1 streams when this device has no hardware AV1 decoder": "Slaat automatisch CPU-intensieve 1080p/4K/48fps AV1-streams over wanneer dit apparaat geen hardwarematige AV1-decoder heeft",
   "Recent playbacks": "Recente weergaven",
-  "Nothing played yet. The last {n} videos you open are kept here, each with a report card to photograph when one will not play": {
-    "one": "Nog niets afgespeeld. De laatste {n} video die je opent wordt hier bewaard, met een diagnostiekrapport om te fotograferen als iets niet afspeelt",
-    "other": "Nog niets afgespeeld. De laatste {n} video's die je opent worden hier bewaard, elk met een diagnostiekrapport om te fotograferen als iets niet afspeelt"
-  },
-  "The last {n} videos you opened. Pick one for its report card, and take a photo of it when you report a problem": {
-    "one": "De laatste {n} video die je hebt geopend. Kies deze voor het diagnostiekrapport en maak er een foto van als je een probleem meldt",
-    "other": "De laatste {n} video's die je hebt geopend. Kies er een voor het diagnostiekrapport en maak er een foto van als je een probleem meldt"
-  },
+  "Nothing played yet. The last {n} videos you open are kept here, each with a report card to photograph when one will not play": {"one": "Nog niets afgespeeld. De laatste {n} video die je opent wordt hier bewaard, met een diagnostiekrapport om te fotograferen als iets niet afspeelt", "other": "Nog niets afgespeeld. De laatste {n} video's die je opent worden hier bewaard, elk met een diagnostiekrapport om te fotograferen als iets niet afspeelt"},
+  "The last {n} videos you opened. Pick one for its report card, and take a photo of it when you report a problem": {"one": "De laatste {n} video die je hebt geopend. Kies deze voor het diagnostiekrapport en maak er een foto van als je een probleem meldt", "other": "De laatste {n} video's die je hebt geopend. Kies er een voor het diagnostiekrapport en maak er een foto van als je een probleem meldt"},
   "Skip buttons": "Overslaanknoppen",
   "Which ones the player offers. A part you turn off just plays": "Welke de speler aanbiedt. Een onderdeel dat je uitschakelt speelt gewoon door",
   "Autoplay order": "Volgorde voor automatisch afspelen",
@@ -5126,32 +4826,20 @@
   "No Usenet setup on this device": "Geen Usenet-configuratie op dit apparaat",
   "Forget Usenet setup?": "Usenet-configuratie vergeten?",
   "Your {providers} and {indexers} are removed from this device, with what releases did and the statistics.": "Je {providers} en {indexers} worden van dit apparaat verwijderd, samen met de releasegeschiedenis en statistieken.",
-  "{n} providers": {
-    "one": "{n} aanbieder",
-    "other": "{n} aanbieders"
-  },
-  "{n} indexers": {
-    "one": "{n} indexer",
-    "other": "{n} indexers"
-  },
+  "{n} providers": {"one": "{n} aanbieder", "other": "{n} aanbieders"},
+  "{n} indexers": {"one": "{n} indexer", "other": "{n} indexers"},
   "Usenet setup forgotten": "Usenet-configuratie vergeten",
   "Clear manga reading history": "Mangaleesgeschiedenis wissen",
   "Empties Continue reading and forgets every saved page.": "Maakt Verder lezen leeg en vergeet elke opgeslagen pagina.",
   "No reading history to clear": "Geen leesgeschiedenis om te wissen",
   "Clear reading history?": "Leesgeschiedenis wissen?",
-  "Continue reading will be empty ({n} titles).": {
-    "one": "Verder lezen wordt leeggemaakt ({n} titel).",
-    "other": "Verder lezen wordt leeggemaakt ({n} titels)."
-  },
+  "Continue reading will be empty ({n} titles).": {"one": "Verder lezen wordt leeggemaakt ({n} titel).", "other": "Verder lezen wordt leeggemaakt ({n} titels)."},
   "Reading history cleared": "Leesgeschiedenis gewist",
   "Clear novel reading history": "Romanleesgeschiedenis wissen",
   "Empties Continue reading and forgets every saved chapter position.": "Maakt Verder lezen leeg en vergeet elke opgeslagen hoofdstukpositie.",
   "No novel history to clear": "Geen romangeschiedenis om te wissen",
   "Clear novel reading history?": "Romanleesgeschiedenis wissen?",
-  "Continue reading will be empty ({n} novels).": {
-    "one": "Verder lezen wordt leeggemaakt ({n} roman).",
-    "other": "Verder lezen wordt leeggemaakt ({n} romans)."
-  },
+  "Continue reading will be empty ({n} novels).": {"one": "Verder lezen wordt leeggemaakt ({n} roman).", "other": "Verder lezen wordt leeggemaakt ({n} romans)."},
   "Novel reading history cleared": "Romanleesgeschiedenis gewist",
   "Delete account": "Account verwijderen",
   "Deletes @{username} with your profile, friends, messages and synced data. This can't be undone.": "Verwijdert @{username} met je profiel, vrienden, berichten en gesynchroniseerde gegevens. Dit kan niet ongedaan worden gemaakt.",
@@ -5200,10 +4888,7 @@
   "From the lists your addons offer. Installing one adds it to Your addons.": "Uit de lijsten die je add-ons aanbieden. Installeren voegt hem toe aan Je add-ons.",
   "Couldn't load this list from {name}.": "Kon deze lijst van {name} niet laden.",
   "This list is empty.": "Deze lijst is leeg.",
-  "Search {name} ({n} addons)": {
-    "one": "{name} doorzoeken ({n} add-on)",
-    "other": "{name} doorzoeken ({n} add-ons)"
-  },
+  "Search {name} ({n} addons)": {"one": "{name} doorzoeken ({n} add-on)", "other": "{name} doorzoeken ({n} add-ons)"},
   "No addons match \"{query}\".": "Geen add-ons gevonden voor \"{query}\".",
   "Set up": "Instellen",
   "Catalogs": "Catalogi",
@@ -5213,10 +4898,7 @@
   "Reading its plugins…": "Plugins lezen…",
   "Reading its plugins: {done} of {total}": "Plugins lezen: {done} van {total}",
   "No plugins in this repository.": "Geen plug-ins in deze repository.",
-  "{enabled} of {total} plugins enabled": {
-    "one": "{enabled} van {total} plug-in ingeschakeld",
-    "other": "{enabled} van {total} plug-ins ingeschakeld"
-  },
+  "{enabled} of {total} plugins enabled": {"one": "{enabled} van {total} plug-in ingeschakeld", "other": "{enabled} van {total} plug-ins ingeschakeld"},
   "All on": "Alles aan",
   "All off": "Alles uit",
   "Search {count} plugins…": "Zoek in {count} plug-ins…",
@@ -5226,10 +4908,7 @@
   "None of its plugins lists titles to browse. They still find sources for what you play.": "Geen van de plugins biedt titels om door te bladeren. Ze vinden nog steeds bronnen voor wat je afspeelt.",
   "Turned on, a plugin's catalogs show on Home, Discover and search, and its titles open on their own pages. Comic and novel plugins show in Manga and Novels.": "Wanneer ingeschakeld verschijnen de catalogi van een plugin op Start, in Ontdekken en bij zoeken, en openen de titels op hun eigen pagina. Strip- en romanplugins verschijnen in Manga en Romans.",
   "In Manga": "In Manga",
-  "{n} catalogs: {names}{value}": {
-    "one": "{n} catalogus: {names}{value}",
-    "other": "{n} catalogi: {names}{value}"
-  },
+  "{n} catalogs: {names}{value}": {"one": "{n} catalogus: {names}{value}", "other": "{n} catalogi: {names}{value}"},
   "Rows on Home · {name}": "Rijen op Start · {name}",
   "A row on Home": "Een rij op Start",
   "A card under \"More from {name}\", and on Discover": "Een kaart onder \"Meer van {name}\" en in Ontdekken",
@@ -5335,10 +5014,7 @@
   "The sections in the navbar, in order: top to bottom on the rail; on a phone, the first three in the bar and the rest under More.": "De onderdelen in de navigatiebalk, op volgorde: van boven naar beneden in de zijbalk; op een telefoon de eerste drie in de balk en de rest onder Meer.",
   "The sections in the navbar, in order: top to bottom on the rail; on a phone, left to right in a bar that slides.": "De onderdelen in de navigatiebalk, op volgorde: van boven naar beneden in de zijbalk; op een telefoon van links naar rechts in een schuifbare balk.",
   "Drag a row or use the arrows to move it; switch one off to hide it. VyseTV opens on the first one showing, and Back returns to it. Profile and settings are always there.": "Versleep een rij of gebruik de pijlen om deze te verplaatsen; schakel er een uit om die te verbergen. VyseTV opent op het eerste zichtbare onderdeel, en Terug keert daarnaar terug. Profiel en instellingen blijven altijd staan.",
-  "Left out {n} that aren't trackers": {
-    "one": "{n} overgeslagen die geen tracker is",
-    "other": "{n} overgeslagen die geen trackers zijn"
-  },
+  "Left out {n} that aren't trackers": {"one": "{n} overgeslagen die geen tracker is", "other": "{n} overgeslagen die geen trackers zijn"},
   "Offer": "Aanbieden",
   "Stop offering": "Niet meer aanbieden",
   "Open its report card": "Diagnostiekrapport openen",
@@ -5370,22 +5046,13 @@
   "Type server addresses, passwords and API keys on your phone instead of with the remote.": "Typ serveradressen, wachtwoorden en API-sleutels op je telefoon in plaats van met de afstandsbediening.",
   "NNTP providers": "NNTP-aanbieders",
   "None added yet": "Nog niets toegevoegd",
-  "{n} providers, {on} on": {
-    "one": "{n} aanbieder, {on} aan",
-    "other": "{n} aanbieders, {on} aan"
-  },
-  "{count}. {host}:{port} • {n} connections • Priority {priority}": {
-    "one": "{count}. {host}:{port} • {n} verbinding • Prioriteit {priority}",
-    "other": "{count}. {host}:{port} • {n} verbindingen • Prioriteit {priority}"
-  },
+  "{n} providers, {on} on": {"one": "{n} aanbieder, {on} aan", "other": "{n} aanbieders, {on} aan"},
+  "{count}. {host}:{port} • {n} connections • Priority {priority}": {"one": "{count}. {host}:{port} • {n} verbinding • Prioriteit {priority}", "other": "{count}. {host}:{port} • {n} verbindingen • Prioriteit {priority}"},
   "Add NNTP provider": "NNTP-aanbieder toevoegen",
   "That is as many providers as there can be (64).": "Dit is het maximale aantal aanbieders (64).",
   "Priority {priority}": "Prioriteit {priority}",
   "Newznab indexers": "Newznab-indexers",
-  "{n} indexers, {on} on": {
-    "one": "{n} indexer, {on} aan",
-    "other": "{n} indexers, {on} aan"
-  },
+  "{n} indexers, {on} on": {"one": "{n} indexer, {on} aan", "other": "{n} indexers, {on} aan"},
   "Add Newznab indexer": "Newznab-indexer toevoegen",
   "That is as many indexers as there can be (20).": "Dit is het maximale aantal indexers (20).",
   "Search lower priorities only as fallback": "Lagere prioriteiten alleen als terugvaloptie doorzoeken",
@@ -5404,10 +5071,7 @@
   "Maximum release size": "Maximale releasegrootte",
   "A season pack counts per episode when the season says how many it has.": "Een seizoenspakket telt per aflevering wanneer het seizoen het aantal afleveringen vermeldt.",
   "Maximum release age": "Maximale releaseleeftijd",
-  "{n} days": {
-    "one": "{n} dag",
-    "other": "{n} dagen"
-  },
+  "{n} days": {"one": "{n} dag", "other": "{n} dagen"},
   "Maximum results": "Maximaal aantal resultaten",
   "Results shown in all, from every indexer, after the filters and sorting. An indexer's own fetch limit stays as it is.": "Totaal aantal getoonde resultaten van alle indexers na filters en sortering. De eigen ophaallimiet van een indexer blijft zoals ingesteld.",
   "Default fetch limit": "Standaard ophaallimiet",
@@ -5558,14 +5222,8 @@
   "Applying…": "Toepassen…",
   "Tune {name}": "{name} afstemmen",
   "Checking the connection limit: {count} accepted so far…": "Verbindingslimiet controleren: {count} geaccepteerd tot nu toe…",
-  "Measuring port {port} with {n} connections…": {
-    "one": "Poort {port} meten met {n} verbinding…",
-    "other": "Poort {port} meten met {n} verbindingen…"
-  },
-  "Measuring {n} connections…": {
-    "one": "{n} verbinding meten…",
-    "other": "{n} verbindingen meten…"
-  },
+  "Measuring port {port} with {n} connections…": {"one": "Poort {port} meten met {n} verbinding…", "other": "Poort {port} meten met {n} verbindingen…"},
+  "Measuring {n} connections…": {"one": "{n} verbinding meten…", "other": "{n} verbindingen meten…"},
   "Could not download the test data. Check the internet connection and try again.": "Kon de testdata niet downloaden. Controleer de internetverbinding en probeer het opnieuw.",
   "This provider does not have the test articles, so its speed could not be measured.": "Deze aanbieder heeft de testartikelen niet, dus de snelheid kon niet worden gemeten.",
   "Too little arrived to measure a speed. Try again later.": "Er kwam te weinig binnen om een snelheid te meten. Probeer het later opnieuw.",
@@ -5611,10 +5269,7 @@
   "Previous station": "Vorige zender",
   "Next station": "Volgende zender",
   "Sleep timer (15, 30, 60 minutes)": "Slaaptimer (15, 30, 60 minuten)",
-  "Stops in {n} min": {
-    "one": "Stopt over {n} min",
-    "other": "Stopt over {n} min"
-  },
+  "Stops in {n} min": {"one": "Stopt over {n} min", "other": "Stopt over {n} min"},
   "Remove this stream": "Deze stream verwijderen",
   "A stream link starts with http:// or https://": "Een streamlink begint met http:// of https://",
   "Stream link": "Streamlink",
@@ -5644,10 +5299,7 @@
   "Mixed genres": "Gemengde genres",
   "TV shows": "Series",
   "Mix genres": "Genres combineren",
-  "  ·  {n} titles": {
-    "one": "  ·  {n} titel",
-    "other": "  ·  {n} titels"
-  },
+  "  ·  {n} titles": {"one": "  ·  {n} titel", "other": "  ·  {n} titels"},
   "Nothing has all of these. Try fewer must-haves or exclusions.": "Niets voldoet aan al deze voorwaarden. Probeer minder vereisten of uitsluitingen.",
   "Remove {label}": "{label} verwijderen",
   "Nothing to search": "Niets om in te zoeken",
@@ -5686,10 +5338,7 @@
   "No episodes in this season yet.": "Nog geen afleveringen in dit seizoen.",
   "Mark unwatched": "Markeren als onbekeken",
   "Directed by": "Geregisseerd door",
-  "{n} shows": {
-    "one": "{n} serie",
-    "other": "{n} series"
-  },
+  "{n} shows": {"one": "{n} serie", "other": "{n} series"},
   "Couldn't load {title}": "Kon {title} niet laden",
   "Empty for now": "Voorlopig leeg",
   "Nothing in this library yet.": "Nog niets in deze bibliotheek.",
@@ -5698,10 +5347,7 @@
   "You're in, {who}": "Je bent ingelogd, {who}",
   "No servers on this account yet. Ones shared with you later will show up here.": "Nog geen servers op dit account. Servers die later met je worden gedeeld verschijnen hier.",
   "Found {name}.": "{name} gevonden.",
-  "Found {n} servers.": {
-    "one": "{n} server gevonden.",
-    "other": "{n} servers gevonden."
-  },
+  "Found {n} servers.": {"one": "{n} server gevonden.", "other": "{n} servers gevonden."},
   "Welcome, {who}": "Welkom, {who}",
   "Connected to {serverName}.": "Verbonden met {serverName}.",
   "The code expired. Get a new one.": "De code is verlopen. Vraag een nieuwe aan.",
@@ -5778,10 +5424,7 @@
   "The highest-rated titles of all time": "De best beoordeelde titels aller tijden",
   "Joined LAN Bubble {bubbleId}": "Deelgenomen aan LAN-bubbel {bubbleId}",
   "{name} sent you a friend request": "{name} heeft je een vriendschapsverzoek gestuurd",
-  "{n} new friend requests": {
-    "one": "{n} nieuw vriendschapsverzoek",
-    "other": "{n} nieuwe vriendschapsverzoeken"
-  },
+  "{n} new friend requests": {"one": "{n} nieuw vriendschapsverzoek", "other": "{n} nieuwe vriendschapsverzoeken"},
   "Music is on in your room. Open the room to listen along.": "Er speelt muziek in je kamer. Open de kamer om mee te luisteren.",
   "{title} is on in your room. Open the room to watch together.": "{title} speelt af in je kamer. Open de kamer om samen te kijken.",
   "Lounge": "Lounge",
@@ -5991,68 +5634,32 @@
   "Any (OR)": "Een van (OF)",
   "Must have (AND)": "Moet bevatten (EN)",
   "Exclude (NOT)": "Uitsluiten (NIET)",
-  "Removed {n} songs from Liked songs": {
-    "one": "{n} nummer verwijderd uit Gelikete nummers",
-    "other": "{n} nummers verwijderd uit Gelikete nummers"
-  },
+  "Removed {n} songs from Liked songs": {"one": "{n} nummer verwijderd uit Gelikete nummers", "other": "{n} nummers verwijderd uit Gelikete nummers"},
   "Already in Liked songs": "Staat al in Gelikete nummers",
-  "Added {n} songs to Liked songs": {
-    "one": "{n} nummer toegevoegd aan Gelikete nummers",
-    "other": "{n} nummers toegevoegd aan Gelikete nummers"
-  },
-  "Playing next: {n} songs": {
-    "one": "Hierna afgespeeld: {n} nummer",
-    "other": "Hierna afgespeeld: {n} nummers"
-  },
-  "Added {n} songs to the queue": {
-    "one": "{n} nummer toegevoegd aan de wachtrij",
-    "other": "{n} nummers toegevoegd aan de wachtrij"
-  },
+  "Added {n} songs to Liked songs": {"one": "{n} nummer toegevoegd aan Gelikete nummers", "other": "{n} nummers toegevoegd aan Gelikete nummers"},
+  "Playing next: {n} songs": {"one": "Hierna afgespeeld: {n} nummer", "other": "Hierna afgespeeld: {n} nummers"},
+  "Added {n} songs to the queue": {"one": "{n} nummer toegevoegd aan de wachtrij", "other": "{n} nummers toegevoegd aan de wachtrij"},
   "Tap songs": "Tik op nummers",
   "Click the songs you want": "Klik op de nummers die je wilt",
   "Like them all": "Alles liken",
   "Unlike": "Like verwijderen",
   "Select songs": "Nummers selecteren",
   "Nothing new from {label}": "Niets nieuws van {label}",
-  "Brought in {n} from {label}": {
-    "one": "{n} geïmporteerd uit {label}",
-    "other": "{n} geïmporteerd uit {label}"
-  },
+  "Brought in {n} from {label}": {"one": "{n} geïmporteerd uit {label}", "other": "{n} geïmporteerd uit {label}"},
   "plan to watch, watching and on hold lists": "lijsten gepland, aan het kijken en gepauzeerd",
   "Planning list": "Geplande lijst",
   "Couldn't read your {label} lists: {e}": "Kon je lijsten van {label} niet lezen: {e}",
   "The import stopped part-way: {e}": "Het importeren is halverwege gestopt: {e}",
   "Reading your {label} lists…": "Je lijsten van {label} lezen…",
   "Everything on {label} is already in VyseTV.": "Alles van {label} staat al in VyseTV.",
-  "Found {n} titles on {label}. Nothing there changes.": {
-    "one": "{n} titel gevonden op {label}. Daar verandert niets.",
-    "other": "{n} titels gevonden op {label}. Daar verandert niets."
-  },
-  "{n} from your {watchlist}. New ones there keep coming in.": {
-    "one": "{n} uit je {watchlist}. Nieuwe blijven automatisch binnenkomen.",
-    "other": "{n} uit je {watchlist}. Nieuwe blijven automatisch binnenkomen."
-  },
+  "Found {n} titles on {label}. Nothing there changes.": {"one": "{n} titel gevonden op {label}. Daar verandert niets.", "other": "{n} titels gevonden op {label}. Daar verandert niets."},
+  "{n} from your {watchlist}. New ones there keep coming in.": {"one": "{n} uit je {watchlist}. Nieuwe blijven automatisch binnenkomen.", "other": "{n} uit je {watchlist}. Nieuwe blijven automatisch binnenkomen."},
   "History and Continue watching": "Geschiedenis en Verder kijken",
-  "{n} with films or episodes watched there (the newest), ticked here": {
-    "one": "{n} met daar bekeken films of afleveringen (de nieuwste), hier aangevinkt",
-    "other": "{n} met daar bekeken films of afleveringen (de nieuwste), hier aangevinkt"
-  },
-  "{n} with films or episodes watched there, ticked here": {
-    "one": "{n} met daar bekeken films of afleveringen, hier aangevinkt",
-    "other": "{n} met daar bekeken films of afleveringen, hier aangevinkt"
-  },
-  "{n} watched (the newest)": {
-    "one": "{n} bekeken (de nieuwste)",
-    "other": "{n} bekeken (de nieuwste)"
-  },
-  "{n} watched": {
-    "one": "{n} bekeken",
-    "other": "{n} bekeken"
-  },
-  "{n} to pick up where you left off": {
-    "one": "{n} om verder te gaan waar je gebleven was",
-    "other": "{n} om verder te gaan waar je gebleven was"
-  },
+  "{n} with films or episodes watched there (the newest), ticked here": {"one": "{n} met daar bekeken films of afleveringen (de nieuwste), hier aangevinkt", "other": "{n} met daar bekeken films of afleveringen (de nieuwste), hier aangevinkt"},
+  "{n} with films or episodes watched there, ticked here": {"one": "{n} met daar bekeken films of afleveringen, hier aangevinkt", "other": "{n} met daar bekeken films of afleveringen, hier aangevinkt"},
+  "{n} watched (the newest)": {"one": "{n} bekeken (de nieuwste)", "other": "{n} bekeken (de nieuwste)"},
+  "{n} watched": {"one": "{n} bekeken", "other": "{n} bekeken"},
+  "{n} to pick up where you left off": {"one": "{n} om verder te gaan waar je gebleven was", "other": "{n} om verder te gaan waar je gebleven was"},
   "Connect {label} from VyseTV on a computer for now": "Koppel {label} voorlopig via VyseTV op een computer",
   "{label} connected": "{label} gekoppeld",
   "{label} connected as {name}": "{label} gekoppeld als {name}",
@@ -6083,32 +5690,5 @@
   "Every episode": "Elke aflevering",
   "Mark all unwatched?": "Alles als onbekeken markeren?",
   "Every episode of {title} goes back to unwatched, here and on Trakt or Simkl if you use them.": "Elke aflevering van {title} gaat terug naar onbekeken, zowel hier als op Trakt of Simkl als je die gebruikt.",
-  "All watched": "Alles bekeken",
-  "Light theme": "Licht thema",
-  "Dark theme": "Donker thema",
-  "Reading mode": "Leesmodus",
-  "Scroll": "Scrollen",
-  "Page flip": "Omslaan",
-  "Tap zones": "Tikzones",
-  "Metadata": "Metadata",
-  "Crisp": "Crisp",
-  "AI Quota": "AI Quota",
-  "Monthly budget": "Monthly budget",
-  "KOReader Sync (kosync)": "KOReader Sync (kosync)",
-  "ArtCNN · denoise": "ArtCNN · denoise",
-  "Anime & art · neural upscale + denoise": "Anime & art · neural upscale + denoise",
-  "ArtCNN · sharpen": "ArtCNN · sharpen",
-  "Anime & art · neural upscale + sharpen": "Anime & art · neural upscale + sharpen",
-  "ArtCNN HQ · denoise": "ArtCNN HQ · denoise",
-  "Anime & art · high quality + denoise": "Anime & art · high quality + denoise",
-  "ArtCNN HQ · sharpen": "ArtCNN HQ · sharpen",
-  "Anime & art · high quality + sharpen": "Anime & art · high quality + sharpen",
-  "Anime4K · 2× upscale": "Anime4K · 2× upscale",
-  "Anime · 2× neural upscale": "Anime · 2× neural upscale",
-  "Anime4K · 2× upscale (HQ)": "Anime4K · 2× upscale (HQ)",
-  "Anime · HQ 2× neural upscale": "Anime · HQ 2× neural upscale",
-  "Anime4K · Mode A": "Anime4K · Mode A",
-  "Anime · restore lines + 2× upscale": "Anime · restore lines + 2× upscale",
-  "Anime4K · Mode A (HQ)": "Anime4K · Mode A (HQ)",
-  "Anime · HQ restore + 2× upscale": "Anime · HQ restore + 2× upscale"
+  "All watched": "Alles bekeken"
 }

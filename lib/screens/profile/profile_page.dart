@@ -2926,6 +2926,214 @@ class _DownloadsSectionState extends State<_DownloadsSection> {
               );
             },
           ),
+        _Row(
+          title: tr('Wi-Fi only'),
+          subtitle: tr('Pause queued downloads when using mobile data'),
+          trailing: _Toggle(AppSettings.downloadOnlyWifi),
+        ),
+        _Row(
+          title: tr('Download notifications'),
+          subtitle: tr('Show progress and completion alerts'),
+          trailing: _Toggle(AppSettings.downloadNotifications),
+        ),
+        ListenableBuilder(
+          listenable: AppSettings.downloadSpeedLimitKbps,
+          builder: (context, _) => _Row(
+            title: tr('Speed limit'),
+            subtitle: tr('Cap total download speed across active tasks'),
+            below: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: _Choice<int>(
+                value: AppSettings.downloadSpeedLimitKbps.value,
+                options: const [0, 512, 1024, 2048, 5120, 10240],
+                label: (v) => v == 0 ? tr('Unlimited') : (v < 1024 ? '$v KB/s' : '${v ~/ 1024} MB/s'),
+                onChanged: AppSettings.downloadSpeedLimitKbps.set,
+              ),
+            ),
+          ),
+        ),
+        ListenableBuilder(
+          listenable: AppSettings.downloadHeavySlots,
+          builder: (context, _) => _Row(
+            title: tr('Video download slots'),
+            subtitle: tr('How many videos or torrents run at once'),
+            below: _Choice<int>(
+              value: AppSettings.downloadHeavySlots.value,
+              options: const [1, 2, 3, 4],
+              label: (v) => '$v',
+              onChanged: AppSettings.downloadHeavySlots.set,
+            ),
+          ),
+        ),
+        ListenableBuilder(
+          listenable: AppSettings.downloadLightSlots,
+          builder: (context, _) => _Row(
+            title: tr('Chapter & song slots'),
+            subtitle: tr('How many manga, novel, song, or audiobook tasks run at once'),
+            below: _Choice<int>(
+              value: AppSettings.downloadLightSlots.value,
+              options: const [1, 2, 4, 6, 8],
+              label: (v) => '$v',
+              onChanged: AppSettings.downloadLightSlots.set,
+            ),
+          ),
+        ),
+        ListenableBuilder(
+          listenable: AppSettings.downloadVideoConnections,
+          builder: (context, _) => _Row(
+            title: tr('Video parallel connections'),
+            subtitle: tr('Split direct HTTP video downloads across multiple Range requests'),
+            below: _Choice<int>(
+              value: AppSettings.downloadVideoConnections.value,
+              options: const [1, 2, 4, 6, 8],
+              label: (v) => '$v',
+              onChanged: AppSettings.downloadVideoConnections.set,
+            ),
+          ),
+        ),
+        _Row(
+          title: tr('Resumable video downloads'),
+          subtitle: tr('Keep partial files and resume with HTTP Range headers'),
+          trailing: _Toggle(AppSettings.downloadResumableVideo),
+        ),
+        ListenableBuilder(
+          listenable: AppSettings.downloadPageConcurrency,
+          builder: (context, _) => _Row(
+            title: tr('Manga page concurrency'),
+            subtitle: tr('Parallel page downloads per chapter'),
+            below: _Choice<int>(
+              value: AppSettings.downloadPageConcurrency.value,
+              options: const [1, 2, 4, 6, 8],
+              label: (v) => '$v',
+              onChanged: AppSettings.downloadPageConcurrency.set,
+            ),
+          ),
+        ),
+        _Row(
+          title: tr('Save manga as CBZ'),
+          subtitle: tr('Pack each finished chapter into a portable .cbz archive with ComicInfo.xml'),
+          trailing: _Toggle(AppSettings.saveMangaAsCbz),
+        ),
+        _Row(
+          title: tr('Split tall manga images'),
+          subtitle: tr('Slice very tall webtoon strips into smaller PNG segments'),
+          trailing: _Toggle(AppSettings.splitTallMangaImages),
+        ),
+        ListenableBuilder(
+          listenable: AppSettings.downloadHlsConcurrency,
+          builder: (context, _) => _Row(
+            title: tr('HLS segment concurrency'),
+            subtitle: tr('Parallel segment workers for HLS streams'),
+            below: _Choice<int>(
+              value: AppSettings.downloadHlsConcurrency.value,
+              options: const [1, 2, 4, 6, 8],
+              label: (v) => '$v',
+              onChanged: AppSettings.downloadHlsConcurrency.set,
+            ),
+          ),
+        ),
+        ListenableBuilder(
+          listenable: AppSettings.novelDownloadFormat,
+          builder: (context, _) => _Row(
+            title: tr('Novel download format'),
+            subtitle: tr('File format written for saved novel chapters'),
+            below: _Choice<String>(
+              value: AppSettings.novelDownloadFormat.value,
+              options: const ['html', 'txt', 'md'],
+              label: (v) => v == 'txt' ? 'TXT' : v == 'md' ? 'Markdown' : 'HTML',
+              onChanged: AppSettings.novelDownloadFormat.set,
+            ),
+          ),
+        ),
+        _Row(
+          title: tr('Translate novels on download'),
+          subtitle: tr('Run AI translation before saving novel chapters offline'),
+          trailing: _Toggle(AppSettings.novelDownloadTranslated),
+        ),
+        ListenableBuilder(
+          listenable: AppSettings.novelDownloadDelayMs,
+          builder: (context, _) => _Row(
+            title: tr('Novel request delay'),
+            subtitle: tr('Pause between novel chapter requests to avoid rate limits'),
+            below: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: _Choice<int>(
+                value: AppSettings.novelDownloadDelayMs.value,
+                options: const [0, 600, 1200, 2000, 3000],
+                label: (v) => v == 0 ? tr('Off') : '${v}ms',
+                onChanged: AppSettings.novelDownloadDelayMs.set,
+              ),
+            ),
+          ),
+        ),
+        ListenableBuilder(
+          listenable: AppSettings.novelDownloadCooldownMs,
+          builder: (context, _) => _Row(
+            title: tr('Novel failure cooldown'),
+            subtitle: tr('Pause novel requests after a failure before retrying'),
+            below: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: _Choice<int>(
+                value: AppSettings.novelDownloadCooldownMs.value,
+                options: const [0, 30000, 60000, 120000],
+                label: (v) => v == 0 ? tr('Off') : '${v ~/ 1000}s',
+                onChanged: AppSettings.novelDownloadCooldownMs.set,
+              ),
+            ),
+          ),
+        ),
+        ListenableBuilder(
+          listenable: AppSettings.autoDownloadWhileReading,
+          builder: (context, _) => _Row(
+            title: tr('Auto-download while reading'),
+            subtitle: tr('Automatically queue the next chapters when reading manga or novels'),
+            below: _Choice<int>(
+              value: AppSettings.autoDownloadWhileReading.value,
+              options: const [0, 1, 2, 3, 5],
+              label: (v) => v == 0 ? tr('Off') : '$v',
+              onChanged: AppSettings.autoDownloadWhileReading.set,
+            ),
+          ),
+        ),
+        _Row(
+          title: tr('Auto-delete read chapters'),
+          subtitle: tr('Remove downloaded chapters once you read past them'),
+          trailing: _Toggle(AppSettings.autoDeleteAfterRead),
+        ),
+        ListenableBuilder(
+          listenable: AppSettings.externalDownloaderUrl,
+          builder: (context, _) => _Row(
+            title: tr('External downloader'),
+            subtitle: AppSettings.externalDownloaderUrl.value.trim().isEmpty
+                ? tr('Optional URL template with {url}, such as idmp://{url}')
+                : AppSettings.externalDownloaderUrl.value.trim(),
+            trailing: _SmallButton(
+              label: AppSettings.externalDownloaderUrl.value.trim().isEmpty ? tr('Set') : tr('Change'),
+              icon: Icons.open_in_new_rounded,
+              onTap: () async {
+                final ctrl = TextEditingController(text: AppSettings.externalDownloaderUrl.value);
+                final saved = await showVyseDialog<String>(
+                  context: context,
+                  builder: (dctx) => AlertDialog(
+                    backgroundColor: VyseColors.surfaceHi,
+                    title: Text(tr('External downloader')),
+                    content: TextField(
+                      controller: ctrl,
+                      decoration: InputDecoration(hintText: 'idmp://{url}'),
+                    ),
+                    actions: [
+                      TextButton(onPressed: () => Navigator.of(dctx).pop(null), child: Text(tr('Cancel'))),
+                      TextButton(onPressed: () => Navigator.of(dctx).pop(''), child: Text(tr('Clear'))),
+                      TextButton(onPressed: () => Navigator.of(dctx).pop(ctrl.text.trim()), child: Text(tr('Save'))),
+                    ],
+                  ),
+                );
+                ctrl.dispose();
+                if (saved != null) AppSettings.externalDownloaderUrl.set(saved);
+              },
+            ),
+          ),
+        ),
       ],
     );
   }

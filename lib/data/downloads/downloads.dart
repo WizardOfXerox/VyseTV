@@ -34,8 +34,23 @@ import '../playback/stream_proxy.dart';
 import '../subtitles/subtitles.dart'
     show SubtitleTrack, exactLanguage, fetchSubtitleContent, fetchSubtitlesFor, inLanguage, preferredLang;
 import '../sources/torrents.dart';
+import 'download_engine.dart';
 
-enum DownloadKind { file, hls, torrent, manga, music, audiobook }
+export 'download_engine.dart'
+    show
+        DownloadNetworkPolicy,
+        DownloadNetworkStatus,
+        DownloadNotifier,
+        DownloadRateLimiter,
+        DownloadSpeedTracker,
+        MultiConnDownloader,
+        NovelThrottle,
+        formatNovelChapter,
+        openInExternalDownloader,
+        packChapterAsCbz,
+        splitTallImageIfNeeded;
+
+enum DownloadKind { file, hls, torrent, manga, novel, music, audiobook }
 
 enum DownloadState { queued, running, paused, done, failed }
 
@@ -177,6 +192,10 @@ class DownloadItem {
   /// Bytes a second, while it runs (not saved).
   double speed = 0;
 
+  /// Lightweight items (manga, novels, songs, audiobooks) get their own parallel slots so a batch
+  /// of chapters never starves a video download and vice versa.
+  bool get isLight => kind == DownloadKind.manga || kind == DownloadKind.novel || kind == DownloadKind.music || kind == DownloadKind.audiobook;
+
   bool get isFolder => kind == DownloadKind.hls || kind == DownloadKind.manga;
 
   /// Pages or pieces, not bytes, say how far it is.
@@ -312,8 +331,45 @@ class Downloads extends ChangeNotifier {
   /// Hook supplied by `MusicDownloads` to resolve a playable audio stream URL for offline saving.
   static Future<({String url, Map<String, String> headers})?> Function(DownloadItem item)? resolveMusic;
 
-  /// How many run at once; the rest wait their turn.
-  static const _atOnce = 2;
+  /// Hook supplied by `NovelDownloads` to fetch offline HTML for a queued novel chapter.
+  static Future<String> Function(DownloadItem item)? resolveNovelHtml;
+
+  /// Optional hook to translate novel HTML when `AppSettings.novelDownloadTranslated` is enabled.
+  static Future<String> Function(String html)? translateNovelHtml;
+
+  /// Live bandwidth limiter, speed sparkline tracker, and novel anti-ban throttle.
+  final rateLimiter = DownloadRateLimiter(kbpsProvider: () => AppSettings.downloadSpeedLimitKbps.value);
+  final speedTracker = DownloadSpeedTracker(maxSamples: 30);
+  final novelThrottle = NovelThrottle();
+
+  /// Whether network policy currently holds queued downloads back (`noWifi` / `offline`).
+  bool get waitingForNetwork => !DownloadNetworkPolicy.instance.allowsStart(wifiOnly: AppSettings.downloadOnlyWifi.value);
+
+  DownloadNetworkStatus get networkStatus => DownloadNetworkPolicy.instance.status;
+
+  double get totalSpeed => _items
+      .where((d) => d.state == DownloadState.running)
+      .fold<double>(0, (sum, d) => sum + d.speed);
+
+  bool _policyWired = false;
+  void _wireNetworkPolicy() {
+    if (_policyWired) return;
+    _policyWired = true;
+    DownloadNetworkPolicy.instance.start();
+    DownloadNetworkPolicy.instance.addListener(_onNetworkOrLimitChanged);
+    AppSettings.downloadOnlyWifi.addListener(_onNetworkOrLimitChanged);
+    AppSettings.downloadHeavySlots.addListener(_pump);
+    AppSettings.downloadLightSlots.addListener(_pump);
+  }
+
+  void _onNetworkOrLimitChanged() {
+    notifyListeners();
+    _pump();
+  }
+
+  /// Parallel slots configured by settings (clamped to safe bounds).
+  int get _atOnceHeavy => AppSettings.downloadHeavySlots.value.clamp(1, 4);
+  int get _atOnceLight => AppSettings.downloadLightSlots.value.clamp(1, 8);
 
   final List<DownloadItem> _items = [];
   final _jobs = <String, _Job>{};
@@ -447,6 +503,7 @@ class Downloads extends ChangeNotifier {
       }
     }
     _loaded = true;
+    _wireNetworkPolicy();
     notifyListeners();
   }
 
@@ -476,6 +533,7 @@ class Downloads extends ChangeNotifier {
     await initialize();
     final uri = Uri.tryParse(r.url.split('#').first);
     if (r.kind == DownloadKind.manga) return _addChapter(r);
+    if (r.kind == DownloadKind.novel) return _addNovelChapter(r);
     if (r.kind == DownloadKind.music) return _addMusic(r);
     if (r.kind == DownloadKind.audiobook) return _addBookChapter(r);
     if (r.kind != DownloadKind.torrent && (uri == null || (uri.scheme != 'http' && uri.scheme != 'https'))) {
@@ -550,6 +608,48 @@ class Downloads extends ChangeNotifier {
       audioLanguage: null,
       subtitleLanguage: null,
       path: await _free(dir, _safeName(r.detail.isEmpty ? r.title : r.detail.split(' · ').first), null),
+      added: DateTime.now(),
+      meta: r.meta,
+    );
+    _items.insert(0, d);
+    _changed(save: true);
+    _pump();
+    return d;
+  }
+
+  /// A novel chapter saved as clean HTML under Novels/(series)/(0001 - chapter).html.
+  Future<DownloadItem> _addNovelChapter(DownloadRequest r) async {
+    final same = _items.where((d) => d.kind == DownloadKind.novel && d.url == r.url).firstOrNull;
+    if (same != null) {
+      if (same.state == DownloadState.failed || same.state == DownloadState.paused) resume(same);
+      return same;
+    }
+    final novel = r.meta['novel'] is Map ? r.meta['novel'] as Map : const {};
+    final sep = Platform.pathSeparator;
+    final dir = Directory('${(await root()).path}${sep}Novels$sep${_safeName('${novel['title'] ?? r.title}')}');
+    final idx = (r.meta['index'] as num?)?.toInt();
+    final stem = idx != null ? '${'${idx + 1}'.padLeft(4, '0')} - ${r.detail.isEmpty ? r.title : r.detail}' : (r.detail.isEmpty ? r.title : r.detail);
+    final ext = AppSettings.novelDownloadFormat.value == 'txt'
+        ? 'txt'
+        : AppSettings.novelDownloadFormat.value == 'md'
+        ? 'md'
+        : 'html';
+    final d = DownloadItem._(
+      id: '${DateTime.now().microsecondsSinceEpoch}${_items.length}',
+      title: r.title,
+      detail: r.detail,
+      poster: r.poster,
+      kind: DownloadKind.novel,
+      url: r.url,
+      headers: const {},
+      exactHeaders: false,
+      torrentHash: null,
+      torrentFile: null,
+      trackers: const [],
+      torrentTitle: null,
+      audioLanguage: null,
+      subtitleLanguage: null,
+      path: await _free(dir, _safeName(stem), ext),
       added: DateTime.now(),
       meta: r.meta,
     );
@@ -644,7 +744,7 @@ class Downloads extends ChangeNotifier {
     return d;
   }
 
-  /// Many chapters or music tracks at once: each one not here yet joins the queue.
+  /// Many chapters, novel chapters, or music tracks at once: each one not here yet joins the queue.
   Future<int> addAll(List<DownloadRequest> requests) async {
     await initialize();
     var added = 0;
@@ -652,6 +752,12 @@ class Downloads extends ChangeNotifier {
       if (r.kind == DownloadKind.music) {
         if (_items.any((d) => d.kind == DownloadKind.music && d.url == r.url && d.state != DownloadState.failed)) continue;
         await _addMusic(r);
+        added++;
+        continue;
+      }
+      if (r.kind == DownloadKind.novel) {
+        if (_items.any((d) => d.kind == DownloadKind.novel && d.url == r.url && d.state != DownloadState.failed)) continue;
+        await _addNovelChapter(r);
         added++;
         continue;
       }
@@ -666,6 +772,43 @@ class Downloads extends ChangeNotifier {
       added++;
     }
     return added;
+  }
+
+  /// Finished download of novel chapter [chapterKey], if present on disk.
+  DownloadItem? savedNovelChapter(String chapterKey) =>
+      _items.where((d) => d.kind == DownloadKind.novel && d.url == chapterKey && d.state == DownloadState.done).firstOrNull;
+
+  /// Saved offline HTML of novel chapter [chapterKey], or null if missing.
+  Future<String?> novelChapterHtml(String chapterKey) async {
+    await initialize();
+    final d = savedNovelChapter(chapterKey);
+    if (d == null) return null;
+    try {
+      final f = File(d.path);
+      if (!await f.exists()) return null;
+      final text = await f.readAsString();
+      return text.trim().isEmpty ? null : text;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Re-queues all failed downloads (Tadami-style retry failed). Returns how many were queued.
+  int retryFailed() {
+    var count = 0;
+    for (final d in _items.reversed) {
+      if (d.state == DownloadState.failed) {
+        d
+          ..state = DownloadState.queued
+          ..error = null;
+        count++;
+      }
+    }
+    if (count > 0) {
+      _changed(save: true);
+      _pump();
+    }
+    return count;
   }
 
   /// Finished download of music track [trackId], if present on disk.
@@ -735,7 +878,7 @@ class Downloads extends ChangeNotifier {
   /// Saves [content] (SubRip, WebVTT or ASS) as a subtitle of [d], beside it: "Film 2020.en.srt"
   /// by a file, "subtitle.en.srt" in a stream's folder. One in the same language is replaced.
   Future<void> saveSubtitle(DownloadItem d, String content, {required String lang, required String language}) async {
-    if (d.kind == DownloadKind.manga || content.trim().isEmpty) return;
+    if (d.kind == DownloadKind.manga || d.kind == DownloadKind.novel || content.trim().isEmpty) return;
     final ext = content.trimLeft().startsWith('WEBVTT') ? 'vtt' : (content.contains('[Script Info]') ? 'ass' : 'srt');
     final code = lang.split('-').first.toLowerCase().replaceAll(RegExp('[^a-z]'), '');
     final tag = code.isEmpty ? 'sub' : code;
@@ -812,16 +955,42 @@ class Downloads extends ChangeNotifier {
   }
 
   void _pump() {
-    var room = _atOnce - _jobs.length;
-    // oldest first among the ones waiting
+    _wireNetworkPolicy();
+    if (!_pinned && waitingForNetwork) {
+      if (_jobs.isEmpty) {
+        _tick?.cancel();
+        _tick = null;
+        unawaited(DownloadNotifier.instance.clearProgress());
+      }
+      return;
+    }
+    var heavyRunning = 0, lightRunning = 0;
+    for (final id in _jobs.keys) {
+      final item = _items.where((d) => d.id == id).firstOrNull;
+      if (item != null && item.isLight) {
+        lightRunning++;
+      } else {
+        heavyRunning++;
+      }
+    }
+    var heavyRoom = _atOnceHeavy - heavyRunning;
+    var lightRoom = _atOnceLight - lightRunning;
+    // oldest first among the ones waiting; heavy and light pools run independently
     for (final d in _items.reversed.where((d) => d.state == DownloadState.queued).toList()) {
-      if (room <= 0) break;
-      room--;
+      if (heavyRoom <= 0 && lightRoom <= 0) break;
+      if (d.isLight) {
+        if (lightRoom <= 0) continue;
+        lightRoom--;
+      } else {
+        if (heavyRoom <= 0) continue;
+        heavyRoom--;
+      }
       unawaited(_start(d));
     }
     if (_jobs.isEmpty) {
       _tick?.cancel();
       _tick = null;
+      unawaited(DownloadNotifier.instance.clearProgress());
     } else {
       _tick ??= Timer.periodic(const Duration(milliseconds: 600), (_) => _measure());
     }
@@ -830,11 +999,28 @@ class Downloads extends ChangeNotifier {
   final _last = <String, int>{};
 
   void _measure() {
+    var aggregate = 0.0;
+    var active = 0;
+    var pctSum = 0.0;
+    String activeTitle = tr('Downloads');
     for (final d in _items.where((d) => d.state == DownloadState.running)) {
       final before = _last[d.id] ?? d.received;
       final now = (d.received - before) / .6;
       d.speed = d.speed == 0 ? now : d.speed * .7 + now * .3; // smoothed
       _last[d.id] = d.received;
+      aggregate += d.speed;
+      active++;
+      pctSum += d.progress ?? 0;
+      activeTitle = d.title;
+    }
+    speedTracker.record(aggregate);
+    if (active > 0 && !_pinned) {
+      unawaited(DownloadNotifier.instance.showProgress(
+        enabled: AppSettings.downloadNotifications.value,
+        activeCount: active,
+        percent: (pctSum / active * 100).round(),
+        title: activeTitle,
+      ));
     }
     notifyListeners();
     unawaited(_save());
@@ -861,6 +1047,8 @@ class Downloads extends ChangeNotifier {
             await _hls(d, job);
           } else if (d.kind == DownloadKind.manga) {
             await _chapter(d, job);
+          } else if (d.kind == DownloadKind.novel) {
+            await _novel(d, job);
           } else if (d.kind == DownloadKind.music) {
             await _music(d, job);
           } else {
@@ -885,12 +1073,26 @@ class Downloads extends ChangeNotifier {
       d
         ..state = DownloadState.done
         ..speed = 0;
+      if (!_pinned) {
+        unawaited(DownloadNotifier.instance.showComplete(
+          enabled: AppSettings.downloadNotifications.value,
+          title: d.detail.isEmpty ? d.title : '${d.title} · ${d.detail}',
+          failed: false,
+        ));
+      }
     } catch (e) {
       if (job.stopped) return; // paused or removed: already dealt with
       d
         ..state = DownloadState.failed
         ..speed = 0
         ..error = _reason(e);
+      if (!_pinned) {
+        unawaited(DownloadNotifier.instance.showComplete(
+          enabled: AppSettings.downloadNotifications.value,
+          title: d.detail.isEmpty ? d.title : '${d.title} · ${d.detail}',
+          failed: true,
+        ));
+      }
     } finally {
       if (identical(_jobs[d.id], job)) _jobs.remove(d.id);
       job.finish();
@@ -910,15 +1112,53 @@ class Downloads extends ChangeNotifier {
   static Future<String> Function(SubtitleTrack track)? subtitleContentHook;
 
   Future<void> _maybeSaveSidecarSubtitle(DownloadItem d, _Job job) async {
-    if (d.kind == DownloadKind.manga || d.kind == DownloadKind.music) return;
+    if (d.kind == DownloadKind.manga || d.kind == DownloadKind.novel || d.kind == DownloadKind.music) return;
     if (d.subtitles.isNotEmpty) return;
-    final lk = d.subtitleLookup;
-    if (lk == null) return;
     final rawWant = (d.subtitleLanguage ?? '').trim();
     final lowerWant = rawWant.toLowerCase();
     if (lowerWant == 'off' || lowerWant == 'none') return;
     final hasExplicit = rawWant.isNotEmpty;
     if (!hasExplicit && !AppSettings.subtitlesEnabled) return;
+    final wantCode = hasExplicit ? (exactLanguage(rawWant) ?? lowerWant) : preferredLang();
+
+    // 1. Prefer subtitles shipped directly with the downloaded stream (anime/addon/scraper links).
+    final rawStreamSubs = d.meta['streamSubs'];
+    if (rawStreamSubs is List && rawStreamSubs.isNotEmpty) {
+      final streamTracks = <SubtitleTrack>[];
+      for (final e in rawStreamSubs) {
+        if (e is! Map) continue;
+        final url = '${e['url'] ?? ''}'.trim();
+        if (!url.startsWith('http')) continue;
+        streamTracks.add(SubtitleTrack(
+          id: '${e['id'] ?? url}',
+          provider: '${e['provider'] ?? 'Stream'}',
+          lang: '${e['lang'] ?? 'en'}',
+          language: '${e['language'] ?? 'English'}',
+          release: '${e['release'] ?? ''}',
+          url: url,
+          format: '${e['format'] ?? 'vtt'}',
+          headers: e['headers'] is Map
+              ? {for (final h in (e['headers'] as Map).entries) '${h.key}': '${h.value}'}
+              : const {},
+        ));
+      }
+      final preferred = inLanguage(streamTracks, wantCode);
+      final pick = preferred.firstOrNull ?? streamTracks.firstOrNull;
+      if (pick != null) {
+        try {
+          final content = await (subtitleContentHook ?? fetchSubtitleContent)(pick)
+              .timeout(const Duration(seconds: 6), onTimeout: () => '');
+          if (!job.stopped && content.trim().isNotEmpty && d.subtitles.isEmpty) {
+            await saveSubtitle(d, content, lang: pick.lang, language: pick.language);
+            return;
+          }
+        } catch (_) {}
+      }
+    }
+
+    // 2. Fallback: look up matching subtitle by TMDB id.
+    final lk = d.subtitleLookup;
+    if (lk == null) return;
     final tmdbId = (lk['tmdb'] as num?)?.toInt();
     if (tmdbId == null) return;
     try {
@@ -929,7 +1169,6 @@ class Downloads extends ChangeNotifier {
         episode: (lk['episode'] as num?)?.toInt(),
       ).timeout(const Duration(seconds: 4), onTimeout: () => const []);
       if (job.stopped || pool.isEmpty || d.subtitles.isNotEmpty) return;
-      final wantCode = hasExplicit ? (exactLanguage(rawWant) ?? lowerWant) : preferredLang();
       final mine = inLanguage(pool, wantCode).where((t) => t.provider != 'Built in').toList();
       final pick = mine.where((t) => !t.translated).firstOrNull ?? mine.firstOrNull;
       if (pick == null) return;
@@ -952,6 +1191,51 @@ class Downloads extends ChangeNotifier {
 
   // ── a file, or a torrent's file read through the engine ──
 
+  Future<void> _novel(DownloadItem d, _Job job) async {
+    final resolver = resolveNovelHtml;
+    if (resolver == null) throw DownloadRefused(tr('Novel downloads are not initialized yet.'));
+    await novelThrottle.waitTurn(
+      delayMs: AppSettings.novelDownloadDelayMs.value,
+      jitterMs: AppSettings.novelDownloadJitterMs.value,
+      cancelled: () => job.stopped,
+    );
+    if (job.stopped) return;
+    final timeoutMs = AppSettings.novelDownloadTimeoutMs.value.clamp(5000, 120000);
+    String html;
+    try {
+      html = await resolver(d).timeout(Duration(milliseconds: timeoutMs));
+    } catch (e) {
+      novelThrottle.noteFailure(AppSettings.novelDownloadCooldownMs.value);
+      rethrow;
+    }
+    if (job.stopped) return;
+    if (html.trim().isEmpty) {
+      throw DownloadRefused(tr('This chapter returned no text to save.'));
+    }
+    if (AppSettings.novelDownloadTranslated.value && translateNovelHtml != null) {
+      try {
+        final trHtml = await translateNovelHtml!(html);
+        if (trHtml.trim().isNotEmpty) html = trHtml;
+      } catch (_) {}
+    }
+    if (job.stopped) return;
+    final fmt = AppSettings.novelDownloadFormat.value;
+    final body = formatNovelChapter(html, fmt);
+    final file = File(d.path);
+    await file.parent.create(recursive: true);
+    final bytes = utf8.encode(body);
+    final tmp = File('${d.path}.part');
+    await tmp.writeAsBytes(bytes, flush: true);
+    if (job.stopped) {
+      await tmp.delete().catchError((Object _) => tmp);
+      return;
+    }
+    await tmp.rename(d.path);
+    d
+      ..received = bytes.length
+      ..total = bytes.length;
+  }
+
   Future<void> _music(DownloadItem d, _Job job) async {
     final resolver = resolveMusic;
     if (resolver == null) throw DownloadRefused(tr('Music downloads are not initialized yet.'));
@@ -964,6 +1248,25 @@ class Downloads extends ChangeNotifier {
   }
 
   Future<void> _file(DownloadItem d, _Job job, {String? overrideUrl, Map<String, String>? overrideHeaders}) async {
+    final conns = AppSettings.downloadVideoConnections.value.clamp(1, 8);
+    if (d.kind == DownloadKind.file && conns > 1 && AppSettings.downloadResumableVideo.value) {
+      final url = overrideUrl ?? d.url;
+      final used = await MultiConnDownloader.tryDownload(
+        url: url,
+        headers: overrideHeaders ?? d.headers,
+        destPath: d.path,
+        connections: conns,
+        stopped: () => job.stopped,
+        onProgress: (got, total) {
+          d
+            ..received = got
+            ..total = total;
+        },
+        limiter: rateLimiter,
+        clientFactory: resilientHttpClient,
+      );
+      if (used) return;
+    }
     try {
       await _fileOnce(d, job, overrideUrl: overrideUrl, overrideHeaders: overrideHeaders);
     } on _IsPlaylist {
@@ -993,7 +1296,12 @@ class Downloads extends ChangeNotifier {
         rq.headers.set(HttpHeaders.userAgentHeader, 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36');
       }
       rq.headers.removeAll(HttpHeaders.acceptEncodingHeader); // the bytes as they are, so they can be counted
-      if (have > 0) rq.headers.set(HttpHeaders.rangeHeader, 'bytes=$have-');
+      final allowResume = AppSettings.downloadResumableVideo.value;
+      if (allowResume && have > 0) {
+        rq.headers.set(HttpHeaders.rangeHeader, 'bytes=$have-');
+      } else {
+        have = 0;
+      }
       var res = await rq.close().timeout(Duration(seconds: torrent ? 120 : 30));
       if (res.statusCode == HttpStatus.requestedRangeNotSatisfiable && have > 0) {
         // what's on disk is no use to this host: start over
@@ -1043,6 +1351,8 @@ class Downloads extends ChangeNotifier {
         while (first != null || await body.moveNext()) {
           final chunk = first ?? body.current;
           first = null;
+          if (job.stopped) break;
+          await rateLimiter.consume(chunk.length, cancelled: () => job.stopped);
           if (job.stopped) break;
           sink.add(chunk);
           d.received += chunk.length;
@@ -1126,10 +1436,22 @@ class Downloads extends ChangeNotifier {
           continue;
         }
         final url = pages[i];
-        final r = await netClient.get(Uri.parse(url), headers: {'User-Agent': siteUA, ...?pictureHeaders(url)}).timeout(const Duration(seconds: 45));
-        if (job.stopped) return;
-        if (r.statusCode != 200 || r.bodyBytes.length < 64) throw HttpException('page ${i + 1} answered ${r.statusCode}');
-        var bytes = r.bodyBytes;
+        Uint8List? rawBytes;
+        for (var pTry = 1; ; pTry++) {
+          try {
+            final r = await netClient.get(Uri.parse(url), headers: {'User-Agent': siteUA, ...?pictureHeaders(url)}).timeout(const Duration(seconds: 45));
+            if (job.stopped) return;
+            if (r.statusCode != 200 || r.bodyBytes.length < 64) {
+              throw HttpException('page ${i + 1} answered ${r.statusCode}');
+            }
+            rawBytes = r.bodyBytes;
+            break;
+          } catch (_) {
+            if (job.stopped || pTry >= 3) rethrow;
+            await Future<void>.delayed(Duration(milliseconds: 500 * pTry));
+          }
+        }
+        var bytes = rawBytes;
         var ext = _pictureEnding(bytes);
         final fix = SitePictures.fixFor(url);
         if (fix != null) {
@@ -1137,17 +1459,44 @@ class Downloads extends ChangeNotifier {
           ext = 'png';
         }
         if (job.stopped) return;
-        final name = '$base.$ext';
-        await File('${d.path}$sep$name').writeAsBytes(bytes, flush: true);
-        names[i] = name;
-        d.received += bytes.length;
+        final parts = AppSettings.splitTallMangaImages.value
+            ? await splitTallImageIfNeeded(bytes)
+            : <Uint8List>[bytes];
+        if (parts.length == 1) {
+          final name = '$base.$ext';
+          await File('${d.path}$sep$name').writeAsBytes(parts.first, flush: true);
+          names[i] = name;
+          d.received += parts.first.length;
+        } else {
+          final subNames = <String>[];
+          for (var si = 0; si < parts.length; si++) {
+            final name = '${base}_${(si + 1).toString().padLeft(2, '0')}.png';
+            await File('${d.path}$sep$name').writeAsBytes(parts[si], flush: true);
+            subNames.add(name);
+            d.received += parts[si].length;
+          }
+          names[i] = subNames.join('|');
+        }
         d.partsDone = ++got;
       }
     }
 
-    await Future.wait([for (var w = 0; w < 3; w++) worker()]);
+    final pageWorkers = AppSettings.downloadPageConcurrency.value.clamp(1, 8);
+    await Future.wait([for (var w = 0; w < pageWorkers; w++) worker()]);
     if (job.stopped) return;
-    await File('${d.path}${sep}pages.json').writeAsString(json.encode(names));
+    final flatNames = [
+      for (final n in names)
+        if (n != null) ...n.split('|'),
+    ];
+    await File('${d.path}${sep}pages.json').writeAsString(json.encode(flatNames));
+    if (AppSettings.saveMangaAsCbz.value) {
+      await packChapterAsCbz(
+        dir: dir,
+        pageFileNames: flatNames,
+        seriesTitle: d.title,
+        chapterTitle: d.detail,
+      );
+    }
     d.total = d.received;
   }
 
@@ -1213,7 +1562,8 @@ class Downloads extends ChangeNotifier {
         }
       }
 
-      await Future.wait([for (var i = 0; i < 4; i++) worker()]);
+      final hlsWorkers = AppSettings.downloadHlsConcurrency.value.clamp(1, 8);
+      await Future.wait([for (var i = 0; i < hlsWorkers; i++) worker()]);
       if (job.stopped) return;
       if (failure == null) break;
       // Cached signed CDN URLs in plan.json can expire between pause and resume; rebuild once from master URL.
@@ -1258,6 +1608,12 @@ class Downloads extends ChangeNotifier {
               sink.add(chunk);
               got += chunk.length;
               d.received += chunk.length;
+              if (AppSettings.downloadSpeedLimitKbps.value > 0) {
+                sub?.pause();
+                unawaited(rateLimiter.consume(chunk.length, cancelled: () => job.stopped).then((_) {
+                  if (!job.stopped) sub?.resume();
+                }));
+              }
             },
             onError: (Object e, StackTrace st) {
               if (!done.isCompleted) done.completeError(e, st);

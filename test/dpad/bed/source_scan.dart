@@ -89,6 +89,7 @@ const _phases = <(String, int)>[
   ('lib/screens/shell/intro_screen.dart', 6),
   ('lib/screens/music/', 7),
   ('lib/screens/manga/', 7),
+  ('lib/screens/novel/novel_download_page.dart', 7),
   ('lib/screens/audiobooks/', 7),
   ('lib/screens/profile/profile_page.dart', 8),
   ('lib/screens/profile/liquid_glass_settings.dart', 8),

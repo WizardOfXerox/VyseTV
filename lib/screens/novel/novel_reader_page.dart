@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -8,6 +9,9 @@ import '../../core/layout.dart';
 import '../../core/nav.dart';
 import '../../core/platform/app_wakelock.dart';
 import '../../core/theme.dart';
+import '../../data/app_settings.dart';
+import '../../data/downloads/downloads.dart' show Downloads;
+import '../../data/novel/novel_downloads.dart';
 import '../../data/novel/novel_library.dart';
 import '../../data/novel/novel_plugins.dart';
 import '../../data/novel/novel_transforms.dart';
@@ -134,7 +138,10 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
     if (_prefetchedHtml.length >= 2) {
       _prefetchedHtml.remove(_prefetchedHtml.keys.first);
     }
-    final fut = NovelPlugins.chapterHtml(widget.source, widget.chapters[nextIdx]);
+    final nextCh = widget.chapters[nextIdx];
+    final Future<String> fut = NovelDownloads.localHtmlFor(widget.novel, nextCh).then(
+      (local) async => local != null && local.isNotEmpty ? local : await NovelPlugins.chapterHtml(widget.source, nextCh),
+    );
     _prefetchedHtml[nextIdx] = fut;
     fut.catchError((Object _) {
       _prefetchedHtml.remove(nextIdx);
@@ -482,11 +489,15 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
 
     try {
       String html;
-      if (cachedFut != null) {
+      final ch = widget.chapters[index];
+      final local = refresh ? null : await NovelDownloads.localHtmlFor(widget.novel, ch);
+      if (local != null && local.isNotEmpty) {
+        html = local;
+      } else if (cachedFut != null) {
         final got = await cachedFut;
-        html = got.isNotEmpty ? got : await NovelPlugins.chapterHtml(widget.source, widget.chapters[index], refresh: refresh);
+        html = got.isNotEmpty ? got : await NovelPlugins.chapterHtml(widget.source, ch, refresh: refresh);
       } else {
-        html = await NovelPlugins.chapterHtml(widget.source, widget.chapters[index], refresh: refresh);
+        html = await NovelPlugins.chapterHtml(widget.source, ch, refresh: refresh);
       }
       if (!mounted || gen != _loadGen) return;
       final parsedBlocks = AiTranslationService.extractChapterBlocks(html, baseSite: widget.source.site);
@@ -501,6 +512,27 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
 
       // the next chapter, fetched ahead so turning to it never waits
       _prefetchNextNovelChapter(index);
+      // Tadami-style auto-download next N chapters while reading.
+      final autoN = AppSettings.autoDownloadWhileReading.value;
+      if (autoN > 0 && index + 1 < widget.chapters.length) {
+        final end = math.min(widget.chapters.length, index + 1 + autoN);
+        final list = widget.chapters.sublist(index + 1, end);
+        unawaited(NovelDownloads.downloadChapters(
+          widget.novel,
+          widget.source,
+          list,
+          indices: {for (var i = index + 1; i < end; i++) widget.chapters[i].path: i},
+        ));
+      }
+      // Tadami-style auto-delete chapters already read behind current position.
+      if (AppSettings.autoDeleteAfterRead.value) {
+        final keep = AppSettings.autoDeleteKeepSlots.value.clamp(0, 5);
+        final cutoff = index - keep;
+        for (var i = 0; i < cutoff; i++) {
+          final d = Downloads.instance.savedNovelChapter(NovelDownloads.chapterKey(widget.novel, widget.chapters[i]));
+          if (d != null) unawaited(Downloads.instance.remove(d));
+        }
+      }
 
       unawaited(_maybeRestoreOrAutoTranslate(gen, index, parsedBlocks));
     } catch (e) {

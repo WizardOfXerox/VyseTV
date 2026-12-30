@@ -39,7 +39,10 @@ import 'data/catalog/tmdb.dart' show MyList;
 import 'data/catalog/tmdb_key.dart' show TmdbKey;
 import 'data/downloads/downloads.dart';
 import 'data/first_run.dart' show FirstRun;
+import 'data/downloads/downloads.dart' show Downloads;
 import 'data/music/music_downloads.dart' show MusicDownloads;
+import 'data/novel/novel_downloads.dart' show NovelDownloads;
+import 'data/translation/translation_service.dart' show AiTranslationService;
 import 'data/usenet/usenet.dart';
 import 'data/sources/torrents.dart' show Torrents;
 import 'data/music/music_library.dart' show MusicLibrary;
@@ -237,6 +240,18 @@ Future<void> _prepare() async {
   // this device, in the count of devices that use VyseTV (Settings > About turns it off)
   _safely(UsageCount.start);
   _safely(MusicDownloads.ensureWired);
+  _safely(NovelDownloads.ensureWired);
+  Downloads.translateNovelHtml = (html) async {
+    final blocks = AiTranslationService.extractChapterBlocks(html);
+    if (blocks.isEmpty) return html;
+    final out = StringBuffer();
+    for (final b in blocks) {
+      if (b.text.trim().isEmpty) continue;
+      final t = await AiTranslationService.instance.translateQuick(b.text);
+      out.writeln('<p>${t.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')}</p>');
+    }
+    return out.toString();
+  };
   _safely(PartyLive.start);
   _safely(PartyAlerts.start);
   final syncSources = <SyncSource>[

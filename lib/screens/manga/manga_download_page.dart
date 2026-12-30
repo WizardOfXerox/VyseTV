@@ -18,11 +18,12 @@ import '../../widgets/ambient.dart';
 /// own in Downloads (pages saved as pictures), read in the reader with or without the internet.
 /// Chapters already saved, or on their way, are marked and left out.
 class MangaDownloadPage extends StatefulWidget {
-  const MangaDownloadPage({super.key, required this.manga, required this.chapters});
+  const MangaDownloadPage({super.key, required this.manga, required this.chapters, this.startIndex = 0});
   final Manga manga;
 
   /// In reading order, oldest first.
   final List<MangaChapter> chapters;
+  final int startIndex;
 
   @override
   State<MangaDownloadPage> createState() => _MangaDownloadPageState();
@@ -66,6 +67,35 @@ class _MangaDownloadPageState extends State<MangaDownloadPage> {
     Navigator.of(context).maybePop();
   }
 
+  Future<void> _deleteSaved(List<DownloadItem> savedItems) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (dctx) => AlertDialog(
+        backgroundColor: VyseColors.surfaceHi,
+        title: Text(tr('Delete downloaded chapters?')),
+        content: Text(trn(savedItems.length, 'Remove {n} downloaded chapter from this device?', 'Remove {n} downloaded chapters from this device?')),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(dctx).pop(false), child: Text(tr('Cancel'))),
+          TextButton(onPressed: () => Navigator.of(dctx).pop(true), child: Text(tr('Delete'))),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    for (final d in savedItems) {
+      await Downloads.instance.remove(d);
+    }
+    if (!mounted) return;
+    showToast(context, Text(trn(savedItems.length, 'Deleted {n} chapter', 'Deleted {n} chapters')), icon: Icons.delete_outline_rounded);
+  }
+
+  List<MangaChapter> _nextMissing(List<MangaChapter> order, List<MangaChapter> missing, int? count) {
+    final missingIds = {for (final c in missing) c.id};
+    final from = widget.startIndex.clamp(0, order.length);
+    final unread = [for (var i = from; i < order.length; i++) if (missingIds.contains(order[i].id)) order[i]];
+    if (count == null) return unread;
+    return unread.take(count).toList();
+  }
+
   @override
   Widget build(BuildContext context) {
     final phone = Layout.isPhone(context);
@@ -80,6 +110,7 @@ class _MangaDownloadPageState extends State<MangaDownloadPage> {
           final there = _there;
           final order = widget.chapters;
           final missing = [for (final c in order) if (!there.containsKey(c.id) || there[c.id]!.state == DownloadState.failed) c];
+          final savedItems = [for (final c in order) if (there[c.id] case final d? when d.state == DownloadState.done) d];
           final picked = [for (final c in order) if (_picked.contains(c.id) && missing.contains(c)) c];
           final saved = order.length - missing.length;
           int indexAt(int i) => _newestFirst ? order.length - 1 - i : i;
@@ -110,6 +141,24 @@ class _MangaDownloadPageState extends State<MangaDownloadPage> {
                       label: picked.isEmpty ? tr('Download picked') : trn(picked.length, 'Download {n} picked', 'Download {n} picked'),
                       onTap: () => _download(picked),
                     ),
+                    if (savedItems.isNotEmpty)
+                      PillButton(
+                        icon: Icons.delete_outline_rounded,
+                        label: trn(savedItems.length, 'Delete {n} saved', 'Delete {n} saved'),
+                        onTap: () => _deleteSaved(savedItems),
+                      ),
+                  ]),
+                ),
+              ),
+              SliverPadding(
+                padding: EdgeInsetsDirectional.fromSTEB(inset, 0, right, 12),
+                sliver: SliverToBoxAdapter(
+                  child: Wrap(spacing: 6, runSpacing: 6, children: [
+                    FilterChipPill(label: tr('Next 1'), selected: false, onTap: () => _download(_nextMissing(order, missing, 1))),
+                    FilterChipPill(label: tr('Next 5'), selected: false, onTap: () => _download(_nextMissing(order, missing, 5))),
+                    FilterChipPill(label: tr('Next 10'), selected: false, onTap: () => _download(_nextMissing(order, missing, 10))),
+                    FilterChipPill(label: tr('Next 25'), selected: false, onTap: () => _download(_nextMissing(order, missing, 25))),
+                    FilterChipPill(label: tr('Unread'), selected: false, onTap: () => _download(_nextMissing(order, missing, null))),
                   ]),
                 ),
               ),

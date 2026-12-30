@@ -28,6 +28,19 @@ class _SavedSetPageState extends State<SavedSetPage> {
       case Shelf.manga:
         final ready = [for (final c in parts) if (c.state == DownloadState.done) c];
         openReader(context, manga: seriesOf(d), chapters: [for (final c in ready) chapterOf(c)], index: ready.indexOf(d));
+      case Shelf.novels:
+        final ready = [for (final c in parts) if (c.state == DownloadState.done) c];
+        final idx = ready.indexOf(d);
+        Navigator.of(context).push(
+          ShellRoute(
+            child: NovelReaderPage(
+              novel: NovelDownloads.novelOf(d),
+              source: NovelDownloads.sourceOf(d),
+              chapters: [for (final c in ready) NovelDownloads.chapterOf(c)],
+              initialChapterIndex: idx < 0 ? 0 : idx,
+            ),
+          ),
+        );
       default:
         unawaited(_play(context, d));
     }
@@ -76,7 +89,7 @@ class _SavedSetPageState extends State<SavedSetPage> {
                             final done = d.state == DownloadState.done;
                             final mobile = Platform.isAndroid || Platform.isIOS;
                             final what = await _menu(row, at, [
-                              if (done) ('play', s.shelf == Shelf.manga ? Icons.auto_stories_rounded : Icons.play_arrow_rounded, s.shelf == Shelf.manga ? tr('Read') : tr('Play')),
+                              if (done) ('play', s.shelf == Shelf.manga || s.shelf == Shelf.novels ? Icons.auto_stories_rounded : Icons.play_arrow_rounded, s.shelf == Shelf.manga || s.shelf == Shelf.novels ? tr('Read') : tr('Play')),
                               if (done) ('where', mobile ? Icons.info_outline_rounded : Icons.folder_open_rounded, mobile ? tr('Where it is') : tr('Open folder')),
                               ('delete', Icons.delete_outline_rounded, done ? tr('Delete') : tr('Remove')),
                             ]);
@@ -118,7 +131,7 @@ class _SavedSetPageState extends State<SavedSetPage> {
 
   Widget _header(BuildContext context, SavedSet s, List<DownloadItem> parts, bool phone) {
     final ready = s.ready.length, pending = s.pending;
-    final chapters = s.shelf == Shelf.manga || s.shelf == Shelf.audiobooks;
+    final chapters = s.shelf == Shelf.manga || s.shelf == Shelf.novels || s.shelf == Shelf.audiobooks;
     final author = s.shelf == Shelf.audiobooks ? (bookOf(s.first).author ?? '') : '';
     final facts = [
       if (author.isNotEmpty) author,
@@ -135,8 +148,8 @@ class _SavedSetPageState extends State<SavedSetPage> {
       children: [
         if (next != null)
           _Button(
-            icon: s.shelf == Shelf.manga ? Icons.auto_stories_rounded : Icons.play_arrow_rounded,
-            label: s.shelf == Shelf.manga
+            icon: s.shelf == Shelf.manga || s.shelf == Shelf.novels ? Icons.auto_stories_rounded : Icons.play_arrow_rounded,
+            label: s.shelf == Shelf.manga || s.shelf == Shelf.novels
                 ? tr('Read')
                 : code == null
                 ? tr('Play')
@@ -145,7 +158,9 @@ class _SavedSetPageState extends State<SavedSetPage> {
                 : tr('Play {episode}', {'episode': episodeLabel(code.season == 0 ? null : code.season, code.number)}),
             primary: true,
             start: true,
-            onTap: () => s.shelf == Shelf.audiobooks ? unawaited(_listen(context, parts)) : _start(s, parts, s.shelf == Shelf.manga ? parts.firstWhere((d) => d.state == DownloadState.done) : next),
+            onTap: () => s.shelf == Shelf.audiobooks
+                ? unawaited(_listen(context, parts))
+                : _start(s, parts, s.shelf == Shelf.manga || s.shelf == Shelf.novels ? parts.firstWhere((d) => d.state == DownloadState.done) : next),
           ),
         if (pending.isNotEmpty)
           () {
@@ -202,9 +217,11 @@ class _PartRow extends StatelessWidget {
     final title = switch (set.shelf) {
       Shelf.audiobooks => '${(d.bookChapter ?? 0) + 1}. ${d.detail}',
       Shelf.manga => [chapterOf(d).shown, ?chapterOf(d).subtitle].join(' · '),
+      Shelf.novels => NovelDownloads.chapterOf(d).name,
       _ => ep == null ? (d.detail.isEmpty ? d.title : d.detail) : (ep.name.isEmpty ? tr('Episode {n}', {'n': ep.number}) : '${ep.number}. ${ep.name}'),
     };
-    final (icon, word, act) = done ? (set.shelf == Shelf.manga ? Icons.auto_stories_rounded : Icons.play_arrow_rounded, set.shelf == Shelf.manga ? tr('Read') : tr('Play'), onPlay) : _next([d]);
+    final isReading = set.shelf == Shelf.manga || set.shelf == Shelf.novels;
+    final (icon, word, act) = done ? (isReading ? Icons.auto_stories_rounded : Icons.play_arrow_rounded, isReading ? tr('Read') : tr('Play'), onPlay) : _next([d]);
     final status = _status(d);
     final seen = done && SavedSet.isWatched(d);
     return Padding(

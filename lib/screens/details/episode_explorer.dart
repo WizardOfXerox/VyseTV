@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:cached_network_image/cached_network_image.dart';
@@ -12,6 +13,8 @@ import '../../core/theme.dart';
 import '../../data/app_settings.dart';
 import '../../data/catalog/meta_addons.dart';
 import '../../data/catalog/tmdb.dart';
+import '../../data/downloads/download_engine.dart' show DownloadNotifier;
+import '../../data/downloads/downloads.dart' show Downloads;
 import '../../data/downloads/episode_batch.dart';
 import '../../data/playback/watch_progress.dart';
 import '../../dpad/dpad_traversal.dart' show Dpad, DpadRail;
@@ -799,7 +802,8 @@ Future<void> _downloadSeasonBatch(
 ) async {
   final unwatched = {for (final e in episodes) if (!seen(e)) e.number};
   final selected = unwatched.isNotEmpty ? {...unwatched} : {for (final e in episodes) e.number};
-  final confirmed = await showVyseDialog<List<ExplorerEpisode>>(
+  var audioPref = defaultAudioPrefFor(show);
+  final result = await showVyseDialog<({List<ExplorerEpisode> episodes, AudioTrackPref audio, bool pickStream})>(
     context: context,
     useRootNavigator: true,
     builder: (ctx) => StatefulBuilder(
@@ -807,10 +811,20 @@ Future<void> _downloadSeasonBatch(
         backgroundColor: VyseColors.surfaceHi,
         title: ownText((season == 0 ? tr('Download Specials') : tr('Download Season {season}', {'season': season})), style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w800)),
         content: ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: 420, maxHeight: 360),
+        constraints: const BoxConstraints(maxWidth: 440, maxHeight: 420),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                children: [
+                  ChoiceChip(label: Text(tr('Sub')), selected: audioPref == AudioTrackPref.sub, onSelected: (_) => setState(() => audioPref = AudioTrackPref.sub)),
+                  ChoiceChip(label: Text(tr('Dub')), selected: audioPref == AudioTrackPref.dub, onSelected: (_) => setState(() => audioPref = AudioTrackPref.dub)),
+                  ChoiceChip(label: Text(tr('Any audio')), selected: audioPref == AudioTrackPref.any, onSelected: (_) => setState(() => audioPref = AudioTrackPref.any)),
+                ],
+              ),
+              const SizedBox(height: 8),
               Wrap(
                 spacing: 8,
                 runSpacing: 6,
@@ -842,21 +856,115 @@ Future<void> _downloadSeasonBatch(
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('Cancel'))),
+          if (selected.length == 1)
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, (
+                episodes: [for (final e in episodes) if (selected.contains(e.number)) e],
+                audio: audioPref,
+                pickStream: true,
+              )),
+              child: Text(tr('Pick stream…')),
+            ),
           FilledButton(
-            onPressed: selected.isEmpty ? null : () => Navigator.pop(ctx, [for (final e in episodes) if (selected.contains(e.number)) e]),
+            onPressed: selected.isEmpty ? null : () => Navigator.pop(ctx, (
+              episodes: [for (final e in episodes) if (selected.contains(e.number)) e],
+              audio: audioPref,
+              pickStream: false,
+            )),
             child: Text(trn(selected.length, 'Download {n}', 'Download {n}')),
           ),
         ],
       ),
     ),
   );
-  if (confirmed == null || confirmed.isEmpty || !context.mounted) return;
+  if (result == null || result.episodes.isEmpty || !context.mounted) return;
+  final confirmed = result.episodes;
+  if (result.pickStream && confirmed.length == 1) {
+    final ep = confirmed.first;
+    showToast(context, Text(tr('Searching available streams…'), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.travel_explore_rounded);
+    final candidates = await resolveEpisodeCandidates(show, season, ep.number, ep.name, audioPref: result.audio);
+    if (!context.mounted) return;
+    if (candidates.isEmpty) {
+      showToast(context, Text(tr('No matching streams found'), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.error_outline_rounded);
+      return;
+    }
+    final picked = await showVyseDialog<EpisodeCandidate>(
+      context: context,
+      useRootNavigator: true,
+      builder: (ctx) => VyseAlertDialog(
+        backgroundColor: VyseColors.surfaceHi,
+        title: ownText('${tr('Pick stream')} · S${season.toString().padLeft(2, '0')}E${ep.number.toString().padLeft(2, '0')}', style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w800)),
+        content: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 480, maxHeight: 380),
+          child: ListView.builder(
+            shrinkWrap: true,
+            itemCount: candidates.length,
+            itemBuilder: (_, i) {
+              final c = candidates[i];
+              final metaLine = [
+                if (c.displayAudio.isNotEmpty) c.displayAudio,
+                if (c.quality.isNotEmpty) c.quality,
+                if (c.subtitleCount > 0) trn(c.subtitleCount, '{n} sub', '{n} subs'),
+              ].join(' · ');
+              return ListTile(
+                dense: true,
+                title: ownText(c.sourceName, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700)),
+                subtitle: ownText(
+                  [metaLine, c.label].where((s) => s.isNotEmpty).join(' — '),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 12, color: VyseColors.textDim),
+                ),
+                onTap: () => Navigator.pop(ctx, c),
+              );
+            },
+          ),
+        ),
+        actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('Cancel')))],
+      ),
+    );
+    if (picked == null || !context.mounted) return;
+    await Downloads.instance.add(picked.request);
+    if (context.mounted) {
+      final info = [if (picked.displayAudio.isNotEmpty) picked.displayAudio, picked.sourceName].join(' · ');
+      showToast(context, ownText(tr('Queued {info} · downloading', {'info': info}), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.download_done_rounded);
+    }
+    return;
+  }
+
   showToast(context, Text(trn(confirmed.length, 'Finding streams for {n} episode(s)…', 'Finding streams for {n} episode(s)…'), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.download_rounded);
   final res = await queueEpisodeDownloads(
     show,
     season,
     [for (final e in confirmed) (number: e.number, name: e.name, runtime: e.runtime)],
+    audioPref: result.audio,
+    onProgress: (current, total, code, state, sourceInfo) {
+      if (state == 'finding') {
+        unawaited(DownloadNotifier.instance.showResolving(
+          enabled: AppSettings.downloadNotifications.value,
+          title: show.title,
+          body: tr('Finding stream for {code} ({i}/{n})', {'code': code, 'i': current, 'n': total}),
+        ));
+        if (context.mounted) {
+          showToast(
+            context,
+            ownText(tr('Finding stream for {code} ({i}/{n})', {'code': code, 'i': current, 'n': total}), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+            icon: Icons.travel_explore_rounded,
+          );
+        }
+      } else if (state == 'queued' && context.mounted) {
+        final label = sourceInfo == null ? code : '$code ($sourceInfo)';
+        showToast(
+          context,
+          ownText(tr('Queued {code} · downloading', {'code': label}), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+          icon: Icons.download_done_rounded,
+        );
+      }
+    },
   );
+  if (res.queued == 0) {
+    unawaited(DownloadNotifier.instance.clearProgress());
+  }
   if (!context.mounted) return;
   final parts = [
     if (res.queued > 0) trn(res.queued, '{n} queued', '{n} queued'),

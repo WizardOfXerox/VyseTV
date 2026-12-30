@@ -310,6 +310,29 @@ class AppSettings {
   /// USB drive's or memory card's folder for VyseTV.
   static final downloadFolder = Setting<String>('device.downloadFolder', '');
 
+  // Tadami-inspired download engine & automation settings.
+  static final downloadOnlyWifi = Setting<bool>('device.dl.wifiOnly', false);
+  static final downloadSpeedLimitKbps = Setting<int>('device.dl.speedLimitKbps', 0);
+  static final downloadHeavySlots = Setting<int>('device.dl.heavySlots', 2);
+  static final downloadLightSlots = Setting<int>('device.dl.lightSlots', 4);
+  static final downloadPageConcurrency = Setting<int>('device.dl.pageConcurrency', 4);
+  static final downloadHlsConcurrency = Setting<int>('device.dl.hlsConcurrency', 4);
+  static final downloadVideoConnections = Setting<int>('device.dl.videoConnections', 4);
+  static final downloadResumableVideo = Setting<bool>('device.dl.resumableVideo', true);
+  static final novelDownloadDelayMs = Setting<int>('device.dl.novelDelayMs', 1200);
+  static final novelDownloadJitterMs = Setting<int>('device.dl.novelJitterMs', 400);
+  static final novelDownloadTimeoutMs = Setting<int>('device.dl.novelTimeoutMs', 30000);
+  static final novelDownloadCooldownMs = Setting<int>('device.dl.novelCooldownMs', 60000);
+  static final novelDownloadFormat = Setting<String>('device.dl.novelFormat', 'html');
+  static final novelDownloadTranslated = Setting<bool>('device.dl.novelTranslated', false);
+  static final saveMangaAsCbz = Setting<bool>('device.dl.saveCbz', false);
+  static final splitTallMangaImages = Setting<bool>('device.dl.splitTall', false);
+  static final autoDeleteAfterRead = Setting<bool>('device.dl.autoDeleteRead', false);
+  static final autoDeleteKeepSlots = Setting<int>('device.dl.autoDeleteKeep', 0);
+  static final autoDownloadWhileReading = Setting<int>('device.dl.autoNextChapters', 0);
+  static final downloadNotifications = Setting<bool>('device.dl.notifications', true);
+  static final externalDownloaderUrl = Setting<String>('device.dl.externalUrl', '');
+
   /// Settings > Appearance > Smooth motion (an Android phone or tablet): the screen's fastest
   /// refresh rate, 90 or 120 Hz, while VyseTV is in front (core/platform/smooth_motion.dart).
   static final smoothMotion = Setting<bool>('device.smoothMotion', true);
@@ -559,7 +582,13 @@ class AppSettings {
         usenetAllowPrivate, usenetSearchUserAgent, usenetDownloadUserAgent, usenetFallback, usenetFallbackMax, usenetHoleFilling, usenetMaxMissing,
         usenetMaxConsecutiveMissing, usenetPrefetch, usenetCacheNzb, usenetFastMkv, usenetFastNzb, usenetPrewarm, usenetProfile, usenetReadAhead, usenetMaxConnections,
         dns, dnsUrl, discord, discordTitles, gamepad, usageCount,
-        preferredQuality, defaultVolume, autoNextSeconds, audioLanguage, audioServers, downloadFolder, smoothMotion, videoBrightness, contentWarning, lastSources,
+        preferredQuality, defaultVolume, autoNextSeconds, audioLanguage, audioServers, downloadFolder,
+        downloadOnlyWifi, downloadSpeedLimitKbps, downloadHeavySlots, downloadLightSlots,
+        downloadPageConcurrency, downloadHlsConcurrency, downloadVideoConnections, downloadResumableVideo,
+        novelDownloadDelayMs, novelDownloadJitterMs, novelDownloadTimeoutMs, novelDownloadCooldownMs,
+        novelDownloadFormat, novelDownloadTranslated, saveMangaAsCbz, splitTallMangaImages,
+        autoDeleteAfterRead, autoDeleteKeepSlots, autoDownloadWhileReading, downloadNotifications,
+        externalDownloaderUrl, smoothMotion, videoBrightness, contentWarning, lastSources,
       ];
 
   static Future<void> initialize() async {

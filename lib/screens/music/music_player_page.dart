@@ -13,7 +13,9 @@ import '../../core/platform/platform_detector.dart';
 import '../../core/theme.dart';
 import '../../core/lean.dart';
 import '../../data/app_settings.dart';
+import '../../data/downloads/downloads.dart' show DownloadState, Downloads;
 import '../../data/lan_sync/lan_handoff_router.dart' show LanHandoffRouter;
+import '../../data/music/music_downloads.dart';
 import '../../data/music/music_player.dart';
 import '../../data/party/rooms.dart';
 import '../../data/party/watch_party.dart';
@@ -527,6 +529,42 @@ class _Info extends StatelessWidget {
           color: VyseDark.textDim,
           onPressed: () => showAddToPlaylist(context, [track]),
           icon: const Icon(Icons.playlist_add_rounded),
+        ),
+        ListenableBuilder(
+          listenable: Downloads.instance,
+          builder: (context, _) {
+            final item = MusicDownloads.itemFor(track.id);
+            final done = item?.state == DownloadState.done;
+            final active = item?.state == DownloadState.running || item?.state == DownloadState.queued;
+            return IconButton(
+              tooltip: done
+                  ? tr('Remove downloaded song')
+                  : active
+                  ? tr('Downloading')
+                  : tr('Download song for offline'),
+              iconSize: 22,
+              color: done || active ? accentOf(context) : VyseDark.textDim,
+              onPressed: () async {
+                if (done) {
+                  await MusicDownloads.removeTrack(track.id);
+                  if (context.mounted) showToast(context, Text(tr('Removed from Downloads')), icon: Icons.delete_outline_rounded);
+                } else if (active) {
+                  Downloads.instance.pause(item!);
+                  if (context.mounted) showToast(context, Text(tr('Paused in Downloads')), icon: Icons.pause_rounded);
+                } else {
+                  await MusicDownloads.downloadTrack(track);
+                  if (context.mounted) showToast(context, Text(tr('Downloading song')), icon: Icons.download_rounded);
+                }
+              },
+              icon: Icon(
+                done
+                    ? Icons.download_done_rounded
+                    : active
+                    ? Icons.downloading_rounded
+                    : Icons.download_rounded,
+              ),
+            );
+          },
         ),
         IconButton(
           tooltip: tr('Start radio from this song'),

@@ -391,13 +391,13 @@
   "TV Shows": "Serie TV",
   "Anime": "Anime",
   "Shorts": "Shorts",
+  "Manga": "Manga",
+  "Novels": "Romanzi",
   "Top Rated": "Più votati",
   "Party": "Party",
   "My List": "La mia lista",
   "Downloads": "Download",
   "Servers": "Server",
-  "Manga": "Manga",
-  "Novels": "Romanzi",
   "Audiobooks": "Audiolibri",
   "Radio": "Radio",
   "Live TV": "TV in diretta",
@@ -442,10 +442,7 @@
   "Debrid keys, FebBox token, custom TMDB key, AI Translation keys, and Usenet providers/indexers. Keep private.": "Chiavi debrid, token FebBox, chiave TMDB personalizzata, chiavi di traduzione IA e provider/indicizzatori Usenet. Mantienile private.",
   "VyseTV Backup & Restore": "Backup e ripristino VyseTV",
   "Connected to {device} (profile: {profile}).": "Connesso a {device} (profilo: {profile}).",
-  "Selected backup holds {n} items.": {
-    "one": "Il backup selezionato contiene {n} elemento.",
-    "other": "Il backup selezionato contiene {n} elementi."
-  },
+  "Selected backup holds {n} items.": {"one": "Il backup selezionato contiene {n} elemento.", "other": "Il backup selezionato contiene {n} elementi."},
   "It includes API keys.": "Include chiavi API.",
   "Download Backup (.json)": "Scarica backup (.json)",
   "Restore onto {device}": "Ripristina su {device}",
@@ -583,6 +580,10 @@
   "Not on Home, Discover, catalog rows or in Search. Coming soon still lists them": "Non appaiono in Home, Esplora, nei cataloghi né nella ricerca. In arrivo li elenca comunque",
   "Shown": "Visibili",
   "Every title shows wherever it comes up, out or not": "Tutti i titoli vengono mostrati ovunque appaiano, usciti o meno",
+  "Download progress and completion alerts": "Download progress and completion alerts",
+  "{n} downloads active": {"one": "{n} download active", "other": "{n} downloads active"},
+  "Download failed": "Download failed",
+  "Download complete": "Download complete",
   "Choose where downloads go": "Scegli dove salvare i download",
   "This device": "Questo dispositivo",
   "USB drive or memory card": "Unità USB o scheda di memoria",
@@ -596,16 +597,15 @@
   "It stopped answering. Try again.": "Ha smesso di rispondere. Riprova.",
   "Couldn't reach it. The link may have run out: download it again from the player.": "Impossibile raggiungerlo. Il link potrebbe essere scaduto: scaricalo di nuovo dal lettore.",
   "It couldn't be downloaded. Try again, or pick another source.": "Impossibile scaricarlo. Riprova o scegli un'altra sorgente.",
+  "Novel downloads are not initialized yet.": "Novel downloads are not initialized yet.",
+  "This chapter returned no text to save.": "This chapter returned no text to save.",
   "Music downloads are not initialized yet.": "I download musicali non sono ancora inizializzati.",
   "Couldn't find a downloadable audio stream for this song.": "Impossibile trovare un flusso audio scaricabile per questo brano.",
   "This chapter's file isn't there any more. Try another result for this book.": "Il file di questo capitolo non è più disponibile. Prova un altro risultato per questo libro.",
   "This link isn't a video file. Pick another source and try again.": "Questo link non è un file video. Scegli un'altra sorgente e riprova.",
   "This chapter has no pages to download (it may be locked on its site).": "Questo capitolo non ha pagine da scaricare (potrebbe essere bloccato sul sito).",
   "Live streams can't be downloaded.": "I flussi in diretta non possono essere scaricati.",
-  "Wrong 6-digit code ({n} attempts remaining)": {
-    "one": "Codice a 6 cifre errato ({n} tentativo rimasto)",
-    "other": "Codice a 6 cifre errato ({n} tentativi rimasti)"
-  },
+  "Wrong 6-digit code ({n} attempts remaining)": {"one": "Codice a 6 cifre errato ({n} tentativo rimasto)", "other": "Codice a 6 cifre errato ({n} tentativi rimasti)"},
   "Disabled": "Disattivato",
   "Scanned QR code is empty": "Il codice QR scansionato è vuoto",
   "Joined Bubble {bubbleId}": "Unito alla Bolla {bubbleId}",
@@ -1271,10 +1271,7 @@
   "Dolby Vision is not shown · {whyNot}": "Dolby Vision non mostrato · {whyNot}",
   "mono": "mono",
   "stereo": "stereo",
-  "{n} channels": {
-    "one": "{n} canale",
-    "other": "{n} canali"
-  },
+  "{n} channels": {"one": "{n} canale", "other": "{n} canali"},
   "As the TV's sound settings send it · immersive ({immersive})": "Come inviato dalle impostazioni audio della TV · immersivo ({immersive})",
   "As the TV's sound settings send it": "Come inviato dalle impostazioni audio della TV",
   "Passthrough is off": "Il passthrough è disattivo",
@@ -1340,14 +1337,8 @@
   "Favorites": "Preferiti",
   "Recent": "Recenti",
   "My Streams": "I miei flussi",
-  "{n} plugins: {names} and {more} more": {
-    "one": "{n} plugin: {names} e altri {more}",
-    "other": "{n} plugin: {names} e altri {more}"
-  },
-  "{n} plugins: {names}": {
-    "one": "{n} plugin: {names}",
-    "other": "{n} plugin: {names}"
-  },
+  "{n} plugins: {names} and {more} more": {"one": "{n} plugin: {names} e altri {more}", "other": "{n} plugin: {names} e altri {more}"},
+  "{n} plugins: {names}": {"one": "{n} plugin: {names}", "other": "{n} plugin: {names}"},
   "Anything": "Qualsiasi",
   "That link is gone (404): the file was deleted or moved.": "Quel link non esiste più (404): il file è stato eliminato o spostato.",
   "Couldn't read that link. Check it (a repo.json, or an addon's manifest.json).": "Impossibile leggere quel link. Controllalo (un file repo.json o il manifest.json di un add-on).",
@@ -1583,14 +1574,8 @@
   "Couldn't download it: {why}": "Impossibile scaricarlo: {why}",
   "no connection": "nessuna connessione",
   "Telegram can't be reached. Check the connection; if Telegram is blocked where you are, add a proxy.": "Impossibile raggiungere Telegram. Controlla la connessione; se Telegram è bloccato nella tua area, aggiungi un proxy.",
-  "Telegram asks to wait {n} minutes before trying again.": {
-    "one": "Telegram chiede di attendere {n} minuto prima di riprovare.",
-    "other": "Telegram chiede di attendere {n} minuti prima di riprovare."
-  },
-  "Telegram asks to wait {n} seconds before trying again.": {
-    "one": "Telegram chiede di attendere {n} secondo prima di riprovare.",
-    "other": "Telegram chiede di attendere {n} secondi prima di riprovare."
-  },
+  "Telegram asks to wait {n} minutes before trying again.": {"one": "Telegram chiede di attendere {n} minuto prima di riprovare.", "other": "Telegram chiede di attendere {n} minuti prima di riprovare."},
+  "Telegram asks to wait {n} seconds before trying again.": {"one": "Telegram chiede di attendere {n} secondo prima di riprovare.", "other": "Telegram chiede di attendere {n} secondi prima di riprovare."},
   "Telegram asks to wait a moment before trying again.": "Telegram chiede di attendere un momento prima di riprovare.",
   "That phone number isn't right. Put it with the country code, as +44 7700 900123.": "Questo numero di telefono non è valido. Inseriscilo con il prefisso internazionale, ad esempio +39 333 1234567.",
   "Telegram has blocked this phone number.": "Telegram ha bloccato questo numero di telefono.",
@@ -1763,14 +1748,8 @@
   "Last request failed: API key rejected": "Ultima richiesta fallita: chiave API rifiutata",
   "Last request failed: could not reach the indexer": "Ultima richiesta fallita: impossibile raggiungere l'indicizzatore",
   "Last request failed: unexpected response": "Ultima richiesta fallita: risposta imprevista",
-  "{n} API hits left": {
-    "one": "{n} chiamata API rimasta",
-    "other": "{n} chiamate API rimaste"
-  },
-  "{n} grabs left": {
-    "one": "{n} download rimasto",
-    "other": "{n} download rimasti"
-  },
+  "{n} API hits left": {"one": "{n} chiamata API rimasta", "other": "{n} chiamate API rimaste"},
+  "{n} grabs left": {"one": "{n} download rimasto", "other": "{n} download rimasti"},
   "{parts} (as of {at})": "{parts} (alle {at})",
   "Indexer connection succeeded.": "Connessione all'indicizzatore riuscita.",
   "Could not connect. Check the API URL, key and indexer limits.": "Impossibile connettersi. Controlla URL API, chiave e limiti dell'indicizzatore.",
@@ -1900,14 +1879,8 @@
   "That is too long for a sorting profile.": "Troppo lungo per essere un profilo di ordinamento.",
   "That isn't a sorting profile. Paste all of what was copied.": "Non è un profilo di ordinamento. Incolla tutto ciò che è stato copiato.",
   "That isn't a sorting profile.": "Non è un profilo di ordinamento.",
-  "{n} tiers": {
-    "one": "{n} livello",
-    "other": "{n} livelli"
-  },
-  "{n} rules": {
-    "one": "{n} regola",
-    "other": "{n} regole"
-  },
+  "{n} tiers": {"one": "{n} livello", "other": "{n} livelli"},
+  "{n} rules": {"one": "{n} regola", "other": "{n} regole"},
   "Multiple audio languages": "Più lingue audio",
   "Dual audio": "Doppio audio",
   "Quality tier": "Livello di qualità",
@@ -2008,10 +1981,7 @@
   "{pausedSearches} paused": "{pausedSearches} in pausa",
   "Searches": "Ricerche",
   "Searches with results": "Ricerche con risultati",
-  "{percent}% · {n} releases on average": {
-    "one": "{percent}% · {n} release in media",
-    "other": "{percent}% · {n} release in media"
-  },
+  "{percent}% · {n} releases on average": {"one": "{percent}% · {n} release in media", "other": "{percent}% · {n} release in media"},
   "Average response": "Risposta media",
   "{avg} ms": "{avg} ms",
   "Limit answers": "Risposte di limite",
@@ -2209,12 +2179,28 @@
   "Sharper upscale · light on the GPU": "Upscaling più nitido · leggero sulla GPU",
   "ArtCNN": "ArtCNN",
   "Anime & art · neural upscale": "Anime e illustrazioni · upscaling neurale",
+  "ArtCNN · denoise": "ArtCNN · denoise",
+  "Anime & art · neural upscale + denoise": "Anime & art · neural upscale + denoise",
+  "ArtCNN · sharpen": "ArtCNN · sharpen",
+  "Anime & art · neural upscale + sharpen": "Anime & art · neural upscale + sharpen",
   "ArtCNN · high quality": "ArtCNN · alta qualità",
   "Anime & art · needs a strong GPU": "Anime e illustrazioni · richiede una GPU potente",
+  "ArtCNN HQ · denoise": "ArtCNN HQ · denoise",
+  "Anime & art · high quality + denoise": "Anime & art · high quality + denoise",
+  "ArtCNN HQ · sharpen": "ArtCNN HQ · sharpen",
+  "Anime & art · high quality + sharpen": "Anime & art · high quality + sharpen",
   "Anime4K": "Anime4K",
   "Anime · restores lines": "Anime · ripristina le linee",
   "Anime4K · high quality": "Anime4K · alta qualità",
   "Anime · needs a strong GPU": "Anime · richiede una GPU potente",
+  "Anime4K · 2× upscale": "Anime4K · 2× upscale",
+  "Anime · 2× neural upscale": "Anime · 2× neural upscale",
+  "Anime4K · 2× upscale (HQ)": "Anime4K · 2× upscale (HQ)",
+  "Anime · HQ 2× neural upscale": "Anime · HQ 2× neural upscale",
+  "Anime4K · Mode A": "Anime4K · Mode A",
+  "Anime · restore lines + 2× upscale": "Anime · restore lines + 2× upscale",
+  "Anime4K · Mode A (HQ)": "Anime4K · Mode A (HQ)",
+  "Anime · HQ restore + 2× upscale": "Anime · HQ restore + 2× upscale",
   "Picture-in-picture is turned off for VyseTV in Android settings": "Picture-in-picture è disattivato per VyseTV nelle impostazioni di Android",
   "Picture-in-picture needs Android 8 or newer": "Picture-in-picture richiede Android 8 o versioni successive",
   "This device doesn't do picture-in-picture": "Questo dispositivo non supporta il picture-in-picture",
@@ -2228,16 +2214,10 @@
   "From AniList": "Da AniList",
   "Close search": "Chiudi ricerca",
   "Search anime": "Cerca anime",
-  "{n} episodes": {
-    "one": "{n} episodio",
-    "other": "{n} episodi"
-  },
+  "{n} episodes": {"one": "{n} episodio", "other": "{n} episodi"},
   "See it": "Scopri",
   "Any genre": "Qualsiasi genere",
-  "{n} picked": {
-    "one": "{n} selezionato",
-    "other": "{n} selezionati"
-  },
+  "{n} picked": {"one": "{n} selezionato", "other": "{n} selezionati"},
   "Not {first}": "Escludi {first}",
   "Sort": "Ordina",
   "Best match": "Migliore corrispondenza",
@@ -2260,16 +2240,10 @@
   "Couldn't load more · Retry": "Impossibile caricare altro · Riprova",
   "That's everything": "È tutto",
   "5,000+ titles": "Oltre 5.000 titoli",
-  "{n} titles": {
-    "one": "{n} titolo",
-    "other": "{n} titoli"
-  },
+  "{n} titles": {"one": "{n} titolo", "other": "{n} titoli"},
   "Search anime by name (English, romaji or Japanese)": "Cerca anime per nome (inglese, romaji o giapponese)",
   "Clear": "Cancella",
-  "{n} ep": {
-    "one": "{n} ep.",
-    "other": "{n} ep."
-  },
+  "{n} ep": {"one": "{n} ep.", "other": "{n} ep."},
   "Must have {g}": "Deve avere {g}",
   "Not {g}": "Senza {g}",
   "Not {t}": "Senza {t}",
@@ -2316,14 +2290,8 @@
   "Any": "Qualsiasi",
   "Downloading {title}": "Download di {title}",
   "Every chapter is in Downloads": "Tutti i capitoli sono in Download",
-  "Downloading {n} chapters": {
-    "one": "Download di {n} capitolo",
-    "other": "Download di {n} capitoli"
-  },
-  "{done} of {n} downloaded": {
-    "one": "{done} di {n} scaricato",
-    "other": "{done} di {n} scaricati"
-  },
+  "Downloading {n} chapters": {"one": "Download di {n} capitolo", "other": "Download di {n} capitoli"},
+  "{done} of {n} downloaded": {"one": "{done} di {n} scaricato", "other": "{done} di {n} scaricati"},
   "Download": "Scarica",
   "Download the rest": "Scarica il resto",
   "Unavailable": "Non disponibile",
@@ -2336,10 +2304,7 @@
   "This source may be down. Try again, or pick another result.": "Questa sorgente potrebbe non essere raggiungibile. Riprova o scegli un altro risultato.",
   "No chapters found": "Nessun capitolo trovato",
   "Try another result for this book.": "Prova un altro risultato per questo libro.",
-  "{n} chapters": {
-    "one": "{n} capitolo",
-    "other": "{n} capitoli"
-  },
+  "{n} chapters": {"one": "{n} capitolo", "other": "{n} capitoli"},
   "On this device": "Su questo dispositivo",
   "Download this chapter": "Scarica questo capitolo",
   "Go on downloading": "Continua a scaricare",
@@ -2356,14 +2321,8 @@
   "Playback speed": "Velocità di riproduzione",
   "End of chapter": "Fine del capitolo",
   "Sleep timer": "Timer spegnimento",
-  "{n} min": {
-    "one": "{n} min",
-    "other": "{n} min"
-  },
-  "{n} minutes": {
-    "one": "{n} minuto",
-    "other": "{n} minuti"
-  },
+  "{n} min": {"one": "{n} min", "other": "{n} min"},
+  "{n} minutes": {"one": "{n} minuto", "other": "{n} minuti"},
   "Turn off": "Disattiva",
   "Thousands of books, read aloud": "Migliaia di libri, letti ad alta voce",
   "Titles and authors": "Titoli e autori",
@@ -2373,10 +2332,7 @@
   "Couldn't search right now": "Impossibile effettuare la ricerca ora",
   "No audiobooks for \"{query}\"": "Nessun audiolibro per \"{query}\"",
   "Try the author, or fewer words.": "Prova con l'autore o con meno parole.",
-  "{n} results": {
-    "one": "{n} risultato",
-    "other": "{n} risultati"
-  },
+  "{n} results": {"one": "{n} risultato", "other": "{n} risultati"},
   "Business": "Business",
   "Philosophy": "Filosofia",
   "Detective": "Giallo",
@@ -2423,27 +2379,15 @@
   "Japanese audio with subtitles": "Audio giapponese con sottotitoli",
   "Sub": "Sub",
   "Dub": "Dub",
-  "{n} films": {
-    "one": "{n} film",
-    "other": "{n} film"
-  },
-  "{n} videos": {
-    "one": "{n} video",
-    "other": "{n} video"
-  },
-  "{name} · {n} films, in release order": {
-    "one": "{name} · {n} film, in ordine di uscita",
-    "other": "{name} · {n} film, in ordine di uscita"
-  },
+  "{n} films": {"one": "{n} film", "other": "{n} film"},
+  "{n} videos": {"one": "{n} video", "other": "{n} video"},
+  "{name} · {n} films, in release order": {"one": "{name} · {n} film, in ordine di uscita", "other": "{name} · {n} film, in ordine di uscita"},
   "The whole series": "L'intera saga",
   "Cast": "Cast",
   "Starring": "Con",
   "Franchise": "Saga",
   "Picked from what fans of this also watch": "Scelti in base a ciò che guardano anche i fan di questo titolo",
-  "{n} seasons": {
-    "one": "{n} stagione",
-    "other": "{n} stagioni"
-  },
+  "{n} seasons": {"one": "{n} stagione", "other": "{n} stagioni"},
   "Couldn't open the link": "Impossibile aprire il link",
   "Back (Esc)": "Indietro (Esc)",
   "Created by": "Creato da",
@@ -2470,10 +2414,7 @@
   "Play E{number}": "Riproduci E{number}",
   "Watched": "Visto",
   "Mark watched": "Segna come visto",
-  "{n} of {out} watched": {
-    "one": "{n} di {out} visto",
-    "other": "{n} di {out} visti"
-  },
+  "{n} of {out} watched": {"one": "{n} di {out} visto", "other": "{n} di {out} visti"},
   "Mark season unwatched": "Segna stagione come non vista",
   "Mark season watched": "Segna stagione come vista",
   "Mark all unwatched": "Segna tutto come non visto",
@@ -2481,30 +2422,24 @@
   "Download episodes…": "Scarica episodi…",
   "Download Specials": "Scarica Speciali",
   "Download Season {season}": "Scarica Stagione {season}",
-  "Download {n}": {
-    "one": "Scarica {n}",
-    "other": "Scarica {n}"
-  },
-  "Finding streams for {n} episode(s)…": {
-    "one": "Ricerca flussi per {n} episodio…",
-    "other": "Ricerca flussi per {n} episodi…"
-  },
-  "{n} queued": {
-    "one": "{n} in coda",
-    "other": "{n} in coda"
-  },
-  "{n} already in Downloads": {
-    "one": "{n} già in Download",
-    "other": "{n} già in Download"
-  },
-  "{n} had no direct source": {
-    "one": "{n} senza sorgente diretta",
-    "other": "{n} senza sorgente diretta"
-  },
+  "Any audio": "Any audio",
+  "Pick stream…": "Pick stream…",
+  "Download {n}": {"one": "Scarica {n}", "other": "Scarica {n}"},
+  "Searching available streams…": "Searching available streams…",
+  "No matching streams found": "No matching streams found",
+  "{n} subs": {"one": "{n} sub", "other": "{n} subs"},
+  "Queued {info} · downloading": "Queued {info} · downloading",
+  "Finding streams for {n} episode(s)…": {"one": "Ricerca flussi per {n} episodio…", "other": "Ricerca flussi per {n} episodi…"},
+  "Finding stream for {code} ({i}/{n})": "Finding stream for {code} ({i}/{n})",
+  "Queued {code} · downloading": "Queued {code} · downloading",
+  "{n} queued": {"one": "{n} in coda", "other": "{n} in coda"},
+  "{n} already in Downloads": {"one": "{n} già in Download", "other": "{n} già in Download"},
+  "{n} had no direct source": {"one": "{n} senza sorgente diretta", "other": "{n} senza sorgente diretta"},
   "Nothing queued": "Nessun elemento in coda",
   "EPISODES {from}–{to}": "EPISODI {from}–{to}",
   "of {total}": "di {total}",
   "Go to #": "Vai a #",
+  "Pick stream": "Pick stream",
   "Getting the trailer…": "Caricamento del trailer…",
   "YouTube doesn't play this trailer in your country, or took it down": "YouTube non riproduce questo trailer nel tuo paese o lo ha rimosso",
   "YouTube doesn't play that one here. This is another trailer": "YouTube non riproduce quel trailer qui. Ecco un altro trailer",
@@ -2513,10 +2448,7 @@
   "Known for": "Conosciuto per",
   "Photos": "Foto",
   "Age {age}": "{age} anni",
-  "{n} credits": {
-    "one": "{n} credito",
-    "other": "{n} crediti"
-  },
+  "{n} credits": {"one": "{n} credito", "other": "{n} crediti"},
   "No biography yet.": "Nessuna biografia disponibile.",
   "Show less": "Mostra meno",
   "Read more": "Leggi di più",
@@ -2527,20 +2459,11 @@
   "Birthplace": "Luogo di nascita",
   "Credits (of a person)": "Crediti",
   "Filmography": "Filmografia",
-  "Show all {n}": {
-    "one": "Mostra {n}",
-    "other": "Mostra tutti ({n})"
-  },
+  "Show all {n}": {"one": "Mostra {n}", "other": "Mostra tutti ({n})"},
   "Upcoming": "In arrivo",
-  "{n} eps": {
-    "one": "{n} ep.",
-    "other": "{n} ep."
-  },
+  "{n} eps": {"one": "{n} ep.", "other": "{n} ep."},
   "No Shorts sources installed. Open Browse plugins > Shorts to install DramaBox or ReelShort.": "Nessuna sorgente Shorts installata. Apri Sfoglia plugin > Shorts per installare DramaBox o ReelShort.",
-  "Show {n} titles": {
-    "one": "Mostra {n} titolo",
-    "other": "Mostra {n} titoli"
-  },
+  "Show {n} titles": {"one": "Mostra {n} titolo", "other": "Mostra {n} titoli"},
   "From your addons": "Dai tuoi add-on",
   "No Shorts sources installed yet. Install DramaBox, ReelShort, or ShortTV in Browse plugins.": "Nessuna sorgente Shorts ancora installata. Installa DramaBox, ReelShort o ShortTV in Sfoglia plugin.",
   "TMDB is off and none of your metadata addons has a catalog for this page. Turn one on in Settings > Sources > Addons.": "TMDB è disattivo e nessuno dei tuoi add-on di metadati ha un catalogo per questa pagina. Attivane uno in Impostazioni > Sorgenti > Add-on.",
@@ -2572,7 +2495,7 @@
   "From {from}": "Da {from}",
   "Before {n}": "Prima del {n}",
   "Nothing downloaded yet": "Ancora nessun download",
-  "While something plays, open the player's More menu and choose Download. For manga and audiobooks, Download is on their own page.": "Mentre un video è in riproduzione, apri il menu Altro del lettore e scegli Scarica. Per manga e audiolibri, Scarica si trova nella rispettiva pagina.",
+  "While something plays, open the player's More menu and choose Download. For manga, novels, songs, and audiobooks, Download is on their own page or player.": "While something plays, open the player's More menu and choose Download. For manga, novels, songs, and audiobooks, Download is on their own page or player.",
   "Nothing here matches": "Nessun risultato qui",
   "Try another word": "Prova un'altra parola",
   "What you download from the player shows up here": "Ciò che scarichi dal lettore appare qui",
@@ -2581,35 +2504,27 @@
   "Open the downloads folder": "Apri la cartella dei download",
   "Stopped": "Fermi",
   "On their way": "In arrivo",
+  "Retry failed": "Retry failed",
   "Pause all": "Metti tutto in pausa",
   "Resume all": "Riprendi tutto",
+  "Waiting for network connection": "Waiting for network connection",
+  "Waiting for Wi-Fi (Wi-Fi only mode is on)": "Waiting for Wi-Fi (Wi-Fi only mode is on)",
   "Show fewer": "Mostra meno",
-  "{n} more": {
-    "one": "{n} altro",
-    "other": "Altri {n}"
-  },
+  "{n} more": {"one": "{n} altro", "other": "Altri {n}"},
+  "Open in external downloader": "Open in external downloader",
   "Remove": "Rimuovi",
   "Search your downloads": "Cerca nei download",
   "Done": "Fine",
-  "{n} selected": {
-    "one": "{n} selezionato",
-    "other": "{n} selezionati"
-  },
+  "{n} selected": {"one": "{n} selezionato", "other": "{n} selezionati"},
   "Play all": "Riproduci tutto",
   "Shuffle": "Casuale",
   "See all": "Vedi tutti",
   "Downloaded file is missing from this device": "Il file scaricato non è presente su questo dispositivo",
   "Stop and remove this download?": "Interrompere e rimuovere questo download?",
-  "Delete {n} downloads?": {
-    "one": "Eliminare questo download?",
-    "other": "Eliminare {n} download?"
-  },
+  "Delete {n} downloads?": {"one": "Eliminare questo download?", "other": "Eliminare {n} download?"},
   "What's been downloaded of {title} so far is deleted.": "La parte di {title} scaricata finora verrà eliminata.",
   "{title} is deleted from this device.": "{title} verrà eliminato da questo dispositivo.",
-  "{n} downloads of {title} are deleted from this device.": {
-    "one": "{n} download di {title} viene eliminato da questo dispositivo.",
-    "other": "{n} download di {title} vengono eliminati da questo dispositivo."
-  },
+  "{n} downloads of {title} are deleted from this device.": {"one": "{n} download di {title} viene eliminato da questo dispositivo.", "other": "{n} download di {title} vengono eliminati da questo dispositivo."},
   "They are deleted from this device.": "Vengono eliminati da questo dispositivo.",
   "Keep it": "Mantienilo",
   "Keep them": "Mantienili",
@@ -2617,14 +2532,8 @@
   "Open folder": "Apri cartella",
   "Select several": "Seleziona più elementi",
   "under a minute left": "meno di un minuto rimasto",
-  "{n} min left": {
-    "one": "{n} min rimasto",
-    "other": "{n} min rimasti"
-  },
-  "{n} h left": {
-    "one": "{n} h rimasta",
-    "other": "{n} h rimaste"
-  },
+  "{n} min left": {"one": "{n} min rimasto", "other": "{n} min rimasti"},
+  "{n} h left": {"one": "{n} h rimasta", "other": "{n} h rimaste"},
   "{h} h {m} min left": "{h} h {m} min rimasti",
   "{size} in all": "{size} in tutto",
   "More": "Altro",
@@ -2636,35 +2545,20 @@
   "waiting for peers": "in attesa di peer",
   "Paused": "In pausa",
   "It couldn't be downloaded.": "Impossibile scaricarlo.",
-  "{n} pages": {
-    "one": "{n} pagina",
-    "other": "{n} pagine"
-  },
+  "{n} pages": {"one": "{n} pagina", "other": "{n} pagine"},
   "stopped at {n}": "fermato a {n}",
   "Pause": "Pausa",
   "Try again": "Riprova",
-  "{n} songs": {
-    "one": "{n} brano",
-    "other": "{n} brani"
-  },
-  "{n} left": {
-    "one": "Ne manca {n}",
-    "other": "Ne mancano {n}"
-  },
+  "{n} songs": {"one": "{n} brano", "other": "{n} brani"},
+  "{n} left": {"one": "Ne manca {n}", "other": "Ne mancano {n}"},
   "{done} of {total} ready": "{done} di {total} pronti",
-  "{n} couldn't be downloaded": {
-    "one": "{n} non è stato scaricato",
-    "other": "{n} non sono stati scaricati"
-  },
+  "{n} couldn't be downloaded": {"one": "{n} non è stato scaricato", "other": "{n} non sono stati scaricati"},
   "None of it is here now": "Qui non c'è più nulla",
   "Read": "Leggi",
   "Resume {episode}": "Riprendi {episode}",
   "Play {episode}": "Riproduci {episode}",
   "Finish downloading": "Completa il download",
-  "Delete {n} watched": {
-    "one": "Elimina {n} già visto",
-    "other": "Elimina {n} già visti"
-  },
+  "Delete {n} watched": {"one": "Elimina {n} già visto", "other": "Elimina {n} già visti"},
   "Delete all": "Elimina tutto",
   "More from {name}": "Altro da {name}",
   "Explore genres": "Esplora generi",
@@ -2673,10 +2567,7 @@
   "Open Addons": "Apri Add-on",
   "Continue watching": "Continua a guardare",
   "Almost done": "Quasi finito",
-  "{n} h {rest} min left": {
-    "one": "{n} h {rest} min rimasti",
-    "other": "{n} h {rest} min rimasti"
-  },
+  "{n} h {rest} min left": {"one": "{n} h {rest} min rimasti", "other": "{n} h {rest} min rimasti"},
   "Mark as watched": "Segna come visto",
   "Remove from Continue watching": "Rimuovi da Continua a guardare",
   "Go to show": "Vai alla serie",
@@ -2712,26 +2603,11 @@
   "This product uses the TSDB API but is not endorsed by or affiliated with TSDB.": "Questo prodotto utilizza l'API di TSDB ma non è approvato da TSDB né affiliato a TSDB.",
   "If you like {title}": "Se ti piace {title}",
   "just now": "proprio ora",
-  "{n}m ago": {
-    "one": "{n}m fa",
-    "other": "{n}m fa"
-  },
-  "{n}h ago": {
-    "one": "{n}h fa",
-    "other": "{n}h fa"
-  },
-  "{n}d ago": {
-    "one": "{n}g fa",
-    "other": "{n}g fa"
-  },
-  "{n}w ago": {
-    "one": "{n} sett. fa",
-    "other": "{n} sett. fa"
-  },
-  "{n}mo ago": {
-    "one": "{n} mese fa",
-    "other": "{n} mesi fa"
-  },
+  "{n}m ago": {"one": "{n}m fa", "other": "{n}m fa"},
+  "{n}h ago": {"one": "{n}h fa", "other": "{n}h fa"},
+  "{n}d ago": {"one": "{n}g fa", "other": "{n}g fa"},
+  "{n}w ago": {"one": "{n} sett. fa", "other": "{n} sett. fa"},
+  "{n}mo ago": {"one": "{n} mese fa", "other": "{n} mesi fa"},
   "Yesterday": "Ieri",
   "This week": "Questa settimana",
   "This month": "Questo mese",
@@ -2740,55 +2616,25 @@
   "This removes everything here and empties Continue watching. It can't be undone.": "Rimuove tutto da qui e svuota Continua a guardare. L'operazione non può essere annullata.",
   "Watch History": "Cronologia di visione",
   "What you watch shows up here": "Ciò che guardi appare qui",
-  "{n} finished": {
-    "one": "{n} completato",
-    "other": "{n} completati"
-  },
-  "{n} in progress": {
-    "one": "{n} in corso",
-    "other": "{n} in corso"
-  },
+  "{n} finished": {"one": "{n} completato", "other": "{n} completati"},
+  "{n} in progress": {"one": "{n} in corso", "other": "{n} in corso"},
   "Clear watch history": "Cancella cronologia di visione",
   "Search history": "Cerca nella cronologia",
-  "{n} episodes watched": {
-    "one": "{n} episodio visto",
-    "other": "{n} episodi visti"
-  },
+  "{n} episodes watched": {"one": "{n} episodio visto", "other": "{n} episodi visti"},
   "Watch again": "Guarda di nuovo",
   "Remove from history": "Rimuovi dalla cronologia",
   "Nothing watched yet": "Ancora nulla guardato",
   "Start anything and it shows up here, with how far you got.": "Avvia un contenuto e apparirà qui, con il punto a cui sei arrivato.",
-  "{n} min ago": {
-    "one": "{n} min fa",
-    "other": "{n} min fa"
-  },
-  "{n} h ago": {
-    "one": "{n} h fa",
-    "other": "{n} h fa"
-  },
-  "{n} d ago": {
-    "one": "{n} g fa",
-    "other": "{n} g fa"
-  },
-  "{n} wk ago": {
-    "one": "{n} sett. fa",
-    "other": "{n} sett. fa"
-  },
-  "{n} mo ago": {
-    "one": "{n} mese fa",
-    "other": "{n} mesi fa"
-  },
+  "{n} min ago": {"one": "{n} min fa", "other": "{n} min fa"},
+  "{n} h ago": {"one": "{n} h fa", "other": "{n} h fa"},
+  "{n} d ago": {"one": "{n} g fa", "other": "{n} g fa"},
+  "{n} wk ago": {"one": "{n} sett. fa", "other": "{n} sett. fa"},
+  "{n} mo ago": {"one": "{n} mese fa", "other": "{n} mesi fa"},
   "{n} h {r} min left": "{n} h {r} min rimasti",
   "Try another filter or search": "Prova un altro filtro o una nuova ricerca",
   "Pick for me": "Scegli per me",
-  "{n} series": {
-    "one": "{n} serie",
-    "other": "{n} serie"
-  },
-  "{n} anime": {
-    "one": "{n} anime",
-    "other": "{n} anime"
-  },
+  "{n} series": {"one": "{n} serie", "other": "{n} serie"},
+  "{n} anime": {"one": "{n} anime", "other": "{n} anime"},
   "Titles you save show up here": "I titoli che salvi appaiono qui",
   "Pick something from your list": "Scegli qualcosa dalla tua lista",
   "Can't decide?": "Non riesci a decidere?",
@@ -2840,10 +2686,7 @@
   "Import JSON": "Importa JSON",
   "Edit": "Modifica",
   "Select none": "Deseleziona tutto",
-  "Delete {n}": {
-    "one": "Elimina {n}",
-    "other": "Elimina {n}"
-  },
+  "Delete {n}": {"one": "Elimina {n}", "other": "Elimina {n}"},
   "Working…": "Elaborazione…",
   "No portals yet": "Ancora nessun portale",
   "Add one with its URL and login, import a JSON list, or let VyseTV find some.": "Aggiungine uno con URL e credenziali, importa un elenco JSON o lascia che VyseTV ne cerchi alcuni.",
@@ -2908,18 +2751,12 @@
   "The portal didn't answer. Try again.": "Il portale non ha risposto. Riprova.",
   "No episodes": "Nessun episodio",
   "This series has no episodes on this portal.": "Questa serie non ha episodi su questo portale.",
-  "{n} groups": {
-    "one": "{n} gruppo",
-    "other": "{n} gruppi"
-  },
+  "{n} groups": {"one": "{n} gruppo", "other": "{n} gruppi"},
   "Filter channels or groups": "Filtra canali o gruppi",
   "No matches": "Nessuna corrispondenza",
   "Try another group or filter.": "Prova un altro gruppo o filtro.",
   "Search your portals for this channel": "Cerca questo canale nei tuoi portali",
-  "{n} sources found": {
-    "one": "{n} sorgente trovata",
-    "other": "{n} sorgenti trovate"
-  },
+  "{n} sources found": {"one": "{n} sorgente trovata", "other": "{n} sorgenti trovate"},
   "Fast": "Veloce",
   "Slow": "Lento",
   "Not answering": "Non risponde",
@@ -2965,19 +2802,13 @@
   "All channels": "Tutti i canali",
   "All movies": "Tutti i film",
   "All series": "Tutte le serie",
-  "{n} movies": {
-    "one": "{n} film",
-    "other": "{n} film"
-  },
+  "{n} movies": {"one": "{n} film", "other": "{n} film"},
   "Portal": "Portale",
   "Unfavorite portal": "Rimuovi portale dai preferiti",
   "Favorite portal": "Aggiungi portale ai preferiti",
   "Search categories": "Cerca categorie",
   "Categories": "Categorie",
-  "{n} categories": {
-    "one": "{n} categoria",
-    "other": "{n} categorie"
-  },
+  "{n} categories": {"one": "{n} categoria", "other": "{n} categorie"},
   "Back to portal order": "Torna all'ordine del portale",
   "Sort A to Z": "Ordina A–Z",
   "No category matches": "Nessuna categoria corrispondente",
@@ -3028,6 +2859,7 @@
   "Start reading": "Inizia a leggere",
   "In Favorites": "Nei preferiti",
   "Find Mirrors": "Trova mirror",
+  "Metadata": "Metadata",
   "Check your connection or try another mirror source.": "Controlla la connessione o prova un'altra sorgente mirror.",
   "No chapters yet": "Ancora nessun capitolo",
   "Check back later.": "Controlla più tardi.",
@@ -3039,24 +2871,21 @@
   "Exact match": "Corrispondenza esatta",
   "Pick the chapters to download first": "Seleziona prima i capitoli da scaricare",
   "Those chapters are already in Downloads": "Questi capitoli sono già in Download",
-  "Downloading {n} chapters. They are in Downloads.": {
-    "one": "Download di {n} capitolo. Si trova in Download.",
-    "other": "Download di {n} capitoli. Si trovano in Download."
-  },
+  "Downloading {n} chapters. They are in Downloads.": {"one": "Download di {n} capitolo. Si trova in Download.", "other": "Download di {n} capitoli. Si trovano in Download."},
+  "Delete downloaded chapters?": "Delete downloaded chapters?",
+  "Remove {n} downloaded chapters from this device?": "Remove {n} downloaded chapters from this device?",
+  "Deleted {n} chapters": "Deleted {n} chapters",
   "All downloaded": "Tutti scaricati",
-  "All {n} chapters": {
-    "one": "Tutto ({n} capitolo)",
-    "other": "Tutti i {n} capitoli"
-  },
-  "The other {n}": {
-    "one": "L'altro ({n})",
-    "other": "Gli altri {n}"
-  },
+  "All {n} chapters": "All {n} chapters",
+  "The other {n}": {"one": "L'altro ({n})", "other": "Gli altri {n}"},
   "Download picked": "Scarica selezionati",
-  "Download {n} picked": {
-    "one": "Scarica {n} selezionato",
-    "other": "Scarica {n} selezionati"
-  },
+  "Download {n} picked": {"one": "Scarica {n} selezionato", "other": "Scarica {n} selezionati"},
+  "Delete {n} saved": "Delete {n} saved",
+  "Next 1": "Next 1",
+  "Next 5": "Next 5",
+  "Next 10": "Next 10",
+  "Next 25": "Next 25",
+  "Unread": "Unread",
   "Pick all": "Seleziona tutto",
   "Pick none": "Deseleziona tutto",
   "Paused in Downloads": "In pausa in Download",
@@ -3081,10 +2910,7 @@
   "Just updated": "Appena aggiornati",
   "Results from {name}": "Risultati da {name}",
   "Merged Matches": "Corrispondenze unite",
-  "{n} sources": {
-    "one": "{n} sorgente",
-    "other": "{n} sorgenti"
-  },
+  "{n} sources": {"one": "{n} sorgente", "other": "{n} sorgenti"},
   "Searching {value} of {asked} sources…": "Ricerca su {value} di {asked} sorgenti…",
   "No results for \"{query}\"": "Nessun risultato per \"{query}\"",
   "None of the {asked} sources has it. Try another title.": "Nessuna delle {asked} sorgenti lo contiene. Prova un altro titolo.",
@@ -3092,10 +2918,7 @@
   "Nothing here yet": "Ancora nulla qui",
   "Try a different title or tag.": "Prova un titolo o un tag diverso.",
   "Manga Favorites": "Preferiti manga",
-  "{n} saved": {
-    "one": "{n} salvato",
-    "other": "{n} salvati"
-  },
+  "{n} saved": {"one": "{n} salvato", "other": "{n} salvati"},
   "Search favorites": "Cerca nei preferiti",
   "No favorite matching \"{q}\"": "Nessun preferito corrispondente a \"{q}\"",
   "Bookmark a manga to keep it here.": "Salva un manga nei preferiti per tenerlo qui.",
@@ -3116,17 +2939,17 @@
   "Hide bubble translation": "Nascondi traduzione balloon",
   "Show bubble translation": "Mostra traduzione balloon",
   "AI translate this page": "Traduci questa pagina con IA",
+  "Crisp": "Crisp",
   "End of {shown}": "Fine di {shown}",
   "Next: {shown}": "Successivo: {shown}",
   "You're all caught up.": "Sei in pari con tutti i capitoli.",
   "Back to series": "Torna alla serie",
+  "Chapters · {n}": "Capitoli · {n}",
+  "Find a chapter": "Trova un capitolo",
   "Fit page": "Adatta alla pagina",
   "Fit width": "Adatta in larghezza",
   "Stretch": "Estendi",
-  "{n} manga sites, each a slider on the Manga page. Pin one to put it first.": {
-    "one": "{n} sito manga, ciascuno una riga nella pagina Manga. Fissane uno per metterlo per primo.",
-    "other": "{n} siti manga, ciascuno una riga nella pagina Manga. Fissane uno per metterlo per primo."
-  },
+  "{n} manga sites, each a slider on the Manga page. Pin one to put it first.": {"one": "{n} sito manga, ciascuno una riga nella pagina Manga. Fissane uno per metterlo per primo.", "other": "{n} siti manga, ciascuno una riga nella pagina Manga. Fissane uno per metterlo per primo."},
   "Find a site": "Trova un sito",
   "All languages": "Tutte le lingue",
   "No site by that name": "Nessun sito con questo nome",
@@ -3134,15 +2957,9 @@
   "no search": "nessuna ricerca",
   "Unpin": "Rimuovi fissaggio",
   "Put first on the Manga page": "Metti per primo nella pagina Manga",
-  "{n} tracks": {
-    "one": "{n} traccia",
-    "other": "{n} tracce"
-  },
+  "{n} tracks": {"one": "{n} traccia", "other": "{n} tracce"},
   "ARTIST": "ARTISTA",
-  "{n} fans": {
-    "one": "{n} fan",
-    "other": "{n} fan"
-  },
+  "{n} fans": {"one": "{n} fan", "other": "{n} fan"},
   "Couldn't load this artist": "Impossibile caricare questo artista",
   "Discography": "Discografia",
   "Fans also like": "Piace anche ai fan",
@@ -3160,10 +2977,7 @@
   "Charts, moods, new releases": "Classifiche, mood, nuove uscite",
   "Podcasts": "Podcast",
   "Shows & episodes": "Show ed episodi",
-  "{n} plays": {
-    "one": "{n} riproduzione",
-    "other": "{n} riproduzioni"
-  },
+  "{n} plays": {"one": "{n} riproduzione", "other": "{n} riproduzioni"},
   "Liked songs": "Brani preferiti",
   "Recently played": "Ascoltati di recente",
   "Your playlists": "Le tue playlist",
@@ -3177,10 +2991,7 @@
   "Podcast": "Podcast",
   "Song": "Brano",
   "All songs already in Downloads": "Tutti i brani sono già in Download",
-  "Queued {n} songs for offline": {
-    "one": "{n} brano in coda per l'ascolto offline",
-    "other": "{n} brani in coda per l'ascolto offline"
-  },
+  "Queued {n} songs for offline": {"one": "{n} brano in coda per l'ascolto offline", "other": "{n} brani in coda per l'ascolto offline"},
   "Following": "Seguito",
   "Follow": "Segui",
   "Show more": "Mostra altro",
@@ -3257,6 +3068,10 @@
   "Lyrics": "Testo",
   "Press any key": "Premi un tasto qualsiasi",
   "Add to playlist": "Aggiungi alla playlist",
+  "Remove downloaded song": "Remove downloaded song",
+  "Download song for offline": "Download song for offline",
+  "Removed from Downloads": "Removed from Downloads",
+  "Downloading song": "Downloading song",
   "Start radio from this song": "Avvia radio da questo brano",
   "Equalizer ({preset})": "Equalizzatore ({preset})",
   "Equalizer preset": "Preset equalizzatore",
@@ -3282,20 +3097,11 @@
   "Remove from Liked songs": "Rimuovi dai Brani preferiti",
   "Like": "Mi piace",
   "Made a playlist with {title}": "Playlist creata con {title}",
-  "Made a playlist with {n} songs": {
-    "one": "Playlist creata con {n} brano",
-    "other": "Playlist creata con {n} brani"
-  },
+  "Made a playlist with {n} songs": {"one": "Playlist creata con {n} brano", "other": "Playlist creata con {n} brani"},
   "playlist": "playlist",
   "Already in {name}": "Già in {name}",
-  "Added {n} songs to {name}": {
-    "one": "Aggiunto {n} brano a {name}",
-    "other": "Aggiunti {n} brani a {name}"
-  },
-  "Add {n} songs to a playlist": {
-    "one": "Aggiungi {n} brano a una playlist",
-    "other": "Aggiungi {n} brani a una playlist"
-  },
+  "Added {n} songs to {name}": {"one": "Aggiunto {n} brano a {name}", "other": "Aggiunti {n} brani a {name}"},
+  "Add {n} songs to a playlist": {"one": "Aggiungi {n} brano a una playlist", "other": "Aggiungi {n} brani a una playlist"},
   "Your playlists sync to your account": "Le tue playlist si sincronizzano con il tuo account",
   "Name it, and these go in first": "Dalle un nome e questi verranno aggiunti per primi",
   "Edit playlist": "Modifica playlist",
@@ -3318,14 +3124,8 @@
   "Couldn't load every song ({got})": "Impossibile caricare tutti i brani ({got})",
   "Loading songs: {got}": "Caricamento brani: {got}",
   "In your playlists as {name}": "Nelle tue playlist come {name}",
-  "In your playlists as {name} and {n} more parts": {
-    "one": "Nelle tue playlist come {name} e {n} altra parte",
-    "other": "Nelle tue playlist come {name} e altre {n} parti"
-  },
-  "{n} songs on it are no longer on YouTube and are left out": {
-    "one": "{n} brano al suo interno non è più su YouTube ed è stato omesso",
-    "other": "{n} brani al suo interno non sono più su YouTube e sono stati omessi"
-  },
+  "In your playlists as {name} and {n} more parts": {"one": "Nelle tue playlist come {name} e {n} altra parte", "other": "Nelle tue playlist come {name} e altre {n} parti"},
+  "{n} songs on it are no longer on YouTube and are left out": {"one": "{n} brano al suo interno non è più su YouTube ed è stato omesso", "other": "{n} brani al suo interno non sono più su YouTube e sono stati omessi"},
   "Update my copy": "Aggiorna la mia copia",
   "Save to my playlists": "Salva nelle mie playlist",
   "Open my copy": "Apri la mia copia",
@@ -3347,7 +3147,6 @@
   "Couldn't load the chapters": "Impossibile caricare i capitoli",
   "{error}\nTry again, or read it from another source.": "{error}\nRiprova o leggilo da un'altra sorgente.",
   "Check back later, or read it from another source.": "Controlla più tardi o leggilo da un'altra sorgente.",
-  "Find a chapter": "Trova un capitolo",
   "No chapter called \"{chapterQuery}\"": "Nessun capitolo chiamato \"{chapterQuery}\"",
   "Try a number or another word.": "Prova un numero o un'altra parola.",
   "The same novel on your other sources. A linked one is offered under \"Read from\", and tried when this one fails.": "Lo stesso romanzo sulle tue altre sorgenti. Una sorgente collegata viene proposta sotto \"Leggi da\" e usata se questa non funziona.",
@@ -3364,10 +3163,7 @@
   "Find in chapter…": "Trova nel capitolo…",
   "Previous match": "Risultato precedente",
   "Next match": "Risultato successivo",
-  "Translating {transDone} of {n} passages ({label})…": {
-    "one": "Traduzione di {transDone} su {n} passaggio ({label})…",
-    "other": "Traduzione di {transDone} su {n} passaggi ({label})…"
-  },
+  "Translating {transDone} of {n} passages ({label})…": {"one": "Traduzione di {transDone} su {n} passaggio ({label})…", "other": "Traduzione di {transDone} su {n} passaggi ({label})…"},
   "{title} · {n} of {n2}": "{title} · {n} di {n2}",
   "Find in chapter": "Trova nel capitolo",
   "AI translation": "Traduzione IA",
@@ -3377,9 +3173,13 @@
   "Faster": "Più veloce",
   "Stop scrolling": "Ferma scorrimento",
   "Scroll by itself (A)": "Scorrimento automatico (A)",
+  "Light theme": "Tema chiaro",
+  "Dark theme": "Tema scuro",
   "Prev": "Prec.",
-  "Chapters · {n}": "Capitoli · {n}",
   "Controls": "Controlli",
+  "Reading mode": "Modalità lettura",
+  "Scroll": "Scorrimento",
+  "Page flip": "Sfoglia pagine",
   "Theme": "Tema",
   "Type (letters)": "Carattere",
   "Line spacing": "Interlinea",
@@ -3388,7 +3188,7 @@
   "Column width": "Larghezza colonna",
   "Justify paragraphs": "Giustifica paragrafi",
   "Both edges of each line even": "Allinea entrambi i margini di ogni riga",
-  "Tap the edges to scroll": "Tocca i bordi per scorrere",
+  "Tap zones": "Zone di tocco",
   "Smooth scrolling": "Scorrimento fluido",
   "A screenful glides instead of jumping": "Ogni schermata scorre dolcemente invece di saltare",
   "Volume keys scroll": "Scorri con i tasti volume",
@@ -3427,10 +3227,7 @@
   "Glossary": "Glossario",
   "This chapter returned empty content.": "Questo capitolo non contiene testo.",
   "Novel plugins": "Plugin romanzi",
-  "{n} novel plugins. Pin one to give it a slider on the Novels tab.": {
-    "one": "{n} plugin per romanzi. Fissane uno per aggiungerlo come riga nella scheda Romanzi.",
-    "other": "{n} plugin per romanzi. Fissane uno per aggiungerlo come riga nella scheda Romanzi."
-  },
+  "{n} novel plugins. Pin one to give it a slider on the Novels tab.": {"one": "{n} plugin per romanzi. Fissane uno per aggiungerlo come riga nella scheda Romanzi.", "other": "{n} plugin per romanzi. Fissane uno per aggiungerlo come riga nella scheda Romanzi."},
   "Find a source": "Trova una sorgente",
   "No novel plugins yet": "Ancora nessun plugin per romanzi",
   "Add LNReader's plugins above in one press, or paste the link of another novel plugin repository (an LNReader plugins.min.json or a repo.json) and press Add.": "Aggiungi i plugin di LNReader qui sopra con un tocco, oppure incolla il link di un altro repository di plugin per romanzi (un plugins.min.json di LNReader o un repo.json) e premi Aggiungi.",
@@ -3533,14 +3330,8 @@
   "{name} is banned.": "{name} ha ricevuto un ban.",
   "{name} lost their seat.": "{name} ha perso il posto.",
   "{name} can post again.": "{name} può scrivere di nuovo.",
-  "{name} is timed out for {n} h.": {
-    "one": "{name} ha una sospensione di {n} h.",
-    "other": "{name} ha una sospensione di {n} h."
-  },
-  "{name} is timed out for {n} min.": {
-    "one": "{name} ha una sospensione di {n} min.",
-    "other": "{name} ha una sospensione di {n} min."
-  },
+  "{name} is timed out for {n} h.": {"one": "{name} ha una sospensione di {n} h.", "other": "{name} ha una sospensione di {n} h."},
+  "{name} is timed out for {n} min.": {"one": "{name} ha una sospensione di {n} min.", "other": "{name} ha una sospensione di {n} min."},
   "Time out 10 minutes": "Sospendi per 10 minuti",
   "Time out 1 hour": "Sospendi per 1 ora",
   "Time out 1 day": "Sospendi per 1 giorno",
@@ -3568,37 +3359,22 @@
   "Delete lounge": "Elimina salotto",
   "Everyone loses their seat and the messages are gone. This can't be undone.": "Tutti perderanno il posto e i messaggi saranno eliminati. L'operazione non può essere annullata.",
   "How long each person waits between messages. Moderators don't wait.": "Quanto deve attendere ciascun utente tra un messaggio e l'altro. I moderatori non attendono.",
-  "{n} seconds": {
-    "one": "{n} secondo",
-    "other": "{n} secondi"
-  },
+  "{n} seconds": {"one": "{n} secondo", "other": "{n} secondi"},
   "Nobody is banned.": "Nessuno è bannato.",
   "Unban": "Rimuovi ban",
   "Nothing this week.": "Nulla questa settimana.",
   "A moderator timed you out until {chatClock}. You can still read.": "Un moderatore ti ha sospeso fino alle {chatClock}. Puoi comunque leggere.",
   "New in Party: you can post from {chatClock}. Read along until then.": "Nuovo in Party: potrai scrivere dalle {chatClock}. Nel frattempo puoi leggere.",
-  "{n}/{limit} seats": {
-    "one": "{n}/{limit} posto",
-    "other": "{n}/{limit} posti"
-  },
-  "{n} here": {
-    "one": "{n} qui",
-    "other": "{n} qui"
-  },
+  "{n}/{limit} seats": {"one": "{n}/{limit} posto", "other": "{n}/{limit} posti"},
+  "{n} here": {"one": "{n} qui", "other": "{n} qui"},
   "slow mode {slow} s": "modalità lenta {slow} s",
   "Hide who is here": "Nascondi chi è presente",
   "Show who is here": "Mostra chi è presente",
   "Who is here": "Chi è presente",
   "Official": "Ufficiale",
-  "{size}/{n} seats": {
-    "one": "{size}/{n} posto",
-    "other": "{size}/{n} posti"
-  },
+  "{size}/{n} seats": {"one": "{size}/{n} posto", "other": "{size}/{n} posti"},
   "Take a seat to read and post. Messages go after 24 hours, and so does your seat if you send nothing in that time.": "Prendi posto per leggere e scrivere. I messaggi scompaiono dopo 24 ore, così come il tuo posto se non scrivi in quel lasso di tempo.",
-  "Full: all {n} seats are taken. Try again later.": {
-    "one": "Pieno: l'unico posto ({n}) è occupato. Riprova più tardi.",
-    "other": "Pieno: tutti i {n} posti sono occupati. Riprova più tardi."
-  },
+  "Full: all {n} seats are taken. Try again later.": {"one": "Pieno: l'unico posto ({n}) è occupato. Riprova più tardi.", "other": "Pieno: tutti i {n} posti sono occupati. Riprova più tardi."},
   "Take a seat": "Prendi posto",
   "IN THE LOUNGE — {size}/{limit}": "NEL SALOTTO — {size}/{limit}",
   "{name} (you)": "{name} (tu)",
@@ -3656,18 +3432,12 @@
   "Full screen": "Schermo intero",
   "Back to the room": "Torna alla stanza",
   "Waiting for {name}…": "In attesa di {name}…",
-  "Waiting for {name} and {n} more…": {
-    "one": "In attesa di {name} e {n} altro…",
-    "other": "In attesa di {name} e altri {n}…"
-  },
+  "Waiting for {name} and {n} more…": {"one": "In attesa di {name} e {n} altro…", "other": "In attesa di {name} e altri {n}…"},
   "Listening together": "Ascolto di gruppo",
   "Listening with {host}": "In ascolto con {host}",
   "Play / pause": "Riproduci / pausa",
   "Listen along": "Ascolta insieme",
-  "{name} and {n} more": {
-    "one": "{name} e {n} altro",
-    "other": "{name} e altri {n}"
-  },
+  "{name} and {n} more": {"one": "{name} e {n} altro", "other": "{name} e altri {n}"},
   "You've been removed from Party": "Accesso a Party rimosso",
   "After a report, your access to Party (rooms, voice, messages and friends) was turned off. Everything else in VyseTV works as usual.": "In seguito a una segnalazione, il tuo accesso a Party (stanze, voce, messaggi e amici) è stato disattivato. Tutto il resto su VyseTV continua a funzionare normalmente.",
   "Hang out with everyone on VyseTV. Profiles, friends, rooms, voice chat and watch parties, all in one place.": "Passa il tempo con tutti su VyseTV. Profili, amici, stanze, chat vocale e watch party, tutto in un unico posto.",
@@ -3679,10 +3449,7 @@
   "Join the party": "Unisciti al Party",
   "Edit profile": "Modifica profilo",
   "Your profile and the people of VyseTV.": "Il tuo profilo e la community di VyseTV.",
-  "{n} online now": {
-    "one": "{n} online ora",
-    "other": "{n} online ora"
-  },
+  "{n} online now": {"one": "{n} online ora", "other": "{n} online ora"},
   "Turn Party sounds off": "Disattiva suoni di Party",
   "Turn Party sounds on": "Attiva suoni di Party",
   "Sounds": "Suoni",
@@ -3761,18 +3528,9 @@
   "Breaking the rules can get you removed from Party.": "Violare le regole può comportare la rimozione da Party.",
   "YOUR LIBRARY": "LA TUA LIBRERIA",
   "LIBRARY": "LIBRERIA",
-  "{n} to watch": {
-    "one": "{n} da guardare",
-    "other": "{n} da guardare"
-  },
-  "{n} liked songs": {
-    "one": "{n} brano preferito",
-    "other": "{n} brani preferiti"
-  },
-  "{n} playlists": {
-    "one": "{n} playlist",
-    "other": "{n} playlist"
-  },
+  "{n} to watch": {"one": "{n} da guardare", "other": "{n} da guardare"},
+  "{n} liked songs": {"one": "{n} brano preferito", "other": "{n} brani preferiti"},
+  "{n} playlists": {"one": "{n} playlist", "other": "{n} playlist"},
   "Private profiles share their library with friends only.": "I profili privati condividono la libreria solo con gli amici.",
   "Try again in a bit.": "Riprova tra poco.",
   "Your library is empty": "La tua libreria è vuota",
@@ -3811,10 +3569,7 @@
   "The room is public now": "La stanza ora è pubblica",
   "The room is private; share the invite code": "La stanza è privata; condividi il codice invito",
   "New invite code made; the old one stopped working": "Nuovo codice invito generato; quello precedente non è più valido",
-  "Up to {n} people now": {
-    "one": "Ora fino a {n} persona",
-    "other": "Ora fino a {n} persone"
-  },
+  "Up to {n} people now": {"one": "Ora fino a {n} persona", "other": "Ora fino a {n} persone"},
   "Only you and the people you pick control the watch party now": "Ora solo tu e le persone scelte da te controllate il watch party",
   "Edit name and topic": "Modifica nome e argomento",
   "Room size (up to {limit})": "Capienza stanza (fino a {limit})",
@@ -3879,10 +3634,7 @@
   "Dune, then Dune Part Two": "Dune, poi Dune - Parte due",
   "Listed for everyone": "Visibile a tutti",
   "People": "Persone",
-  "Up to {n}": {
-    "one": "Fino a {n}",
-    "other": "Fino a {n}"
-  },
+  "Up to {n}": {"one": "Fino a {n}", "other": "Fino a {n}"},
   "Room size": "Capienza stanza",
   "Join with a code": "Unisciti con un codice",
   "Private rooms share an 8-character invite code.": "Le stanze private usano un codice invito di 8 caratteri.",
@@ -3973,19 +3725,10 @@
   "Looking for links…": "Ricerca link…",
   "Trying {name}…": "Provo {name}…",
   "Nothing for this one · look again": "Nulla per questo titolo · cerca di nuovo",
-  "{n} servers": {
-    "one": "{n} server",
-    "other": "{n} server"
-  },
-  "{n} links": {
-    "one": "{n} link",
-    "other": "{n} link"
-  },
+  "{n} servers": {"one": "{n} server", "other": "{n} server"},
+  "{n} links": {"one": "{n} link", "other": "{n} link"},
   "up to {best}": "fino a {best}",
-  "{n} didn’t play": {
-    "one": "{n} non si è riprodotto",
-    "other": "{n} non si sono riprodotti"
-  },
+  "{n} didn’t play": {"one": "{n} non si è riprodotto", "other": "{n} non si sono riprodotti"},
   "Still extracting links on {name}…": "Estrazione link ancora in corso su {name}…",
   "Looking for links on {name}…": "Ricerca link su {name}…",
   "Playing now": "In riproduzione",
@@ -4002,14 +3745,8 @@
   "On another server": "Su un altro server",
   "The host can switch the room to one": "L'host può spostare la stanza su una di queste",
   "Ends {ends}": "Termina alle {ends}",
-  "{n} min sooner": {
-    "one": "{n} min prima",
-    "other": "{n} min prima"
-  },
-  "{n} min later": {
-    "one": "{n} min dopo",
-    "other": "{n} min dopo"
-  },
+  "{n} min sooner": {"one": "{n} min prima", "other": "{n} min prima"},
+  "{n} min later": {"one": "{n} min dopo", "other": "{n} min dopo"},
   "Ends {TimeOfDay}": "Termina alle {TimeOfDay}",
   "Follow the host's subtitles": "Segui i sottotitoli dell'host",
   "Back to their file and timing": "Torna al suo file e sincronizzazione",
@@ -4028,10 +3765,7 @@
   "Off · show a second language alongside": "Disattivo · mostra una seconda lingua accanto",
   "No subtitles found for this one": "Nessun sottotitolo trovato per questo titolo",
   "Auto-translated": "Tradotti automaticamente",
-  "{n} files": {
-    "one": "{n} file",
-    "other": "{n} file"
-  },
+  "{n} files": {"one": "{n} file", "other": "{n} file"},
   "Translated on demand": "Tradotti su richiesta",
   "Built in": "Integrati",
   "From {provider}": "Da {provider}",
@@ -4115,14 +3849,8 @@
   "Usenet stream stopped": "Flusso Usenet interrotto",
   "This Usenet release stopped. Try another source.": "Questa release Usenet si è interrotta. Prova un'altra sorgente.",
   "{why}. Trying the next release…": "{why}. Provo la release successiva…",
-  "and {n} more sources": {
-    "one": "e {n} altra sorgente",
-    "other": "e altre {n} sorgenti"
-  },
-  "Asking all {n} sources at once  ·  {done} answered": {
-    "one": "Interrogazione di {n} sorgente  ·  {done} ha risposto",
-    "other": "Interrogazione di tutte le {n} sorgenti  ·  {done} hanno risposto"
-  },
+  "and {n} more sources": {"one": "e {n} altra sorgente", "other": "e altre {n} sorgenti"},
+  "Asking all {n} sources at once  ·  {done} answered": {"one": "Interrogazione di {n} sorgente  ·  {done} ha risposto", "other": "Interrogazione di tutte le {n} sorgenti  ·  {done} hanno risposto"},
   "Trying {value}  ·  {n} of {n2}": "Provo {value}  ·  {n} di {n2}",
   "{name} doesn't have this one": "{name} non ha questo titolo",
   "That's the latest episode": "Questo è l'ultimo episodio",
@@ -4131,10 +3859,7 @@
   "{what} is DASH, which this player can't play": "{what} è in formato DASH, che questo lettore non può riprodurre",
   "{what} isn't playing this one": "{what} non sta riproducendo questo video",
   "Couldn't load {language} subtitles from {provider}. Try another.": "Impossibile caricare i sottotitoli in {language} da {provider}. Provane altri.",
-  "Couldn't load any of {n} {language} subtitles. Try another.": {
-    "one": "Impossibile caricare {n} sottotitolo in {language}. Provane un altro.",
-    "other": "Impossibile caricare nessuno dei {n} sottotitoli in {language}. Provane un altro."
-  },
+  "Couldn't load any of {n} {language} subtitles. Try another.": {"one": "Impossibile caricare {n} sottotitolo in {language}. Provane un altro.", "other": "Impossibile caricare nessuno dei {n} sottotitoli in {language}. Provane un altro."},
   "Translating subtitles to {tr}…": "Traduzione sottotitoli in {tr}…",
   "These subtitles stop at {end} of {total}. They are probably for another video; try another.": "Questi sottotitoli si fermano a {end} su {total}. Probabilmente appartengono a un altro video; provane altri.",
   "Getting ready to time this file…": "Preparazione alla sincronizzazione del file…",
@@ -4171,10 +3896,7 @@
   "the words spoken, through {language}": "le parole pronunciate, tramite {language}",
   "Synced by {by} ({shift}s)": "Sincronizzati con {by} ({shift}s)",
   "Synced by {by}, all the way through": "Sincronizzati con {by}, per tutta la durata",
-  "checked at {n} places": {
-    "one": "verificato in {n} punto",
-    "other": "verificato in {n} punti"
-  },
+  "checked at {n} places": {"one": "verificato in {n} punto", "other": "verificato in {n} punti"},
   "Subtitles synced to the video ({value}{d}s)": "Sottotitoli sincronizzati con il video ({value}{d}s)",
   "Subtitles synced to the video, all the way through": "Sottotitoli sincronizzati con il video, per tutta la durata",
   " · mpv is showing the line from {start}s, {value}s off": " · mpv sta mostrando la riga da {start}s, sfasata di {value}s",
@@ -4252,10 +3974,7 @@
   "Brightness {percent}%": "Luminosità {percent}%",
   "Volume {percent}%": "Volume {percent}%",
   "Waiting for {name} to load…": "In attesa che {name} carichi…",
-  "Waiting for {name} and {n} more to load…": {
-    "one": "In attesa che {name} e {n} altro carichino…",
-    "other": "In attesa che {name} e altri {n} carichino…"
-  },
+  "Waiting for {name} and {n} more to load…": {"one": "In attesa che {name} e {n} altro carichino…", "other": "In attesa che {name} e altri {n} carichino…"},
   "Watch party · you're the host": "Watch party · sei l'host",
   "Watch party · you can play and pause for everyone": "Watch party · puoi controllare la riproduzione per tutti",
   "Watch party · the host controls playback": "Watch party · l'host controlla la riproduzione",
@@ -4288,10 +4007,7 @@
   "Add addons": "Aggiungi add-on",
   "No sources": "Nessuna sorgente",
   "Loosen a filter to see more.": "Allenta un filtro per vedere altri risultati.",
-  "Your addons found {n} torrents, but this device can only play them through a debrid service set up in the addon.": {
-    "one": "I tuoi add-on hanno trovato {n} torrent, ma questo dispositivo può riprodurlo solo tramite un servizio debrid configurato nell'add-on.",
-    "other": "I tuoi add-on hanno trovato {n} torrent, ma questo dispositivo può riprodurli solo tramite un servizio debrid configurato nell'add-on."
-  },
+  "Your addons found {n} torrents, but this device can only play them through a debrid service set up in the addon.": {"one": "I tuoi add-on hanno trovato {n} torrent, ma questo dispositivo può riprodurlo solo tramite un servizio debrid configurato nell'add-on.", "other": "I tuoi add-on hanno trovato {n} torrent, ma questo dispositivo può riprodurli solo tramite un servizio debrid configurato nell'add-on."},
   "Your addons have nothing for this right now.\n\n{notes}": "I tuoi add-on non hanno nulla per questo titolo al momento.\n\n{notes}",
   "Your addons have nothing for this right now.": "I tuoi add-on non hanno nulla per questo titolo al momento.",
   "Play with VyseTV’s servers instead": "Riproduci invece con i server di VyseTV",
@@ -4418,11 +4134,11 @@
   "Saved translations cleared": "Traduzioni salvate cancellate",
   "Names, sects and skills always translated the same way, in every chapter.": "Nomi, sette e abilità tradotti sempre allo stesso modo in ogni capitolo.",
   "No terms yet": "Ancora nessun termine",
-  "{n} terms": {
-    "one": "{n} termine",
-    "other": "{n} termini"
-  },
+  "{n} terms": {"one": "{n} termine", "other": "{n} termini"},
   "Holding a paragraph in the reader can pin one too": "Tenere premuto un paragrafo nel lettore permette di aggiungerne uno",
+  "AI Quota": "AI Quota",
+  "Monthly budget": "Monthly budget",
+  "KOReader Sync (kosync)": "KOReader Sync (kosync)",
   "Native llama.cpp engine loaded on-device.": "Motore nativo llama.cpp caricato sul dispositivo.",
   "Native libvysetv_llama runtime not found on this OS build.": "Runtime nativo libvysetv_llama non trovato su questa build del sistema.",
   "Use": "Usa",
@@ -4484,15 +4200,9 @@
   "Select at least one scope below first.": "Seleziona prima almeno una sezione qui sotto.",
   "Save Backup As": "Salva backup come",
   "Enter the full destination path for your .json backup file.": "Inserisci il percorso di destinazione completo per il file di backup .json.",
-  "Saved {n} items to {path}": {
-    "one": "Salvato {n} elemento in {path}",
-    "other": "Salvati {n} elementi in {path}"
-  },
+  "Saved {n} items to {path}": {"one": "Salvato {n} elemento in {path}", "other": "Salvati {n} elementi in {path}"},
   "Backup failed: {e}": "Backup non riuscito: {e}",
-  "Copied {n} items ({kb} KB JSON) to clipboard": {
-    "one": "Copiato {n} elemento ({kb} KB JSON) negli appunti",
-    "other": "Copiati {n} elementi ({kb} KB JSON) negli appunti"
-  },
+  "Copied {n} items ({kb} KB JSON) to clipboard": {"one": "Copiato {n} elemento ({kb} KB JSON) negli appunti", "other": "Copiati {n} elementi ({kb} KB JSON) negli appunti"},
   "Copy failed: {e}": "Copia non riuscita: {e}",
   "Paste Backup JSON": "Incolla JSON di backup",
   "Clipboard is empty. Paste VyseTV backup JSON below:": "Gli appunti sono vuoti. Incolla qui sotto il JSON di backup VyseTV:",
@@ -4512,22 +4222,10 @@
   "Deleted {fileName}": "{fileName} eliminato",
   "This backup contains no restorable sections.": "Questo backup non contiene sezioni ripristinabili.",
   "Restored {items} across {sections}": "Ripristinati {items} in {sections}",
-  "{n} items": {
-    "one": "{n} elemento",
-    "other": "{n} elementi"
-  },
-  "{n} sections": {
-    "one": "{n} sezione",
-    "other": "{n} sezioni"
-  },
-  "{n} removed": {
-    "one": "{n} rimosso",
-    "other": "{n} rimossi"
-  },
-  "{n} notes": {
-    "one": "{n} nota",
-    "other": "{n} note"
-  },
+  "{n} items": {"one": "{n} elemento", "other": "{n} elementi"},
+  "{n} sections": {"one": "{n} sezione", "other": "{n} sezioni"},
+  "{n} removed": {"one": "{n} rimosso", "other": "{n} rimossi"},
+  "{n} notes": {"one": "{n} nota", "other": "{n} note"},
   "Restore failed: {e}": "Ripristino non riuscito: {e}",
   "Export Backup": "Esporta backup",
   "Your setup, lists and preferences in one .json file, to keep or to move to another device.": "Configurazione, liste e preferenze in un unico file .json, da conservare o trasferire su un altro dispositivo.",
@@ -4573,10 +4271,7 @@
   "A dated snapshot of this device, to go back to.": "Una copia datata di questo dispositivo a cui poter tornare.",
   "Restore ({n})": "Ripristina ({n})",
   "Browser Backup & Restore": "Backup e ripristino da browser",
-  "Scan this QR code or open the address in any browser on the same Wi-Fi/LAN to download this backup ({n} items) or upload a .json backup file to this device.": {
-    "one": "Scansiona questo codice QR o apri l'indirizzo in qualsiasi browser sulla stessa rete Wi-Fi/LAN per scaricare questo backup ({n} elemento) o caricare un file di backup .json su questo dispositivo.",
-    "other": "Scansiona questo codice QR o apri l'indirizzo in qualsiasi browser sulla stessa rete Wi-Fi/LAN per scaricare questo backup ({n} elementi) o caricare un file di backup .json su questo dispositivo."
-  },
+  "Scan this QR code or open the address in any browser on the same Wi-Fi/LAN to download this backup ({n} items) or upload a .json backup file to this device.": {"one": "Scansiona questo codice QR o apri l'indirizzo in qualsiasi browser sulla stessa rete Wi-Fi/LAN per scaricare questo backup ({n} elemento) o caricare un file di backup .json su questo dispositivo.", "other": "Scansiona questo codice QR o apri l'indirizzo in qualsiasi browser sulla stessa rete Wi-Fi/LAN per scaricare questo backup ({n} elementi) o caricare un file di backup .json su questo dispositivo."},
   "Copy URL": "Copia URL",
   "Household Bubble Invite": "Invito alla Bolla domestica",
   "{senderDeviceName} ({senderPlatform}) wants to add this device to Bubble {bubbleId}.": "{senderDeviceName} ({senderPlatform}) vuole aggiungere questo dispositivo alla Bolla {bubbleId}.",
@@ -4665,10 +4360,7 @@
   "Here now": "Presente ora",
   "Away": "Assente",
   "Host: {address}": "Host: {address}",
-  "{n} tries left": {
-    "one": "{n} tentativo rimasto",
-    "other": "{n} tentativi rimasti"
-  },
+  "{n} tries left": {"one": "{n} tentativo rimasto", "other": "{n} tentativi rimasti"},
   "Liquid Glass": "Liquid Glass",
   "Move a slider and all the glass in the app follows": "Sposta un cursore e tutto l'effetto vetro nell'app si adatta",
   "Turn it on to choose how it looks and moves": "Attivalo per scegliere come appare e si muove",
@@ -4761,18 +4453,9 @@
   "and type": "e digita",
   "Portuguese (BR)": "Portoghese (BR)",
   "Many languages": "Più lingue",
-  "{n} days ago": {
-    "one": "{n} giorno fa",
-    "other": "{n} giorni fa"
-  },
-  "{n} months ago": {
-    "one": "{n} mese fa",
-    "other": "{n} mesi fa"
-  },
-  "{n} years ago": {
-    "one": "{n} anno fa",
-    "other": "{n} anni fa"
-  },
+  "{n} days ago": {"one": "{n} giorno fa", "other": "{n} giorni fa"},
+  "{n} months ago": {"one": "{n} mese fa", "other": "{n} mesi fa"},
+  "{n} years ago": {"one": "{n} anno fa", "other": "{n} anni fa"},
   "{name} is in Your addons ({description}).": "{name} è in I tuoi add-on ({description}).",
   "This removes {name} and its local plugin scripts from Your addons.": "Rimuove {name} e i suoi script di plugin locali dai Tuoi addon.",
   "Uninstall": "Disinstalla",
@@ -4782,19 +4465,13 @@
   "Show all": "Mostra tutto",
   "Find plugins": "Trova plugin",
   "Repositories of scraper plugins from the community, checked every day.": "Repository di plugin scraper della community, verificati ogni giorno.",
-  "{n} repositories with {plugins} plugins from the community, checked every day. One press adds a repository to Your addons.": {
-    "one": "{n} repository con {plugins} plugin dalla community, verificato ogni giorno. Un tocco aggiunge un repository a I tuoi add-on.",
-    "other": "{n} repository con {plugins} plugin dalla community, verificati ogni giorno. Un tocco aggiunge un repository a I tuoi add-on."
-  },
+  "{n} repositories with {plugins} plugins from the community, checked every day. One press adds a repository to Your addons.": {"one": "{n} repository con {plugins} plugin dalla community, verificato ogni giorno. Un tocco aggiunge un repository a I tuoi add-on.", "other": "{n} repository con {plugins} plugin dalla community, verificati ogni giorno. Un tocco aggiunge un repository a I tuoi add-on."},
   "Every language": "Tutte le lingue",
   "Picked": "Consigliati",
   "by {author}": "di {author}",
   "Vega providers": "Provider Vega",
   "Scraper list": "Elenco scraper",
-  "{n} plugins": {
-    "one": "{n} plugin",
-    "other": "{n} plugin"
-  },
+  "{n} plugins": {"one": "{n} plugin", "other": "{n} plugin"},
   "Installed": "Installato",
   "Install": "Installa",
   "Search plugins, sites, languages": "Cerca plugin, siti, lingue",
@@ -4839,17 +4516,11 @@
   "Names and posters of films, shows, songs, books and manga. Off: only \"Watching a movie\", \"Listening to music\" and the like": "Nomi e locandine di film, serie, brani, libri e manga. Disattivo: solo \"Sta guardando un film\", \"Sta ascoltando musica\" e simili",
   "Not set up yet": "Non ancora configurato",
   "Sign in again to keep it updated": "Accedi di nuovo per mantenerlo aggiornato",
-  "{n} waiting": {
-    "one": "{n} in attesa",
-    "other": "{n} in attesa"
-  },
+  "{n} waiting": {"one": "{n} in attesa", "other": "{n} in attesa"},
   "Connected as {userName}": "Connesso come {userName}",
   "sign-in ends soon": "l'accesso sta per scadere",
   "updated {ago}": "aggiornato {ago}",
-  "{n} not found there": {
-    "one": "{n} non trovato lì",
-    "other": "{n} non trovati lì"
-  },
+  "{n} not found there": {"one": "{n} non trovato lì", "other": "{n} non trovati lì"},
   "last update didn't go through: {problem}": "ultimo aggiornamento non riuscito: {problem}",
   "Connected services": "Servizi collegati",
   "What you watch in VyseTV keeps your lists there up to date. Signing in stays on this device.": "Ciò che guardi su VyseTV mantiene aggiornate le tue liste su questi servizi. L'accesso resta su questo dispositivo.",
@@ -4940,6 +4611,7 @@
   "The page dimmed for reading in the dark": "Pagina attenuata per leggere al buio",
   "Justify text": "Giustifica testo",
   "Paragraphs straight on both sides": "Paragrafi allineati su entrambi i lati",
+  "Tap the edges to scroll": "Tocca i bordi per scorrere",
   "A tap on the left or right margin moves a page; in the middle it shows the controls": "Un tocco sul margine sinistro o destro cambia pagina; al centro mostra i controlli",
   "Smooth page turns": "Cambio pagina fluido",
   "A page glides into place instead of jumping": "La pagina scorre dolcemente invece di scattare",
@@ -5019,6 +4691,43 @@
   "The drive you picked isn't plugged in, so downloads go on this device until it's back": "L'unità scelta non è collegata, quindi i download vanno su questo dispositivo finché non la ricolleghi",
   "Where new downloads go": "Dove salvare i nuovi download",
   "Plug in a USB drive or put in a memory card to save downloads on it": "Collega un'unità USB o inserisci una scheda di memoria per salvarvi i download",
+  "Wi-Fi only": "Wi-Fi only",
+  "Pause queued downloads when using mobile data": "Pause queued downloads when using mobile data",
+  "Download notifications": "Download notifications",
+  "Show progress and completion alerts": "Show progress and completion alerts",
+  "Speed limit": "Speed limit",
+  "Cap total download speed across active tasks": "Cap total download speed across active tasks",
+  "Video download slots": "Video download slots",
+  "How many videos or torrents run at once": "How many videos or torrents run at once",
+  "Chapter & song slots": "Chapter & song slots",
+  "How many manga, novel, song, or audiobook tasks run at once": "How many manga, novel, song, or audiobook tasks run at once",
+  "Video parallel connections": "Video parallel connections",
+  "Split direct HTTP video downloads across multiple Range requests": "Split direct HTTP video downloads across multiple Range requests",
+  "Resumable video downloads": "Resumable video downloads",
+  "Keep partial files and resume with HTTP Range headers": "Keep partial files and resume with HTTP Range headers",
+  "Manga page concurrency": "Manga page concurrency",
+  "Parallel page downloads per chapter": "Parallel page downloads per chapter",
+  "Save manga as CBZ": "Save manga as CBZ",
+  "Pack each finished chapter into a portable .cbz archive with ComicInfo.xml": "Pack each finished chapter into a portable .cbz archive with ComicInfo.xml",
+  "Split tall manga images": "Split tall manga images",
+  "Slice very tall webtoon strips into smaller PNG segments": "Slice very tall webtoon strips into smaller PNG segments",
+  "HLS segment concurrency": "HLS segment concurrency",
+  "Parallel segment workers for HLS streams": "Parallel segment workers for HLS streams",
+  "Novel download format": "Novel download format",
+  "File format written for saved novel chapters": "File format written for saved novel chapters",
+  "Translate novels on download": "Translate novels on download",
+  "Run AI translation before saving novel chapters offline": "Run AI translation before saving novel chapters offline",
+  "Novel request delay": "Novel request delay",
+  "Pause between novel chapter requests to avoid rate limits": "Pause between novel chapter requests to avoid rate limits",
+  "Novel failure cooldown": "Novel failure cooldown",
+  "Pause novel requests after a failure before retrying": "Pause novel requests after a failure before retrying",
+  "Auto-download while reading": "Auto-download while reading",
+  "Automatically queue the next chapters when reading manga or novels": "Automatically queue the next chapters when reading manga or novels",
+  "Auto-delete read chapters": "Auto-delete read chapters",
+  "Remove downloaded chapters once you read past them": "Remove downloaded chapters once you read past them",
+  "External downloader": "External downloader",
+  "Optional URL template with {url}, such as idmp://{url}": "Optional URL template with {url}, such as idmp://{url}",
+  "Set": "Set",
   "Names are looked up with your server now": "I nomi vengono ora risolti tramite il tuo server",
   "Look up the sites VyseTV uses over HTTPS with the service you pick, instead of your network's DNS. It gets past DNS blocks and keeps the lookups private. Off: your network's DNS": "Risolvi i siti usati da VyseTV tramite HTTPS con il servizio scelto, invece del DNS della tua rete. Aggira i blocchi DNS e mantiene private le richieste. Disattivo: DNS della tua rete",
   "Custom…": "Personalizzato…",
@@ -5029,10 +4738,7 @@
   "Check and save": "Verifica e salva",
   "One per line, like udp://tracker.example.org:1337/announce": "Uno per riga, es. udp://tracker.example.org:1337/announce",
   "No trackers of your own": "Nessun tracker personalizzato",
-  "{n} trackers saved": {
-    "one": "{n} tracker salvato",
-    "other": "{n} tracker salvati"
-  },
+  "{n} trackers saved": {"one": "{n} tracker salvato", "other": "{n} tracker salvati"},
   "For torrent sources, with P2P streaming on. Changes apply from the next torrent you play": "Per le sorgenti torrent, con lo streaming P2P attivo. Le modifiche si applicano dal prossimo torrent riprodotto",
   "How much of the video is kept ready. More plays smoother; too much can close VyseTV on a device with little memory": "Quanta parte del video viene tenuta pronta. Un valore alto rende la riproduzione più fluida; uno troppo alto può chiudere VyseTV su dispositivi con poca memoria",
   "Peers per torrent at once. Fewer can help a slow router": "Peer contemporanei per torrent. Un numero minore può aiutare un router lento",
@@ -5044,14 +4750,8 @@
   "{PlayerEngine}. Applies from the next video": "{PlayerEngine}. Si applica dal prossimo video",
   "Automatically skips CPU-heavy 1080p/4K/48fps AV1 streams when this device has no hardware AV1 decoder": "Salta automaticamente i flussi AV1 1080p/4K/48fps pesanti per la CPU quando questo dispositivo non ha un decoder AV1 hardware",
   "Recent playbacks": "Riproduzioni recenti",
-  "Nothing played yet. The last {n} videos you open are kept here, each with a report card to photograph when one will not play": {
-    "one": "Ancora nessuna riproduzione. Qui viene conservato l'ultimo video aperto ({n}), con una scheda diagnostica da fotografare se non si avvia",
-    "other": "Ancora nessuna riproduzione. Qui vengono conservati gli ultimi {n} video aperti, ciascuno con una scheda diagnostica da fotografare se uno non si avvia"
-  },
-  "The last {n} videos you opened. Pick one for its report card, and take a photo of it when you report a problem": {
-    "one": "L'ultimo video aperto ({n}). Selezionalo per vedere la scheda diagnostica e fotografarla quando segnali un problema",
-    "other": "Gli ultimi {n} video aperti. Selezionane uno per vedere la scheda diagnostica e fotografarla quando segnali un problema"
-  },
+  "Nothing played yet. The last {n} videos you open are kept here, each with a report card to photograph when one will not play": {"one": "Ancora nessuna riproduzione. Qui viene conservato l'ultimo video aperto ({n}), con una scheda diagnostica da fotografare se non si avvia", "other": "Ancora nessuna riproduzione. Qui vengono conservati gli ultimi {n} video aperti, ciascuno con una scheda diagnostica da fotografare se uno non si avvia"},
+  "The last {n} videos you opened. Pick one for its report card, and take a photo of it when you report a problem": {"one": "L'ultimo video aperto ({n}). Selezionalo per vedere la scheda diagnostica e fotografarla quando segnali un problema", "other": "Gli ultimi {n} video aperti. Selezionane uno per vedere la scheda diagnostica e fotografarla quando segnali un problema"},
   "Skip buttons": "Pulsanti Salta",
   "Which ones the player offers. A part you turn off just plays": "Quali offre il lettore. Le parti che disattivi vengono riprodotte normalmente",
   "Autoplay order": "Ordine di riproduzione automatica",
@@ -5126,32 +4826,20 @@
   "No Usenet setup on this device": "Nessuna configurazione Usenet su questo dispositivo",
   "Forget Usenet setup?": "Dimenticare la configurazione Usenet?",
   "Your {providers} and {indexers} are removed from this device, with what releases did and the statistics.": "I tuoi {providers} e {indexers} verranno rimossi da questo dispositivo, insieme all'esito delle release e alle statistiche.",
-  "{n} providers": {
-    "one": "{n} provider",
-    "other": "{n} provider"
-  },
-  "{n} indexers": {
-    "one": "{n} indicizzatore",
-    "other": "{n} indicizzatori"
-  },
+  "{n} providers": {"one": "{n} provider", "other": "{n} provider"},
+  "{n} indexers": {"one": "{n} indicizzatore", "other": "{n} indicizzatori"},
   "Usenet setup forgotten": "Configurazione Usenet dimenticata",
   "Clear manga reading history": "Cancella cronologia di lettura manga",
   "Empties Continue reading and forgets every saved page.": "Svuota Continua a leggere e dimentica tutte le pagine salvate.",
   "No reading history to clear": "Nessuna cronologia di lettura da cancellare",
   "Clear reading history?": "Cancellare la cronologia di lettura?",
-  "Continue reading will be empty ({n} titles).": {
-    "one": "Continua a leggere verrà svuotato ({n} titolo).",
-    "other": "Continua a leggere verrà svuotato ({n} titoli)."
-  },
+  "Continue reading will be empty ({n} titles).": {"one": "Continua a leggere verrà svuotato ({n} titolo).", "other": "Continua a leggere verrà svuotato ({n} titoli)."},
   "Reading history cleared": "Cronologia di lettura cancellata",
   "Clear novel reading history": "Cancella cronologia di lettura romanzi",
   "Empties Continue reading and forgets every saved chapter position.": "Svuota Continua a leggere e dimentica tutte le posizioni salvate nei capitoli.",
   "No novel history to clear": "Nessuna cronologia romanzi da cancellare",
   "Clear novel reading history?": "Cancellare la cronologia di lettura dei romanzi?",
-  "Continue reading will be empty ({n} novels).": {
-    "one": "Continua a leggere verrà svuotato ({n} romanzo).",
-    "other": "Continua a leggere verrà svuotato ({n} romanzi)."
-  },
+  "Continue reading will be empty ({n} novels).": {"one": "Continua a leggere verrà svuotato ({n} romanzo).", "other": "Continua a leggere verrà svuotato ({n} romanzi)."},
   "Novel reading history cleared": "Cronologia di lettura dei romanzi cancellata",
   "Delete account": "Elimina account",
   "Deletes @{username} with your profile, friends, messages and synced data. This can't be undone.": "Elimina @{username} insieme al tuo profilo, amici, messaggi e dati sincronizzati. Questa operazione è irreversibile.",
@@ -5200,10 +4888,7 @@
   "From the lists your addons offer. Installing one adds it to Your addons.": "Dagli elenchi offerti dai tuoi add-on. Installandone uno lo aggiungi a I tuoi add-on.",
   "Couldn't load this list from {name}.": "Impossibile caricare questo elenco da {name}.",
   "This list is empty.": "Questo elenco è vuoto.",
-  "Search {name} ({n} addons)": {
-    "one": "Cerca in {name} ({n} add-on)",
-    "other": "Cerca in {name} ({n} add-on)"
-  },
+  "Search {name} ({n} addons)": {"one": "Cerca in {name} ({n} add-on)", "other": "Cerca in {name} ({n} add-on)"},
   "No addons match \"{query}\".": "Nessun add-on corrisponde a \"{query}\".",
   "Set up": "Configura",
   "Catalogs": "Cataloghi",
@@ -5213,10 +4898,7 @@
   "Reading its plugins…": "Lettura dei plugin…",
   "Reading its plugins: {done} of {total}": "Lettura dei plugin: {done} di {total}",
   "No plugins in this repository.": "Nessun plugin in questo repository.",
-  "{enabled} of {total} plugins enabled": {
-    "one": "{enabled} di {total} plugin abilitato",
-    "other": "{enabled} di {total} plugin abilitati"
-  },
+  "{enabled} of {total} plugins enabled": {"one": "{enabled} di {total} plugin abilitato", "other": "{enabled} di {total} plugin abilitati"},
   "All on": "Tutti attivi",
   "All off": "Tutti spenti",
   "Search {count} plugins…": "Cerca in {count} plugin…",
@@ -5226,10 +4908,7 @@
   "None of its plugins lists titles to browse. They still find sources for what you play.": "Nessuno dei suoi plugin elenca titoli da sfogliare. Trovano comunque sorgenti per ciò che riproduci.",
   "Turned on, a plugin's catalogs show on Home, Discover and search, and its titles open on their own pages. Comic and novel plugins show in Manga and Novels.": "Se attivo, i cataloghi del plugin appaiono in Home, Esplora e ricerca, e i suoi titoli si aprono nelle proprie pagine. I plugin di fumetti e romanzi appaiono in Manga e Romanzi.",
   "In Manga": "In Manga",
-  "{n} catalogs: {names}{value}": {
-    "one": "{n} catalogo: {names}{value}",
-    "other": "{n} cataloghi: {names}{value}"
-  },
+  "{n} catalogs: {names}{value}": {"one": "{n} catalogo: {names}{value}", "other": "{n} cataloghi: {names}{value}"},
   "Rows on Home · {name}": "Righe in Home · {name}",
   "A row on Home": "Una riga in Home",
   "A card under \"More from {name}\", and on Discover": "Una scheda sotto \"Altro da {name}\" e in Esplora",
@@ -5335,10 +5014,7 @@
   "The sections in the navbar, in order: top to bottom on the rail; on a phone, the first three in the bar and the rest under More.": "Le sezioni nella barra di navigazione, in ordine: dall'alto in basso nella barra laterale; su telefono, le prime tre nella barra e le altre sotto Altro.",
   "The sections in the navbar, in order: top to bottom on the rail; on a phone, left to right in a bar that slides.": "Le sezioni nella barra di navigazione, in ordine: dall'alto in basso nella barra laterale; su telefono, da sinistra a destra in una barra a scorrimento.",
   "Drag a row or use the arrows to move it; switch one off to hide it. VyseTV opens on the first one showing, and Back returns to it. Profile and settings are always there.": "Trascina una riga o usa le frecce per spostarla; disattivala per nasconderla. VyseTV si apre sulla prima sezione visibile e Indietro torna a quella. Profilo e impostazioni restano sempre presenti.",
-  "Left out {n} that aren't trackers": {
-    "one": "Escluso {n} elemento che non è un tracker",
-    "other": "Esclusi {n} elementi che non sono tracker"
-  },
+  "Left out {n} that aren't trackers": {"one": "Escluso {n} elemento che non è un tracker", "other": "Esclusi {n} elementi che non sono tracker"},
   "Offer": "Proponi",
   "Stop offering": "Non proporre",
   "Open its report card": "Apri la scheda diagnostica",
@@ -5370,22 +5046,13 @@
   "Type server addresses, passwords and API keys on your phone instead of with the remote.": "Digita indirizzi dei server, password e chiavi API dal telefono invece che con il telecomando.",
   "NNTP providers": "Provider NNTP",
   "None added yet": "Nessuno aggiunto ancora",
-  "{n} providers, {on} on": {
-    "one": "{n} provider, {on} attivo",
-    "other": "{n} provider, {on} attivi"
-  },
-  "{count}. {host}:{port} • {n} connections • Priority {priority}": {
-    "one": "{count}. {host}:{port} • {n} connessione • Priorità {priority}",
-    "other": "{count}. {host}:{port} • {n} connessioni • Priorità {priority}"
-  },
+  "{n} providers, {on} on": {"one": "{n} provider, {on} attivo", "other": "{n} provider, {on} attivi"},
+  "{count}. {host}:{port} • {n} connections • Priority {priority}": {"one": "{count}. {host}:{port} • {n} connessione • Priorità {priority}", "other": "{count}. {host}:{port} • {n} connessioni • Priorità {priority}"},
   "Add NNTP provider": "Aggiungi provider NNTP",
   "That is as many providers as there can be (64).": "Hai raggiunto il limite massimo di provider (64).",
   "Priority {priority}": "Priorità {priority}",
   "Newznab indexers": "Indicizzatori Newznab",
-  "{n} indexers, {on} on": {
-    "one": "{n} indicizzatore, {on} attivo",
-    "other": "{n} indicizzatori, {on} attivi"
-  },
+  "{n} indexers, {on} on": {"one": "{n} indicizzatore, {on} attivo", "other": "{n} indicizzatori, {on} attivi"},
   "Add Newznab indexer": "Aggiungi indicizzatore Newznab",
   "That is as many indexers as there can be (20).": "Hai raggiunto il limite massimo di indicizzatori (20).",
   "Search lower priorities only as fallback": "Cerca priorità inferiori solo come riserva",
@@ -5404,10 +5071,7 @@
   "Maximum release size": "Dimensione massima release",
   "A season pack counts per episode when the season says how many it has.": "Un pacchetto stagione conta per episodio quando è noto il numero di episodi della stagione.",
   "Maximum release age": "Età massima release",
-  "{n} days": {
-    "one": "{n} giorno",
-    "other": "{n} giorni"
-  },
+  "{n} days": {"one": "{n} giorno", "other": "{n} giorni"},
   "Maximum results": "Risultati massimi",
   "Results shown in all, from every indexer, after the filters and sorting. An indexer's own fetch limit stays as it is.": "Risultati mostrati in totale, da tutti gli indicizzatori, dopo filtri e ordinamento. Il limite di recupero del singolo indicizzatore resta invariato.",
   "Default fetch limit": "Limite di recupero predefinito",
@@ -5558,14 +5222,8 @@
   "Applying…": "Applicazione…",
   "Tune {name}": "Ottimizza {name}",
   "Checking the connection limit: {count} accepted so far…": "Verifica limite connessioni: {count} accettate finora…",
-  "Measuring port {port} with {n} connections…": {
-    "one": "Misurazione porta {port} con {n} connessione…",
-    "other": "Misurazione porta {port} con {n} connessioni…"
-  },
-  "Measuring {n} connections…": {
-    "one": "Misurazione di {n} connessione…",
-    "other": "Misurazione di {n} connessioni…"
-  },
+  "Measuring port {port} with {n} connections…": {"one": "Misurazione porta {port} con {n} connessione…", "other": "Misurazione porta {port} con {n} connessioni…"},
+  "Measuring {n} connections…": {"one": "Misurazione di {n} connessione…", "other": "Misurazione di {n} connessioni…"},
   "Could not download the test data. Check the internet connection and try again.": "Impossibile scaricare i dati di test. Controlla la connessione Internet e riprova.",
   "This provider does not have the test articles, so its speed could not be measured.": "Questo provider non dispone degli articoli di test, quindi non è stato possibile misurarne la velocità.",
   "Too little arrived to measure a speed. Try again later.": "Troppi pochi dati ricevuti per misurare la velocità. Riprova più tardi.",
@@ -5611,10 +5269,7 @@
   "Previous station": "Stazione precedente",
   "Next station": "Stazione successiva",
   "Sleep timer (15, 30, 60 minutes)": "Timer di spegnimento (15, 30, 60 minuti)",
-  "Stops in {n} min": {
-    "one": "Si ferma tra {n} min",
-    "other": "Si ferma tra {n} min"
-  },
+  "Stops in {n} min": {"one": "Si ferma tra {n} min", "other": "Si ferma tra {n} min"},
   "Remove this stream": "Rimuovi questo flusso",
   "A stream link starts with http:// or https://": "Un link di flusso inizia con http:// o https://",
   "Stream link": "Link del flusso",
@@ -5644,10 +5299,7 @@
   "Mixed genres": "Generi combinati",
   "TV shows": "Serie TV",
   "Mix genres": "Combina generi",
-  "  ·  {n} titles": {
-    "one": "  ·  {n} titolo",
-    "other": "  ·  {n} titoli"
-  },
+  "  ·  {n} titles": {"one": "  ·  {n} titolo", "other": "  ·  {n} titoli"},
   "Nothing has all of these. Try fewer must-haves or exclusions.": "Nessun titolo ha tutto questo. Prova con meno requisiti o esclusioni.",
   "Remove {label}": "Rimuovi {label}",
   "Nothing to search": "Nulla in cui cercare",
@@ -5686,10 +5338,7 @@
   "No episodes in this season yet.": "Nessun episodio in questa stagione ancora.",
   "Mark unwatched": "Segna come non visto",
   "Directed by": "Regia di",
-  "{n} shows": {
-    "one": "{n} serie",
-    "other": "{n} serie"
-  },
+  "{n} shows": {"one": "{n} serie", "other": "{n} serie"},
   "Couldn't load {title}": "Impossibile caricare {title}",
   "Empty for now": "Vuoto per ora",
   "Nothing in this library yet.": "Ancora nulla in questa libreria.",
@@ -5698,10 +5347,7 @@
   "You're in, {who}": "Accesso effettuato, {who}",
   "No servers on this account yet. Ones shared with you later will show up here.": "Nessun server su questo account ancora. Quelli condivisi con te in seguito appariranno qui.",
   "Found {name}.": "Trovato {name}.",
-  "Found {n} servers.": {
-    "one": "Trovato {n} server.",
-    "other": "Trovati {n} server."
-  },
+  "Found {n} servers.": {"one": "Trovato {n} server.", "other": "Trovati {n} server."},
   "Welcome, {who}": "Benvenuto, {who}",
   "Connected to {serverName}.": "Connesso a {serverName}.",
   "The code expired. Get a new one.": "Il codice è scaduto. Generane uno nuovo.",
@@ -5778,10 +5424,7 @@
   "The highest-rated titles of all time": "I titoli più votati di sempre",
   "Joined LAN Bubble {bubbleId}": "Unito alla Bolla LAN {bubbleId}",
   "{name} sent you a friend request": "{name} ti ha inviato una richiesta di amicizia",
-  "{n} new friend requests": {
-    "one": "{n} nuova richiesta di amicizia",
-    "other": "{n} nuove richieste di amicizia"
-  },
+  "{n} new friend requests": {"one": "{n} nuova richiesta di amicizia", "other": "{n} nuove richieste di amicizia"},
   "Music is on in your room. Open the room to listen along.": "C'è musica in corso nella tua stanza. Apri la stanza per ascoltare insieme.",
   "{title} is on in your room. Open the room to watch together.": "{title} è in riproduzione nella tua stanza. Apri la stanza per guardare insieme.",
   "Lounge": "Salotto",
@@ -5991,68 +5634,32 @@
   "Any (OR)": "Qualsiasi (OR)",
   "Must have (AND)": "Obbligatorio (AND)",
   "Exclude (NOT)": "Escludi (NOT)",
-  "Removed {n} songs from Liked songs": {
-    "one": "Rimosso {n} brano da Brani preferiti",
-    "other": "Rimossi {n} brani da Brani preferiti"
-  },
+  "Removed {n} songs from Liked songs": {"one": "Rimosso {n} brano da Brani preferiti", "other": "Rimossi {n} brani da Brani preferiti"},
   "Already in Liked songs": "Già in Brani preferiti",
-  "Added {n} songs to Liked songs": {
-    "one": "Aggiunto {n} brano a Brani preferiti",
-    "other": "Aggiunti {n} brani a Brani preferiti"
-  },
-  "Playing next: {n} songs": {
-    "one": "In coda subito dopo: {n} brano",
-    "other": "In coda subito dopo: {n} brani"
-  },
-  "Added {n} songs to the queue": {
-    "one": "Aggiunto {n} brano alla coda",
-    "other": "Aggiunti {n} brani alla coda"
-  },
+  "Added {n} songs to Liked songs": {"one": "Aggiunto {n} brano a Brani preferiti", "other": "Aggiunti {n} brani a Brani preferiti"},
+  "Playing next: {n} songs": {"one": "In coda subito dopo: {n} brano", "other": "In coda subito dopo: {n} brani"},
+  "Added {n} songs to the queue": {"one": "Aggiunto {n} brano alla coda", "other": "Aggiunti {n} brani alla coda"},
   "Tap songs": "Tocca i brani",
   "Click the songs you want": "Clicca i brani che desideri",
   "Like them all": "Aggiungi tutti ai preferiti",
   "Unlike": "Rimuovi dai preferiti",
   "Select songs": "Seleziona brani",
   "Nothing new from {label}": "Nessuna novità da {label}",
-  "Brought in {n} from {label}": {
-    "one": "Importato {n} titolo da {label}",
-    "other": "Importati {n} titoli da {label}"
-  },
+  "Brought in {n} from {label}": {"one": "Importato {n} titolo da {label}", "other": "Importati {n} titoli da {label}"},
   "plan to watch, watching and on hold lists": "liste da vedere, in visione e in pausa",
   "Planning list": "Lista da vedere",
   "Couldn't read your {label} lists: {e}": "Impossibile leggere le tue liste di {label}: {e}",
   "The import stopped part-way: {e}": "L'importazione si è interrotta a metà: {e}",
   "Reading your {label} lists…": "Lettura delle tue liste {label}…",
   "Everything on {label} is already in VyseTV.": "Tutto ciò che hai su {label} è già in VyseTV.",
-  "Found {n} titles on {label}. Nothing there changes.": {
-    "one": "Trovato {n} titolo su {label}. Lì non cambia nulla.",
-    "other": "Trovati {n} titoli su {label}. Lì non cambia nulla."
-  },
-  "{n} from your {watchlist}. New ones there keep coming in.": {
-    "one": "{n} da {watchlist}. I nuovi aggiunti lì continueranno ad arrivare.",
-    "other": "{n} da {watchlist}. I nuovi aggiunti lì continueranno ad arrivare."
-  },
+  "Found {n} titles on {label}. Nothing there changes.": {"one": "Trovato {n} titolo su {label}. Lì non cambia nulla.", "other": "Trovati {n} titoli su {label}. Lì non cambia nulla."},
+  "{n} from your {watchlist}. New ones there keep coming in.": {"one": "{n} da {watchlist}. I nuovi aggiunti lì continueranno ad arrivare.", "other": "{n} da {watchlist}. I nuovi aggiunti lì continueranno ad arrivare."},
   "History and Continue watching": "Cronologia e Continua a guardare",
-  "{n} with films or episodes watched there (the newest), ticked here": {
-    "one": "{n} con film o episodi visti lì (il più recente), segnato qui",
-    "other": "{n} con film o episodi visti lì (i più recenti), segnati qui"
-  },
-  "{n} with films or episodes watched there, ticked here": {
-    "one": "{n} con film o episodi visti lì, segnato qui",
-    "other": "{n} con film o episodi visti lì, segnati qui"
-  },
-  "{n} watched (the newest)": {
-    "one": "{n} visto (il più recente)",
-    "other": "{n} visti (i più recenti)"
-  },
-  "{n} watched": {
-    "one": "{n} visto",
-    "other": "{n} visti"
-  },
-  "{n} to pick up where you left off": {
-    "one": "{n} da riprendere da dove avevi lasciato",
-    "other": "{n} da riprendere da dove avevi lasciato"
-  },
+  "{n} with films or episodes watched there (the newest), ticked here": {"one": "{n} con film o episodi visti lì (il più recente), segnato qui", "other": "{n} con film o episodi visti lì (i più recenti), segnati qui"},
+  "{n} with films or episodes watched there, ticked here": {"one": "{n} con film o episodi visti lì, segnato qui", "other": "{n} con film o episodi visti lì, segnati qui"},
+  "{n} watched (the newest)": {"one": "{n} visto (il più recente)", "other": "{n} visti (i più recenti)"},
+  "{n} watched": {"one": "{n} visto", "other": "{n} visti"},
+  "{n} to pick up where you left off": {"one": "{n} da riprendere da dove avevi lasciato", "other": "{n} da riprendere da dove avevi lasciato"},
   "Connect {label} from VyseTV on a computer for now": "Per ora collega {label} da VyseTV su un computer",
   "{label} connected": "{label} collegato",
   "{label} connected as {name}": "{label} collegato come {name}",
@@ -6083,32 +5690,5 @@
   "Every episode": "Tutti gli episodi",
   "Mark all unwatched?": "Segnare tutto come non visto?",
   "Every episode of {title} goes back to unwatched, here and on Trakt or Simkl if you use them.": "Tutti gli episodi di {title} torneranno non visti, qui e su Trakt o Simkl se li usi.",
-  "All watched": "Tutti visti",
-  "Light theme": "Tema chiaro",
-  "Dark theme": "Tema scuro",
-  "Reading mode": "Modalità lettura",
-  "Scroll": "Scorrimento",
-  "Page flip": "Sfoglia pagine",
-  "Tap zones": "Zone di tocco",
-  "Metadata": "Metadata",
-  "Crisp": "Crisp",
-  "AI Quota": "AI Quota",
-  "Monthly budget": "Monthly budget",
-  "KOReader Sync (kosync)": "KOReader Sync (kosync)",
-  "ArtCNN · denoise": "ArtCNN · denoise",
-  "Anime & art · neural upscale + denoise": "Anime & art · neural upscale + denoise",
-  "ArtCNN · sharpen": "ArtCNN · sharpen",
-  "Anime & art · neural upscale + sharpen": "Anime & art · neural upscale + sharpen",
-  "ArtCNN HQ · denoise": "ArtCNN HQ · denoise",
-  "Anime & art · high quality + denoise": "Anime & art · high quality + denoise",
-  "ArtCNN HQ · sharpen": "ArtCNN HQ · sharpen",
-  "Anime & art · high quality + sharpen": "Anime & art · high quality + sharpen",
-  "Anime4K · 2× upscale": "Anime4K · 2× upscale",
-  "Anime · 2× neural upscale": "Anime · 2× neural upscale",
-  "Anime4K · 2× upscale (HQ)": "Anime4K · 2× upscale (HQ)",
-  "Anime · HQ 2× neural upscale": "Anime · HQ 2× neural upscale",
-  "Anime4K · Mode A": "Anime4K · Mode A",
-  "Anime · restore lines + 2× upscale": "Anime · restore lines + 2× upscale",
-  "Anime4K · Mode A (HQ)": "Anime4K · Mode A (HQ)",
-  "Anime · HQ restore + 2× upscale": "Anime · HQ restore + 2× upscale"
+  "All watched": "Tutti visti"
 }
