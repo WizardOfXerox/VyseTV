@@ -23,6 +23,7 @@ class RadioPlayer extends ChangeNotifier {
       playing = v;
       if (v) {
         if (buffering) buffering = false;
+        loading = false;
         error = null;
         _startMetadataPoll();
       } else {
@@ -36,14 +37,20 @@ class RadioPlayer extends ChangeNotifier {
       notifyListeners();
     });
     _player.streams.fileLoaded.listen((_) {
-      if (_parked || !playing || !buffering) return;
-      buffering = false;
-      notifyListeners();
+      if (_parked) return;
+      if (loading || (playing && buffering)) {
+        loading = false;
+        if (playing) buffering = false;
+        notifyListeners();
+      }
     });
     _player.streams.position.listen((p) {
-      if (_parked || !playing || !buffering || p <= Duration.zero) return;
-      buffering = false;
-      notifyListeners();
+      if (_parked || p <= Duration.zero) return;
+      if (loading || (playing && buffering)) {
+        loading = false;
+        if (playing) buffering = false;
+        notifyListeners();
+      }
     });
     _player.streams.error.listen((e) {
       if (_parked || current == null) return;
@@ -76,7 +83,7 @@ class RadioPlayer extends ChangeNotifier {
   int _generation = 0;
 
   bool get active => current != null;
-  bool get busy => loading || (buffering && !playing);
+  bool get busy => (loading || buffering) && !playing;
 
   /// For tests: [station] on show as playing (or paused), as if it had started, with nothing
   /// sent to the audio engine.
@@ -118,6 +125,7 @@ class RadioPlayer extends ChangeNotifier {
     current = station;
     error = null;
     liveTrack = station.nowPlaying;
+    playing = false;
     loading = true;
     buffering = false;
     notifyListeners();

@@ -442,7 +442,9 @@
   "Debrid keys, FebBox token, custom TMDB key, AI Translation keys, and Usenet providers/indexers. Keep private.": "Debrid 密钥、FebBox 令牌、自定义 TMDB 密钥、AI 翻译密钥以及 Usenet 提供商/索引器。请妥善保管。",
   "VyseTV Backup & Restore": "VyseTV 备份与恢复",
   "Connected to {device} (profile: {profile}).": "已连接到 {device}（个人资料：{profile}）。",
-  "Selected backup holds {n} items.": {"other":"所选备份包含 {n} 个项目。"},
+  "Selected backup holds {n} items.": {
+    "other": "所选备份包含 {n} 个项目。"
+  },
   "It includes API keys.": "其中包含 API 密钥。",
   "Download Backup (.json)": "下载备份（.json）",
   "Restore onto {device}": "恢复到 {device}",
@@ -599,7 +601,9 @@
   "This link isn't a video file. Pick another source and try again.": "此链接不是视频文件。请选择其他来源重试。",
   "This chapter has no pages to download (it may be locked on its site).": "该章节没有可下载的页面（可能已在源站点锁定）。",
   "Live streams can't be downloaded.": "直播流无法下载。",
-  "Wrong 6-digit code ({n} attempts remaining)": {"other":"6 位配对码错误（剩余 {n} 次尝试）"},
+  "Wrong 6-digit code ({n} attempts remaining)": {
+    "other": "6 位配对码错误（剩余 {n} 次尝试）"
+  },
   "Disabled": "已禁用",
   "Scanned QR code is empty": "扫描的二维码内容为空",
   "Joined Bubble {bubbleId}": "已加入同步圈 {bubbleId}",
@@ -1265,7 +1269,9 @@
   "Dolby Vision is not shown · {whyNot}": "未显示 Dolby Vision · {whyNot}",
   "mono": "单声道",
   "stereo": "立体声",
-  "{n} channels": {"other":"{n} 声道"},
+  "{n} channels": {
+    "other": "{n} 声道"
+  },
   "As the TV's sound settings send it · immersive ({immersive})": "按电视音频设置输出 · 沉浸式（{immersive}）",
   "As the TV's sound settings send it": "按电视音频设置输出",
   "Passthrough is off": "音频直通已关闭",
@@ -1331,8 +1337,12 @@
   "Favorites": "收藏",
   "Recent": "最近播放",
   "My Streams": "我的串流",
-  "{n} plugins: {names} and {more} more": {"other":"{n} 个插件：{names} 等另外 {more} 个"},
-  "{n} plugins: {names}": {"other":"{n} 个插件：{names}"},
+  "{n} plugins: {names} and {more} more": {
+    "other": "{n} 个插件：{names} 等另外 {more} 个"
+  },
+  "{n} plugins: {names}": {
+    "other": "{n} 个插件：{names}"
+  },
   "Anything": "任意",
   "That link is gone (404): the file was deleted or moved.": "该链接已失效（404）：文件已被删除或移动。",
   "Couldn't read that link. Check it (a repo.json, or an addon's manifest.json).": "无法读取该链接，请检查（应为 repo.json 或插件的 manifest.json）。",
@@ -1568,8 +1578,12 @@
   "Couldn't download it: {why}": "无法下载：{why}",
   "no connection": "无网络连接",
   "Telegram can't be reached. Check the connection; if Telegram is blocked where you are, add a proxy.": "无法连接到 Telegram。请检查网络；如果你所在地区屏蔽了 Telegram，请添加代理。",
-  "Telegram asks to wait {n} minutes before trying again.": {"other":"Telegram 要求等待 {n} 分钟后再试。"},
-  "Telegram asks to wait {n} seconds before trying again.": {"other":"Telegram 要求等待 {n} 秒后再试。"},
+  "Telegram asks to wait {n} minutes before trying again.": {
+    "other": "Telegram 要求等待 {n} 分钟后再试。"
+  },
+  "Telegram asks to wait {n} seconds before trying again.": {
+    "other": "Telegram 要求等待 {n} 秒后再试。"
+  },
   "Telegram asks to wait a moment before trying again.": "Telegram 要求稍等片刻后再试。",
   "That phone number isn't right. Put it with the country code, as +44 7700 900123.": "该手机号格式不正确。请带上国家/地区区号，例如 +44 7700 900123。",
   "Telegram has blocked this phone number.": "Telegram 已封禁此手机号。",
@@ -1742,8 +1756,12 @@
   "Last request failed: API key rejected": "上次请求失败：API 密钥被拒绝",
   "Last request failed: could not reach the indexer": "上次请求失败：无法连接到索引器",
   "Last request failed: unexpected response": "上次请求失败：意外的响应",
-  "{n} API hits left": {"other":"剩余 {n} 次 API 请求"},
-  "{n} grabs left": {"other":"剩余 {n} 次抓取"},
+  "{n} API hits left": {
+    "other": "剩余 {n} 次 API 请求"
+  },
+  "{n} grabs left": {
+    "other": "剩余 {n} 次抓取"
+  },
   "{parts} (as of {at})": "{parts}（截至 {at}）",
   "Indexer connection succeeded.": "索引器连接成功。",
   "Could not connect. Check the API URL, key and indexer limits.": "无法连接。请检查 API 网址、密钥和索引器限额。",
@@ -1873,8 +1891,12 @@
   "That is too long for a sorting profile.": "内容过长，不是有效的排序方案。",
   "That isn't a sorting profile. Paste all of what was copied.": "这不是排序方案。请粘贴复制的全部内容。",
   "That isn't a sorting profile.": "这不是排序方案。",
-  "{n} tiers": {"other":"{n} 个等级"},
-  "{n} rules": {"other":"{n} 条规则"},
+  "{n} tiers": {
+    "other": "{n} 个等级"
+  },
+  "{n} rules": {
+    "other": "{n} 条规则"
+  },
   "Multiple audio languages": "多音轨",
   "Dual audio": "双音轨",
   "Quality tier": "画质等级",
@@ -1975,7 +1997,9 @@
   "{pausedSearches} paused": "{pausedSearches} 次暂停",
   "Searches": "搜索次数",
   "Searches with results": "有结果的搜索",
-  "{percent}% · {n} releases on average": {"other":"{percent}% · 平均 {n} 个资源"},
+  "{percent}% · {n} releases on average": {
+    "other": "{percent}% · 平均 {n} 个资源"
+  },
   "Average response": "平均响应",
   "{avg} ms": "{avg} 毫秒",
   "Limit answers": "限额响应",
@@ -2192,10 +2216,14 @@
   "From AniList": "来自 AniList",
   "Close search": "关闭搜索",
   "Search anime": "搜索动漫",
-  "{n} episodes": {"other":"{n} 集"},
+  "{n} episodes": {
+    "other": "{n} 集"
+  },
   "See it": "查看",
   "Any genre": "任意类型",
-  "{n} picked": {"other":"已选 {n} 项"},
+  "{n} picked": {
+    "other": "已选 {n} 项"
+  },
   "Not {first}": "排除 {first}",
   "Sort": "排序",
   "Best match": "最佳匹配",
@@ -2218,10 +2246,14 @@
   "Couldn't load more · Retry": "无法加载更多 · 重试",
   "That's everything": "已经到底了",
   "5,000+ titles": "5,000+ 部作品",
-  "{n} titles": {"other":"{n} 部作品"},
+  "{n} titles": {
+    "other": "{n} 部作品"
+  },
   "Search anime by name (English, romaji or Japanese)": "按名称搜索动漫（英文、罗马音或日文）",
   "Clear": "清除",
-  "{n} ep": {"other":"{n} 集"},
+  "{n} ep": {
+    "other": "{n} 集"
+  },
   "Must have {g}": "必须包含 {g}",
   "Not {g}": "排除 {g}",
   "Not {t}": "排除 {t}",
@@ -2268,8 +2300,12 @@
   "Any": "不限",
   "Downloading {title}": "正在下载 {title}",
   "Every chapter is in Downloads": "所有章节都已在下载中",
-  "Downloading {n} chapters": {"other":"正在下载 {n} 章"},
-  "{done} of {n} downloaded": {"other":"已下载 {done}/{n}"},
+  "Downloading {n} chapters": {
+    "other": "正在下载 {n} 章"
+  },
+  "{done} of {n} downloaded": {
+    "other": "已下载 {done}/{n}"
+  },
   "Download": "下载",
   "Download the rest": "下载其余章节",
   "Unavailable": "不可用",
@@ -2282,7 +2318,9 @@
   "This source may be down. Try again, or pick another result.": "此来源可能已失效。请重试，或选择其他结果。",
   "No chapters found": "未找到章节",
   "Try another result for this book.": "请尝试本书的其他结果。",
-  "{n} chapters": {"other":"{n} 章"},
+  "{n} chapters": {
+    "other": "{n} 章"
+  },
   "On this device": "已在此设备上",
   "Download this chapter": "下载本章",
   "Go on downloading": "继续下载",
@@ -2299,8 +2337,12 @@
   "Playback speed": "播放速度",
   "End of chapter": "本章结束时",
   "Sleep timer": "睡眠定时器",
-  "{n} min": {"other":"{n} 分钟"},
-  "{n} minutes": {"other":"{n} 分钟"},
+  "{n} min": {
+    "other": "{n} 分钟"
+  },
+  "{n} minutes": {
+    "other": "{n} 分钟"
+  },
   "Turn off": "关闭",
   "Thousands of books, read aloud": "数千本好书，读给你听",
   "Titles and authors": "书名和作者",
@@ -2310,7 +2352,9 @@
   "Couldn't search right now": "暂时无法搜索",
   "No audiobooks for \"{query}\"": "没有“{query}”的有声书",
   "Try the author, or fewer words.": "试试搜索作者，或减少关键词。",
-  "{n} results": {"other":"{n} 个结果"},
+  "{n} results": {
+    "other": "{n} 个结果"
+  },
   "Business": "商业",
   "Philosophy": "哲学",
   "Detective": "侦探",
@@ -2357,15 +2401,23 @@
   "Japanese audio with subtitles": "日语音频加字幕",
   "Sub": "字幕版",
   "Dub": "配音版",
-  "{n} films": {"other":"{n} 部电影"},
-  "{n} videos": {"other":"{n} 个视频"},
-  "{name} · {n} films, in release order": {"other":"{name} · {n} 部电影，按上映顺序"},
+  "{n} films": {
+    "other": "{n} 部电影"
+  },
+  "{n} videos": {
+    "other": "{n} 个视频"
+  },
+  "{name} · {n} films, in release order": {
+    "other": "{name} · {n} 部电影，按上映顺序"
+  },
   "The whole series": "整个系列",
   "Cast": "演员",
   "Starring": "主演",
   "Franchise": "系列作品",
   "Picked from what fans of this also watch": "根据本作粉丝也在看的内容挑选",
-  "{n} seasons": {"other":"{n} 季"},
+  "{n} seasons": {
+    "other": "{n} 季"
+  },
   "Couldn't open the link": "无法打开链接",
   "Back (Esc)": "返回 (Esc)",
   "Created by": "主创",
@@ -2392,7 +2444,9 @@
   "Play E{number}": "播放第 {number} 集",
   "Watched": "已看",
   "Mark watched": "标记为已看",
-  "{n} of {out} watched": {"other":"已看 {n}/{out} 集"},
+  "{n} of {out} watched": {
+    "other": "已看 {n}/{out} 集"
+  },
   "Mark season unwatched": "将本季标记为未看",
   "Mark season watched": "将本季标记为已看",
   "Mark all unwatched": "全部标记为未看",
@@ -2400,11 +2454,21 @@
   "Download episodes…": "下载剧集…",
   "Download Specials": "下载特别篇",
   "Download Season {season}": "下载第 {season} 季",
-  "Download {n}": {"other":"下载 {n} 集"},
-  "Finding streams for {n} episode(s)…": {"other":"正在为 {n} 集查找串流…"},
-  "{n} queued": {"other":"{n} 个已加入队列"},
-  "{n} already in Downloads": {"other":"{n} 个已在下载中"},
-  "{n} had no direct source": {"other":"{n} 个没有直接片源"},
+  "Download {n}": {
+    "other": "下载 {n} 集"
+  },
+  "Finding streams for {n} episode(s)…": {
+    "other": "正在为 {n} 集查找串流…"
+  },
+  "{n} queued": {
+    "other": "{n} 个已加入队列"
+  },
+  "{n} already in Downloads": {
+    "other": "{n} 个已在下载中"
+  },
+  "{n} had no direct source": {
+    "other": "{n} 个没有直接片源"
+  },
   "Nothing queued": "未加入任何内容",
   "EPISODES {from}–{to}": "第 {from}–{to} 集",
   "of {total}": "共 {total}",
@@ -2417,7 +2481,9 @@
   "Known for": "代表作",
   "Photos": "照片",
   "Age {age}": "{age} 岁",
-  "{n} credits": {"other":"{n} 部作品"},
+  "{n} credits": {
+    "other": "{n} 部作品"
+  },
   "No biography yet.": "暂无人物简介。",
   "Show less": "收起",
   "Read more": "展开",
@@ -2428,11 +2494,17 @@
   "Birthplace": "出生地",
   "Credits (of a person)": "参演作品",
   "Filmography": "作品年表",
-  "Show all {n}": {"other":"显示全部 {n} 项"},
+  "Show all {n}": {
+    "other": "显示全部 {n} 项"
+  },
   "Upcoming": "即将推出",
-  "{n} eps": {"other":"{n} 集"},
+  "{n} eps": {
+    "other": "{n} 集"
+  },
   "No Shorts sources installed. Open Browse plugins > Shorts to install DramaBox or ReelShort.": "未安装短剧来源。请打开“浏览插件 > 短剧”安装 DramaBox 或 ReelShort。",
-  "Show {n} titles": {"other":"显示 {n} 部作品"},
+  "Show {n} titles": {
+    "other": "显示 {n} 部作品"
+  },
   "From your addons": "来自你的插件",
   "No Shorts sources installed yet. Install DramaBox, ReelShort, or ShortTV in Browse plugins.": "尚未安装短剧来源。请在“浏览插件”中安装 DramaBox、ReelShort 或 ShortTV。",
   "TMDB is off and none of your metadata addons has a catalog for this page. Turn one on in Settings > Sources > Addons.": "TMDB 已关闭，且你的元数据插件都没有适用于此页面的目录。请在“设置 > 来源 > 插件”中开启一个。",
@@ -2476,20 +2548,28 @@
   "Pause all": "全部暂停",
   "Resume all": "全部继续",
   "Show fewer": "收起",
-  "{n} more": {"other":"还有 {n} 项"},
+  "{n} more": {
+    "other": "还有 {n} 项"
+  },
   "Remove": "移除",
   "Search your downloads": "搜索下载内容",
   "Done": "完成",
-  "{n} selected": {"other":"已选 {n} 项"},
+  "{n} selected": {
+    "other": "已选 {n} 项"
+  },
   "Play all": "全部播放",
   "Shuffle": "随机播放",
   "See all": "查看全部",
   "Downloaded file is missing from this device": "此设备上找不到已下载的文件",
   "Stop and remove this download?": "停止并移除此下载？",
-  "Delete {n} downloads?": {"other":"删除 {n} 项下载?"},
+  "Delete {n} downloads?": {
+    "other": "删除 {n} 项下载?"
+  },
   "What's been downloaded of {title} so far is deleted.": "{title} 已下载的部分将被删除。",
   "{title} is deleted from this device.": "{title} 将从此设备中删除。",
-  "{n} downloads of {title} are deleted from this device.": {"other":"《{title}》的 {n} 项下载将从此设备删除。"},
+  "{n} downloads of {title} are deleted from this device.": {
+    "other": "《{title}》的 {n} 项下载将从此设备删除。"
+  },
   "They are deleted from this device.": "它们将从此设备删除。",
   "Keep it": "保留",
   "Keep them": "保留",
@@ -2497,8 +2577,12 @@
   "Open folder": "打开文件夹",
   "Select several": "选择多项",
   "under a minute left": "剩余不到 1 分钟",
-  "{n} min left": {"other":"剩余 {n} 分钟"},
-  "{n} h left": {"other":"剩余 {n} 小时"},
+  "{n} min left": {
+    "other": "剩余 {n} 分钟"
+  },
+  "{n} h left": {
+    "other": "剩余 {n} 小时"
+  },
   "{h} h {m} min left": "剩余 {h} 小时 {m} 分钟",
   "{size} in all": "共 {size}",
   "More": "更多",
@@ -2510,20 +2594,30 @@
   "waiting for peers": "正在等待节点",
   "Paused": "已暂停",
   "It couldn't be downloaded.": "无法下载。",
-  "{n} pages": {"other":"{n} 页"},
+  "{n} pages": {
+    "other": "{n} 页"
+  },
   "stopped at {n}": "停在 {n}",
   "Pause": "暂停",
   "Try again": "重试",
-  "{n} songs": {"other":"{n} 首歌曲"},
-  "{n} left": {"other":"剩余 {n} 项"},
+  "{n} songs": {
+    "other": "{n} 首歌曲"
+  },
+  "{n} left": {
+    "other": "剩余 {n} 项"
+  },
   "{done} of {total} ready": "{done}/{total} 已就绪",
-  "{n} couldn't be downloaded": {"other":"{n} 项无法下载"},
+  "{n} couldn't be downloaded": {
+    "other": "{n} 项无法下载"
+  },
   "None of it is here now": "这里已经没有相关内容了",
   "Read": "阅读",
   "Resume {episode}": "继续播放 {episode}",
   "Play {episode}": "播放 {episode}",
   "Finish downloading": "完成下载",
-  "Delete {n} watched": {"other":"删除 {n} 项已看内容"},
+  "Delete {n} watched": {
+    "other": "删除 {n} 项已看内容"
+  },
   "Delete all": "全部删除",
   "More from {name}": "更多{name}",
   "Explore genres": "探索类型",
@@ -2532,7 +2626,9 @@
   "Open Addons": "打开插件",
   "Continue watching": "继续观看",
   "Almost done": "即将看完",
-  "{n} h {rest} min left": {"other":"剩余 {n} 小时 {rest} 分钟"},
+  "{n} h {rest} min left": {
+    "other": "剩余 {n} 小时 {rest} 分钟"
+  },
   "Mark as watched": "标记为已看",
   "Remove from Continue watching": "从继续观看中移除",
   "Go to show": "前往剧集",
@@ -2568,11 +2664,21 @@
   "This product uses the TSDB API but is not endorsed by or affiliated with TSDB.": "本产品使用 TSDB API，但未获得 TSDB 的认可，亦与其无关联。",
   "If you like {title}": "如果你喜欢《{title}》",
   "just now": "刚刚",
-  "{n}m ago": {"other":"{n} 分钟前"},
-  "{n}h ago": {"other":"{n} 小时前"},
-  "{n}d ago": {"other":"{n} 天前"},
-  "{n}w ago": {"other":"{n} 周前"},
-  "{n}mo ago": {"other":"{n} 个月前"},
+  "{n}m ago": {
+    "other": "{n} 分钟前"
+  },
+  "{n}h ago": {
+    "other": "{n} 小时前"
+  },
+  "{n}d ago": {
+    "other": "{n} 天前"
+  },
+  "{n}w ago": {
+    "other": "{n} 周前"
+  },
+  "{n}mo ago": {
+    "other": "{n} 个月前"
+  },
   "Yesterday": "昨天",
   "This week": "本周",
   "This month": "本月",
@@ -2581,25 +2687,45 @@
   "This removes everything here and empties Continue watching. It can't be undone.": "这将移除此处的所有内容并清空继续观看，且无法撤销。",
   "Watch History": "观看记录",
   "What you watch shows up here": "你看过的内容会显示在这里",
-  "{n} finished": {"other":"{n} 部已看完"},
-  "{n} in progress": {"other":"{n} 部观看中"},
+  "{n} finished": {
+    "other": "{n} 部已看完"
+  },
+  "{n} in progress": {
+    "other": "{n} 部观看中"
+  },
   "Clear watch history": "清除观看记录",
   "Search history": "搜索记录",
-  "{n} episodes watched": {"other":"已看 {n} 集"},
+  "{n} episodes watched": {
+    "other": "已看 {n} 集"
+  },
   "Watch again": "再看一遍",
   "Remove from history": "从记录中移除",
   "Nothing watched yet": "还没有看过任何内容",
   "Start anything and it shows up here, with how far you got.": "开始观看后，内容和进度都会显示在这里。",
-  "{n} min ago": {"other":"{n} 分钟前"},
-  "{n} h ago": {"other":"{n} 小时前"},
-  "{n} d ago": {"other":"{n} 天前"},
-  "{n} wk ago": {"other":"{n} 周前"},
-  "{n} mo ago": {"other":"{n} 个月前"},
+  "{n} min ago": {
+    "other": "{n} 分钟前"
+  },
+  "{n} h ago": {
+    "other": "{n} 小时前"
+  },
+  "{n} d ago": {
+    "other": "{n} 天前"
+  },
+  "{n} wk ago": {
+    "other": "{n} 周前"
+  },
+  "{n} mo ago": {
+    "other": "{n} 个月前"
+  },
   "{n} h {r} min left": "剩余 {n} 小时 {r} 分钟",
   "Try another filter or search": "换个筛选条件或关键词试试",
   "Pick for me": "帮我选",
-  "{n} series": {"other":"{n} 部剧集"},
-  "{n} anime": {"other":"{n} 部动漫"},
+  "{n} series": {
+    "other": "{n} 部剧集"
+  },
+  "{n} anime": {
+    "other": "{n} 部动漫"
+  },
   "Titles you save show up here": "你保存的作品会显示在这里",
   "Pick something from your list": "从片单中挑一部",
   "Can't decide?": "拿不定主意？",
@@ -2651,7 +2777,9 @@
   "Import JSON": "导入 JSON",
   "Edit": "编辑",
   "Select none": "取消全选",
-  "Delete {n}": {"other":"删除 {n} 项"},
+  "Delete {n}": {
+    "other": "删除 {n} 项"
+  },
   "Working…": "正在处理…",
   "No portals yet": "还没有门户",
   "Add one with its URL and login, import a JSON list, or let VyseTV find some.": "用网址和登录信息添加、导入 JSON 列表，或让 VyseTV 帮你查找。",
@@ -2716,12 +2844,16 @@
   "The portal didn't answer. Try again.": "门户没有响应，请重试。",
   "No episodes": "没有剧集",
   "This series has no episodes on this portal.": "此门户上没有该剧的任何剧集。",
-  "{n} groups": {"other":"{n} 个分组"},
+  "{n} groups": {
+    "other": "{n} 个分组"
+  },
   "Filter channels or groups": "筛选频道或分组",
   "No matches": "没有匹配项",
   "Try another group or filter.": "试试其他分组或筛选条件。",
   "Search your portals for this channel": "在你的门户中搜索此频道",
-  "{n} sources found": {"other":"找到 {n} 个来源"},
+  "{n} sources found": {
+    "other": "找到 {n} 个来源"
+  },
   "Fast": "快",
   "Slow": "慢",
   "Not answering": "无响应",
@@ -2767,13 +2899,17 @@
   "All channels": "全部频道",
   "All movies": "全部电影",
   "All series": "全部剧集",
-  "{n} movies": {"other":"{n} 部电影"},
+  "{n} movies": {
+    "other": "{n} 部电影"
+  },
   "Portal": "门户",
   "Unfavorite portal": "取消收藏门户",
   "Favorite portal": "收藏门户",
   "Search categories": "搜索分类",
   "Categories": "分类",
-  "{n} categories": {"other":"{n} 个分类"},
+  "{n} categories": {
+    "other": "{n} 个分类"
+  },
   "Back to portal order": "恢复门户顺序",
   "Sort A to Z": "按 A 到 Z 排序",
   "No category matches": "没有匹配的分类",
@@ -2835,12 +2971,20 @@
   "Exact match": "完全匹配",
   "Pick the chapters to download first": "请先选择要下载的章节",
   "Those chapters are already in Downloads": "这些章节已在下载中",
-  "Downloading {n} chapters. They are in Downloads.": {"other":"正在下载 {n} 章，可在下载中查看。"},
+  "Downloading {n} chapters. They are in Downloads.": {
+    "other": "正在下载 {n} 章，可在下载中查看。"
+  },
   "All downloaded": "已全部下载",
-  "All {n} chapters": {"other":"全部 {n} 章"},
-  "The other {n}": {"other":"其余 {n} 章"},
+  "All {n} chapters": {
+    "other": "全部 {n} 章"
+  },
+  "The other {n}": {
+    "other": "其余 {n} 章"
+  },
   "Download picked": "下载所选",
-  "Download {n} picked": {"other":"下载所选 {n} 章"},
+  "Download {n} picked": {
+    "other": "下载所选 {n} 章"
+  },
   "Pick all": "全选",
   "Pick none": "取消全选",
   "Paused in Downloads": "已在下载中暂停",
@@ -2865,7 +3009,9 @@
   "Just updated": "刚刚更新",
   "Results from {name}": "来自 {name} 的结果",
   "Merged Matches": "合并的匹配项",
-  "{n} sources": {"other":"{n} 个来源"},
+  "{n} sources": {
+    "other": "{n} 个来源"
+  },
   "Searching {value} of {asked} sources…": "正在搜索 {value}/{asked} 个来源…",
   "No results for \"{query}\"": "没有“{query}”的结果",
   "None of the {asked} sources has it. Try another title.": "{asked} 个来源都没有。换个标题试试。",
@@ -2873,7 +3019,9 @@
   "Nothing here yet": "这里还没有内容",
   "Try a different title or tag.": "换个标题或标签试试。",
   "Manga Favorites": "漫画收藏",
-  "{n} saved": {"other":"已保存 {n} 项"},
+  "{n} saved": {
+    "other": "已保存 {n} 项"
+  },
   "Search favorites": "搜索收藏",
   "No favorite matching \"{q}\"": "没有匹配 \"{q}\" 的收藏",
   "Bookmark a manga to keep it here.": "收藏漫画后会保留在这里。",
@@ -2903,7 +3051,9 @@
   "Fit page": "适应页面",
   "Fit width": "适应宽度",
   "Stretch": "拉伸",
-  "{n} manga sites, each a slider on the Manga page. Pin one to put it first.": {"other":"{n} 个漫画网站，在漫画页面各占一行。置顶后会排在最前面。"},
+  "{n} manga sites, each a slider on the Manga page. Pin one to put it first.": {
+    "other": "{n} 个漫画网站，在漫画页面各占一行。置顶后会排在最前面。"
+  },
   "Find a site": "查找网站",
   "All languages": "全部语言",
   "No site by that name": "没有该名称的网站",
@@ -2911,9 +3061,13 @@
   "no search": "不支持搜索",
   "Unpin": "取消置顶",
   "Put first on the Manga page": "在漫画页面置顶",
-  "{n} tracks": {"other":"{n} 首曲目"},
+  "{n} tracks": {
+    "other": "{n} 首曲目"
+  },
   "ARTIST": "艺人",
-  "{n} fans": {"other":"{n} 位粉丝"},
+  "{n} fans": {
+    "other": "{n} 位粉丝"
+  },
   "Couldn't load this artist": "无法加载此艺人",
   "Discography": "作品全集",
   "Fans also like": "粉丝也喜欢",
@@ -2931,7 +3085,9 @@
   "Charts, moods, new releases": "排行榜、心情、新歌",
   "Podcasts": "播客",
   "Shows & episodes": "节目与单集",
-  "{n} plays": {"other":"{n} 次播放"},
+  "{n} plays": {
+    "other": "{n} 次播放"
+  },
   "Liked songs": "喜欢的歌曲",
   "Recently played": "最近播放",
   "Your playlists": "你的播放列表",
@@ -2945,7 +3101,9 @@
   "Podcast": "播客",
   "Song": "歌曲",
   "All songs already in Downloads": "所有歌曲都已在下载中",
-  "Queued {n} songs for offline": {"other":"已将 {n} 首歌曲加入离线下载"},
+  "Queued {n} songs for offline": {
+    "other": "已将 {n} 首歌曲加入离线下载"
+  },
   "Following": "已关注",
   "Follow": "关注",
   "Show more": "显示更多",
@@ -3047,11 +3205,17 @@
   "Remove from Liked songs": "从喜欢的歌曲中移除",
   "Like": "喜欢",
   "Made a playlist with {title}": "已用《{title}》创建播放列表",
-  "Made a playlist with {n} songs": {"other":"已用 {n} 首歌曲创建播放列表"},
+  "Made a playlist with {n} songs": {
+    "other": "已用 {n} 首歌曲创建播放列表"
+  },
   "playlist": "播放列表",
   "Already in {name}": "已在 {name} 中",
-  "Added {n} songs to {name}": {"other":"已将 {n} 首歌曲添加到 {name}"},
-  "Add {n} songs to a playlist": {"other":"将 {n} 首歌曲添加到播放列表"},
+  "Added {n} songs to {name}": {
+    "other": "已将 {n} 首歌曲添加到 {name}"
+  },
+  "Add {n} songs to a playlist": {
+    "other": "将 {n} 首歌曲添加到播放列表"
+  },
   "Your playlists sync to your account": "你的播放列表会同步到你的账号",
   "Name it, and these go in first": "命名后，这些歌曲会最先加入",
   "Edit playlist": "编辑播放列表",
@@ -3074,8 +3238,12 @@
   "Couldn't load every song ({got})": "无法加载所有歌曲（{got}）",
   "Loading songs: {got}": "正在加载歌曲：{got}",
   "In your playlists as {name}": "已在你的播放列表中：{name}",
-  "In your playlists as {name} and {n} more parts": {"other":"已在你的播放列表中：{name} 及另外 {n} 个部分"},
-  "{n} songs on it are no longer on YouTube and are left out": {"other":"其中 {n} 首歌曲已从 YouTube 下架，未包含在内"},
+  "In your playlists as {name} and {n} more parts": {
+    "other": "已在你的播放列表中：{name} 及另外 {n} 个部分"
+  },
+  "{n} songs on it are no longer on YouTube and are left out": {
+    "other": "其中 {n} 首歌曲已从 YouTube 下架，未包含在内"
+  },
   "Update my copy": "更新我的副本",
   "Save to my playlists": "保存到我的播放列表",
   "Open my copy": "打开我的副本",
@@ -3110,12 +3278,18 @@
   "Page {a}/{b}": "第 {a}/{b} 页",
   "{msg} Tap to open AI Translation settings.": "{msg} 点按打开 AI 翻译设置。",
   "Loading {name}…": "正在加载 {name}…",
-  "Translating {transDone} of {n} passages ({label})…": {"other":"正在翻译 {transDone}/{n} 段（{label}）…"},
+  "Back to {name}": "返回 {name}",
+  "Find in chapter…": "在章节中查找…",
+  "Previous match": "上一处",
+  "Next match": "下一处",
+  "Translating {transDone} of {n} passages ({label})…": {
+    "other": "正在翻译 {transDone}/{n} 段（{label}）…"
+  },
   "{title} · {n} of {n2}": "{title} · {n}/{n2}",
+  "Find in chapter": "在章节中查找",
   "AI translation": "AI 翻译",
   "Load the chapter again": "重新加载本章",
   "Reader settings": "阅读器设置",
-  "Chapter {n} of {n2}": "第 {n} 章，共 {n2} 章",
   "Slower": "更慢",
   "Faster": "更快",
   "Stop scrolling": "停止滚动",
@@ -3132,7 +3306,6 @@
   "Justify paragraphs": "两端对齐",
   "Both edges of each line even": "每行两侧对齐",
   "Tap the edges to scroll": "点按边缘滚动",
-  "The left quarter scrolls up, the right quarter down, the middle shows the bars": "左侧四分之一向上滚动，右侧四分之一向下滚动，中间显示工具栏",
   "Smooth scrolling": "平滑滚动",
   "A screenful glides instead of jumping": "整屏平滑移动，而不是直接跳转",
   "Volume keys scroll": "音量键滚动",
@@ -3142,6 +3315,22 @@
   "Progress line": "进度线",
   "A thin line at the foot of the screen while the bars are hidden": "工具栏隐藏时，在屏幕底部显示一条细线",
   "Auto-scroll speed": "自动滚动速度",
+  "Highlight dialogue": "高亮对话",
+  "Tint spoken lines in quotes and dashes": "为引号和破折号中的对话着色",
+  "Clean web-novel formatting": "清理网文格式",
+  "Tidy stray spaces, blank paragraphs and broken ellipses": "整理多余空格、空段落和错乱省略号",
+  "Reading ruler": "阅读标尺",
+  "Show a subtle horizontal focus band across the page": "在页面上显示柔和的横向聚焦带",
+  "Proofread rules": "校对规则",
+  "Proofread rules ({n})": "校对规则 ({n})",
+  "Find text": "查找文本",
+  "Replace with": "替换为",
+  "This novel only": "仅此小说",
+  "Regex": "正则",
+  "Add rule": "添加规则",
+  "No proofread rules yet.": "暂无校对规则。",
+  "This novel": "此小说",
+  "All novels": "所有小说",
   "Less": "更少",
   "AI settings": "AI 设置",
   "Into": "翻译为",
@@ -3155,7 +3344,9 @@
   "Glossary": "术语表",
   "This chapter returned empty content.": "本章返回的内容为空。",
   "Novel plugins": "小说插件",
-  "{n} novel plugins. Pin one to give it a slider on the Novels tab.": {"other":"{n} 个小说插件。置顶后会在“小说”标签页中占一行。"},
+  "{n} novel plugins. Pin one to give it a slider on the Novels tab.": {
+    "other": "{n} 个小说插件。置顶后会在“小说”标签页中占一行。"
+  },
   "Find a source": "查找来源",
   "No novel plugins yet": "还没有小说插件",
   "Add LNReader's plugins above in one press, or paste the link of another novel plugin repository (an LNReader plugins.min.json or a repo.json) and press Add.": "在上方一键添加 LNReader 的插件，或粘贴其他小说插件仓库的链接（LNReader 的 plugins.min.json 或 repo.json），然后点按“添加”。",
@@ -3258,8 +3449,12 @@
   "{name} is banned.": "{name} 已被封禁。",
   "{name} lost their seat.": "{name} 失去了座位。",
   "{name} can post again.": "{name} 可以重新发言了。",
-  "{name} is timed out for {n} h.": {"other":"{name} 被禁言 {n} 小时。"},
-  "{name} is timed out for {n} min.": {"other":"{name} 被禁言 {n} 分钟。"},
+  "{name} is timed out for {n} h.": {
+    "other": "{name} 被禁言 {n} 小时。"
+  },
+  "{name} is timed out for {n} min.": {
+    "other": "{name} 被禁言 {n} 分钟。"
+  },
   "Time out 10 minutes": "禁言 10 分钟",
   "Time out 1 hour": "禁言 1 小时",
   "Time out 1 day": "禁言 1 天",
@@ -3287,22 +3482,32 @@
   "Delete lounge": "删除聊天厅",
   "Everyone loses their seat and the messages are gone. This can't be undone.": "所有人都会失去座位，消息也会消失。此操作无法撤销。",
   "How long each person waits between messages. Moderators don't wait.": "每人两次发言之间需等待的时间，协管员不受限制。",
-  "{n} seconds": {"other":"{n} 秒"},
+  "{n} seconds": {
+    "other": "{n} 秒"
+  },
   "Nobody is banned.": "没有人被封禁。",
   "Unban": "解除封禁",
   "Nothing this week.": "本周没有记录。",
   "A moderator timed you out until {chatClock}. You can still read.": "协管员已将你禁言至 {chatClock}。你仍可阅读。",
   "New in Party: you can post from {chatClock}. Read along until then.": "你刚加入派对：{chatClock} 起可以发言，在此之前可以先阅读。",
-  "{n}/{limit} seats": {"other":"{n}/{limit} 个座位"},
-  "{n} here": {"other":"{n} 人在场"},
+  "{n}/{limit} seats": {
+    "other": "{n}/{limit} 个座位"
+  },
+  "{n} here": {
+    "other": "{n} 人在场"
+  },
   "slow mode {slow} s": "慢速模式 {slow} 秒",
   "Hide who is here": "隐藏在场成员",
   "Show who is here": "显示在场成员",
   "Who is here": "在场成员",
   "Official": "官方",
-  "{size}/{n} seats": {"other":"{size}/{n} 个座位"},
+  "{size}/{n} seats": {
+    "other": "{size}/{n} 个座位"
+  },
   "Take a seat to read and post. Messages go after 24 hours, and so does your seat if you send nothing in that time.": "入座后即可阅读和发言。消息会在 24 小时后消失；若在此期间没有发言，座位也会收回。",
-  "Full: all {n} seats are taken. Try again later.": {"other":"已满：{n} 个座位都有人了，请稍后再试。"},
+  "Full: all {n} seats are taken. Try again later.": {
+    "other": "已满：{n} 个座位都有人了，请稍后再试。"
+  },
   "Take a seat": "入座",
   "IN THE LOUNGE — {size}/{limit}": "厅内成员 — {size}/{limit}",
   "{name} (you)": "{name}（你）",
@@ -3360,12 +3565,16 @@
   "Full screen": "全屏",
   "Back to the room": "返回房间",
   "Waiting for {name}…": "正在等待 {name}…",
-  "Waiting for {name} and {n} more…": {"other":"正在等待 {name} 和另外 {n} 人…"},
+  "Waiting for {name} and {n} more…": {
+    "other": "正在等待 {name} 和另外 {n} 人…"
+  },
   "Listening together": "一起听",
   "Listening with {host}": "正在和 {host} 一起听",
   "Play / pause": "播放 / 暂停",
   "Listen along": "一起听",
-  "{name} and {n} more": {"other":"{name} 和另外 {n} 人"},
+  "{name} and {n} more": {
+    "other": "{name} 和另外 {n} 人"
+  },
   "You've been removed from Party": "你已被移出派对",
   "After a report, your access to Party (rooms, voice, messages and friends) was turned off. Everything else in VyseTV works as usual.": "因收到举报，你的派对权限（房间、语音、消息和好友）已被关闭。VyseTV 的其他功能不受影响。",
   "Hang out with everyone on VyseTV. Profiles, friends, rooms, voice chat and watch parties, all in one place.": "和 VyseTV 上的所有人一起玩。个人主页、好友、房间、语音聊天和同看派对，全都在这里。",
@@ -3377,7 +3586,9 @@
   "Join the party": "加入派对",
   "Edit profile": "编辑个人主页",
   "Your profile and the people of VyseTV.": "你的个人主页，以及 VyseTV 上的大家。",
-  "{n} online now": {"other":"{n} 人在线"},
+  "{n} online now": {
+    "other": "{n} 人在线"
+  },
   "Turn Party sounds off": "关闭派对提示音",
   "Turn Party sounds on": "开启派对提示音",
   "Sounds": "提示音",
@@ -3456,9 +3667,15 @@
   "Breaking the rules can get you removed from Party.": "违反规则可能会被移出派对。",
   "YOUR LIBRARY": "你的媒体库",
   "LIBRARY": "媒体库",
-  "{n} to watch": {"other":"{n} 部想看"},
-  "{n} liked songs": {"other":"{n} 首喜欢的歌曲"},
-  "{n} playlists": {"other":"{n} 个播放列表"},
+  "{n} to watch": {
+    "other": "{n} 部想看"
+  },
+  "{n} liked songs": {
+    "other": "{n} 首喜欢的歌曲"
+  },
+  "{n} playlists": {
+    "other": "{n} 个播放列表"
+  },
   "Private profiles share their library with friends only.": "私密用户仅与好友分享媒体库。",
   "Try again in a bit.": "请稍后重试。",
   "Your library is empty": "你的媒体库是空的",
@@ -3497,7 +3714,9 @@
   "The room is public now": "房间已设为公开",
   "The room is private; share the invite code": "房间已设为私密；请分享邀请码",
   "New invite code made; the old one stopped working": "已生成新邀请码，旧邀请码已失效",
-  "Up to {n} people now": {"other":"人数上限已设为 {n} 人"},
+  "Up to {n} people now": {
+    "other": "人数上限已设为 {n} 人"
+  },
   "Only you and the people you pick control the watch party now": "现在只有你和你指定的人可以控制同看派对",
   "Edit name and topic": "编辑名称和话题",
   "Room size (up to {limit})": "房间人数（最多 {limit} 人）",
@@ -3562,7 +3781,9 @@
   "Dune, then Dune Part Two": "先看《沙丘》，再看《沙丘2》",
   "Listed for everyone": "所有人可见",
   "People": "人数",
-  "Up to {n}": {"other":"最多 {n} 人"},
+  "Up to {n}": {
+    "other": "最多 {n} 人"
+  },
   "Room size": "房间人数",
   "Join with a code": "用邀请码加入",
   "Private rooms share an 8-character invite code.": "私密房间使用 8 位邀请码。",
@@ -3607,7 +3828,6 @@
   "Aspect ratio": "画面比例",
   "Cast / Devices": "投屏 / 设备",
   "Back to the menu": "返回菜单",
-  "Back to {name}": "返回 {name}",
   "Close menu": "关闭菜单",
   "Season {number}": "第 {number} 季",
   "{title}  ·  Hold OK to mark watched": "{title}  ·  长按确认键标记为已看",
@@ -3654,10 +3874,16 @@
   "Looking for links…": "正在查找链接…",
   "Trying {name}…": "正在尝试 {name}…",
   "Nothing for this one · look again": "没有此内容 · 重新查找",
-  "{n} servers": {"other":"{n} 个服务器"},
-  "{n} links": {"other":"{n} 个链接"},
+  "{n} servers": {
+    "other": "{n} 个服务器"
+  },
+  "{n} links": {
+    "other": "{n} 个链接"
+  },
   "up to {best}": "最高 {best}",
-  "{n} didn’t play": {"other":"{n} 个无法播放"},
+  "{n} didn’t play": {
+    "other": "{n} 个无法播放"
+  },
   "Still extracting links on {name}…": "仍在 {name} 上解析链接…",
   "Looking for links on {name}…": "正在 {name} 上查找链接…",
   "Playing now": "正在播放",
@@ -3674,8 +3900,12 @@
   "On another server": "在其他服务器上",
   "The host can switch the room to one": "房主可将房间切换过去",
   "Ends {ends}": "{ends} 结束",
-  "{n} min sooner": {"other":"提前 {n} 分钟"},
-  "{n} min later": {"other":"延后 {n} 分钟"},
+  "{n} min sooner": {
+    "other": "提前 {n} 分钟"
+  },
+  "{n} min later": {
+    "other": "延后 {n} 分钟"
+  },
   "Ends {TimeOfDay}": "{TimeOfDay} 结束",
   "Follow the host's subtitles": "跟随房主的字幕",
   "Back to their file and timing": "恢复房主的字幕文件和时间",
@@ -3694,7 +3924,9 @@
   "Off · show a second language alongside": "关闭 · 同时显示第二种语言",
   "No subtitles found for this one": "未找到此内容的字幕",
   "Auto-translated": "自动翻译",
-  "{n} files": {"other":"{n} 个文件"},
+  "{n} files": {
+    "other": "{n} 个文件"
+  },
   "Translated on demand": "按需翻译",
   "Built in": "内嵌",
   "From {provider}": "来自 {provider}",
@@ -3778,8 +4010,12 @@
   "Usenet stream stopped": "Usenet 串流已停止",
   "This Usenet release stopped. Try another source.": "此 Usenet 资源已停止。请尝试其他片源。",
   "{why}. Trying the next release…": "{why}。正在尝试下一个资源…",
-  "and {n} more sources": {"other":"以及另外 {n} 个片源"},
-  "Asking all {n} sources at once  ·  {done} answered": {"other":"正在同时查询 {n} 个片源  ·  {done} 个已响应"},
+  "and {n} more sources": {
+    "other": "以及另外 {n} 个片源"
+  },
+  "Asking all {n} sources at once  ·  {done} answered": {
+    "other": "正在同时查询 {n} 个片源  ·  {done} 个已响应"
+  },
   "Trying {value}  ·  {n} of {n2}": "正在尝试 {value}  ·  {n}/{n2}",
   "{name} doesn't have this one": "{name} 没有此内容",
   "That's the latest episode": "这已是最新一集",
@@ -3788,7 +4024,9 @@
   "{what} is DASH, which this player can't play": "{what} 为 DASH 格式，此播放器无法播放",
   "{what} isn't playing this one": "{what} 无法播放此内容",
   "Couldn't load {language} subtitles from {provider}. Try another.": "无法从 {provider} 加载{language}字幕。请尝试其他字幕。",
-  "Couldn't load any of {n} {language} subtitles. Try another.": {"other":"{n} 个{language}字幕均无法加载。请尝试其他字幕。"},
+  "Couldn't load any of {n} {language} subtitles. Try another.": {
+    "other": "{n} 个{language}字幕均无法加载。请尝试其他字幕。"
+  },
   "Translating subtitles to {tr}…": "正在将字幕翻译为{tr}…",
   "These subtitles stop at {end} of {total}. They are probably for another video; try another.": "此字幕在 {end} 处结束，而视频总长 {total}。可能属于其他视频，请尝试其他字幕。",
   "Getting ready to time this file…": "正在准备校准此字幕…",
@@ -3825,7 +4063,9 @@
   "the words spoken, through {language}": "所说的内容（经由{language}）",
   "Synced by {by} ({shift}s)": "已根据{by}同步（{shift} 秒）",
   "Synced by {by}, all the way through": "已根据{by}同步全片",
-  "checked at {n} places": {"other":"已检查 {n} 处"},
+  "checked at {n} places": {
+    "other": "已检查 {n} 处"
+  },
   "Subtitles synced to the video ({value}{d}s)": "字幕已与视频同步（{value}{d} 秒）",
   "Subtitles synced to the video, all the way through": "字幕已与全片同步",
   " · mpv is showing the line from {start}s, {value}s off": " · mpv 正在显示 {start} 秒处的字幕，偏差 {value} 秒",
@@ -3903,7 +4143,9 @@
   "Brightness {percent}%": "亮度 {percent}%",
   "Volume {percent}%": "音量 {percent}%",
   "Waiting for {name} to load…": "正在等待 {name} 加载…",
-  "Waiting for {name} and {n} more to load…": {"other":"正在等待 {name} 和另外 {n} 人加载…"},
+  "Waiting for {name} and {n} more to load…": {
+    "other": "正在等待 {name} 和另外 {n} 人加载…"
+  },
   "Watch party · you're the host": "同看派对 · 你是房主",
   "Watch party · you can play and pause for everyone": "同看派对 · 你可以为所有人控制播放和暂停",
   "Watch party · the host controls playback": "同看派对 · 由房主控制播放",
@@ -3936,7 +4178,9 @@
   "Add addons": "添加插件",
   "No sources": "没有片源",
   "Loosen a filter to see more.": "放宽筛选条件以查看更多。",
-  "Your addons found {n} torrents, but this device can only play them through a debrid service set up in the addon.": {"other":"你的插件找到了 {n} 个种子，但此设备只能通过插件中设置的 Debrid 服务播放。"},
+  "Your addons found {n} torrents, but this device can only play them through a debrid service set up in the addon.": {
+    "other": "你的插件找到了 {n} 个种子，但此设备只能通过插件中设置的 Debrid 服务播放。"
+  },
   "Your addons have nothing for this right now.\n\n{notes}": "你的插件目前没有此内容。\n\n{notes}",
   "Your addons have nothing for this right now.": "你的插件目前没有此内容。",
   "Play with VyseTV’s servers instead": "改用 VyseTV 的服务器播放",
@@ -4063,7 +4307,9 @@
   "Saved translations cleared": "已清除保存的翻译",
   "Names, sects and skills always translated the same way, in every chapter.": "人名、门派和技能在每一章中始终采用相同译法。",
   "No terms yet": "还没有术语",
-  "{n} terms": {"other":"{n} 个术语"},
+  "{n} terms": {
+    "other": "{n} 个术语"
+  },
   "Holding a paragraph in the reader can pin one too": "在阅读器中长按段落也可添加术语",
   "Native llama.cpp engine loaded on-device.": "设备端 llama.cpp 原生引擎已加载。",
   "Native libvysetv_llama runtime not found on this OS build.": "在此系统版本上未找到原生 libvysetv_llama 运行库。",
@@ -4126,9 +4372,13 @@
   "Select at least one scope below first.": "请先在下方至少选择一项范围。",
   "Save Backup As": "备份另存为",
   "Enter the full destination path for your .json backup file.": "请输入 .json 备份文件的完整保存路径。",
-  "Saved {n} items to {path}": {"other":"已将 {n} 项保存到 {path}"},
+  "Saved {n} items to {path}": {
+    "other": "已将 {n} 项保存到 {path}"
+  },
   "Backup failed: {e}": "备份失败：{e}",
-  "Copied {n} items ({kb} KB JSON) to clipboard": {"other":"已将 {n} 项（{kb} KB JSON）复制到剪贴板"},
+  "Copied {n} items ({kb} KB JSON) to clipboard": {
+    "other": "已将 {n} 项（{kb} KB JSON）复制到剪贴板"
+  },
   "Copy failed: {e}": "复制失败：{e}",
   "Paste Backup JSON": "粘贴备份 JSON",
   "Clipboard is empty. Paste VyseTV backup JSON below:": "剪贴板为空。请在下方粘贴 VyseTV 备份 JSON：",
@@ -4148,10 +4398,18 @@
   "Deleted {fileName}": "已删除 {fileName}",
   "This backup contains no restorable sections.": "此备份不包含可恢复的内容。",
   "Restored {items} across {sections}": "已恢复 {sections}中的 {items}",
-  "{n} items": {"other":"{n} 项"},
-  "{n} sections": {"other":"{n} 个部分"},
-  "{n} removed": {"other":"已移除 {n} 项"},
-  "{n} notes": {"other":"{n} 条提示"},
+  "{n} items": {
+    "other": "{n} 项"
+  },
+  "{n} sections": {
+    "other": "{n} 个部分"
+  },
+  "{n} removed": {
+    "other": "已移除 {n} 项"
+  },
+  "{n} notes": {
+    "other": "{n} 条提示"
+  },
   "Restore failed: {e}": "恢复失败：{e}",
   "Export Backup": "导出备份",
   "Your setup, lists and preferences in one .json file, to keep or to move to another device.": "将你的设置、列表和偏好保存为一个 .json 文件，可留存或转移到其他设备。",
@@ -4197,7 +4455,9 @@
   "A dated snapshot of this device, to go back to.": "此设备的带日期快照，可随时恢复。",
   "Restore ({n})": "恢复（{n}）",
   "Browser Backup & Restore": "浏览器备份与恢复",
-  "Scan this QR code or open the address in any browser on the same Wi-Fi/LAN to download this backup ({n} items) or upload a .json backup file to this device.": {"other":"扫描此二维码，或在同一 Wi-Fi/局域网的任意浏览器中打开此地址，即可下载此备份（{n} 项）或将 .json 备份文件上传到此设备。"},
+  "Scan this QR code or open the address in any browser on the same Wi-Fi/LAN to download this backup ({n} items) or upload a .json backup file to this device.": {
+    "other": "扫描此二维码，或在同一 Wi-Fi/局域网的任意浏览器中打开此地址，即可下载此备份（{n} 项）或将 .json 备份文件上传到此设备。"
+  },
   "Copy URL": "复制网址",
   "Household Bubble Invite": "家庭同步圈邀请",
   "{senderDeviceName} ({senderPlatform}) wants to add this device to Bubble {bubbleId}.": "{senderDeviceName}（{senderPlatform}）想将此设备加入同步圈 {bubbleId}。",
@@ -4286,7 +4546,9 @@
   "Here now": "在线",
   "Away": "不在家",
   "Host: {address}": "主机：{address}",
-  "{n} tries left": {"other":"还可尝试 {n} 次"},
+  "{n} tries left": {
+    "other": "还可尝试 {n} 次"
+  },
   "Liquid Glass": "液态玻璃",
   "Move a slider and all the glass in the app follows": "移动滑块，应用中的所有玻璃都会随之变化",
   "Turn it on to choose how it looks and moves": "开启后可选择外观和动态效果",
@@ -4379,9 +4641,15 @@
   "and type": "并输入",
   "Portuguese (BR)": "葡萄牙语（巴西）",
   "Many languages": "多种语言",
-  "{n} days ago": {"other":"{n} 天前"},
-  "{n} months ago": {"other":"{n} 个月前"},
-  "{n} years ago": {"other":"{n} 年前"},
+  "{n} days ago": {
+    "other": "{n} 天前"
+  },
+  "{n} months ago": {
+    "other": "{n} 个月前"
+  },
+  "{n} years ago": {
+    "other": "{n} 年前"
+  },
   "{name} is in Your addons ({description}).": "{name} 已在你的插件中（{description}）。",
   "This removes {name} and its local plugin scripts from Your addons.": "这将从你的扩展中移除 {name} 及其本地插件脚本。",
   "Uninstall": "卸载",
@@ -4391,13 +4659,17 @@
   "Show all": "显示全部",
   "Find plugins": "查找插件",
   "Repositories of scraper plugins from the community, checked every day.": "来自社区的抓取插件仓库，每天检查更新。",
-  "{n} repositories with {plugins} plugins from the community, checked every day. One press adds a repository to Your addons.": {"other":"来自社区的 {n} 个仓库，共 {plugins} 个插件，每天检查更新。一键即可将仓库添加到你的插件。"},
+  "{n} repositories with {plugins} plugins from the community, checked every day. One press adds a repository to Your addons.": {
+    "other": "来自社区的 {n} 个仓库，共 {plugins} 个插件，每天检查更新。一键即可将仓库添加到你的插件。"
+  },
   "Every language": "所有语言",
   "Picked": "精选",
   "by {author}": "作者：{author}",
   "Vega providers": "Vega 提供商",
   "Scraper list": "抓取器列表",
-  "{n} plugins": {"other":"{n} 个插件"},
+  "{n} plugins": {
+    "other": "{n} 个插件"
+  },
   "Installed": "已安装",
   "Install": "安装",
   "Search plugins, sites, languages": "搜索插件、网站、语言",
@@ -4442,11 +4714,15 @@
   "Names and posters of films, shows, songs, books and manga. Off: only \"Watching a movie\", \"Listening to music\" and the like": "显示电影、剧集、歌曲、书籍和漫画的名称与海报。关闭：仅显示“正在看电影”、“正在听音乐”等",
   "Not set up yet": "尚未设置",
   "Sign in again to keep it updated": "请重新登录以保持更新",
-  "{n} waiting": {"other":"{n} 项等待中"},
+  "{n} waiting": {
+    "other": "{n} 项等待中"
+  },
   "Connected as {userName}": "已连接为 {userName}",
   "sign-in ends soon": "登录即将到期",
   "updated {ago}": "{ago}更新",
-  "{n} not found there": {"other":"{n} 项未在该服务找到"},
+  "{n} not found there": {
+    "other": "{n} 项未在该服务找到"
+  },
   "last update didn't go through: {problem}": "上次更新未成功：{problem}",
   "Connected services": "已连接的服务",
   "What you watch in VyseTV keeps your lists there up to date. Signing in stays on this device.": "在 VyseTV 中观看的内容会自动更新你在这些服务上的列表。登录信息仅保存在此设备上。",
@@ -4626,7 +4902,9 @@
   "Check and save": "检查并保存",
   "One per line, like udp://tracker.example.org:1337/announce": "每行一个，如 udp://tracker.example.org:1337/announce",
   "No trackers of your own": "没有自定义 Tracker",
-  "{n} trackers saved": {"other":"已保存 {n} 个 Tracker"},
+  "{n} trackers saved": {
+    "other": "已保存 {n} 个 Tracker"
+  },
   "For torrent sources, with P2P streaming on. Changes apply from the next torrent you play": "用于种子片源，需开启 P2P 串流。更改从下次播放种子时生效",
   "How much of the video is kept ready. More plays smoother; too much can close VyseTV on a device with little memory": "预先缓冲的视频量。越多播放越流畅；但内存较小的设备上，过多可能导致 VyseTV 关闭",
   "Peers per torrent at once. Fewer can help a slow router": "每个种子同时连接的节点数。路由器较慢时，减少可能有帮助",
@@ -4638,8 +4916,12 @@
   "{PlayerEngine}. Applies from the next video": "{PlayerEngine}。从下一个视频起生效",
   "Automatically skips CPU-heavy 1080p/4K/48fps AV1 streams when this device has no hardware AV1 decoder": "此设备没有 AV1 硬件解码器时，自动跳过占用大量 CPU 的 1080p/4K/48fps AV1 播放流",
   "Recent playbacks": "最近的播放",
-  "Nothing played yet. The last {n} videos you open are kept here, each with a report card to photograph when one will not play": {"other":"还没有播放过任何内容。最近打开的 {n} 个视频会保存在这里，每个都附有播放报告，无法播放时可拍照反馈"},
-  "The last {n} videos you opened. Pick one for its report card, and take a photo of it when you report a problem": {"other":"最近打开的 {n} 个视频。选择一个查看播放报告，反馈问题时请拍下来"},
+  "Nothing played yet. The last {n} videos you open are kept here, each with a report card to photograph when one will not play": {
+    "other": "还没有播放过任何内容。最近打开的 {n} 个视频会保存在这里，每个都附有播放报告，无法播放时可拍照反馈"
+  },
+  "The last {n} videos you opened. Pick one for its report card, and take a photo of it when you report a problem": {
+    "other": "最近打开的 {n} 个视频。选择一个查看播放报告，反馈问题时请拍下来"
+  },
   "Skip buttons": "跳过按钮",
   "Which ones the player offers. A part you turn off just plays": "播放器中显示哪些跳过按钮。关闭的部分会正常播放",
   "Autoplay order": "自动播放顺序",
@@ -4714,20 +4996,28 @@
   "No Usenet setup on this device": "此设备上没有 Usenet 设置",
   "Forget Usenet setup?": "清除 Usenet 设置？",
   "Your {providers} and {indexers} are removed from this device, with what releases did and the statistics.": "将从此设备移除你的 {providers}和 {indexers}，以及资源播放记录和统计数据。",
-  "{n} providers": {"other":"{n} 个提供商"},
-  "{n} indexers": {"other":"{n} 个索引器"},
+  "{n} providers": {
+    "other": "{n} 个提供商"
+  },
+  "{n} indexers": {
+    "other": "{n} 个索引器"
+  },
   "Usenet setup forgotten": "Usenet 设置已清除",
   "Clear manga reading history": "清除漫画阅读记录",
   "Empties Continue reading and forgets every saved page.": "清空继续阅读，并清除所有已保存的页码。",
   "No reading history to clear": "没有可清除的阅读记录",
   "Clear reading history?": "清除阅读记录？",
-  "Continue reading will be empty ({n} titles).": {"other":"继续阅读将被清空（{n} 部作品）。"},
+  "Continue reading will be empty ({n} titles).": {
+    "other": "继续阅读将被清空（{n} 部作品）。"
+  },
   "Reading history cleared": "阅读记录已清除",
   "Clear novel reading history": "清除小说阅读记录",
   "Empties Continue reading and forgets every saved chapter position.": "清空继续阅读，并清除所有已保存的章节位置。",
   "No novel history to clear": "没有可清除的小说记录",
   "Clear novel reading history?": "清除小说阅读记录？",
-  "Continue reading will be empty ({n} novels).": {"other":"继续阅读将被清空（{n} 部小说）。"},
+  "Continue reading will be empty ({n} novels).": {
+    "other": "继续阅读将被清空（{n} 部小说）。"
+  },
   "Novel reading history cleared": "小说阅读记录已清除",
   "Delete account": "删除账号",
   "Deletes @{username} with your profile, friends, messages and synced data. This can't be undone.": "删除 @{username} 及其个人主页、好友、消息和同步数据。此操作无法撤销。",
@@ -4776,7 +5066,9 @@
   "From the lists your addons offer. Installing one adds it to Your addons.": "来自你的插件提供的列表。安装后会添加到你的插件。",
   "Couldn't load this list from {name}.": "无法从 {name} 加载此列表。",
   "This list is empty.": "此列表为空。",
-  "Search {name} ({n} addons)": {"other":"搜索 {name}（{n} 个插件）"},
+  "Search {name} ({n} addons)": {
+    "other": "搜索 {name}（{n} 个插件）"
+  },
   "No addons match \"{query}\".": "没有与“{query}”匹配的插件。",
   "Set up": "设置",
   "Catalogs": "目录",
@@ -4786,7 +5078,10 @@
   "Reading its plugins…": "正在读取其插件…",
   "Reading its plugins: {done} of {total}": "正在读取其插件：{done}/{total}",
   "No plugins in this repository.": "此仓库中没有插件。",
-  "{enabled} of {total} plugins enabled": {"one":"已启用 {enabled} / {total} 个插件","other":"已启用 {enabled} / {total} 个插件"},
+  "{enabled} of {total} plugins enabled": {
+    "one": "已启用 {enabled} / {total} 个插件",
+    "other": "已启用 {enabled} / {total} 个插件"
+  },
   "All on": "全部开启",
   "All off": "全部关闭",
   "Search {count} plugins…": "搜索 {count} 个插件…",
@@ -4796,7 +5091,9 @@
   "None of its plugins lists titles to browse. They still find sources for what you play.": "其中的插件都不提供可浏览的作品列表，但仍会为你播放的内容查找片源。",
   "Turned on, a plugin's catalogs show on Home, Discover and search, and its titles open on their own pages. Comic and novel plugins show in Manga and Novels.": "开启后，插件的目录会显示在首页、发现和搜索中，作品在各自的页面打开。漫画和小说插件显示在“漫画”和“小说”中。",
   "In Manga": "在漫画中",
-  "{n} catalogs: {names}{value}": {"other":"{n} 个目录：{names}{value}"},
+  "{n} catalogs: {names}{value}": {
+    "other": "{n} 个目录：{names}{value}"
+  },
   "Rows on Home · {name}": "首页内容行 · {name}",
   "A row on Home": "首页中的一行",
   "A card under \"More from {name}\", and on Discover": "“更多{name}”下和“发现”中的一张卡片",
@@ -4902,7 +5199,9 @@
   "The sections in the navbar, in order: top to bottom on the rail; on a phone, the first three in the bar and the rest under More.": "导航栏中的版块及顺序：侧边栏中从上到下；手机上前三个显示在栏中，其余在“更多”下。",
   "The sections in the navbar, in order: top to bottom on the rail; on a phone, left to right in a bar that slides.": "导航栏中的版块及顺序：侧边栏中从上到下；手机上在可滑动的栏中从左到右。",
   "Drag a row or use the arrows to move it; switch one off to hide it. VyseTV opens on the first one showing, and Back returns to it. Profile and settings are always there.": "拖动行或使用箭头移动，关闭即可隐藏。VyseTV 启动时打开第一个显示的版块，按返回键也会回到这里。个人资料和设置始终显示。",
-  "Left out {n} that aren't trackers": {"other":"已忽略 {n} 个非 Tracker 地址"},
+  "Left out {n} that aren't trackers": {
+    "other": "已忽略 {n} 个非 Tracker 地址"
+  },
   "Offer": "显示",
   "Stop offering": "不再显示",
   "Open its report card": "打开其播放报告",
@@ -4934,13 +5233,19 @@
   "Type server addresses, passwords and API keys on your phone instead of with the remote.": "在手机上输入服务器地址、密码和 API 密钥，不必使用遥控器。",
   "NNTP providers": "NNTP 提供商",
   "None added yet": "尚未添加",
-  "{n} providers, {on} on": {"other":"{n} 个提供商，{on} 个已开启"},
-  "{count}. {host}:{port} • {n} connections • Priority {priority}": {"other":"{count}. {host}:{port} • {n} 个连接 • 优先级 {priority}"},
+  "{n} providers, {on} on": {
+    "other": "{n} 个提供商，{on} 个已开启"
+  },
+  "{count}. {host}:{port} • {n} connections • Priority {priority}": {
+    "other": "{count}. {host}:{port} • {n} 个连接 • 优先级 {priority}"
+  },
   "Add NNTP provider": "添加 NNTP 提供商",
   "That is as many providers as there can be (64).": "提供商数量已达上限（64 个）。",
   "Priority {priority}": "优先级 {priority}",
   "Newznab indexers": "Newznab 索引器",
-  "{n} indexers, {on} on": {"other":"{n} 个索引器，{on} 个已开启"},
+  "{n} indexers, {on} on": {
+    "other": "{n} 个索引器，{on} 个已开启"
+  },
   "Add Newznab indexer": "添加 Newznab 索引器",
   "That is as many indexers as there can be (20).": "索引器数量已达上限（20 个）。",
   "Search lower priorities only as fallback": "仅在需要时搜索低优先级索引器",
@@ -4959,7 +5264,9 @@
   "Maximum release size": "资源大小上限",
   "A season pack counts per episode when the season says how many it has.": "整季包在已知集数时按单集大小计算。",
   "Maximum release age": "资源发布时间上限",
-  "{n} days": {"other":"{n} 天"},
+  "{n} days": {
+    "other": "{n} 天"
+  },
   "Maximum results": "结果数上限",
   "Results shown in all, from every indexer, after the filters and sorting. An indexer's own fetch limit stays as it is.": "所有索引器的结果经筛选和排序后显示的总数。索引器自身的获取上限不受影响。",
   "Default fetch limit": "默认获取上限",
@@ -5058,7 +5365,6 @@
   "Add tier": "添加等级",
   "Rules": "规则",
   "Every matching score rule adds its points. Require and Exclude are filters; a minimum remaining count applies one only when enough releases are left. Rules read release names and what indexers say, not the video itself.": "所有匹配的评分规则都会累加分数。“要求”和“排除”用于筛选；设置最少保留数后，仅在剩余资源足够时才应用筛选。规则依据资源名称和索引器提供的信息，而非视频本身。",
-  "Add rule": "添加规则",
   "Copy and paste": "复制和粘贴",
   "To bring in a profile copied elsewhere, paste it on your phone: Edit on your phone, then Usenet.": "要导入在别处复制的方案，请在手机上粘贴：在手机上编辑 > Usenet。",
   "Share this profile, or bring in one copied from VyseTV elsewhere. A profile holds no passwords or API keys.": "分享此方案，或导入从其他 VyseTV 复制的方案。方案不包含密码或 API 密钥。",
@@ -5111,8 +5417,12 @@
   "Applying…": "正在应用…",
   "Tune {name}": "优化 {name}",
   "Checking the connection limit: {count} accepted so far…": "正在检查连接数上限：目前已接受 {count} 个…",
-  "Measuring port {port} with {n} connections…": {"other":"正在以 {n} 个连接测量端口 {port}…"},
-  "Measuring {n} connections…": {"other":"正在测量 {n} 个连接…"},
+  "Measuring port {port} with {n} connections…": {
+    "other": "正在以 {n} 个连接测量端口 {port}…"
+  },
+  "Measuring {n} connections…": {
+    "other": "正在测量 {n} 个连接…"
+  },
   "Could not download the test data. Check the internet connection and try again.": "无法下载测试数据。请检查网络连接后重试。",
   "This provider does not have the test articles, so its speed could not be measured.": "此提供商没有测试文章，因此无法测量其速度。",
   "Too little arrived to measure a speed. Try again later.": "收到的数据太少，无法测量速度。请稍后重试。",
@@ -5158,7 +5468,9 @@
   "Previous station": "上一个电台",
   "Next station": "下一个电台",
   "Sleep timer (15, 30, 60 minutes)": "睡眠定时器（15、30、60 分钟）",
-  "Stops in {n} min": {"other":"{n} 分钟后停止"},
+  "Stops in {n} min": {
+    "other": "{n} 分钟后停止"
+  },
   "Remove this stream": "移除此串流",
   "A stream link starts with http:// or https://": "串流链接须以 http:// 或 https:// 开头",
   "Stream link": "串流链接",
@@ -5188,7 +5500,9 @@
   "Mixed genres": "混合类型",
   "TV shows": "剧集",
   "Mix genres": "混合类型",
-  "  ·  {n} titles": {"other":"  ·  {n} 部作品"},
+  "  ·  {n} titles": {
+    "other": "  ·  {n} 部作品"
+  },
   "Nothing has all of these. Try fewer must-haves or exclusions.": "没有同时符合所有条件的内容。试着减少必选或排除项。",
   "Remove {label}": "移除{label}",
   "Nothing to search": "没有可搜索的内容",
@@ -5227,7 +5541,9 @@
   "No episodes in this season yet.": "本季还没有剧集。",
   "Mark unwatched": "标记为未看",
   "Directed by": "导演",
-  "{n} shows": {"other":"{n} 部剧集"},
+  "{n} shows": {
+    "other": "{n} 部剧集"
+  },
   "Couldn't load {title}": "无法加载 {title}",
   "Empty for now": "暂时为空",
   "Nothing in this library yet.": "此媒体库中还没有内容。",
@@ -5236,7 +5552,9 @@
   "You're in, {who}": "登录成功，{who}",
   "No servers on this account yet. Ones shared with you later will show up here.": "此账号下还没有服务器。以后与你共享的服务器会显示在这里。",
   "Found {name}.": "找到 {name}。",
-  "Found {n} servers.": {"other":"找到 {n} 台服务器。"},
+  "Found {n} servers.": {
+    "other": "找到 {n} 台服务器。"
+  },
   "Welcome, {who}": "欢迎，{who}",
   "Connected to {serverName}.": "已连接到 {serverName}。",
   "The code expired. Get a new one.": "代码已过期。请获取新代码。",
@@ -5313,7 +5631,9 @@
   "The highest-rated titles of all time": "史上评分最高的作品",
   "Joined LAN Bubble {bubbleId}": "已加入局域网同步圈 {bubbleId}",
   "{name} sent you a friend request": "{name} 向你发送了好友请求",
-  "{n} new friend requests": {"other":"{n} 个新的好友请求"},
+  "{n} new friend requests": {
+    "other": "{n} 个新的好友请求"
+  },
   "Music is on in your room. Open the room to listen along.": "你的房间正在播放音乐。打开房间一起听。",
   "{title} is on in your room. Open the room to watch together.": "你的房间正在播放 {title}。打开房间一起看。",
   "Lounge": "聊天厅",
@@ -5523,32 +5843,56 @@
   "Any (OR)": "任一 (OR)",
   "Must have (AND)": "必须包含 (AND)",
   "Exclude (NOT)": "排除 (NOT)",
-  "Removed {n} songs from Liked songs": {"other":"已从喜欢的歌曲中移除 {n} 首"},
+  "Removed {n} songs from Liked songs": {
+    "other": "已从喜欢的歌曲中移除 {n} 首"
+  },
   "Already in Liked songs": "已在喜欢的歌曲中",
-  "Added {n} songs to Liked songs": {"other":"已将 {n} 首添加到喜欢的歌曲"},
-  "Playing next: {n} songs": {"other":"接下来播放：{n} 首歌曲"},
-  "Added {n} songs to the queue": {"other":"已将 {n} 首歌曲添加到播放队列"},
+  "Added {n} songs to Liked songs": {
+    "other": "已将 {n} 首添加到喜欢的歌曲"
+  },
+  "Playing next: {n} songs": {
+    "other": "接下来播放：{n} 首歌曲"
+  },
+  "Added {n} songs to the queue": {
+    "other": "已将 {n} 首歌曲添加到播放队列"
+  },
   "Tap songs": "点按歌曲",
   "Click the songs you want": "点击想要的歌曲",
   "Like them all": "全部喜欢",
   "Unlike": "取消喜欢",
   "Select songs": "选择歌曲",
   "Nothing new from {label}": "{label} 没有新内容",
-  "Brought in {n} from {label}": {"other":"已从 {label} 导入 {n} 项"},
+  "Brought in {n} from {label}": {
+    "other": "已从 {label} 导入 {n} 项"
+  },
   "plan to watch, watching and on hold lists": "想看、在看和搁置列表",
   "Planning list": "计划列表",
   "Couldn't read your {label} lists: {e}": "无法读取你的 {label} 列表：{e}",
   "The import stopped part-way: {e}": "导入中途停止：{e}",
   "Reading your {label} lists…": "正在读取你的 {label} 列表…",
   "Everything on {label} is already in VyseTV.": "{label} 上的所有内容都已在 VyseTV 中。",
-  "Found {n} titles on {label}. Nothing there changes.": {"other":"在 {label} 上找到 {n} 部作品。那边的内容不会有任何更改。"},
-  "{n} from your {watchlist}. New ones there keep coming in.": {"other":"{n} 部来自你的{watchlist}。今后新增的内容会继续导入。"},
+  "Found {n} titles on {label}. Nothing there changes.": {
+    "other": "在 {label} 上找到 {n} 部作品。那边的内容不会有任何更改。"
+  },
+  "{n} from your {watchlist}. New ones there keep coming in.": {
+    "other": "{n} 部来自你的{watchlist}。今后新增的内容会继续导入。"
+  },
   "History and Continue watching": "历史和继续观看",
-  "{n} with films or episodes watched there (the newest), ticked here": {"other":"{n} 部作品在那边有看过的电影或剧集（最新的），将在此标记为已看"},
-  "{n} with films or episodes watched there, ticked here": {"other":"{n} 部作品在那边有看过的电影或剧集，将在此标记为已看"},
-  "{n} watched (the newest)": {"other":"{n} 部已看（最新的）"},
-  "{n} watched": {"other":"{n} 部已看"},
-  "{n} to pick up where you left off": {"other":"{n} 部可从上次位置继续"},
+  "{n} with films or episodes watched there (the newest), ticked here": {
+    "other": "{n} 部作品在那边有看过的电影或剧集（最新的），将在此标记为已看"
+  },
+  "{n} with films or episodes watched there, ticked here": {
+    "other": "{n} 部作品在那边有看过的电影或剧集，将在此标记为已看"
+  },
+  "{n} watched (the newest)": {
+    "other": "{n} 部已看（最新的）"
+  },
+  "{n} watched": {
+    "other": "{n} 部已看"
+  },
+  "{n} to pick up where you left off": {
+    "other": "{n} 部可从上次位置继续"
+  },
   "Connect {label} from VyseTV on a computer for now": "目前请在电脑上的 VyseTV 中连接 {label}",
   "{label} connected": "{label} 已连接",
   "{label} connected as {name}": "{label} 已连接为 {name}",
@@ -5579,5 +5923,11 @@
   "Every episode": "所有剧集",
   "Mark all unwatched?": "全部标记为未看？",
   "Every episode of {title} goes back to unwatched, here and on Trakt or Simkl if you use them.": "《{title}》的所有剧集都会恢复为未看，如果你使用 Trakt 或 Simkl，也会同步更改。",
-  "All watched": "已全部看完"
+  "All watched": "已全部看完",
+  "Light theme": "浅色主题",
+  "Dark theme": "深色主题",
+  "Reading mode": "阅读模式",
+  "Scroll": "滚动",
+  "Page flip": "翻页",
+  "Tap zones": "点击区域"
 }

@@ -87,8 +87,6 @@ class DiscoverCatalogGroup {
       final String groupLabel;
       final String feedLabel;
       if (isPlugin) {
-        final pluginId = r.catalog.id.substring(0, r.catalog.id.indexOf('/'));
-        key = '${r.addon.manifestUrl}|plugin:$pluginId';
         final sep = r.catalog.name.indexOf(' · ');
         if (sep > 0) {
           groupLabel = r.catalog.name.substring(0, sep).trim();
@@ -98,6 +96,8 @@ class DiscoverCatalogGroup {
           groupLabel = plain.isNotEmpty ? plain : r.addon.name;
           feedLabel = r.catalog.name.isNotEmpty ? r.catalog.name : MetaAddons.typeLabel(r.catalog.type);
         }
+        final pluginId = r.catalog.id.substring(0, r.catalog.id.indexOf('/'));
+        key = 'plugin:${groupLabel.trim().toLowerCase().isNotEmpty ? groupLabel.trim().toLowerCase() : pluginId.toLowerCase()}';
       } else {
         key = '${r.addon.manifestUrl}|addon';
         groupLabel = r.addon.name;

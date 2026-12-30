@@ -34,6 +34,7 @@ import com.vyse.player.ExternalPlayerChannel
 import com.vyse.player.FlutterRenderer
 import com.vyse.player.FlutterRendererPolicy
 import com.vyse.player.RendererChoice
+import com.vyse.player.RendererCrashFallback
 import com.vyse.player.TvDetection
 import com.vyse.player.exoplayer.DoviBridge
 import com.vyse.player.exoplayer.ExoPlayerPlugin
@@ -160,6 +161,8 @@ class MainActivity : FlutterActivity() {
   @Suppress("DEPRECATION") // (as in upstream: the per-device choice has no other way in yet)
   override fun getFlutterShellArgs(): FlutterShellArgs {
     val args = super.getFlutterShellArgs()
+    val socModel = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) Build.SOC_MODEL else ""
+    val forcedSkia = RendererCrashFallback.shouldUseSkia(this)
     val automatic = FlutterRendererPolicy.select(
       isEWaste = DeviceQuirks.isEWaste,
       manufacturer = Build.MANUFACTURER,
@@ -167,16 +170,20 @@ class MainActivity : FlutterActivity() {
       sdkInt = Build.VERSION.SDK_INT,
       // FEATURE_VULKAN_HARDWARE_VERSION gives 1.1.0 as 0x401000
       supportsVulkan11 = packageManager.hasSystemFeature(PackageManager.FEATURE_VULKAN_HARDWARE_VERSION, 0x401000),
-      is64Bit = Process.is64Bit()
+      is64Bit = Process.is64Bit(),
+      socModel = socModel,
+      hardware = Build.HARDWARE,
+      forcedSkiaAfterCrash = forcedSkia
     )
     // VyseTV: a TV's owner can pick one in Settings > Appearance > Interface (RendererChoice)
     val renderer = if (TvDetection.isTv(this)) RendererChoice.resolve(this, automatic) else automatic
+    RendererCrashFallback.recordStart(this, renderer)
     rendererInUse = renderer
     rendererAutomatic = automatic
     renderer.shellArgument?.let { args.add(it) }
     val lowRam = isLowRamClass()
     args.add("--old-gen-heap-size=${if (lowRam) 256 else defaultOldGenHeapSizeMegabytes()}")
-    Log.i(TAG, "Renderer ${renderer.diagnosticName} (automatic: ${automatic.diagnosticName}), little memory: $lowRam")
+    Log.i(TAG, "Renderer ${renderer.diagnosticName} (automatic: ${automatic.diagnosticName}, soc: $socModel, hw: ${Build.HARDWARE}, crashFallback: $forcedSkia), little memory: $lowRam")
     return args
   }
 
@@ -609,6 +616,10 @@ class MainActivity : FlutterActivity() {
           "is64Bit" to Process.is64Bit(),
           "isLowRamDevice" to activityManager.isLowRamDevice,
           "totalMemBytes" to info.totalMem,
+          "hardware" to Build.HARDWARE,
+          "socModel" to (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) Build.SOC_MODEL else ""),
+          "model" to Build.MODEL,
+          "osRelease" to Build.VERSION.RELEASE,
           // VyseTV: the renderer this start uses, and what the automatic choice is here
           "renderer" to rendererInUse?.diagnosticName,
           "rendererAutomatic" to rendererAutomatic?.diagnosticName

@@ -469,10 +469,11 @@ class _HeaderFrame extends StatelessWidget {
           children: [ConstrainedBox(constraints: const BoxConstraints(maxWidth: 560), child: art), const SizedBox(height: 24), info, const SizedBox(height: 22), actions],
         );
       }
-      final gap = tvLook ? 28.0 : 44.0;
+      final gap = tvLook ? 28.0 : (c.maxWidth < 900 ? 24.0 : 44.0);
       // (as tall as a screen has room for with the tabs still on it)
       final most = MediaQuery.sizeOf(context).height * (tvLook ? .46 : .52) * 16 / 9;
-      final w = (c.maxWidth * .54).clamp(320.0, most < 320 ? 320.0 : most);
+      final maxW = (c.maxWidth * .48).clamp(240.0, most < 240 ? 240.0 : most);
+      final w = maxW;
       final under = c.maxWidth < 1000;
       final row = Row(
         crossAxisAlignment: CrossAxisAlignment.center,
@@ -520,12 +521,33 @@ class _Header extends StatelessWidget {
         }
         return _HeaderFrame(art: _withTrailer(context, _trailersOf(details?.videos ?? const []), media.title, _ArtFrame(url: url, fallback: media.backdrop('w780') ?? media.poster())), info: info, actions: _Actions(media: media, details: details));
       case FormFactor.phone:
-        final w = MediaQuery.sizeOf(context).width;
+        final size = MediaQuery.sizeOf(context);
+        final w = size.width;
+        if (Layout.isLandscapePhone(context)) {
+          final posterW = (size.height * .6 / 1.5).clamp(96.0, 160.0);
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _Poster(media: media, heroTag: heroTag, width: posterW),
+              const SizedBox(width: 20),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _TitleBlock(media: media, details: details, compact: true, centered: false),
+                    const SizedBox(height: 12),
+                    _Body(media: media, details: details, compact: true, centered: false),
+                  ],
+                ),
+              ),
+            ],
+          );
+        }
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Center(
-              child: _Poster(media: media, heroTag: heroTag, width: (w * .56).clamp(170.0, 250.0)),
+              child: _Poster(media: media, heroTag: heroTag, width: (w * .56).clamp(150.0, 250.0)),
             ),
             const SizedBox(height: 22),
             _TitleBlock(media: media, details: details, compact: true, centered: true),
@@ -909,6 +931,14 @@ class _Body extends StatelessWidget {
     return Column(
       crossAxisAlignment: centered ? CrossAxisAlignment.center : CrossAxisAlignment.start,
       children: [
+        if (actions && compact) ...[
+          FadeSlideIn(
+            delay: const Duration(milliseconds: 140),
+            offset: 10,
+            child: _Actions(media: media, details: details, centered: centered),
+          ),
+          const SizedBox(height: 16),
+        ],
         if (tagline != null) ...[
           FadeSlideIn(
             offset: 8,
@@ -940,7 +970,7 @@ class _Body extends StatelessWidget {
             ),
           ),
         ),
-        if (actions) ...[
+        if (actions && !compact) ...[
           const SizedBox(height: 22),
           FadeSlideIn(
             delay: const Duration(milliseconds: 230),

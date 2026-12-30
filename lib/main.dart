@@ -74,6 +74,7 @@ import 'core/platform/apple_tv.dart';
 import 'core/platform/computer_prefs.dart';
 import 'core/platform/desktop_window_layout.dart';
 import 'core/platform/device_performance.dart';
+import 'core/platform/gpu_texture_cap.dart';
 import 'core/platform/platform_detector.dart' show PlatformDetector, TvDetectionService;
 import 'core/platform/webos.dart';
 import 'core/platform/tizen_tv.dart';
@@ -170,6 +171,7 @@ Future<void> _prepare() async {
       DevicePerformance.getInstance().then((_) {}, onError: (Object _) {}),
     ]);
   }
+  unawaited(GpuTextureCap.loadAndMaybeProbe().then((_) {}, onError: (Object _) {}));
   // (an Apple TV says it is iOS, and has no system bars)
   if (!kIsWeb && !AppleTv.isTv && (defaultTargetPlatform == TargetPlatform.android || defaultTargetPlatform == TargetPlatform.iOS)) {
     _hideSystemBars();

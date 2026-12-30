@@ -22,6 +22,7 @@ Future<DownloadRequest?> resolveEpisodeDownload(
     if (show.tmdbKnown) 'lookup': {'tmdb': show.id, 'tv': true, 'season': season, 'episode': episode},
   };
 
+  final wantAudio = AppSettings.audioLanguage.value.trim().isEmpty ? null : AppSettings.audioLanguage.value.trim();
   final preferAddons = !AppSettings.streamingMode.value || Addons.streamAddons.isNotEmpty;
   if (preferAddons) {
     final target = await Addons.target(show, season: season, episode: episode);
@@ -41,6 +42,7 @@ Future<DownloadRequest?> resolveEpisodeDownload(
               poster: show.poster(),
               kind: file.downloadUrl.toLowerCase().contains('.m3u8') ? DownloadKind.hls : DownloadKind.file,
               url: file.downloadUrl,
+              audioLanguage: wantAudio,
               subtitleLanguage: AppSettings.subtitlesEnabled ? AppSettings.subtitleLanguage.value : null,
               meta: meta,
             );
@@ -59,6 +61,7 @@ Future<DownloadRequest?> resolveEpisodeDownload(
           torrentFile: s.fileIdx ?? 0,
           trackers: s.trackers,
           torrentTitle: s.release ?? s.filename,
+          audioLanguage: wantAudio,
           subtitleLanguage: AppSettings.subtitlesEnabled ? AppSettings.subtitleLanguage.value : null,
           meta: meta,
         );
@@ -72,6 +75,7 @@ Future<DownloadRequest?> resolveEpisodeDownload(
           kind: hls ? DownloadKind.hls : DownloadKind.file,
           url: s.url,
           headers: s.headers,
+          audioLanguage: wantAudio,
           subtitleLanguage: AppSettings.subtitlesEnabled ? AppSettings.subtitleLanguage.value : null,
           meta: meta,
         );

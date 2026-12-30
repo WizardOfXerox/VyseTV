@@ -676,8 +676,8 @@ class _AddStreamDialogState extends State<_AddStreamDialog> {
     backgroundColor: VyseColors.surfaceHi,
     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
     title: Text(tr('Add a stream'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-    content: SizedBox(
-      width: 400,
+    content: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 400),
       child: SingleChildScrollView(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           TextField(

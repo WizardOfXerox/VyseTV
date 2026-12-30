@@ -442,7 +442,12 @@
   "Debrid keys, FebBox token, custom TMDB key, AI Translation keys, and Usenet providers/indexers. Keep private.": "Klucze debrid, token FebBox, własny klucz TMDB, klucze tłumaczenia AI oraz dostawcy i indeksatory Usenet. Zachowaj je dla siebie.",
   "VyseTV Backup & Restore": "Kopia zapasowa i przywracanie VyseTV",
   "Connected to {device} (profile: {profile}).": "Połączono z urządzeniem {device} (profil: {profile}).",
-  "Selected backup holds {n} items.": {"one":"Wybrana kopia zapasowa zawiera {n} element.","few":"Wybrana kopia zapasowa zawiera {n} elementy.","many":"Wybrana kopia zapasowa zawiera {n} elementów.","other":"Wybrana kopia zapasowa zawiera {n} elementu."},
+  "Selected backup holds {n} items.": {
+    "one": "Wybrana kopia zapasowa zawiera {n} element.",
+    "few": "Wybrana kopia zapasowa zawiera {n} elementy.",
+    "many": "Wybrana kopia zapasowa zawiera {n} elementów.",
+    "other": "Wybrana kopia zapasowa zawiera {n} elementu."
+  },
   "It includes API keys.": "Zawiera klucze API.",
   "Download Backup (.json)": "Pobierz kopię zapasową (.json)",
   "Restore onto {device}": "Przywróć na {device}",
@@ -599,7 +604,12 @@
   "This link isn't a video file. Pick another source and try again.": "Ten link nie prowadzi do pliku wideo. Wybierz inne źródło i spróbuj ponownie.",
   "This chapter has no pages to download (it may be locked on its site).": "Ten rozdział nie ma stron do pobrania (może być zablokowany na stronie źródłowej).",
   "Live streams can't be downloaded.": "Strumieni na żywo nie można pobierać.",
-  "Wrong 6-digit code ({n} attempts remaining)": {"one":"Nieprawidłowy 6-cyfrowy kod (pozostała {n} próba)","few":"Nieprawidłowy 6-cyfrowy kod (pozostały {n} próby)","many":"Nieprawidłowy 6-cyfrowy kod (pozostało {n} prób)","other":"Nieprawidłowy 6-cyfrowy kod (pozostało {n} próby)"},
+  "Wrong 6-digit code ({n} attempts remaining)": {
+    "one": "Nieprawidłowy 6-cyfrowy kod (pozostała {n} próba)",
+    "few": "Nieprawidłowy 6-cyfrowy kod (pozostały {n} próby)",
+    "many": "Nieprawidłowy 6-cyfrowy kod (pozostało {n} prób)",
+    "other": "Nieprawidłowy 6-cyfrowy kod (pozostało {n} próby)"
+  },
   "Disabled": "Wyłączone",
   "Scanned QR code is empty": "Zeskanowany kod QR jest pusty",
   "Joined Bubble {bubbleId}": "Dołączono do bańki {bubbleId}",
@@ -1265,7 +1275,12 @@
   "Dolby Vision is not shown · {whyNot}": "Dolby Vision nie jest wyświetlane · {whyNot}",
   "mono": "mono",
   "stereo": "stereo",
-  "{n} channels": {"one":"{n} kanał","few":"{n} kanały","many":"{n} kanałów","other":"{n} kanału"},
+  "{n} channels": {
+    "one": "{n} kanał",
+    "few": "{n} kanały",
+    "many": "{n} kanałów",
+    "other": "{n} kanału"
+  },
   "As the TV's sound settings send it · immersive ({immersive})": "Zgodnie z ustawieniami dźwięku telewizora · przestrzenny ({immersive})",
   "As the TV's sound settings send it": "Zgodnie z ustawieniami dźwięku telewizora",
   "Passthrough is off": "Passthrough jest wyłączone",
@@ -1331,8 +1346,18 @@
   "Favorites": "Ulubione",
   "Recent": "Ostatnie",
   "My Streams": "Moje strumienie",
-  "{n} plugins: {names} and {more} more": {"one":"{n} wtyczka: {names} i jeszcze {more}","few":"{n} wtyczki: {names} i jeszcze {more}","many":"{n} wtyczek: {names} i jeszcze {more}","other":"{n} wtyczki: {names} i jeszcze {more}"},
-  "{n} plugins: {names}": {"one":"{n} wtyczka: {names}","few":"{n} wtyczki: {names}","many":"{n} wtyczek: {names}","other":"{n} wtyczki: {names}"},
+  "{n} plugins: {names} and {more} more": {
+    "one": "{n} wtyczka: {names} i jeszcze {more}",
+    "few": "{n} wtyczki: {names} i jeszcze {more}",
+    "many": "{n} wtyczek: {names} i jeszcze {more}",
+    "other": "{n} wtyczki: {names} i jeszcze {more}"
+  },
+  "{n} plugins: {names}": {
+    "one": "{n} wtyczka: {names}",
+    "few": "{n} wtyczki: {names}",
+    "many": "{n} wtyczek: {names}",
+    "other": "{n} wtyczki: {names}"
+  },
   "Anything": "Cokolwiek",
   "That link is gone (404): the file was deleted or moved.": "Ten link nie istnieje (404): plik został usunięty lub przeniesiony.",
   "Couldn't read that link. Check it (a repo.json, or an addon's manifest.json).": "Nie udało się odczytać tego linku. Sprawdź go (repo.json lub manifest.json dodatku).",
@@ -1568,8 +1593,18 @@
   "Couldn't download it: {why}": "Nie udało się pobrać: {why}",
   "no connection": "brak połączenia",
   "Telegram can't be reached. Check the connection; if Telegram is blocked where you are, add a proxy.": "Nie można połączyć się z Telegramem. Sprawdź połączenie; jeśli Telegram jest u Ciebie zablokowany, dodaj serwer proxy.",
-  "Telegram asks to wait {n} minutes before trying again.": {"one":"Telegram prosi o odczekanie {n} minuty przed kolejną próbą.","few":"Telegram prosi o odczekanie {n} minut przed kolejną próbą.","many":"Telegram prosi o odczekanie {n} minut przed kolejną próbą.","other":"Telegram prosi o odczekanie {n} minuty przed kolejną próbą."},
-  "Telegram asks to wait {n} seconds before trying again.": {"one":"Telegram prosi o odczekanie {n} sekundy przed kolejną próbą.","few":"Telegram prosi o odczekanie {n} sekund przed kolejną próbą.","many":"Telegram prosi o odczekanie {n} sekund przed kolejną próbą.","other":"Telegram prosi o odczekanie {n} sekundy przed kolejną próbą."},
+  "Telegram asks to wait {n} minutes before trying again.": {
+    "one": "Telegram prosi o odczekanie {n} minuty przed kolejną próbą.",
+    "few": "Telegram prosi o odczekanie {n} minut przed kolejną próbą.",
+    "many": "Telegram prosi o odczekanie {n} minut przed kolejną próbą.",
+    "other": "Telegram prosi o odczekanie {n} minuty przed kolejną próbą."
+  },
+  "Telegram asks to wait {n} seconds before trying again.": {
+    "one": "Telegram prosi o odczekanie {n} sekundy przed kolejną próbą.",
+    "few": "Telegram prosi o odczekanie {n} sekund przed kolejną próbą.",
+    "many": "Telegram prosi o odczekanie {n} sekund przed kolejną próbą.",
+    "other": "Telegram prosi o odczekanie {n} sekundy przed kolejną próbą."
+  },
   "Telegram asks to wait a moment before trying again.": "Telegram prosi o chwilę cierpliwości przed kolejną próbą.",
   "That phone number isn't right. Put it with the country code, as +44 7700 900123.": "Ten numer telefonu jest nieprawidłowy. Wpisz go z numerem kierunkowym kraju, np. +48 500 123 456.",
   "Telegram has blocked this phone number.": "Telegram zablokował ten numer telefonu.",
@@ -1742,8 +1777,18 @@
   "Last request failed: API key rejected": "Ostatnie żądanie nie powiodło się: odrzucono klucz API",
   "Last request failed: could not reach the indexer": "Ostatnie żądanie nie powiodło się: brak połączenia z indeksatorem",
   "Last request failed: unexpected response": "Ostatnie żądanie nie powiodło się: nieoczekiwana odpowiedź",
-  "{n} API hits left": {"one":"Pozostało {n} zapytanie API","few":"Pozostały {n} zapytania API","many":"Pozostało {n} zapytań API","other":"Pozostało {n} zapytania API"},
-  "{n} grabs left": {"one":"Pozostało {n} pobranie","few":"Pozostały {n} pobrania","many":"Pozostało {n} pobrań","other":"Pozostało {n} pobrania"},
+  "{n} API hits left": {
+    "one": "Pozostało {n} zapytanie API",
+    "few": "Pozostały {n} zapytania API",
+    "many": "Pozostało {n} zapytań API",
+    "other": "Pozostało {n} zapytania API"
+  },
+  "{n} grabs left": {
+    "one": "Pozostało {n} pobranie",
+    "few": "Pozostały {n} pobrania",
+    "many": "Pozostało {n} pobrań",
+    "other": "Pozostało {n} pobrania"
+  },
   "{parts} (as of {at})": "{parts} (stan na {at})",
   "Indexer connection succeeded.": "Połączenie z indeksatorem powiodło się.",
   "Could not connect. Check the API URL, key and indexer limits.": "Nie udało się połączyć. Sprawdź adres URL API, klucz i limity indeksatora.",
@@ -1873,8 +1918,18 @@
   "That is too long for a sorting profile.": "Ten tekst jest zbyt długi jak na profil sortowania.",
   "That isn't a sorting profile. Paste all of what was copied.": "To nie jest profil sortowania. Wklej cały skopiowany tekst.",
   "That isn't a sorting profile.": "To nie jest profil sortowania.",
-  "{n} tiers": {"one":"{n} poziom","few":"{n} poziomy","many":"{n} poziomów","other":"{n} poziomu"},
-  "{n} rules": {"one":"{n} reguła","few":"{n} reguły","many":"{n} reguł","other":"{n} reguły"},
+  "{n} tiers": {
+    "one": "{n} poziom",
+    "few": "{n} poziomy",
+    "many": "{n} poziomów",
+    "other": "{n} poziomu"
+  },
+  "{n} rules": {
+    "one": "{n} reguła",
+    "few": "{n} reguły",
+    "many": "{n} reguł",
+    "other": "{n} reguły"
+  },
   "Multiple audio languages": "Wiele języków dźwięku",
   "Dual audio": "Podwójna ścieżka dźwiękowa",
   "Quality tier": "Poziom jakości",
@@ -1975,7 +2030,12 @@
   "{pausedSearches} paused": "Wstrzymane: {pausedSearches}",
   "Searches": "Wyszukiwania",
   "Searches with results": "Wyszukiwania z wynikami",
-  "{percent}% · {n} releases on average": {"one":"{percent}% · średnio {n} wydanie","few":"{percent}% · średnio {n} wydania","many":"{percent}% · średnio {n} wydań","other":"{percent}% · średnio {n} wydania"},
+  "{percent}% · {n} releases on average": {
+    "one": "{percent}% · średnio {n} wydanie",
+    "few": "{percent}% · średnio {n} wydania",
+    "many": "{percent}% · średnio {n} wydań",
+    "other": "{percent}% · średnio {n} wydania"
+  },
   "Average response": "Średni czas odpowiedzi",
   "{avg} ms": "{avg} ms",
   "Limit answers": "Odpowiedzi o limicie",
@@ -2192,10 +2252,20 @@
   "From AniList": "Z AniList",
   "Close search": "Zamknij wyszukiwanie",
   "Search anime": "Szukaj anime",
-  "{n} episodes": {"one":"{n} odcinek","few":"{n} odcinki","many":"{n} odcinków","other":"{n} odcinka"},
+  "{n} episodes": {
+    "one": "{n} odcinek",
+    "few": "{n} odcinki",
+    "many": "{n} odcinków",
+    "other": "{n} odcinka"
+  },
   "See it": "Zobacz",
   "Any genre": "Dowolny gatunek",
-  "{n} picked": {"one":"Wybrano: {n}","few":"Wybrano: {n}","many":"Wybrano: {n}","other":"Wybrano: {n}"},
+  "{n} picked": {
+    "one": "Wybrano: {n}",
+    "few": "Wybrano: {n}",
+    "many": "Wybrano: {n}",
+    "other": "Wybrano: {n}"
+  },
   "Not {first}": "Bez: {first}",
   "Sort": "Sortuj",
   "Best match": "Najlepsze dopasowanie",
@@ -2218,10 +2288,20 @@
   "Couldn't load more · Retry": "Nie udało się wczytać więcej · Ponów",
   "That's everything": "To już wszystko",
   "5,000+ titles": "5 000+ tytułów",
-  "{n} titles": {"one":"{n} tytuł","few":"{n} tytuły","many":"{n} tytułów","other":"{n} tytułu"},
+  "{n} titles": {
+    "one": "{n} tytuł",
+    "few": "{n} tytuły",
+    "many": "{n} tytułów",
+    "other": "{n} tytułu"
+  },
   "Search anime by name (English, romaji or Japanese)": "Szukaj anime po tytule (angielskim, romaji lub japońskim)",
   "Clear": "Wyczyść",
-  "{n} ep": {"one":"{n} odc.","few":"{n} odc.","many":"{n} odc.","other":"{n} odc."},
+  "{n} ep": {
+    "one": "{n} odc.",
+    "few": "{n} odc.",
+    "many": "{n} odc.",
+    "other": "{n} odc."
+  },
   "Must have {g}": "Zawiera: {g}",
   "Not {g}": "Bez: {g}",
   "Not {t}": "Bez: {t}",
@@ -2268,8 +2348,18 @@
   "Any": "Dowolne",
   "Downloading {title}": "Pobieranie: {title}",
   "Every chapter is in Downloads": "Wszystkie rozdziały są już w Pobranych",
-  "Downloading {n} chapters": {"one":"Pobieranie {n} rozdziału","few":"Pobieranie {n} rozdziałów","many":"Pobieranie {n} rozdziałów","other":"Pobieranie {n} rozdziału"},
-  "{done} of {n} downloaded": {"one":"Pobrano {done} z {n}","few":"Pobrano {done} z {n}","many":"Pobrano {done} z {n}","other":"Pobrano {done} z {n}"},
+  "Downloading {n} chapters": {
+    "one": "Pobieranie {n} rozdziału",
+    "few": "Pobieranie {n} rozdziałów",
+    "many": "Pobieranie {n} rozdziałów",
+    "other": "Pobieranie {n} rozdziału"
+  },
+  "{done} of {n} downloaded": {
+    "one": "Pobrano {done} z {n}",
+    "few": "Pobrano {done} z {n}",
+    "many": "Pobrano {done} z {n}",
+    "other": "Pobrano {done} z {n}"
+  },
   "Download": "Pobierz",
   "Download the rest": "Pobierz resztę",
   "Unavailable": "Niedostępne",
@@ -2282,7 +2372,12 @@
   "This source may be down. Try again, or pick another result.": "To źródło może nie działać. Spróbuj ponownie lub wybierz inny wynik.",
   "No chapters found": "Nie znaleziono rozdziałów",
   "Try another result for this book.": "Wypróbuj inny wynik dla tej książki.",
-  "{n} chapters": {"one":"{n} rozdział","few":"{n} rozdziały","many":"{n} rozdziałów","other":"{n} rozdziału"},
+  "{n} chapters": {
+    "one": "{n} rozdział",
+    "few": "{n} rozdziały",
+    "many": "{n} rozdziałów",
+    "other": "{n} rozdziału"
+  },
   "On this device": "Na tym urządzeniu",
   "Download this chapter": "Pobierz ten rozdział",
   "Go on downloading": "Kontynuuj pobieranie",
@@ -2299,8 +2394,18 @@
   "Playback speed": "Prędkość odtwarzania",
   "End of chapter": "Koniec rozdziału",
   "Sleep timer": "Wyłącznik czasowy",
-  "{n} min": {"one":"{n} min","few":"{n} min","many":"{n} min","other":"{n} min"},
-  "{n} minutes": {"one":"{n} minuta","few":"{n} minuty","many":"{n} minut","other":"{n} minuty"},
+  "{n} min": {
+    "one": "{n} min",
+    "few": "{n} min",
+    "many": "{n} min",
+    "other": "{n} min"
+  },
+  "{n} minutes": {
+    "one": "{n} minuta",
+    "few": "{n} minuty",
+    "many": "{n} minut",
+    "other": "{n} minuty"
+  },
   "Turn off": "Wyłącz",
   "Thousands of books, read aloud": "Tysiące książek czytanych na głos",
   "Titles and authors": "Tytuły i autorzy",
@@ -2310,7 +2415,12 @@
   "Couldn't search right now": "Nie można teraz wyszukiwać",
   "No audiobooks for \"{query}\"": "Brak audiobooków dla „{query}”",
   "Try the author, or fewer words.": "Spróbuj wpisać autora lub mniej słów.",
-  "{n} results": {"one":"{n} wynik","few":"{n} wyniki","many":"{n} wyników","other":"{n} wyniku"},
+  "{n} results": {
+    "one": "{n} wynik",
+    "few": "{n} wyniki",
+    "many": "{n} wyników",
+    "other": "{n} wyniku"
+  },
   "Business": "Biznes",
   "Philosophy": "Filozofia",
   "Detective": "Kryminał i detektyw",
@@ -2357,15 +2467,35 @@
   "Japanese audio with subtitles": "Japońskie audio z napisami",
   "Sub": "Napisy",
   "Dub": "Dubbing",
-  "{n} films": {"one":"{n} film","few":"{n} filmy","many":"{n} filmów","other":"{n} filmu"},
-  "{n} videos": {"one":"{n} wideo","few":"{n} wideo","many":"{n} wideo","other":"{n} wideo"},
-  "{name} · {n} films, in release order": {"one":"{name} · {n} film, w kolejności premier","few":"{name} · {n} filmy, w kolejności premier","many":"{name} · {n} filmów, w kolejności premier","other":"{name} · {n} filmu, w kolejności premier"},
+  "{n} films": {
+    "one": "{n} film",
+    "few": "{n} filmy",
+    "many": "{n} filmów",
+    "other": "{n} filmu"
+  },
+  "{n} videos": {
+    "one": "{n} wideo",
+    "few": "{n} wideo",
+    "many": "{n} wideo",
+    "other": "{n} wideo"
+  },
+  "{name} · {n} films, in release order": {
+    "one": "{name} · {n} film, w kolejności premier",
+    "few": "{name} · {n} filmy, w kolejności premier",
+    "many": "{name} · {n} filmów, w kolejności premier",
+    "other": "{name} · {n} filmu, w kolejności premier"
+  },
   "The whole series": "Cała seria",
   "Cast": "Obsada",
   "Starring": "W rolach głównych",
   "Franchise": "Seria filmowa",
   "Picked from what fans of this also watch": "Wybrane na podstawie tego, co oglądają fani",
-  "{n} seasons": {"one":"{n} sezon","few":"{n} sezony","many":"{n} sezonów","other":"{n} sezonu"},
+  "{n} seasons": {
+    "one": "{n} sezon",
+    "few": "{n} sezony",
+    "many": "{n} sezonów",
+    "other": "{n} sezonu"
+  },
   "Couldn't open the link": "Nie udało się otworzyć linku",
   "Back (Esc)": "Wstecz (Esc)",
   "Created by": "Twórcy",
@@ -2392,7 +2522,12 @@
   "Play E{number}": "Odtwórz odc. {number}",
   "Watched": "Obejrzane",
   "Mark watched": "Oznacz jako obejrzane",
-  "{n} of {out} watched": {"one":"Obejrzano {n} z {out}","few":"Obejrzano {n} z {out}","many":"Obejrzano {n} z {out}","other":"Obejrzano {n} z {out}"},
+  "{n} of {out} watched": {
+    "one": "Obejrzano {n} z {out}",
+    "few": "Obejrzano {n} z {out}",
+    "many": "Obejrzano {n} z {out}",
+    "other": "Obejrzano {n} z {out}"
+  },
   "Mark season unwatched": "Oznacz sezon jako nieobejrzany",
   "Mark season watched": "Oznacz sezon jako obejrzany",
   "Mark all unwatched": "Oznacz wszystko jako nieobejrzane",
@@ -2400,11 +2535,36 @@
   "Download episodes…": "Pobierz odcinki…",
   "Download Specials": "Pobierz odcinki specjalne",
   "Download Season {season}": "Pobierz sezon {season}",
-  "Download {n}": {"one":"Pobierz ({n})","few":"Pobierz ({n})","many":"Pobierz ({n})","other":"Pobierz ({n})"},
-  "Finding streams for {n} episode(s)…": {"one":"Szukanie strumieni dla {n} odcinka…","few":"Szukanie strumieni dla {n} odcinków…","many":"Szukanie strumieni dla {n} odcinków…","other":"Szukanie strumieni dla {n} odcinka…"},
-  "{n} queued": {"one":"W kolejce: {n}","few":"W kolejce: {n}","many":"W kolejce: {n}","other":"W kolejce: {n}"},
-  "{n} already in Downloads": {"one":"Już w Pobranych: {n}","few":"Już w Pobranych: {n}","many":"Już w Pobranych: {n}","other":"Już w Pobranych: {n}"},
-  "{n} had no direct source": {"one":"Bez bezpośredniego źródła: {n}","few":"Bez bezpośredniego źródła: {n}","many":"Bez bezpośredniego źródła: {n}","other":"Bez bezpośredniego źródła: {n}"},
+  "Download {n}": {
+    "one": "Pobierz ({n})",
+    "few": "Pobierz ({n})",
+    "many": "Pobierz ({n})",
+    "other": "Pobierz ({n})"
+  },
+  "Finding streams for {n} episode(s)…": {
+    "one": "Szukanie strumieni dla {n} odcinka…",
+    "few": "Szukanie strumieni dla {n} odcinków…",
+    "many": "Szukanie strumieni dla {n} odcinków…",
+    "other": "Szukanie strumieni dla {n} odcinka…"
+  },
+  "{n} queued": {
+    "one": "W kolejce: {n}",
+    "few": "W kolejce: {n}",
+    "many": "W kolejce: {n}",
+    "other": "W kolejce: {n}"
+  },
+  "{n} already in Downloads": {
+    "one": "Już w Pobranych: {n}",
+    "few": "Już w Pobranych: {n}",
+    "many": "Już w Pobranych: {n}",
+    "other": "Już w Pobranych: {n}"
+  },
+  "{n} had no direct source": {
+    "one": "Bez bezpośredniego źródła: {n}",
+    "few": "Bez bezpośredniego źródła: {n}",
+    "many": "Bez bezpośredniego źródła: {n}",
+    "other": "Bez bezpośredniego źródła: {n}"
+  },
   "Nothing queued": "Nic nie dodano do kolejki",
   "EPISODES {from}–{to}": "ODCINKI {from}–{to}",
   "of {total}": "z {total}",
@@ -2417,7 +2577,12 @@
   "Known for": "Znany/a z",
   "Photos": "Zdjęcia",
   "Age {age}": "Wiek: {age}",
-  "{n} credits": {"one":"{n} tytuł","few":"{n} tytuły","many":"{n} tytułów","other":"{n} tytułu"},
+  "{n} credits": {
+    "one": "{n} tytuł",
+    "few": "{n} tytuły",
+    "many": "{n} tytułów",
+    "other": "{n} tytułu"
+  },
   "No biography yet.": "Brak biografii.",
   "Show less": "Pokaż mniej",
   "Read more": "Czytaj więcej",
@@ -2428,11 +2593,26 @@
   "Birthplace": "Miejsce urodzenia",
   "Credits (of a person)": "Dorobek",
   "Filmography": "Filmografia",
-  "Show all {n}": {"one":"Pokaż wszystkie ({n})","few":"Pokaż wszystkie ({n})","many":"Pokaż wszystkie ({n})","other":"Pokaż wszystkie ({n})"},
+  "Show all {n}": {
+    "one": "Pokaż wszystkie ({n})",
+    "few": "Pokaż wszystkie ({n})",
+    "many": "Pokaż wszystkie ({n})",
+    "other": "Pokaż wszystkie ({n})"
+  },
   "Upcoming": "Nadchodzące",
-  "{n} eps": {"one":"{n} odc.","few":"{n} odc.","many":"{n} odc.","other":"{n} odc."},
+  "{n} eps": {
+    "one": "{n} odc.",
+    "few": "{n} odc.",
+    "many": "{n} odc.",
+    "other": "{n} odc."
+  },
   "No Shorts sources installed. Open Browse plugins > Shorts to install DramaBox or ReelShort.": "Nie zainstalowano źródeł Shorts. Otwórz Przeglądaj wtyczki > Shorts, aby zainstalować DramaBox lub ReelShort.",
-  "Show {n} titles": {"one":"Pokaż {n} tytuł","few":"Pokaż {n} tytuły","many":"Pokaż {n} tytułów","other":"Pokaż {n} tytułu"},
+  "Show {n} titles": {
+    "one": "Pokaż {n} tytuł",
+    "few": "Pokaż {n} tytuły",
+    "many": "Pokaż {n} tytułów",
+    "other": "Pokaż {n} tytułu"
+  },
   "From your addons": "Z Twoich dodatków",
   "No Shorts sources installed yet. Install DramaBox, ReelShort, or ShortTV in Browse plugins.": "Nie zainstalowano jeszcze źródeł Shorts. Zainstaluj DramaBox, ReelShort lub ShortTV w Przeglądaj wtyczki.",
   "TMDB is off and none of your metadata addons has a catalog for this page. Turn one on in Settings > Sources > Addons.": "TMDB jest wyłączone i żaden z Twoich dodatków metadanych nie ma katalogu dla tej strony. Włącz jakiś w Ustawienia > Źródła > Dodatki.",
@@ -2476,20 +2656,40 @@
   "Pause all": "Wstrzymaj wszystko",
   "Resume all": "Wznów wszystko",
   "Show fewer": "Pokaż mniej",
-  "{n} more": {"one":"Jeszcze {n}","few":"Jeszcze {n}","many":"Jeszcze {n}","other":"Jeszcze {n}"},
+  "{n} more": {
+    "one": "Jeszcze {n}",
+    "few": "Jeszcze {n}",
+    "many": "Jeszcze {n}",
+    "other": "Jeszcze {n}"
+  },
   "Remove": "Usuń",
   "Search your downloads": "Szukaj w pobranych",
   "Done": "Gotowe",
-  "{n} selected": {"one":"Zaznaczono: {n}","few":"Zaznaczono: {n}","many":"Zaznaczono: {n}","other":"Zaznaczono: {n}"},
+  "{n} selected": {
+    "one": "Zaznaczono: {n}",
+    "few": "Zaznaczono: {n}",
+    "many": "Zaznaczono: {n}",
+    "other": "Zaznaczono: {n}"
+  },
   "Play all": "Odtwórz wszystko",
   "Shuffle": "Losowo",
   "See all": "Zobacz wszystko",
   "Downloaded file is missing from this device": "Pobranego pliku brakuje na tym urządzeniu",
   "Stop and remove this download?": "Zatrzymać i usunąć to pobranie?",
-  "Delete {n} downloads?": {"one":"Usunąć to pobranie?","few":"Usunąć {n} pobrania?","many":"Usunąć {n} pobrań?","other":"Usunąć {n} pobrania?"},
+  "Delete {n} downloads?": {
+    "one": "Usunąć to pobranie?",
+    "few": "Usunąć {n} pobrania?",
+    "many": "Usunąć {n} pobrań?",
+    "other": "Usunąć {n} pobrania?"
+  },
   "What's been downloaded of {title} so far is deleted.": "Dotychczas pobrane dane dla {title} zostaną usunięte.",
   "{title} is deleted from this device.": "Tytuł {title} zostanie usunięty z tego urządzenia.",
-  "{n} downloads of {title} are deleted from this device.": {"one":"{n} pobranie: {title} zostanie usunięte z tego urządzenia.","few":"{n} pobrania: {title} zostaną usunięte z tego urządzenia.","many":"{n} pobrań: {title} zostanie usuniętych z tego urządzenia.","other":"{n} pobrania: {title} zostanie usunięte z tego urządzenia."},
+  "{n} downloads of {title} are deleted from this device.": {
+    "one": "{n} pobranie: {title} zostanie usunięte z tego urządzenia.",
+    "few": "{n} pobrania: {title} zostaną usunięte z tego urządzenia.",
+    "many": "{n} pobrań: {title} zostanie usuniętych z tego urządzenia.",
+    "other": "{n} pobrania: {title} zostanie usunięte z tego urządzenia."
+  },
   "They are deleted from this device.": "Zostaną usunięte z tego urządzenia.",
   "Keep it": "Zachowaj",
   "Keep them": "Zachowaj je",
@@ -2497,8 +2697,18 @@
   "Open folder": "Otwórz folder",
   "Select several": "Zaznacz kilka",
   "under a minute left": "mniej niż minuta do końca",
-  "{n} min left": {"one":"Pozostało {n} min","few":"Pozostało {n} min","many":"Pozostało {n} min","other":"Pozostało {n} min"},
-  "{n} h left": {"one":"Pozostała {n} godz.","few":"Pozostały {n} godz.","many":"Pozostało {n} godz.","other":"Pozostało {n} godz."},
+  "{n} min left": {
+    "one": "Pozostało {n} min",
+    "few": "Pozostało {n} min",
+    "many": "Pozostało {n} min",
+    "other": "Pozostało {n} min"
+  },
+  "{n} h left": {
+    "one": "Pozostała {n} godz.",
+    "few": "Pozostały {n} godz.",
+    "many": "Pozostało {n} godz.",
+    "other": "Pozostało {n} godz."
+  },
   "{h} h {m} min left": "{h} godz. {m} min do końca",
   "{size} in all": "Razem {size}",
   "More": "Więcej",
@@ -2510,20 +2720,45 @@
   "waiting for peers": "oczekiwanie na peerów",
   "Paused": "Wstrzymano",
   "It couldn't be downloaded.": "Nie udało się pobrać.",
-  "{n} pages": {"one":"{n} strona","few":"{n} strony","many":"{n} stron","other":"{n} strony"},
+  "{n} pages": {
+    "one": "{n} strona",
+    "few": "{n} strony",
+    "many": "{n} stron",
+    "other": "{n} strony"
+  },
   "stopped at {n}": "zatrzymano na {n}",
   "Pause": "Wstrzymaj",
   "Try again": "Spróbuj ponownie",
-  "{n} songs": {"one":"{n} utwór","few":"{n} utwory","many":"{n} utworów","other":"{n} utworu"},
-  "{n} left": {"one":"Został {n}","few":"Zostały {n}","many":"Zostało {n}","other":"Zostało {n}"},
+  "{n} songs": {
+    "one": "{n} utwór",
+    "few": "{n} utwory",
+    "many": "{n} utworów",
+    "other": "{n} utworu"
+  },
+  "{n} left": {
+    "one": "Został {n}",
+    "few": "Zostały {n}",
+    "many": "Zostało {n}",
+    "other": "Zostało {n}"
+  },
   "{done} of {total} ready": "Gotowe: {done} z {total}",
-  "{n} couldn't be downloaded": {"one":"Nie udało się pobrać: {n}","few":"Nie udało się pobrać: {n}","many":"Nie udało się pobrać: {n}","other":"Nie udało się pobrać: {n}"},
+  "{n} couldn't be downloaded": {
+    "one": "Nie udało się pobrać: {n}",
+    "few": "Nie udało się pobrać: {n}",
+    "many": "Nie udało się pobrać: {n}",
+    "other": "Nie udało się pobrać: {n}"
+  },
   "None of it is here now": "Nic z tego już tu nie ma",
   "Read": "Czytaj",
   "Resume {episode}": "Wznów {episode}",
   "Play {episode}": "Odtwórz {episode}",
   "Finish downloading": "Dokończ pobieranie",
-  "Delete {n} watched": {"one":"Usuń {n} obejrzany","few":"Usuń {n} obejrzane","many":"Usuń {n} obejrzanych","other":"Usuń {n} obejrzanego"},
+  "Delete {n} watched": {
+    "one": "Usuń {n} obejrzany",
+    "few": "Usuń {n} obejrzane",
+    "many": "Usuń {n} obejrzanych",
+    "other": "Usuń {n} obejrzanego"
+  },
   "Delete all": "Usuń wszystko",
   "More from {name}": "Więcej od {name}",
   "Explore genres": "Przeglądaj gatunki",
@@ -2532,7 +2767,12 @@
   "Open Addons": "Otwórz Dodatki",
   "Continue watching": "Oglądaj dalej",
   "Almost done": "Prawie koniec",
-  "{n} h {rest} min left": {"one":"{n} godz. {rest} min do końca","few":"{n} godz. {rest} min do końca","many":"{n} godz. {rest} min do końca","other":"{n} godz. {rest} min do końca"},
+  "{n} h {rest} min left": {
+    "one": "{n} godz. {rest} min do końca",
+    "few": "{n} godz. {rest} min do końca",
+    "many": "{n} godz. {rest} min do końca",
+    "other": "{n} godz. {rest} min do końca"
+  },
   "Mark as watched": "Oznacz jako obejrzane",
   "Remove from Continue watching": "Usuń z Oglądaj dalej",
   "Go to show": "Przejdź do serialu",
@@ -2568,11 +2808,36 @@
   "This product uses the TSDB API but is not endorsed by or affiliated with TSDB.": "Ten produkt korzysta z API TSDB, ale nie jest zatwierdzony przez TSDB ani z nim powiązany.",
   "If you like {title}": "Jeśli lubisz {title}",
   "just now": "przed chwilą",
-  "{n}m ago": {"one":"{n} min temu","few":"{n} min temu","many":"{n} min temu","other":"{n} min temu"},
-  "{n}h ago": {"one":"{n} godz. temu","few":"{n} godz. temu","many":"{n} godz. temu","other":"{n} godz. temu"},
-  "{n}d ago": {"one":"{n} dzień temu","few":"{n} dni temu","many":"{n} dni temu","other":"{n} dnia temu"},
-  "{n}w ago": {"one":"{n} tydz. temu","few":"{n} tyg. temu","many":"{n} tyg. temu","other":"{n} tyg. temu"},
-  "{n}mo ago": {"one":"{n} mies. temu","few":"{n} mies. temu","many":"{n} mies. temu","other":"{n} mies. temu"},
+  "{n}m ago": {
+    "one": "{n} min temu",
+    "few": "{n} min temu",
+    "many": "{n} min temu",
+    "other": "{n} min temu"
+  },
+  "{n}h ago": {
+    "one": "{n} godz. temu",
+    "few": "{n} godz. temu",
+    "many": "{n} godz. temu",
+    "other": "{n} godz. temu"
+  },
+  "{n}d ago": {
+    "one": "{n} dzień temu",
+    "few": "{n} dni temu",
+    "many": "{n} dni temu",
+    "other": "{n} dnia temu"
+  },
+  "{n}w ago": {
+    "one": "{n} tydz. temu",
+    "few": "{n} tyg. temu",
+    "many": "{n} tyg. temu",
+    "other": "{n} tyg. temu"
+  },
+  "{n}mo ago": {
+    "one": "{n} mies. temu",
+    "few": "{n} mies. temu",
+    "many": "{n} mies. temu",
+    "other": "{n} mies. temu"
+  },
   "Yesterday": "Wczoraj",
   "This week": "Ten tydzień",
   "This month": "Ten miesiąc",
@@ -2581,25 +2846,75 @@
   "This removes everything here and empties Continue watching. It can't be undone.": "Usunie wszystko stąd i wyczyści Oglądaj dalej. Tej operacji nie można cofnąć.",
   "Watch History": "Historia oglądania",
   "What you watch shows up here": "Tutaj pojawi się to, co oglądasz",
-  "{n} finished": {"one":"Ukończone: {n}","few":"Ukończone: {n}","many":"Ukończone: {n}","other":"Ukończone: {n}"},
-  "{n} in progress": {"one":"W trakcie: {n}","few":"W trakcie: {n}","many":"W trakcie: {n}","other":"W trakcie: {n}"},
+  "{n} finished": {
+    "one": "Ukończone: {n}",
+    "few": "Ukończone: {n}",
+    "many": "Ukończone: {n}",
+    "other": "Ukończone: {n}"
+  },
+  "{n} in progress": {
+    "one": "W trakcie: {n}",
+    "few": "W trakcie: {n}",
+    "many": "W trakcie: {n}",
+    "other": "W trakcie: {n}"
+  },
   "Clear watch history": "Wyczyść historię oglądania",
   "Search history": "Przeszukaj historię",
-  "{n} episodes watched": {"one":"Obejrzano {n} odcinek","few":"Obejrzano {n} odcinki","many":"Obejrzano {n} odcinków","other":"Obejrzano {n} odcinka"},
+  "{n} episodes watched": {
+    "one": "Obejrzano {n} odcinek",
+    "few": "Obejrzano {n} odcinki",
+    "many": "Obejrzano {n} odcinków",
+    "other": "Obejrzano {n} odcinka"
+  },
   "Watch again": "Obejrzyj ponownie",
   "Remove from history": "Usuń z historii",
   "Nothing watched yet": "Nic jeszcze nie obejrzano",
   "Start anything and it shows up here, with how far you got.": "Uruchom cokolwiek, a pojawi się tutaj wraz z postępem oglądania.",
-  "{n} min ago": {"one":"{n} min temu","few":"{n} min temu","many":"{n} min temu","other":"{n} min temu"},
-  "{n} h ago": {"one":"{n} godz. temu","few":"{n} godz. temu","many":"{n} godz. temu","other":"{n} godz. temu"},
-  "{n} d ago": {"one":"{n} dzień temu","few":"{n} dni temu","many":"{n} dni temu","other":"{n} dnia temu"},
-  "{n} wk ago": {"one":"{n} tydz. temu","few":"{n} tyg. temu","many":"{n} tyg. temu","other":"{n} tyg. temu"},
-  "{n} mo ago": {"one":"{n} mies. temu","few":"{n} mies. temu","many":"{n} mies. temu","other":"{n} mies. temu"},
+  "{n} min ago": {
+    "one": "{n} min temu",
+    "few": "{n} min temu",
+    "many": "{n} min temu",
+    "other": "{n} min temu"
+  },
+  "{n} h ago": {
+    "one": "{n} godz. temu",
+    "few": "{n} godz. temu",
+    "many": "{n} godz. temu",
+    "other": "{n} godz. temu"
+  },
+  "{n} d ago": {
+    "one": "{n} dzień temu",
+    "few": "{n} dni temu",
+    "many": "{n} dni temu",
+    "other": "{n} dnia temu"
+  },
+  "{n} wk ago": {
+    "one": "{n} tydz. temu",
+    "few": "{n} tyg. temu",
+    "many": "{n} tyg. temu",
+    "other": "{n} tyg. temu"
+  },
+  "{n} mo ago": {
+    "one": "{n} mies. temu",
+    "few": "{n} mies. temu",
+    "many": "{n} mies. temu",
+    "other": "{n} mies. temu"
+  },
   "{n} h {r} min left": "{n} godz. {r} min do końca",
   "Try another filter or search": "Spróbuj innego filtra lub wyszukiwania",
   "Pick for me": "Wybierz za mnie",
-  "{n} series": {"one":"{n} serial","few":"{n} seriale","many":"{n} seriali","other":"{n} serialu"},
-  "{n} anime": {"one":"{n} anime","few":"{n} anime","many":"{n} anime","other":"{n} anime"},
+  "{n} series": {
+    "one": "{n} serial",
+    "few": "{n} seriale",
+    "many": "{n} seriali",
+    "other": "{n} serialu"
+  },
+  "{n} anime": {
+    "one": "{n} anime",
+    "few": "{n} anime",
+    "many": "{n} anime",
+    "other": "{n} anime"
+  },
   "Titles you save show up here": "Tutaj pojawią się zapisane tytuły",
   "Pick something from your list": "Wylosuj coś ze swojej listy",
   "Can't decide?": "Nie możesz się zdecydować?",
@@ -2651,7 +2966,12 @@
   "Import JSON": "Importuj JSON",
   "Edit": "Edytuj",
   "Select none": "Odznacz wszystko",
-  "Delete {n}": {"one":"Usuń ({n})","few":"Usuń ({n})","many":"Usuń ({n})","other":"Usuń ({n})"},
+  "Delete {n}": {
+    "one": "Usuń ({n})",
+    "few": "Usuń ({n})",
+    "many": "Usuń ({n})",
+    "other": "Usuń ({n})"
+  },
   "Working…": "Przetwarzanie…",
   "No portals yet": "Brak portali",
   "Add one with its URL and login, import a JSON list, or let VyseTV find some.": "Dodaj portal za pomocą adresu URL i loginu, zaimportuj listę JSON lub pozwól VyseTV poszukać.",
@@ -2716,12 +3036,22 @@
   "The portal didn't answer. Try again.": "Portal nie odpowiedział. Spróbuj ponownie.",
   "No episodes": "Brak odcinków",
   "This series has no episodes on this portal.": "Ten serial nie ma odcinków w tym portalu.",
-  "{n} groups": {"one":"{n} grupa","few":"{n} grupy","many":"{n} grup","other":"{n} grupy"},
+  "{n} groups": {
+    "one": "{n} grupa",
+    "few": "{n} grupy",
+    "many": "{n} grup",
+    "other": "{n} grupy"
+  },
   "Filter channels or groups": "Filtruj kanały lub grupy",
   "No matches": "Brak wyników",
   "Try another group or filter.": "Spróbuj innej grupy lub filtra.",
   "Search your portals for this channel": "Przeszukaj portale dla tego kanału",
-  "{n} sources found": {"one":"Znaleziono {n} źródło","few":"Znaleziono {n} źródła","many":"Znaleziono {n} źródeł","other":"Znaleziono {n} źródła"},
+  "{n} sources found": {
+    "one": "Znaleziono {n} źródło",
+    "few": "Znaleziono {n} źródła",
+    "many": "Znaleziono {n} źródeł",
+    "other": "Znaleziono {n} źródła"
+  },
   "Fast": "Szybkie",
   "Slow": "Wolne",
   "Not answering": "Brak odpowiedzi",
@@ -2767,13 +3097,23 @@
   "All channels": "Wszystkie kanały",
   "All movies": "Wszystkie filmy",
   "All series": "Wszystkie seriale",
-  "{n} movies": {"one":"{n} film","few":"{n} filmy","many":"{n} filmów","other":"{n} filmu"},
+  "{n} movies": {
+    "one": "{n} film",
+    "few": "{n} filmy",
+    "many": "{n} filmów",
+    "other": "{n} filmu"
+  },
   "Portal": "Portal",
   "Unfavorite portal": "Usuń portal z ulubionych",
   "Favorite portal": "Dodaj portal do ulubionych",
   "Search categories": "Szukaj kategorii",
   "Categories": "Kategorie",
-  "{n} categories": {"one":"{n} kategoria","few":"{n} kategorie","many":"{n} kategorii","other":"{n} kategorii"},
+  "{n} categories": {
+    "one": "{n} kategoria",
+    "few": "{n} kategorie",
+    "many": "{n} kategorii",
+    "other": "{n} kategorii"
+  },
   "Back to portal order": "Wróć do kolejności portalu",
   "Sort A to Z": "Sortuj od A do Z",
   "No category matches": "Brak pasujących kategorii",
@@ -2835,12 +3175,32 @@
   "Exact match": "Dokładne dopasowanie",
   "Pick the chapters to download first": "Najpierw wybierz rozdziały do pobrania",
   "Those chapters are already in Downloads": "Te rozdziały są już w Pobranych",
-  "Downloading {n} chapters. They are in Downloads.": {"one":"Pobieranie {n} rozdziału. Znajdziesz go w Pobranych.","few":"Pobieranie {n} rozdziałów. Znajdziesz je w Pobranych.","many":"Pobieranie {n} rozdziałów. Znajdziesz je w Pobranych.","other":"Pobieranie {n} rozdziału. Znajdziesz je w Pobranych."},
+  "Downloading {n} chapters. They are in Downloads.": {
+    "one": "Pobieranie {n} rozdziału. Znajdziesz go w Pobranych.",
+    "few": "Pobieranie {n} rozdziałów. Znajdziesz je w Pobranych.",
+    "many": "Pobieranie {n} rozdziałów. Znajdziesz je w Pobranych.",
+    "other": "Pobieranie {n} rozdziału. Znajdziesz je w Pobranych."
+  },
   "All downloaded": "Wszystko pobrano",
-  "All {n} chapters": {"one":"Wszystkie: {n} rozdział","few":"Wszystkie {n} rozdziały","many":"Wszystkie {n} rozdziałów","other":"Wszystkie {n} rozdziału"},
-  "The other {n}": {"one":"Pozostałe ({n})","few":"Pozostałe ({n})","many":"Pozostałe ({n})","other":"Pozostałe ({n})"},
+  "All {n} chapters": {
+    "one": "Wszystkie: {n} rozdział",
+    "few": "Wszystkie {n} rozdziały",
+    "many": "Wszystkie {n} rozdziałów",
+    "other": "Wszystkie {n} rozdziału"
+  },
+  "The other {n}": {
+    "one": "Pozostałe ({n})",
+    "few": "Pozostałe ({n})",
+    "many": "Pozostałe ({n})",
+    "other": "Pozostałe ({n})"
+  },
   "Download picked": "Pobierz wybrane",
-  "Download {n} picked": {"one":"Pobierz wybrane ({n})","few":"Pobierz wybrane ({n})","many":"Pobierz wybrane ({n})","other":"Pobierz wybrane ({n})"},
+  "Download {n} picked": {
+    "one": "Pobierz wybrane ({n})",
+    "few": "Pobierz wybrane ({n})",
+    "many": "Pobierz wybrane ({n})",
+    "other": "Pobierz wybrane ({n})"
+  },
   "Pick all": "Zaznacz wszystko",
   "Pick none": "Odznacz wszystko",
   "Paused in Downloads": "Wstrzymano w Pobranych",
@@ -2865,7 +3225,12 @@
   "Just updated": "Właśnie zaktualizowane",
   "Results from {name}": "Wyniki z: {name}",
   "Merged Matches": "Połączone dopasowania",
-  "{n} sources": {"one":"{n} źródło","few":"{n} źródła","many":"{n} źródeł","other":"{n} źródła"},
+  "{n} sources": {
+    "one": "{n} źródło",
+    "few": "{n} źródła",
+    "many": "{n} źródeł",
+    "other": "{n} źródła"
+  },
   "Searching {value} of {asked} sources…": "Przeszukiwanie {value} z {asked} źródeł…",
   "No results for \"{query}\"": "Brak wyników dla „{query}”",
   "None of the {asked} sources has it. Try another title.": "Żadne z {asked} źródeł go nie posiada. Spróbuj innego tytułu.",
@@ -2873,7 +3238,12 @@
   "Nothing here yet": "Jeszcze nic tu nie ma",
   "Try a different title or tag.": "Spróbuj innego tytułu lub tagu.",
   "Manga Favorites": "Ulubiona manga",
-  "{n} saved": {"one":"Zapisano: {n}","few":"Zapisano: {n}","many":"Zapisano: {n}","other":"Zapisano: {n}"},
+  "{n} saved": {
+    "one": "Zapisano: {n}",
+    "few": "Zapisano: {n}",
+    "many": "Zapisano: {n}",
+    "other": "Zapisano: {n}"
+  },
   "Search favorites": "Szukaj w ulubionych",
   "No favorite matching \"{q}\"": "Brak ulubionych pasujących do \"{q}\"",
   "Bookmark a manga to keep it here.": "Dodaj mangę do zakładek, aby ją tu mieć.",
@@ -2903,7 +3273,12 @@
   "Fit page": "Dopasuj stronę",
   "Fit width": "Dopasuj szerokość",
   "Stretch": "Rozciągnij",
-  "{n} manga sites, each a slider on the Manga page. Pin one to put it first.": {"one":"{n} strona z mangą — każda ma własny rząd na stronie Manga. Przypnij wybraną, aby była pierwsza.","few":"{n} strony z mangą — każda ma własny rząd na stronie Manga. Przypnij wybraną, aby była pierwsza.","many":"{n} stron z mangą — każda ma własny rząd na stronie Manga. Przypnij wybraną, aby była pierwsza.","other":"{n} strony z mangą — każda ma własny rząd na stronie Manga. Przypnij wybraną, aby była pierwsza."},
+  "{n} manga sites, each a slider on the Manga page. Pin one to put it first.": {
+    "one": "{n} strona z mangą — każda ma własny rząd na stronie Manga. Przypnij wybraną, aby była pierwsza.",
+    "few": "{n} strony z mangą — każda ma własny rząd na stronie Manga. Przypnij wybraną, aby była pierwsza.",
+    "many": "{n} stron z mangą — każda ma własny rząd na stronie Manga. Przypnij wybraną, aby była pierwsza.",
+    "other": "{n} strony z mangą — każda ma własny rząd na stronie Manga. Przypnij wybraną, aby była pierwsza."
+  },
   "Find a site": "Znajdź stronę",
   "All languages": "Wszystkie języki",
   "No site by that name": "Brak strony o tej nazwie",
@@ -2911,9 +3286,19 @@
   "no search": "bez wyszukiwania",
   "Unpin": "Odepnij",
   "Put first on the Manga page": "Umieść jako pierwszą na stronie Manga",
-  "{n} tracks": {"one":"{n} utwór","few":"{n} utwory","many":"{n} utworów","other":"{n} utworu"},
+  "{n} tracks": {
+    "one": "{n} utwór",
+    "few": "{n} utwory",
+    "many": "{n} utworów",
+    "other": "{n} utworu"
+  },
   "ARTIST": "WYKONAWCA",
-  "{n} fans": {"one":"{n} fan","few":"{n} fanów","many":"{n} fanów","other":"{n} fana"},
+  "{n} fans": {
+    "one": "{n} fan",
+    "few": "{n} fanów",
+    "many": "{n} fanów",
+    "other": "{n} fana"
+  },
   "Couldn't load this artist": "Nie udało się wczytać tego wykonawcy",
   "Discography": "Dyskografia",
   "Fans also like": "Fani lubią także",
@@ -2931,7 +3316,12 @@
   "Charts, moods, new releases": "Listy przebojów, nastroje, nowości",
   "Podcasts": "Podcasty",
   "Shows & episodes": "Programy i odcinki",
-  "{n} plays": {"one":"{n} odtworzenie","few":"{n} odtworzenia","many":"{n} odtworzeń","other":"{n} odtworzenia"},
+  "{n} plays": {
+    "one": "{n} odtworzenie",
+    "few": "{n} odtworzenia",
+    "many": "{n} odtworzeń",
+    "other": "{n} odtworzenia"
+  },
   "Liked songs": "Polubione utwory",
   "Recently played": "Ostatnio odtwarzane",
   "Your playlists": "Twoje playlisty",
@@ -2945,7 +3335,12 @@
   "Podcast": "Podcast",
   "Song": "Utwór",
   "All songs already in Downloads": "Wszystkie utwory są już w Pobranych",
-  "Queued {n} songs for offline": {"one":"Dodano {n} utwór do kolejki offline","few":"Dodano {n} utwory do kolejki offline","many":"Dodano {n} utworów do kolejki offline","other":"Dodano {n} utworu do kolejki offline"},
+  "Queued {n} songs for offline": {
+    "one": "Dodano {n} utwór do kolejki offline",
+    "few": "Dodano {n} utwory do kolejki offline",
+    "many": "Dodano {n} utworów do kolejki offline",
+    "other": "Dodano {n} utworu do kolejki offline"
+  },
   "Following": "Obserwujesz",
   "Follow": "Obserwuj",
   "Show more": "Pokaż więcej",
@@ -3047,11 +3442,26 @@
   "Remove from Liked songs": "Usuń z polubionych utworów",
   "Like": "Polub",
   "Made a playlist with {title}": "Utworzono playlistę z utworem {title}",
-  "Made a playlist with {n} songs": {"one":"Utworzono playlistę z {n} utworem","few":"Utworzono playlistę z {n} utworami","many":"Utworzono playlistę z {n} utworami","other":"Utworzono playlistę z {n} utworu"},
+  "Made a playlist with {n} songs": {
+    "one": "Utworzono playlistę z {n} utworem",
+    "few": "Utworzono playlistę z {n} utworami",
+    "many": "Utworzono playlistę z {n} utworami",
+    "other": "Utworzono playlistę z {n} utworu"
+  },
   "playlist": "playlista",
   "Already in {name}": "Już na playliście {name}",
-  "Added {n} songs to {name}": {"one":"Dodano {n} utwór do: {name}","few":"Dodano {n} utwory do: {name}","many":"Dodano {n} utworów do: {name}","other":"Dodano {n} utworu do: {name}"},
-  "Add {n} songs to a playlist": {"one":"Dodaj {n} utwór do playlisty","few":"Dodaj {n} utwory do playlisty","many":"Dodaj {n} utworów do playlisty","other":"Dodaj {n} utworu do playlisty"},
+  "Added {n} songs to {name}": {
+    "one": "Dodano {n} utwór do: {name}",
+    "few": "Dodano {n} utwory do: {name}",
+    "many": "Dodano {n} utworów do: {name}",
+    "other": "Dodano {n} utworu do: {name}"
+  },
+  "Add {n} songs to a playlist": {
+    "one": "Dodaj {n} utwór do playlisty",
+    "few": "Dodaj {n} utwory do playlisty",
+    "many": "Dodaj {n} utworów do playlisty",
+    "other": "Dodaj {n} utworu do playlisty"
+  },
   "Your playlists sync to your account": "Twoje playlisty synchronizują się z kontem",
   "Name it, and these go in first": "Nadaj jej nazwę, a te utwory trafią do niej jako pierwsze",
   "Edit playlist": "Edytuj playlistę",
@@ -3074,8 +3484,18 @@
   "Couldn't load every song ({got})": "Nie udało się wczytać wszystkich utworów ({got})",
   "Loading songs: {got}": "Wczytywanie utworów: {got}",
   "In your playlists as {name}": "Na Twoich playlistach jako {name}",
-  "In your playlists as {name} and {n} more parts": {"one":"Na Twoich playlistach jako {name} i jeszcze {n} część","few":"Na Twoich playlistach jako {name} i jeszcze {n} części","many":"Na Twoich playlistach jako {name} i jeszcze {n} części","other":"Na Twoich playlistach jako {name} i jeszcze {n} części"},
-  "{n} songs on it are no longer on YouTube and are left out": {"one":"{n} utwór nie jest już dostępny na YouTube i został pominięty","few":"{n} utwory nie są już dostępne na YouTube i zostały pominięte","many":"{n} utworów nie jest już dostępnych na YouTube i zostało pominiętych","other":"{n} utworu nie jest już dostępne na YouTube i zostało pominięte"},
+  "In your playlists as {name} and {n} more parts": {
+    "one": "Na Twoich playlistach jako {name} i jeszcze {n} część",
+    "few": "Na Twoich playlistach jako {name} i jeszcze {n} części",
+    "many": "Na Twoich playlistach jako {name} i jeszcze {n} części",
+    "other": "Na Twoich playlistach jako {name} i jeszcze {n} części"
+  },
+  "{n} songs on it are no longer on YouTube and are left out": {
+    "one": "{n} utwór nie jest już dostępny na YouTube i został pominięty",
+    "few": "{n} utwory nie są już dostępne na YouTube i zostały pominięte",
+    "many": "{n} utworów nie jest już dostępnych na YouTube i zostało pominiętych",
+    "other": "{n} utworu nie jest już dostępne na YouTube i zostało pominięte"
+  },
   "Update my copy": "Zaktualizuj moją kopię",
   "Save to my playlists": "Zapisz w moich playlistach",
   "Open my copy": "Otwórz moją kopię",
@@ -3110,12 +3530,21 @@
   "Page {a}/{b}": "Strona {a}/{b}",
   "{msg} Tap to open AI Translation settings.": "{msg} Stuknij, aby otworzyć ustawienia tłumaczenia AI.",
   "Loading {name}…": "Ładowanie: {name}…",
-  "Translating {transDone} of {n} passages ({label})…": {"one":"Tłumaczenie {transDone} z {n} fragmentu ({label})…","few":"Tłumaczenie {transDone} z {n} fragmentów ({label})…","many":"Tłumaczenie {transDone} z {n} fragmentów ({label})…","other":"Tłumaczenie {transDone} z {n} fragmentu ({label})…"},
+  "Back to {name}": "Wróć do: {name}",
+  "Find in chapter…": "Znajdź w rozdziale…",
+  "Previous match": "Poprzednie dopasowanie",
+  "Next match": "Następne dopasowanie",
+  "Translating {transDone} of {n} passages ({label})…": {
+    "one": "Tłumaczenie {transDone} z {n} fragmentu ({label})…",
+    "few": "Tłumaczenie {transDone} z {n} fragmentów ({label})…",
+    "many": "Tłumaczenie {transDone} z {n} fragmentów ({label})…",
+    "other": "Tłumaczenie {transDone} z {n} fragmentu ({label})…"
+  },
   "{title} · {n} of {n2}": "{title} · {n} z {n2}",
+  "Find in chapter": "Znajdź w rozdziale",
   "AI translation": "Tłumaczenie AI",
   "Load the chapter again": "Wczytaj rozdział ponownie",
   "Reader settings": "Ustawienia czytnika",
-  "Chapter {n} of {n2}": "Rozdział {n} z {n2}",
   "Slower": "Wolniej",
   "Faster": "Szybciej",
   "Stop scrolling": "Zatrzymaj przewijanie",
@@ -3132,7 +3561,6 @@
   "Justify paragraphs": "Wyjustuj akapity",
   "Both edges of each line even": "Wyrównuje obie krawędzie każdego wiersza",
   "Tap the edges to scroll": "Stuknij krawędzie, aby przewijać",
-  "The left quarter scrolls up, the right quarter down, the middle shows the bars": "Lewa ćwiartka przewija w górę, prawa w dół, środek pokazuje paski",
   "Smooth scrolling": "Płynne przewijanie",
   "A screenful glides instead of jumping": "Strona przesuwa się płynnie zamiast przeskakiwać",
   "Volume keys scroll": "Przewijanie klawiszami głośności",
@@ -3142,6 +3570,22 @@
   "Progress line": "Pasek postępu",
   "A thin line at the foot of the screen while the bars are hidden": "Cienki pasek na dole ekranu, gdy paski są ukryte",
   "Auto-scroll speed": "Prędkość autoprzewijania",
+  "Highlight dialogue": "Podświetlaj dialogi",
+  "Tint spoken lines in quotes and dashes": "Wyróżniaj kwestie w cudzysłowie i po myślniku",
+  "Clean web-novel formatting": "Wyczyść formatowanie webnoveli",
+  "Tidy stray spaces, blank paragraphs and broken ellipses": "Popraw zbędne spacje, puste akapity i zepsute wielokropki",
+  "Reading ruler": "Linijka do czytania",
+  "Show a subtle horizontal focus band across the page": "Pokaż subtelny poziomy pasek skupienia na stronie",
+  "Proofread rules": "Reguły korekty",
+  "Proofread rules ({n})": "Reguły korekty ({n})",
+  "Find text": "Znajdź tekst",
+  "Replace with": "Zamień na",
+  "This novel only": "Tylko ta powieść",
+  "Regex": "Regex",
+  "Add rule": "Dodaj regułę",
+  "No proofread rules yet.": "Brak reguł korekty.",
+  "This novel": "Ta powieść",
+  "All novels": "Wszystkie powieści",
   "Less": "Mniej",
   "AI settings": "Ustawienia AI",
   "Into": "Na język",
@@ -3155,7 +3599,12 @@
   "Glossary": "Słownik",
   "This chapter returned empty content.": "Ten rozdział zwrócił pustą zawartość.",
   "Novel plugins": "Wtyczki powieści",
-  "{n} novel plugins. Pin one to give it a slider on the Novels tab.": {"one":"{n} wtyczka powieści. Przypnij wybraną, aby miała własny rząd w zakładce Powieści.","few":"{n} wtyczki powieści. Przypnij wybraną, aby miała własny rząd w zakładce Powieści.","many":"{n} wtyczek powieści. Przypnij wybraną, aby miała własny rząd w zakładce Powieści.","other":"{n} wtyczki powieści. Przypnij wybraną, aby miała własny rząd w zakładce Powieści."},
+  "{n} novel plugins. Pin one to give it a slider on the Novels tab.": {
+    "one": "{n} wtyczka powieści. Przypnij wybraną, aby miała własny rząd w zakładce Powieści.",
+    "few": "{n} wtyczki powieści. Przypnij wybraną, aby miała własny rząd w zakładce Powieści.",
+    "many": "{n} wtyczek powieści. Przypnij wybraną, aby miała własny rząd w zakładce Powieści.",
+    "other": "{n} wtyczki powieści. Przypnij wybraną, aby miała własny rząd w zakładce Powieści."
+  },
   "Find a source": "Znajdź źródło",
   "No novel plugins yet": "Brak wtyczek powieści",
   "Add LNReader's plugins above in one press, or paste the link of another novel plugin repository (an LNReader plugins.min.json or a repo.json) and press Add.": "Dodaj wtyczki LNReader powyżej jednym kliknięciem lub wklej link do innego repozytorium wtyczek powieści (plugins.min.json z LNReader lub repo.json) i naciśnij Dodaj.",
@@ -3258,8 +3707,18 @@
   "{name} is banned.": "Użytkownik {name} został zbanowany.",
   "{name} lost their seat.": "Użytkownik {name} stracił miejsce.",
   "{name} can post again.": "Użytkownik {name} może znowu pisać.",
-  "{name} is timed out for {n} h.": {"one":"Użytkownik {name} został wyciszony na {n} godz.","few":"Użytkownik {name} został wyciszony na {n} godz.","many":"Użytkownik {name} został wyciszony na {n} godz.","other":"Użytkownik {name} został wyciszony na {n} godz."},
-  "{name} is timed out for {n} min.": {"one":"Użytkownik {name} został wyciszony na {n} min.","few":"Użytkownik {name} został wyciszony na {n} min.","many":"Użytkownik {name} został wyciszony na {n} min.","other":"Użytkownik {name} został wyciszony na {n} min."},
+  "{name} is timed out for {n} h.": {
+    "one": "Użytkownik {name} został wyciszony na {n} godz.",
+    "few": "Użytkownik {name} został wyciszony na {n} godz.",
+    "many": "Użytkownik {name} został wyciszony na {n} godz.",
+    "other": "Użytkownik {name} został wyciszony na {n} godz."
+  },
+  "{name} is timed out for {n} min.": {
+    "one": "Użytkownik {name} został wyciszony na {n} min.",
+    "few": "Użytkownik {name} został wyciszony na {n} min.",
+    "many": "Użytkownik {name} został wyciszony na {n} min.",
+    "other": "Użytkownik {name} został wyciszony na {n} min."
+  },
   "Time out 10 minutes": "Wycisz na 10 minut",
   "Time out 1 hour": "Wycisz na 1 godzinę",
   "Time out 1 day": "Wycisz na 1 dzień",
@@ -3287,22 +3746,47 @@
   "Delete lounge": "Usuń salon",
   "Everyone loses their seat and the messages are gone. This can't be undone.": "Wszyscy stracą swoje miejsca, a wiadomości znikną. Tej operacji nie można cofnąć.",
   "How long each person waits between messages. Moderators don't wait.": "Jak długo każda osoba czeka między wiadomościami. Moderatorów to nie dotyczy.",
-  "{n} seconds": {"one":"{n} sekunda","few":"{n} sekundy","many":"{n} sekund","other":"{n} sekundy"},
+  "{n} seconds": {
+    "one": "{n} sekunda",
+    "few": "{n} sekundy",
+    "many": "{n} sekund",
+    "other": "{n} sekundy"
+  },
   "Nobody is banned.": "Nikt nie jest zbanowany.",
   "Unban": "Odbanuj",
   "Nothing this week.": "Nic w tym tygodniu.",
   "A moderator timed you out until {chatClock}. You can still read.": "Moderator wyciszył Cię do {chatClock}. Nadal możesz czytać.",
   "New in Party: you can post from {chatClock}. Read along until then.": "Nowość w Razem: możesz pisać od {chatClock}. Do tego czasu możesz czytać.",
-  "{n}/{limit} seats": {"one":"Miejsca: {n}/{limit}","few":"Miejsca: {n}/{limit}","many":"Miejsca: {n}/{limit}","other":"Miejsca: {n}/{limit}"},
-  "{n} here": {"one":"Obecni: {n}","few":"Obecni: {n}","many":"Obecni: {n}","other":"Obecni: {n}"},
+  "{n}/{limit} seats": {
+    "one": "Miejsca: {n}/{limit}",
+    "few": "Miejsca: {n}/{limit}",
+    "many": "Miejsca: {n}/{limit}",
+    "other": "Miejsca: {n}/{limit}"
+  },
+  "{n} here": {
+    "one": "Obecni: {n}",
+    "few": "Obecni: {n}",
+    "many": "Obecni: {n}",
+    "other": "Obecni: {n}"
+  },
   "slow mode {slow} s": "tryb powolny {slow} s",
   "Hide who is here": "Ukryj obecnych",
   "Show who is here": "Pokaż obecnych",
   "Who is here": "Kto tu jest",
   "Official": "Oficjalny",
-  "{size}/{n} seats": {"one":"Miejsca: {size}/{n}","few":"Miejsca: {size}/{n}","many":"Miejsca: {size}/{n}","other":"Miejsca: {size}/{n}"},
+  "{size}/{n} seats": {
+    "one": "Miejsca: {size}/{n}",
+    "few": "Miejsca: {size}/{n}",
+    "many": "Miejsca: {size}/{n}",
+    "other": "Miejsca: {size}/{n}"
+  },
   "Take a seat to read and post. Messages go after 24 hours, and so does your seat if you send nothing in that time.": "Zajmij miejsce, aby czytać i pisać. Wiadomości znikają po 24 godzinach, a Twoje miejsce też, jeśli nic w tym czasie nie napiszesz.",
-  "Full: all {n} seats are taken. Try again later.": {"one":"Pełny: jedyne {n} miejsce jest zajęte. Spróbuj później.","few":"Pełny: wszystkie {n} miejsca są zajęte. Spróbuj później.","many":"Pełny: wszystkie {n} miejsc jest zajętych. Spróbuj później.","other":"Pełny: wszystkie {n} miejsca są zajęte. Spróbuj później."},
+  "Full: all {n} seats are taken. Try again later.": {
+    "one": "Pełny: jedyne {n} miejsce jest zajęte. Spróbuj później.",
+    "few": "Pełny: wszystkie {n} miejsca są zajęte. Spróbuj później.",
+    "many": "Pełny: wszystkie {n} miejsc jest zajętych. Spróbuj później.",
+    "other": "Pełny: wszystkie {n} miejsca są zajęte. Spróbuj później."
+  },
   "Take a seat": "Zajmij miejsce",
   "IN THE LOUNGE — {size}/{limit}": "W SALONIE — {size}/{limit}",
   "{name} (you)": "{name} (Ty)",
@@ -3360,12 +3844,22 @@
   "Full screen": "Pełny ekran",
   "Back to the room": "Wróć do pokoju",
   "Waiting for {name}…": "Oczekiwanie na {name}…",
-  "Waiting for {name} and {n} more…": {"one":"Oczekiwanie na {name} i {n} inną osobę…","few":"Oczekiwanie na {name} i {n} inne osoby…","many":"Oczekiwanie na {name} i {n} innych osób…","other":"Oczekiwanie na {name} i {n} innej osoby…"},
+  "Waiting for {name} and {n} more…": {
+    "one": "Oczekiwanie na {name} i {n} inną osobę…",
+    "few": "Oczekiwanie na {name} i {n} inne osoby…",
+    "many": "Oczekiwanie na {name} i {n} innych osób…",
+    "other": "Oczekiwanie na {name} i {n} innej osoby…"
+  },
   "Listening together": "Wspólne słuchanie",
   "Listening with {host}": "Słuchanie z {host}",
   "Play / pause": "Odtwórz / wstrzymaj",
   "Listen along": "Słuchaj razem",
-  "{name} and {n} more": {"one":"{name} i {n} inna osoba","few":"{name} i {n} inne osoby","many":"{name} i {n} innych osób","other":"{name} i {n} innej osoby"},
+  "{name} and {n} more": {
+    "one": "{name} i {n} inna osoba",
+    "few": "{name} i {n} inne osoby",
+    "many": "{name} i {n} innych osób",
+    "other": "{name} i {n} innej osoby"
+  },
   "You've been removed from Party": "Usunięto Cię z sekcji Razem",
   "After a report, your access to Party (rooms, voice, messages and friends) was turned off. Everything else in VyseTV works as usual.": "Po zgłoszeniu Twój dostęp do sekcji Razem (pokoje, głos, wiadomości i znajomi) został wyłączony. Wszystko inne w VyseTV działa normalnie.",
   "Hang out with everyone on VyseTV. Profiles, friends, rooms, voice chat and watch parties, all in one place.": "Spędzaj czas ze wszystkimi na VyseTV. Profile, znajomi, pokoje, czat głosowy i wspólne seanse w jednym miejscu.",
@@ -3377,7 +3871,12 @@
   "Join the party": "Dołącz do Razem",
   "Edit profile": "Edytuj profil",
   "Your profile and the people of VyseTV.": "Twój profil i społeczność VyseTV.",
-  "{n} online now": {"one":"Teraz online: {n}","few":"Teraz online: {n}","many":"Teraz online: {n}","other":"Teraz online: {n}"},
+  "{n} online now": {
+    "one": "Teraz online: {n}",
+    "few": "Teraz online: {n}",
+    "many": "Teraz online: {n}",
+    "other": "Teraz online: {n}"
+  },
   "Turn Party sounds off": "Wyłącz dźwięki w Razem",
   "Turn Party sounds on": "Włącz dźwięki w Razem",
   "Sounds": "Dźwięki",
@@ -3456,9 +3955,24 @@
   "Breaking the rules can get you removed from Party.": "Łamanie zasad może skutkować usunięciem z sekcji Razem.",
   "YOUR LIBRARY": "TWOJA BIBLIOTEKA",
   "LIBRARY": "BIBLIOTEKA",
-  "{n} to watch": {"one":"Do obejrzenia: {n}","few":"Do obejrzenia: {n}","many":"Do obejrzenia: {n}","other":"Do obejrzenia: {n}"},
-  "{n} liked songs": {"one":"{n} polubiony utwór","few":"{n} polubione utwory","many":"{n} polubionych utworów","other":"{n} polubionego utworu"},
-  "{n} playlists": {"one":"{n} playlista","few":"{n} playlisty","many":"{n} playlist","other":"{n} playlisty"},
+  "{n} to watch": {
+    "one": "Do obejrzenia: {n}",
+    "few": "Do obejrzenia: {n}",
+    "many": "Do obejrzenia: {n}",
+    "other": "Do obejrzenia: {n}"
+  },
+  "{n} liked songs": {
+    "one": "{n} polubiony utwór",
+    "few": "{n} polubione utwory",
+    "many": "{n} polubionych utworów",
+    "other": "{n} polubionego utworu"
+  },
+  "{n} playlists": {
+    "one": "{n} playlista",
+    "few": "{n} playlisty",
+    "many": "{n} playlist",
+    "other": "{n} playlisty"
+  },
   "Private profiles share their library with friends only.": "Profile prywatne udostępniają swoją bibliotekę tylko znajomym.",
   "Try again in a bit.": "Spróbuj ponownie za chwilę.",
   "Your library is empty": "Twoja biblioteka jest pusta",
@@ -3497,7 +4011,12 @@
   "The room is public now": "Pokój jest teraz publiczny",
   "The room is private; share the invite code": "Pokój jest prywatny — udostępnij kod zaproszenia",
   "New invite code made; the old one stopped working": "Wygenerowano nowy kod zaproszenia; poprzedni przestał działać",
-  "Up to {n} people now": {"one":"Teraz maksymalnie {n} osoba","few":"Teraz maksymalnie {n} osoby","many":"Teraz maksymalnie {n} osób","other":"Teraz maksymalnie {n} osoby"},
+  "Up to {n} people now": {
+    "one": "Teraz maksymalnie {n} osoba",
+    "few": "Teraz maksymalnie {n} osoby",
+    "many": "Teraz maksymalnie {n} osób",
+    "other": "Teraz maksymalnie {n} osoby"
+  },
   "Only you and the people you pick control the watch party now": "Tylko Ty i wybrane osoby sterujecie teraz wspólnym seansem",
   "Edit name and topic": "Edytuj nazwę i temat",
   "Room size (up to {limit})": "Rozmiar pokoju (maks. {limit})",
@@ -3562,7 +4081,12 @@
   "Dune, then Dune Part Two": "Diuna, a potem Diuna: Część druga",
   "Listed for everyone": "Widoczny dla wszystkich",
   "People": "Osoby",
-  "Up to {n}": {"one":"Do {n}","few":"Do {n}","many":"Do {n}","other":"Do {n}"},
+  "Up to {n}": {
+    "one": "Do {n}",
+    "few": "Do {n}",
+    "many": "Do {n}",
+    "other": "Do {n}"
+  },
   "Room size": "Rozmiar pokoju",
   "Join with a code": "Dołącz kodem",
   "Private rooms share an 8-character invite code.": "Prywatne pokoje używają 8-znakowego kodu zaproszenia.",
@@ -3607,7 +4131,6 @@
   "Aspect ratio": "Proporcje obrazu",
   "Cast / Devices": "Cast / Urządzenia",
   "Back to the menu": "Wróć do menu",
-  "Back to {name}": "Wróć do: {name}",
   "Close menu": "Zamknij menu",
   "Season {number}": "Sezon {number}",
   "{title}  ·  Hold OK to mark watched": "{title}  ·  Przytrzymaj OK, aby oznaczyć jako obejrzane",
@@ -3654,10 +4177,25 @@
   "Looking for links…": "Szukanie linków…",
   "Trying {name}…": "Sprawdzanie: {name}…",
   "Nothing for this one · look again": "Nic dla tego tytułu · szukaj ponownie",
-  "{n} servers": {"one":"{n} serwer","few":"{n} serwery","many":"{n} serwerów","other":"{n} serwera"},
-  "{n} links": {"one":"{n} link","few":"{n} linki","many":"{n} linków","other":"{n} linku"},
+  "{n} servers": {
+    "one": "{n} serwer",
+    "few": "{n} serwery",
+    "many": "{n} serwerów",
+    "other": "{n} serwera"
+  },
+  "{n} links": {
+    "one": "{n} link",
+    "few": "{n} linki",
+    "many": "{n} linków",
+    "other": "{n} linku"
+  },
   "up to {best}": "do {best}",
-  "{n} didn’t play": {"one":"Nie zadziałało: {n}","few":"Nie zadziałało: {n}","many":"Nie zadziałało: {n}","other":"Nie zadziałało: {n}"},
+  "{n} didn’t play": {
+    "one": "Nie zadziałało: {n}",
+    "few": "Nie zadziałało: {n}",
+    "many": "Nie zadziałało: {n}",
+    "other": "Nie zadziałało: {n}"
+  },
   "Still extracting links on {name}…": "Trwa wydobywanie linków w {name}…",
   "Looking for links on {name}…": "Szukanie linków w {name}…",
   "Playing now": "Teraz odtwarzane",
@@ -3674,8 +4212,18 @@
   "On another server": "Na innym serwerze",
   "The host can switch the room to one": "Gospodarz może przełączyć pokój na jedno z nich",
   "Ends {ends}": "Koniec o {ends}",
-  "{n} min sooner": {"one":"{n} min wcześniej","few":"{n} min wcześniej","many":"{n} min wcześniej","other":"{n} min wcześniej"},
-  "{n} min later": {"one":"{n} min później","few":"{n} min później","many":"{n} min później","other":"{n} min później"},
+  "{n} min sooner": {
+    "one": "{n} min wcześniej",
+    "few": "{n} min wcześniej",
+    "many": "{n} min wcześniej",
+    "other": "{n} min wcześniej"
+  },
+  "{n} min later": {
+    "one": "{n} min później",
+    "few": "{n} min później",
+    "many": "{n} min później",
+    "other": "{n} min później"
+  },
   "Ends {TimeOfDay}": "Koniec o {TimeOfDay}",
   "Follow the host's subtitles": "Używaj napisów gospodarza",
   "Back to their file and timing": "Wróć do jego pliku i synchronizacji",
@@ -3694,7 +4242,12 @@
   "Off · show a second language alongside": "Wył. · wyświetlaj jednocześnie drugi język",
   "No subtitles found for this one": "Nie znaleziono napisów dla tego materiału",
   "Auto-translated": "Przetłumaczone automatycznie",
-  "{n} files": {"one":"{n} plik","few":"{n} pliki","many":"{n} plików","other":"{n} pliku"},
+  "{n} files": {
+    "one": "{n} plik",
+    "few": "{n} pliki",
+    "many": "{n} plików",
+    "other": "{n} pliku"
+  },
   "Translated on demand": "Tłumaczone na żądanie",
   "Built in": "Wbudowane",
   "From {provider}": "Z: {provider}",
@@ -3778,8 +4331,18 @@
   "Usenet stream stopped": "Strumień Usenet zatrzymany",
   "This Usenet release stopped. Try another source.": "To wydanie Usenet zatrzymało się. Wypróbuj inne źródło.",
   "{why}. Trying the next release…": "{why}. Sprawdzanie kolejnego wydania…",
-  "and {n} more sources": {"one":"i jeszcze {n} źródło","few":"i jeszcze {n} źródła","many":"i jeszcze {n} źródeł","other":"i jeszcze {n} źródła"},
-  "Asking all {n} sources at once  ·  {done} answered": {"one":"Odpytywanie {n} źródła naraz  ·  odpowiedziało: {done}","few":"Odpytywanie wszystkich {n} źródeł naraz  ·  odpowiedziało: {done}","many":"Odpytywanie wszystkich {n} źródeł naraz  ·  odpowiedziało: {done}","other":"Odpytywanie {n} źródła naraz  ·  odpowiedziało: {done}"},
+  "and {n} more sources": {
+    "one": "i jeszcze {n} źródło",
+    "few": "i jeszcze {n} źródła",
+    "many": "i jeszcze {n} źródeł",
+    "other": "i jeszcze {n} źródła"
+  },
+  "Asking all {n} sources at once  ·  {done} answered": {
+    "one": "Odpytywanie {n} źródła naraz  ·  odpowiedziało: {done}",
+    "few": "Odpytywanie wszystkich {n} źródeł naraz  ·  odpowiedziało: {done}",
+    "many": "Odpytywanie wszystkich {n} źródeł naraz  ·  odpowiedziało: {done}",
+    "other": "Odpytywanie {n} źródła naraz  ·  odpowiedziało: {done}"
+  },
   "Trying {value}  ·  {n} of {n2}": "Sprawdzanie: {value}  ·  {n} z {n2}",
   "{name} doesn't have this one": "{name} nie ma tego tytułu",
   "That's the latest episode": "To najnowszy odcinek",
@@ -3788,7 +4351,12 @@
   "{what} is DASH, which this player can't play": "{what} używa formatu DASH, którego ten odtwarzacz nie obsługuje",
   "{what} isn't playing this one": "{what} nie odtwarza tego materiału",
   "Couldn't load {language} subtitles from {provider}. Try another.": "Nie udało się wczytać napisów ({language}) z {provider}. Wypróbuj inne.",
-  "Couldn't load any of {n} {language} subtitles. Try another.": {"one":"Nie udało się wczytać {n} napisów ({language}). Wypróbuj inne.","few":"Nie udało się wczytać żadnych z {n} napisów ({language}). Wypróbuj inne.","many":"Nie udało się wczytać żadnych z {n} napisów ({language}). Wypróbuj inne.","other":"Nie udało się wczytać żadnych z {n} napisów ({language}). Wypróbuj inne."},
+  "Couldn't load any of {n} {language} subtitles. Try another.": {
+    "one": "Nie udało się wczytać {n} napisów ({language}). Wypróbuj inne.",
+    "few": "Nie udało się wczytać żadnych z {n} napisów ({language}). Wypróbuj inne.",
+    "many": "Nie udało się wczytać żadnych z {n} napisów ({language}). Wypróbuj inne.",
+    "other": "Nie udało się wczytać żadnych z {n} napisów ({language}). Wypróbuj inne."
+  },
   "Translating subtitles to {tr}…": "Tłumaczenie napisów na: {tr}…",
   "These subtitles stop at {end} of {total}. They are probably for another video; try another.": "Te napisy kończą się w {end} z {total}. Prawdopodobnie pasują do innego wideo — wypróbuj inne.",
   "Getting ready to time this file…": "Przygotowywanie synchronizacji tego pliku…",
@@ -3825,7 +4393,12 @@
   "the words spoken, through {language}": "wypowiadane słowa (przez {language})",
   "Synced by {by} ({shift}s)": "Dopasowano przez {by} ({shift} s)",
   "Synced by {by}, all the way through": "Dopasowano przez {by}, w całym filmie",
-  "checked at {n} places": {"one":"sprawdzono w {n} miejscu","few":"sprawdzono w {n} miejscach","many":"sprawdzono w {n} miejscach","other":"sprawdzono w {n} miejsca"},
+  "checked at {n} places": {
+    "one": "sprawdzono w {n} miejscu",
+    "few": "sprawdzono w {n} miejscach",
+    "many": "sprawdzono w {n} miejscach",
+    "other": "sprawdzono w {n} miejsca"
+  },
   "Subtitles synced to the video ({value}{d}s)": "Napisy zsynchronizowane z wideo ({value}{d} s)",
   "Subtitles synced to the video, all the way through": "Napisy zsynchronizowane z wideo w całości",
   " · mpv is showing the line from {start}s, {value}s off": " · mpv wyświetla linię z {start} s (przesunięcie: {value} s)",
@@ -3903,7 +4476,12 @@
   "Brightness {percent}%": "Jasność {percent}%",
   "Volume {percent}%": "Głośność {percent}%",
   "Waiting for {name} to load…": "Oczekiwanie na wczytanie u {name}…",
-  "Waiting for {name} and {n} more to load…": {"one":"Oczekiwanie na wczytanie u {name} i {n} innej osoby…","few":"Oczekiwanie na wczytanie u {name} i {n} innych osób…","many":"Oczekiwanie na wczytanie u {name} i {n} innych osób…","other":"Oczekiwanie na wczytanie u {name} i {n} innej osoby…"},
+  "Waiting for {name} and {n} more to load…": {
+    "one": "Oczekiwanie na wczytanie u {name} i {n} innej osoby…",
+    "few": "Oczekiwanie na wczytanie u {name} i {n} innych osób…",
+    "many": "Oczekiwanie na wczytanie u {name} i {n} innych osób…",
+    "other": "Oczekiwanie na wczytanie u {name} i {n} innej osoby…"
+  },
   "Watch party · you're the host": "Wspólny seans · jesteś gospodarzem",
   "Watch party · you can play and pause for everyone": "Wspólny seans · możesz sterować odtwarzaniem dla wszystkich",
   "Watch party · the host controls playback": "Wspólny seans · gospodarz steruje odtwarzaniem",
@@ -3936,7 +4514,12 @@
   "Add addons": "Dodaj dodatki",
   "No sources": "Brak źródeł",
   "Loosen a filter to see more.": "Poluzuj filtry, aby zobaczyć więcej.",
-  "Your addons found {n} torrents, but this device can only play them through a debrid service set up in the addon.": {"one":"Twoje dodatki znalazły {n} torrent, ale to urządzenie może go odtworzyć tylko przez usługę debrid skonfigurowaną w dodatku.","few":"Twoje dodatki znalazły {n} torrenty, ale to urządzenie może je odtworzyć tylko przez usługę debrid skonfigurowaną w dodatku.","many":"Twoje dodatki znalazły {n} torrentów, ale to urządzenie może je odtworzyć tylko przez usługę debrid skonfigurowaną w dodatku.","other":"Twoje dodatki znalazły {n} torrenta, ale to urządzenie może je odtworzyć tylko przez usługę debrid skonfigurowaną w dodatku."},
+  "Your addons found {n} torrents, but this device can only play them through a debrid service set up in the addon.": {
+    "one": "Twoje dodatki znalazły {n} torrent, ale to urządzenie może go odtworzyć tylko przez usługę debrid skonfigurowaną w dodatku.",
+    "few": "Twoje dodatki znalazły {n} torrenty, ale to urządzenie może je odtworzyć tylko przez usługę debrid skonfigurowaną w dodatku.",
+    "many": "Twoje dodatki znalazły {n} torrentów, ale to urządzenie może je odtworzyć tylko przez usługę debrid skonfigurowaną w dodatku.",
+    "other": "Twoje dodatki znalazły {n} torrenta, ale to urządzenie może je odtworzyć tylko przez usługę debrid skonfigurowaną w dodatku."
+  },
   "Your addons have nothing for this right now.\n\n{notes}": "Twoje dodatki nie mają teraz nic dla tego tytułu.\n\n{notes}",
   "Your addons have nothing for this right now.": "Twoje dodatki nie mają teraz nic dla tego tytułu.",
   "Play with VyseTV’s servers instead": "Odtwórz zamiast tego z serwerów VyseTV",
@@ -4063,7 +4646,12 @@
   "Saved translations cleared": "Wyczyszczono zapisane tłumaczenia",
   "Names, sects and skills always translated the same way, in every chapter.": "Imiona, sekty i umiejętności zawsze tłumaczone tak samo w każdym rozdziale.",
   "No terms yet": "Brak jeszcze terminów",
-  "{n} terms": {"one":"{n} termin","few":"{n} terminy","many":"{n} terminów","other":"{n} terminu"},
+  "{n} terms": {
+    "one": "{n} termin",
+    "few": "{n} terminy",
+    "many": "{n} terminów",
+    "other": "{n} terminu"
+  },
   "Holding a paragraph in the reader can pin one too": "Przytrzymanie akapitu w czytniku również pozwala dodać termin",
   "Native llama.cpp engine loaded on-device.": "Natywny silnik llama.cpp załadowany na urządzeniu.",
   "Native libvysetv_llama runtime not found on this OS build.": "Nie znaleziono natywnego środowiska uruchomieniowego libvysetv_llama w tej kompilacji systemu.",
@@ -4126,9 +4714,19 @@
   "Select at least one scope below first.": "Najpierw wybierz co najmniej jedną sekcję poniżej.",
   "Save Backup As": "Zapisz kopię zapasową jako",
   "Enter the full destination path for your .json backup file.": "Wpisz pełną ścieżkę docelową pliku kopii zapasowej .json.",
-  "Saved {n} items to {path}": {"one":"Zapisano {n} element w {path}","few":"Zapisano {n} elementy w {path}","many":"Zapisano {n} elementów w {path}","other":"Zapisano {n} elementu w {path}"},
+  "Saved {n} items to {path}": {
+    "one": "Zapisano {n} element w {path}",
+    "few": "Zapisano {n} elementy w {path}",
+    "many": "Zapisano {n} elementów w {path}",
+    "other": "Zapisano {n} elementu w {path}"
+  },
   "Backup failed: {e}": "Tworzenie kopii zapasowej nie powiodło się: {e}",
-  "Copied {n} items ({kb} KB JSON) to clipboard": {"one":"Skopiowano {n} element ({kb} KB JSON) do schowka","few":"Skopiowano {n} elementy ({kb} KB JSON) do schowka","many":"Skopiowano {n} elementów ({kb} KB JSON) do schowka","other":"Skopiowano {n} elementu ({kb} KB JSON) do schowka"},
+  "Copied {n} items ({kb} KB JSON) to clipboard": {
+    "one": "Skopiowano {n} element ({kb} KB JSON) do schowka",
+    "few": "Skopiowano {n} elementy ({kb} KB JSON) do schowka",
+    "many": "Skopiowano {n} elementów ({kb} KB JSON) do schowka",
+    "other": "Skopiowano {n} elementu ({kb} KB JSON) do schowka"
+  },
   "Copy failed: {e}": "Kopiowanie nie powiodło się: {e}",
   "Paste Backup JSON": "Wklej JSON kopii zapasowej",
   "Clipboard is empty. Paste VyseTV backup JSON below:": "Schowek jest pusty. Wklej poniżej kod JSON kopii zapasowej VyseTV:",
@@ -4148,10 +4746,30 @@
   "Deleted {fileName}": "Usunięto {fileName}",
   "This backup contains no restorable sections.": "Ta kopia zapasowa nie zawiera żadnych sekcji do przywrócenia.",
   "Restored {items} across {sections}": "Przywrócono: {items} ({sections})",
-  "{n} items": {"one":"{n} element","few":"{n} elementy","many":"{n} elementów","other":"{n} elementu"},
-  "{n} sections": {"one":"{n} sekcja","few":"{n} sekcje","many":"{n} sekcji","other":"{n} sekcji"},
-  "{n} removed": {"one":"Usunięto: {n}","few":"Usunięto: {n}","many":"Usunięto: {n}","other":"Usunięto: {n}"},
-  "{n} notes": {"one":"{n} uwaga","few":"{n} uwagi","many":"{n} uwag","other":"{n} uwagi"},
+  "{n} items": {
+    "one": "{n} element",
+    "few": "{n} elementy",
+    "many": "{n} elementów",
+    "other": "{n} elementu"
+  },
+  "{n} sections": {
+    "one": "{n} sekcja",
+    "few": "{n} sekcje",
+    "many": "{n} sekcji",
+    "other": "{n} sekcji"
+  },
+  "{n} removed": {
+    "one": "Usunięto: {n}",
+    "few": "Usunięto: {n}",
+    "many": "Usunięto: {n}",
+    "other": "Usunięto: {n}"
+  },
+  "{n} notes": {
+    "one": "{n} uwaga",
+    "few": "{n} uwagi",
+    "many": "{n} uwag",
+    "other": "{n} uwagi"
+  },
   "Restore failed: {e}": "Przywracanie nie powiodło się: {e}",
   "Export Backup": "Eksportuj kopię zapasową",
   "Your setup, lists and preferences in one .json file, to keep or to move to another device.": "Twoja konfiguracja, listy i preferencje w jednym pliku .json — do zachowania lub przeniesienia na inne urządzenie.",
@@ -4197,7 +4815,12 @@
   "A dated snapshot of this device, to go back to.": "Datowany zrzut tego urządzenia, do którego można wrócić.",
   "Restore ({n})": "Przywróć ({n})",
   "Browser Backup & Restore": "Kopia zapasowa i przywracanie przez przeglądarkę",
-  "Scan this QR code or open the address in any browser on the same Wi-Fi/LAN to download this backup ({n} items) or upload a .json backup file to this device.": {"one":"Zeskanuj ten kod QR lub otwórz adres w dowolnej przeglądarce w tej samej sieci Wi-Fi/LAN, aby pobrać tę kopię zapasową ({n} element) albo wysłać plik kopii .json na to urządzenie.","few":"Zeskanuj ten kod QR lub otwórz adres w dowolnej przeglądarce w tej samej sieci Wi-Fi/LAN, aby pobrać tę kopię zapasową ({n} elementy) albo wysłać plik kopii .json na to urządzenie.","many":"Zeskanuj ten kod QR lub otwórz adres w dowolnej przeglądarce w tej samej sieci Wi-Fi/LAN, aby pobrać tę kopię zapasową ({n} elementów) albo wysłać plik kopii .json na to urządzenie.","other":"Zeskanuj ten kod QR lub otwórz adres w dowolnej przeglądarce w tej samej sieci Wi-Fi/LAN, aby pobrać tę kopię zapasową ({n} elementu) albo wysłać plik kopii .json na to urządzenie."},
+  "Scan this QR code or open the address in any browser on the same Wi-Fi/LAN to download this backup ({n} items) or upload a .json backup file to this device.": {
+    "one": "Zeskanuj ten kod QR lub otwórz adres w dowolnej przeglądarce w tej samej sieci Wi-Fi/LAN, aby pobrać tę kopię zapasową ({n} element) albo wysłać plik kopii .json na to urządzenie.",
+    "few": "Zeskanuj ten kod QR lub otwórz adres w dowolnej przeglądarce w tej samej sieci Wi-Fi/LAN, aby pobrać tę kopię zapasową ({n} elementy) albo wysłać plik kopii .json na to urządzenie.",
+    "many": "Zeskanuj ten kod QR lub otwórz adres w dowolnej przeglądarce w tej samej sieci Wi-Fi/LAN, aby pobrać tę kopię zapasową ({n} elementów) albo wysłać plik kopii .json na to urządzenie.",
+    "other": "Zeskanuj ten kod QR lub otwórz adres w dowolnej przeglądarce w tej samej sieci Wi-Fi/LAN, aby pobrać tę kopię zapasową ({n} elementu) albo wysłać plik kopii .json na to urządzenie."
+  },
   "Copy URL": "Kopiuj URL",
   "Household Bubble Invite": "Zaproszenie do domowej bańki",
   "{senderDeviceName} ({senderPlatform}) wants to add this device to Bubble {bubbleId}.": "Urządzenie {senderDeviceName} ({senderPlatform}) chce dodać to urządzenie do bańki {bubbleId}.",
@@ -4286,7 +4909,12 @@
   "Here now": "Dostępne teraz",
   "Away": "Poza zasięgiem",
   "Host: {address}": "Host: {address}",
-  "{n} tries left": {"one":"Pozostała {n} próba","few":"Pozostały {n} próby","many":"Pozostało {n} prób","other":"Pozostało {n} próby"},
+  "{n} tries left": {
+    "one": "Pozostała {n} próba",
+    "few": "Pozostały {n} próby",
+    "many": "Pozostało {n} prób",
+    "other": "Pozostało {n} próby"
+  },
   "Liquid Glass": "Liquid Glass",
   "Move a slider and all the glass in the app follows": "Przesuń suwak, a całe szkło w aplikacji dostosuje się na żywo",
   "Turn it on to choose how it looks and moves": "Włącz, aby dostosować wygląd i ruch szkła",
@@ -4379,9 +5007,24 @@
   "and type": "i wpisz",
   "Portuguese (BR)": "Portugalski (BR)",
   "Many languages": "Wiele języków",
-  "{n} days ago": {"one":"{n} dzień temu","few":"{n} dni temu","many":"{n} dni temu","other":"{n} dnia temu"},
-  "{n} months ago": {"one":"{n} miesiąc temu","few":"{n} miesiące temu","many":"{n} miesięcy temu","other":"{n} miesiąca temu"},
-  "{n} years ago": {"one":"{n} rok temu","few":"{n} lata temu","many":"{n} lat temu","other":"{n} roku temu"},
+  "{n} days ago": {
+    "one": "{n} dzień temu",
+    "few": "{n} dni temu",
+    "many": "{n} dni temu",
+    "other": "{n} dnia temu"
+  },
+  "{n} months ago": {
+    "one": "{n} miesiąc temu",
+    "few": "{n} miesiące temu",
+    "many": "{n} miesięcy temu",
+    "other": "{n} miesiąca temu"
+  },
+  "{n} years ago": {
+    "one": "{n} rok temu",
+    "few": "{n} lata temu",
+    "many": "{n} lat temu",
+    "other": "{n} roku temu"
+  },
   "{name} is in Your addons ({description}).": "{name} jest w Twoich dodatkach ({description}).",
   "This removes {name} and its local plugin scripts from Your addons.": "To usuwa {name} i lokalne skrypty wtyczek z Twoich dodatków.",
   "Uninstall": "Odinstaluj",
@@ -4391,13 +5034,23 @@
   "Show all": "Pokaż wszystko",
   "Find plugins": "Znajdź wtyczki",
   "Repositories of scraper plugins from the community, checked every day.": "Repozytoria wtyczek ze źródłami od społeczności, sprawdzane codziennie.",
-  "{n} repositories with {plugins} plugins from the community, checked every day. One press adds a repository to Your addons.": {"one":"{n} repozytorium z wtyczkami ({plugins}) od społeczności, sprawdzane codziennie. Jedno kliknięcie dodaje repozytorium do Twoich dodatków.","few":"{n} repozytoria z wtyczkami ({plugins}) od społeczności, sprawdzane codziennie. Jedno kliknięcie dodaje repozytorium do Twoich dodatków.","many":"{n} repozytoriów z wtyczkami ({plugins}) od społeczności, sprawdzane codziennie. Jedno kliknięcie dodaje repozytorium do Twoich dodatków.","other":"{n} repozytorium z wtyczkami ({plugins}) od społeczności, sprawdzane codziennie. Jedno kliknięcie dodaje repozytorium do Twoich dodatków."},
+  "{n} repositories with {plugins} plugins from the community, checked every day. One press adds a repository to Your addons.": {
+    "one": "{n} repozytorium z wtyczkami ({plugins}) od społeczności, sprawdzane codziennie. Jedno kliknięcie dodaje repozytorium do Twoich dodatków.",
+    "few": "{n} repozytoria z wtyczkami ({plugins}) od społeczności, sprawdzane codziennie. Jedno kliknięcie dodaje repozytorium do Twoich dodatków.",
+    "many": "{n} repozytoriów z wtyczkami ({plugins}) od społeczności, sprawdzane codziennie. Jedno kliknięcie dodaje repozytorium do Twoich dodatków.",
+    "other": "{n} repozytorium z wtyczkami ({plugins}) od społeczności, sprawdzane codziennie. Jedno kliknięcie dodaje repozytorium do Twoich dodatków."
+  },
   "Every language": "Każdy język",
   "Picked": "Wybrane",
   "by {author}": "autor: {author}",
   "Vega providers": "Dostawcy Vega",
   "Scraper list": "Lista źródeł",
-  "{n} plugins": {"one":"{n} wtyczka","few":"{n} wtyczki","many":"{n} wtyczek","other":"{n} wtyczki"},
+  "{n} plugins": {
+    "one": "{n} wtyczka",
+    "few": "{n} wtyczki",
+    "many": "{n} wtyczek",
+    "other": "{n} wtyczki"
+  },
   "Installed": "Zainstalowano",
   "Install": "Zainstaluj",
   "Search plugins, sites, languages": "Szukaj wtyczek, stron, języków",
@@ -4442,11 +5095,21 @@
   "Names and posters of films, shows, songs, books and manga. Off: only \"Watching a movie\", \"Listening to music\" and the like": "Tytuły i plakaty filmów, seriali, utworów, książek i mang. Wył.: tylko „Ogląda film”, „Słucha muzyki” itp.",
   "Not set up yet": "Jeszcze nie skonfigurowano",
   "Sign in again to keep it updated": "Zaloguj się ponownie, aby utrzymać aktualizacje",
-  "{n} waiting": {"one":"Oczekujące: {n}","few":"Oczekujące: {n}","many":"Oczekujące: {n}","other":"Oczekujące: {n}"},
+  "{n} waiting": {
+    "one": "Oczekujące: {n}",
+    "few": "Oczekujące: {n}",
+    "many": "Oczekujące: {n}",
+    "other": "Oczekujące: {n}"
+  },
   "Connected as {userName}": "Połączono jako {userName}",
   "sign-in ends soon": "logowanie wkrótce wygaśnie",
   "updated {ago}": "zaktualizowano {ago}",
-  "{n} not found there": {"one":"Nie znaleziono tam: {n}","few":"Nie znaleziono tam: {n}","many":"Nie znaleziono tam: {n}","other":"Nie znaleziono tam: {n}"},
+  "{n} not found there": {
+    "one": "Nie znaleziono tam: {n}",
+    "few": "Nie znaleziono tam: {n}",
+    "many": "Nie znaleziono tam: {n}",
+    "other": "Nie znaleziono tam: {n}"
+  },
   "last update didn't go through: {problem}": "ostatnia aktualizacja nie powiodła się: {problem}",
   "Connected services": "Połączone usługi",
   "What you watch in VyseTV keeps your lists there up to date. Signing in stays on this device.": "To, co oglądasz w VyseTV, aktualizuje Twoje listy w tych usługach. Logowanie pozostaje na tym urządzeniu.",
@@ -4626,7 +5289,12 @@
   "Check and save": "Sprawdź i zapisz",
   "One per line, like udp://tracker.example.org:1337/announce": "Jeden w wierszu, np. udp://tracker.example.org:1337/announce",
   "No trackers of your own": "Brak własnych trackerów",
-  "{n} trackers saved": {"one":"Zapisano {n} tracker","few":"Zapisano {n} trackery","many":"Zapisano {n} trackerów","other":"Zapisano {n} trackera"},
+  "{n} trackers saved": {
+    "one": "Zapisano {n} tracker",
+    "few": "Zapisano {n} trackery",
+    "many": "Zapisano {n} trackerów",
+    "other": "Zapisano {n} trackera"
+  },
   "For torrent sources, with P2P streaming on. Changes apply from the next torrent you play": "Dla źródeł torrent przy włączonym strumieniowaniu P2P. Zmiany obowiązują od następnego torrenta",
   "How much of the video is kept ready. More plays smoother; too much can close VyseTV on a device with little memory": "Ile wideo jest buforowane z wyprzedzeniem. Więcej daje płynniejsze odtwarzanie; zbyt dużo może zamknąć VyseTV na urządzeniu z małą pamięcią",
   "Peers per torrent at once. Fewer can help a slow router": "Jednoczesna liczba peerów na torrent. Mniejsza liczba pomaga wolniejszym routerom",
@@ -4638,8 +5306,18 @@
   "{PlayerEngine}. Applies from the next video": "{PlayerEngine}. Obowiązuje od następnego wideo",
   "Automatically skips CPU-heavy 1080p/4K/48fps AV1 streams when this device has no hardware AV1 decoder": "Automatycznie pomija obciążające procesor strumienie AV1 1080p/4K/48 kl./s, gdy urządzenie nie ma sprzętowego dekodera AV1",
   "Recent playbacks": "Ostatnie odtwarzania",
-  "Nothing played yet. The last {n} videos you open are kept here, each with a report card to photograph when one will not play": {"one":"Nic jeszcze nie odtwarzano. Tutaj zapisywane jest ostatnie {n} otwarte wideo wraz z kartą diagnostyczną do sfotografowania w razie problemu","few":"Nic jeszcze nie odtwarzano. Tutaj zapisywane są ostatnie {n} otwarte wideo wraz z kartą diagnostyczną do sfotografowania w razie problemu","many":"Nic jeszcze nie odtwarzano. Tutaj zapisywane jest ostatnich {n} otwartych wideo wraz z kartą diagnostyczną do sfotografowania w razie problemu","other":"Nic jeszcze nie odtwarzano. Tutaj zapisywane jest ostatnie {n} otwartego wideo wraz z kartą diagnostyczną do sfotografowania w razie problemu"},
-  "The last {n} videos you opened. Pick one for its report card, and take a photo of it when you report a problem": {"one":"Ostatnie {n} otwarte wideo. Wybierz je, aby zobaczyć kartę diagnostyczną i zrobić jej zdjęcie przy zgłaszaniu problemu","few":"Ostatnie {n} otwarte wideo. Wybierz jedno, aby zobaczyć kartę diagnostyczną i zrobić jej zdjęcie przy zgłaszaniu problemu","many":"Ostatnich {n} otwartych wideo. Wybierz jedno, aby zobaczyć kartę diagnostyczną i zrobić jej zdjęcie przy zgłaszaniu problemu","other":"Ostatnie {n} otwartego wideo. Wybierz jedno, aby zobaczyć kartę diagnostyczną i zrobić jej zdjęcie przy zgłaszaniu problemu"},
+  "Nothing played yet. The last {n} videos you open are kept here, each with a report card to photograph when one will not play": {
+    "one": "Nic jeszcze nie odtwarzano. Tutaj zapisywane jest ostatnie {n} otwarte wideo wraz z kartą diagnostyczną do sfotografowania w razie problemu",
+    "few": "Nic jeszcze nie odtwarzano. Tutaj zapisywane są ostatnie {n} otwarte wideo wraz z kartą diagnostyczną do sfotografowania w razie problemu",
+    "many": "Nic jeszcze nie odtwarzano. Tutaj zapisywane jest ostatnich {n} otwartych wideo wraz z kartą diagnostyczną do sfotografowania w razie problemu",
+    "other": "Nic jeszcze nie odtwarzano. Tutaj zapisywane jest ostatnie {n} otwartego wideo wraz z kartą diagnostyczną do sfotografowania w razie problemu"
+  },
+  "The last {n} videos you opened. Pick one for its report card, and take a photo of it when you report a problem": {
+    "one": "Ostatnie {n} otwarte wideo. Wybierz je, aby zobaczyć kartę diagnostyczną i zrobić jej zdjęcie przy zgłaszaniu problemu",
+    "few": "Ostatnie {n} otwarte wideo. Wybierz jedno, aby zobaczyć kartę diagnostyczną i zrobić jej zdjęcie przy zgłaszaniu problemu",
+    "many": "Ostatnich {n} otwartych wideo. Wybierz jedno, aby zobaczyć kartę diagnostyczną i zrobić jej zdjęcie przy zgłaszaniu problemu",
+    "other": "Ostatnie {n} otwartego wideo. Wybierz jedno, aby zobaczyć kartę diagnostyczną i zrobić jej zdjęcie przy zgłaszaniu problemu"
+  },
   "Skip buttons": "Przyciski pomijania",
   "Which ones the player offers. A part you turn off just plays": "Które przyciski pokazuje odtwarzacz. Wyłączone fragmenty odtwarzają się normalnie",
   "Autoplay order": "Kolejność autoodtwarzania",
@@ -4714,20 +5392,40 @@
   "No Usenet setup on this device": "Brak konfiguracji Usenet na tym urządzeniu",
   "Forget Usenet setup?": "Usunąć konfigurację Usenet?",
   "Your {providers} and {indexers} are removed from this device, with what releases did and the statistics.": "Z tego urządzenia znikną: {providers} i {indexers} wraz z historią wydań i statystykami.",
-  "{n} providers": {"one":"{n} dostawca","few":"{n} dostawcy","many":"{n} dostawców","other":"{n} dostawcy"},
-  "{n} indexers": {"one":"{n} indeksator","few":"{n} indeksatory","many":"{n} indeksatorów","other":"{n} indeksatora"},
+  "{n} providers": {
+    "one": "{n} dostawca",
+    "few": "{n} dostawcy",
+    "many": "{n} dostawców",
+    "other": "{n} dostawcy"
+  },
+  "{n} indexers": {
+    "one": "{n} indeksator",
+    "few": "{n} indeksatory",
+    "many": "{n} indeksatorów",
+    "other": "{n} indeksatora"
+  },
   "Usenet setup forgotten": "Usunięto konfigurację Usenet",
   "Clear manga reading history": "Wyczyść historię czytania mangi",
   "Empties Continue reading and forgets every saved page.": "Czyści sekcję Czytaj dalej i zapomina wszystkie zapisane strony.",
   "No reading history to clear": "Brak historii czytania do wyczyszczenia",
   "Clear reading history?": "Wyczyścić historię czytania?",
-  "Continue reading will be empty ({n} titles).": {"one":"Sekcja Czytaj dalej będzie pusta ({n} tytuł).","few":"Sekcja Czytaj dalej będzie pusta ({n} tytuły).","many":"Sekcja Czytaj dalej będzie pusta ({n} tytułów).","other":"Sekcja Czytaj dalej będzie pusta ({n} tytułu)."},
+  "Continue reading will be empty ({n} titles).": {
+    "one": "Sekcja Czytaj dalej będzie pusta ({n} tytuł).",
+    "few": "Sekcja Czytaj dalej będzie pusta ({n} tytuły).",
+    "many": "Sekcja Czytaj dalej będzie pusta ({n} tytułów).",
+    "other": "Sekcja Czytaj dalej będzie pusta ({n} tytułu)."
+  },
   "Reading history cleared": "Wyczyszczono historię czytania",
   "Clear novel reading history": "Wyczyść historię czytania powieści",
   "Empties Continue reading and forgets every saved chapter position.": "Czyści sekcję Czytaj dalej i zapomina zapisane pozycje rozdziałów.",
   "No novel history to clear": "Brak historii powieści do wyczyszczenia",
   "Clear novel reading history?": "Wyczyścić historię czytania powieści?",
-  "Continue reading will be empty ({n} novels).": {"one":"Sekcja Czytaj dalej będzie pusta ({n} powieść).","few":"Sekcja Czytaj dalej będzie pusta ({n} powieści).","many":"Sekcja Czytaj dalej będzie pusta ({n} powieści).","other":"Sekcja Czytaj dalej będzie pusta ({n} powieści)."},
+  "Continue reading will be empty ({n} novels).": {
+    "one": "Sekcja Czytaj dalej będzie pusta ({n} powieść).",
+    "few": "Sekcja Czytaj dalej będzie pusta ({n} powieści).",
+    "many": "Sekcja Czytaj dalej będzie pusta ({n} powieści).",
+    "other": "Sekcja Czytaj dalej będzie pusta ({n} powieści)."
+  },
   "Novel reading history cleared": "Wyczyszczono historię czytania powieści",
   "Delete account": "Usuń konto",
   "Deletes @{username} with your profile, friends, messages and synced data. This can't be undone.": "Usuwa konto @{username} wraz z profilem, znajomymi, wiadomościami i zsynchronizowanymi danymi. Tej operacji nie można cofnąć.",
@@ -4776,7 +5474,12 @@
   "From the lists your addons offer. Installing one adds it to Your addons.": "Z list oferowanych przez Twoje dodatki. Instalacja dodaje pozycję do Twoich dodatków.",
   "Couldn't load this list from {name}.": "Nie udało się wczytać tej listy z {name}.",
   "This list is empty.": "Ta lista jest pusta.",
-  "Search {name} ({n} addons)": {"one":"Szukaj w {name} ({n} dodatek)","few":"Szukaj w {name} ({n} dodatki)","many":"Szukaj w {name} ({n} dodatków)","other":"Szukaj w {name} ({n} dodatku)"},
+  "Search {name} ({n} addons)": {
+    "one": "Szukaj w {name} ({n} dodatek)",
+    "few": "Szukaj w {name} ({n} dodatki)",
+    "many": "Szukaj w {name} ({n} dodatków)",
+    "other": "Szukaj w {name} ({n} dodatku)"
+  },
   "No addons match \"{query}\".": "Brak dodatków pasujących do „{query}”.",
   "Set up": "Konfiguruj",
   "Catalogs": "Katalogi",
@@ -4786,7 +5489,10 @@
   "Reading its plugins…": "Odczytywanie wtyczek…",
   "Reading its plugins: {done} of {total}": "Odczytywanie wtyczek: {done} z {total}",
   "No plugins in this repository.": "Brak wtyczek w tym repozytorium.",
-  "{enabled} of {total} plugins enabled": {"one":"Włączono {enabled} z {total} wtyczki","other":"Włączono {enabled} z {total} wtyczek"},
+  "{enabled} of {total} plugins enabled": {
+    "one": "Włączono {enabled} z {total} wtyczki",
+    "other": "Włączono {enabled} z {total} wtyczek"
+  },
   "All on": "Wszystkie wł.",
   "All off": "Wszystkie wył.",
   "Search {count} plugins…": "Szukaj wśród {count} wtyczek…",
@@ -4796,7 +5502,12 @@
   "None of its plugins lists titles to browse. They still find sources for what you play.": "Żadna z jego wtyczek nie udostępnia katalogów do przeglądania. Nadal jednak wyszukują źródła dla odtwarzanych tytułów.",
   "Turned on, a plugin's catalogs show on Home, Discover and search, and its titles open on their own pages. Comic and novel plugins show in Manga and Novels.": "Po włączeniu katalogi wtyczki pojawiają się w Główna, Odkrywaj i wyszukiwaniu, a tytuły otwierają własne strony. Wtyczki komiksów i powieści pojawiają się w Mandze i Powieściach.",
   "In Manga": "W Mandze",
-  "{n} catalogs: {names}{value}": {"one":"{n} katalog: {names}{value}","few":"{n} katalogi: {names}{value}","many":"{n} katalogów: {names}{value}","other":"{n} katalogu: {names}{value}"},
+  "{n} catalogs: {names}{value}": {
+    "one": "{n} katalog: {names}{value}",
+    "few": "{n} katalogi: {names}{value}",
+    "many": "{n} katalogów: {names}{value}",
+    "other": "{n} katalogu: {names}{value}"
+  },
   "Rows on Home · {name}": "Wiersze na ekranie głównym · {name}",
   "A row on Home": "Wiersz na ekranie głównym",
   "A card under \"More from {name}\", and on Discover": "Karta pod „Więcej od {name}” oraz w Odkrywaj",
@@ -4902,7 +5613,12 @@
   "The sections in the navbar, in order: top to bottom on the rail; on a phone, the first three in the bar and the rest under More.": "Sekcje na pasku nawigacji w kolejności: od góry do dołu na pasku bocznym; na telefonie pierwsze trzy na pasku, a reszta pod Więcej.",
   "The sections in the navbar, in order: top to bottom on the rail; on a phone, left to right in a bar that slides.": "Sekcje na pasku nawigacji w kolejności: od góry do dołu na pasku bocznym; na telefonie od lewej do prawej na przewijanym pasku.",
   "Drag a row or use the arrows to move it; switch one off to hide it. VyseTV opens on the first one showing, and Back returns to it. Profile and settings are always there.": "Przeciągnij wiersz lub użyj strzałek, aby zmienić kolejność; wyłącz, aby ukryć. VyseTV otwiera się na pierwszej widocznej sekcji, a Wstecz do niej wraca. Profil i ustawienia są zawsze dostępne.",
-  "Left out {n} that aren't trackers": {"one":"Pominięto {n} wpis niebędący trackerem","few":"Pominięto {n} wpisy niebędące trackerami","many":"Pominięto {n} wpisów niebędących trackerami","other":"Pominięto {n} wpisu niebędącego trackerem"},
+  "Left out {n} that aren't trackers": {
+    "one": "Pominięto {n} wpis niebędący trackerem",
+    "few": "Pominięto {n} wpisy niebędące trackerami",
+    "many": "Pominięto {n} wpisów niebędących trackerami",
+    "other": "Pominięto {n} wpisu niebędącego trackerem"
+  },
   "Offer": "Pokazuj",
   "Stop offering": "Nie pokazuj",
   "Open its report card": "Otwórz kartę diagnostyczną",
@@ -4934,13 +5650,28 @@
   "Type server addresses, passwords and API keys on your phone instead of with the remote.": "Wpisuj adresy serwerów, hasła i klucze API na telefonie zamiast pilotem.",
   "NNTP providers": "Dostawcy NNTP",
   "None added yet": "Jeszcze nic nie dodano",
-  "{n} providers, {on} on": {"one":"{n} dostawca, włączone: {on}","few":"{n} dostawcy, włączone: {on}","many":"{n} dostawców, włączone: {on}","other":"{n} dostawcy, włączone: {on}"},
-  "{count}. {host}:{port} • {n} connections • Priority {priority}": {"one":"{count}. {host}:{port} • {n} połączenie • Priorytet {priority}","few":"{count}. {host}:{port} • {n} połączenia • Priorytet {priority}","many":"{count}. {host}:{port} • {n} połączeń • Priorytet {priority}","other":"{count}. {host}:{port} • {n} połączenia • Priorytet {priority}"},
+  "{n} providers, {on} on": {
+    "one": "{n} dostawca, włączone: {on}",
+    "few": "{n} dostawcy, włączone: {on}",
+    "many": "{n} dostawców, włączone: {on}",
+    "other": "{n} dostawcy, włączone: {on}"
+  },
+  "{count}. {host}:{port} • {n} connections • Priority {priority}": {
+    "one": "{count}. {host}:{port} • {n} połączenie • Priorytet {priority}",
+    "few": "{count}. {host}:{port} • {n} połączenia • Priorytet {priority}",
+    "many": "{count}. {host}:{port} • {n} połączeń • Priorytet {priority}",
+    "other": "{count}. {host}:{port} • {n} połączenia • Priorytet {priority}"
+  },
   "Add NNTP provider": "Dodaj dostawcę NNTP",
   "That is as many providers as there can be (64).": "Osiągnięto maksymalną liczbę dostawców (64).",
   "Priority {priority}": "Priorytet {priority}",
   "Newznab indexers": "Indeksatory Newznab",
-  "{n} indexers, {on} on": {"one":"{n} indeksator, włączone: {on}","few":"{n} indeksatory, włączone: {on}","many":"{n} indeksatorów, włączone: {on}","other":"{n} indeksatora, włączone: {on}"},
+  "{n} indexers, {on} on": {
+    "one": "{n} indeksator, włączone: {on}",
+    "few": "{n} indeksatory, włączone: {on}",
+    "many": "{n} indeksatorów, włączone: {on}",
+    "other": "{n} indeksatora, włączone: {on}"
+  },
   "Add Newznab indexer": "Dodaj indeksator Newznab",
   "That is as many indexers as there can be (20).": "Osiągnięto maksymalną liczbę indeksatorów (20).",
   "Search lower priorities only as fallback": "Przeszukuj niższe priorytety tylko awaryjnie",
@@ -4959,7 +5690,12 @@
   "Maximum release size": "Maksymalny rozmiar wydania",
   "A season pack counts per episode when the season says how many it has.": "Paczka sezonu przeliczana jest na odcinek, gdy sezon podaje liczbę odcinków.",
   "Maximum release age": "Maksymalny wiek wydania",
-  "{n} days": {"one":"{n} dzień","few":"{n} dni","many":"{n} dni","other":"{n} dnia"},
+  "{n} days": {
+    "one": "{n} dzień",
+    "few": "{n} dni",
+    "many": "{n} dni",
+    "other": "{n} dnia"
+  },
   "Maximum results": "Maksymalna liczba wyników",
   "Results shown in all, from every indexer, after the filters and sorting. An indexer's own fetch limit stays as it is.": "Łączna liczba wyświetlanych wyników ze wszystkich indeksatorów po filtrowaniu i sortowaniu. Własny limit pobierania indeksatora pozostaje bez zmian.",
   "Default fetch limit": "Domyślny limit wyników",
@@ -5058,7 +5794,6 @@
   "Add tier": "Dodaj poziom",
   "Rules": "Reguły",
   "Every matching score rule adds its points. Require and Exclude are filters; a minimum remaining count applies one only when enough releases are left. Rules read release names and what indexers say, not the video itself.": "Każda pasująca reguła punktacji dodaje swoje punkty. Wymagaj i Wyklucz to filtry; minimalna liczba pozostałych wyników stosuje filtr tylko wtedy, gdy zostanie dość wydań. Reguły czytają nazwy wydań i dane indeksatorów, a nie samo wideo.",
-  "Add rule": "Dodaj regułę",
   "Copy and paste": "Kopiuj i wklej",
   "To bring in a profile copied elsewhere, paste it on your phone: Edit on your phone, then Usenet.": "Aby wczytać profil skopiowany gdzie indziej, wklej go na telefonie: Edytuj na telefonie, a potem Usenet.",
   "Share this profile, or bring in one copied from VyseTV elsewhere. A profile holds no passwords or API keys.": "Udostępnij ten profil lub wczytaj skopiowany z VyseTV gdzie indziej. Profil nie zawiera haseł ani kluczy API.",
@@ -5111,8 +5846,18 @@
   "Applying…": "Stosowanie…",
   "Tune {name}": "Dobierz połączenia: {name}",
   "Checking the connection limit: {count} accepted so far…": "Sprawdzanie limitu połączeń: dotąd zaakceptowano {count}…",
-  "Measuring port {port} with {n} connections…": {"one":"Pomiar portu {port} z {n} połączeniem…","few":"Pomiar portu {port} z {n} połączeniami…","many":"Pomiar portu {port} z {n} połączeniami…","other":"Pomiar portu {port} z {n} połączenia…"},
-  "Measuring {n} connections…": {"one":"Pomiar {n} połączenia…","few":"Pomiar {n} połączeń…","many":"Pomiar {n} połączeń…","other":"Pomiar {n} połączenia…"},
+  "Measuring port {port} with {n} connections…": {
+    "one": "Pomiar portu {port} z {n} połączeniem…",
+    "few": "Pomiar portu {port} z {n} połączeniami…",
+    "many": "Pomiar portu {port} z {n} połączeniami…",
+    "other": "Pomiar portu {port} z {n} połączenia…"
+  },
+  "Measuring {n} connections…": {
+    "one": "Pomiar {n} połączenia…",
+    "few": "Pomiar {n} połączeń…",
+    "many": "Pomiar {n} połączeń…",
+    "other": "Pomiar {n} połączenia…"
+  },
   "Could not download the test data. Check the internet connection and try again.": "Nie udało się pobrać danych testowych. Sprawdź połączenie z internetem i spróbuj ponownie.",
   "This provider does not have the test articles, so its speed could not be measured.": "Ten dostawca nie posiada artykułów testowych, więc nie udało się zmierzyć prędkości.",
   "Too little arrived to measure a speed. Try again later.": "Pobrano zbyt mało danych, aby zmierzyć prędkość. Spróbuj ponownie później.",
@@ -5158,7 +5903,12 @@
   "Previous station": "Poprzednia stacja",
   "Next station": "Następna stacja",
   "Sleep timer (15, 30, 60 minutes)": "Wyłącznik czasowy (15, 30, 60 minut)",
-  "Stops in {n} min": {"one":"Wyłączy się za {n} min","few":"Wyłączy się za {n} min","many":"Wyłączy się za {n} min","other":"Wyłączy się za {n} min"},
+  "Stops in {n} min": {
+    "one": "Wyłączy się za {n} min",
+    "few": "Wyłączy się za {n} min",
+    "many": "Wyłączy się za {n} min",
+    "other": "Wyłączy się za {n} min"
+  },
   "Remove this stream": "Usuń ten strumień",
   "A stream link starts with http:// or https://": "Link do strumienia zaczyna się od http:// lub https://",
   "Stream link": "Link do strumienia",
@@ -5188,7 +5938,12 @@
   "Mixed genres": "Mieszane gatunki",
   "TV shows": "Seriale",
   "Mix genres": "Łącz gatunki",
-  "  ·  {n} titles": {"one":"  ·  {n} tytuł","few":"  ·  {n} tytuły","many":"  ·  {n} tytułów","other":"  ·  {n} tytułu"},
+  "  ·  {n} titles": {
+    "one": "  ·  {n} tytuł",
+    "few": "  ·  {n} tytuły",
+    "many": "  ·  {n} tytułów",
+    "other": "  ·  {n} tytułu"
+  },
   "Nothing has all of these. Try fewer must-haves or exclusions.": "Nic nie spełnia wszystkich kryteriów. Zmniejsz liczbę wymagań lub wykluczeń.",
   "Remove {label}": "Usuń {label}",
   "Nothing to search": "Brak źródeł wyszukiwania",
@@ -5227,7 +5982,12 @@
   "No episodes in this season yet.": "Brak jeszcze odcinków w tym sezonie.",
   "Mark unwatched": "Oznacz jako nieobejrzane",
   "Directed by": "Reżyseria",
-  "{n} shows": {"one":"{n} serial","few":"{n} seriale","many":"{n} seriali","other":"{n} serialu"},
+  "{n} shows": {
+    "one": "{n} serial",
+    "few": "{n} seriale",
+    "many": "{n} seriali",
+    "other": "{n} serialu"
+  },
   "Couldn't load {title}": "Nie udało się wczytać: {title}",
   "Empty for now": "Na razie pusto",
   "Nothing in this library yet.": "W tej bibliotece nic jeszcze nie ma.",
@@ -5236,7 +5996,12 @@
   "You're in, {who}": "Zalogowano, {who}",
   "No servers on this account yet. Ones shared with you later will show up here.": "Na tym koncie nie ma jeszcze żadnych serwerów. Serwery udostępnione Ci później pojawią się tutaj.",
   "Found {name}.": "Znaleziono {name}.",
-  "Found {n} servers.": {"one":"Znaleziono {n} serwer.","few":"Znaleziono {n} serwery.","many":"Znaleziono {n} serwerów.","other":"Znaleziono {n} serwera."},
+  "Found {n} servers.": {
+    "one": "Znaleziono {n} serwer.",
+    "few": "Znaleziono {n} serwery.",
+    "many": "Znaleziono {n} serwerów.",
+    "other": "Znaleziono {n} serwera."
+  },
   "Welcome, {who}": "Witaj, {who}",
   "Connected to {serverName}.": "Połączono z {serverName}.",
   "The code expired. Get a new one.": "Kod wygasł. Wygeneruj nowy.",
@@ -5313,7 +6078,12 @@
   "The highest-rated titles of all time": "Najwyżej oceniane tytuły wszech czasów",
   "Joined LAN Bubble {bubbleId}": "Dołączono do bańki LAN {bubbleId}",
   "{name} sent you a friend request": "{name} zaprasza Cię do znajomych",
-  "{n} new friend requests": {"one":"{n} nowe zaproszenie do znajomych","few":"{n} nowe zaproszenia do znajomych","many":"{n} nowych zaproszeń do znajomych","other":"{n} nowego zaproszenia do znajomych"},
+  "{n} new friend requests": {
+    "one": "{n} nowe zaproszenie do znajomych",
+    "few": "{n} nowe zaproszenia do znajomych",
+    "many": "{n} nowych zaproszeń do znajomych",
+    "other": "{n} nowego zaproszenia do znajomych"
+  },
   "Music is on in your room. Open the room to listen along.": "W Twoim pokoju gra muzyka. Otwórz pokój, aby słuchać razem.",
   "{title} is on in your room. Open the room to watch together.": "W Twoim pokoju leci {title}. Otwórz pokój, aby oglądać razem.",
   "Lounge": "Salon",
@@ -5523,32 +6293,92 @@
   "Any (OR)": "Dowolny (LUB)",
   "Must have (AND)": "Wymagany (I)",
   "Exclude (NOT)": "Wyklucz (NIE)",
-  "Removed {n} songs from Liked songs": {"one":"Usunięto {n} utwór z Polubionych utworów","few":"Usunięto {n} utwory z Polubionych utworów","many":"Usunięto {n} utworów z Polubionych utworów","other":"Usunięto {n} utworu z Polubionych utworów"},
+  "Removed {n} songs from Liked songs": {
+    "one": "Usunięto {n} utwór z Polubionych utworów",
+    "few": "Usunięto {n} utwory z Polubionych utworów",
+    "many": "Usunięto {n} utworów z Polubionych utworów",
+    "other": "Usunięto {n} utworu z Polubionych utworów"
+  },
   "Already in Liked songs": "Już w Polubionych utworach",
-  "Added {n} songs to Liked songs": {"one":"Dodano {n} utwór do Polubionych utworów","few":"Dodano {n} utwory do Polubionych utworów","many":"Dodano {n} utworów do Polubionych utworów","other":"Dodano {n} utworu do Polubionych utworów"},
-  "Playing next: {n} songs": {"one":"Następnie: {n} utwór","few":"Następnie: {n} utwory","many":"Następnie: {n} utworów","other":"Następnie: {n} utworu"},
-  "Added {n} songs to the queue": {"one":"Dodano {n} utwór do kolejki","few":"Dodano {n} utwory do kolejki","many":"Dodano {n} utworów do kolejki","other":"Dodano {n} utworu do kolejki"},
+  "Added {n} songs to Liked songs": {
+    "one": "Dodano {n} utwór do Polubionych utworów",
+    "few": "Dodano {n} utwory do Polubionych utworów",
+    "many": "Dodano {n} utworów do Polubionych utworów",
+    "other": "Dodano {n} utworu do Polubionych utworów"
+  },
+  "Playing next: {n} songs": {
+    "one": "Następnie: {n} utwór",
+    "few": "Następnie: {n} utwory",
+    "many": "Następnie: {n} utworów",
+    "other": "Następnie: {n} utworu"
+  },
+  "Added {n} songs to the queue": {
+    "one": "Dodano {n} utwór do kolejki",
+    "few": "Dodano {n} utwory do kolejki",
+    "many": "Dodano {n} utworów do kolejki",
+    "other": "Dodano {n} utworu do kolejki"
+  },
   "Tap songs": "Stuknij utwory",
   "Click the songs you want": "Kliknij wybrane utwory",
   "Like them all": "Polub wszystkie",
   "Unlike": "Usuń polubienie",
   "Select songs": "Wybierz utwory",
   "Nothing new from {label}": "Nic nowego z {label}",
-  "Brought in {n} from {label}": {"one":"Zaimportowano {n} pozycję z {label}","few":"Zaimportowano {n} pozycje z {label}","many":"Zaimportowano {n} pozycji z {label}","other":"Zaimportowano {n} pozycji z {label}"},
+  "Brought in {n} from {label}": {
+    "one": "Zaimportowano {n} pozycję z {label}",
+    "few": "Zaimportowano {n} pozycje z {label}",
+    "many": "Zaimportowano {n} pozycji z {label}",
+    "other": "Zaimportowano {n} pozycji z {label}"
+  },
   "plan to watch, watching and on hold lists": "listy planowane, oglądane i wstrzymane",
   "Planning list": "Lista planowanych",
   "Couldn't read your {label} lists: {e}": "Nie udało się odczytać Twoich list z {label}: {e}",
   "The import stopped part-way: {e}": "Import został przerwany w trakcie: {e}",
   "Reading your {label} lists…": "Odczytywanie Twoich list z {label}…",
   "Everything on {label} is already in VyseTV.": "Wszystko z {label} jest już w VyseTV.",
-  "Found {n} titles on {label}. Nothing there changes.": {"one":"Znaleziono {n} tytuł w {label}. Nic tam nie zostanie zmienione.","few":"Znaleziono {n} tytuły w {label}. Nic tam nie zostanie zmienione.","many":"Znaleziono {n} tytułów w {label}. Nic tam nie zostanie zmienione.","other":"Znaleziono {n} tytułu w {label}. Nic tam nie zostanie zmienione."},
-  "{n} from your {watchlist}. New ones there keep coming in.": {"one":"{n} pozycja z: {watchlist}. Nowe pozycje stamtąd będą dodawane na bieżąco.","few":"{n} pozycje z: {watchlist}. Nowe pozycje stamtąd będą dodawane na bieżąco.","many":"{n} pozycji z: {watchlist}. Nowe pozycje stamtąd będą dodawane na bieżąco.","other":"{n} pozycji z: {watchlist}. Nowe pozycje stamtąd będą dodawane na bieżąco."},
+  "Found {n} titles on {label}. Nothing there changes.": {
+    "one": "Znaleziono {n} tytuł w {label}. Nic tam nie zostanie zmienione.",
+    "few": "Znaleziono {n} tytuły w {label}. Nic tam nie zostanie zmienione.",
+    "many": "Znaleziono {n} tytułów w {label}. Nic tam nie zostanie zmienione.",
+    "other": "Znaleziono {n} tytułu w {label}. Nic tam nie zostanie zmienione."
+  },
+  "{n} from your {watchlist}. New ones there keep coming in.": {
+    "one": "{n} pozycja z: {watchlist}. Nowe pozycje stamtąd będą dodawane na bieżąco.",
+    "few": "{n} pozycje z: {watchlist}. Nowe pozycje stamtąd będą dodawane na bieżąco.",
+    "many": "{n} pozycji z: {watchlist}. Nowe pozycje stamtąd będą dodawane na bieżąco.",
+    "other": "{n} pozycji z: {watchlist}. Nowe pozycje stamtąd będą dodawane na bieżąco."
+  },
   "History and Continue watching": "Historia i Oglądaj dalej",
-  "{n} with films or episodes watched there (the newest), ticked here": {"one":"{n} pozycja z filmami lub odcinkami obejrzanymi tam (najnowsze), oznaczona tutaj","few":"{n} pozycje z filmami lub odcinkami obejrzanymi tam (najnowsze), oznaczone tutaj","many":"{n} pozycji z filmami lub odcinkami obejrzanymi tam (najnowsze), oznaczonych tutaj","other":"{n} pozycji z filmami lub odcinkami obejrzanymi tam (najnowsze), oznaczonych tutaj"},
-  "{n} with films or episodes watched there, ticked here": {"one":"{n} pozycja z filmami lub odcinkami obejrzanymi tam, oznaczona tutaj","few":"{n} pozycje z filmami lub odcinkami obejrzanymi tam, oznaczone tutaj","many":"{n} pozycji z filmami lub odcinkami obejrzanymi tam, oznaczonych tutaj","other":"{n} pozycji z filmami lub odcinkami obejrzanymi tam, oznaczonych tutaj"},
-  "{n} watched (the newest)": {"one":"{n} obejrzana pozycja (najnowsze)","few":"{n} obejrzane pozycje (najnowsze)","many":"{n} obejrzanych pozycji (najnowsze)","other":"{n} obejrzanej pozycji (najnowsze)"},
-  "{n} watched": {"one":"{n} obejrzana pozycja","few":"{n} obejrzane pozycje","many":"{n} obejrzanych pozycji","other":"{n} obejrzanej pozycji"},
-  "{n} to pick up where you left off": {"one":"{n} pozycja do kontynuowania od miejsca przerwania","few":"{n} pozycje do kontynuowania od miejsca przerwania","many":"{n} pozycji do kontynuowania od miejsca przerwania","other":"{n} pozycji do kontynuowania od miejsca przerwania"},
+  "{n} with films or episodes watched there (the newest), ticked here": {
+    "one": "{n} pozycja z filmami lub odcinkami obejrzanymi tam (najnowsze), oznaczona tutaj",
+    "few": "{n} pozycje z filmami lub odcinkami obejrzanymi tam (najnowsze), oznaczone tutaj",
+    "many": "{n} pozycji z filmami lub odcinkami obejrzanymi tam (najnowsze), oznaczonych tutaj",
+    "other": "{n} pozycji z filmami lub odcinkami obejrzanymi tam (najnowsze), oznaczonych tutaj"
+  },
+  "{n} with films or episodes watched there, ticked here": {
+    "one": "{n} pozycja z filmami lub odcinkami obejrzanymi tam, oznaczona tutaj",
+    "few": "{n} pozycje z filmami lub odcinkami obejrzanymi tam, oznaczone tutaj",
+    "many": "{n} pozycji z filmami lub odcinkami obejrzanymi tam, oznaczonych tutaj",
+    "other": "{n} pozycji z filmami lub odcinkami obejrzanymi tam, oznaczonych tutaj"
+  },
+  "{n} watched (the newest)": {
+    "one": "{n} obejrzana pozycja (najnowsze)",
+    "few": "{n} obejrzane pozycje (najnowsze)",
+    "many": "{n} obejrzanych pozycji (najnowsze)",
+    "other": "{n} obejrzanej pozycji (najnowsze)"
+  },
+  "{n} watched": {
+    "one": "{n} obejrzana pozycja",
+    "few": "{n} obejrzane pozycje",
+    "many": "{n} obejrzanych pozycji",
+    "other": "{n} obejrzanej pozycji"
+  },
+  "{n} to pick up where you left off": {
+    "one": "{n} pozycja do kontynuowania od miejsca przerwania",
+    "few": "{n} pozycje do kontynuowania od miejsca przerwania",
+    "many": "{n} pozycji do kontynuowania od miejsca przerwania",
+    "other": "{n} pozycji do kontynuowania od miejsca przerwania"
+  },
   "Connect {label} from VyseTV on a computer for now": "Na razie połącz {label} w VyseTV na komputerze",
   "{label} connected": "Połączono z {label}",
   "{label} connected as {name}": "Połączono z {label} jako {name}",
@@ -5579,5 +6409,11 @@
   "Every episode": "Wszystkie odcinki",
   "Mark all unwatched?": "Oznaczyć wszystko jako nieobejrzane?",
   "Every episode of {title} goes back to unwatched, here and on Trakt or Simkl if you use them.": "Każdy odcinek {title} zostanie oznaczony jako nieobejrzany — tutaj oraz w Trakt lub Simkl, jeśli z nich korzystasz.",
-  "All watched": "Wszystko obejrzane"
+  "All watched": "Wszystko obejrzane",
+  "Light theme": "Jasny motyw",
+  "Dark theme": "Ciemny motyw",
+  "Reading mode": "Tryb czytania",
+  "Scroll": "Przewijanie",
+  "Page flip": "Przewracanie stron",
+  "Tap zones": "Strefy dotyku"
 }

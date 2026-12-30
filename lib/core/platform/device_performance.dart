@@ -39,6 +39,7 @@ class DevicePerformance {
   bool? _isLowRam;
   int? _totalMemBytes;
   String? _renderer, _rendererAutomatic;
+  String? _hardware, _socModel, _model, _osRelease;
 
   /// Get the singleton, detecting hardware signals on first call.
   /// [override] is the persisted SettingsService.visualEffects value.
@@ -54,6 +55,10 @@ class DevicePerformance {
       _is64Bit = result['is64Bit'] == true;
       _isLowRam = result['isLowRamDevice'] == true;
       _totalMemBytes = (result['totalMemBytes'] as num?)?.toInt();
+      _hardware = result['hardware'] as String?;
+      _socModel = result['socModel'] as String?;
+      _model = result['model'] as String?;
+      _osRelease = result['osRelease'] as String?;
       _renderer = result['renderer'] as String?;
       _rendererAutomatic = result['rendererAutomatic'] as String?;
       _autoReduced =
@@ -104,6 +109,12 @@ class DevicePerformance {
   /// VyseTV: what the activity's own policy picks on this device, whatever was picked by hand
   /// (Settings > Appearance > Interface on an Android TV).
   static String? get rendererAutomatic => _singleton.instance?._rendererAutomatic;
+  static String? get hardware => _singleton.instance?._hardware;
+  static String? get socModel => _singleton.instance?._socModel;
+  static String? get model => _singleton.instance?._model;
+  static String? get osRelease => _singleton.instance?._osRelease;
+  static bool get isLowRamDevice => _singleton.instance?._isLowRam ?? false;
+  static bool get is64Bit => _singleton.instance?._is64Bit ?? true;
 
   /// Auto-detected low-end hardware (32-bit process / low-RAM / ≤2.2 GiB),
   /// independent of the visual-effects override. Use this for decisions tied to

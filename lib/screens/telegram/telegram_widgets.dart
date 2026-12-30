@@ -371,8 +371,8 @@ class _ProxyDialogState extends State<_ProxyDialog> {
       backgroundColor: VyseColors.surfaceHi,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
       title: Text(tr('Proxy for Telegram'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-      content: SizedBox(
-        width: 440,
+      content: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 440),
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(
             tr('Where Telegram is blocked, VyseTV can reach it through a proxy, as the Telegram app does. '
@@ -454,8 +454,8 @@ class _KeyDialogState extends State<_KeyDialog> {
         backgroundColor: VyseColors.surfaceHi,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
         title: Text(tr('Your own Telegram app key'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-        content: SizedBox(
-          width: 440,
+        content: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 440),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(
               tr('Sign in at my.telegram.org, open "API development tools" and create an app (any title). '

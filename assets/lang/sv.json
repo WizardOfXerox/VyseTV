@@ -442,7 +442,10 @@
   "Debrid keys, FebBox token, custom TMDB key, AI Translation keys, and Usenet providers/indexers. Keep private.": "Debridnycklar, FebBox-token, anpassad TMDB-nyckel, nycklar för AI-översättning samt Usenet-leverantörer/indexerare. Håll dessa privata.",
   "VyseTV Backup & Restore": "VyseTV Säkerhetskopiering och återställning",
   "Connected to {device} (profile: {profile}).": "Ansluten till {device} (profil: {profile}).",
-  "Selected backup holds {n} items.": {"one":"Den valda säkerhetskopian innehåller {n} objekt.","other":"Den valda säkerhetskopian innehåller {n} objekt."},
+  "Selected backup holds {n} items.": {
+    "one": "Den valda säkerhetskopian innehåller {n} objekt.",
+    "other": "Den valda säkerhetskopian innehåller {n} objekt."
+  },
   "It includes API keys.": "Den innehåller API-nycklar.",
   "Download Backup (.json)": "Ladda ner säkerhetskopia (.json)",
   "Restore onto {device}": "Återställ på {device}",
@@ -599,7 +602,10 @@
   "This link isn't a video file. Pick another source and try again.": "Den här länken är inte en videofil. Välj en annan källa och försök igen.",
   "This chapter has no pages to download (it may be locked on its site).": "Det här kapitlet har inga sidor att ladda ner (det kan vara låst på webbplatsen).",
   "Live streams can't be downloaded.": "Direktsändningar kan inte laddas ner.",
-  "Wrong 6-digit code ({n} attempts remaining)": {"one":"Fel 6-siffrig kod ({n} försök kvar)","other":"Fel 6-siffrig kod ({n} försök kvar)"},
+  "Wrong 6-digit code ({n} attempts remaining)": {
+    "one": "Fel 6-siffrig kod ({n} försök kvar)",
+    "other": "Fel 6-siffrig kod ({n} försök kvar)"
+  },
   "Disabled": "Inaktiverad",
   "Scanned QR code is empty": "Den skannade QR-koden är tom",
   "Joined Bubble {bubbleId}": "Gick med i bubblan {bubbleId}",
@@ -1265,7 +1271,10 @@
   "Dolby Vision is not shown · {whyNot}": "Dolby Vision visas inte · {whyNot}",
   "mono": "mono",
   "stereo": "stereo",
-  "{n} channels": {"one":"{n} kanal","other":"{n} kanaler"},
+  "{n} channels": {
+    "one": "{n} kanal",
+    "other": "{n} kanaler"
+  },
   "As the TV's sound settings send it · immersive ({immersive})": "Som TV:ns ljudinställningar skickar det · omslutande ({immersive})",
   "As the TV's sound settings send it": "Som TV:ns ljudinställningar skickar det",
   "Passthrough is off": "Vidarebefordran är av",
@@ -1331,8 +1340,14 @@
   "Favorites": "Favoriter",
   "Recent": "Senaste",
   "My Streams": "Mina strömmar",
-  "{n} plugins: {names} and {more} more": {"one":"{n} plugin: {names} och {more} till","other":"{n} plugins: {names} och {more} till"},
-  "{n} plugins: {names}": {"one":"{n} plugin: {names}","other":"{n} plugins: {names}"},
+  "{n} plugins: {names} and {more} more": {
+    "one": "{n} plugin: {names} och {more} till",
+    "other": "{n} plugins: {names} och {more} till"
+  },
+  "{n} plugins: {names}": {
+    "one": "{n} plugin: {names}",
+    "other": "{n} plugins: {names}"
+  },
   "Anything": "Vad som helst",
   "That link is gone (404): the file was deleted or moved.": "Den länken finns inte längre (404): filen har tagits bort eller flyttats.",
   "Couldn't read that link. Check it (a repo.json, or an addon's manifest.json).": "Kunde inte läsa den länken. Kontrollera den (en repo.json eller ett tilläggs manifest.json).",
@@ -1568,8 +1583,14 @@
   "Couldn't download it: {why}": "Kunde inte ladda ner den: {why}",
   "no connection": "ingen anslutning",
   "Telegram can't be reached. Check the connection; if Telegram is blocked where you are, add a proxy.": "Telegram kan inte nås. Kontrollera anslutningen; om Telegram är blockerat där du är, lägg till en proxy.",
-  "Telegram asks to wait {n} minutes before trying again.": {"one":"Telegram ber dig vänta {n} minut innan du försöker igen.","other":"Telegram ber dig vänta {n} minuter innan du försöker igen."},
-  "Telegram asks to wait {n} seconds before trying again.": {"one":"Telegram ber dig vänta {n} sekund innan du försöker igen.","other":"Telegram ber dig vänta {n} sekunder innan du försöker igen."},
+  "Telegram asks to wait {n} minutes before trying again.": {
+    "one": "Telegram ber dig vänta {n} minut innan du försöker igen.",
+    "other": "Telegram ber dig vänta {n} minuter innan du försöker igen."
+  },
+  "Telegram asks to wait {n} seconds before trying again.": {
+    "one": "Telegram ber dig vänta {n} sekund innan du försöker igen.",
+    "other": "Telegram ber dig vänta {n} sekunder innan du försöker igen."
+  },
   "Telegram asks to wait a moment before trying again.": "Telegram ber dig vänta en stund innan du försöker igen.",
   "That phone number isn't right. Put it with the country code, as +44 7700 900123.": "Det telefonnumret stämmer inte. Ange det med landskod, till exempel +46 70 123 45 67.",
   "Telegram has blocked this phone number.": "Telegram har blockerat det här telefonnumret.",
@@ -1742,8 +1763,14 @@
   "Last request failed: API key rejected": "Senaste förfrågan misslyckades: API-nyckel avvisad",
   "Last request failed: could not reach the indexer": "Senaste förfrågan misslyckades: kunde inte nå indexeraren",
   "Last request failed: unexpected response": "Senaste förfrågan misslyckades: oväntat svar",
-  "{n} API hits left": {"one":"{n} API-anrop kvar","other":"{n} API-anrop kvar"},
-  "{n} grabs left": {"one":"{n} hämtning kvar","other":"{n} hämtningar kvar"},
+  "{n} API hits left": {
+    "one": "{n} API-anrop kvar",
+    "other": "{n} API-anrop kvar"
+  },
+  "{n} grabs left": {
+    "one": "{n} hämtning kvar",
+    "other": "{n} hämtningar kvar"
+  },
   "{parts} (as of {at})": "{parts} (per {at})",
   "Indexer connection succeeded.": "Anslutningen till indexeraren lyckades.",
   "Could not connect. Check the API URL, key and indexer limits.": "Kunde inte ansluta. Kontrollera API-adressen, nyckeln och indexerarens gränser.",
@@ -1873,8 +1900,14 @@
   "That is too long for a sorting profile.": "Det är för långt för en sorteringsprofil.",
   "That isn't a sorting profile. Paste all of what was copied.": "Det är inte en sorteringsprofil. Klistra in allt som kopierades.",
   "That isn't a sorting profile.": "Det är inte en sorteringsprofil.",
-  "{n} tiers": {"one":"{n} nivå","other":"{n} nivåer"},
-  "{n} rules": {"one":"{n} regel","other":"{n} regler"},
+  "{n} tiers": {
+    "one": "{n} nivå",
+    "other": "{n} nivåer"
+  },
+  "{n} rules": {
+    "one": "{n} regel",
+    "other": "{n} regler"
+  },
   "Multiple audio languages": "Flera ljudspråk",
   "Dual audio": "Dubbelt ljudspår",
   "Quality tier": "Kvalitetsnivå",
@@ -1975,7 +2008,10 @@
   "{pausedSearches} paused": "{pausedSearches} pausade",
   "Searches": "Sökningar",
   "Searches with results": "Sökningar med resultat",
-  "{percent}% · {n} releases on average": {"one":"{percent} % · {n} utgåva i snitt","other":"{percent} % · {n} utgåvor i snitt"},
+  "{percent}% · {n} releases on average": {
+    "one": "{percent} % · {n} utgåva i snitt",
+    "other": "{percent} % · {n} utgåvor i snitt"
+  },
   "Average response": "Genomsnittlig svarstid",
   "{avg} ms": "{avg} ms",
   "Limit answers": "Gränssvar",
@@ -2192,10 +2228,16 @@
   "From AniList": "Från AniList",
   "Close search": "Stäng sökning",
   "Search anime": "Sök anime",
-  "{n} episodes": {"one":"{n} avsnitt","other":"{n} avsnitt"},
+  "{n} episodes": {
+    "one": "{n} avsnitt",
+    "other": "{n} avsnitt"
+  },
   "See it": "Visa",
   "Any genre": "Valfri genre",
-  "{n} picked": {"one":"{n} vald","other":"{n} valda"},
+  "{n} picked": {
+    "one": "{n} vald",
+    "other": "{n} valda"
+  },
   "Not {first}": "Inte {first}",
   "Sort": "Sortera",
   "Best match": "Bästa träff",
@@ -2218,10 +2260,16 @@
   "Couldn't load more · Retry": "Kunde inte läsa in mer · Försök igen",
   "That's everything": "Det var allt",
   "5,000+ titles": "5 000+ titlar",
-  "{n} titles": {"one":"{n} titel","other":"{n} titlar"},
+  "{n} titles": {
+    "one": "{n} titel",
+    "other": "{n} titlar"
+  },
   "Search anime by name (English, romaji or Japanese)": "Sök anime efter namn (engelska, romaji eller japanska)",
   "Clear": "Rensa",
-  "{n} ep": {"one":"{n} avsn.","other":"{n} avsn."},
+  "{n} ep": {
+    "one": "{n} avsn.",
+    "other": "{n} avsn."
+  },
   "Must have {g}": "Måste ha {g}",
   "Not {g}": "Inte {g}",
   "Not {t}": "Inte {t}",
@@ -2268,8 +2316,14 @@
   "Any": "Valfri",
   "Downloading {title}": "Laddar ner {title}",
   "Every chapter is in Downloads": "Alla kapitel finns i Nedladdningar",
-  "Downloading {n} chapters": {"one":"Laddar ner {n} kapitel","other":"Laddar ner {n} kapitel"},
-  "{done} of {n} downloaded": {"one":"{done} av {n} nedladdat","other":"{done} av {n} nedladdade"},
+  "Downloading {n} chapters": {
+    "one": "Laddar ner {n} kapitel",
+    "other": "Laddar ner {n} kapitel"
+  },
+  "{done} of {n} downloaded": {
+    "one": "{done} av {n} nedladdat",
+    "other": "{done} av {n} nedladdade"
+  },
   "Download": "Ladda ner",
   "Download the rest": "Ladda ner resten",
   "Unavailable": "Otillgänglig",
@@ -2282,7 +2336,10 @@
   "This source may be down. Try again, or pick another result.": "Den här källan kan ligga nere. Försök igen eller välj ett annat resultat.",
   "No chapters found": "Inga kapitel hittades",
   "Try another result for this book.": "Prova ett annat resultat för den här boken.",
-  "{n} chapters": {"one":"{n} kapitel","other":"{n} kapitel"},
+  "{n} chapters": {
+    "one": "{n} kapitel",
+    "other": "{n} kapitel"
+  },
   "On this device": "På den här enheten",
   "Download this chapter": "Ladda ner det här kapitlet",
   "Go on downloading": "Fortsätt ladda ner",
@@ -2299,8 +2356,14 @@
   "Playback speed": "Uppspelningshastighet",
   "End of chapter": "Slutet av kapitlet",
   "Sleep timer": "Sovtimer",
-  "{n} min": {"one":"{n} min","other":"{n} min"},
-  "{n} minutes": {"one":"{n} minut","other":"{n} minuter"},
+  "{n} min": {
+    "one": "{n} min",
+    "other": "{n} min"
+  },
+  "{n} minutes": {
+    "one": "{n} minut",
+    "other": "{n} minuter"
+  },
   "Turn off": "Stäng av",
   "Thousands of books, read aloud": "Tusentals böcker, upplästa",
   "Titles and authors": "Titlar och författare",
@@ -2310,7 +2373,10 @@
   "Couldn't search right now": "Kunde inte söka just nu",
   "No audiobooks for \"{query}\"": "Inga ljudböcker för \"{query}\"",
   "Try the author, or fewer words.": "Prova författaren eller färre ord.",
-  "{n} results": {"one":"{n} resultat","other":"{n} resultat"},
+  "{n} results": {
+    "one": "{n} resultat",
+    "other": "{n} resultat"
+  },
   "Business": "Ekonomi",
   "Philosophy": "Filosofi",
   "Detective": "Deckare",
@@ -2357,15 +2423,27 @@
   "Japanese audio with subtitles": "Japanskt ljud med undertexter",
   "Sub": "Textad",
   "Dub": "Dubbad",
-  "{n} films": {"one":"{n} film","other":"{n} filmer"},
-  "{n} videos": {"one":"{n} video","other":"{n} videor"},
-  "{name} · {n} films, in release order": {"one":"{name} · {n} film, i utgivningsordning","other":"{name} · {n} filmer, i utgivningsordning"},
+  "{n} films": {
+    "one": "{n} film",
+    "other": "{n} filmer"
+  },
+  "{n} videos": {
+    "one": "{n} video",
+    "other": "{n} videor"
+  },
+  "{name} · {n} films, in release order": {
+    "one": "{name} · {n} film, i utgivningsordning",
+    "other": "{name} · {n} filmer, i utgivningsordning"
+  },
   "The whole series": "Hela serien",
   "Cast": "Medverkande",
   "Starring": "I huvudrollerna",
   "Franchise": "Filmserie",
   "Picked from what fans of this also watch": "Utvalt utifrån vad fans av denna också tittar på",
-  "{n} seasons": {"one":"{n} säsong","other":"{n} säsonger"},
+  "{n} seasons": {
+    "one": "{n} säsong",
+    "other": "{n} säsonger"
+  },
   "Couldn't open the link": "Kunde inte öppna länken",
   "Back (Esc)": "Tillbaka (Esc)",
   "Created by": "Skapad av",
@@ -2392,7 +2470,10 @@
   "Play E{number}": "Spela avsn. {number}",
   "Watched": "Sedd",
   "Mark watched": "Markera som sedd",
-  "{n} of {out} watched": {"one":"{n} av {out} sett","other":"{n} av {out} sedda"},
+  "{n} of {out} watched": {
+    "one": "{n} av {out} sett",
+    "other": "{n} av {out} sedda"
+  },
   "Mark season unwatched": "Markera säsong som osedd",
   "Mark season watched": "Markera säsong som sedd",
   "Mark all unwatched": "Markera alla som osedda",
@@ -2400,11 +2481,26 @@
   "Download episodes…": "Ladda ner avsnitt…",
   "Download Specials": "Ladda ner specialavsnitt",
   "Download Season {season}": "Ladda ner säsong {season}",
-  "Download {n}": {"one":"Ladda ner {n}","other":"Ladda ner {n}"},
-  "Finding streams for {n} episode(s)…": {"one":"Söker strömmar för {n} avsnitt…","other":"Söker strömmar för {n} avsnitt…"},
-  "{n} queued": {"one":"{n} i kö","other":"{n} i kö"},
-  "{n} already in Downloads": {"one":"{n} finns redan i Nedladdningar","other":"{n} finns redan i Nedladdningar"},
-  "{n} had no direct source": {"one":"{n} saknade direktkälla","other":"{n} saknade direktkälla"},
+  "Download {n}": {
+    "one": "Ladda ner {n}",
+    "other": "Ladda ner {n}"
+  },
+  "Finding streams for {n} episode(s)…": {
+    "one": "Söker strömmar för {n} avsnitt…",
+    "other": "Söker strömmar för {n} avsnitt…"
+  },
+  "{n} queued": {
+    "one": "{n} i kö",
+    "other": "{n} i kö"
+  },
+  "{n} already in Downloads": {
+    "one": "{n} finns redan i Nedladdningar",
+    "other": "{n} finns redan i Nedladdningar"
+  },
+  "{n} had no direct source": {
+    "one": "{n} saknade direktkälla",
+    "other": "{n} saknade direktkälla"
+  },
   "Nothing queued": "Inget i kö",
   "EPISODES {from}–{to}": "AVSNITT {from}–{to}",
   "of {total}": "av {total}",
@@ -2417,7 +2513,10 @@
   "Known for": "Känd för",
   "Photos": "Foton",
   "Age {age}": "{age} år",
-  "{n} credits": {"one":"{n} medverkan","other":"{n} medverkanden"},
+  "{n} credits": {
+    "one": "{n} medverkan",
+    "other": "{n} medverkanden"
+  },
   "No biography yet.": "Ingen biografi ännu.",
   "Show less": "Visa mindre",
   "Read more": "Läs mer",
@@ -2428,11 +2527,20 @@
   "Birthplace": "Födelseort",
   "Credits (of a person)": "Medverkan",
   "Filmography": "Filmografi",
-  "Show all {n}": {"one":"Visa alla {n}","other":"Visa alla {n}"},
+  "Show all {n}": {
+    "one": "Visa alla {n}",
+    "other": "Visa alla {n}"
+  },
   "Upcoming": "Kommande",
-  "{n} eps": {"one":"{n} avsn.","other":"{n} avsn."},
+  "{n} eps": {
+    "one": "{n} avsn.",
+    "other": "{n} avsn."
+  },
   "No Shorts sources installed. Open Browse plugins > Shorts to install DramaBox or ReelShort.": "Inga källor för kortserier är installerade. Öppna Bläddra bland plugins > Kortserier för att installera DramaBox eller ReelShort.",
-  "Show {n} titles": {"one":"Visa {n} titel","other":"Visa {n} titlar"},
+  "Show {n} titles": {
+    "one": "Visa {n} titel",
+    "other": "Visa {n} titlar"
+  },
   "From your addons": "Från dina tillägg",
   "No Shorts sources installed yet. Install DramaBox, ReelShort, or ShortTV in Browse plugins.": "Inga källor för kortserier är installerade ännu. Installera DramaBox, ReelShort eller ShortTV under Bläddra bland plugins.",
   "TMDB is off and none of your metadata addons has a catalog for this page. Turn one on in Settings > Sources > Addons.": "TMDB är avstängt och inget av dina metadatatillägg har någon katalog för den här sidan. Slå på ett under Inställningar > Källor > Tillägg.",
@@ -2476,20 +2584,32 @@
   "Pause all": "Pausa alla",
   "Resume all": "Återuppta alla",
   "Show fewer": "Visa färre",
-  "{n} more": {"one":"{n} till","other":"{n} till"},
+  "{n} more": {
+    "one": "{n} till",
+    "other": "{n} till"
+  },
   "Remove": "Ta bort",
   "Search your downloads": "Sök bland dina nedladdningar",
   "Done": "Klar",
-  "{n} selected": {"one":"{n} vald","other":"{n} valda"},
+  "{n} selected": {
+    "one": "{n} vald",
+    "other": "{n} valda"
+  },
   "Play all": "Spela alla",
   "Shuffle": "Blanda",
   "See all": "Visa alla",
   "Downloaded file is missing from this device": "Den nedladdade filen saknas på den här enheten",
   "Stop and remove this download?": "Stoppa och ta bort den här nedladdningen?",
-  "Delete {n} downloads?": {"one":"Radera den här nedladdningen?","other":"Radera {n} nedladdningar?"},
+  "Delete {n} downloads?": {
+    "one": "Radera den här nedladdningen?",
+    "other": "Radera {n} nedladdningar?"
+  },
   "What's been downloaded of {title} so far is deleted.": "Det som hittills laddats ner av {title} raderas.",
   "{title} is deleted from this device.": "{title} raderas från den här enheten.",
-  "{n} downloads of {title} are deleted from this device.": {"one":"{n} nedladdning av {title} raderas från den här enheten.","other":"{n} nedladdningar av {title} raderas från den här enheten."},
+  "{n} downloads of {title} are deleted from this device.": {
+    "one": "{n} nedladdning av {title} raderas från den här enheten.",
+    "other": "{n} nedladdningar av {title} raderas från den här enheten."
+  },
   "They are deleted from this device.": "De raderas från den här enheten.",
   "Keep it": "Behåll den",
   "Keep them": "Behåll dem",
@@ -2497,8 +2617,14 @@
   "Open folder": "Öppna mapp",
   "Select several": "Välj flera",
   "under a minute left": "mindre än en minut kvar",
-  "{n} min left": {"one":"{n} min kvar","other":"{n} min kvar"},
-  "{n} h left": {"one":"{n} tim kvar","other":"{n} tim kvar"},
+  "{n} min left": {
+    "one": "{n} min kvar",
+    "other": "{n} min kvar"
+  },
+  "{n} h left": {
+    "one": "{n} tim kvar",
+    "other": "{n} tim kvar"
+  },
   "{h} h {m} min left": "{h} tim {m} min kvar",
   "{size} in all": "{size} totalt",
   "More": "Mer",
@@ -2510,20 +2636,35 @@
   "waiting for peers": "väntar på deltagare",
   "Paused": "Pausad",
   "It couldn't be downloaded.": "Den kunde inte laddas ner.",
-  "{n} pages": {"one":"{n} sida","other":"{n} sidor"},
+  "{n} pages": {
+    "one": "{n} sida",
+    "other": "{n} sidor"
+  },
   "stopped at {n}": "stoppad vid {n}",
   "Pause": "Pausa",
   "Try again": "Försök igen",
-  "{n} songs": {"one":"{n} låt","other":"{n} låtar"},
-  "{n} left": {"one":"{n} kvar","other":"{n} kvar"},
+  "{n} songs": {
+    "one": "{n} låt",
+    "other": "{n} låtar"
+  },
+  "{n} left": {
+    "one": "{n} kvar",
+    "other": "{n} kvar"
+  },
   "{done} of {total} ready": "{done} av {total} klara",
-  "{n} couldn't be downloaded": {"one":"{n} kunde inte laddas ned","other":"{n} kunde inte laddas ned"},
+  "{n} couldn't be downloaded": {
+    "one": "{n} kunde inte laddas ned",
+    "other": "{n} kunde inte laddas ned"
+  },
   "None of it is here now": "Inget av det finns kvar här",
   "Read": "Läs",
   "Resume {episode}": "Återuppta {episode}",
   "Play {episode}": "Spela {episode}",
   "Finish downloading": "Ladda ned klart",
-  "Delete {n} watched": {"one":"Radera {n} sedd","other":"Radera {n} sedda"},
+  "Delete {n} watched": {
+    "one": "Radera {n} sedd",
+    "other": "Radera {n} sedda"
+  },
   "Delete all": "Radera alla",
   "More from {name}": "Mer från {name}",
   "Explore genres": "Utforska genrer",
@@ -2532,7 +2673,10 @@
   "Open Addons": "Öppna tillägg",
   "Continue watching": "Fortsätt titta",
   "Almost done": "Nästan klar",
-  "{n} h {rest} min left": {"one":"{n} tim {rest} min kvar","other":"{n} tim {rest} min kvar"},
+  "{n} h {rest} min left": {
+    "one": "{n} tim {rest} min kvar",
+    "other": "{n} tim {rest} min kvar"
+  },
   "Mark as watched": "Markera som sedd",
   "Remove from Continue watching": "Ta bort från Fortsätt titta",
   "Go to show": "Gå till serie",
@@ -2568,11 +2712,26 @@
   "This product uses the TSDB API but is not endorsed by or affiliated with TSDB.": "Den här produkten använder TSDB API men är inte godkänd av eller knuten till TSDB.",
   "If you like {title}": "Om du gillar {title}",
   "just now": "nyss",
-  "{n}m ago": {"one":"{n} min sedan","other":"{n} min sedan"},
-  "{n}h ago": {"one":"{n} tim sedan","other":"{n} tim sedan"},
-  "{n}d ago": {"one":"{n} d sedan","other":"{n} d sedan"},
-  "{n}w ago": {"one":"{n} v sedan","other":"{n} v sedan"},
-  "{n}mo ago": {"one":"{n} mån sedan","other":"{n} mån sedan"},
+  "{n}m ago": {
+    "one": "{n} min sedan",
+    "other": "{n} min sedan"
+  },
+  "{n}h ago": {
+    "one": "{n} tim sedan",
+    "other": "{n} tim sedan"
+  },
+  "{n}d ago": {
+    "one": "{n} d sedan",
+    "other": "{n} d sedan"
+  },
+  "{n}w ago": {
+    "one": "{n} v sedan",
+    "other": "{n} v sedan"
+  },
+  "{n}mo ago": {
+    "one": "{n} mån sedan",
+    "other": "{n} mån sedan"
+  },
   "Yesterday": "Igår",
   "This week": "Den här veckan",
   "This month": "Den här månaden",
@@ -2581,25 +2740,55 @@
   "This removes everything here and empties Continue watching. It can't be undone.": "Det här tar bort allt här och tömmer Fortsätt titta. Det går inte att ångra.",
   "Watch History": "Tittarhistorik",
   "What you watch shows up here": "Det du tittar på visas här",
-  "{n} finished": {"one":"{n} sedd","other":"{n} sedda"},
-  "{n} in progress": {"one":"{n} pågående","other":"{n} pågående"},
+  "{n} finished": {
+    "one": "{n} sedd",
+    "other": "{n} sedda"
+  },
+  "{n} in progress": {
+    "one": "{n} pågående",
+    "other": "{n} pågående"
+  },
   "Clear watch history": "Rensa tittarhistorik",
   "Search history": "Sökhistorik",
-  "{n} episodes watched": {"one":"{n} avsnitt sett","other":"{n} avsnitt sedda"},
+  "{n} episodes watched": {
+    "one": "{n} avsnitt sett",
+    "other": "{n} avsnitt sedda"
+  },
   "Watch again": "Titta igen",
   "Remove from history": "Ta bort från historiken",
   "Nothing watched yet": "Inget tittat på ännu",
   "Start anything and it shows up here, with how far you got.": "Starta något så visas det här, tillsammans med hur långt du kommit.",
-  "{n} min ago": {"one":"{n} min sedan","other":"{n} min sedan"},
-  "{n} h ago": {"one":"{n} tim sedan","other":"{n} tim sedan"},
-  "{n} d ago": {"one":"{n} d sedan","other":"{n} d sedan"},
-  "{n} wk ago": {"one":"{n} v sedan","other":"{n} v sedan"},
-  "{n} mo ago": {"one":"{n} mån sedan","other":"{n} mån sedan"},
+  "{n} min ago": {
+    "one": "{n} min sedan",
+    "other": "{n} min sedan"
+  },
+  "{n} h ago": {
+    "one": "{n} tim sedan",
+    "other": "{n} tim sedan"
+  },
+  "{n} d ago": {
+    "one": "{n} d sedan",
+    "other": "{n} d sedan"
+  },
+  "{n} wk ago": {
+    "one": "{n} v sedan",
+    "other": "{n} v sedan"
+  },
+  "{n} mo ago": {
+    "one": "{n} mån sedan",
+    "other": "{n} mån sedan"
+  },
   "{n} h {r} min left": "{n} tim {r} min kvar",
   "Try another filter or search": "Prova ett annat filter eller en annan sökning",
   "Pick for me": "Välj åt mig",
-  "{n} series": {"one":"{n} serie","other":"{n} serier"},
-  "{n} anime": {"one":"{n} anime","other":"{n} anime"},
+  "{n} series": {
+    "one": "{n} serie",
+    "other": "{n} serier"
+  },
+  "{n} anime": {
+    "one": "{n} anime",
+    "other": "{n} anime"
+  },
   "Titles you save show up here": "Titlar du sparar visas här",
   "Pick something from your list": "Välj något från din lista",
   "Can't decide?": "Svårt att bestämma dig?",
@@ -2651,7 +2840,10 @@
   "Import JSON": "Importera JSON",
   "Edit": "Redigera",
   "Select none": "Avmarkera alla",
-  "Delete {n}": {"one":"Radera {n}","other":"Radera {n}"},
+  "Delete {n}": {
+    "one": "Radera {n}",
+    "other": "Radera {n}"
+  },
   "Working…": "Arbetar…",
   "No portals yet": "Inga portaler ännu",
   "Add one with its URL and login, import a JSON list, or let VyseTV find some.": "Lägg till en med dess URL och inloggning, importera en JSON-lista eller låt VyseTV hitta några.",
@@ -2716,12 +2908,18 @@
   "The portal didn't answer. Try again.": "Portalen svarade inte. Försök igen.",
   "No episodes": "Inga avsnitt",
   "This series has no episodes on this portal.": "Den här serien har inga avsnitt i den här portalen.",
-  "{n} groups": {"one":"{n} grupp","other":"{n} grupper"},
+  "{n} groups": {
+    "one": "{n} grupp",
+    "other": "{n} grupper"
+  },
   "Filter channels or groups": "Filtrera kanaler eller grupper",
   "No matches": "Inga träffar",
   "Try another group or filter.": "Prova en annan grupp eller ett annat filter.",
   "Search your portals for this channel": "Sök i dina portaler efter den här kanalen",
-  "{n} sources found": {"one":"{n} källa hittades","other":"{n} källor hittades"},
+  "{n} sources found": {
+    "one": "{n} källa hittades",
+    "other": "{n} källor hittades"
+  },
   "Fast": "Snabb",
   "Slow": "Långsam",
   "Not answering": "Svarar inte",
@@ -2767,13 +2965,19 @@
   "All channels": "Alla kanaler",
   "All movies": "Alla filmer",
   "All series": "Alla serier",
-  "{n} movies": {"one":"{n} film","other":"{n} filmer"},
+  "{n} movies": {
+    "one": "{n} film",
+    "other": "{n} filmer"
+  },
   "Portal": "Portal",
   "Unfavorite portal": "Ta bort portal som favorit",
   "Favorite portal": "Favoritmarkera portal",
   "Search categories": "Sök kategorier",
   "Categories": "Kategorier",
-  "{n} categories": {"one":"{n} kategori","other":"{n} kategorier"},
+  "{n} categories": {
+    "one": "{n} kategori",
+    "other": "{n} kategorier"
+  },
   "Back to portal order": "Tillbaka till portalordning",
   "Sort A to Z": "Sortera A till Ö",
   "No category matches": "Ingen kategori matchar",
@@ -2835,12 +3039,24 @@
   "Exact match": "Exakt träff",
   "Pick the chapters to download first": "Välj kapitlen du vill ladda ner först",
   "Those chapters are already in Downloads": "De kapitlen finns redan i Nedladdningar",
-  "Downloading {n} chapters. They are in Downloads.": {"one":"Laddar ner {n} kapitel. Det finns i Nedladdningar.","other":"Laddar ner {n} kapitel. De finns i Nedladdningar."},
+  "Downloading {n} chapters. They are in Downloads.": {
+    "one": "Laddar ner {n} kapitel. Det finns i Nedladdningar.",
+    "other": "Laddar ner {n} kapitel. De finns i Nedladdningar."
+  },
   "All downloaded": "Alla nedladdade",
-  "All {n} chapters": {"one":"Alla {n} kapitel","other":"Alla {n} kapitel"},
-  "The other {n}": {"one":"Övrigt ({n})","other":"Övriga {n}"},
+  "All {n} chapters": {
+    "one": "Alla {n} kapitel",
+    "other": "Alla {n} kapitel"
+  },
+  "The other {n}": {
+    "one": "Övrigt ({n})",
+    "other": "Övriga {n}"
+  },
   "Download picked": "Ladda ner valda",
-  "Download {n} picked": {"one":"Ladda ner {n} valt","other":"Ladda ner {n} valda"},
+  "Download {n} picked": {
+    "one": "Ladda ner {n} valt",
+    "other": "Ladda ner {n} valda"
+  },
   "Pick all": "Välj alla",
   "Pick none": "Välj inga",
   "Paused in Downloads": "Pausad i Nedladdningar",
@@ -2865,7 +3081,10 @@
   "Just updated": "Nyligen uppdaterat",
   "Results from {name}": "Resultat från {name}",
   "Merged Matches": "Sammanslagna träffar",
-  "{n} sources": {"one":"{n} källa","other":"{n} källor"},
+  "{n} sources": {
+    "one": "{n} källa",
+    "other": "{n} källor"
+  },
   "Searching {value} of {asked} sources…": "Söker i {value} av {asked} källor…",
   "No results for \"{query}\"": "Inga resultat för \"{query}\"",
   "None of the {asked} sources has it. Try another title.": "Ingen av de {asked} källorna har den. Prova en annan titel.",
@@ -2873,7 +3092,10 @@
   "Nothing here yet": "Inget här ännu",
   "Try a different title or tag.": "Prova en annan titel eller tagg.",
   "Manga Favorites": "Mangafavoriter",
-  "{n} saved": {"one":"{n} sparad","other":"{n} sparade"},
+  "{n} saved": {
+    "one": "{n} sparad",
+    "other": "{n} sparade"
+  },
   "Search favorites": "Sök favoriter",
   "No favorite matching \"{q}\"": "Ingen favorit matchar \"{q}\"",
   "Bookmark a manga to keep it here.": "Bokmärk en manga för att ha den här.",
@@ -2903,7 +3125,10 @@
   "Fit page": "Anpassa sida",
   "Fit width": "Anpassa bredd",
   "Stretch": "Sträck ut",
-  "{n} manga sites, each a slider on the Manga page. Pin one to put it first.": {"one":"{n} mangasida, var och en som en rad på Mangasidan. Fäst en för att lägga den först.","other":"{n} mangasidor, var och en som en rad på Mangasidan. Fäst en för att lägga den först."},
+  "{n} manga sites, each a slider on the Manga page. Pin one to put it first.": {
+    "one": "{n} mangasida, var och en som en rad på Mangasidan. Fäst en för att lägga den först.",
+    "other": "{n} mangasidor, var och en som en rad på Mangasidan. Fäst en för att lägga den först."
+  },
   "Find a site": "Hitta en webbplats",
   "All languages": "Alla språk",
   "No site by that name": "Ingen webbplats med det namnet",
@@ -2911,9 +3136,15 @@
   "no search": "ingen sökning",
   "Unpin": "Lossa",
   "Put first on the Manga page": "Lägg först på Mangasidan",
-  "{n} tracks": {"one":"{n} spår","other":"{n} spår"},
+  "{n} tracks": {
+    "one": "{n} spår",
+    "other": "{n} spår"
+  },
   "ARTIST": "ARTIST",
-  "{n} fans": {"one":"{n} fan","other":"{n} fans"},
+  "{n} fans": {
+    "one": "{n} fan",
+    "other": "{n} fans"
+  },
   "Couldn't load this artist": "Kunde inte läsa in den här artisten",
   "Discography": "Diskografi",
   "Fans also like": "Fans gillar även",
@@ -2931,7 +3162,10 @@
   "Charts, moods, new releases": "Topplistor, stämningar, nya släpp",
   "Podcasts": "Poddar",
   "Shows & episodes": "Program & avsnitt",
-  "{n} plays": {"one":"{n} uppspelning","other":"{n} uppspelningar"},
+  "{n} plays": {
+    "one": "{n} uppspelning",
+    "other": "{n} uppspelningar"
+  },
   "Liked songs": "Gillade låtar",
   "Recently played": "Nyligen spelat",
   "Your playlists": "Dina spellistor",
@@ -2945,7 +3179,10 @@
   "Podcast": "Podd",
   "Song": "Låt",
   "All songs already in Downloads": "Alla låtar finns redan i Nedladdningar",
-  "Queued {n} songs for offline": {"one":"Lade till {n} låt i kö för offline","other":"Lade till {n} låtar i kö för offline"},
+  "Queued {n} songs for offline": {
+    "one": "Lade till {n} låt i kö för offline",
+    "other": "Lade till {n} låtar i kö för offline"
+  },
   "Following": "Följer",
   "Follow": "Följ",
   "Show more": "Visa mer",
@@ -3047,11 +3284,20 @@
   "Remove from Liked songs": "Ta bort från Gillade låtar",
   "Like": "Gilla",
   "Made a playlist with {title}": "Skapade en spellista med {title}",
-  "Made a playlist with {n} songs": {"one":"Skapade en spellista med {n} låt","other":"Skapade en spellista med {n} låtar"},
+  "Made a playlist with {n} songs": {
+    "one": "Skapade en spellista med {n} låt",
+    "other": "Skapade en spellista med {n} låtar"
+  },
   "playlist": "spellista",
   "Already in {name}": "Finns redan i {name}",
-  "Added {n} songs to {name}": {"one":"Lade till {n} låt i {name}","other":"Lade till {n} låtar i {name}"},
-  "Add {n} songs to a playlist": {"one":"Lägg till {n} låt i en spellista","other":"Lägg till {n} låtar i en spellista"},
+  "Added {n} songs to {name}": {
+    "one": "Lade till {n} låt i {name}",
+    "other": "Lade till {n} låtar i {name}"
+  },
+  "Add {n} songs to a playlist": {
+    "one": "Lägg till {n} låt i en spellista",
+    "other": "Lägg till {n} låtar i en spellista"
+  },
   "Your playlists sync to your account": "Dina spellistor synkas med ditt konto",
   "Name it, and these go in first": "Namnge den så läggs dessa till först",
   "Edit playlist": "Redigera spellista",
@@ -3074,8 +3320,14 @@
   "Couldn't load every song ({got})": "Kunde inte läsa in alla låtar ({got})",
   "Loading songs: {got}": "Läser in låtar: {got}",
   "In your playlists as {name}": "I dina spellistor som {name}",
-  "In your playlists as {name} and {n} more parts": {"one":"I dina spellistor som {name} och {n} del till","other":"I dina spellistor som {name} och {n} delar till"},
-  "{n} songs on it are no longer on YouTube and are left out": {"one":"{n} låt på listan finns inte längre på YouTube och har utelämnats","other":"{n} låtar på listan finns inte längre på YouTube och har utelämnats"},
+  "In your playlists as {name} and {n} more parts": {
+    "one": "I dina spellistor som {name} och {n} del till",
+    "other": "I dina spellistor som {name} och {n} delar till"
+  },
+  "{n} songs on it are no longer on YouTube and are left out": {
+    "one": "{n} låt på listan finns inte längre på YouTube och har utelämnats",
+    "other": "{n} låtar på listan finns inte längre på YouTube och har utelämnats"
+  },
   "Update my copy": "Uppdatera min kopia",
   "Save to my playlists": "Spara i mina spellistor",
   "Open my copy": "Öppna min kopia",
@@ -3110,12 +3362,19 @@
   "Page {a}/{b}": "Sida {a}/{b}",
   "{msg} Tap to open AI Translation settings.": "{msg} Tryck för att öppna inställningarna för AI-översättning.",
   "Loading {name}…": "Läser in {name}…",
-  "Translating {transDone} of {n} passages ({label})…": {"one":"Översätter {transDone} av {n} stycke ({label})…","other":"Översätter {transDone} av {n} stycken ({label})…"},
+  "Back to {name}": "Tillbaka till {name}",
+  "Find in chapter…": "Sök i kapitel…",
+  "Previous match": "Föregående träff",
+  "Next match": "Nästa träff",
+  "Translating {transDone} of {n} passages ({label})…": {
+    "one": "Översätter {transDone} av {n} stycke ({label})…",
+    "other": "Översätter {transDone} av {n} stycken ({label})…"
+  },
   "{title} · {n} of {n2}": "{title} · {n} av {n2}",
+  "Find in chapter": "Sök i kapitel",
   "AI translation": "AI-översättning",
   "Load the chapter again": "Läs in kapitlet igen",
   "Reader settings": "Läsarinställningar",
-  "Chapter {n} of {n2}": "Kapitel {n} av {n2}",
   "Slower": "Långsammare",
   "Faster": "Snabbare",
   "Stop scrolling": "Sluta skrolla",
@@ -3132,7 +3391,6 @@
   "Justify paragraphs": "Marginaljustera stycken",
   "Both edges of each line even": "Båda kanterna på varje rad blir jämna",
   "Tap the edges to scroll": "Tryck på kanterna för att skrolla",
-  "The left quarter scrolls up, the right quarter down, the middle shows the bars": "Vänstra fjärdedelen skrollar upp, högra fjärdedelen ner, mitten visar menyraderna",
   "Smooth scrolling": "Mjuk skrollning",
   "A screenful glides instead of jumping": "En skärmsida glider fram i stället för att hoppa",
   "Volume keys scroll": "Skrolla med volymknapparna",
@@ -3142,6 +3400,22 @@
   "Progress line": "Förloppslinje",
   "A thin line at the foot of the screen while the bars are hidden": "En tunn linje längst ner på skärmen när menyraderna är dolda",
   "Auto-scroll speed": "Hastighet för autoskroll",
+  "Highlight dialogue": "Markera dialog",
+  "Tint spoken lines in quotes and dashes": "Färglägg repliker inom citattecken och tankstreck",
+  "Clean web-novel formatting": "Rensa webbroman-formatering",
+  "Tidy stray spaces, blank paragraphs and broken ellipses": "Städa extra mellanslag, tomma stycken och trasiga ellipser",
+  "Reading ruler": "Läslinjal",
+  "Show a subtle horizontal focus band across the page": "Visa ett subtilt horisontellt fokusband över sidan",
+  "Proofread rules": "Korrekturregler",
+  "Proofread rules ({n})": "Korrekturregler ({n})",
+  "Find text": "Sök text",
+  "Replace with": "Ersätt med",
+  "This novel only": "Endast denna roman",
+  "Regex": "Regex",
+  "Add rule": "Lägg till regel",
+  "No proofread rules yet.": "Inga korrekturregler ännu.",
+  "This novel": "Denna roman",
+  "All novels": "Alla romaner",
   "Less": "Mindre",
   "AI settings": "AI-inställningar",
   "Into": "Till",
@@ -3155,7 +3429,10 @@
   "Glossary": "Ordlista",
   "This chapter returned empty content.": "Det här kapitlet returnerade tomt innehåll.",
   "Novel plugins": "Romanplugins",
-  "{n} novel plugins. Pin one to give it a slider on the Novels tab.": {"one":"{n} romanplugin. Fäst en för att ge den en rad under fliken Romaner.","other":"{n} romanplugins. Fäst en för att ge den en rad under fliken Romaner."},
+  "{n} novel plugins. Pin one to give it a slider on the Novels tab.": {
+    "one": "{n} romanplugin. Fäst en för att ge den en rad under fliken Romaner.",
+    "other": "{n} romanplugins. Fäst en för att ge den en rad under fliken Romaner."
+  },
   "Find a source": "Hitta en källa",
   "No novel plugins yet": "Inga romanplugins ännu",
   "Add LNReader's plugins above in one press, or paste the link of another novel plugin repository (an LNReader plugins.min.json or a repo.json) and press Add.": "Lägg till LNReaders plugins ovan med ett tryck, eller klistra in länken till ett annat romanpluginarkiv (en LNReader plugins.min.json eller en repo.json) och tryck på Lägg till.",
@@ -3258,8 +3535,14 @@
   "{name} is banned.": "{name} har bannlysts.",
   "{name} lost their seat.": "{name} förlorade sin plats.",
   "{name} can post again.": "{name} kan skriva igen.",
-  "{name} is timed out for {n} h.": {"one":"{name} har timeout i {n} tim.","other":"{name} har timeout i {n} tim."},
-  "{name} is timed out for {n} min.": {"one":"{name} har timeout i {n} min.","other":"{name} har timeout i {n} min."},
+  "{name} is timed out for {n} h.": {
+    "one": "{name} har timeout i {n} tim.",
+    "other": "{name} har timeout i {n} tim."
+  },
+  "{name} is timed out for {n} min.": {
+    "one": "{name} har timeout i {n} min.",
+    "other": "{name} har timeout i {n} min."
+  },
   "Time out 10 minutes": "Timeout i 10 minuter",
   "Time out 1 hour": "Timeout i 1 timme",
   "Time out 1 day": "Timeout i 1 dag",
@@ -3287,22 +3570,37 @@
   "Delete lounge": "Radera loungen",
   "Everyone loses their seat and the messages are gone. This can't be undone.": "Alla förlorar sin plats och alla meddelanden försvinner. Det här går inte att ångra.",
   "How long each person waits between messages. Moderators don't wait.": "Hur länge varje person måste vänta mellan meddelanden. Moderatorer behöver inte vänta.",
-  "{n} seconds": {"one":"{n} sekund","other":"{n} sekunder"},
+  "{n} seconds": {
+    "one": "{n} sekund",
+    "other": "{n} sekunder"
+  },
   "Nobody is banned.": "Ingen är bannlyst.",
   "Unban": "Häv bannlysning",
   "Nothing this week.": "Inget den här veckan.",
   "A moderator timed you out until {chatClock}. You can still read.": "En moderator gav dig timeout fram till {chatClock}. Du kan fortfarande läsa.",
   "New in Party: you can post from {chatClock}. Read along until then.": "Ny i Tittarfest: du kan skriva från {chatClock}. Läs gärna med tills dess.",
-  "{n}/{limit} seats": {"one":"{n}/{limit} plats","other":"{n}/{limit} platser"},
-  "{n} here": {"one":"{n} här","other":"{n} här"},
+  "{n}/{limit} seats": {
+    "one": "{n}/{limit} plats",
+    "other": "{n}/{limit} platser"
+  },
+  "{n} here": {
+    "one": "{n} här",
+    "other": "{n} här"
+  },
   "slow mode {slow} s": "långsamt läge {slow} s",
   "Hide who is here": "Dölj vilka som är här",
   "Show who is here": "Visa vilka som är här",
   "Who is here": "Vilka som är här",
   "Official": "Officiell",
-  "{size}/{n} seats": {"one":"{size}/{n} plats","other":"{size}/{n} platser"},
+  "{size}/{n} seats": {
+    "one": "{size}/{n} plats",
+    "other": "{size}/{n} platser"
+  },
   "Take a seat to read and post. Messages go after 24 hours, and so does your seat if you send nothing in that time.": "Ta en plats för att läsa och skriva. Meddelanden försvinner efter 24 timmar, och det gör din plats också om du inte skickar något under den tiden.",
-  "Full: all {n} seats are taken. Try again later.": {"one":"Fullt: den enda platsen ({n}) är upptagen. Försök igen senare.","other":"Fullt: alla {n} platser är upptagna. Försök igen senare."},
+  "Full: all {n} seats are taken. Try again later.": {
+    "one": "Fullt: den enda platsen ({n}) är upptagen. Försök igen senare.",
+    "other": "Fullt: alla {n} platser är upptagna. Försök igen senare."
+  },
   "Take a seat": "Ta en plats",
   "IN THE LOUNGE — {size}/{limit}": "I LOUNGEN — {size}/{limit}",
   "{name} (you)": "{name} (du)",
@@ -3360,12 +3658,18 @@
   "Full screen": "Helskärm",
   "Back to the room": "Tillbaka till rummet",
   "Waiting for {name}…": "Väntar på {name}…",
-  "Waiting for {name} and {n} more…": {"one":"Väntar på {name} och {n} till…","other":"Väntar på {name} och {n} till…"},
+  "Waiting for {name} and {n} more…": {
+    "one": "Väntar på {name} och {n} till…",
+    "other": "Väntar på {name} och {n} till…"
+  },
   "Listening together": "Lyssnar tillsammans",
   "Listening with {host}": "Lyssnar med {host}",
   "Play / pause": "Spela / pausa",
   "Listen along": "Lyssna med",
-  "{name} and {n} more": {"one":"{name} och {n} till","other":"{name} och {n} till"},
+  "{name} and {n} more": {
+    "one": "{name} och {n} till",
+    "other": "{name} och {n} till"
+  },
   "You've been removed from Party": "Du har tagits bort från Tittarfest",
   "After a report, your access to Party (rooms, voice, messages and friends) was turned off. Everything else in VyseTV works as usual.": "Efter en anmälan stängdes din åtkomst till Tittarfest (rum, röstchatt, meddelanden och vänner) av. Allt annat i VyseTV fungerar som vanligt.",
   "Hang out with everyone on VyseTV. Profiles, friends, rooms, voice chat and watch parties, all in one place.": "Häng med alla på VyseTV. Profiler, vänner, rum, röstchatt och tittarfester på ett och samma ställe.",
@@ -3377,7 +3681,10 @@
   "Join the party": "Gå med i Tittarfest",
   "Edit profile": "Redigera profil",
   "Your profile and the people of VyseTV.": "Din profil och personerna på VyseTV.",
-  "{n} online now": {"one":"{n} online nu","other":"{n} online nu"},
+  "{n} online now": {
+    "one": "{n} online nu",
+    "other": "{n} online nu"
+  },
   "Turn Party sounds off": "Stäng av ljud i Tittarfest",
   "Turn Party sounds on": "Slå på ljud i Tittarfest",
   "Sounds": "Ljud",
@@ -3456,9 +3763,18 @@
   "Breaking the rules can get you removed from Party.": "Att bryta mot reglerna kan leda till att du tas bort från Tittarfest.",
   "YOUR LIBRARY": "DITT BIBLIOTEK",
   "LIBRARY": "BIBLIOTEK",
-  "{n} to watch": {"one":"{n} att se","other":"{n} att se"},
-  "{n} liked songs": {"one":"{n} gillad låt","other":"{n} gillade låtar"},
-  "{n} playlists": {"one":"{n} spellista","other":"{n} spellistor"},
+  "{n} to watch": {
+    "one": "{n} att se",
+    "other": "{n} att se"
+  },
+  "{n} liked songs": {
+    "one": "{n} gillad låt",
+    "other": "{n} gillade låtar"
+  },
+  "{n} playlists": {
+    "one": "{n} spellista",
+    "other": "{n} spellistor"
+  },
   "Private profiles share their library with friends only.": "Privata profiler delar sitt bibliotek endast med vänner.",
   "Try again in a bit.": "Försök igen om en stund.",
   "Your library is empty": "Ditt bibliotek är tomt",
@@ -3497,7 +3813,10 @@
   "The room is public now": "Rummet är offentligt nu",
   "The room is private; share the invite code": "Rummet är privat; dela inbjudningskoden",
   "New invite code made; the old one stopped working": "Ny inbjudningskod skapad; den gamla slutade fungera",
-  "Up to {n} people now": {"one":"Upp till {n} person nu","other":"Upp till {n} personer nu"},
+  "Up to {n} people now": {
+    "one": "Upp till {n} person nu",
+    "other": "Upp till {n} personer nu"
+  },
   "Only you and the people you pick control the watch party now": "Endast du och de du väljer styr tittarfesten nu",
   "Edit name and topic": "Redigera namn och ämne",
   "Room size (up to {limit})": "Rumsstorlek (upp till {limit})",
@@ -3562,7 +3881,10 @@
   "Dune, then Dune Part Two": "Dune, sedan Dune: Part Two",
   "Listed for everyone": "Synligt för alla",
   "People": "Personer",
-  "Up to {n}": {"one":"Upp till {n}","other":"Upp till {n}"},
+  "Up to {n}": {
+    "one": "Upp till {n}",
+    "other": "Upp till {n}"
+  },
   "Room size": "Rumsstorlek",
   "Join with a code": "Gå med med en kod",
   "Private rooms share an 8-character invite code.": "Privata rum delar en 8-teckens inbjudningskod.",
@@ -3607,7 +3929,6 @@
   "Aspect ratio": "Bildformat",
   "Cast / Devices": "Cast / Enheter",
   "Back to the menu": "Tillbaka till menyn",
-  "Back to {name}": "Tillbaka till {name}",
   "Close menu": "Stäng meny",
   "Season {number}": "Säsong {number}",
   "{title}  ·  Hold OK to mark watched": "{title}  ·  Håll in OK för att markera som sedd",
@@ -3654,10 +3975,19 @@
   "Looking for links…": "Letar efter länkar…",
   "Trying {name}…": "Provar {name}…",
   "Nothing for this one · look again": "Inget för den här · sök igen",
-  "{n} servers": {"one":"{n} server","other":"{n} servrar"},
-  "{n} links": {"one":"{n} länk","other":"{n} länkar"},
+  "{n} servers": {
+    "one": "{n} server",
+    "other": "{n} servrar"
+  },
+  "{n} links": {
+    "one": "{n} länk",
+    "other": "{n} länkar"
+  },
   "up to {best}": "upp till {best}",
-  "{n} didn’t play": {"one":"{n} spelades inte","other":"{n} spelades inte"},
+  "{n} didn’t play": {
+    "one": "{n} spelades inte",
+    "other": "{n} spelades inte"
+  },
   "Still extracting links on {name}…": "Extraherar fortfarande länkar på {name}…",
   "Looking for links on {name}…": "Letar efter länkar på {name}…",
   "Playing now": "Spelas nu",
@@ -3674,8 +4004,14 @@
   "On another server": "På en annan server",
   "The host can switch the room to one": "Värden kan byta rummet till en av dem",
   "Ends {ends}": "Slutar {ends}",
-  "{n} min sooner": {"one":"{n} min tidigare","other":"{n} min tidigare"},
-  "{n} min later": {"one":"{n} min senare","other":"{n} min senare"},
+  "{n} min sooner": {
+    "one": "{n} min tidigare",
+    "other": "{n} min tidigare"
+  },
+  "{n} min later": {
+    "one": "{n} min senare",
+    "other": "{n} min senare"
+  },
   "Ends {TimeOfDay}": "Slutar {TimeOfDay}",
   "Follow the host's subtitles": "Följ värdens undertexter",
   "Back to their file and timing": "Tillbaka till värdens fil och tajming",
@@ -3694,7 +4030,10 @@
   "Off · show a second language alongside": "Av · visa ett andra språk samtidigt",
   "No subtitles found for this one": "Inga undertexter hittades för den här",
   "Auto-translated": "Automatiskt översatt",
-  "{n} files": {"one":"{n} fil","other":"{n} filer"},
+  "{n} files": {
+    "one": "{n} fil",
+    "other": "{n} filer"
+  },
   "Translated on demand": "Översatt vid behov",
   "Built in": "Inbyggd",
   "From {provider}": "Från {provider}",
@@ -3778,8 +4117,14 @@
   "Usenet stream stopped": "Usenet-strömmen stoppade",
   "This Usenet release stopped. Try another source.": "Den här Usenet-utgåvan stoppade. Prova en annan källa.",
   "{why}. Trying the next release…": "{why}. Provar nästa utgåva…",
-  "and {n} more sources": {"one":"och {n} källa till","other":"och {n} källor till"},
-  "Asking all {n} sources at once  ·  {done} answered": {"one":"Frågar {n} källa samtidigt  ·  {done} svarade","other":"Frågar alla {n} källor samtidigt  ·  {done} svarade"},
+  "and {n} more sources": {
+    "one": "och {n} källa till",
+    "other": "och {n} källor till"
+  },
+  "Asking all {n} sources at once  ·  {done} answered": {
+    "one": "Frågar {n} källa samtidigt  ·  {done} svarade",
+    "other": "Frågar alla {n} källor samtidigt  ·  {done} svarade"
+  },
   "Trying {value}  ·  {n} of {n2}": "Provar {value}  ·  {n} av {n2}",
   "{name} doesn't have this one": "{name} har inte den här",
   "That's the latest episode": "Det är det senaste avsnittet",
@@ -3788,7 +4133,10 @@
   "{what} is DASH, which this player can't play": "{what} är DASH, vilket den här spelaren inte kan spela upp",
   "{what} isn't playing this one": "{what} spelar inte upp den här",
   "Couldn't load {language} subtitles from {provider}. Try another.": "Kunde inte läsa in undertexter på {language} från {provider}. Prova en annan.",
-  "Couldn't load any of {n} {language} subtitles. Try another.": {"one":"Kunde inte läsa in {n} undertext på {language}. Prova en annan.","other":"Kunde inte läsa in någon av {n} undertexter på {language}. Prova en annan."},
+  "Couldn't load any of {n} {language} subtitles. Try another.": {
+    "one": "Kunde inte läsa in {n} undertext på {language}. Prova en annan.",
+    "other": "Kunde inte läsa in någon av {n} undertexter på {language}. Prova en annan."
+  },
   "Translating subtitles to {tr}…": "Översätter undertexter till {tr}…",
   "These subtitles stop at {end} of {total}. They are probably for another video; try another.": "De här undertexterna slutar vid {end} av {total}. De hör troligen till en annan video; prova en annan.",
   "Getting ready to time this file…": "Förbereder synkning av den här filen…",
@@ -3825,7 +4173,10 @@
   "the words spoken, through {language}": "det som sägs, via {language}",
   "Synced by {by} ({shift}s)": "Synkad via {by} ({shift} s)",
   "Synced by {by}, all the way through": "Synkad via {by}, hela vägen igenom",
-  "checked at {n} places": {"one":"kontrollerad på {n} ställe","other":"kontrollerad på {n} ställen"},
+  "checked at {n} places": {
+    "one": "kontrollerad på {n} ställe",
+    "other": "kontrollerad på {n} ställen"
+  },
   "Subtitles synced to the video ({value}{d}s)": "Undertexter synkade med videon ({value}{d} s)",
   "Subtitles synced to the video, all the way through": "Undertexter synkade med videon, hela vägen igenom",
   " · mpv is showing the line from {start}s, {value}s off": " · mpv visar raden från {start} s, {value} s fel",
@@ -3903,7 +4254,10 @@
   "Brightness {percent}%": "Ljusstyrka {percent} %",
   "Volume {percent}%": "Volym {percent} %",
   "Waiting for {name} to load…": "Väntar på att {name} ska läsa in…",
-  "Waiting for {name} and {n} more to load…": {"one":"Väntar på att {name} och {n} till ska läsa in…","other":"Väntar på att {name} och {n} till ska läsa in…"},
+  "Waiting for {name} and {n} more to load…": {
+    "one": "Väntar på att {name} och {n} till ska läsa in…",
+    "other": "Väntar på att {name} och {n} till ska läsa in…"
+  },
   "Watch party · you're the host": "Tittarfest · du är värd",
   "Watch party · you can play and pause for everyone": "Tittarfest · du kan spela och pausa för alla",
   "Watch party · the host controls playback": "Tittarfest · värden styr uppspelningen",
@@ -3936,7 +4290,10 @@
   "Add addons": "Lägg till tillägg",
   "No sources": "Inga källor",
   "Loosen a filter to see more.": "Lätta på ett filter för att se mer.",
-  "Your addons found {n} torrents, but this device can only play them through a debrid service set up in the addon.": {"one":"Dina tillägg hittade {n} torrent, men den här enheten kan bara spela upp den via en debridtjänst inställd i tillägget.","other":"Dina tillägg hittade {n} torrenter, men den här enheten kan bara spela upp dem via en debridtjänst inställd i tillägget."},
+  "Your addons found {n} torrents, but this device can only play them through a debrid service set up in the addon.": {
+    "one": "Dina tillägg hittade {n} torrent, men den här enheten kan bara spela upp den via en debridtjänst inställd i tillägget.",
+    "other": "Dina tillägg hittade {n} torrenter, men den här enheten kan bara spela upp dem via en debridtjänst inställd i tillägget."
+  },
   "Your addons have nothing for this right now.\n\n{notes}": "Dina tillägg har inget för den här just nu.\n\n{notes}",
   "Your addons have nothing for this right now.": "Dina tillägg har inget för den här just nu.",
   "Play with VyseTV’s servers instead": "Spela med VyseTV:s servrar i stället",
@@ -4063,7 +4420,10 @@
   "Saved translations cleared": "Sparade översättningar rensade",
   "Names, sects and skills always translated the same way, in every chapter.": "Namn, sekter och förmågor översätts alltid på samma sätt i varje kapitel.",
   "No terms yet": "Inga termer ännu",
-  "{n} terms": {"one":"{n} term","other":"{n} termer"},
+  "{n} terms": {
+    "one": "{n} term",
+    "other": "{n} termer"
+  },
   "Holding a paragraph in the reader can pin one too": "Att hålla inne på ett stycke i läsaren kan också fästa en term",
   "Native llama.cpp engine loaded on-device.": "Inbyggd llama.cpp-motor inläst på enheten.",
   "Native libvysetv_llama runtime not found on this OS build.": "Inbyggd libvysetv_llama-körtid hittades inte i den här OS-versionen.",
@@ -4126,9 +4486,15 @@
   "Select at least one scope below first.": "Välj minst ett område nedan först.",
   "Save Backup As": "Spara säkerhetskopia som",
   "Enter the full destination path for your .json backup file.": "Ange fullständig målsökväg för din .json-säkerhetskopia.",
-  "Saved {n} items to {path}": {"one":"Sparade {n} objekt till {path}","other":"Sparade {n} objekt till {path}"},
+  "Saved {n} items to {path}": {
+    "one": "Sparade {n} objekt till {path}",
+    "other": "Sparade {n} objekt till {path}"
+  },
   "Backup failed: {e}": "Säkerhetskopieringen misslyckades: {e}",
-  "Copied {n} items ({kb} KB JSON) to clipboard": {"one":"Kopierade {n} objekt ({kb} KB JSON) till urklipp","other":"Kopierade {n} objekt ({kb} KB JSON) till urklipp"},
+  "Copied {n} items ({kb} KB JSON) to clipboard": {
+    "one": "Kopierade {n} objekt ({kb} KB JSON) till urklipp",
+    "other": "Kopierade {n} objekt ({kb} KB JSON) till urklipp"
+  },
   "Copy failed: {e}": "Kopieringen misslyckades: {e}",
   "Paste Backup JSON": "Klistra in säkerhetskopia (JSON)",
   "Clipboard is empty. Paste VyseTV backup JSON below:": "Urklipp är tomt. Klistra in JSON-säkerhetskopia från VyseTV nedan:",
@@ -4148,10 +4514,22 @@
   "Deleted {fileName}": "Raderade {fileName}",
   "This backup contains no restorable sections.": "Den här säkerhetskopian innehåller inga sektioner som kan återställas.",
   "Restored {items} across {sections}": "Återställde {items} fördelat på {sections}",
-  "{n} items": {"one":"{n} objekt","other":"{n} objekt"},
-  "{n} sections": {"one":"{n} sektion","other":"{n} sektioner"},
-  "{n} removed": {"one":"{n} borttagen","other":"{n} borttagna"},
-  "{n} notes": {"one":"{n} anteckning","other":"{n} anteckningar"},
+  "{n} items": {
+    "one": "{n} objekt",
+    "other": "{n} objekt"
+  },
+  "{n} sections": {
+    "one": "{n} sektion",
+    "other": "{n} sektioner"
+  },
+  "{n} removed": {
+    "one": "{n} borttagen",
+    "other": "{n} borttagna"
+  },
+  "{n} notes": {
+    "one": "{n} anteckning",
+    "other": "{n} anteckningar"
+  },
   "Restore failed: {e}": "Återställningen misslyckades: {e}",
   "Export Backup": "Exportera säkerhetskopia",
   "Your setup, lists and preferences in one .json file, to keep or to move to another device.": "Dina inställningar, listor och val i en .json-fil, att spara eller flytta till en annan enhet.",
@@ -4197,7 +4575,10 @@
   "A dated snapshot of this device, to go back to.": "En daterad ögonblicksbild av den här enheten att återgå till.",
   "Restore ({n})": "Återställ ({n})",
   "Browser Backup & Restore": "Säkerhetskopiering och återställning i webbläsare",
-  "Scan this QR code or open the address in any browser on the same Wi-Fi/LAN to download this backup ({n} items) or upload a .json backup file to this device.": {"one":"Skanna den här QR-koden eller öppna adressen i valfri webbläsare på samma Wi-Fi/LAN för att ladda ner den här säkerhetskopian ({n} objekt) eller ladda upp en .json-säkerhetskopia till den här enheten.","other":"Skanna den här QR-koden eller öppna adressen i valfri webbläsare på samma Wi-Fi/LAN för att ladda ner den här säkerhetskopian ({n} objekt) eller ladda upp en .json-säkerhetskopia till den här enheten."},
+  "Scan this QR code or open the address in any browser on the same Wi-Fi/LAN to download this backup ({n} items) or upload a .json backup file to this device.": {
+    "one": "Skanna den här QR-koden eller öppna adressen i valfri webbläsare på samma Wi-Fi/LAN för att ladda ner den här säkerhetskopian ({n} objekt) eller ladda upp en .json-säkerhetskopia till den här enheten.",
+    "other": "Skanna den här QR-koden eller öppna adressen i valfri webbläsare på samma Wi-Fi/LAN för att ladda ner den här säkerhetskopian ({n} objekt) eller ladda upp en .json-säkerhetskopia till den här enheten."
+  },
   "Copy URL": "Kopiera URL",
   "Household Bubble Invite": "Inbjudan till hushållsbubbla",
   "{senderDeviceName} ({senderPlatform}) wants to add this device to Bubble {bubbleId}.": "{senderDeviceName} ({senderPlatform}) vill lägga till den här enheten i bubblan {bubbleId}.",
@@ -4286,7 +4667,10 @@
   "Here now": "Här nu",
   "Away": "Borta",
   "Host: {address}": "Värd: {address}",
-  "{n} tries left": {"one":"{n} försök kvar","other":"{n} försök kvar"},
+  "{n} tries left": {
+    "one": "{n} försök kvar",
+    "other": "{n} försök kvar"
+  },
   "Liquid Glass": "Liquid Glass",
   "Move a slider and all the glass in the app follows": "Dra i ett reglage så följer allt glas i appen med",
   "Turn it on to choose how it looks and moves": "Slå på det för att välja hur det ser ut och rör sig",
@@ -4379,9 +4763,18 @@
   "and type": "och skriv in",
   "Portuguese (BR)": "Portugisiska (BR)",
   "Many languages": "Många språk",
-  "{n} days ago": {"one":"{n} dag sedan","other":"{n} dagar sedan"},
-  "{n} months ago": {"one":"{n} månad sedan","other":"{n} månader sedan"},
-  "{n} years ago": {"one":"{n} år sedan","other":"{n} år sedan"},
+  "{n} days ago": {
+    "one": "{n} dag sedan",
+    "other": "{n} dagar sedan"
+  },
+  "{n} months ago": {
+    "one": "{n} månad sedan",
+    "other": "{n} månader sedan"
+  },
+  "{n} years ago": {
+    "one": "{n} år sedan",
+    "other": "{n} år sedan"
+  },
   "{name} is in Your addons ({description}).": "{name} finns under Dina tillägg ({description}).",
   "This removes {name} and its local plugin scripts from Your addons.": "Detta tar bort {name} och dess lokala pluginskript från Dina tillägg.",
   "Uninstall": "Avinstallera",
@@ -4391,13 +4784,19 @@
   "Show all": "Visa alla",
   "Find plugins": "Hitta plugins",
   "Repositories of scraper plugins from the community, checked every day.": "Arkiv med skrapplugins från communityn, kontrolleras varje dag.",
-  "{n} repositories with {plugins} plugins from the community, checked every day. One press adds a repository to Your addons.": {"one":"{n} arkiv med {plugins} plugins från communityn, kontrolleras varje dag. Ett tryck lägger till ett arkiv under Dina tillägg.","other":"{n} arkiv med {plugins} plugins från communityn, kontrolleras varje dag. Ett tryck lägger till ett arkiv under Dina tillägg."},
+  "{n} repositories with {plugins} plugins from the community, checked every day. One press adds a repository to Your addons.": {
+    "one": "{n} arkiv med {plugins} plugins från communityn, kontrolleras varje dag. Ett tryck lägger till ett arkiv under Dina tillägg.",
+    "other": "{n} arkiv med {plugins} plugins från communityn, kontrolleras varje dag. Ett tryck lägger till ett arkiv under Dina tillägg."
+  },
   "Every language": "Alla språk",
   "Picked": "Valda",
   "by {author}": "av {author}",
   "Vega providers": "Vega-leverantörer",
   "Scraper list": "Skraplista",
-  "{n} plugins": {"one":"{n} plugin","other":"{n} plugins"},
+  "{n} plugins": {
+    "one": "{n} plugin",
+    "other": "{n} plugins"
+  },
   "Installed": "Installerad",
   "Install": "Installera",
   "Search plugins, sites, languages": "Sök plugins, webbplatser, språk",
@@ -4442,11 +4841,17 @@
   "Names and posters of films, shows, songs, books and manga. Off: only \"Watching a movie\", \"Listening to music\" and the like": "Namn och affischer för filmer, serier, låtar, böcker och manga. Av: endast \"Tittar på en film\", \"Lyssnar på musik\" och liknande",
   "Not set up yet": "Inte konfigurerat ännu",
   "Sign in again to keep it updated": "Logga in igen för att hålla det uppdaterat",
-  "{n} waiting": {"one":"{n} väntar","other":"{n} väntar"},
+  "{n} waiting": {
+    "one": "{n} väntar",
+    "other": "{n} väntar"
+  },
   "Connected as {userName}": "Ansluten som {userName}",
   "sign-in ends soon": "inloggningen löper snart ut",
   "updated {ago}": "uppdaterad {ago}",
-  "{n} not found there": {"one":"{n} hittades inte där","other":"{n} hittades inte där"},
+  "{n} not found there": {
+    "one": "{n} hittades inte där",
+    "other": "{n} hittades inte där"
+  },
   "last update didn't go through: {problem}": "senaste uppdateringen gick inte igenom: {problem}",
   "Connected services": "Anslutna tjänster",
   "What you watch in VyseTV keeps your lists there up to date. Signing in stays on this device.": "Det du tittar på i VyseTV håller dina listor uppdaterade där. Inloggningen stannar på den här enheten.",
@@ -4626,7 +5031,10 @@
   "Check and save": "Kontrollera och spara",
   "One per line, like udp://tracker.example.org:1337/announce": "En per rad, som udp://tracker.example.org:1337/announce",
   "No trackers of your own": "Inga egna trackers",
-  "{n} trackers saved": {"one":"{n} tracker sparad","other":"{n} trackers sparade"},
+  "{n} trackers saved": {
+    "one": "{n} tracker sparad",
+    "other": "{n} trackers sparade"
+  },
   "For torrent sources, with P2P streaming on. Changes apply from the next torrent you play": "För torrentkällor när P2P-strömning är på. Ändringar gäller från nästa torrent du spelar",
   "How much of the video is kept ready. More plays smoother; too much can close VyseTV on a device with little memory": "Hur mycket av videon som hålls redo i minnet. Mer ger jämnare uppspelning; för mycket kan stänga VyseTV på en enhet med lite minne",
   "Peers per torrent at once. Fewer can help a slow router": "Samtidiga deltagare per torrent. Färre kan hjälpa en långsam router",
@@ -4638,8 +5046,14 @@
   "{PlayerEngine}. Applies from the next video": "{PlayerEngine}. Börjar gälla från nästa video",
   "Automatically skips CPU-heavy 1080p/4K/48fps AV1 streams when this device has no hardware AV1 decoder": "Hoppar automatiskt över processorintensiva 1080p/4K/48fps AV1-strömmar när den här enheten saknar hårdvaruavkodare för AV1",
   "Recent playbacks": "Senaste uppspelningar",
-  "Nothing played yet. The last {n} videos you open are kept here, each with a report card to photograph when one will not play": {"one":"Inget spelat ännu. Den senaste {n} videon du öppnar sparas här med ett diagnoskort du kan fotografera om den inte spelas","other":"Inget spelat ännu. De senaste {n} videorna du öppnar sparas här, var och en med ett diagnoskort du kan fotografera om någon inte spelas"},
-  "The last {n} videos you opened. Pick one for its report card, and take a photo of it when you report a problem": {"one":"Den senaste {n} videon du öppnade. Välj den för dess diagnoskort och ta ett foto av det när du rapporterar ett problem","other":"De senaste {n} videorna du öppnade. Välj en för dess diagnoskort och ta ett foto av det när du rapporterar ett problem"},
+  "Nothing played yet. The last {n} videos you open are kept here, each with a report card to photograph when one will not play": {
+    "one": "Inget spelat ännu. Den senaste {n} videon du öppnar sparas här med ett diagnoskort du kan fotografera om den inte spelas",
+    "other": "Inget spelat ännu. De senaste {n} videorna du öppnar sparas här, var och en med ett diagnoskort du kan fotografera om någon inte spelas"
+  },
+  "The last {n} videos you opened. Pick one for its report card, and take a photo of it when you report a problem": {
+    "one": "Den senaste {n} videon du öppnade. Välj den för dess diagnoskort och ta ett foto av det när du rapporterar ett problem",
+    "other": "De senaste {n} videorna du öppnade. Välj en för dess diagnoskort och ta ett foto av det när du rapporterar ett problem"
+  },
   "Skip buttons": "Hoppknappar",
   "Which ones the player offers. A part you turn off just plays": "Vilka knappar spelaren visar. En del du stänger av spelas bara upp som vanligt",
   "Autoplay order": "Ordning för automatisk uppspelning",
@@ -4714,20 +5128,32 @@
   "No Usenet setup on this device": "Ingen Usenet-konfiguration på den här enheten",
   "Forget Usenet setup?": "Glömma Usenet-konfigurationen?",
   "Your {providers} and {indexers} are removed from this device, with what releases did and the statistics.": "Dina {providers} och {indexers} tas bort från den här enheten, tillsammans med utgåvornas historik och statistik.",
-  "{n} providers": {"one":"{n} leverantör","other":"{n} leverantörer"},
-  "{n} indexers": {"one":"{n} indexerare","other":"{n} indexerare"},
+  "{n} providers": {
+    "one": "{n} leverantör",
+    "other": "{n} leverantörer"
+  },
+  "{n} indexers": {
+    "one": "{n} indexerare",
+    "other": "{n} indexerare"
+  },
   "Usenet setup forgotten": "Usenet-konfiguration bortglömd",
   "Clear manga reading history": "Rensa mangaläshistorik",
   "Empties Continue reading and forgets every saved page.": "Tömmer Fortsätt läsa och glömmer varje sparad sida.",
   "No reading history to clear": "Ingen läshistorik att rensa",
   "Clear reading history?": "Rensa läshistorik?",
-  "Continue reading will be empty ({n} titles).": {"one":"Fortsätt läsa blir tomt ({n} titel).","other":"Fortsätt läsa blir tomt ({n} titlar)."},
+  "Continue reading will be empty ({n} titles).": {
+    "one": "Fortsätt läsa blir tomt ({n} titel).",
+    "other": "Fortsätt läsa blir tomt ({n} titlar)."
+  },
   "Reading history cleared": "Läshistorik rensad",
   "Clear novel reading history": "Rensa romanläshistorik",
   "Empties Continue reading and forgets every saved chapter position.": "Tömmer Fortsätt läsa och glömmer varje sparad kapitelposition.",
   "No novel history to clear": "Ingen romanhistorik att rensa",
   "Clear novel reading history?": "Rensa romanläshistorik?",
-  "Continue reading will be empty ({n} novels).": {"one":"Fortsätt läsa blir tomt ({n} roman).","other":"Fortsätt läsa blir tomt ({n} romaner)."},
+  "Continue reading will be empty ({n} novels).": {
+    "one": "Fortsätt läsa blir tomt ({n} roman).",
+    "other": "Fortsätt läsa blir tomt ({n} romaner)."
+  },
   "Novel reading history cleared": "Romanläshistorik rensad",
   "Delete account": "Radera konto",
   "Deletes @{username} with your profile, friends, messages and synced data. This can't be undone.": "Raderar @{username} tillsammans med din profil, vänner, meddelanden och synkad data. Det här går inte att ångra.",
@@ -4776,7 +5202,10 @@
   "From the lists your addons offer. Installing one adds it to Your addons.": "Från listorna som dina tillägg erbjuder. När du installerar ett läggs det till under Dina tillägg.",
   "Couldn't load this list from {name}.": "Kunde inte läsa in den här listan från {name}.",
   "This list is empty.": "Den här listan är tom.",
-  "Search {name} ({n} addons)": {"one":"Sök i {name} ({n} tillägg)","other":"Sök i {name} ({n} tillägg)"},
+  "Search {name} ({n} addons)": {
+    "one": "Sök i {name} ({n} tillägg)",
+    "other": "Sök i {name} ({n} tillägg)"
+  },
   "No addons match \"{query}\".": "Inga tillägg matchar \"{query}\".",
   "Set up": "Konfigurera",
   "Catalogs": "Kataloger",
@@ -4786,7 +5215,10 @@
   "Reading its plugins…": "Läser dess plugins…",
   "Reading its plugins: {done} of {total}": "Läser dess plugins: {done} av {total}",
   "No plugins in this repository.": "Inga plugins i det här förrådet.",
-  "{enabled} of {total} plugins enabled": {"one":"{enabled} av {total} plugin aktiverat","other":"{enabled} av {total} plugins aktiverade"},
+  "{enabled} of {total} plugins enabled": {
+    "one": "{enabled} av {total} plugin aktiverat",
+    "other": "{enabled} av {total} plugins aktiverade"
+  },
   "All on": "Alla på",
   "All off": "Alla av",
   "Search {count} plugins…": "Sök bland {count} plugins…",
@@ -4796,7 +5228,10 @@
   "None of its plugins lists titles to browse. They still find sources for what you play.": "Ingen av dess plugins listar titlar att bläddra i. De hittar fortfarande källor för det du spelar upp.",
   "Turned on, a plugin's catalogs show on Home, Discover and search, and its titles open on their own pages. Comic and novel plugins show in Manga and Novels.": "När den är på visas pluginens kataloger på Hem, Upptäck och i sökningen, och dess titlar öppnas på egna sidor. Serie- och romanplugins visas under Manga och Romaner.",
   "In Manga": "Under Manga",
-  "{n} catalogs: {names}{value}": {"one":"{n} katalog: {names}{value}","other":"{n} kataloger: {names}{value}"},
+  "{n} catalogs: {names}{value}": {
+    "one": "{n} katalog: {names}{value}",
+    "other": "{n} kataloger: {names}{value}"
+  },
   "Rows on Home · {name}": "Rader på Hem · {name}",
   "A row on Home": "En rad på Hem",
   "A card under \"More from {name}\", and on Discover": "Ett kort under \"Mer från {name}\" samt på Upptäck",
@@ -4902,7 +5337,10 @@
   "The sections in the navbar, in order: top to bottom on the rail; on a phone, the first three in the bar and the rest under More.": "Flikarna i navigeringsfältet i ordning: uppifrån och ner i sidofältet; på en mobil visas de tre första i fältet och resten under Mer.",
   "The sections in the navbar, in order: top to bottom on the rail; on a phone, left to right in a bar that slides.": "Flikarna i navigeringsfältet i ordning: uppifrån och ner i sidofältet; på en mobil visas de från vänster till höger i ett svepbart fält.",
   "Drag a row or use the arrows to move it; switch one off to hide it. VyseTV opens on the first one showing, and Back returns to it. Profile and settings are always there.": "Dra en rad eller använd pilarna för att flytta den; stäng av en för att dölja den. VyseTV öppnar den första synliga och Tillbaka återvänder dit. Profil och inställningar finns alltid kvar.",
-  "Left out {n} that aren't trackers": {"one":"Utelämnade {n} som inte är en tracker","other":"Utelämnade {n} som inte är trackers"},
+  "Left out {n} that aren't trackers": {
+    "one": "Utelämnade {n} som inte är en tracker",
+    "other": "Utelämnade {n} som inte är trackers"
+  },
   "Offer": "Erbjud",
   "Stop offering": "Sluta erbjuda",
   "Open its report card": "Öppna dess diagnoskort",
@@ -4934,13 +5372,22 @@
   "Type server addresses, passwords and API keys on your phone instead of with the remote.": "Skriv serveradresser, lösenord och API-nycklar på mobilen i stället för med fjärrkontrollen.",
   "NNTP providers": "NNTP-leverantörer",
   "None added yet": "Inga tillagda ännu",
-  "{n} providers, {on} on": {"one":"{n} leverantör, {on} på","other":"{n} leverantörer, {on} på"},
-  "{count}. {host}:{port} • {n} connections • Priority {priority}": {"one":"{count}. {host}:{port} • {n} anslutning • Prioritet {priority}","other":"{count}. {host}:{port} • {n} anslutningar • Prioritet {priority}"},
+  "{n} providers, {on} on": {
+    "one": "{n} leverantör, {on} på",
+    "other": "{n} leverantörer, {on} på"
+  },
+  "{count}. {host}:{port} • {n} connections • Priority {priority}": {
+    "one": "{count}. {host}:{port} • {n} anslutning • Prioritet {priority}",
+    "other": "{count}. {host}:{port} • {n} anslutningar • Prioritet {priority}"
+  },
   "Add NNTP provider": "Lägg till NNTP-leverantör",
   "That is as many providers as there can be (64).": "Det är maximalt antal leverantörer som går att ha (64).",
   "Priority {priority}": "Prioritet {priority}",
   "Newznab indexers": "Newznab-indexerare",
-  "{n} indexers, {on} on": {"one":"{n} indexerare, {on} på","other":"{n} indexerare, {on} på"},
+  "{n} indexers, {on} on": {
+    "one": "{n} indexerare, {on} på",
+    "other": "{n} indexerare, {on} på"
+  },
   "Add Newznab indexer": "Lägg till Newznab-indexerare",
   "That is as many indexers as there can be (20).": "Det är maximalt antal indexerare som går att ha (20).",
   "Search lower priorities only as fallback": "Sök lägre prioriteter endast som reserv",
@@ -4959,7 +5406,10 @@
   "Maximum release size": "Maximal utgåvestorlek",
   "A season pack counts per episode when the season says how many it has.": "Ett säsongspaket räknas per avsnitt när säsongen anger hur många avsnitt den har.",
   "Maximum release age": "Maximal ålder på utgåva",
-  "{n} days": {"one":"{n} dag","other":"{n} dagar"},
+  "{n} days": {
+    "one": "{n} dag",
+    "other": "{n} dagar"
+  },
   "Maximum results": "Maximalt antal resultat",
   "Results shown in all, from every indexer, after the filters and sorting. An indexer's own fetch limit stays as it is.": "Totalt antal resultat som visas från alla indexerare efter filtrering och sortering. Varje indexerares egen hämtningsgräns förblir oförändrad.",
   "Default fetch limit": "Standardgräns för hämtning",
@@ -5058,7 +5508,6 @@
   "Add tier": "Lägg till nivå",
   "Rules": "Regler",
   "Every matching score rule adds its points. Require and Exclude are filters; a minimum remaining count applies one only when enough releases are left. Rules read release names and what indexers say, not the video itself.": "Varje matchande poängregel lägger till sina poäng. Kräv och Uteslut är filter; ett minsta antal återstående tillämpar filtret bara när tillräckligt många utgåvor finns kvar. Regler läser utgåvenamn och information från indexerare, inte själva videon.",
-  "Add rule": "Lägg till regel",
   "Copy and paste": "Kopiera och klistra in",
   "To bring in a profile copied elsewhere, paste it on your phone: Edit on your phone, then Usenet.": "För att hämta en profil som kopierats någon annanstans, klistra in den på mobilen: Redigera på mobilen och sedan Usenet.",
   "Share this profile, or bring in one copied from VyseTV elsewhere. A profile holds no passwords or API keys.": "Dela den här profilen eller hämta en som kopierats från VyseTV på en annan enhet. En profil innehåller inga lösenord eller API-nycklar.",
@@ -5111,8 +5560,14 @@
   "Applying…": "Tillämpar…",
   "Tune {name}": "Trimma {name}",
   "Checking the connection limit: {count} accepted so far…": "Kontrollerar anslutningsgränsen: {count} godkända hittills…",
-  "Measuring port {port} with {n} connections…": {"one":"Mäter port {port} med {n} anslutning…","other":"Mäter port {port} med {n} anslutningar…"},
-  "Measuring {n} connections…": {"one":"Mäter {n} anslutning…","other":"Mäter {n} anslutningar…"},
+  "Measuring port {port} with {n} connections…": {
+    "one": "Mäter port {port} med {n} anslutning…",
+    "other": "Mäter port {port} med {n} anslutningar…"
+  },
+  "Measuring {n} connections…": {
+    "one": "Mäter {n} anslutning…",
+    "other": "Mäter {n} anslutningar…"
+  },
   "Could not download the test data. Check the internet connection and try again.": "Kunde inte ladda ner testdata. Kontrollera internetanslutningen och försök igen.",
   "This provider does not have the test articles, so its speed could not be measured.": "Den här leverantören saknar testartiklarna, så hastigheten kunde inte mätas.",
   "Too little arrived to measure a speed. Try again later.": "För lite data kom fram för att mäta hastigheten. Försök igen senare.",
@@ -5158,7 +5613,10 @@
   "Previous station": "Föregående station",
   "Next station": "Nästa station",
   "Sleep timer (15, 30, 60 minutes)": "Sovtimer (15, 30, 60 minuter)",
-  "Stops in {n} min": {"one":"Stoppar om {n} min","other":"Stoppar om {n} min"},
+  "Stops in {n} min": {
+    "one": "Stoppar om {n} min",
+    "other": "Stoppar om {n} min"
+  },
   "Remove this stream": "Ta bort den här strömmen",
   "A stream link starts with http:// or https://": "En strömlänk börjar med http:// eller https://",
   "Stream link": "Strömlänk",
@@ -5188,7 +5646,10 @@
   "Mixed genres": "Blandade genrer",
   "TV shows": "Serier",
   "Mix genres": "Blanda genrer",
-  "  ·  {n} titles": {"one":"  ·  {n} titel","other":"  ·  {n} titlar"},
+  "  ·  {n} titles": {
+    "one": "  ·  {n} titel",
+    "other": "  ·  {n} titlar"
+  },
   "Nothing has all of these. Try fewer must-haves or exclusions.": "Inget har alla dessa. Prova färre krav eller uteslutningar.",
   "Remove {label}": "Ta bort {label}",
   "Nothing to search": "Inget att söka i",
@@ -5227,7 +5688,10 @@
   "No episodes in this season yet.": "Inga avsnitt i den här säsongen ännu.",
   "Mark unwatched": "Markera som osedd",
   "Directed by": "Regisserad av",
-  "{n} shows": {"one":"{n} serie","other":"{n} serier"},
+  "{n} shows": {
+    "one": "{n} serie",
+    "other": "{n} serier"
+  },
   "Couldn't load {title}": "Kunde inte läsa in {title}",
   "Empty for now": "Tomt för tillfället",
   "Nothing in this library yet.": "Inget i det här biblioteket ännu.",
@@ -5236,7 +5700,10 @@
   "You're in, {who}": "Du är inne, {who}",
   "No servers on this account yet. Ones shared with you later will show up here.": "Inga servrar på det här kontot ännu. Servrar som delas med dig senare visas här.",
   "Found {name}.": "Hittade {name}.",
-  "Found {n} servers.": {"one":"Hittade {n} server.","other":"Hittade {n} servrar."},
+  "Found {n} servers.": {
+    "one": "Hittade {n} server.",
+    "other": "Hittade {n} servrar."
+  },
   "Welcome, {who}": "Välkommen, {who}",
   "Connected to {serverName}.": "Ansluten till {serverName}.",
   "The code expired. Get a new one.": "Koden har löpt ut. Hämta en ny.",
@@ -5313,7 +5780,10 @@
   "The highest-rated titles of all time": "Tidernas högst betygsatta titlar",
   "Joined LAN Bubble {bubbleId}": "Gick med i LAN-bubblan {bubbleId}",
   "{name} sent you a friend request": "{name} skickade en vänförfrågan till dig",
-  "{n} new friend requests": {"one":"{n} ny vänförfrågan","other":"{n} nya vänförfrågningar"},
+  "{n} new friend requests": {
+    "one": "{n} ny vänförfrågan",
+    "other": "{n} nya vänförfrågningar"
+  },
   "Music is on in your room. Open the room to listen along.": "Musik spelas i ditt rum. Öppna rummet för att lyssna med.",
   "{title} is on in your room. Open the room to watch together.": "{title} visas i ditt rum. Öppna rummet för att titta tillsammans.",
   "Lounge": "Lounge",
@@ -5523,32 +5993,68 @@
   "Any (OR)": "Någon (ELLER)",
   "Must have (AND)": "Måste ha (OCH)",
   "Exclude (NOT)": "Uteslut (INTE)",
-  "Removed {n} songs from Liked songs": {"one":"Tog bort {n} låt från Gillade låtar","other":"Tog bort {n} låtar från Gillade låtar"},
+  "Removed {n} songs from Liked songs": {
+    "one": "Tog bort {n} låt från Gillade låtar",
+    "other": "Tog bort {n} låtar från Gillade låtar"
+  },
   "Already in Liked songs": "Finns redan i Gillade låtar",
-  "Added {n} songs to Liked songs": {"one":"Lade till {n} låt i Gillade låtar","other":"Lade till {n} låtar i Gillade låtar"},
-  "Playing next: {n} songs": {"one":"Spelas härnäst: {n} låt","other":"Spelas härnäst: {n} låtar"},
-  "Added {n} songs to the queue": {"one":"Lade till {n} låt i kön","other":"Lade till {n} låtar i kön"},
+  "Added {n} songs to Liked songs": {
+    "one": "Lade till {n} låt i Gillade låtar",
+    "other": "Lade till {n} låtar i Gillade låtar"
+  },
+  "Playing next: {n} songs": {
+    "one": "Spelas härnäst: {n} låt",
+    "other": "Spelas härnäst: {n} låtar"
+  },
+  "Added {n} songs to the queue": {
+    "one": "Lade till {n} låt i kön",
+    "other": "Lade till {n} låtar i kön"
+  },
   "Tap songs": "Tryck på låtar",
   "Click the songs you want": "Klicka på låtarna du vill ha",
   "Like them all": "Gilla alla",
   "Unlike": "Ta bort gillamarkering",
   "Select songs": "Välj låtar",
   "Nothing new from {label}": "Inget nytt från {label}",
-  "Brought in {n} from {label}": {"one":"Importerade {n} från {label}","other":"Importerade {n} från {label}"},
+  "Brought in {n} from {label}": {
+    "one": "Importerade {n} från {label}",
+    "other": "Importerade {n} från {label}"
+  },
   "plan to watch, watching and on hold lists": "listorna planerar att se, tittar på och pausat",
   "Planning list": "Planeringslista",
   "Couldn't read your {label} lists: {e}": "Kunde inte läsa dina {label}-listor: {e}",
   "The import stopped part-way: {e}": "Importen avbröts halvvägs: {e}",
   "Reading your {label} lists…": "Läser dina {label}-listor…",
   "Everything on {label} is already in VyseTV.": "Allt på {label} finns redan i VyseTV.",
-  "Found {n} titles on {label}. Nothing there changes.": {"one":"Hittade {n} titel på {label}. Inget ändras där.","other":"Hittade {n} titlar på {label}. Inget ändras där."},
-  "{n} from your {watchlist}. New ones there keep coming in.": {"one":"{n} från din {watchlist}. Nya därifrån fortsätter komma in.","other":"{n} från din {watchlist}. Nya därifrån fortsätter komma in."},
+  "Found {n} titles on {label}. Nothing there changes.": {
+    "one": "Hittade {n} titel på {label}. Inget ändras där.",
+    "other": "Hittade {n} titlar på {label}. Inget ändras där."
+  },
+  "{n} from your {watchlist}. New ones there keep coming in.": {
+    "one": "{n} från din {watchlist}. Nya därifrån fortsätter komma in.",
+    "other": "{n} från din {watchlist}. Nya därifrån fortsätter komma in."
+  },
   "History and Continue watching": "Historik och Fortsätt titta",
-  "{n} with films or episodes watched there (the newest), ticked here": {"one":"{n} med filmer eller avsnitt sedda där (den nyaste), avbockad här","other":"{n} med filmer eller avsnitt sedda där (de nyaste), avbockade här"},
-  "{n} with films or episodes watched there, ticked here": {"one":"{n} med filmer eller avsnitt sedda där, avbockad här","other":"{n} med filmer eller avsnitt sedda där, avbockade här"},
-  "{n} watched (the newest)": {"one":"{n} sedd (den nyaste)","other":"{n} sedda (de nyaste)"},
-  "{n} watched": {"one":"{n} sedd","other":"{n} sedda"},
-  "{n} to pick up where you left off": {"one":"{n} att fortsätta där du slutade","other":"{n} att fortsätta där du slutade"},
+  "{n} with films or episodes watched there (the newest), ticked here": {
+    "one": "{n} med filmer eller avsnitt sedda där (den nyaste), avbockad här",
+    "other": "{n} med filmer eller avsnitt sedda där (de nyaste), avbockade här"
+  },
+  "{n} with films or episodes watched there, ticked here": {
+    "one": "{n} med filmer eller avsnitt sedda där, avbockad här",
+    "other": "{n} med filmer eller avsnitt sedda där, avbockade här"
+  },
+  "{n} watched (the newest)": {
+    "one": "{n} sedd (den nyaste)",
+    "other": "{n} sedda (de nyaste)"
+  },
+  "{n} watched": {
+    "one": "{n} sedd",
+    "other": "{n} sedda"
+  },
+  "{n} to pick up where you left off": {
+    "one": "{n} att fortsätta där du slutade",
+    "other": "{n} att fortsätta där du slutade"
+  },
   "Connect {label} from VyseTV on a computer for now": "Anslut {label} från VyseTV på en dator tills vidare",
   "{label} connected": "{label} anslutet",
   "{label} connected as {name}": "{label} anslutet som {name}",
@@ -5579,5 +6085,11 @@
   "Every episode": "Varje avsnitt",
   "Mark all unwatched?": "Markera alla som osedda?",
   "Every episode of {title} goes back to unwatched, here and on Trakt or Simkl if you use them.": "Alla avsnitt av {title} återställs till osedda, här och på Trakt eller Simkl om du använder dem.",
-  "All watched": "Alla sedda"
+  "All watched": "Alla sedda",
+  "Light theme": "Ljust tema",
+  "Dark theme": "Mörkt tema",
+  "Reading mode": "Läsläge",
+  "Scroll": "Rulla",
+  "Page flip": "Bläddra",
+  "Tap zones": "Tryckzoner"
 }

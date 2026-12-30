@@ -18,8 +18,8 @@ Future<bool> allowP2p(BuildContext context, {String? who}) async {
       backgroundColor: VyseColors.surfaceHi,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
       title: Text(tr('Allow P2P streaming?'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-      content: SizedBox(
-        width: 380,
+      content: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 380),
         child: ownText(
           '${who == null ? tr('This source streams peer to peer, so you connect directly to other people sharing it. They can see your IP address and your internet provider.') : tr('{who} wants to watch a source together that streams peer to peer, so you connect directly to other people sharing it. They can see your IP address and your internet provider.', {'who': who})}\n\n${tr('Allowing turns on P2P streaming. You can turn it off any time in your Playback settings.')}',
           style: TextStyle(color: VyseColors.textDim, height: 1.5),
@@ -96,8 +96,8 @@ class _WaitingState extends State<_Waiting> {
         backgroundColor: VyseColors.surfaceHi,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
         title: Text(tr('Waiting for everyone'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-        content: SizedBox(
-          width: 380,
+        content: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 380),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,

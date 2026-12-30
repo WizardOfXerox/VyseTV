@@ -285,9 +285,8 @@ class _SectionExtensionsDialogState extends State<_SectionExtensionsDialog> {
       backgroundColor: VyseColors.surface,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       title: Text(tr('{label} extensions', {'label': tr(kind.label)}), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-      content: SizedBox(
-        width: 560,
-        height: 460,
+      content: ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: 560, maxHeight: 460),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

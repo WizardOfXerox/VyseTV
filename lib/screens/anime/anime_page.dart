@@ -1200,8 +1200,8 @@ class _AnimeFiltersState extends State<_AnimeFilters> {
         backgroundColor: VyseColors.surfaceHi,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
         title: Text(tr('Adult anime (18+)'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-        content: SizedBox(
-          width: 380,
+        content: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 380),
           child: Text(
             tr('This shows hentai and other titles AniList marks as adult, including explicit cover art. '
             "Only turn it on if you're 18 or older. You can turn it off again here."),

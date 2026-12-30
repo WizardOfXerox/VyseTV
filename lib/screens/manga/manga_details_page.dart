@@ -219,17 +219,33 @@ class _MangaDetailsPageState extends State<MangaDetailsPage> {
         ),
       );
 
-  Widget _wideHero() => Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-        _cover((MediaQuery.sizeOf(context).width * .14).clamp(200.0, 280.0)),
-        const SizedBox(width: 36),
+  Widget _wideHero() {
+    final s = MediaQuery.sizeOf(context);
+    final byH = (s.height * .56 / 1.5).clamp(120.0, 280.0);
+    final byW = (s.width * .15).clamp(140.0, 280.0);
+    return Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+      _cover(byW < byH ? byW : byH),
+      SizedBox(width: s.width < 820 ? 22 : 36),
+      Expanded(child: _info()),
+    ]);
+  }
+
+  Widget _phoneHero() {
+    final s = MediaQuery.sizeOf(context);
+    if (Layout.isLandscapePhone(context)) {
+      final w = (s.height * .58 / 1.5).clamp(96.0, 156.0);
+      return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        _cover(w),
+        const SizedBox(width: 20),
         Expanded(child: _info()),
       ]);
-
-  Widget _phoneHero() => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Center(child: _cover(180)),
-        const SizedBox(height: 22),
-        _info(),
-      ]);
+    }
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Center(child: _cover((s.width * .48).clamp(140.0, 190.0))),
+      const SizedBox(height: 22),
+      _info(),
+    ]);
+  }
 
   Widget _info() {
     final phone = Layout.isPhone(context);

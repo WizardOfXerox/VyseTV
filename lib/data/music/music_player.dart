@@ -180,7 +180,7 @@ class MusicPlayer extends ChangeNotifier {
   bool _gated(String action, [Duration? at]) => partyGate?.call(action, at) ?? false;
 
   MusicTrack? get current => index >= 0 && index < queue.length ? queue[index] : null;
-  bool get busy => resolving || (buffering && !playing);
+  bool get busy => (resolving && !(_openCalled && playing)) || (buffering && !playing);
   bool get hasNext => index < queue.length - 1 || repeat == LoopMode.all;
   List<MusicTrack> get upNext => index < 0 ? const [] : queue.sublist(index + 1);
 

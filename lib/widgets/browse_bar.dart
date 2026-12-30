@@ -34,19 +34,24 @@ class BrowseBar extends StatelessWidget {
       final wide = c.maxWidth >= 860;
       return DpadRail(wholeLine: true, child: Row(children: [
         Expanded(
-          // (the first word, not the room round it, lines up with the page's edge)
-          child: Transform.translate(
-            offset: const Offset(-_room, 0),
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(children: [
+              if (kinds != null) ...[kinds!(context, wide), SizedBox(width: wide ? 18 : 2)],
+              for (final (i, m) in menus.indexed) ...[if (i > 0) SizedBox(width: Liquid.on ? 8 : 2), m],
+            ]),
+          ),
+        ),
+        if (trailing.isNotEmpty)
+          ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: c.maxWidth * (c.maxWidth < 420 ? 0.5 : 0.45)),
             child: SingleChildScrollView(
               scrollDirection: Axis.horizontal,
-              child: Row(children: [
-                if (kinds != null) ...[kinds!(context, wide), SizedBox(width: wide ? 18 : 2)],
-                for (final (i, m) in menus.indexed) ...[if (i > 0) SizedBox(width: Liquid.on ? 8 : 2), m],
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                for (final w in trailing) ...[const SizedBox(width: 8), w],
               ]),
             ),
           ),
-        ),
-        for (final w in trailing) ...[const SizedBox(width: 8), w],
       ]));
     },
   );

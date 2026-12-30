@@ -9,6 +9,7 @@ import 'package:http/http.dart' as http;
 
 import '../../core/lang.dart';
 import '../../models/translation/translation_models.dart';
+import 'ai_quota_guard.dart';
 import 'local_llama_ffi.dart';
 import 'local_model_manager.dart';
 import 'translation_settings.dart';
@@ -42,6 +43,7 @@ class AiTranslationService {
       provider: provider,
       targetLang: targetLang,
       sourceLang: sourceLang,
+      feature: AiFeature.quickTranslate,
     );
     return results.first.trim();
   }
@@ -53,11 +55,20 @@ class AiTranslationService {
     required TranslationProvider provider,
     required String targetLang,
     String sourceLang = 'auto',
+    AiFeature feature = AiFeature.novelTranslate,
     void Function(int done, int total)? onProgress,
   }) async {
     if (texts.isEmpty) return const [];
     if (!AiTranslationSettings.hasCredentialsFor(provider)) {
       throw StateError(tr('{label} requires an API key in Settings > Reading > AI translation.', {'label': provider.label}));
+    }
+
+    if (provider != TranslationProvider.localGguf && provider != TranslationProvider.google) {
+      final estTokens = texts.fold<int>(0, (sum, t) => sum + estimateAiTokens(t));
+      final decision = await AiQuotaGuard.check(feature, estimatedTokens: estTokens);
+      if (!decision.allowed) {
+        throw StateError(decision.deniedReason ?? 'AI quota limit reached.');
+      }
     }
 
     if (provider == TranslationProvider.localGguf && LocalModelManager.instance.activePath.value.isEmpty) {
@@ -86,6 +97,11 @@ class AiTranslationService {
         targetLang: targetLang,
         sourceLang: sourceLang,
       );
+      if (provider != TranslationProvider.localGguf && provider != TranslationProvider.google) {
+        final spent = chunk.fold<int>(0, (sum, t) => sum + estimateAiTokens(t)) +
+            translated.fold<int>(0, (sum, t) => sum + estimateAiTokens(t));
+        unawaited(AiQuotaGuard.recordUsage(feature, spent));
+      }
       for (var i = 0; i < chunk.length; i++) {
         final val = (i < translated.length ? translated[i] : '').trim();
         out[start + i] = val.isEmpty ? chunk[i] : val;

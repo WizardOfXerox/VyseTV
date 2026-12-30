@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/lang.dart';
 import '../../models/novel/novel.dart';
+import 'novel_transforms.dart';
 
 /// Favorite Light Novels persisted in `SharedPreferences` (synced across devices).
 abstract final class NovelFavorites {
@@ -310,6 +311,28 @@ enum NovelReaderTheme {
   const NovelReaderTheme(this._label);
   final String _label;
   String get label => tr(_label);
+  bool get isDark => this != NovelReaderTheme.sepia && this != NovelReaderTheme.paper;
+}
+
+/// How chapters advance in the reader (WebNovel's Scroll vs Page Flip switch).
+enum NovelReadingMode {
+  scroll('Scroll'),
+  paged('Page flip');
+
+  const NovelReadingMode(this._label);
+  final String _label;
+  String get label => tr(_label);
+}
+
+/// Tap-zone behavior when tapping the page while reading (WebNovel Controls).
+enum NovelTapMode {
+  sides('Left / Right'),
+  oneHand('One-hand'),
+  menuOnly('Menu only');
+
+  const NovelTapMode(this._label);
+  final String _label;
+  String get label => tr(_label);
 }
 
 enum NovelFontFamily {
@@ -342,6 +365,12 @@ class NovelReaderSettings {
     this.showProgressBar = true,
     this.brightness = 1.0,
     this.autoScrollSpeed = 36.0,
+    this.readingMode = NovelReadingMode.scroll,
+    this.tapMode = NovelTapMode.sides,
+    this.highlightDialogue = false,
+    this.cleanFormatting = true,
+    this.readingRuler = false,
+    this.proofreadRules = const [],
   });
 
   final double fontSize;
@@ -359,6 +388,12 @@ class NovelReaderSettings {
   final bool showProgressBar;
   final double brightness;
   final double autoScrollSpeed;
+  final NovelReadingMode readingMode;
+  final NovelTapMode tapMode;
+  final bool highlightDialogue;
+  final bool cleanFormatting;
+  final bool readingRuler;
+  final List<ProofreadRule> proofreadRules;
 
   Color get backgroundColor => switch (theme) {
     NovelReaderTheme.midnight => const Color(0xFF0A0E17),
@@ -403,6 +438,12 @@ class NovelReaderSettings {
     bool? showProgressBar,
     double? brightness,
     double? autoScrollSpeed,
+    NovelReadingMode? readingMode,
+    NovelTapMode? tapMode,
+    bool? highlightDialogue,
+    bool? cleanFormatting,
+    bool? readingRuler,
+    List<ProofreadRule>? proofreadRules,
   }) => NovelReaderSettings(
     fontSize: (fontSize ?? this.fontSize).clamp(13.0, 30.0),
     lineHeight: (lineHeight ?? this.lineHeight).clamp(1.25, 2.25),
@@ -419,6 +460,12 @@ class NovelReaderSettings {
     showProgressBar: showProgressBar ?? this.showProgressBar,
     brightness: (brightness ?? this.brightness).clamp(0.35, 1.0),
     autoScrollSpeed: (autoScrollSpeed ?? this.autoScrollSpeed).clamp(10.0, 120.0),
+    readingMode: readingMode ?? this.readingMode,
+    tapMode: tapMode ?? this.tapMode,
+    highlightDialogue: highlightDialogue ?? this.highlightDialogue,
+    cleanFormatting: cleanFormatting ?? this.cleanFormatting,
+    readingRuler: readingRuler ?? this.readingRuler,
+    proofreadRules: proofreadRules ?? this.proofreadRules,
   );
 
   Map<String, Object?> toJson() => {
@@ -437,6 +484,12 @@ class NovelReaderSettings {
     'showProgressBar': showProgressBar,
     'brightness': brightness,
     'autoScrollSpeed': autoScrollSpeed,
+    'readingMode': readingMode.name,
+    'tapMode': tapMode.name,
+    'highlightDialogue': highlightDialogue,
+    'cleanFormatting': cleanFormatting,
+    'readingRuler': readingRuler,
+    'proofreadRules': [for (final r in proofreadRules) r.toJson()],
   };
 
   static NovelReaderSettings fromJson(Object? j) {
@@ -445,6 +498,17 @@ class NovelReaderSettings {
     final theme = NovelReaderTheme.values.where((t) => t.name == themeName).firstOrNull ?? NovelReaderTheme.midnight;
     final fontName = '${j['fontFamily'] ?? ''}';
     final fontFamily = NovelFontFamily.values.where((f) => f.name == fontName).firstOrNull ?? NovelFontFamily.system;
+    final modeName = '${j['readingMode'] ?? ''}';
+    final readingMode = NovelReadingMode.values.where((m) => m.name == modeName).firstOrNull ?? NovelReadingMode.scroll;
+    final tapName = '${j['tapMode'] ?? ''}';
+    final tapMode = NovelTapMode.values.where((m) => m.name == tapName).firstOrNull ??
+        (j['tapToScroll'] == false ? NovelTapMode.menuOnly : NovelTapMode.sides);
+    final rawRules = j['proofreadRules'];
+    final rules = <ProofreadRule>[
+      if (rawRules is List)
+        for (final r in rawRules)
+          if (ProofreadRule.fromJson(r) case final parsed?) parsed,
+    ];
     return NovelReaderSettings(
       fontSize: ((j['fontSize'] as num?)?.toDouble() ?? 18.0).clamp(13.0, 30.0),
       lineHeight: ((j['lineHeight'] as num?)?.toDouble() ?? 1.68).clamp(1.25, 2.25),
@@ -461,6 +525,12 @@ class NovelReaderSettings {
       showProgressBar: j['showProgressBar'] != false,
       brightness: ((j['brightness'] as num?)?.toDouble() ?? 1.0).clamp(0.35, 1.0),
       autoScrollSpeed: ((j['autoScrollSpeed'] as num?)?.toDouble() ?? 36.0).clamp(10.0, 120.0),
+      readingMode: readingMode,
+      tapMode: tapMode,
+      highlightDialogue: j['highlightDialogue'] == true,
+      cleanFormatting: j['cleanFormatting'] != false,
+      readingRuler: j['readingRuler'] == true,
+      proofreadRules: rules,
     );
   }
 

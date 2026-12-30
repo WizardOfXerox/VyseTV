@@ -95,8 +95,8 @@ Future<void> _showDnsOn(BuildContext context) => showVyseDialog<void>(
     insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
     scrollable: true,
     title: Text(tr('Encrypted DNS is on'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-    content: SizedBox(
-      width: 400,
+    content: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 400),
       child: Text(
         tr("TMDB, where VyseTV looks up films and shows, didn't answer through your network's DNS, so VyseTV "
         'turned on Encrypted DNS with Cloudflare 1.1.1.1. It finds TMDB and the other sites VyseTV uses privately, '

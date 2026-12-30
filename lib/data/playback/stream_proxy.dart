@@ -6,6 +6,7 @@ import 'dart:typed_data';
 
 import '../../core/platform/tizen_tv.dart' show LinuxTv;
 import '../../mpv/support/relay_log.dart';
+import 'ts_demask.dart';
 
 /// Local HLS relay on 127.0.0.1, modelled on the London relay's stream-proxy + nginx pipes.
 ///
@@ -495,8 +496,18 @@ class StreamProxy {
       if (!moved) break;
       head.add(body.current);
       final bytes = head.toBytes();
-      if (!_png(bytes)) break;
-      inside = hiddenVideo(bytes);
+      if (_png(bytes)) {
+        inside = hiddenVideo(bytes);
+      } else if (looksLikeDisguisedImageHeader(bytes)) {
+        final off = findDisguisedMediaOffset(bytes);
+        if (off > 0) {
+          inside = (start: off, length: null);
+        } else if (bytes.length >= 4096) {
+          break;
+        }
+      } else {
+        break;
+      }
       if (inside != null || bytes.length >= 65536) break;
     }
     // where this answer's bytes sit in the piece, so a transfer that breaks off can be carried on

@@ -290,8 +290,8 @@ class _SaveDialogState extends State<_SaveDialog> {
       backgroundColor: const Color(0xFF101118),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
       title: ownText(_update ? tr('Update your copy') : tr('Save to my playlists'), style: const TextStyle(fontWeight: FontWeight.w800)),
-      content: SizedBox(
-        width: 400,
+      content: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 400),
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           TextField(
             controller: _name,

@@ -442,7 +442,9 @@
   "Debrid keys, FebBox token, custom TMDB key, AI Translation keys, and Usenet providers/indexers. Keep private.": "디브리드 키, FebBox 토큰, 사용자 지정 TMDB 키, AI 번역 키, Usenet 제공업체/인덱서 정보예요. 외부에 공개하지 마세요.",
   "VyseTV Backup & Restore": "VyseTV 백업 및 복원",
   "Connected to {device} (profile: {profile}).": "{device}에 연결됨 (프로필: {profile}).",
-  "Selected backup holds {n} items.": {"other":"선택한 백업에 항목 {n}개가 들어 있어요."},
+  "Selected backup holds {n} items.": {
+    "other": "선택한 백업에 항목 {n}개가 들어 있어요."
+  },
   "It includes API keys.": "API 키가 포함되어 있어요.",
   "Download Backup (.json)": "백업 다운로드 (.json)",
   "Restore onto {device}": "{device}에 복원",
@@ -599,7 +601,9 @@
   "This link isn't a video file. Pick another source and try again.": "이 링크는 동영상 파일이 아니에요. 다른 소스를 선택해 다시 시도해 주세요.",
   "This chapter has no pages to download (it may be locked on its site).": "이 챕터에 다운로드할 페이지가 없어요 (원본 사이트에서 잠겨 있을 수 있어요).",
   "Live streams can't be downloaded.": "라이브 스트림은 다운로드할 수 없어요.",
-  "Wrong 6-digit code ({n} attempts remaining)": {"other":"잘못된 6자리 코드예요 (남은 시도 {n}회)"},
+  "Wrong 6-digit code ({n} attempts remaining)": {
+    "other": "잘못된 6자리 코드예요 (남은 시도 {n}회)"
+  },
   "Disabled": "비활성화됨",
   "Scanned QR code is empty": "스캔한 QR 코드가 비어 있어요",
   "Joined Bubble {bubbleId}": "버블 {bubbleId}에 참여했어요",
@@ -1265,7 +1269,9 @@
   "Dolby Vision is not shown · {whyNot}": "Dolby Vision 미표시 · {whyNot}",
   "mono": "모노",
   "stereo": "스테레오",
-  "{n} channels": {"other":"{n}채널"},
+  "{n} channels": {
+    "other": "{n}채널"
+  },
   "As the TV's sound settings send it · immersive ({immersive})": "TV 오디오 설정대로 출력 · 입체 음향 ({immersive})",
   "As the TV's sound settings send it": "TV 오디오 설정대로 출력",
   "Passthrough is off": "패스스루 꺼짐",
@@ -1331,8 +1337,12 @@
   "Favorites": "즐겨찾기",
   "Recent": "최근",
   "My Streams": "내 스트림",
-  "{n} plugins: {names} and {more} more": {"other":"플러그인 {n}개: {names} 외 {more}개"},
-  "{n} plugins: {names}": {"other":"플러그인 {n}개: {names}"},
+  "{n} plugins: {names} and {more} more": {
+    "other": "플러그인 {n}개: {names} 외 {more}개"
+  },
+  "{n} plugins: {names}": {
+    "other": "플러그인 {n}개: {names}"
+  },
   "Anything": "모두",
   "That link is gone (404): the file was deleted or moved.": "링크를 찾을 수 없어요 (404): 파일이 삭제되었거나 이동됐어요.",
   "Couldn't read that link. Check it (a repo.json, or an addon's manifest.json).": "링크를 읽을 수 없어요. repo.json 또는 애드온의 manifest.json 주소인지 확인해 주세요.",
@@ -1568,8 +1578,12 @@
   "Couldn't download it: {why}": "다운로드하지 못했어요: {why}",
   "no connection": "연결 없음",
   "Telegram can't be reached. Check the connection; if Telegram is blocked where you are, add a proxy.": "Telegram에 연결할 수 없어요. 네트워크 연결을 확인하고, 현재 지역에서 Telegram이 차단되어 있다면 프록시를 추가해 주세요.",
-  "Telegram asks to wait {n} minutes before trying again.": {"other":"Telegram에서 다시 시도하기 전에 {n}분 기다려 달라고 요청했어요."},
-  "Telegram asks to wait {n} seconds before trying again.": {"other":"Telegram에서 다시 시도하기 전에 {n}초 기다려 달라고 요청했어요."},
+  "Telegram asks to wait {n} minutes before trying again.": {
+    "other": "Telegram에서 다시 시도하기 전에 {n}분 기다려 달라고 요청했어요."
+  },
+  "Telegram asks to wait {n} seconds before trying again.": {
+    "other": "Telegram에서 다시 시도하기 전에 {n}초 기다려 달라고 요청했어요."
+  },
   "Telegram asks to wait a moment before trying again.": "Telegram에서 다시 시도하기 전에 잠시 기다려 달라고 요청했어요.",
   "That phone number isn't right. Put it with the country code, as +44 7700 900123.": "전화번호가 올바르지 않아요. +44 7700 900123처럼 국가 번호를 포함해 입력해 주세요.",
   "Telegram has blocked this phone number.": "Telegram에서 이 전화번호를 차단했어요.",
@@ -1742,8 +1756,12 @@
   "Last request failed: API key rejected": "마지막 요청 실패: API 키 거부됨",
   "Last request failed: could not reach the indexer": "마지막 요청 실패: 인덱서에 연결할 수 없음",
   "Last request failed: unexpected response": "마지막 요청 실패: 예기치 않은 응답",
-  "{n} API hits left": {"other":"남은 API 호출 {n}회"},
-  "{n} grabs left": {"other":"남은 가져오기 {n}회"},
+  "{n} API hits left": {
+    "other": "남은 API 호출 {n}회"
+  },
+  "{n} grabs left": {
+    "other": "남은 가져오기 {n}회"
+  },
   "{parts} (as of {at})": "{parts} ({at} 기준)",
   "Indexer connection succeeded.": "인덱서 연결에 성공했어요.",
   "Could not connect. Check the API URL, key and indexer limits.": "연결할 수 없어요. API URL, 키, 인덱서 한도를 확인해 주세요.",
@@ -1873,8 +1891,12 @@
   "That is too long for a sorting profile.": "정렬 프로필로는 너무 길어요.",
   "That isn't a sorting profile. Paste all of what was copied.": "정렬 프로필이 아니에요. 복사한 내용을 모두 붙여넣으세요.",
   "That isn't a sorting profile.": "정렬 프로필이 아니에요.",
-  "{n} tiers": {"other":"등급 {n}개"},
-  "{n} rules": {"other":"규칙 {n}개"},
+  "{n} tiers": {
+    "other": "등급 {n}개"
+  },
+  "{n} rules": {
+    "other": "규칙 {n}개"
+  },
   "Multiple audio languages": "다국어 오디오",
   "Dual audio": "이중 오디오",
   "Quality tier": "화질 등급",
@@ -1975,7 +1997,9 @@
   "{pausedSearches} paused": "일시중지 {pausedSearches}",
   "Searches": "검색",
   "Searches with results": "결과가 있는 검색",
-  "{percent}% · {n} releases on average": {"other":"{percent}% · 평균 릴리스 {n}개"},
+  "{percent}% · {n} releases on average": {
+    "other": "{percent}% · 평균 릴리스 {n}개"
+  },
   "Average response": "평균 응답 시간",
   "{avg} ms": "{avg} ms",
   "Limit answers": "한도 초과 응답",
@@ -2192,10 +2216,14 @@
   "From AniList": "AniList에서 가져옴",
   "Close search": "검색 닫기",
   "Search anime": "애니메이션 검색",
-  "{n} episodes": {"other":"에피소드 {n}개"},
+  "{n} episodes": {
+    "other": "에피소드 {n}개"
+  },
   "See it": "보기",
   "Any genre": "모든 장르",
-  "{n} picked": {"other":"{n}개 선택됨"},
+  "{n} picked": {
+    "other": "{n}개 선택됨"
+  },
   "Not {first}": "{first} 제외",
   "Sort": "정렬",
   "Best match": "관련성순",
@@ -2218,10 +2246,14 @@
   "Couldn't load more · Retry": "더 불러오지 못했어요 · 다시 시도",
   "That's everything": "모두 확인했어요",
   "5,000+ titles": "작품 5,000개 이상",
-  "{n} titles": {"other":"작품 {n}개"},
+  "{n} titles": {
+    "other": "작품 {n}개"
+  },
   "Search anime by name (English, romaji or Japanese)": "이름으로 애니메이션 검색(영어, 로마자, 일본어)",
   "Clear": "지우기",
-  "{n} ep": {"other":"{n}화"},
+  "{n} ep": {
+    "other": "{n}화"
+  },
   "Must have {g}": "{g} 필수",
   "Not {g}": "{g} 제외",
   "Not {t}": "{t} 제외",
@@ -2268,8 +2300,12 @@
   "Any": "전체",
   "Downloading {title}": "{title} 다운로드 중",
   "Every chapter is in Downloads": "모든 챕터가 다운로드에 있어요",
-  "Downloading {n} chapters": {"other":"챕터 {n}개 다운로드 중"},
-  "{done} of {n} downloaded": {"other":"{n}개 중 {done}개 다운로드됨"},
+  "Downloading {n} chapters": {
+    "other": "챕터 {n}개 다운로드 중"
+  },
+  "{done} of {n} downloaded": {
+    "other": "{n}개 중 {done}개 다운로드됨"
+  },
   "Download": "다운로드",
   "Download the rest": "나머지 다운로드",
   "Unavailable": "이용 불가",
@@ -2282,7 +2318,9 @@
   "This source may be down. Try again, or pick another result.": "소스가 작동하지 않을 수 있어요. 다시 시도하거나 다른 결과를 선택하세요.",
   "No chapters found": "챕터를 찾지 못했어요",
   "Try another result for this book.": "이 책의 다른 검색 결과를 시도하세요.",
-  "{n} chapters": {"other":"챕터 {n}개"},
+  "{n} chapters": {
+    "other": "챕터 {n}개"
+  },
   "On this device": "이 기기에 있음",
   "Download this chapter": "이 챕터 다운로드",
   "Go on downloading": "다운로드 계속하기",
@@ -2299,8 +2337,12 @@
   "Playback speed": "재생 속도",
   "End of chapter": "챕터 끝",
   "Sleep timer": "취침 타이머",
-  "{n} min": {"other":"{n}분"},
-  "{n} minutes": {"other":"{n}분"},
+  "{n} min": {
+    "other": "{n}분"
+  },
+  "{n} minutes": {
+    "other": "{n}분"
+  },
   "Turn off": "끄기",
   "Thousands of books, read aloud": "귀로 듣는 수천 권의 책",
   "Titles and authors": "제목 및 저자",
@@ -2310,7 +2352,9 @@
   "Couldn't search right now": "지금은 검색할 수 없어요",
   "No audiobooks for \"{query}\"": "\"{query}\"에 대한 오디오북이 없어요",
   "Try the author, or fewer words.": "저자 이름으로 찾거나 단어 수를 줄여 보세요.",
-  "{n} results": {"other":"결과 {n}개"},
+  "{n} results": {
+    "other": "결과 {n}개"
+  },
   "Business": "비즈니스",
   "Philosophy": "철학",
   "Detective": "탐정",
@@ -2357,15 +2401,23 @@
   "Japanese audio with subtitles": "일본어 오디오와 자막",
   "Sub": "자막",
   "Dub": "더빙",
-  "{n} films": {"other":"영화 {n}편"},
-  "{n} videos": {"other":"동영상 {n}개"},
-  "{name} · {n} films, in release order": {"other":"{name} · 영화 {n}편, 개봉순"},
+  "{n} films": {
+    "other": "영화 {n}편"
+  },
+  "{n} videos": {
+    "other": "동영상 {n}개"
+  },
+  "{name} · {n} films, in release order": {
+    "other": "{name} · 영화 {n}편, 개봉순"
+  },
   "The whole series": "시리즈 전체",
   "Cast": "출연진",
   "Starring": "주연",
   "Franchise": "프랜차이즈",
   "Picked from what fans of this also watch": "이 작품의 팬들이 함께 보는 작품",
-  "{n} seasons": {"other":"시즌 {n}개"},
+  "{n} seasons": {
+    "other": "시즌 {n}개"
+  },
   "Couldn't open the link": "링크를 열 수 없어요",
   "Back (Esc)": "뒤로(Esc)",
   "Created by": "제작",
@@ -2392,7 +2444,9 @@
   "Play E{number}": "{number}화 재생",
   "Watched": "시청함",
   "Mark watched": "시청함으로 표시",
-  "{n} of {out} watched": {"other":"{out}개 중 {n}개 시청함"},
+  "{n} of {out} watched": {
+    "other": "{out}개 중 {n}개 시청함"
+  },
   "Mark season unwatched": "시즌을 시청하지 않음으로 표시",
   "Mark season watched": "시즌을 시청함으로 표시",
   "Mark all unwatched": "모두 시청하지 않음으로 표시",
@@ -2400,11 +2454,21 @@
   "Download episodes…": "에피소드 다운로드…",
   "Download Specials": "스페셜 다운로드",
   "Download Season {season}": "시즌 {season} 다운로드",
-  "Download {n}": {"other":"{n}개 다운로드"},
-  "Finding streams for {n} episode(s)…": {"other":"에피소드 {n}개의 스트림 찾는 중…"},
-  "{n} queued": {"other":"{n}개 대기열에 추가됨"},
-  "{n} already in Downloads": {"other":"{n}개는 이미 다운로드에 있음"},
-  "{n} had no direct source": {"other":"{n}개는 직접 소스 없음"},
+  "Download {n}": {
+    "other": "{n}개 다운로드"
+  },
+  "Finding streams for {n} episode(s)…": {
+    "other": "에피소드 {n}개의 스트림 찾는 중…"
+  },
+  "{n} queued": {
+    "other": "{n}개 대기열에 추가됨"
+  },
+  "{n} already in Downloads": {
+    "other": "{n}개는 이미 다운로드에 있음"
+  },
+  "{n} had no direct source": {
+    "other": "{n}개는 직접 소스 없음"
+  },
   "Nothing queued": "대기열에 추가된 항목 없음",
   "EPISODES {from}–{to}": "에피소드 {from}–{to}",
   "of {total}": "/ {total}",
@@ -2417,7 +2481,9 @@
   "Known for": "대표작",
   "Photos": "사진",
   "Age {age}": "{age}세",
-  "{n} credits": {"other":"출연작 {n}편"},
+  "{n} credits": {
+    "other": "출연작 {n}편"
+  },
   "No biography yet.": "아직 소개가 없어요.",
   "Show less": "접기",
   "Read more": "더 보기",
@@ -2428,11 +2494,17 @@
   "Birthplace": "출생지",
   "Credits (of a person)": "출연작",
   "Filmography": "필모그래피",
-  "Show all {n}": {"other":"{n}개 모두 보기"},
+  "Show all {n}": {
+    "other": "{n}개 모두 보기"
+  },
   "Upcoming": "공개 예정",
-  "{n} eps": {"other":"{n}화"},
+  "{n} eps": {
+    "other": "{n}화"
+  },
   "No Shorts sources installed. Open Browse plugins > Shorts to install DramaBox or ReelShort.": "설치된 쇼츠 소스가 없어요. 플러그인 둘러보기 > 쇼츠에서 DramaBox 또는 ReelShort를 설치하세요.",
-  "Show {n} titles": {"other":"작품 {n}개 보기"},
+  "Show {n} titles": {
+    "other": "작품 {n}개 보기"
+  },
   "From your addons": "내 애드온에서",
   "No Shorts sources installed yet. Install DramaBox, ReelShort, or ShortTV in Browse plugins.": "아직 설치된 쇼츠 소스가 없어요. 플러그인 둘러보기에서 DramaBox, ReelShort, ShortTV를 설치하세요.",
   "TMDB is off and none of your metadata addons has a catalog for this page. Turn one on in Settings > Sources > Addons.": "TMDB가 꺼져 있고 이 페이지용 카탈로그가 있는 메타데이터 애드온도 없어요. 설정 > 소스 > 애드온에서 하나를 켜세요.",
@@ -2476,20 +2548,28 @@
   "Pause all": "모두 일시정지",
   "Resume all": "모두 다시 시작",
   "Show fewer": "간단히 보기",
-  "{n} more": {"other":"{n}개 더 보기"},
+  "{n} more": {
+    "other": "{n}개 더 보기"
+  },
   "Remove": "제거",
   "Search your downloads": "다운로드 검색",
   "Done": "완료",
-  "{n} selected": {"other":"{n}개 선택됨"},
+  "{n} selected": {
+    "other": "{n}개 선택됨"
+  },
   "Play all": "모두 재생",
   "Shuffle": "셔플",
   "See all": "모두 보기",
   "Downloaded file is missing from this device": "다운로드한 파일이 이 기기에 없어요",
   "Stop and remove this download?": "이 다운로드를 중지하고 제거할까요?",
-  "Delete {n} downloads?": {"other":"다운로드 {n}개를 삭제할까요?"},
+  "Delete {n} downloads?": {
+    "other": "다운로드 {n}개를 삭제할까요?"
+  },
   "What's been downloaded of {title} so far is deleted.": "지금까지 다운로드한 {title} 파일이 삭제돼요.",
   "{title} is deleted from this device.": "{title}이(가) 이 기기에서 삭제돼요.",
-  "{n} downloads of {title} are deleted from this device.": {"other":"{title} 다운로드 {n}개가 이 기기에서 삭제됩니다."},
+  "{n} downloads of {title} are deleted from this device.": {
+    "other": "{title} 다운로드 {n}개가 이 기기에서 삭제됩니다."
+  },
   "They are deleted from this device.": "이 기기에서 삭제됩니다.",
   "Keep it": "유지",
   "Keep them": "유지",
@@ -2497,8 +2577,12 @@
   "Open folder": "폴더 열기",
   "Select several": "여러 개 선택",
   "under a minute left": "1분 미만 남음",
-  "{n} min left": {"other":"{n}분 남음"},
-  "{n} h left": {"other":"{n}시간 남음"},
+  "{n} min left": {
+    "other": "{n}분 남음"
+  },
+  "{n} h left": {
+    "other": "{n}시간 남음"
+  },
   "{h} h {m} min left": "{h}시간 {m}분 남음",
   "{size} in all": "총 {size}",
   "More": "더보기",
@@ -2510,20 +2594,30 @@
   "waiting for peers": "피어 기다리는 중",
   "Paused": "일시중지됨",
   "It couldn't be downloaded.": "다운로드할 수 없었어요.",
-  "{n} pages": {"other":"{n}페이지"},
+  "{n} pages": {
+    "other": "{n}페이지"
+  },
   "stopped at {n}": "{n}에서 중지됨",
   "Pause": "일시중지",
   "Try again": "다시 시도",
-  "{n} songs": {"other":"노래 {n}곡"},
-  "{n} left": {"other":"{n}개 남음"},
+  "{n} songs": {
+    "other": "노래 {n}곡"
+  },
+  "{n} left": {
+    "other": "{n}개 남음"
+  },
   "{done} of {total} ready": "{total}개 중 {done}개 준비됨",
-  "{n} couldn't be downloaded": {"other":"{n}개를 다운로드하지 못했습니다"},
+  "{n} couldn't be downloaded": {
+    "other": "{n}개를 다운로드하지 못했습니다"
+  },
   "None of it is here now": "이제 여기에 남은 것이 없습니다",
   "Read": "읽기",
   "Resume {episode}": "{episode} 이어보기",
   "Play {episode}": "{episode} 재생",
   "Finish downloading": "다운로드 마치기",
-  "Delete {n} watched": {"other":"시청한 {n}개 삭제"},
+  "Delete {n} watched": {
+    "other": "시청한 {n}개 삭제"
+  },
   "Delete all": "모두 삭제",
   "More from {name}": "{name}의 다른 작품",
   "Explore genres": "장르 둘러보기",
@@ -2532,7 +2626,9 @@
   "Open Addons": "애드온 열기",
   "Continue watching": "이어보기",
   "Almost done": "거의 다 봄",
-  "{n} h {rest} min left": {"other":"{n}시간 {rest}분 남음"},
+  "{n} h {rest} min left": {
+    "other": "{n}시간 {rest}분 남음"
+  },
   "Mark as watched": "시청함으로 표시",
   "Remove from Continue watching": "이어보기에서 제거",
   "Go to show": "시리즈로 이동",
@@ -2568,11 +2664,21 @@
   "This product uses the TSDB API but is not endorsed by or affiliated with TSDB.": "이 제품은 TSDB API를 사용하지만 TSDB의 보증을 받지 않았으며 TSDB와 관련이 없어요.",
   "If you like {title}": "{title}을(를) 좋아한다면",
   "just now": "방금",
-  "{n}m ago": {"other":"{n}분 전"},
-  "{n}h ago": {"other":"{n}시간 전"},
-  "{n}d ago": {"other":"{n}일 전"},
-  "{n}w ago": {"other":"{n}주 전"},
-  "{n}mo ago": {"other":"{n}개월 전"},
+  "{n}m ago": {
+    "other": "{n}분 전"
+  },
+  "{n}h ago": {
+    "other": "{n}시간 전"
+  },
+  "{n}d ago": {
+    "other": "{n}일 전"
+  },
+  "{n}w ago": {
+    "other": "{n}주 전"
+  },
+  "{n}mo ago": {
+    "other": "{n}개월 전"
+  },
   "Yesterday": "어제",
   "This week": "이번 주",
   "This month": "이번 달",
@@ -2581,25 +2687,45 @@
   "This removes everything here and empties Continue watching. It can't be undone.": "여기 있는 모든 항목과 이어보기가 지워져요. 되돌릴 수 없어요.",
   "Watch History": "시청 기록",
   "What you watch shows up here": "시청한 작품이 여기에 표시돼요",
-  "{n} finished": {"other":"{n}개 시청 완료"},
-  "{n} in progress": {"other":"{n}개 시청 중"},
+  "{n} finished": {
+    "other": "{n}개 시청 완료"
+  },
+  "{n} in progress": {
+    "other": "{n}개 시청 중"
+  },
   "Clear watch history": "시청 기록 지우기",
   "Search history": "기록 검색",
-  "{n} episodes watched": {"other":"에피소드 {n}개 시청함"},
+  "{n} episodes watched": {
+    "other": "에피소드 {n}개 시청함"
+  },
   "Watch again": "다시 보기",
   "Remove from history": "기록에서 제거",
   "Nothing watched yet": "아직 시청한 작품이 없어요",
   "Start anything and it shows up here, with how far you got.": "무엇이든 재생하면 어디까지 봤는지와 함께 여기에 표시돼요.",
-  "{n} min ago": {"other":"{n}분 전"},
-  "{n} h ago": {"other":"{n}시간 전"},
-  "{n} d ago": {"other":"{n}일 전"},
-  "{n} wk ago": {"other":"{n}주 전"},
-  "{n} mo ago": {"other":"{n}개월 전"},
+  "{n} min ago": {
+    "other": "{n}분 전"
+  },
+  "{n} h ago": {
+    "other": "{n}시간 전"
+  },
+  "{n} d ago": {
+    "other": "{n}일 전"
+  },
+  "{n} wk ago": {
+    "other": "{n}주 전"
+  },
+  "{n} mo ago": {
+    "other": "{n}개월 전"
+  },
   "{n} h {r} min left": "{n}시간 {r}분 남음",
   "Try another filter or search": "다른 필터나 검색어를 시도하세요",
   "Pick for me": "골라 주세요",
-  "{n} series": {"other":"시리즈 {n}편"},
-  "{n} anime": {"other":"애니메이션 {n}편"},
+  "{n} series": {
+    "other": "시리즈 {n}편"
+  },
+  "{n} anime": {
+    "other": "애니메이션 {n}편"
+  },
   "Titles you save show up here": "저장한 작품이 여기에 표시돼요",
   "Pick something from your list": "내 목록에서 골라 주기",
   "Can't decide?": "고르기 어려우세요?",
@@ -2651,7 +2777,9 @@
   "Import JSON": "JSON 가져오기",
   "Edit": "편집",
   "Select none": "선택 해제",
-  "Delete {n}": {"other":"{n}개 삭제"},
+  "Delete {n}": {
+    "other": "{n}개 삭제"
+  },
   "Working…": "처리 중…",
   "No portals yet": "아직 포털이 없어요",
   "Add one with its URL and login, import a JSON list, or let VyseTV find some.": "URL과 로그인 정보로 추가하거나, JSON 목록을 가져오거나, VyseTV에서 찾아보세요.",
@@ -2716,12 +2844,16 @@
   "The portal didn't answer. Try again.": "포털이 응답하지 않았어요. 다시 시도하세요.",
   "No episodes": "에피소드 없음",
   "This series has no episodes on this portal.": "이 포털에는 이 시리즈의 에피소드가 없어요.",
-  "{n} groups": {"other":"그룹 {n}개"},
+  "{n} groups": {
+    "other": "그룹 {n}개"
+  },
   "Filter channels or groups": "채널 또는 그룹 필터",
   "No matches": "일치 항목 없음",
   "Try another group or filter.": "다른 그룹이나 필터를 시도하세요.",
   "Search your portals for this channel": "포털에서 이 채널 검색",
-  "{n} sources found": {"other":"소스 {n}개 찾음"},
+  "{n} sources found": {
+    "other": "소스 {n}개 찾음"
+  },
   "Fast": "빠름",
   "Slow": "느림",
   "Not answering": "응답 없음",
@@ -2767,13 +2899,17 @@
   "All channels": "모든 채널",
   "All movies": "모든 영화",
   "All series": "모든 시리즈",
-  "{n} movies": {"other":"영화 {n}편"},
+  "{n} movies": {
+    "other": "영화 {n}편"
+  },
   "Portal": "포털",
   "Unfavorite portal": "포털 즐겨찾기 해제",
   "Favorite portal": "포털 즐겨찾기",
   "Search categories": "카테고리 검색",
   "Categories": "카테고리",
-  "{n} categories": {"other":"카테고리 {n}개"},
+  "{n} categories": {
+    "other": "카테고리 {n}개"
+  },
   "Back to portal order": "포털 순서로 되돌리기",
   "Sort A to Z": "이름순 정렬",
   "No category matches": "일치하는 카테고리가 없어요",
@@ -2835,12 +2971,20 @@
   "Exact match": "정확히 일치",
   "Pick the chapters to download first": "먼저 다운로드할 챕터를 선택하세요",
   "Those chapters are already in Downloads": "해당 챕터는 이미 다운로드에 있어요",
-  "Downloading {n} chapters. They are in Downloads.": {"other":"챕터 {n}개를 다운로드하고 있어요. 다운로드에서 볼 수 있어요."},
+  "Downloading {n} chapters. They are in Downloads.": {
+    "other": "챕터 {n}개를 다운로드하고 있어요. 다운로드에서 볼 수 있어요."
+  },
   "All downloaded": "모두 다운로드됨",
-  "All {n} chapters": {"other":"챕터 {n}개 모두"},
-  "The other {n}": {"other":"나머지 {n}개"},
+  "All {n} chapters": {
+    "other": "챕터 {n}개 모두"
+  },
+  "The other {n}": {
+    "other": "나머지 {n}개"
+  },
   "Download picked": "선택 항목 다운로드",
-  "Download {n} picked": {"other":"선택한 {n}개 다운로드"},
+  "Download {n} picked": {
+    "other": "선택한 {n}개 다운로드"
+  },
   "Pick all": "모두 선택",
   "Pick none": "선택 해제",
   "Paused in Downloads": "다운로드에서 일시중지됨",
@@ -2865,7 +3009,9 @@
   "Just updated": "방금 업데이트됨",
   "Results from {name}": "{name} 검색 결과",
   "Merged Matches": "병합된 결과",
-  "{n} sources": {"other":"소스 {n}개"},
+  "{n} sources": {
+    "other": "소스 {n}개"
+  },
   "Searching {value} of {asked} sources…": "소스 {asked}개 중 {value}개 검색 중…",
   "No results for \"{query}\"": "\"{query}\"에 대한 결과가 없어요",
   "None of the {asked} sources has it. Try another title.": "소스 {asked}개 모두에 없어요. 다른 제목을 시도하세요.",
@@ -2873,7 +3019,9 @@
   "Nothing here yet": "아직 항목이 없어요",
   "Try a different title or tag.": "다른 제목이나 태그를 시도하세요.",
   "Manga Favorites": "만화 즐겨찾기",
-  "{n} saved": {"other":"{n}개 저장됨"},
+  "{n} saved": {
+    "other": "{n}개 저장됨"
+  },
   "Search favorites": "즐겨찾기 검색",
   "No favorite matching \"{q}\"": "\"{q}\"와(과) 일치하는 즐겨찾기가 없습니다",
   "Bookmark a manga to keep it here.": "만화를 북마크하면 여기에 보관됩니다.",
@@ -2903,7 +3051,9 @@
   "Fit page": "페이지에 맞춤",
   "Fit width": "너비에 맞춤",
   "Stretch": "늘이기",
-  "{n} manga sites, each a slider on the Manga page. Pin one to put it first.": {"other":"만화 사이트 {n}개가 만화 페이지에 각각 한 행으로 표시돼요. 고정하면 맨 앞에 와요."},
+  "{n} manga sites, each a slider on the Manga page. Pin one to put it first.": {
+    "other": "만화 사이트 {n}개가 만화 페이지에 각각 한 행으로 표시돼요. 고정하면 맨 앞에 와요."
+  },
   "Find a site": "사이트 찾기",
   "All languages": "모든 언어",
   "No site by that name": "해당 이름의 사이트가 없어요",
@@ -2911,9 +3061,13 @@
   "no search": "검색 불가",
   "Unpin": "고정 해제",
   "Put first on the Manga page": "만화 페이지 맨 앞에 표시",
-  "{n} tracks": {"other":"트랙 {n}개"},
+  "{n} tracks": {
+    "other": "트랙 {n}개"
+  },
   "ARTIST": "아티스트",
-  "{n} fans": {"other":"팬 {n}명"},
+  "{n} fans": {
+    "other": "팬 {n}명"
+  },
   "Couldn't load this artist": "이 아티스트를 불러올 수 없어요",
   "Discography": "디스코그래피",
   "Fans also like": "팬들이 좋아하는 다른 아티스트",
@@ -2931,7 +3085,9 @@
   "Charts, moods, new releases": "차트, 분위기, 새 앨범",
   "Podcasts": "팟캐스트",
   "Shows & episodes": "프로그램 및 에피소드",
-  "{n} plays": {"other":"{n}회 재생"},
+  "{n} plays": {
+    "other": "{n}회 재생"
+  },
   "Liked songs": "좋아요 표시한 노래",
   "Recently played": "최근 재생",
   "Your playlists": "내 재생목록",
@@ -2945,7 +3101,9 @@
   "Podcast": "팟캐스트",
   "Song": "노래",
   "All songs already in Downloads": "모든 노래가 이미 다운로드에 있어요",
-  "Queued {n} songs for offline": {"other":"오프라인용 노래 {n}곡을 대기열에 추가했어요"},
+  "Queued {n} songs for offline": {
+    "other": "오프라인용 노래 {n}곡을 대기열에 추가했어요"
+  },
   "Following": "팔로잉",
   "Follow": "팔로우",
   "Show more": "더 보기",
@@ -3047,11 +3205,17 @@
   "Remove from Liked songs": "좋아요 표시한 노래에서 제거",
   "Like": "좋아요",
   "Made a playlist with {title}": "{title} 노래로 재생목록을 만들었어요",
-  "Made a playlist with {n} songs": {"other":"노래 {n}곡으로 재생목록을 만들었어요"},
+  "Made a playlist with {n} songs": {
+    "other": "노래 {n}곡으로 재생목록을 만들었어요"
+  },
   "playlist": "재생목록",
   "Already in {name}": "{name}에 이미 있음",
-  "Added {n} songs to {name}": {"other":"{name}에 노래 {n}곡을 추가했어요"},
-  "Add {n} songs to a playlist": {"other":"노래 {n}곡을 재생목록에 추가"},
+  "Added {n} songs to {name}": {
+    "other": "{name}에 노래 {n}곡을 추가했어요"
+  },
+  "Add {n} songs to a playlist": {
+    "other": "노래 {n}곡을 재생목록에 추가"
+  },
   "Your playlists sync to your account": "재생목록은 계정과 동기화돼요",
   "Name it, and these go in first": "이름을 지정하면 이 노래들이 먼저 추가돼요",
   "Edit playlist": "재생목록 편집",
@@ -3074,8 +3238,12 @@
   "Couldn't load every song ({got})": "일부 노래를 불러올 수 없어요({got})",
   "Loading songs: {got}": "노래 불러오는 중: {got}",
   "In your playlists as {name}": "내 재생목록에 {name}(으)로 저장됨",
-  "In your playlists as {name} and {n} more parts": {"other":"내 재생목록에 {name} 외 {n}개 파트로 저장됨"},
-  "{n} songs on it are no longer on YouTube and are left out": {"other":"YouTube에서 사라진 노래 {n}곡은 제외했어요"},
+  "In your playlists as {name} and {n} more parts": {
+    "other": "내 재생목록에 {name} 외 {n}개 파트로 저장됨"
+  },
+  "{n} songs on it are no longer on YouTube and are left out": {
+    "other": "YouTube에서 사라진 노래 {n}곡은 제외했어요"
+  },
   "Update my copy": "내 사본 업데이트",
   "Save to my playlists": "내 재생목록에 저장",
   "Open my copy": "내 사본 열기",
@@ -3110,12 +3278,18 @@
   "Page {a}/{b}": "페이지 {a}/{b}",
   "{msg} Tap to open AI Translation settings.": "{msg} 탭하여 AI 번역 설정을 여세요.",
   "Loading {name}…": "{name} 불러오는 중…",
-  "Translating {transDone} of {n} passages ({label})…": {"other":"{n}개 중 {transDone}개 단락 번역 중({label})…"},
+  "Back to {name}": "{name}(으)로 돌아가기",
+  "Find in chapter…": "장 내 검색…",
+  "Previous match": "이전 일치",
+  "Next match": "다음 일치",
+  "Translating {transDone} of {n} passages ({label})…": {
+    "other": "{n}개 중 {transDone}개 단락 번역 중({label})…"
+  },
   "{title} · {n} of {n2}": "{title} · {n} / {n2}",
+  "Find in chapter": "장 내 검색",
   "AI translation": "AI 번역",
   "Load the chapter again": "챕터 다시 불러오기",
   "Reader settings": "읽기 설정",
-  "Chapter {n} of {n2}": "챕터 {n} / {n2}",
   "Slower": "느리게",
   "Faster": "빠르게",
   "Stop scrolling": "스크롤 중지",
@@ -3132,7 +3306,6 @@
   "Justify paragraphs": "양쪽 정렬",
   "Both edges of each line even": "각 줄의 양쪽 끝을 맞춰요",
   "Tap the edges to scroll": "가장자리를 탭해 스크롤",
-  "The left quarter scrolls up, the right quarter down, the middle shows the bars": "왼쪽 1/4은 위로, 오른쪽 1/4은 아래로 스크롤하고 가운데는 메뉴 바를 표시해요",
   "Smooth scrolling": "부드러운 스크롤",
   "A screenful glides instead of jumping": "한 화면씩 끊기지 않고 부드럽게 넘어가요",
   "Volume keys scroll": "음량 버튼으로 스크롤",
@@ -3142,6 +3315,22 @@
   "Progress line": "진행률 선",
   "A thin line at the foot of the screen while the bars are hidden": "메뉴 바가 숨겨져 있을 때 화면 하단에 얇은 선을 표시해요",
   "Auto-scroll speed": "자동 스크롤 속도",
+  "Highlight dialogue": "대화 강조",
+  "Tint spoken lines in quotes and dashes": "따옴표와 대시로 시작하는 대사에 색상을 입힙니다",
+  "Clean web-novel formatting": "웹소설 서식 정리",
+  "Tidy stray spaces, blank paragraphs and broken ellipses": "불필요한 공백, 빈 문단, 깨진 말줄임표를 정리합니다",
+  "Reading ruler": "읽기 자",
+  "Show a subtle horizontal focus band across the page": "페이지에 옅은 가로 집중 띠를 표시합니다",
+  "Proofread rules": "교정 규칙",
+  "Proofread rules ({n})": "교정 규칙 ({n})",
+  "Find text": "찾을 텍스트",
+  "Replace with": "바꿀 텍스트",
+  "This novel only": "이 소설만",
+  "Regex": "정규식",
+  "Add rule": "규칙 추가",
+  "No proofread rules yet.": "아직 교정 규칙이 없습니다.",
+  "This novel": "이 소설",
+  "All novels": "모든 소설",
   "Less": "접기",
   "AI settings": "AI 설정",
   "Into": "번역할 언어",
@@ -3155,7 +3344,9 @@
   "Glossary": "용어집",
   "This chapter returned empty content.": "이 챕터에 내용이 없어요.",
   "Novel plugins": "소설 플러그인",
-  "{n} novel plugins. Pin one to give it a slider on the Novels tab.": {"other":"소설 플러그인 {n}개. 고정하면 소설 탭에 행으로 표시돼요."},
+  "{n} novel plugins. Pin one to give it a slider on the Novels tab.": {
+    "other": "소설 플러그인 {n}개. 고정하면 소설 탭에 행으로 표시돼요."
+  },
   "Find a source": "소스 찾기",
   "No novel plugins yet": "아직 소설 플러그인이 없어요",
   "Add LNReader's plugins above in one press, or paste the link of another novel plugin repository (an LNReader plugins.min.json or a repo.json) and press Add.": "위에서 LNReader 플러그인을 한 번에 추가하거나, 다른 소설 플러그인 저장소 링크(LNReader plugins.min.json 또는 repo.json)를 붙여넣고 추가를 누르세요.",
@@ -3258,8 +3449,12 @@
   "{name} is banned.": "{name}님을 차단했어요.",
   "{name} lost their seat.": "{name}님의 좌석을 회수했어요.",
   "{name} can post again.": "{name}님이 다시 메시지를 보낼 수 있어요.",
-  "{name} is timed out for {n} h.": {"other":"{name}님을 {n}시간 동안 임시 차단했어요."},
-  "{name} is timed out for {n} min.": {"other":"{name}님을 {n}분 동안 임시 차단했어요."},
+  "{name} is timed out for {n} h.": {
+    "other": "{name}님을 {n}시간 동안 임시 차단했어요."
+  },
+  "{name} is timed out for {n} min.": {
+    "other": "{name}님을 {n}분 동안 임시 차단했어요."
+  },
   "Time out 10 minutes": "10분 임시 차단",
   "Time out 1 hour": "1시간 임시 차단",
   "Time out 1 day": "1일 임시 차단",
@@ -3287,22 +3482,32 @@
   "Delete lounge": "라운지 삭제",
   "Everyone loses their seat and the messages are gone. This can't be undone.": "모두 좌석을 잃고 메시지가 사라져요. 되돌릴 수 없어요.",
   "How long each person waits between messages. Moderators don't wait.": "각자 다음 메시지를 보내기까지 기다려야 하는 시간이에요. 운영진은 기다리지 않아요.",
-  "{n} seconds": {"other":"{n}초"},
+  "{n} seconds": {
+    "other": "{n}초"
+  },
   "Nobody is banned.": "차단된 사용자가 없어요.",
   "Unban": "차단 해제",
   "Nothing this week.": "이번 주에는 기록이 없어요.",
   "A moderator timed you out until {chatClock}. You can still read.": "운영진이 {chatClock}까지 임시 차단했어요. 읽기는 계속할 수 있어요.",
   "New in Party: you can post from {chatClock}. Read along until then.": "파티에 처음 오셨네요. {chatClock}부터 메시지를 보낼 수 있어요. 그때까지는 읽기만 가능해요.",
-  "{n}/{limit} seats": {"other":"좌석 {n}/{limit}"},
-  "{n} here": {"other":"{n}명 접속 중"},
+  "{n}/{limit} seats": {
+    "other": "좌석 {n}/{limit}"
+  },
+  "{n} here": {
+    "other": "{n}명 접속 중"
+  },
   "slow mode {slow} s": "슬로우 모드 {slow}초",
   "Hide who is here": "참여자 숨기기",
   "Show who is here": "참여자 보기",
   "Who is here": "참여자",
   "Official": "공식",
-  "{size}/{n} seats": {"other":"좌석 {size}/{n}"},
+  "{size}/{n} seats": {
+    "other": "좌석 {size}/{n}"
+  },
   "Take a seat to read and post. Messages go after 24 hours, and so does your seat if you send nothing in that time.": "좌석에 앉아야 읽고 메시지를 보낼 수 있어요. 메시지는 24시간 후 사라지고, 그동안 아무것도 보내지 않으면 좌석도 반납돼요.",
-  "Full: all {n} seats are taken. Try again later.": {"other":"만석: 좌석 {n}개가 모두 찼어요. 나중에 다시 시도하세요."},
+  "Full: all {n} seats are taken. Try again later.": {
+    "other": "만석: 좌석 {n}개가 모두 찼어요. 나중에 다시 시도하세요."
+  },
   "Take a seat": "좌석에 앉기",
   "IN THE LOUNGE — {size}/{limit}": "라운지 참여자 — {size}/{limit}",
   "{name} (you)": "{name} (나)",
@@ -3360,12 +3565,16 @@
   "Full screen": "전체 화면",
   "Back to the room": "룸으로 돌아가기",
   "Waiting for {name}…": "{name}님을 기다리는 중…",
-  "Waiting for {name} and {n} more…": {"other":"{name}님 외 {n}명을 기다리는 중…"},
+  "Waiting for {name} and {n} more…": {
+    "other": "{name}님 외 {n}명을 기다리는 중…"
+  },
   "Listening together": "함께 듣는 중",
   "Listening with {host}": "{host}님과 함께 듣는 중",
   "Play / pause": "재생/일시중지",
   "Listen along": "함께 듣기",
-  "{name} and {n} more": {"other":"{name}님 외 {n}명"},
+  "{name} and {n} more": {
+    "other": "{name}님 외 {n}명"
+  },
   "You've been removed from Party": "파티 이용이 제한되었어요",
   "After a report, your access to Party (rooms, voice, messages and friends) was turned off. Everything else in VyseTV works as usual.": "신고에 따라 파티(룸, 음성, 메시지, 친구) 이용이 중지되었어요. VyseTV의 다른 기능은 평소처럼 사용할 수 있어요.",
   "Hang out with everyone on VyseTV. Profiles, friends, rooms, voice chat and watch parties, all in one place.": "VyseTV의 모두와 어울려 보세요. 프로필, 친구, 룸, 음성 채팅, 같이 보기가 한곳에 있어요.",
@@ -3377,7 +3586,9 @@
   "Join the party": "파티 참여",
   "Edit profile": "프로필 편집",
   "Your profile and the people of VyseTV.": "내 프로필과 VyseTV 사람들.",
-  "{n} online now": {"other":"지금 {n}명 온라인"},
+  "{n} online now": {
+    "other": "지금 {n}명 온라인"
+  },
   "Turn Party sounds off": "파티 소리 끄기",
   "Turn Party sounds on": "파티 소리 켜기",
   "Sounds": "소리",
@@ -3456,9 +3667,15 @@
   "Breaking the rules can get you removed from Party.": "규칙을 어기면 파티 이용이 제한될 수 있어요.",
   "YOUR LIBRARY": "내 보관함",
   "LIBRARY": "보관함",
-  "{n} to watch": {"other":"볼 작품 {n}개"},
-  "{n} liked songs": {"other":"좋아요 표시한 노래 {n}곡"},
-  "{n} playlists": {"other":"재생목록 {n}개"},
+  "{n} to watch": {
+    "other": "볼 작품 {n}개"
+  },
+  "{n} liked songs": {
+    "other": "좋아요 표시한 노래 {n}곡"
+  },
+  "{n} playlists": {
+    "other": "재생목록 {n}개"
+  },
   "Private profiles share their library with friends only.": "비공개 프로필의 보관함은 친구에게만 공유돼요.",
   "Try again in a bit.": "잠시 후 다시 시도하세요.",
   "Your library is empty": "보관함이 비어 있어요",
@@ -3497,7 +3714,9 @@
   "The room is public now": "룸이 공개로 바뀌었어요",
   "The room is private; share the invite code": "룸이 비공개로 바뀌었어요. 초대 코드를 공유하세요",
   "New invite code made; the old one stopped working": "새 초대 코드를 만들었어요. 이전 코드는 더 이상 쓸 수 없어요",
-  "Up to {n} people now": {"other":"이제 최대 {n}명까지 참여할 수 있어요"},
+  "Up to {n} people now": {
+    "other": "이제 최대 {n}명까지 참여할 수 있어요"
+  },
   "Only you and the people you pick control the watch party now": "이제 나와 내가 지정한 사람만 같이 보기를 조작할 수 있어요",
   "Edit name and topic": "이름 및 주제 편집",
   "Room size (up to {limit})": "룸 인원(최대 {limit})",
@@ -3562,7 +3781,9 @@
   "Dune, then Dune Part Two": "듄, 그다음 듄: 파트 2",
   "Listed for everyone": "모두에게 표시돼요",
   "People": "인원",
-  "Up to {n}": {"other":"최대 {n}명"},
+  "Up to {n}": {
+    "other": "최대 {n}명"
+  },
   "Room size": "룸 인원",
   "Join with a code": "코드로 참여",
   "Private rooms share an 8-character invite code.": "비공개 룸은 8자리 초대 코드로 참여해요.",
@@ -3607,7 +3828,6 @@
   "Aspect ratio": "화면 비율",
   "Cast / Devices": "전송 / 기기",
   "Back to the menu": "메뉴로 돌아가기",
-  "Back to {name}": "{name}(으)로 돌아가기",
   "Close menu": "메뉴 닫기",
   "Season {number}": "시즌 {number}",
   "{title}  ·  Hold OK to mark watched": "{title}  ·  확인 버튼을 길게 누르면 시청함으로 표시",
@@ -3654,10 +3874,16 @@
   "Looking for links…": "링크 찾는 중…",
   "Trying {name}…": "{name} 시도 중…",
   "Nothing for this one · look again": "이 작품이 없어요 · 다시 찾기",
-  "{n} servers": {"other":"서버 {n}개"},
-  "{n} links": {"other":"링크 {n}개"},
+  "{n} servers": {
+    "other": "서버 {n}개"
+  },
+  "{n} links": {
+    "other": "링크 {n}개"
+  },
   "up to {best}": "최대 {best}",
-  "{n} didn’t play": {"other":"{n}개 재생 안 됨"},
+  "{n} didn’t play": {
+    "other": "{n}개 재생 안 됨"
+  },
   "Still extracting links on {name}…": "{name}에서 아직 링크 추출 중…",
   "Looking for links on {name}…": "{name}에서 링크 찾는 중…",
   "Playing now": "지금 재생 중",
@@ -3674,8 +3900,12 @@
   "On another server": "다른 서버에 있음",
   "The host can switch the room to one": "호스트가 룸의 소스를 바꿀 수 있어요",
   "Ends {ends}": "{ends} 종료",
-  "{n} min sooner": {"other":"{n}분 일찍"},
-  "{n} min later": {"other":"{n}분 늦게"},
+  "{n} min sooner": {
+    "other": "{n}분 일찍"
+  },
+  "{n} min later": {
+    "other": "{n}분 늦게"
+  },
   "Ends {TimeOfDay}": "{TimeOfDay} 종료",
   "Follow the host's subtitles": "호스트의 자막 따르기",
   "Back to their file and timing": "호스트의 파일과 싱크로 되돌려요",
@@ -3694,7 +3924,9 @@
   "Off · show a second language alongside": "꺼짐 · 두 번째 언어를 함께 표시",
   "No subtitles found for this one": "이 작품의 자막을 찾지 못했어요",
   "Auto-translated": "자동 번역됨",
-  "{n} files": {"other":"파일 {n}개"},
+  "{n} files": {
+    "other": "파일 {n}개"
+  },
   "Translated on demand": "필요할 때 번역",
   "Built in": "내장",
   "From {provider}": "{provider} 제공",
@@ -3778,8 +4010,12 @@
   "Usenet stream stopped": "Usenet 스트림 중단됨",
   "This Usenet release stopped. Try another source.": "이 Usenet 릴리스가 중단되었어요. 다른 소스를 시도하세요.",
   "{why}. Trying the next release…": "{why}. 다음 릴리스 시도 중…",
-  "and {n} more sources": {"other":"외 소스 {n}개"},
-  "Asking all {n} sources at once  ·  {done} answered": {"other":"소스 {n}개에 동시에 요청 중  ·  {done}개 응답"},
+  "and {n} more sources": {
+    "other": "외 소스 {n}개"
+  },
+  "Asking all {n} sources at once  ·  {done} answered": {
+    "other": "소스 {n}개에 동시에 요청 중  ·  {done}개 응답"
+  },
   "Trying {value}  ·  {n} of {n2}": "{value} 시도 중  ·  {n} / {n2}",
   "{name} doesn't have this one": "{name}에 이 작품이 없어요",
   "That's the latest episode": "최신 에피소드예요",
@@ -3788,7 +4024,9 @@
   "{what} is DASH, which this player can't play": "{what}은(는) DASH 형식이라 이 플레이어로 재생할 수 없어요",
   "{what} isn't playing this one": "{what}에서 이 작품을 재생하지 못하고 있어요",
   "Couldn't load {language} subtitles from {provider}. Try another.": "{provider}에서 {language} 자막을 불러올 수 없어요. 다른 자막을 시도하세요.",
-  "Couldn't load any of {n} {language} subtitles. Try another.": {"other":"{language} 자막 {n}개를 모두 불러올 수 없어요. 다른 자막을 시도하세요."},
+  "Couldn't load any of {n} {language} subtitles. Try another.": {
+    "other": "{language} 자막 {n}개를 모두 불러올 수 없어요. 다른 자막을 시도하세요."
+  },
   "Translating subtitles to {tr}…": "자막을 {tr}(으)로 번역 중…",
   "These subtitles stop at {end} of {total}. They are probably for another video; try another.": "이 자막은 전체 {total} 중 {end}에서 끝나요. 다른 동영상용일 수 있으니 다른 자막을 시도하세요.",
   "Getting ready to time this file…": "이 파일의 싱크를 맞출 준비 중…",
@@ -3825,7 +4063,9 @@
   "the words spoken, through {language}": "{language} 기준 음성 대사",
   "Synced by {by} ({shift}s)": "싱크 맞춤 기준: {by} ({shift}초)",
   "Synced by {by}, all the way through": "처음부터 끝까지 싱크 맞춤, 기준: {by}",
-  "checked at {n} places": {"other":"{n}곳에서 확인함"},
+  "checked at {n} places": {
+    "other": "{n}곳에서 확인함"
+  },
   "Subtitles synced to the video ({value}{d}s)": "자막 싱크를 동영상에 맞췄어요({value}{d}초)",
   "Subtitles synced to the video, all the way through": "자막 싱크를 처음부터 끝까지 동영상에 맞췄어요",
   " · mpv is showing the line from {start}s, {value}s off": " · mpv가 {start}초의 대사를 표시 중, {value}초 차이",
@@ -3903,7 +4143,9 @@
   "Brightness {percent}%": "밝기 {percent}%",
   "Volume {percent}%": "음량 {percent}%",
   "Waiting for {name} to load…": "{name}님의 로딩을 기다리는 중…",
-  "Waiting for {name} and {n} more to load…": {"other":"{name}님 외 {n}명의 로딩을 기다리는 중…"},
+  "Waiting for {name} and {n} more to load…": {
+    "other": "{name}님 외 {n}명의 로딩을 기다리는 중…"
+  },
   "Watch party · you're the host": "같이 보기 · 내가 호스트예요",
   "Watch party · you can play and pause for everyone": "같이 보기 · 모두의 재생/일시중지를 조작할 수 있어요",
   "Watch party · the host controls playback": "같이 보기 · 호스트가 재생을 조작해요",
@@ -3936,7 +4178,9 @@
   "Add addons": "애드온 추가",
   "No sources": "소스 없음",
   "Loosen a filter to see more.": "필터를 완화하면 더 많이 볼 수 있어요.",
-  "Your addons found {n} torrents, but this device can only play them through a debrid service set up in the addon.": {"other":"애드온에서 토렌트 {n}개를 찾았지만, 이 기기에서는 애드온에 설정된 데브리드 서비스로만 재생할 수 있어요."},
+  "Your addons found {n} torrents, but this device can only play them through a debrid service set up in the addon.": {
+    "other": "애드온에서 토렌트 {n}개를 찾았지만, 이 기기에서는 애드온에 설정된 데브리드 서비스로만 재생할 수 있어요."
+  },
   "Your addons have nothing for this right now.\n\n{notes}": "지금은 애드온에 이 작품이 없어요.\n\n{notes}",
   "Your addons have nothing for this right now.": "지금은 애드온에 이 작품이 없어요.",
   "Play with VyseTV’s servers instead": "대신 VyseTV 서버로 재생",
@@ -4063,7 +4307,9 @@
   "Saved translations cleared": "저장된 번역을 지웠어요",
   "Names, sects and skills always translated the same way, in every chapter.": "이름, 문파, 기술을 모든 챕터에서 항상 똑같이 번역해요.",
   "No terms yet": "아직 용어가 없어요",
-  "{n} terms": {"other":"용어 {n}개"},
+  "{n} terms": {
+    "other": "용어 {n}개"
+  },
   "Holding a paragraph in the reader can pin one too": "읽기 화면에서 문단을 길게 눌러 고정할 수도 있어요",
   "Native llama.cpp engine loaded on-device.": "네이티브 llama.cpp 엔진이 기기에 로드되었어요.",
   "Native libvysetv_llama runtime not found on this OS build.": "이 OS 빌드에서 네이티브 libvysetv_llama 런타임을 찾을 수 없어요.",
@@ -4126,9 +4372,13 @@
   "Select at least one scope below first.": "먼저 아래에서 범위를 하나 이상 선택하세요.",
   "Save Backup As": "다른 이름으로 백업 저장",
   "Enter the full destination path for your .json backup file.": ".json 백업 파일을 저장할 전체 경로를 입력하세요.",
-  "Saved {n} items to {path}": {"other":"{path}에 {n}개 항목을 저장했어요"},
+  "Saved {n} items to {path}": {
+    "other": "{path}에 {n}개 항목을 저장했어요"
+  },
   "Backup failed: {e}": "백업 실패: {e}",
-  "Copied {n} items ({kb} KB JSON) to clipboard": {"other":"{n}개 항목(JSON {kb} KB)을 클립보드에 복사했어요"},
+  "Copied {n} items ({kb} KB JSON) to clipboard": {
+    "other": "{n}개 항목(JSON {kb} KB)을 클립보드에 복사했어요"
+  },
   "Copy failed: {e}": "복사 실패: {e}",
   "Paste Backup JSON": "백업 JSON 붙여넣기",
   "Clipboard is empty. Paste VyseTV backup JSON below:": "클립보드가 비어 있어요. 아래에 VyseTV 백업 JSON을 붙여넣으세요.",
@@ -4148,10 +4398,18 @@
   "Deleted {fileName}": "{fileName} 삭제됨",
   "This backup contains no restorable sections.": "이 백업에는 복원할 수 있는 항목이 없어요.",
   "Restored {items} across {sections}": "{sections}에서 {items} 복원됨",
-  "{n} items": {"other":"항목 {n}개"},
-  "{n} sections": {"other":"섹션 {n}개"},
-  "{n} removed": {"other":"{n}개 제거됨"},
-  "{n} notes": {"other":"참고 사항 {n}개"},
+  "{n} items": {
+    "other": "항목 {n}개"
+  },
+  "{n} sections": {
+    "other": "섹션 {n}개"
+  },
+  "{n} removed": {
+    "other": "{n}개 제거됨"
+  },
+  "{n} notes": {
+    "other": "참고 사항 {n}개"
+  },
   "Restore failed: {e}": "복원 실패: {e}",
   "Export Backup": "백업 내보내기",
   "Your setup, lists and preferences in one .json file, to keep or to move to another device.": "설정, 목록, 환경설정을 .json 파일 하나에 담아 보관하거나 다른 기기로 옮길 수 있어요.",
@@ -4197,7 +4455,9 @@
   "A dated snapshot of this device, to go back to.": "나중에 되돌릴 수 있도록 날짜가 표시된 이 기기의 스냅샷을 남겨요.",
   "Restore ({n})": "복원({n})",
   "Browser Backup & Restore": "브라우저 백업 및 복원",
-  "Scan this QR code or open the address in any browser on the same Wi-Fi/LAN to download this backup ({n} items) or upload a .json backup file to this device.": {"other":"같은 Wi-Fi/LAN에 있는 브라우저에서 이 QR 코드를 스캔하거나 주소를 열어 이 백업({n}개 항목)을 다운로드하거나 .json 백업 파일을 이 기기에 업로드하세요."},
+  "Scan this QR code or open the address in any browser on the same Wi-Fi/LAN to download this backup ({n} items) or upload a .json backup file to this device.": {
+    "other": "같은 Wi-Fi/LAN에 있는 브라우저에서 이 QR 코드를 스캔하거나 주소를 열어 이 백업({n}개 항목)을 다운로드하거나 .json 백업 파일을 이 기기에 업로드하세요."
+  },
   "Copy URL": "URL 복사",
   "Household Bubble Invite": "가정용 버블 초대",
   "{senderDeviceName} ({senderPlatform}) wants to add this device to Bubble {bubbleId}.": "{senderDeviceName}({senderPlatform})에서 이 기기를 버블 {bubbleId}에 추가하려고 해요.",
@@ -4286,7 +4546,9 @@
   "Here now": "접속 중",
   "Away": "부재중",
   "Host: {address}": "호스트: {address}",
-  "{n} tries left": {"other":"{n}회 남음"},
+  "{n} tries left": {
+    "other": "{n}회 남음"
+  },
   "Liquid Glass": "Liquid Glass",
   "Move a slider and all the glass in the app follows": "슬라이더를 움직이면 앱의 모든 글래스에 적용돼요",
   "Turn it on to choose how it looks and moves": "켜면 모양과 움직임을 선택할 수 있어요",
@@ -4379,9 +4641,15 @@
   "and type": "다음 코드를 입력하세요",
   "Portuguese (BR)": "포르투갈어(브라질)",
   "Many languages": "여러 언어",
-  "{n} days ago": {"other":"{n}일 전"},
-  "{n} months ago": {"other":"{n}개월 전"},
-  "{n} years ago": {"other":"{n}년 전"},
+  "{n} days ago": {
+    "other": "{n}일 전"
+  },
+  "{n} months ago": {
+    "other": "{n}개월 전"
+  },
+  "{n} years ago": {
+    "other": "{n}년 전"
+  },
   "{name} is in Your addons ({description}).": "{name}이(가) 내 애드온에 추가되었어요({description}).",
   "This removes {name} and its local plugin scripts from Your addons.": "{name} 및 로컬 플러그인 스크립트를 내 애드온에서 제거합니다.",
   "Uninstall": "제거",
@@ -4391,13 +4659,17 @@
   "Show all": "모두 보기",
   "Find plugins": "플러그인 찾기",
   "Repositories of scraper plugins from the community, checked every day.": "커뮤니티에서 만든 스크레이퍼 플러그인 저장소로, 매일 확인해요.",
-  "{n} repositories with {plugins} plugins from the community, checked every day. One press adds a repository to Your addons.": {"other":"커뮤니티에서 만든 저장소 {n}개와 플러그인 {plugins}개를 매일 확인해요. 한 번 누르면 저장소가 내 애드온에 추가돼요."},
+  "{n} repositories with {plugins} plugins from the community, checked every day. One press adds a repository to Your addons.": {
+    "other": "커뮤니티에서 만든 저장소 {n}개와 플러그인 {plugins}개를 매일 확인해요. 한 번 누르면 저장소가 내 애드온에 추가돼요."
+  },
   "Every language": "모든 언어",
   "Picked": "추천",
   "by {author}": "제작: {author}",
   "Vega providers": "Vega 제공업체",
   "Scraper list": "스크레이퍼 목록",
-  "{n} plugins": {"other":"플러그인 {n}개"},
+  "{n} plugins": {
+    "other": "플러그인 {n}개"
+  },
   "Installed": "설치됨",
   "Install": "설치",
   "Search plugins, sites, languages": "플러그인, 사이트, 언어 검색",
@@ -4442,11 +4714,15 @@
   "Names and posters of films, shows, songs, books and manga. Off: only \"Watching a movie\", \"Listening to music\" and the like": "영화, 시리즈, 노래, 책, 만화의 이름과 포스터를 표시해요. 끄면 \"영화 시청 중\", \"음악 듣는 중\"처럼만 표시돼요",
   "Not set up yet": "아직 설정되지 않음",
   "Sign in again to keep it updated": "계속 업데이트하려면 다시 로그인하세요",
-  "{n} waiting": {"other":"{n}개 대기 중"},
+  "{n} waiting": {
+    "other": "{n}개 대기 중"
+  },
   "Connected as {userName}": "{userName}(으)로 연결됨",
   "sign-in ends soon": "로그인이 곧 만료됨",
   "updated {ago}": "{ago} 업데이트됨",
-  "{n} not found there": {"other":"{n}개는 해당 서비스에서 찾지 못함"},
+  "{n} not found there": {
+    "other": "{n}개는 해당 서비스에서 찾지 못함"
+  },
   "last update didn't go through: {problem}": "마지막 업데이트 실패: {problem}",
   "Connected services": "연결된 서비스",
   "What you watch in VyseTV keeps your lists there up to date. Signing in stays on this device.": "VyseTV에서 시청하면 해당 서비스의 목록도 최신 상태로 유지돼요. 로그인 정보는 이 기기에만 저장돼요.",
@@ -4626,7 +4902,9 @@
   "Check and save": "확인 후 저장",
   "One per line, like udp://tracker.example.org:1337/announce": "한 줄에 하나씩, 예: udp://tracker.example.org:1337/announce",
   "No trackers of your own": "추가한 트래커 없음",
-  "{n} trackers saved": {"other":"트래커 {n}개 저장됨"},
+  "{n} trackers saved": {
+    "other": "트래커 {n}개 저장됨"
+  },
   "For torrent sources, with P2P streaming on. Changes apply from the next torrent you play": "P2P 스트리밍이 켜진 상태의 토렌트 소스에 적용돼요. 변경 사항은 다음에 재생하는 토렌트부터 적용돼요",
   "How much of the video is kept ready. More plays smoother; too much can close VyseTV on a device with little memory": "미리 준비해 두는 동영상 양이에요. 많을수록 부드럽지만, 메모리가 적은 기기에서는 VyseTV가 종료될 수 있어요",
   "Peers per torrent at once. Fewer can help a slow router": "토렌트당 동시에 연결하는 피어 수예요. 줄이면 느린 공유기에 도움이 될 수 있어요",
@@ -4638,8 +4916,12 @@
   "{PlayerEngine}. Applies from the next video": "{PlayerEngine}. 다음 동영상부터 적용돼요",
   "Automatically skips CPU-heavy 1080p/4K/48fps AV1 streams when this device has no hardware AV1 decoder": "기기에 하드웨어 AV1 디코더가 없으면 CPU를 많이 쓰는 1080p/4K/48fps AV1 스트림을 자동으로 건너뛰어요",
   "Recent playbacks": "최근 재생",
-  "Nothing played yet. The last {n} videos you open are kept here, each with a report card to photograph when one will not play": {"other":"아직 재생한 항목이 없어요. 최근에 연 동영상 {n}개가 여기에 보관되며, 재생되지 않을 때 사진으로 찍을 수 있는 진단 카드가 있어요"},
-  "The last {n} videos you opened. Pick one for its report card, and take a photo of it when you report a problem": {"other":"최근에 연 동영상 {n}개예요. 하나를 선택해 진단 카드를 열고, 문제를 신고할 때 사진으로 찍어 주세요"},
+  "Nothing played yet. The last {n} videos you open are kept here, each with a report card to photograph when one will not play": {
+    "other": "아직 재생한 항목이 없어요. 최근에 연 동영상 {n}개가 여기에 보관되며, 재생되지 않을 때 사진으로 찍을 수 있는 진단 카드가 있어요"
+  },
+  "The last {n} videos you opened. Pick one for its report card, and take a photo of it when you report a problem": {
+    "other": "최근에 연 동영상 {n}개예요. 하나를 선택해 진단 카드를 열고, 문제를 신고할 때 사진으로 찍어 주세요"
+  },
   "Skip buttons": "건너뛰기 버튼",
   "Which ones the player offers. A part you turn off just plays": "플레이어에 표시할 버튼이에요. 끈 구간은 그대로 재생돼요",
   "Autoplay order": "자동재생 순서",
@@ -4714,20 +4996,28 @@
   "No Usenet setup on this device": "이 기기에 Usenet 설정이 없어요",
   "Forget Usenet setup?": "Usenet 설정을 삭제할까요?",
   "Your {providers} and {indexers} are removed from this device, with what releases did and the statistics.": "{providers}와(과) {indexers}, 릴리스 기록과 통계가 이 기기에서 제거돼요.",
-  "{n} providers": {"other":"제공업체 {n}개"},
-  "{n} indexers": {"other":"인덱서 {n}개"},
+  "{n} providers": {
+    "other": "제공업체 {n}개"
+  },
+  "{n} indexers": {
+    "other": "인덱서 {n}개"
+  },
   "Usenet setup forgotten": "Usenet 설정을 삭제했어요",
   "Clear manga reading history": "만화 읽기 기록 지우기",
   "Empties Continue reading and forgets every saved page.": "이어서 읽기를 비우고 저장된 모든 페이지 위치를 지워요.",
   "No reading history to clear": "지울 읽기 기록이 없어요",
   "Clear reading history?": "읽기 기록을 지울까요?",
-  "Continue reading will be empty ({n} titles).": {"other":"이어서 읽기가 비워져요({n}개 작품)."},
+  "Continue reading will be empty ({n} titles).": {
+    "other": "이어서 읽기가 비워져요({n}개 작품)."
+  },
   "Reading history cleared": "읽기 기록을 지웠어요",
   "Clear novel reading history": "소설 읽기 기록 지우기",
   "Empties Continue reading and forgets every saved chapter position.": "이어서 읽기를 비우고 저장된 모든 챕터 위치를 지워요.",
   "No novel history to clear": "지울 소설 기록이 없어요",
   "Clear novel reading history?": "소설 읽기 기록을 지울까요?",
-  "Continue reading will be empty ({n} novels).": {"other":"이어서 읽기가 비워져요(소설 {n}편)."},
+  "Continue reading will be empty ({n} novels).": {
+    "other": "이어서 읽기가 비워져요(소설 {n}편)."
+  },
   "Novel reading history cleared": "소설 읽기 기록을 지웠어요",
   "Delete account": "계정 삭제",
   "Deletes @{username} with your profile, friends, messages and synced data. This can't be undone.": "@{username} 계정과 프로필, 친구, 메시지, 동기화된 데이터를 삭제해요. 되돌릴 수 없어요.",
@@ -4776,7 +5066,9 @@
   "From the lists your addons offer. Installing one adds it to Your addons.": "내 애드온이 제공하는 목록이에요. 설치하면 내 애드온에 추가돼요.",
   "Couldn't load this list from {name}.": "{name}에서 이 목록을 불러올 수 없어요.",
   "This list is empty.": "이 목록은 비어 있어요.",
-  "Search {name} ({n} addons)": {"other":"{name} 검색(애드온 {n}개)"},
+  "Search {name} ({n} addons)": {
+    "other": "{name} 검색(애드온 {n}개)"
+  },
   "No addons match \"{query}\".": "\"{query}\"와(과) 일치하는 애드온이 없어요.",
   "Set up": "설정",
   "Catalogs": "카탈로그",
@@ -4786,7 +5078,10 @@
   "Reading its plugins…": "플러그인 읽는 중…",
   "Reading its plugins: {done} of {total}": "플러그인 읽는 중: {total}개 중 {done}개",
   "No plugins in this repository.": "이 저장소에 플러그인이 없습니다.",
-  "{enabled} of {total} plugins enabled": {"one":"{total}개 중 {enabled}개 플러그인 활성화됨","other":"{total}개 중 {enabled}개 플러그인 활성화됨"},
+  "{enabled} of {total} plugins enabled": {
+    "one": "{total}개 중 {enabled}개 플러그인 활성화됨",
+    "other": "{total}개 중 {enabled}개 플러그인 활성화됨"
+  },
   "All on": "모두 켜기",
   "All off": "모두 끄기",
   "Search {count} plugins…": "{count}개 플러그인 검색…",
@@ -4796,7 +5091,9 @@
   "None of its plugins lists titles to browse. They still find sources for what you play.": "둘러볼 작품 목록이 있는 플러그인이 없어요. 재생하는 작품의 소스는 계속 찾아요.",
   "Turned on, a plugin's catalogs show on Home, Discover and search, and its titles open on their own pages. Comic and novel plugins show in Manga and Novels.": "켜면 플러그인 카탈로그가 홈, 탐색, 검색에 표시되고 작품은 자체 페이지에서 열려요. 만화 및 소설 플러그인은 만화와 소설에 표시돼요.",
   "In Manga": "만화에 표시",
-  "{n} catalogs: {names}{value}": {"other":"카탈로그 {n}개: {names}{value}"},
+  "{n} catalogs: {names}{value}": {
+    "other": "카탈로그 {n}개: {names}{value}"
+  },
   "Rows on Home · {name}": "홈 행 · {name}",
   "A row on Home": "홈에 행으로 표시",
   "A card under \"More from {name}\", and on Discover": "\"{name}의 다른 작품\"과 탐색에 카드로 표시",
@@ -4902,7 +5199,9 @@
   "The sections in the navbar, in order: top to bottom on the rail; on a phone, the first three in the bar and the rest under More.": "탐색 바의 섹션 순서예요. 세로 탐색 바에서는 위에서 아래로, 휴대전화에서는 처음 세 개가 바에 표시되고 나머지는 더보기에 있어요.",
   "The sections in the navbar, in order: top to bottom on the rail; on a phone, left to right in a bar that slides.": "탐색 바의 섹션 순서예요. 세로 탐색 바에서는 위에서 아래로, 휴대전화에서는 옆으로 미는 바에 왼쪽에서 오른쪽으로 표시돼요.",
   "Drag a row or use the arrows to move it; switch one off to hide it. VyseTV opens on the first one showing, and Back returns to it. Profile and settings are always there.": "행을 드래그하거나 화살표로 옮기고, 숨기려면 끄세요. VyseTV는 표시된 첫 번째 섹션으로 시작하고 뒤로 버튼을 누르면 그곳으로 돌아가요. 프로필과 설정은 항상 표시돼요.",
-  "Left out {n} that aren't trackers": {"other":"트래커가 아닌 {n}개는 제외했어요"},
+  "Left out {n} that aren't trackers": {
+    "other": "트래커가 아닌 {n}개는 제외했어요"
+  },
   "Offer": "표시",
   "Stop offering": "표시 안 함",
   "Open its report card": "진단 카드 열기",
@@ -4934,13 +5233,19 @@
   "Type server addresses, passwords and API keys on your phone instead of with the remote.": "서버 주소, 비밀번호, API 키를 리모컨 대신 휴대전화로 입력하세요.",
   "NNTP providers": "NNTP 제공업체",
   "None added yet": "아직 추가하지 않음",
-  "{n} providers, {on} on": {"other":"제공업체 {n}개, {on}개 켜짐"},
-  "{count}. {host}:{port} • {n} connections • Priority {priority}": {"other":"{count}. {host}:{port} • 연결 {n}개 • 우선순위 {priority}"},
+  "{n} providers, {on} on": {
+    "other": "제공업체 {n}개, {on}개 켜짐"
+  },
+  "{count}. {host}:{port} • {n} connections • Priority {priority}": {
+    "other": "{count}. {host}:{port} • 연결 {n}개 • 우선순위 {priority}"
+  },
   "Add NNTP provider": "NNTP 제공업체 추가",
   "That is as many providers as there can be (64).": "제공업체는 최대 64개까지 추가할 수 있어요.",
   "Priority {priority}": "우선순위 {priority}",
   "Newznab indexers": "Newznab 인덱서",
-  "{n} indexers, {on} on": {"other":"인덱서 {n}개, {on}개 켜짐"},
+  "{n} indexers, {on} on": {
+    "other": "인덱서 {n}개, {on}개 켜짐"
+  },
   "Add Newznab indexer": "Newznab 인덱서 추가",
   "That is as many indexers as there can be (20).": "인덱서는 최대 20개까지 추가할 수 있어요.",
   "Search lower priorities only as fallback": "낮은 우선순위는 대체용으로만 검색",
@@ -4959,7 +5264,9 @@
   "Maximum release size": "최대 릴리스 크기",
   "A season pack counts per episode when the season says how many it has.": "시즌 팩은 에피소드 수를 알 수 있으면 에피소드당 크기로 계산해요.",
   "Maximum release age": "최대 릴리스 기간",
-  "{n} days": {"other":"{n}일"},
+  "{n} days": {
+    "other": "{n}일"
+  },
   "Maximum results": "최대 결과 수",
   "Results shown in all, from every indexer, after the filters and sorting. An indexer's own fetch limit stays as it is.": "필터와 정렬을 적용한 후 모든 인덱서를 합쳐 표시하는 결과 수예요. 인덱서별 가져오기 한도는 그대로 유지돼요.",
   "Default fetch limit": "기본 가져오기 한도",
@@ -5058,7 +5365,6 @@
   "Add tier": "등급 추가",
   "Rules": "규칙",
   "Every matching score rule adds its points. Require and Exclude are filters; a minimum remaining count applies one only when enough releases are left. Rules read release names and what indexers say, not the video itself.": "일치하는 점수 규칙의 점수가 모두 더해져요. '필수'와 '제외'는 필터이며, 최소 남길 개수를 정하면 릴리스가 충분히 남을 때만 적용돼요. 규칙은 동영상 자체가 아니라 릴리스 이름과 인덱서 정보를 읽어요.",
-  "Add rule": "규칙 추가",
   "Copy and paste": "복사 및 붙여넣기",
   "To bring in a profile copied elsewhere, paste it on your phone: Edit on your phone, then Usenet.": "다른 곳에서 복사한 프로필은 휴대전화에서 붙여넣으세요: '휴대전화에서 편집' > Usenet.",
   "Share this profile, or bring in one copied from VyseTV elsewhere. A profile holds no passwords or API keys.": "이 프로필을 공유하거나 다른 VyseTV에서 복사한 프로필을 가져오세요. 프로필에는 비밀번호나 API 키가 들어 있지 않아요.",
@@ -5111,8 +5417,12 @@
   "Applying…": "적용 중…",
   "Tune {name}": "{name} 최적화",
   "Checking the connection limit: {count} accepted so far…": "연결 한도 확인 중: 지금까지 {count}개 허용됨…",
-  "Measuring port {port} with {n} connections…": {"other":"포트 {port}에서 연결 {n}개로 측정 중…"},
-  "Measuring {n} connections…": {"other":"연결 {n}개로 측정 중…"},
+  "Measuring port {port} with {n} connections…": {
+    "other": "포트 {port}에서 연결 {n}개로 측정 중…"
+  },
+  "Measuring {n} connections…": {
+    "other": "연결 {n}개로 측정 중…"
+  },
   "Could not download the test data. Check the internet connection and try again.": "테스트 데이터를 다운로드할 수 없어요. 인터넷 연결을 확인하고 다시 시도하세요.",
   "This provider does not have the test articles, so its speed could not be measured.": "이 제공업체에 테스트 아티클이 없어 속도를 측정할 수 없어요.",
   "Too little arrived to measure a speed. Try again later.": "받은 데이터가 너무 적어 속도를 측정할 수 없어요. 나중에 다시 시도하세요.",
@@ -5158,7 +5468,9 @@
   "Previous station": "이전 방송국",
   "Next station": "다음 방송국",
   "Sleep timer (15, 30, 60 minutes)": "취침 타이머(15, 30, 60분)",
-  "Stops in {n} min": {"other":"{n}분 후 중지"},
+  "Stops in {n} min": {
+    "other": "{n}분 후 중지"
+  },
   "Remove this stream": "이 스트림 제거",
   "A stream link starts with http:// or https://": "스트림 링크는 http:// 또는 https://로 시작해요",
   "Stream link": "스트림 링크",
@@ -5188,7 +5500,9 @@
   "Mixed genres": "장르 조합",
   "TV shows": "시리즈",
   "Mix genres": "장르 조합하기",
-  "  ·  {n} titles": {"other":"  ·  작품 {n}개"},
+  "  ·  {n} titles": {
+    "other": "  ·  작품 {n}개"
+  },
   "Nothing has all of these. Try fewer must-haves or exclusions.": "모두 해당하는 작품이 없어요. 필수 또는 제외 조건을 줄여 보세요.",
   "Remove {label}": "{label} 제거",
   "Nothing to search": "검색할 수 있는 항목이 없어요",
@@ -5227,7 +5541,9 @@
   "No episodes in this season yet.": "이 시즌에는 아직 에피소드가 없어요.",
   "Mark unwatched": "시청하지 않음으로 표시",
   "Directed by": "감독",
-  "{n} shows": {"other":"시리즈 {n}편"},
+  "{n} shows": {
+    "other": "시리즈 {n}편"
+  },
   "Couldn't load {title}": "{title}을(를) 불러올 수 없어요",
   "Empty for now": "아직 비어 있어요",
   "Nothing in this library yet.": "이 라이브러리에는 아직 항목이 없어요.",
@@ -5236,7 +5552,9 @@
   "You're in, {who}": "{who}님, 로그인되었어요",
   "No servers on this account yet. Ones shared with you later will show up here.": "아직 이 계정에 서버가 없어요. 나중에 공유받은 서버가 여기에 표시돼요.",
   "Found {name}.": "{name}을(를) 찾았어요.",
-  "Found {n} servers.": {"other":"서버 {n}개를 찾았어요."},
+  "Found {n} servers.": {
+    "other": "서버 {n}개를 찾았어요."
+  },
   "Welcome, {who}": "{who}님, 환영해요",
   "Connected to {serverName}.": "{serverName}에 연결되었어요.",
   "The code expired. Get a new one.": "코드가 만료되었어요. 새 코드를 받으세요.",
@@ -5313,7 +5631,9 @@
   "The highest-rated titles of all time": "역대 최고 평점 작품",
   "Joined LAN Bubble {bubbleId}": "LAN 버블 {bubbleId}에 참여했어요",
   "{name} sent you a friend request": "{name}님이 친구 요청을 보냈어요",
-  "{n} new friend requests": {"other":"새 친구 요청 {n}개"},
+  "{n} new friend requests": {
+    "other": "새 친구 요청 {n}개"
+  },
   "Music is on in your room. Open the room to listen along.": "내 룸에서 음악이 재생 중이에요. 룸을 열어 함께 들으세요.",
   "{title} is on in your room. Open the room to watch together.": "내 룸에서 {title}이(가) 재생 중이에요. 룸을 열어 함께 보세요.",
   "Lounge": "라운지",
@@ -5523,32 +5843,56 @@
   "Any (OR)": "하나 이상(OR)",
   "Must have (AND)": "필수(AND)",
   "Exclude (NOT)": "제외(NOT)",
-  "Removed {n} songs from Liked songs": {"other":"좋아요 표시한 노래에서 {n}곡을 제거했어요"},
+  "Removed {n} songs from Liked songs": {
+    "other": "좋아요 표시한 노래에서 {n}곡을 제거했어요"
+  },
   "Already in Liked songs": "이미 좋아요 표시한 노래에 있음",
-  "Added {n} songs to Liked songs": {"other":"좋아요 표시한 노래에 {n}곡을 추가했어요"},
-  "Playing next: {n} songs": {"other":"다음에 재생: 노래 {n}곡"},
-  "Added {n} songs to the queue": {"other":"대기열에 노래 {n}곡을 추가했어요"},
+  "Added {n} songs to Liked songs": {
+    "other": "좋아요 표시한 노래에 {n}곡을 추가했어요"
+  },
+  "Playing next: {n} songs": {
+    "other": "다음에 재생: 노래 {n}곡"
+  },
+  "Added {n} songs to the queue": {
+    "other": "대기열에 노래 {n}곡을 추가했어요"
+  },
   "Tap songs": "노래를 탭하세요",
   "Click the songs you want": "원하는 노래를 클릭하세요",
   "Like them all": "모두 좋아요 표시",
   "Unlike": "좋아요 취소",
   "Select songs": "노래 선택",
   "Nothing new from {label}": "{label}에 새로운 항목이 없어요",
-  "Brought in {n} from {label}": {"other":"{label}에서 {n}개를 가져왔어요"},
+  "Brought in {n} from {label}": {
+    "other": "{label}에서 {n}개를 가져왔어요"
+  },
   "plan to watch, watching and on hold lists": "볼 예정, 시청 중, 보류 목록",
   "Planning list": "볼 예정 목록",
   "Couldn't read your {label} lists: {e}": "{label} 목록을 읽을 수 없어요: {e}",
   "The import stopped part-way: {e}": "가져오기가 도중에 중단되었어요: {e}",
   "Reading your {label} lists…": "{label} 목록 읽는 중…",
   "Everything on {label} is already in VyseTV.": "{label}의 모든 항목이 이미 VyseTV에 있어요.",
-  "Found {n} titles on {label}. Nothing there changes.": {"other":"{label}에서 작품 {n}개를 찾았어요. 해당 서비스의 내용은 바뀌지 않아요."},
-  "{n} from your {watchlist}. New ones there keep coming in.": {"other":"{watchlist}에서 {n}개. 새로 추가되는 항목도 계속 가져와요."},
+  "Found {n} titles on {label}. Nothing there changes.": {
+    "other": "{label}에서 작품 {n}개를 찾았어요. 해당 서비스의 내용은 바뀌지 않아요."
+  },
+  "{n} from your {watchlist}. New ones there keep coming in.": {
+    "other": "{watchlist}에서 {n}개. 새로 추가되는 항목도 계속 가져와요."
+  },
   "History and Continue watching": "기록 및 이어보기",
-  "{n} with films or episodes watched there (the newest), ticked here": {"other":"해당 서비스에서 영화나 에피소드를 시청한 작품 {n}개(최신순), 여기에 표시됨"},
-  "{n} with films or episodes watched there, ticked here": {"other":"해당 서비스에서 영화나 에피소드를 시청한 작품 {n}개, 여기에 표시됨"},
-  "{n} watched (the newest)": {"other":"{n}개 시청함(최신순)"},
-  "{n} watched": {"other":"{n}개 시청함"},
-  "{n} to pick up where you left off": {"other":"이어볼 작품 {n}개"},
+  "{n} with films or episodes watched there (the newest), ticked here": {
+    "other": "해당 서비스에서 영화나 에피소드를 시청한 작품 {n}개(최신순), 여기에 표시됨"
+  },
+  "{n} with films or episodes watched there, ticked here": {
+    "other": "해당 서비스에서 영화나 에피소드를 시청한 작품 {n}개, 여기에 표시됨"
+  },
+  "{n} watched (the newest)": {
+    "other": "{n}개 시청함(최신순)"
+  },
+  "{n} watched": {
+    "other": "{n}개 시청함"
+  },
+  "{n} to pick up where you left off": {
+    "other": "이어볼 작품 {n}개"
+  },
   "Connect {label} from VyseTV on a computer for now": "지금은 컴퓨터의 VyseTV에서 {label}을(를) 연결하세요",
   "{label} connected": "{label} 연결됨",
   "{label} connected as {name}": "{label}에 {name}(으)로 연결됨",
@@ -5579,5 +5923,11 @@
   "Every episode": "모든 에피소드",
   "Mark all unwatched?": "모두 시청하지 않음으로 표시할까요?",
   "Every episode of {title} goes back to unwatched, here and on Trakt or Simkl if you use them.": "{title}의 모든 에피소드가 여기와 연결된 Trakt 또는 Simkl에서 시청하지 않음으로 돌아가요.",
-  "All watched": "모두 시청함"
+  "All watched": "모두 시청함",
+  "Light theme": "라이트 테마",
+  "Dark theme": "다크 테마",
+  "Reading mode": "읽기 모드",
+  "Scroll": "스크롤",
+  "Page flip": "페이지 넘기기",
+  "Tap zones": "탭 영역"
 }

@@ -1,4 +1,9 @@
+import '../../data/catalog/search_aliases.dart';
+import '../../data/catalog/spelling.dart';
+
 /// Advanced relevance scoring utility for search results.
+/// Supports fandom abbreviation aliases (`aot`, `jjk`, `lotm`, `orv`, etc.) and
+/// Damerau-Levenshtein typo tolerance via [Spelling.distance].
 class RelevanceScorer {
   /// Calculate a numeric relevance score for a [title] given a search [query].
   /// Higher score means higher relevance.
@@ -8,6 +13,26 @@ class RelevanceScorer {
 
     if (cleanTitle.isEmpty || cleanQuery.isEmpty) return 0.0;
 
+    var best = _scoreSingle(cleanTitle, cleanQuery);
+    for (final alias in SearchAliases.expand(query).skip(1)) {
+      final candidate = _scoreSingle(cleanTitle, _normalize(alias));
+      if (candidate * 0.96 > best) best = candidate * 0.96;
+    }
+
+    // Typo-tolerant boost for close full-title matches when exact/token scoring was weak.
+    if (best < 500.0 && cleanQuery.length >= 4) {
+      final nq = Spelling.norm(cleanQuery);
+      final nt = Spelling.norm(cleanTitle);
+      final allowed = Spelling.allowed(nq);
+      final d = Spelling.distance(nq, nt);
+      if (d > 0 && d <= allowed) {
+        best = best < (1800.0 - d * 250.0) ? (1800.0 - d * 250.0) : best;
+      }
+    }
+    return best;
+  }
+
+  static double _scoreSingle(String cleanTitle, String cleanQuery) {
     final strippedTitle = _stripArticles(cleanTitle);
     final strippedQuery = _stripArticles(cleanQuery);
 
@@ -40,8 +65,11 @@ class RelevanceScorer {
         if (titleTokens.contains(qToken)) {
           matchedCount++;
         } else {
-          // Substring token match
-          final isPartialMatch = titleTokens.any((t) => t.contains(qToken) || qToken.contains(t));
+          // Substring token match or 1-edit typo on longer tokens.
+          final isPartialMatch = titleTokens.any((t) =>
+              t.contains(qToken) ||
+              qToken.contains(t) ||
+              (qToken.length >= 4 && t.length >= 4 && Spelling.distance(qToken, t) <= 1));
           if (isPartialMatch) {
             matchedCount++;
           }

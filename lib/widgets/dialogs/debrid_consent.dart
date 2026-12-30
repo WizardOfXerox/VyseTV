@@ -26,8 +26,8 @@ Future<bool> allowDebridInRoom(BuildContext context) async {
       insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
       scrollable: true,
       title: Text(tr('Share your {name} link with the room?', {'name': name}), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-      content: SizedBox(
-        width: 380,
+      content: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 380),
         child: ownText(
           tr('Everyone in your room will play the same link, the one {name} makes with your account.\n\nPeople in the room could copy that link and use it elsewhere. {name} will also see one account streaming from several places at once, which some services limit or block.\n\nThis can put your account, and with some services your API key, at risk. Only allow it for people you trust.', {'name': name}) + (Debrid.provider == DebridProvider.torBox ? '\n\n${tr('With TorBox the link has your API key in it, so someone in the room could take the key.')}' : ''),
           style: TextStyle(color: VyseColors.textDim, height: 1.5),

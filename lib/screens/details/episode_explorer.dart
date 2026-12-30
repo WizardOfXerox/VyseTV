@@ -806,9 +806,8 @@ Future<void> _downloadSeasonBatch(
       builder: (ctx, setState) => VyseAlertDialog(
         backgroundColor: VyseColors.surfaceHi,
         title: ownText((season == 0 ? tr('Download Specials') : tr('Download Season {season}', {'season': season})), style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w800)),
-        content: SizedBox(
-          width: 420,
-          height: 360,
+        content: ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: 420, maxHeight: 360),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [

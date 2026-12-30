@@ -103,7 +103,7 @@ class _CoverDeckState extends State<CoverDeck> {
       art: front?.art ?? front?.cover,
       child: LayoutBuilder(
         builder: (context, c) {
-          if (phone || c.maxWidth < 620) {
+          if ((phone && !Layout.isLandscapePhone(context)) || c.maxWidth < 620) {
             final h = math.min(size.height * .38, widget.aspect >= .95 ? 230.0 : 300.0);
             return Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -115,9 +115,10 @@ class _CoverDeckState extends State<CoverDeck> {
               ],
             );
           }
-          final h = (size.height * .42).clamp(210.0, 400.0);
+          final short = Layout.isShort(context);
+          final h = short ? (size.height * .46).clamp(150.0, 210.0) : (size.height * .42).clamp(210.0, 400.0);
           final coverH = widget.aspect >= .95 ? h * .84 : h;
-          final words = math.min(560.0, c.maxWidth * .42);
+          final words = math.min(560.0, c.maxWidth * (short ? .46 : .42));
           return SizedBox(
             height: h,
             child: DpadRail(

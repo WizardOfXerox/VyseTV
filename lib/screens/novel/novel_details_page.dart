@@ -297,17 +297,33 @@ class _NovelDetailsPageState extends State<NovelDetailsPage> {
     ),
   );
 
-  Widget _wideHero(String cover) => Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-    _cover(cover, (MediaQuery.sizeOf(context).width * .13).clamp(180.0, 250.0)),
-    const SizedBox(width: 36),
-    Expanded(child: _info()),
-  ]);
+  Widget _wideHero(String cover) {
+    final s = MediaQuery.sizeOf(context);
+    final byH = (s.height * .56 / 1.5).clamp(120.0, 250.0);
+    final byW = (s.width * .14).clamp(136.0, 250.0);
+    return Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+      _cover(cover, byW < byH ? byW : byH),
+      SizedBox(width: s.width < 820 ? 22 : 36),
+      Expanded(child: _info()),
+    ]);
+  }
 
-  Widget _phoneHero(String cover) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-    Center(child: _cover(cover, 160)),
-    const SizedBox(height: 22),
-    _info(),
-  ]);
+  Widget _phoneHero(String cover) {
+    final s = MediaQuery.sizeOf(context);
+    if (Layout.isLandscapePhone(context)) {
+      final w = (s.height * .58 / 1.5).clamp(96.0, 152.0);
+      return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        _cover(cover, w),
+        const SizedBox(width: 20),
+        Expanded(child: _info()),
+      ]);
+    }
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Center(child: _cover(cover, (s.width * .45).clamp(136.0, 176.0))),
+      const SizedBox(height: 22),
+      _info(),
+    ]);
+  }
 
   Widget _info() {
     final phone = Layout.isPhone(context);

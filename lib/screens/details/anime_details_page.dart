@@ -386,11 +386,32 @@ class _AnimeHeader extends StatelessWidget {
         actions: _AnimeBody(anime: anime, loaded: loaded, onPlay: onPlay, playLabel: playLabel, onRandom: onRandom, only: true),
       );
     }
-    final w = MediaQuery.sizeOf(context).width;
+    final size = MediaQuery.sizeOf(context);
+    final w = size.width;
+    if (Layout.isLandscapePhone(context)) {
+      final posterW = (size.height * .6 / 1.5).clamp(96.0, 160.0);
+      return Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _AnimePoster(anime: anime, heroTag: heroTag, width: posterW),
+          const SizedBox(width: 20),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _AnimeTitleBlock(anime: anime, compact: true, centered: false),
+                const SizedBox(height: 12),
+                _AnimeBody(anime: anime, loaded: loaded, onPlay: onPlay, playLabel: playLabel, onRandom: onRandom, compact: true, centered: false),
+              ],
+            ),
+          ),
+        ],
+      );
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Center(child: _AnimePoster(anime: anime, heroTag: heroTag, width: (w * .56).clamp(170.0, 250.0))),
+        Center(child: _AnimePoster(anime: anime, heroTag: heroTag, width: (w * .56).clamp(150.0, 250.0))),
         const SizedBox(height: 22),
         _AnimeTitleBlock(anime: anime, compact: true, centered: true),
         const SizedBox(height: 16),
@@ -601,6 +622,10 @@ class _AnimeBody extends StatelessWidget {
     return Column(
       crossAxisAlignment: centered ? CrossAxisAlignment.center : CrossAxisAlignment.start,
       children: [
+        if (actions && compact) ...[
+          FadeSlideIn(delay: const Duration(milliseconds: 140), offset: 10, child: _buttons(context)),
+          const SizedBox(height: 16),
+        ],
         if (other != null) ...[
           FadeSlideIn(
             offset: 8,
@@ -623,7 +648,7 @@ class _AnimeBody extends StatelessWidget {
             ),
           ),
         ),
-        if (actions) ...[
+        if (actions && !compact) ...[
           const SizedBox(height: 22),
           FadeSlideIn(delay: const Duration(milliseconds: 230), offset: 10, child: _buttons(context)),
         ],

@@ -442,7 +442,9 @@
   "Debrid keys, FebBox token, custom TMDB key, AI Translation keys, and Usenet providers/indexers. Keep private.": "デブリッドキー、FebBoxトークン、カスタムTMDBキー、AI翻訳キー、Usenetプロバイダー・インデクサー。厳重に管理してください。",
   "VyseTV Backup & Restore": "VyseTV バックアップと復元",
   "Connected to {device} (profile: {profile}).": "{device}（プロフィール：{profile}）に接続しました。",
-  "Selected backup holds {n} items.": {"other":"選択したバックアップには{n}件の項目が含まれています。"},
+  "Selected backup holds {n} items.": {
+    "other": "選択したバックアップには{n}件の項目が含まれています。"
+  },
   "It includes API keys.": "APIキーが含まれています。",
   "Download Backup (.json)": "バックアップをダウンロード（.json）",
   "Restore onto {device}": "{device}に復元",
@@ -599,7 +601,9 @@
   "This link isn't a video file. Pick another source and try again.": "このリンクは動画ファイルではありません。別のソースを選んでお試しください。",
   "This chapter has no pages to download (it may be locked on its site).": "このチャプターにはダウンロードできるページがありません（サイト側でロックされている可能性があります）。",
   "Live streams can't be downloaded.": "ライブストリームはダウンロードできません。",
-  "Wrong 6-digit code ({n} attempts remaining)": {"other":"6桁のコードが違います（残り{n}回）"},
+  "Wrong 6-digit code ({n} attempts remaining)": {
+    "other": "6桁のコードが違います（残り{n}回）"
+  },
   "Disabled": "無効",
   "Scanned QR code is empty": "読み取ったQRコードが空です",
   "Joined Bubble {bubbleId}": "バブル{bubbleId}に参加しました",
@@ -1265,7 +1269,9 @@
   "Dolby Vision is not shown · {whyNot}": "Dolby Visionは表示されません · {whyNot}",
   "mono": "モノラル",
   "stereo": "ステレオ",
-  "{n} channels": {"other":"{n}チャンネル"},
+  "{n} channels": {
+    "other": "{n}チャンネル"
+  },
   "As the TV's sound settings send it · immersive ({immersive})": "テレビの音声設定どおりに出力 · 立体音響（{immersive}）",
   "As the TV's sound settings send it": "テレビの音声設定どおりに出力",
   "Passthrough is off": "パススルーがオフです",
@@ -1331,8 +1337,12 @@
   "Favorites": "お気に入り",
   "Recent": "最近",
   "My Streams": "マイストリーム",
-  "{n} plugins: {names} and {more} more": {"other":"{n}件のプラグイン：{names} 他{more}件"},
-  "{n} plugins: {names}": {"other":"{n}件のプラグイン：{names}"},
+  "{n} plugins: {names} and {more} more": {
+    "other": "{n}件のプラグイン：{names} 他{more}件"
+  },
+  "{n} plugins: {names}": {
+    "other": "{n}件のプラグイン：{names}"
+  },
   "Anything": "すべて",
   "That link is gone (404): the file was deleted or moved.": "そのリンクは存在しません（404）。ファイルが削除または移動された可能性があります。",
   "Couldn't read that link. Check it (a repo.json, or an addon's manifest.json).": "そのリンクを読み込めませんでした。URL（repo.json またはアドオンの manifest.json）を確認してください。",
@@ -1568,8 +1578,12 @@
   "Couldn't download it: {why}": "ダウンロードできませんでした：{why}",
   "no connection": "接続がありません",
   "Telegram can't be reached. Check the connection; if Telegram is blocked where you are, add a proxy.": "Telegramに接続できません。接続を確認してください。お住まいの地域でTelegramがブロックされている場合は、プロキシを追加してください。",
-  "Telegram asks to wait {n} minutes before trying again.": {"other":"Telegramの制限により、{n}分待ってからもう一度お試しください。"},
-  "Telegram asks to wait {n} seconds before trying again.": {"other":"Telegramの制限により、{n}秒待ってからもう一度お試しください。"},
+  "Telegram asks to wait {n} minutes before trying again.": {
+    "other": "Telegramの制限により、{n}分待ってからもう一度お試しください。"
+  },
+  "Telegram asks to wait {n} seconds before trying again.": {
+    "other": "Telegramの制限により、{n}秒待ってからもう一度お試しください。"
+  },
   "Telegram asks to wait a moment before trying again.": "Telegramの制限により、しばらく待ってからもう一度お試しください。",
   "That phone number isn't right. Put it with the country code, as +44 7700 900123.": "電話番号が正しくありません。+44 7700 900123 のように国番号を付けて入力してください。",
   "Telegram has blocked this phone number.": "この電話番号はTelegramにブロックされています。",
@@ -1742,8 +1756,12 @@
   "Last request failed: API key rejected": "前回のリクエストに失敗：APIキーが拒否されました",
   "Last request failed: could not reach the indexer": "前回のリクエストに失敗：インデクサーに接続できませんでした",
   "Last request failed: unexpected response": "前回のリクエストに失敗：予期しない応答です",
-  "{n} API hits left": {"other":"APIの残り回数：{n}回"},
-  "{n} grabs left": {"other":"取得の残り回数：{n}回"},
+  "{n} API hits left": {
+    "other": "APIの残り回数：{n}回"
+  },
+  "{n} grabs left": {
+    "other": "取得の残り回数：{n}回"
+  },
   "{parts} (as of {at})": "{parts}（{at}時点）",
   "Indexer connection succeeded.": "インデクサーに接続できました。",
   "Could not connect. Check the API URL, key and indexer limits.": "接続できませんでした。APIのURL、キー、インデクサーの上限を確認してください。",
@@ -1873,8 +1891,12 @@
   "That is too long for a sorting profile.": "並び替えプロファイルとしては長すぎます。",
   "That isn't a sorting profile. Paste all of what was copied.": "並び替えプロファイルではありません。コピーした内容をすべて貼り付けてください。",
   "That isn't a sorting profile.": "並び替えプロファイルではありません。",
-  "{n} tiers": {"other":"ランク{n}個"},
-  "{n} rules": {"other":"ルール{n}個"},
+  "{n} tiers": {
+    "other": "ランク{n}個"
+  },
+  "{n} rules": {
+    "other": "ルール{n}個"
+  },
   "Multiple audio languages": "複数の音声言語",
   "Dual audio": "デュアル音声",
   "Quality tier": "画質ランク",
@@ -1975,7 +1997,9 @@
   "{pausedSearches} paused": "一時停止{pausedSearches}",
   "Searches": "検索",
   "Searches with results": "結果があった検索",
-  "{percent}% · {n} releases on average": {"other":"{percent}% · 平均{n}件のリリース"},
+  "{percent}% · {n} releases on average": {
+    "other": "{percent}% · 平均{n}件のリリース"
+  },
   "Average response": "平均応答時間",
   "{avg} ms": "{avg} ms",
   "Limit answers": "上限到達の応答",
@@ -2192,10 +2216,14 @@
   "From AniList": "AniListから",
   "Close search": "検索を閉じる",
   "Search anime": "アニメを検索",
-  "{n} episodes": {"other":"全{n}話"},
+  "{n} episodes": {
+    "other": "全{n}話"
+  },
   "See it": "見る",
   "Any genre": "すべてのジャンル",
-  "{n} picked": {"other":"{n}件選択中"},
+  "{n} picked": {
+    "other": "{n}件選択中"
+  },
   "Not {first}": "{first}以外",
   "Sort": "並び替え",
   "Best match": "関連度順",
@@ -2218,10 +2246,14 @@
   "Couldn't load more · Retry": "続きを読み込めませんでした · 再試行",
   "That's everything": "これですべてです",
   "5,000+ titles": "5,000件以上",
-  "{n} titles": {"other":"{n}作品"},
+  "{n} titles": {
+    "other": "{n}作品"
+  },
   "Search anime by name (English, romaji or Japanese)": "アニメを名前で検索（英語、ローマ字、日本語）",
   "Clear": "クリア",
-  "{n} ep": {"other":"{n}話"},
+  "{n} ep": {
+    "other": "{n}話"
+  },
   "Must have {g}": "{g}を含む",
   "Not {g}": "{g}を除く",
   "Not {t}": "{t}を除く",
@@ -2268,8 +2300,12 @@
   "Any": "すべて",
   "Downloading {title}": "{title}をダウンロード中",
   "Every chapter is in Downloads": "すべての章がダウンロード済みです",
-  "Downloading {n} chapters": {"other":"{n}章をダウンロード中"},
-  "{done} of {n} downloaded": {"other":"{n}件中{done}件をダウンロード済み"},
+  "Downloading {n} chapters": {
+    "other": "{n}章をダウンロード中"
+  },
+  "{done} of {n} downloaded": {
+    "other": "{n}件中{done}件をダウンロード済み"
+  },
   "Download": "ダウンロード",
   "Download the rest": "残りをダウンロード",
   "Unavailable": "利用不可",
@@ -2282,7 +2318,9 @@
   "This source may be down. Try again, or pick another result.": "このソースは停止している可能性があります。もう一度試すか、別の結果を選んでください。",
   "No chapters found": "チャプターが見つかりません",
   "Try another result for this book.": "この本の別の結果をお試しください。",
-  "{n} chapters": {"other":"{n}チャプター"},
+  "{n} chapters": {
+    "other": "{n}チャプター"
+  },
   "On this device": "この端末にあり",
   "Download this chapter": "このチャプターをダウンロード",
   "Go on downloading": "ダウンロードを再開",
@@ -2299,8 +2337,12 @@
   "Playback speed": "再生速度",
   "End of chapter": "チャプターの終わり",
   "Sleep timer": "スリープタイマー",
-  "{n} min": {"other":"{n}分"},
-  "{n} minutes": {"other":"{n}分"},
+  "{n} min": {
+    "other": "{n}分"
+  },
+  "{n} minutes": {
+    "other": "{n}分"
+  },
   "Turn off": "オフにする",
   "Thousands of books, read aloud": "朗読で楽しむ数千冊の本",
   "Titles and authors": "タイトルと著者",
@@ -2310,7 +2352,9 @@
   "Couldn't search right now": "現在検索できません",
   "No audiobooks for \"{query}\"": "「{query}」のオーディオブックはありません",
   "Try the author, or fewer words.": "著者名で検索するか、言葉を減らしてください。",
-  "{n} results": {"other":"{n}件の結果"},
+  "{n} results": {
+    "other": "{n}件の結果"
+  },
   "Business": "ビジネス",
   "Philosophy": "哲学",
   "Detective": "探偵",
@@ -2357,15 +2401,23 @@
   "Japanese audio with subtitles": "日本語音声・字幕付き",
   "Sub": "字幕",
   "Dub": "吹替",
-  "{n} films": {"other":"映画{n}本"},
-  "{n} videos": {"other":"動画{n}本"},
-  "{name} · {n} films, in release order": {"other":"{name} · 映画{n}本（公開順）"},
+  "{n} films": {
+    "other": "映画{n}本"
+  },
+  "{n} videos": {
+    "other": "動画{n}本"
+  },
+  "{name} · {n} films, in release order": {
+    "other": "{name} · 映画{n}本（公開順）"
+  },
   "The whole series": "シリーズ全体",
   "Cast": "キャスト",
   "Starring": "出演",
   "Franchise": "フランチャイズ",
   "Picked from what fans of this also watch": "この作品のファンがよく観ている作品から選びました",
-  "{n} seasons": {"other":"全{n}シーズン"},
+  "{n} seasons": {
+    "other": "全{n}シーズン"
+  },
   "Couldn't open the link": "リンクを開けませんでした",
   "Back (Esc)": "戻る（Esc）",
   "Created by": "原案・制作",
@@ -2392,7 +2444,9 @@
   "Play E{number}": "第{number}話を再生",
   "Watched": "視聴済み",
   "Mark watched": "視聴済みにする",
-  "{n} of {out} watched": {"other":"{out}話中{n}話を視聴済み"},
+  "{n} of {out} watched": {
+    "other": "{out}話中{n}話を視聴済み"
+  },
   "Mark season unwatched": "シーズンを未視聴にする",
   "Mark season watched": "シーズンを視聴済みにする",
   "Mark all unwatched": "すべて未視聴にする",
@@ -2400,11 +2454,21 @@
   "Download episodes…": "エピソードをダウンロード…",
   "Download Specials": "スペシャルをダウンロード",
   "Download Season {season}": "シーズン{season}をダウンロード",
-  "Download {n}": {"other":"{n}件をダウンロード"},
-  "Finding streams for {n} episode(s)…": {"other":"{n}話のストリームを検索中…"},
-  "{n} queued": {"other":"{n}件を待機列に追加"},
-  "{n} already in Downloads": {"other":"{n}件はダウンロード済み"},
-  "{n} had no direct source": {"other":"{n}件は直接ダウンロードできるソースなし"},
+  "Download {n}": {
+    "other": "{n}件をダウンロード"
+  },
+  "Finding streams for {n} episode(s)…": {
+    "other": "{n}話のストリームを検索中…"
+  },
+  "{n} queued": {
+    "other": "{n}件を待機列に追加"
+  },
+  "{n} already in Downloads": {
+    "other": "{n}件はダウンロード済み"
+  },
+  "{n} had no direct source": {
+    "other": "{n}件は直接ダウンロードできるソースなし"
+  },
   "Nothing queued": "待機列に追加されたものはありません",
   "EPISODES {from}–{to}": "エピソード {from}～{to}",
   "of {total}": "/ {total}",
@@ -2417,7 +2481,9 @@
   "Known for": "代表作",
   "Photos": "写真",
   "Age {age}": "{age}歳",
-  "{n} credits": {"other":"{n}作品"},
+  "{n} credits": {
+    "other": "{n}作品"
+  },
   "No biography yet.": "経歴はまだありません。",
   "Show less": "折りたたむ",
   "Read more": "続きを読む",
@@ -2428,11 +2494,17 @@
   "Birthplace": "出身地",
   "Credits (of a person)": "出演・制作作品",
   "Filmography": "フィルモグラフィー",
-  "Show all {n}": {"other":"{n}件すべて表示"},
+  "Show all {n}": {
+    "other": "{n}件すべて表示"
+  },
   "Upcoming": "近日公開",
-  "{n} eps": {"other":"全{n}話"},
+  "{n} eps": {
+    "other": "全{n}話"
+  },
   "No Shorts sources installed. Open Browse plugins > Shorts to install DramaBox or ReelShort.": "ショートドラマのソースがインストールされていません。「プラグインを探す > ショートドラマ」でDramaBoxまたはReelShortをインストールしてください。",
-  "Show {n} titles": {"other":"{n}作品を表示"},
+  "Show {n} titles": {
+    "other": "{n}作品を表示"
+  },
   "From your addons": "アドオンから",
   "No Shorts sources installed yet. Install DramaBox, ReelShort, or ShortTV in Browse plugins.": "ショートドラマのソースがまだありません。「プラグインを探す」でDramaBox、ReelShort、ShortTVのいずれかをインストールしてください。",
   "TMDB is off and none of your metadata addons has a catalog for this page. Turn one on in Settings > Sources > Addons.": "TMDBがオフで、このページに対応するカタログを持つメタデータアドオンがありません。「設定 > ソース > アドオン」でオンにしてください。",
@@ -2476,20 +2548,28 @@
   "Pause all": "すべて一時停止",
   "Resume all": "すべて再開",
   "Show fewer": "表示を減らす",
-  "{n} more": {"other":"ほか{n}件"},
+  "{n} more": {
+    "other": "ほか{n}件"
+  },
   "Remove": "削除",
   "Search your downloads": "ダウンロードを検索",
   "Done": "完了",
-  "{n} selected": {"other":"{n}件選択中"},
+  "{n} selected": {
+    "other": "{n}件選択中"
+  },
   "Play all": "すべて再生",
   "Shuffle": "シャッフル",
   "See all": "すべて見る",
   "Downloaded file is missing from this device": "ダウンロードしたファイルがこの端末にありません",
   "Stop and remove this download?": "このダウンロードを中止して削除しますか？",
-  "Delete {n} downloads?": {"other":"{n}件のダウンロードを削除しますか?"},
+  "Delete {n} downloads?": {
+    "other": "{n}件のダウンロードを削除しますか?"
+  },
   "What's been downloaded of {title} so far is deleted.": "「{title}」のこれまでにダウンロードした分が削除されます。",
   "{title} is deleted from this device.": "「{title}」がこの端末から削除されます。",
-  "{n} downloads of {title} are deleted from this device.": {"other":"{title}のダウンロード{n}件をこの端末から削除します。"},
+  "{n} downloads of {title} are deleted from this device.": {
+    "other": "{title}のダウンロード{n}件をこの端末から削除します。"
+  },
   "They are deleted from this device.": "この端末から削除されます。",
   "Keep it": "残す",
   "Keep them": "残す",
@@ -2497,8 +2577,12 @@
   "Open folder": "フォルダを開く",
   "Select several": "複数選択",
   "under a minute left": "残り1分未満",
-  "{n} min left": {"other":"残り{n}分"},
-  "{n} h left": {"other":"残り{n}時間"},
+  "{n} min left": {
+    "other": "残り{n}分"
+  },
+  "{n} h left": {
+    "other": "残り{n}時間"
+  },
   "{h} h {m} min left": "残り{h}時間{m}分",
   "{size} in all": "合計{size}",
   "More": "その他",
@@ -2510,20 +2594,30 @@
   "waiting for peers": "ピアを待っています",
   "Paused": "一時停止中",
   "It couldn't be downloaded.": "ダウンロードできませんでした。",
-  "{n} pages": {"other":"{n}ページ"},
+  "{n} pages": {
+    "other": "{n}ページ"
+  },
   "stopped at {n}": "{n}で停止",
   "Pause": "一時停止",
   "Try again": "再試行",
-  "{n} songs": {"other":"{n}曲"},
-  "{n} left": {"other":"残り{n}件"},
+  "{n} songs": {
+    "other": "{n}曲"
+  },
+  "{n} left": {
+    "other": "残り{n}件"
+  },
   "{done} of {total} ready": "{total}件中{done}件が準備完了",
-  "{n} couldn't be downloaded": {"other":"{n}件をダウンロードできませんでした"},
+  "{n} couldn't be downloaded": {
+    "other": "{n}件をダウンロードできませんでした"
+  },
   "None of it is here now": "ここにはもう何もありません",
   "Read": "読む",
   "Resume {episode}": "{episode}を再開",
   "Play {episode}": "{episode}を再生",
   "Finish downloading": "ダウンロードを完了する",
-  "Delete {n} watched": {"other":"視聴済みの{n}件を削除"},
+  "Delete {n} watched": {
+    "other": "視聴済みの{n}件を削除"
+  },
   "Delete all": "すべて削除",
   "More from {name}": "{name}の他の作品",
   "Explore genres": "ジャンルから探す",
@@ -2532,7 +2626,9 @@
   "Open Addons": "アドオンを開く",
   "Continue watching": "視聴中",
   "Almost done": "もうすぐ終わり",
-  "{n} h {rest} min left": {"other":"残り{n}時間{rest}分"},
+  "{n} h {rest} min left": {
+    "other": "残り{n}時間{rest}分"
+  },
   "Mark as watched": "視聴済みにする",
   "Remove from Continue watching": "「視聴中」から削除",
   "Go to show": "シリーズのページへ",
@@ -2568,11 +2664,21 @@
   "This product uses the TSDB API but is not endorsed by or affiliated with TSDB.": "この製品はTSDB APIを使用していますが、TSDBによる承認や提携を受けたものではありません。",
   "If you like {title}": "「{title}」が好きな方に",
   "just now": "たった今",
-  "{n}m ago": {"other":"{n}分前"},
-  "{n}h ago": {"other":"{n}時間前"},
-  "{n}d ago": {"other":"{n}日前"},
-  "{n}w ago": {"other":"{n}週間前"},
-  "{n}mo ago": {"other":"{n}か月前"},
+  "{n}m ago": {
+    "other": "{n}分前"
+  },
+  "{n}h ago": {
+    "other": "{n}時間前"
+  },
+  "{n}d ago": {
+    "other": "{n}日前"
+  },
+  "{n}w ago": {
+    "other": "{n}週間前"
+  },
+  "{n}mo ago": {
+    "other": "{n}か月前"
+  },
   "Yesterday": "昨日",
   "This week": "今週",
   "This month": "今月",
@@ -2581,25 +2687,45 @@
   "This removes everything here and empties Continue watching. It can't be undone.": "ここにあるものと「視聴中」がすべて消去されます。この操作は元に戻せません。",
   "Watch History": "視聴履歴",
   "What you watch shows up here": "視聴した作品がここに表示されます",
-  "{n} finished": {"other":"{n}件視聴済み"},
-  "{n} in progress": {"other":"{n}件視聴中"},
+  "{n} finished": {
+    "other": "{n}件視聴済み"
+  },
+  "{n} in progress": {
+    "other": "{n}件視聴中"
+  },
   "Clear watch history": "視聴履歴を消去",
   "Search history": "履歴を検索",
-  "{n} episodes watched": {"other":"{n}話視聴済み"},
+  "{n} episodes watched": {
+    "other": "{n}話視聴済み"
+  },
   "Watch again": "もう一度見る",
   "Remove from history": "履歴から削除",
   "Nothing watched yet": "視聴履歴はまだありません",
   "Start anything and it shows up here, with how far you got.": "何か再生すると、どこまで見たかと一緒にここに表示されます。",
-  "{n} min ago": {"other":"{n}分前"},
-  "{n} h ago": {"other":"{n}時間前"},
-  "{n} d ago": {"other":"{n}日前"},
-  "{n} wk ago": {"other":"{n}週間前"},
-  "{n} mo ago": {"other":"{n}か月前"},
+  "{n} min ago": {
+    "other": "{n}分前"
+  },
+  "{n} h ago": {
+    "other": "{n}時間前"
+  },
+  "{n} d ago": {
+    "other": "{n}日前"
+  },
+  "{n} wk ago": {
+    "other": "{n}週間前"
+  },
+  "{n} mo ago": {
+    "other": "{n}か月前"
+  },
   "{n} h {r} min left": "残り{n}時間{r}分",
   "Try another filter or search": "別のフィルターや検索をお試しください",
   "Pick for me": "おまかせで選ぶ",
-  "{n} series": {"other":"シリーズ{n}本"},
-  "{n} anime": {"other":"アニメ{n}本"},
+  "{n} series": {
+    "other": "シリーズ{n}本"
+  },
+  "{n} anime": {
+    "other": "アニメ{n}本"
+  },
   "Titles you save show up here": "保存した作品がここに表示されます",
   "Pick something from your list": "リストから選ぶ",
   "Can't decide?": "迷っていますか？",
@@ -2651,7 +2777,9 @@
   "Import JSON": "JSONをインポート",
   "Edit": "編集",
   "Select none": "選択を解除",
-  "Delete {n}": {"other":"{n}件を削除"},
+  "Delete {n}": {
+    "other": "{n}件を削除"
+  },
   "Working…": "処理中…",
   "No portals yet": "ポータルはまだありません",
   "Add one with its URL and login, import a JSON list, or let VyseTV find some.": "URLとログイン情報で追加するか、JSONリストをインポートするか、VyseTVで探せます。",
@@ -2716,12 +2844,16 @@
   "The portal didn't answer. Try again.": "ポータルが応答しませんでした。もう一度お試しください。",
   "No episodes": "エピソードなし",
   "This series has no episodes on this portal.": "このポータルにはこのシリーズのエピソードがありません。",
-  "{n} groups": {"other":"{n}グループ"},
+  "{n} groups": {
+    "other": "{n}グループ"
+  },
   "Filter channels or groups": "チャンネルまたはグループを絞り込む",
   "No matches": "一致なし",
   "Try another group or filter.": "別のグループやフィルターをお試しください。",
   "Search your portals for this channel": "ポータルでこのチャンネルを検索",
-  "{n} sources found": {"other":"ソースが{n}件見つかりました"},
+  "{n} sources found": {
+    "other": "ソースが{n}件見つかりました"
+  },
   "Fast": "速い",
   "Slow": "遅い",
   "Not answering": "応答なし",
@@ -2767,13 +2899,17 @@
   "All channels": "すべてのチャンネル",
   "All movies": "すべての映画",
   "All series": "すべてのシリーズ",
-  "{n} movies": {"other":"映画{n}本"},
+  "{n} movies": {
+    "other": "映画{n}本"
+  },
   "Portal": "ポータル",
   "Unfavorite portal": "ポータルをお気に入りから削除",
   "Favorite portal": "ポータルをお気に入りに追加",
   "Search categories": "カテゴリを検索",
   "Categories": "カテゴリ",
-  "{n} categories": {"other":"{n}カテゴリ"},
+  "{n} categories": {
+    "other": "{n}カテゴリ"
+  },
   "Back to portal order": "ポータルの順序に戻す",
   "Sort A to Z": "A～Z順に並べる",
   "No category matches": "一致するカテゴリがありません",
@@ -2835,12 +2971,20 @@
   "Exact match": "完全一致",
   "Pick the chapters to download first": "先にダウンロードする章を選んでください",
   "Those chapters are already in Downloads": "これらの章はすでにダウンロードにあります",
-  "Downloading {n} chapters. They are in Downloads.": {"other":"{n}章をダウンロード中です。「ダウンロード」で確認できます。"},
+  "Downloading {n} chapters. They are in Downloads.": {
+    "other": "{n}章をダウンロード中です。「ダウンロード」で確認できます。"
+  },
   "All downloaded": "すべてダウンロード済み",
-  "All {n} chapters": {"other":"全{n}章"},
-  "The other {n}": {"other":"残りの{n}章"},
+  "All {n} chapters": {
+    "other": "全{n}章"
+  },
+  "The other {n}": {
+    "other": "残りの{n}章"
+  },
   "Download picked": "選択した章をダウンロード",
-  "Download {n} picked": {"other":"選択した{n}章をダウンロード"},
+  "Download {n} picked": {
+    "other": "選択した{n}章をダウンロード"
+  },
   "Pick all": "すべて選択",
   "Pick none": "選択を解除",
   "Paused in Downloads": "ダウンロードで一時停止中",
@@ -2865,7 +3009,9 @@
   "Just updated": "最近の更新",
   "Results from {name}": "{name}の結果",
   "Merged Matches": "統合した検索結果",
-  "{n} sources": {"other":"{n}件のソース"},
+  "{n} sources": {
+    "other": "{n}件のソース"
+  },
   "Searching {value} of {asked} sources…": "{asked}件中{value}件のソースを検索中…",
   "No results for \"{query}\"": "「{query}」の検索結果はありません",
   "None of the {asked} sources has it. Try another title.": "{asked}件のソースのどれにもありません。別のタイトルをお試しください。",
@@ -2873,7 +3019,9 @@
   "Nothing here yet": "まだ何もありません",
   "Try a different title or tag.": "別のタイトルやタグをお試しください。",
   "Manga Favorites": "お気に入りマンガ",
-  "{n} saved": {"other":"保存済み{n}件"},
+  "{n} saved": {
+    "other": "保存済み{n}件"
+  },
   "Search favorites": "お気に入りを検索",
   "No favorite matching \"{q}\"": "\"{q}\" に一致するお気に入りはありません",
   "Bookmark a manga to keep it here.": "マンガをブックマークするとここに残ります。",
@@ -2903,7 +3051,9 @@
   "Fit page": "ページに合わせる",
   "Fit width": "幅に合わせる",
   "Stretch": "引き伸ばす",
-  "{n} manga sites, each a slider on the Manga page. Pin one to put it first.": {"other":"{n}件のマンガサイトが、マンガのページにそれぞれ1行で表示されます。ピン留めすると先頭に表示されます。"},
+  "{n} manga sites, each a slider on the Manga page. Pin one to put it first.": {
+    "other": "{n}件のマンガサイトが、マンガのページにそれぞれ1行で表示されます。ピン留めすると先頭に表示されます。"
+  },
   "Find a site": "サイトを探す",
   "All languages": "すべての言語",
   "No site by that name": "その名前のサイトはありません",
@@ -2911,9 +3061,13 @@
   "no search": "検索非対応",
   "Unpin": "ピン留めを解除",
   "Put first on the Manga page": "マンガページの先頭に表示",
-  "{n} tracks": {"other":"{n}曲"},
+  "{n} tracks": {
+    "other": "{n}曲"
+  },
   "ARTIST": "アーティスト",
-  "{n} fans": {"other":"ファン{n}人"},
+  "{n} fans": {
+    "other": "ファン{n}人"
+  },
   "Couldn't load this artist": "このアーティストを読み込めませんでした",
   "Discography": "ディスコグラフィー",
   "Fans also like": "ファンはこちらもチェック",
@@ -2931,7 +3085,9 @@
   "Charts, moods, new releases": "チャート、ムード、新着",
   "Podcasts": "ポッドキャスト",
   "Shows & episodes": "番組・エピソード",
-  "{n} plays": {"other":"{n}回再生"},
+  "{n} plays": {
+    "other": "{n}回再生"
+  },
   "Liked songs": "高く評価した曲",
   "Recently played": "最近再生した曲",
   "Your playlists": "自分のプレイリスト",
@@ -2945,7 +3101,9 @@
   "Podcast": "ポッドキャスト",
   "Song": "曲",
   "All songs already in Downloads": "すべての曲がすでにダウンロードにあります",
-  "Queued {n} songs for offline": {"other":"オフライン用に{n}曲を待機列に追加しました"},
+  "Queued {n} songs for offline": {
+    "other": "オフライン用に{n}曲を待機列に追加しました"
+  },
   "Following": "フォロー中",
   "Follow": "フォロー",
   "Show more": "もっと見る",
@@ -3047,11 +3205,17 @@
   "Remove from Liked songs": "高く評価した曲から削除",
   "Like": "高評価",
   "Made a playlist with {title}": "{title}を入れたプレイリストを作成しました",
-  "Made a playlist with {n} songs": {"other":"{n}曲のプレイリストを作成しました"},
+  "Made a playlist with {n} songs": {
+    "other": "{n}曲のプレイリストを作成しました"
+  },
   "playlist": "プレイリスト",
   "Already in {name}": "すでに{name}にあります",
-  "Added {n} songs to {name}": {"other":"{name}に{n}曲を追加しました"},
-  "Add {n} songs to a playlist": {"other":"{n}曲をプレイリストに追加"},
+  "Added {n} songs to {name}": {
+    "other": "{name}に{n}曲を追加しました"
+  },
+  "Add {n} songs to a playlist": {
+    "other": "{n}曲をプレイリストに追加"
+  },
   "Your playlists sync to your account": "プレイリストはアカウントに同期されます",
   "Name it, and these go in first": "名前を付けると、これらの曲が最初に入ります",
   "Edit playlist": "プレイリストを編集",
@@ -3074,8 +3238,12 @@
   "Couldn't load every song ({got})": "すべての曲を読み込めませんでした（{got}）",
   "Loading songs: {got}": "曲を読み込み中：{got}",
   "In your playlists as {name}": "「{name}」としてプレイリストにあります",
-  "In your playlists as {name} and {n} more parts": {"other":"「{name}」とほか{n}個に分けてプレイリストにあります"},
-  "{n} songs on it are no longer on YouTube and are left out": {"other":"YouTubeから削除された{n}曲は除外されています"},
+  "In your playlists as {name} and {n} more parts": {
+    "other": "「{name}」とほか{n}個に分けてプレイリストにあります"
+  },
+  "{n} songs on it are no longer on YouTube and are left out": {
+    "other": "YouTubeから削除された{n}曲は除外されています"
+  },
   "Update my copy": "自分のコピーを更新",
   "Save to my playlists": "自分のプレイリストに保存",
   "Open my copy": "自分のコピーを開く",
@@ -3110,12 +3278,18 @@
   "Page {a}/{b}": "ページ {a}/{b}",
   "{msg} Tap to open AI Translation settings.": "{msg} タップしてAI翻訳の設定を開きます。",
   "Loading {name}…": "{name}を読み込み中…",
-  "Translating {transDone} of {n} passages ({label})…": {"other":"{n}段落中{transDone}段落を翻訳中（{label}）…"},
+  "Back to {name}": "{name}に戻る",
+  "Find in chapter…": "章内を検索…",
+  "Previous match": "前の一致",
+  "Next match": "次の一致",
+  "Translating {transDone} of {n} passages ({label})…": {
+    "other": "{n}段落中{transDone}段落を翻訳中（{label}）…"
+  },
   "{title} · {n} of {n2}": "{title} · {n} / {n2}",
+  "Find in chapter": "章内を検索",
   "AI translation": "AI翻訳",
   "Load the chapter again": "章を再読み込み",
   "Reader settings": "リーダー設定",
-  "Chapter {n} of {n2}": "第{n}章 / 全{n2}章",
   "Slower": "遅く",
   "Faster": "速く",
   "Stop scrolling": "スクロールを停止",
@@ -3132,7 +3306,6 @@
   "Justify paragraphs": "段落を両端揃え",
   "Both edges of each line even": "各行の両端を揃えます",
   "Tap the edges to scroll": "端をタップしてスクロール",
-  "The left quarter scrolls up, the right quarter down, the middle shows the bars": "左側4分の1で上へ、右側4分の1で下へスクロールし、中央でバーを表示します",
   "Smooth scrolling": "なめらかなスクロール",
   "A screenful glides instead of jumping": "1画面分を瞬時に切り替えず、なめらかに移動します",
   "Volume keys scroll": "音量キーでスクロール",
@@ -3142,6 +3315,22 @@
   "Progress line": "進行状況の線",
   "A thin line at the foot of the screen while the bars are hidden": "バーを隠している間、画面の下に細い線を表示します",
   "Auto-scroll speed": "自動スクロールの速度",
+  "Highlight dialogue": "セリフを強調表示",
+  "Tint spoken lines in quotes and dashes": "かぎ括弧や引用符、ダッシュの会話文に色を付ける",
+  "Clean web-novel formatting": "Web小説の書式を整える",
+  "Tidy stray spaces, blank paragraphs and broken ellipses": "余分な空白や空行、崩れた三点リーダーを整理",
+  "Reading ruler": "リーディングルーラー",
+  "Show a subtle horizontal focus band across the page": "ページに控えめな横長のフォーカス帯を表示",
+  "Proofread rules": "校正ルール",
+  "Proofread rules ({n})": "校正ルール ({n})",
+  "Find text": "検索する文字列",
+  "Replace with": "置換後の文字列",
+  "This novel only": "この小説のみ",
+  "Regex": "正規表現",
+  "Add rule": "ルールを追加",
+  "No proofread rules yet.": "校正ルールはまだありません。",
+  "This novel": "この小説",
+  "All novels": "すべての小説",
   "Less": "表示を減らす",
   "AI settings": "AI設定",
   "Into": "翻訳先",
@@ -3155,7 +3344,9 @@
   "Glossary": "用語集",
   "This chapter returned empty content.": "この章の内容は空でした。",
   "Novel plugins": "小説プラグイン",
-  "{n} novel plugins. Pin one to give it a slider on the Novels tab.": {"other":"{n}件の小説プラグイン。ピン留めすると「小説」タブに行が表示されます。"},
+  "{n} novel plugins. Pin one to give it a slider on the Novels tab.": {
+    "other": "{n}件の小説プラグイン。ピン留めすると「小説」タブに行が表示されます。"
+  },
   "Find a source": "ソースを探す",
   "No novel plugins yet": "小説プラグインはまだありません",
   "Add LNReader's plugins above in one press, or paste the link of another novel plugin repository (an LNReader plugins.min.json or a repo.json) and press Add.": "上のボタンでLNReaderのプラグインをまとめて追加するか、別の小説プラグインリポジトリ（LNReaderのplugins.min.jsonまたはrepo.json）のリンクを貼り付けて「追加」を押してください。",
@@ -3258,8 +3449,12 @@
   "{name} is banned.": "{name}をBANしました。",
   "{name} lost their seat.": "{name}を席から外しました。",
   "{name} can post again.": "{name}が投稿できるようになりました。",
-  "{name} is timed out for {n} h.": {"other":"{name}を{n}時間タイムアウトにしました。"},
-  "{name} is timed out for {n} min.": {"other":"{name}を{n}分間タイムアウトにしました。"},
+  "{name} is timed out for {n} h.": {
+    "other": "{name}を{n}時間タイムアウトにしました。"
+  },
+  "{name} is timed out for {n} min.": {
+    "other": "{name}を{n}分間タイムアウトにしました。"
+  },
   "Time out 10 minutes": "10分間タイムアウト",
   "Time out 1 hour": "1時間タイムアウト",
   "Time out 1 day": "1日タイムアウト",
@@ -3287,22 +3482,32 @@
   "Delete lounge": "ラウンジを削除",
   "Everyone loses their seat and the messages are gone. This can't be undone.": "全員が席を失い、メッセージも消えます。この操作は元に戻せません。",
   "How long each person waits between messages. Moderators don't wait.": "次のメッセージを送れるまでの待ち時間です。モデレーターには適用されません。",
-  "{n} seconds": {"other":"{n}秒"},
+  "{n} seconds": {
+    "other": "{n}秒"
+  },
   "Nobody is banned.": "BANした人はいません。",
   "Unban": "BANを解除",
   "Nothing this week.": "今週の記録はありません。",
   "A moderator timed you out until {chatClock}. You can still read.": "モデレーターにより{chatClock}までタイムアウトされています。閲覧はできます。",
   "New in Party: you can post from {chatClock}. Read along until then.": "パーティーに参加したばかりのため、投稿できるのは{chatClock}からです。それまでは閲覧をお楽しみください。",
-  "{n}/{limit} seats": {"other":"席 {n}/{limit}"},
-  "{n} here": {"other":"{n}人が参加中"},
+  "{n}/{limit} seats": {
+    "other": "席 {n}/{limit}"
+  },
+  "{n} here": {
+    "other": "{n}人が参加中"
+  },
   "slow mode {slow} s": "低速モード {slow}秒",
   "Hide who is here": "参加者を隠す",
   "Show who is here": "参加者を表示",
   "Who is here": "参加者",
   "Official": "公式",
-  "{size}/{n} seats": {"other":"席 {size}/{n}"},
+  "{size}/{n} seats": {
+    "other": "席 {size}/{n}"
+  },
   "Take a seat to read and post. Messages go after 24 hours, and so does your seat if you send nothing in that time.": "席に着くと、閲覧と投稿ができます。メッセージは24時間で消え、その間に何も送らないと席も解放されます。",
-  "Full: all {n} seats are taken. Try again later.": {"other":"満席：{n}席すべて埋まっています。しばらくしてからもう一度お試しください。"},
+  "Full: all {n} seats are taken. Try again later.": {
+    "other": "満席：{n}席すべて埋まっています。しばらくしてからもう一度お試しください。"
+  },
   "Take a seat": "席に着く",
   "IN THE LOUNGE — {size}/{limit}": "ラウンジ内 — {size}/{limit}",
   "{name} (you)": "{name}（あなた）",
@@ -3360,12 +3565,16 @@
   "Full screen": "全画面",
   "Back to the room": "ルームに戻る",
   "Waiting for {name}…": "{name}を待っています…",
-  "Waiting for {name} and {n} more…": {"other":"{name}とほか{n}人を待っています…"},
+  "Waiting for {name} and {n} more…": {
+    "other": "{name}とほか{n}人を待っています…"
+  },
   "Listening together": "一緒に聴いています",
   "Listening with {host}": "{host}と一緒に聴いています",
   "Play / pause": "再生 / 一時停止",
   "Listen along": "一緒に聴く",
-  "{name} and {n} more": {"other":"{name}とほか{n}人"},
+  "{name} and {n} more": {
+    "other": "{name}とほか{n}人"
+  },
   "You've been removed from Party": "パーティーから除外されました",
   "After a report, your access to Party (rooms, voice, messages and friends) was turned off. Everything else in VyseTV works as usual.": "報告を受け、パーティー（ルーム、ボイス、メッセージ、フレンド）の利用が停止されました。VyseTVのほかの機能は通常どおり使えます。",
   "Hang out with everyone on VyseTV. Profiles, friends, rooms, voice chat and watch parties, all in one place.": "VyseTVのみんなと楽しもう。プロフィール、フレンド、ルーム、ボイスチャット、ウォッチパーティーがひとつに。",
@@ -3377,7 +3586,9 @@
   "Join the party": "パーティーに参加",
   "Edit profile": "プロフィールを編集",
   "Your profile and the people of VyseTV.": "あなたのプロフィールとVyseTVのみんな。",
-  "{n} online now": {"other":"{n}人がオンライン"},
+  "{n} online now": {
+    "other": "{n}人がオンライン"
+  },
   "Turn Party sounds off": "パーティーの効果音をオフにする",
   "Turn Party sounds on": "パーティーの効果音をオンにする",
   "Sounds": "効果音",
@@ -3456,9 +3667,15 @@
   "Breaking the rules can get you removed from Party.": "ルールに違反すると、パーティーから除外されることがあります。",
   "YOUR LIBRARY": "マイライブラリ",
   "LIBRARY": "ライブラリ",
-  "{n} to watch": {"other":"見たい作品{n}件"},
-  "{n} liked songs": {"other":"高く評価した曲{n}曲"},
-  "{n} playlists": {"other":"プレイリスト{n}件"},
+  "{n} to watch": {
+    "other": "見たい作品{n}件"
+  },
+  "{n} liked songs": {
+    "other": "高く評価した曲{n}曲"
+  },
+  "{n} playlists": {
+    "other": "プレイリスト{n}件"
+  },
   "Private profiles share their library with friends only.": "非公開プロフィールのライブラリはフレンドにのみ公開されます。",
   "Try again in a bit.": "しばらくしてからもう一度お試しください。",
   "Your library is empty": "ライブラリは空です",
@@ -3497,7 +3714,9 @@
   "The room is public now": "ルームを公開しました",
   "The room is private; share the invite code": "ルームを非公開にしました。招待コードを共有してください",
   "New invite code made; the old one stopped working": "新しい招待コードを作成しました。以前のコードは使えなくなりました",
-  "Up to {n} people now": {"other":"定員を{n}人に変更しました"},
+  "Up to {n} people now": {
+    "other": "定員を{n}人に変更しました"
+  },
   "Only you and the people you pick control the watch party now": "ウォッチパーティーを操作できるのは、あなたとあなたが選んだ人だけになりました",
   "Edit name and topic": "名前とトピックを編集",
   "Room size (up to {limit})": "ルームの定員（最大{limit}人）",
@@ -3562,7 +3781,9 @@
   "Dune, then Dune Part Two": "「DUNE」と「DUNE PART TWO」を続けて",
   "Listed for everyone": "全員に表示されます",
   "People": "人数",
-  "Up to {n}": {"other":"最大{n}人"},
+  "Up to {n}": {
+    "other": "最大{n}人"
+  },
   "Room size": "ルームの定員",
   "Join with a code": "コードで参加",
   "Private rooms share an 8-character invite code.": "非公開ルームには8文字の招待コードで参加します。",
@@ -3607,7 +3828,6 @@
   "Aspect ratio": "アスペクト比",
   "Cast / Devices": "キャスト / デバイス",
   "Back to the menu": "メニューに戻る",
-  "Back to {name}": "{name}に戻る",
   "Close menu": "メニューを閉じる",
   "Season {number}": "シーズン{number}",
   "{title}  ·  Hold OK to mark watched": "{title}  ·  決定ボタン長押しで視聴済みにする",
@@ -3654,10 +3874,16 @@
   "Looking for links…": "リンクを検索中…",
   "Trying {name}…": "{name}を試しています…",
   "Nothing for this one · look again": "この作品はありません · もう一度探す",
-  "{n} servers": {"other":"{n}サーバー"},
-  "{n} links": {"other":"{n}件のリンク"},
+  "{n} servers": {
+    "other": "{n}サーバー"
+  },
+  "{n} links": {
+    "other": "{n}件のリンク"
+  },
   "up to {best}": "最大{best}",
-  "{n} didn’t play": {"other":"{n}件は再生不可"},
+  "{n} didn’t play": {
+    "other": "{n}件は再生不可"
+  },
   "Still extracting links on {name}…": "{name}のリンクを抽出中…",
   "Looking for links on {name}…": "{name}のリンクを検索中…",
   "Playing now": "再生中",
@@ -3674,8 +3900,12 @@
   "On another server": "ほかのサーバー",
   "The host can switch the room to one": "ホストがルームのソースを切り替えられます",
   "Ends {ends}": "{ends}終了",
-  "{n} min sooner": {"other":"{n}分早い"},
-  "{n} min later": {"other":"{n}分遅い"},
+  "{n} min sooner": {
+    "other": "{n}分早い"
+  },
+  "{n} min later": {
+    "other": "{n}分遅い"
+  },
   "Ends {TimeOfDay}": "{TimeOfDay}終了",
   "Follow the host's subtitles": "ホストの字幕に合わせる",
   "Back to their file and timing": "ホストのファイルとタイミングに戻します",
@@ -3694,7 +3924,9 @@
   "Off · show a second language alongside": "オフ · 2つ目の言語を並べて表示",
   "No subtitles found for this one": "この作品の字幕は見つかりませんでした",
   "Auto-translated": "自動翻訳",
-  "{n} files": {"other":"{n}ファイル"},
+  "{n} files": {
+    "other": "{n}ファイル"
+  },
   "Translated on demand": "選択時に翻訳",
   "Built in": "内蔵",
   "From {provider}": "{provider}より",
@@ -3778,8 +4010,12 @@
   "Usenet stream stopped": "Usenetストリームが停止しました",
   "This Usenet release stopped. Try another source.": "このUsenetリリースが停止しました。別のソースをお試しください。",
   "{why}. Trying the next release…": "{why}。次のリリースを試しています…",
-  "and {n} more sources": {"other":"ほか{n}件のソース"},
-  "Asking all {n} sources at once  ·  {done} answered": {"other":"{n}件のソースを同時に確認中  ·  {done}件応答"},
+  "and {n} more sources": {
+    "other": "ほか{n}件のソース"
+  },
+  "Asking all {n} sources at once  ·  {done} answered": {
+    "other": "{n}件のソースを同時に確認中  ·  {done}件応答"
+  },
   "Trying {value}  ·  {n} of {n2}": "{value}を試しています  ·  {n} / {n2}",
   "{name} doesn't have this one": "{name}にこの作品はありません",
   "That's the latest episode": "最新のエピソードです",
@@ -3788,7 +4024,9 @@
   "{what} is DASH, which this player can't play": "{what}はDASH形式のため、このプレーヤーでは再生できません",
   "{what} isn't playing this one": "{what}ではこの作品を再生できません",
   "Couldn't load {language} subtitles from {provider}. Try another.": "{provider}の{language}字幕を読み込めませんでした。別の字幕をお試しください。",
-  "Couldn't load any of {n} {language} subtitles. Try another.": {"other":"{n}件の{language}字幕をどれも読み込めませんでした。別の字幕をお試しください。"},
+  "Couldn't load any of {n} {language} subtitles. Try another.": {
+    "other": "{n}件の{language}字幕をどれも読み込めませんでした。別の字幕をお試しください。"
+  },
   "Translating subtitles to {tr}…": "字幕を{tr}に翻訳中…",
   "These subtitles stop at {end} of {total}. They are probably for another video; try another.": "この字幕は{total}のうち{end}で終わっています。別の動画のものと思われます。別の字幕をお試しください。",
   "Getting ready to time this file…": "このファイルのタイミング調整を準備中…",
@@ -3825,7 +4063,9 @@
   "the words spoken, through {language}": "話された言葉（{language}経由）",
   "Synced by {by} ({shift}s)": "{by}で同期しました（{shift}秒）",
   "Synced by {by}, all the way through": "{by}で全体を同期しました",
-  "checked at {n} places": {"other":"{n}か所で確認済み"},
+  "checked at {n} places": {
+    "other": "{n}か所で確認済み"
+  },
   "Subtitles synced to the video ({value}{d}s)": "字幕を動画に同期しました（{value}{d}秒）",
   "Subtitles synced to the video, all the way through": "字幕を動画全体に同期しました",
   " · mpv is showing the line from {start}s, {value}s off": " · mpvは{start}秒の行を表示中、{value}秒のずれ",
@@ -3903,7 +4143,9 @@
   "Brightness {percent}%": "明るさ {percent}%",
   "Volume {percent}%": "音量 {percent}%",
   "Waiting for {name} to load…": "{name}の読み込みを待っています…",
-  "Waiting for {name} and {n} more to load…": {"other":"{name}とほか{n}人の読み込みを待っています…"},
+  "Waiting for {name} and {n} more to load…": {
+    "other": "{name}とほか{n}人の読み込みを待っています…"
+  },
   "Watch party · you're the host": "ウォッチパーティー · あなたがホストです",
   "Watch party · you can play and pause for everyone": "ウォッチパーティー · 全員の再生と一時停止を操作できます",
   "Watch party · the host controls playback": "ウォッチパーティー · ホストが再生を操作します",
@@ -3936,7 +4178,9 @@
   "Add addons": "アドオンを追加",
   "No sources": "ソースなし",
   "Loosen a filter to see more.": "フィルターを緩めるとさらに表示されます。",
-  "Your addons found {n} torrents, but this device can only play them through a debrid service set up in the addon.": {"other":"アドオンで{n}件のトレントが見つかりましたが、この端末ではアドオンに設定したデブリッドサービス経由でのみ再生できます。"},
+  "Your addons found {n} torrents, but this device can only play them through a debrid service set up in the addon.": {
+    "other": "アドオンで{n}件のトレントが見つかりましたが、この端末ではアドオンに設定したデブリッドサービス経由でのみ再生できます。"
+  },
   "Your addons have nothing for this right now.\n\n{notes}": "現在、アドオンにこの作品はありません。\n\n{notes}",
   "Your addons have nothing for this right now.": "現在、アドオンにこの作品はありません。",
   "Play with VyseTV’s servers instead": "代わりにVyseTVのサーバーで再生",
@@ -4063,7 +4307,9 @@
   "Saved translations cleared": "保存した翻訳を消去しました",
   "Names, sects and skills always translated the same way, in every chapter.": "名前、流派、スキルを、すべての章で同じ訳にします。",
   "No terms yet": "用語はまだありません",
-  "{n} terms": {"other":"{n}語"},
+  "{n} terms": {
+    "other": "{n}語"
+  },
   "Holding a paragraph in the reader can pin one too": "リーダーで段落を長押しして登録することもできます",
   "Native llama.cpp engine loaded on-device.": "この端末でllama.cppエンジンを読み込みました。",
   "Native libvysetv_llama runtime not found on this OS build.": "このOSのビルドにはlibvysetv_llamaランタイムがありません。",
@@ -4126,9 +4372,13 @@
   "Select at least one scope below first.": "先に下から対象を1つ以上選んでください。",
   "Save Backup As": "バックアップに名前を付けて保存",
   "Enter the full destination path for your .json backup file.": ".jsonバックアップファイルの保存先のフルパスを入力してください。",
-  "Saved {n} items to {path}": {"other":"{n}件を{path}に保存しました"},
+  "Saved {n} items to {path}": {
+    "other": "{n}件を{path}に保存しました"
+  },
   "Backup failed: {e}": "バックアップできませんでした：{e}",
-  "Copied {n} items ({kb} KB JSON) to clipboard": {"other":"{n}件（{kb} KBのJSON）をクリップボードにコピーしました"},
+  "Copied {n} items ({kb} KB JSON) to clipboard": {
+    "other": "{n}件（{kb} KBのJSON）をクリップボードにコピーしました"
+  },
   "Copy failed: {e}": "コピーできませんでした：{e}",
   "Paste Backup JSON": "バックアップのJSONを貼り付け",
   "Clipboard is empty. Paste VyseTV backup JSON below:": "クリップボードは空です。VyseTVのバックアップJSONを下に貼り付けてください：",
@@ -4148,10 +4398,18 @@
   "Deleted {fileName}": "{fileName}を削除しました",
   "This backup contains no restorable sections.": "このバックアップには復元できる項目がありません。",
   "Restored {items} across {sections}": "復元しました：{sections}、{items}",
-  "{n} items": {"other":"{n}件"},
-  "{n} sections": {"other":"{n}セクション"},
-  "{n} removed": {"other":"{n}件を削除"},
-  "{n} notes": {"other":"注意{n}件"},
+  "{n} items": {
+    "other": "{n}件"
+  },
+  "{n} sections": {
+    "other": "{n}セクション"
+  },
+  "{n} removed": {
+    "other": "{n}件を削除"
+  },
+  "{n} notes": {
+    "other": "注意{n}件"
+  },
   "Restore failed: {e}": "復元できませんでした：{e}",
   "Export Backup": "バックアップをエクスポート",
   "Your setup, lists and preferences in one .json file, to keep or to move to another device.": "設定やリストを1つの.jsonファイルにまとめ、保管したり別の端末に移したりできます。",
@@ -4197,7 +4455,9 @@
   "A dated snapshot of this device, to go back to.": "後で元に戻せるよう、この端末の日付入りスナップショットを保存します。",
   "Restore ({n})": "復元（{n}）",
   "Browser Backup & Restore": "ブラウザでバックアップと復元",
-  "Scan this QR code or open the address in any browser on the same Wi-Fi/LAN to download this backup ({n} items) or upload a .json backup file to this device.": {"other":"同じWi-Fi/LAN上のブラウザでこのQRコードをスキャンするかアドレスを開くと、このバックアップ（{n}件）をダウンロードしたり、.jsonバックアップファイルをこの端末にアップロードしたりできます。"},
+  "Scan this QR code or open the address in any browser on the same Wi-Fi/LAN to download this backup ({n} items) or upload a .json backup file to this device.": {
+    "other": "同じWi-Fi/LAN上のブラウザでこのQRコードをスキャンするかアドレスを開くと、このバックアップ（{n}件）をダウンロードしたり、.jsonバックアップファイルをこの端末にアップロードしたりできます。"
+  },
   "Copy URL": "URLをコピー",
   "Household Bubble Invite": "ファミリーバブルへの招待",
   "{senderDeviceName} ({senderPlatform}) wants to add this device to Bubble {bubbleId}.": "{senderDeviceName}（{senderPlatform}）がこの端末をバブル{bubbleId}に追加しようとしています。",
@@ -4286,7 +4546,9 @@
   "Here now": "接続中",
   "Away": "不在",
   "Host: {address}": "ホスト：{address}",
-  "{n} tries left": {"other":"残り{n}回"},
+  "{n} tries left": {
+    "other": "残り{n}回"
+  },
   "Liquid Glass": "Liquid Glass",
   "Move a slider and all the glass in the app follows": "スライダーを動かすと、アプリ内のすべてのガラスに反映されます",
   "Turn it on to choose how it looks and moves": "オンにすると、見た目と動きを調整できます",
@@ -4379,9 +4641,15 @@
   "and type": "次を入力",
   "Portuguese (BR)": "ポルトガル語（BR）",
   "Many languages": "多言語",
-  "{n} days ago": {"other":"{n}日前"},
-  "{n} months ago": {"other":"{n}か月前"},
-  "{n} years ago": {"other":"{n}年前"},
+  "{n} days ago": {
+    "other": "{n}日前"
+  },
+  "{n} months ago": {
+    "other": "{n}か月前"
+  },
+  "{n} years ago": {
+    "other": "{n}年前"
+  },
   "{name} is in Your addons ({description}).": "{name}は「アドオン一覧」にあります（{description}）。",
   "This removes {name} and its local plugin scripts from Your addons.": "これにより {name} とそのローカルプラグインスクリプトがアドオンから削除されます。",
   "Uninstall": "アンインストール",
@@ -4391,13 +4659,17 @@
   "Show all": "すべて表示",
   "Find plugins": "プラグインを探す",
   "Repositories of scraper plugins from the community, checked every day.": "コミュニティによるスクレイパープラグインのリポジトリ。毎日確認しています。",
-  "{n} repositories with {plugins} plugins from the community, checked every day. One press adds a repository to Your addons.": {"other":"コミュニティによる{n}件のリポジトリと{plugins}件のプラグイン。毎日確認しています。ボタン1つで「アドオン一覧」に追加できます。"},
+  "{n} repositories with {plugins} plugins from the community, checked every day. One press adds a repository to Your addons.": {
+    "other": "コミュニティによる{n}件のリポジトリと{plugins}件のプラグイン。毎日確認しています。ボタン1つで「アドオン一覧」に追加できます。"
+  },
   "Every language": "すべての言語",
   "Picked": "選択済み",
   "by {author}": "作者：{author}",
   "Vega providers": "Vegaプロバイダー",
   "Scraper list": "スクレイパーリスト",
-  "{n} plugins": {"other":"{n}件のプラグイン"},
+  "{n} plugins": {
+    "other": "{n}件のプラグイン"
+  },
   "Installed": "インストール済み",
   "Install": "インストール",
   "Search plugins, sites, languages": "プラグイン、サイト、言語を検索",
@@ -4442,11 +4714,15 @@
   "Names and posters of films, shows, songs, books and manga. Off: only \"Watching a movie\", \"Listening to music\" and the like": "映画、シリーズ、曲、本、マンガの名前と画像を表示します。オフにすると「映画を視聴中」「音楽を再生中」などのみ表示します",
   "Not set up yet": "まだ設定されていません",
   "Sign in again to keep it updated": "更新を続けるには、もう一度ログインしてください",
-  "{n} waiting": {"other":"{n}件待機中"},
+  "{n} waiting": {
+    "other": "{n}件待機中"
+  },
   "Connected as {userName}": "{userName}として接続済み",
   "sign-in ends soon": "まもなくログイン期限が切れます",
   "updated {ago}": "{ago}に更新",
-  "{n} not found there": {"other":"{n}件は見つかりませんでした"},
+  "{n} not found there": {
+    "other": "{n}件は見つかりませんでした"
+  },
   "last update didn't go through: {problem}": "前回の更新に失敗しました：{problem}",
   "Connected services": "連携サービス",
   "What you watch in VyseTV keeps your lists there up to date. Signing in stays on this device.": "VyseTVで見たものが、各サービスのリストに反映されます。ログイン情報はこの端末にのみ保存されます。",
@@ -4626,7 +4902,9 @@
   "Check and save": "確認して保存",
   "One per line, like udp://tracker.example.org:1337/announce": "1行に1つ（例：udp://tracker.example.org:1337/announce）",
   "No trackers of your own": "自分のトラッカーはありません",
-  "{n} trackers saved": {"other":"トラッカー{n}件を保存済み"},
+  "{n} trackers saved": {
+    "other": "トラッカー{n}件を保存済み"
+  },
   "For torrent sources, with P2P streaming on. Changes apply from the next torrent you play": "P2Pストリーミングがオンのときのトレントソース用です。変更は次に再生するトレントから適用されます",
   "How much of the video is kept ready. More plays smoother; too much can close VyseTV on a device with little memory": "先に読み込んでおく動画の量です。多いほどなめらかに再生できますが、メモリの少ない端末ではVyseTVが終了することがあります",
   "Peers per torrent at once. Fewer can help a slow router": "トレントごとの同時接続ピア数。少なくすると遅いルーターで改善することがあります",
@@ -4638,8 +4916,12 @@
   "{PlayerEngine}. Applies from the next video": "{PlayerEngine}。次の動画から適用されます",
   "Automatically skips CPU-heavy 1080p/4K/48fps AV1 streams when this device has no hardware AV1 decoder": "この端末にAV1のハードウェアデコーダーがない場合、CPU負荷の高い1080p/4K/48fpsのAV1ストリームを自動でスキップします",
   "Recent playbacks": "最近の再生",
-  "Nothing played yet. The last {n} videos you open are kept here, each with a report card to photograph when one will not play": {"other":"再生履歴はまだありません。直近に開いた{n}本の動画がレポートカードとともにここに残り、再生できないときに写真を撮れます"},
-  "The last {n} videos you opened. Pick one for its report card, and take a photo of it when you report a problem": {"other":"直近に開いた{n}本の動画です。選ぶとレポートカードが表示されます。問題を報告するときは写真を撮ってください"},
+  "Nothing played yet. The last {n} videos you open are kept here, each with a report card to photograph when one will not play": {
+    "other": "再生履歴はまだありません。直近に開いた{n}本の動画がレポートカードとともにここに残り、再生できないときに写真を撮れます"
+  },
+  "The last {n} videos you opened. Pick one for its report card, and take a photo of it when you report a problem": {
+    "other": "直近に開いた{n}本の動画です。選ぶとレポートカードが表示されます。問題を報告するときは写真を撮ってください"
+  },
   "Skip buttons": "スキップボタン",
   "Which ones the player offers. A part you turn off just plays": "プレーヤーに表示するスキップの種類です。オフにした部分はそのまま再生されます",
   "Autoplay order": "自動再生の順序",
@@ -4714,20 +4996,28 @@
   "No Usenet setup on this device": "この端末にUsenetの設定はありません",
   "Forget Usenet setup?": "Usenetの設定を消去しますか？",
   "Your {providers} and {indexers} are removed from this device, with what releases did and the statistics.": "{providers}と{indexers}が、リリースの記録と統計とともにこの端末から削除されます。",
-  "{n} providers": {"other":"プロバイダー{n}件"},
-  "{n} indexers": {"other":"インデクサー{n}件"},
+  "{n} providers": {
+    "other": "プロバイダー{n}件"
+  },
+  "{n} indexers": {
+    "other": "インデクサー{n}件"
+  },
   "Usenet setup forgotten": "Usenetの設定を消去しました",
   "Clear manga reading history": "マンガの閲覧履歴を消去",
   "Empties Continue reading and forgets every saved page.": "「続きを読む」を空にし、保存したページ位置をすべて消去します。",
   "No reading history to clear": "消去する閲覧履歴はありません",
   "Clear reading history?": "閲覧履歴を消去しますか？",
-  "Continue reading will be empty ({n} titles).": {"other":"「続きを読む」が空になります（{n}作品）。"},
+  "Continue reading will be empty ({n} titles).": {
+    "other": "「続きを読む」が空になります（{n}作品）。"
+  },
   "Reading history cleared": "閲覧履歴を消去しました",
   "Clear novel reading history": "小説の閲覧履歴を消去",
   "Empties Continue reading and forgets every saved chapter position.": "「続きを読む」を空にし、保存した章の位置をすべて消去します。",
   "No novel history to clear": "消去する小説の履歴はありません",
   "Clear novel reading history?": "小説の閲覧履歴を消去しますか？",
-  "Continue reading will be empty ({n} novels).": {"other":"「続きを読む」が空になります（小説{n}作品）。"},
+  "Continue reading will be empty ({n} novels).": {
+    "other": "「続きを読む」が空になります（小説{n}作品）。"
+  },
   "Novel reading history cleared": "小説の閲覧履歴を消去しました",
   "Delete account": "アカウントを削除",
   "Deletes @{username} with your profile, friends, messages and synced data. This can't be undone.": "@{username}を、プロフィール、フレンド、メッセージ、同期データとともに削除します。この操作は元に戻せません。",
@@ -4776,7 +5066,9 @@
   "From the lists your addons offer. Installing one adds it to Your addons.": "お使いのアドオンが提供するリストです。インストールすると「アドオン一覧」に追加されます。",
   "Couldn't load this list from {name}.": "{name}からこのリストを読み込めませんでした。",
   "This list is empty.": "このリストは空です。",
-  "Search {name} ({n} addons)": {"other":"{name}を検索（{n}件のアドオン）"},
+  "Search {name} ({n} addons)": {
+    "other": "{name}を検索（{n}件のアドオン）"
+  },
   "No addons match \"{query}\".": "「{query}」に一致するアドオンはありません。",
   "Set up": "設定する",
   "Catalogs": "カタログ",
@@ -4786,7 +5078,10 @@
   "Reading its plugins…": "プラグインを読み込み中…",
   "Reading its plugins: {done} of {total}": "プラグインを読み込み中：{done} / {total}",
   "No plugins in this repository.": "このリポジトリにプラグインはありません。",
-  "{enabled} of {total} plugins enabled": {"one":"{total} 個中 {enabled} 個のプラグインが有効","other":"{total} 個中 {enabled} 個のプラグインが有効"},
+  "{enabled} of {total} plugins enabled": {
+    "one": "{total} 個中 {enabled} 個のプラグインが有効",
+    "other": "{total} 個中 {enabled} 個のプラグインが有効"
+  },
   "All on": "すべてオン",
   "All off": "すべてオフ",
   "Search {count} plugins…": "{count} 個のプラグインを検索…",
@@ -4796,7 +5091,9 @@
   "None of its plugins lists titles to browse. They still find sources for what you play.": "閲覧できる作品リストを持つプラグインはありません。再生する作品のソースは引き続き検索します。",
   "Turned on, a plugin's catalogs show on Home, Discover and search, and its titles open on their own pages. Comic and novel plugins show in Manga and Novels.": "オンにすると、プラグインのカタログが「ホーム」「見つける」「検索」に表示され、作品は専用のページで開きます。コミックと小説のプラグインは「マンガ」と「小説」に表示されます。",
   "In Manga": "「マンガ」に表示",
-  "{n} catalogs: {names}{value}": {"other":"カタログ{n}件：{names}{value}"},
+  "{n} catalogs: {names}{value}": {
+    "other": "カタログ{n}件：{names}{value}"
+  },
   "Rows on Home · {name}": "ホームの行 · {name}",
   "A row on Home": "ホームの行",
   "A card under \"More from {name}\", and on Discover": "「{name}の他の作品」のカードと「見つける」に表示",
@@ -4902,7 +5199,9 @@
   "The sections in the navbar, in order: top to bottom on the rail; on a phone, the first three in the bar and the rest under More.": "ナビゲーションバーのセクションの順序です。サイドバーでは上から下へ、スマホでは最初の3つがバーに、残りは「その他」に表示されます。",
   "The sections in the navbar, in order: top to bottom on the rail; on a phone, left to right in a bar that slides.": "ナビゲーションバーのセクションの順序です。サイドバーでは上から下へ、スマホではスライドできるバーに左から右へ並びます。",
   "Drag a row or use the arrows to move it; switch one off to hide it. VyseTV opens on the first one showing, and Back returns to it. Profile and settings are always there.": "行をドラッグするか矢印で移動し、オフにすると非表示になります。VyseTVは表示中の最初のセクションで起動し、「戻る」でそこに戻ります。プロフィールと設定は常に表示されます。",
-  "Left out {n} that aren't trackers": {"other":"トラッカーではない{n}件を除外しました"},
+  "Left out {n} that aren't trackers": {
+    "other": "トラッカーではない{n}件を除外しました"
+  },
   "Offer": "表示する",
   "Stop offering": "表示しない",
   "Open its report card": "レポートカードを開く",
@@ -4934,13 +5233,19 @@
   "Type server addresses, passwords and API keys on your phone instead of with the remote.": "サーバーアドレス、パスワード、APIキーを、リモコンの代わりにスマホで入力できます。",
   "NNTP providers": "NNTPプロバイダー",
   "None added yet": "まだ追加されていません",
-  "{n} providers, {on} on": {"other":"プロバイダー{n}件、オン{on}件"},
-  "{count}. {host}:{port} • {n} connections • Priority {priority}": {"other":"{count}. {host}:{port} • 接続数{n} • 優先度{priority}"},
+  "{n} providers, {on} on": {
+    "other": "プロバイダー{n}件、オン{on}件"
+  },
+  "{count}. {host}:{port} • {n} connections • Priority {priority}": {
+    "other": "{count}. {host}:{port} • 接続数{n} • 優先度{priority}"
+  },
   "Add NNTP provider": "NNTPプロバイダーを追加",
   "That is as many providers as there can be (64).": "プロバイダーの上限（64件）に達しています。",
   "Priority {priority}": "優先度{priority}",
   "Newznab indexers": "Newznabインデクサー",
-  "{n} indexers, {on} on": {"other":"インデクサー{n}件、オン{on}件"},
+  "{n} indexers, {on} on": {
+    "other": "インデクサー{n}件、オン{on}件"
+  },
   "Add Newznab indexer": "Newznabインデクサーを追加",
   "That is as many indexers as there can be (20).": "インデクサーの上限（20件）に達しています。",
   "Search lower priorities only as fallback": "優先度の低いものは予備としてのみ検索",
@@ -4959,7 +5264,9 @@
   "Maximum release size": "リリースの最大サイズ",
   "A season pack counts per episode when the season says how many it has.": "シーズンパックは、話数がわかる場合は1話あたりで計算します。",
   "Maximum release age": "リリースの最大経過日数",
-  "{n} days": {"other":"{n}日"},
+  "{n} days": {
+    "other": "{n}日"
+  },
   "Maximum results": "結果の最大数",
   "Results shown in all, from every indexer, after the filters and sorting. An indexer's own fetch limit stays as it is.": "フィルターと並び替えの後に表示する、すべてのインデクサーの合計結果数です。各インデクサーの取得上限は変わりません。",
   "Default fetch limit": "既定の取得上限",
@@ -5058,7 +5365,6 @@
   "Add tier": "ランクを追加",
   "Rules": "ルール",
   "Every matching score rule adds its points. Require and Exclude are filters; a minimum remaining count applies one only when enough releases are left. Rules read release names and what indexers say, not the video itself.": "一致したスコアルールのポイントがすべて加算されます。「必須」と「除外」はフィルターで、最低残存数を設定すると、十分なリリースが残る場合のみ適用されます。ルールは動画そのものではなく、リリース名とインデクサーの情報を見ます。",
-  "Add rule": "ルールを追加",
   "Copy and paste": "コピーと貼り付け",
   "To bring in a profile copied elsewhere, paste it on your phone: Edit on your phone, then Usenet.": "ほかでコピーしたプロファイルを取り込むには、スマホで貼り付けてください：「スマホで編集」、次に「Usenet」。",
   "Share this profile, or bring in one copied from VyseTV elsewhere. A profile holds no passwords or API keys.": "このプロファイルを共有するか、別のVyseTVからコピーしたものを取り込めます。プロファイルにパスワードやAPIキーは含まれません。",
@@ -5111,8 +5417,12 @@
   "Applying…": "適用中…",
   "Tune {name}": "{name}を調整",
   "Checking the connection limit: {count} accepted so far…": "接続上限を確認中：これまでに{count}件接続…",
-  "Measuring port {port} with {n} connections…": {"other":"ポート{port}を{n}接続で測定中…"},
-  "Measuring {n} connections…": {"other":"{n}接続で測定中…"},
+  "Measuring port {port} with {n} connections…": {
+    "other": "ポート{port}を{n}接続で測定中…"
+  },
+  "Measuring {n} connections…": {
+    "other": "{n}接続で測定中…"
+  },
   "Could not download the test data. Check the internet connection and try again.": "テストデータをダウンロードできませんでした。インターネット接続を確認して、もう一度お試しください。",
   "This provider does not have the test articles, so its speed could not be measured.": "このプロバイダーにはテスト用の記事がないため、速度を測定できませんでした。",
   "Too little arrived to measure a speed. Try again later.": "受信したデータが少なすぎて速度を測定できませんでした。しばらくしてからもう一度お試しください。",
@@ -5158,7 +5468,9 @@
   "Previous station": "前のラジオ局",
   "Next station": "次のラジオ局",
   "Sleep timer (15, 30, 60 minutes)": "スリープタイマー（15、30、60分）",
-  "Stops in {n} min": {"other":"{n}分後に停止"},
+  "Stops in {n} min": {
+    "other": "{n}分後に停止"
+  },
   "Remove this stream": "このストリームを削除",
   "A stream link starts with http:// or https://": "ストリームのリンクはhttp://またはhttps://で始まります",
   "Stream link": "ストリームのリンク",
@@ -5188,7 +5500,9 @@
   "Mixed genres": "ジャンルミックス",
   "TV shows": "ドラマ・番組",
   "Mix genres": "ジャンルを組み合わせる",
-  "  ·  {n} titles": {"other":"  ·  {n}作品"},
+  "  ·  {n} titles": {
+    "other": "  ·  {n}作品"
+  },
   "Nothing has all of these. Try fewer must-haves or exclusions.": "すべてに当てはまる作品はありません。「必須」や「除外」を減らしてみてください。",
   "Remove {label}": "{label}を削除",
   "Nothing to search": "検索先がありません",
@@ -5227,7 +5541,9 @@
   "No episodes in this season yet.": "このシーズンのエピソードはまだありません。",
   "Mark unwatched": "未視聴にする",
   "Directed by": "監督",
-  "{n} shows": {"other":"シリーズ{n}本"},
+  "{n} shows": {
+    "other": "シリーズ{n}本"
+  },
   "Couldn't load {title}": "{title}を読み込めませんでした",
   "Empty for now": "まだ何もありません",
   "Nothing in this library yet.": "このライブラリにはまだ何もありません。",
@@ -5236,7 +5552,9 @@
   "You're in, {who}": "{who}さん、接続しました",
   "No servers on this account yet. Ones shared with you later will show up here.": "このアカウントにはまだサーバーがありません。後で共有されたサーバーはここに表示されます。",
   "Found {name}.": "{name}が見つかりました。",
-  "Found {n} servers.": {"other":"サーバーが{n}台見つかりました。"},
+  "Found {n} servers.": {
+    "other": "サーバーが{n}台見つかりました。"
+  },
   "Welcome, {who}": "{who}さん、ようこそ",
   "Connected to {serverName}.": "{serverName}に接続しました。",
   "The code expired. Get a new one.": "コードの有効期限が切れました。新しいコードを取得してください。",
@@ -5313,7 +5631,9 @@
   "The highest-rated titles of all time": "歴代で最も評価の高い作品",
   "Joined LAN Bubble {bubbleId}": "LANバブル{bubbleId}に参加しました",
   "{name} sent you a friend request": "{name}からフレンド申請が届きました",
-  "{n} new friend requests": {"other":"新しいフレンド申請が{n}件あります"},
+  "{n} new friend requests": {
+    "other": "新しいフレンド申請が{n}件あります"
+  },
   "Music is on in your room. Open the room to listen along.": "ルームで音楽を再生中です。ルームを開いて一緒に聴きましょう。",
   "{title} is on in your room. Open the room to watch together.": "ルームで{title}を再生中です。ルームを開いて一緒に見ましょう。",
   "Lounge": "ラウンジ",
@@ -5523,32 +5843,56 @@
   "Any (OR)": "いずれか（OR）",
   "Must have (AND)": "必須（AND）",
   "Exclude (NOT)": "除外（NOT）",
-  "Removed {n} songs from Liked songs": {"other":"{n}曲を高く評価した曲から削除しました"},
+  "Removed {n} songs from Liked songs": {
+    "other": "{n}曲を高く評価した曲から削除しました"
+  },
   "Already in Liked songs": "すでに高く評価した曲にあります",
-  "Added {n} songs to Liked songs": {"other":"{n}曲を高く評価した曲に追加しました"},
-  "Playing next: {n} songs": {"other":"次に再生：{n}曲"},
-  "Added {n} songs to the queue": {"other":"{n}曲をキューに追加しました"},
+  "Added {n} songs to Liked songs": {
+    "other": "{n}曲を高く評価した曲に追加しました"
+  },
+  "Playing next: {n} songs": {
+    "other": "次に再生：{n}曲"
+  },
+  "Added {n} songs to the queue": {
+    "other": "{n}曲をキューに追加しました"
+  },
   "Tap songs": "曲をタップしてください",
   "Click the songs you want": "追加する曲をクリックしてください",
   "Like them all": "すべて高く評価",
   "Unlike": "高評価を取り消す",
   "Select songs": "曲を選択",
   "Nothing new from {label}": "{label}に新しいものはありません",
-  "Brought in {n} from {label}": {"other":"{label}から{n}件取り込みました"},
+  "Brought in {n} from {label}": {
+    "other": "{label}から{n}件取り込みました"
+  },
   "plan to watch, watching and on hold lists": "「見たい」「視聴中」「保留中」のリスト",
   "Planning list": "「見たい」リスト",
   "Couldn't read your {label} lists: {e}": "{label}のリストを読み込めませんでした：{e}",
   "The import stopped part-way: {e}": "インポートが途中で停止しました：{e}",
   "Reading your {label} lists…": "{label}のリストを読み込み中…",
   "Everything on {label} is already in VyseTV.": "{label}の内容はすべてVyseTVにあります。",
-  "Found {n} titles on {label}. Nothing there changes.": {"other":"{label}で{n}作品が見つかりました。{label}側は何も変更されません。"},
-  "{n} from your {watchlist}. New ones there keep coming in.": {"other":"{watchlist}から{n}件。新しく追加されたものも引き続き取り込まれます。"},
+  "Found {n} titles on {label}. Nothing there changes.": {
+    "other": "{label}で{n}作品が見つかりました。{label}側は何も変更されません。"
+  },
+  "{n} from your {watchlist}. New ones there keep coming in.": {
+    "other": "{watchlist}から{n}件。新しく追加されたものも引き続き取り込まれます。"
+  },
   "History and Continue watching": "履歴と「視聴中」",
-  "{n} with films or episodes watched there (the newest), ticked here": {"other":"視聴した映画やエピソードがある{n}作品（最新のもの）を、ここで視聴済みにします"},
-  "{n} with films or episodes watched there, ticked here": {"other":"視聴した映画やエピソードがある{n}作品を、ここで視聴済みにします"},
-  "{n} watched (the newest)": {"other":"視聴済み{n}件（最新のもの）"},
-  "{n} watched": {"other":"視聴済み{n}件"},
-  "{n} to pick up where you left off": {"other":"続きから見られる作品{n}件"},
+  "{n} with films or episodes watched there (the newest), ticked here": {
+    "other": "視聴した映画やエピソードがある{n}作品（最新のもの）を、ここで視聴済みにします"
+  },
+  "{n} with films or episodes watched there, ticked here": {
+    "other": "視聴した映画やエピソードがある{n}作品を、ここで視聴済みにします"
+  },
+  "{n} watched (the newest)": {
+    "other": "視聴済み{n}件（最新のもの）"
+  },
+  "{n} watched": {
+    "other": "視聴済み{n}件"
+  },
+  "{n} to pick up where you left off": {
+    "other": "続きから見られる作品{n}件"
+  },
   "Connect {label} from VyseTV on a computer for now": "現在、{label}はパソコンのVyseTVから接続してください",
   "{label} connected": "{label}に接続しました",
   "{label} connected as {name}": "{label}に{name}として接続しました",
@@ -5579,5 +5923,11 @@
   "Every episode": "すべてのエピソード",
   "Mark all unwatched?": "すべて未視聴にしますか？",
   "Every episode of {title} goes back to unwatched, here and on Trakt or Simkl if you use them.": "{title}のすべてのエピソードが未視聴に戻ります。TraktやSimklを使っている場合は、そちらにも反映されます。",
-  "All watched": "すべて視聴済み"
+  "All watched": "すべて視聴済み",
+  "Light theme": "ライトテーマ",
+  "Dark theme": "ダークテーマ",
+  "Reading mode": "閲覧モード",
+  "Scroll": "スクロール",
+  "Page flip": "ページめくり",
+  "Tap zones": "タップ領域"
 }

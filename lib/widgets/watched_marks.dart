@@ -179,8 +179,8 @@ class _SeriesWatchedButtonState extends State<SeriesWatchedButton> {
           backgroundColor: VyseColors.surfaceHi,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
           title: Text(tr('Mark all unwatched?'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-          content: SizedBox(
-            width: 380,
+          content: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 380),
             child: Text(
               tr('Every episode of {title} goes back to unwatched, here and on Trakt or Simkl if you use them.', {'title': widget.media.shown}),
               style: TextStyle(color: VyseColors.textDim, height: 1.5),

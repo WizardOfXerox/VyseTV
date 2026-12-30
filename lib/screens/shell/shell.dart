@@ -765,7 +765,7 @@ class _AppShellState extends State<AppShell> {
                   : startToEnd(EdgeInsets.only(
                       top: Layout.windowChrome(context),
                       left: phone ? 0 : Layout.railCollapsed,
-                      bottom: phone && hiders == 0 ? 88 + MediaQuery.paddingOf(context).bottom : 0,
+                      bottom: phone && hiders == 0 ? Layout.phoneBarClearance(context) + MediaQuery.paddingOf(context).bottom : 0,
                     )),
               child: region!,
             ),
@@ -845,7 +845,7 @@ class _AppShellState extends State<AppShell> {
         // not would size the whole Stack to itself.)
         if (!PlatformDetector.isTV()) ...[
           if (phone)
-            Positioned(left: 12, right: 12, bottom: 84 + MediaQuery.paddingOf(context).bottom, child: DpadRegion(node: _nowRegion, child: _nowPlaying()))
+            Positioned(left: 12, right: 12, bottom: (Layout.isShort(context) ? 54 : 84) + MediaQuery.paddingOf(context).bottom, child: DpadRegion(node: _nowRegion, child: _nowPlaying()))
           // Music on a desktop has its own player bar along the bottom
           else if (!(_current == 'music' && Layout.of(context) == FormFactor.desktop))
             PositionedDirectional(
@@ -1736,21 +1736,25 @@ class _BottomBarState extends State<BottomBar> {
         ),
       ),
       Padding(
-        padding: Liquid.on ? _clear(context) : EdgeInsets.fromLTRB(12, 14, 12, math.max(10, MediaQuery.paddingOf(context).bottom)),
+        padding: Liquid.on
+            ? _clear(context)
+            : EdgeInsets.fromLTRB(12, Layout.isShort(context) ? 4 : 14, 12, math.max(Layout.isShort(context) ? 6 : 10, MediaQuery.paddingOf(context).bottom)),
         child: _slidingBar(context),
       ),
     ]);
   }
 
   Widget _slidingBar(BuildContext context) {
+    final barH = Layout.isShort(context) ? 50.0 : 66.0;
+    final solidBarH = Layout.isShort(context) ? 48.0 : 64.0;
     if (Liquid.on) {
       return _gives(LiquidPane(
-        radius: 33,
+        radius: barH / 2,
         tint: .06,
         light: .55,
         loose: true,
         child: SizedBox(
-          height: 66,
+          height: barH,
           child: ClipPath(
            // (cut off at the bar's round ends; over and under it there is room for the drop)
            clipper: const _BarEnds(),
@@ -1766,19 +1770,19 @@ class _BottomBarState extends State<BottomBar> {
               onPick: _picked,
               onHeld: _hold,
               lit: Row(children: [
-                for (final item in [...widget.items, _profileItem]) SizedBox(width: _itemW, height: 66, child: _SlideFace(item: item, lit: true)),
+                for (final item in [...widget.items, _profileItem]) SizedBox(width: _itemW, height: barH, child: _SlideFace(item: item, lit: true)),
               ]),
               child: Row(children: [
                 for (final item in widget.items)
                   SizedBox(
                     width: _itemW,
-                    height: 66,
+                    height: barH,
                     child: LiquidSpot(
                       id: item.id,
                       child: _SlideItem(item: item, active: widget.selected == item.id, onTap: () => widget.onSelect(item.id), focusNode: widget.focusNodeFor?.call(item.id)),
                     ),
                   ),
-                SizedBox(width: _itemW, height: 66, child: LiquidSpot(id: 'profile', child: _SlideItem(item: _profileItem, active: false, onTap: widget.onProfile, focusNode: widget.focusNodeFor?.call('profile')))),
+                SizedBox(width: _itemW, height: barH, child: LiquidSpot(id: 'profile', child: _SlideItem(item: _profileItem, active: false, onTap: widget.onProfile, focusNode: widget.focusNodeFor?.call('profile')))),
               ]),
             ),
            ),
@@ -1793,7 +1797,7 @@ class _BottomBarState extends State<BottomBar> {
         borderRadius: BorderRadius.circular(Look.panel),
       ),
       child: SizedBox(
-        height: 64,
+        height: solidBarH,
         child: ListView.builder(
           controller: _scroll,
           scrollDirection: Axis.horizontal,
@@ -1816,19 +1820,20 @@ class _BottomBarState extends State<BottomBar> {
     final bottom = MediaQuery.paddingOf(context).bottom;
     final shown = _shown;
     final more = _more;
+    final barH = Layout.isShort(context) ? 52.0 : 66.0;
     if (Liquid.on) {
       final moreOn = more.any((m) => m.id == widget.selected);
       Widget spot(String id, Widget child) => Expanded(child: LiquidSpot(id: id, child: child));
       return Padding(
         padding: _clear(context),
         child: _gives(LiquidPane(
-          radius: 33,
+          radius: barH / 2,
           tint: .06,
           light: .55,
           loose: true,
           padding: const EdgeInsets.symmetric(horizontal: 9),
           child: SizedBox(
-            height: 66,
+            height: barH,
             child: LiquidTrack(
               selected: moreOn ? 'more' : widget.selected,
               inset: _dropIn,
@@ -1848,12 +1853,12 @@ class _BottomBarState extends State<BottomBar> {
         )),
       );
     }
-    // Material 3's NavigationBar: 80 dp on surfaceContainer, the destinations sharing its width
+    // Material 3's NavigationBar: 80 dp on surfaceContainer (54 dp on short landscape phones)
     return Container(
       padding: EdgeInsets.only(bottom: bottom),
       color: Theme.of(context).colorScheme.surfaceContainer.withValues(alpha: lightEffects ? 1 : .9),
       child: SizedBox(
-        height: 80,
+        height: Layout.isShort(context) ? 54 : 80,
         child: Row(children: [
           for (final item in shown)
             Expanded(

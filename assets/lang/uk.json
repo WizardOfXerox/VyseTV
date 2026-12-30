@@ -442,7 +442,12 @@
   "Debrid keys, FebBox token, custom TMDB key, AI Translation keys, and Usenet providers/indexers. Keep private.": "Ключі дебрід-сервісів, токен FebBox, власний ключ TMDB, ключі ШІ-перекладу, а також провайдери й індексатори Usenet. Зберігайте в таємниці.",
   "VyseTV Backup & Restore": "Резервне копіювання та відновлення VyseTV",
   "Connected to {device} (profile: {profile}).": "Підключено до {device} (профіль: {profile}).",
-  "Selected backup holds {n} items.": {"one":"У вибраній резервній копії {n} елемент.","few":"У вибраній резервній копії {n} елементи.","many":"У вибраній резервній копії {n} елементів.","other":"У вибраній резервній копії {n} елемента."},
+  "Selected backup holds {n} items.": {
+    "one": "У вибраній резервній копії {n} елемент.",
+    "few": "У вибраній резервній копії {n} елементи.",
+    "many": "У вибраній резервній копії {n} елементів.",
+    "other": "У вибраній резервній копії {n} елемента."
+  },
   "It includes API keys.": "Містить ключі API.",
   "Download Backup (.json)": "Завантажити резервну копію (.json)",
   "Restore onto {device}": "Відновити на {device}",
@@ -599,7 +604,12 @@
   "This link isn't a video file. Pick another source and try again.": "Це посилання не веде до відеофайлу. Виберіть інше джерело й спробуйте ще раз.",
   "This chapter has no pages to download (it may be locked on its site).": "У цьому розділі немає сторінок для завантаження (можливо, його заблоковано на сайті).",
   "Live streams can't be downloaded.": "Прямі трансляції не можна завантажувати.",
-  "Wrong 6-digit code ({n} attempts remaining)": {"one":"Неправильний 6-значний код (залишилася {n} спроба)","few":"Неправильний 6-значний код (залишилося {n} спроби)","many":"Неправильний 6-значний код (залишилося {n} спроб)","other":"Неправильний 6-значний код (залишилося {n} спроби)"},
+  "Wrong 6-digit code ({n} attempts remaining)": {
+    "one": "Неправильний 6-значний код (залишилася {n} спроба)",
+    "few": "Неправильний 6-значний код (залишилося {n} спроби)",
+    "many": "Неправильний 6-значний код (залишилося {n} спроб)",
+    "other": "Неправильний 6-значний код (залишилося {n} спроби)"
+  },
   "Disabled": "Вимкнено",
   "Scanned QR code is empty": "Відсканований QR-код порожній",
   "Joined Bubble {bubbleId}": "Приєднано до бульбашки {bubbleId}",
@@ -1265,7 +1275,12 @@
   "Dolby Vision is not shown · {whyNot}": "Dolby Vision не показується · {whyNot}",
   "mono": "моно",
   "stereo": "стерео",
-  "{n} channels": {"one":"{n} канал","few":"{n} канали","many":"{n} каналів","other":"{n} каналу"},
+  "{n} channels": {
+    "one": "{n} канал",
+    "few": "{n} канали",
+    "many": "{n} каналів",
+    "other": "{n} каналу"
+  },
   "As the TV's sound settings send it · immersive ({immersive})": "За налаштуваннями звуку ТБ · об'ємний ({immersive})",
   "As the TV's sound settings send it": "За налаштуваннями звуку ТБ",
   "Passthrough is off": "Пряму передачу (Passthrough) вимкнено",
@@ -1331,8 +1346,18 @@
   "Favorites": "Улюблені",
   "Recent": "Недавні",
   "My Streams": "Мої потоки",
-  "{n} plugins: {names} and {more} more": {"one":"{n} плагін: {names} та ще {more}","few":"{n} плагіни: {names} та ще {more}","many":"{n} плагінів: {names} та ще {more}","other":"{n} плагіна: {names} та ще {more}"},
-  "{n} plugins: {names}": {"one":"{n} плагін: {names}","few":"{n} плагіни: {names}","many":"{n} плагінів: {names}","other":"{n} плагіна: {names}"},
+  "{n} plugins: {names} and {more} more": {
+    "one": "{n} плагін: {names} та ще {more}",
+    "few": "{n} плагіни: {names} та ще {more}",
+    "many": "{n} плагінів: {names} та ще {more}",
+    "other": "{n} плагіна: {names} та ще {more}"
+  },
+  "{n} plugins: {names}": {
+    "one": "{n} плагін: {names}",
+    "few": "{n} плагіни: {names}",
+    "many": "{n} плагінів: {names}",
+    "other": "{n} плагіна: {names}"
+  },
   "Anything": "Будь-що",
   "That link is gone (404): the file was deleted or moved.": "Це посилання недійсне (404): файл видалено або переміщено.",
   "Couldn't read that link. Check it (a repo.json, or an addon's manifest.json).": "Не вдалося прочитати це посилання. Перевірте його (repo.json або manifest.json доповнення).",
@@ -1568,8 +1593,18 @@
   "Couldn't download it: {why}": "Не вдалося завантажити: {why}",
   "no connection": "немає з'єднання",
   "Telegram can't be reached. Check the connection; if Telegram is blocked where you are, add a proxy.": "Не вдається підключитися до Telegram. Перевірте з'єднання; якщо Telegram заблоковано у вашому регіоні, додайте проксі.",
-  "Telegram asks to wait {n} minutes before trying again.": {"one":"Telegram просить зачекати {n} хвилину перед наступною спробою.","few":"Telegram просить зачекати {n} хвилини перед наступною спробою.","many":"Telegram просить зачекати {n} хвилин перед наступною спробою.","other":"Telegram просить зачекати {n} хвилини перед наступною спробою."},
-  "Telegram asks to wait {n} seconds before trying again.": {"one":"Telegram просить зачекати {n} секунду перед наступною спробою.","few":"Telegram просить зачекати {n} секунди перед наступною спробою.","many":"Telegram просить зачекати {n} секунд перед наступною спробою.","other":"Telegram просить зачекати {n} секунди перед наступною спробою."},
+  "Telegram asks to wait {n} minutes before trying again.": {
+    "one": "Telegram просить зачекати {n} хвилину перед наступною спробою.",
+    "few": "Telegram просить зачекати {n} хвилини перед наступною спробою.",
+    "many": "Telegram просить зачекати {n} хвилин перед наступною спробою.",
+    "other": "Telegram просить зачекати {n} хвилини перед наступною спробою."
+  },
+  "Telegram asks to wait {n} seconds before trying again.": {
+    "one": "Telegram просить зачекати {n} секунду перед наступною спробою.",
+    "few": "Telegram просить зачекати {n} секунди перед наступною спробою.",
+    "many": "Telegram просить зачекати {n} секунд перед наступною спробою.",
+    "other": "Telegram просить зачекати {n} секунди перед наступною спробою."
+  },
   "Telegram asks to wait a moment before trying again.": "Telegram просить трохи зачекати перед наступною спробою.",
   "That phone number isn't right. Put it with the country code, as +44 7700 900123.": "Неправильний номер телефону. Введіть його з кодом країни, наприклад +44 7700 900123.",
   "Telegram has blocked this phone number.": "Telegram заблокував цей номер телефону.",
@@ -1742,8 +1777,18 @@
   "Last request failed: API key rejected": "Останній запит не вдався: API-ключ відхилено",
   "Last request failed: could not reach the indexer": "Останній запит не вдався: індексатор недосяжний",
   "Last request failed: unexpected response": "Останній запит не вдався: неочікувана відповідь",
-  "{n} API hits left": {"one":"Залишився {n} API-запит","few":"Залишилося {n} API-запити","many":"Залишилося {n} API-запитів","other":"Залишилося {n} API-запиту"},
-  "{n} grabs left": {"one":"Залишилося {n} завантаження","few":"Залишилося {n} завантаження","many":"Залишилося {n} завантажень","other":"Залишилося {n} завантаження"},
+  "{n} API hits left": {
+    "one": "Залишився {n} API-запит",
+    "few": "Залишилося {n} API-запити",
+    "many": "Залишилося {n} API-запитів",
+    "other": "Залишилося {n} API-запиту"
+  },
+  "{n} grabs left": {
+    "one": "Залишилося {n} завантаження",
+    "few": "Залишилося {n} завантаження",
+    "many": "Залишилося {n} завантажень",
+    "other": "Залишилося {n} завантаження"
+  },
   "{parts} (as of {at})": "{parts} (станом на {at})",
   "Indexer connection succeeded.": "Підключення до індексатора успішне.",
   "Could not connect. Check the API URL, key and indexer limits.": "Не вдалося підключитися. Перевірте URL API, ключ і ліміти індексатора.",
@@ -1873,8 +1918,18 @@
   "That is too long for a sorting profile.": "Цей текст задовгий для профілю сортування.",
   "That isn't a sorting profile. Paste all of what was copied.": "Це не профіль сортування. Вставте весь скопійований текст.",
   "That isn't a sorting profile.": "Це не профіль сортування.",
-  "{n} tiers": {"one":"{n} рівень","few":"{n} рівні","many":"{n} рівнів","other":"{n} рівня"},
-  "{n} rules": {"one":"{n} правило","few":"{n} правила","many":"{n} правил","other":"{n} правила"},
+  "{n} tiers": {
+    "one": "{n} рівень",
+    "few": "{n} рівні",
+    "many": "{n} рівнів",
+    "other": "{n} рівня"
+  },
+  "{n} rules": {
+    "one": "{n} правило",
+    "few": "{n} правила",
+    "many": "{n} правил",
+    "other": "{n} правила"
+  },
   "Multiple audio languages": "Кілька мов аудіо",
   "Dual audio": "Подвійне аудіо",
   "Quality tier": "Рівень якості",
@@ -1975,7 +2030,12 @@
   "{pausedSearches} paused": "призупинено: {pausedSearches}",
   "Searches": "Пошукові запити",
   "Searches with results": "Пошуки з результатами",
-  "{percent}% · {n} releases on average": {"one":"{percent}% · у середньому {n} реліз","few":"{percent}% · у середньому {n} релізи","many":"{percent}% · у середньому {n} релізів","other":"{percent}% · у середньому {n} релізу"},
+  "{percent}% · {n} releases on average": {
+    "one": "{percent}% · у середньому {n} реліз",
+    "few": "{percent}% · у середньому {n} релізи",
+    "many": "{percent}% · у середньому {n} релізів",
+    "other": "{percent}% · у середньому {n} релізу"
+  },
   "Average response": "Середня відповідь",
   "{avg} ms": "{avg} мс",
   "Limit answers": "Відповіді про ліміт",
@@ -2192,10 +2252,20 @@
   "From AniList": "З AniList",
   "Close search": "Закрити пошук",
   "Search anime": "Пошук аніме",
-  "{n} episodes": {"one":"{n} серія","few":"{n} серії","many":"{n} серій","other":"{n} серії"},
+  "{n} episodes": {
+    "one": "{n} серія",
+    "few": "{n} серії",
+    "many": "{n} серій",
+    "other": "{n} серії"
+  },
   "See it": "Переглянути",
   "Any genre": "Будь-який жанр",
-  "{n} picked": {"one":"Вибрано {n}","few":"Вибрано {n}","many":"Вибрано {n}","other":"Вибрано {n}"},
+  "{n} picked": {
+    "one": "Вибрано {n}",
+    "few": "Вибрано {n}",
+    "many": "Вибрано {n}",
+    "other": "Вибрано {n}"
+  },
   "Not {first}": "Крім {first}",
   "Sort": "Сортування",
   "Best match": "Найкращий збіг",
@@ -2218,10 +2288,20 @@
   "Couldn't load more · Retry": "Не вдалося завантажити ще · Повторити",
   "That's everything": "Це все",
   "5,000+ titles": "5 000+ тайтлів",
-  "{n} titles": {"one":"{n} тайтл","few":"{n} тайтли","many":"{n} тайтлів","other":"{n} тайтлу"},
+  "{n} titles": {
+    "one": "{n} тайтл",
+    "few": "{n} тайтли",
+    "many": "{n} тайтлів",
+    "other": "{n} тайтлу"
+  },
   "Search anime by name (English, romaji or Japanese)": "Пошук аніме за назвою (англійською, ромадзі чи японською)",
   "Clear": "Очистити",
-  "{n} ep": {"one":"{n} сер.","few":"{n} сер.","many":"{n} сер.","other":"{n} сер."},
+  "{n} ep": {
+    "one": "{n} сер.",
+    "few": "{n} сер.",
+    "many": "{n} сер.",
+    "other": "{n} сер."
+  },
   "Must have {g}": "Обов'язково: {g}",
   "Not {g}": "Без: {g}",
   "Not {t}": "Без: {t}",
@@ -2268,8 +2348,18 @@
   "Any": "Будь-який",
   "Downloading {title}": "Завантаження «{title}»",
   "Every chapter is in Downloads": "Усі розділи вже в Завантаженнях",
-  "Downloading {n} chapters": {"one":"Завантаження {n} розділу","few":"Завантаження {n} розділів","many":"Завантаження {n} розділів","other":"Завантаження {n} розділу"},
-  "{done} of {n} downloaded": {"one":"Завантажено {done} із {n}","few":"Завантажено {done} із {n}","many":"Завантажено {done} із {n}","other":"Завантажено {done} із {n}"},
+  "Downloading {n} chapters": {
+    "one": "Завантаження {n} розділу",
+    "few": "Завантаження {n} розділів",
+    "many": "Завантаження {n} розділів",
+    "other": "Завантаження {n} розділу"
+  },
+  "{done} of {n} downloaded": {
+    "one": "Завантажено {done} із {n}",
+    "few": "Завантажено {done} із {n}",
+    "many": "Завантажено {done} із {n}",
+    "other": "Завантажено {done} із {n}"
+  },
   "Download": "Завантажити",
   "Download the rest": "Завантажити решту",
   "Unavailable": "Недоступно",
@@ -2282,7 +2372,12 @@
   "This source may be down. Try again, or pick another result.": "Можливо, це джерело не працює. Спробуйте ще раз або виберіть інший результат.",
   "No chapters found": "Розділів не знайдено",
   "Try another result for this book.": "Спробуйте інший результат для цієї книги.",
-  "{n} chapters": {"one":"{n} розділ","few":"{n} розділи","many":"{n} розділів","other":"{n} розділу"},
+  "{n} chapters": {
+    "one": "{n} розділ",
+    "few": "{n} розділи",
+    "many": "{n} розділів",
+    "other": "{n} розділу"
+  },
   "On this device": "На цьому пристрої",
   "Download this chapter": "Завантажити цей розділ",
   "Go on downloading": "Продовжити завантаження",
@@ -2299,8 +2394,18 @@
   "Playback speed": "Швидкість відтворення",
   "End of chapter": "Кінець розділу",
   "Sleep timer": "Таймер сну",
-  "{n} min": {"one":"{n} хв","few":"{n} хв","many":"{n} хв","other":"{n} хв"},
-  "{n} minutes": {"one":"{n} хвилина","few":"{n} хвилини","many":"{n} хвилин","other":"{n} хвилини"},
+  "{n} min": {
+    "one": "{n} хв",
+    "few": "{n} хв",
+    "many": "{n} хв",
+    "other": "{n} хв"
+  },
+  "{n} minutes": {
+    "one": "{n} хвилина",
+    "few": "{n} хвилини",
+    "many": "{n} хвилин",
+    "other": "{n} хвилини"
+  },
   "Turn off": "Вимкнути",
   "Thousands of books, read aloud": "Тисячі книг в аудіоформаті",
   "Titles and authors": "Назви та автори",
@@ -2310,7 +2415,12 @@
   "Couldn't search right now": "Зараз не вдалося виконати пошук",
   "No audiobooks for \"{query}\"": "Немає аудіокниг за запитом «{query}»",
   "Try the author, or fewer words.": "Спробуйте ввести автора або менше слів.",
-  "{n} results": {"one":"{n} результат","few":"{n} результати","many":"{n} результатів","other":"{n} результату"},
+  "{n} results": {
+    "one": "{n} результат",
+    "few": "{n} результати",
+    "many": "{n} результатів",
+    "other": "{n} результату"
+  },
   "Business": "Бізнес",
   "Philosophy": "Філософія",
   "Detective": "Детектив",
@@ -2357,15 +2467,35 @@
   "Japanese audio with subtitles": "Японське аудіо із субтитрами",
   "Sub": "Субтитри",
   "Dub": "Дубляж",
-  "{n} films": {"one":"{n} фільм","few":"{n} фільми","many":"{n} фільмів","other":"{n} фільму"},
-  "{n} videos": {"one":"{n} відео","few":"{n} відео","many":"{n} відео","other":"{n} відео"},
-  "{name} · {n} films, in release order": {"one":"{name} · {n} фільм у порядку виходу","few":"{name} · {n} фільми в порядку виходу","many":"{name} · {n} фільмів у порядку виходу","other":"{name} · {n} фільму в порядку виходу"},
+  "{n} films": {
+    "one": "{n} фільм",
+    "few": "{n} фільми",
+    "many": "{n} фільмів",
+    "other": "{n} фільму"
+  },
+  "{n} videos": {
+    "one": "{n} відео",
+    "few": "{n} відео",
+    "many": "{n} відео",
+    "other": "{n} відео"
+  },
+  "{name} · {n} films, in release order": {
+    "one": "{name} · {n} фільм у порядку виходу",
+    "few": "{name} · {n} фільми в порядку виходу",
+    "many": "{name} · {n} фільмів у порядку виходу",
+    "other": "{name} · {n} фільму в порядку виходу"
+  },
   "The whole series": "Уся серія фільмів",
   "Cast": "Актори",
   "Starring": "У головних ролях",
   "Franchise": "Франшиза",
   "Picked from what fans of this also watch": "З того, що також дивляться шанувальники цього тайтлу",
-  "{n} seasons": {"one":"{n} сезон","few":"{n} сезони","many":"{n} сезонів","other":"{n} сезону"},
+  "{n} seasons": {
+    "one": "{n} сезон",
+    "few": "{n} сезони",
+    "many": "{n} сезонів",
+    "other": "{n} сезону"
+  },
   "Couldn't open the link": "Не вдалося відкрити посилання",
   "Back (Esc)": "Назад (Esc)",
   "Created by": "Творці",
@@ -2392,7 +2522,12 @@
   "Play E{number}": "Дивитися серію {number}",
   "Watched": "Переглянуто",
   "Mark watched": "Позначити переглянутою",
-  "{n} of {out} watched": {"one":"Переглянуто {n} із {out}","few":"Переглянуто {n} із {out}","many":"Переглянуто {n} із {out}","other":"Переглянуто {n} із {out}"},
+  "{n} of {out} watched": {
+    "one": "Переглянуто {n} із {out}",
+    "few": "Переглянуто {n} із {out}",
+    "many": "Переглянуто {n} із {out}",
+    "other": "Переглянуто {n} із {out}"
+  },
   "Mark season unwatched": "Позначити сезон непереглянутим",
   "Mark season watched": "Позначити сезон переглянутим",
   "Mark all unwatched": "Позначити все непереглянутим",
@@ -2400,11 +2535,36 @@
   "Download episodes…": "Завантажити серії…",
   "Download Specials": "Завантажити спецвипуски",
   "Download Season {season}": "Завантажити сезон {season}",
-  "Download {n}": {"one":"Завантажити ({n})","few":"Завантажити ({n})","many":"Завантажити ({n})","other":"Завантажити ({n})"},
-  "Finding streams for {n} episode(s)…": {"one":"Пошук потоків для {n} серії…","few":"Пошук потоків для {n} серій…","many":"Пошук потоків для {n} серій…","other":"Пошук потоків для {n} серії…"},
-  "{n} queued": {"one":"{n} у черзі","few":"{n} у черзі","many":"{n} у черзі","other":"{n} у черзі"},
-  "{n} already in Downloads": {"one":"{n} уже в Завантаженнях","few":"{n} уже в Завантаженнях","many":"{n} уже в Завантаженнях","other":"{n} уже в Завантаженнях"},
-  "{n} had no direct source": {"one":"Без прямого джерела: {n}","few":"Без прямого джерела: {n}","many":"Без прямого джерела: {n}","other":"Без прямого джерела: {n}"},
+  "Download {n}": {
+    "one": "Завантажити ({n})",
+    "few": "Завантажити ({n})",
+    "many": "Завантажити ({n})",
+    "other": "Завантажити ({n})"
+  },
+  "Finding streams for {n} episode(s)…": {
+    "one": "Пошук потоків для {n} серії…",
+    "few": "Пошук потоків для {n} серій…",
+    "many": "Пошук потоків для {n} серій…",
+    "other": "Пошук потоків для {n} серії…"
+  },
+  "{n} queued": {
+    "one": "{n} у черзі",
+    "few": "{n} у черзі",
+    "many": "{n} у черзі",
+    "other": "{n} у черзі"
+  },
+  "{n} already in Downloads": {
+    "one": "{n} уже в Завантаженнях",
+    "few": "{n} уже в Завантаженнях",
+    "many": "{n} уже в Завантаженнях",
+    "other": "{n} уже в Завантаженнях"
+  },
+  "{n} had no direct source": {
+    "one": "Без прямого джерела: {n}",
+    "few": "Без прямого джерела: {n}",
+    "many": "Без прямого джерела: {n}",
+    "other": "Без прямого джерела: {n}"
+  },
   "Nothing queued": "Нічого не додано до черги",
   "EPISODES {from}–{to}": "СЕРІЇ {from}–{to}",
   "of {total}": "із {total}",
@@ -2417,7 +2577,12 @@
   "Known for": "Відомий за",
   "Photos": "Фото",
   "Age {age}": "Вік: {age}",
-  "{n} credits": {"one":"{n} робота","few":"{n} роботи","many":"{n} робіт","other":"{n} роботи"},
+  "{n} credits": {
+    "one": "{n} робота",
+    "few": "{n} роботи",
+    "many": "{n} робіт",
+    "other": "{n} роботи"
+  },
   "No biography yet.": "Біографії поки немає.",
   "Show less": "Згорнути",
   "Read more": "Читати далі",
@@ -2428,11 +2593,26 @@
   "Birthplace": "Місце народження",
   "Credits (of a person)": "Роботи",
   "Filmography": "Фільмографія",
-  "Show all {n}": {"one":"Показати всі ({n})","few":"Показати всі ({n})","many":"Показати всі ({n})","other":"Показати всі ({n})"},
+  "Show all {n}": {
+    "one": "Показати всі ({n})",
+    "few": "Показати всі ({n})",
+    "many": "Показати всі ({n})",
+    "other": "Показати всі ({n})"
+  },
   "Upcoming": "Очікувані",
-  "{n} eps": {"one":"{n} сер.","few":"{n} сер.","many":"{n} сер.","other":"{n} сер."},
+  "{n} eps": {
+    "one": "{n} сер.",
+    "few": "{n} сер.",
+    "many": "{n} сер.",
+    "other": "{n} сер."
+  },
   "No Shorts sources installed. Open Browse plugins > Shorts to install DramaBox or ReelShort.": "Не встановлено жодного джерела Шортсів. Відкрийте «Огляд плагінів > Шортси», щоб установити DramaBox або ReelShort.",
-  "Show {n} titles": {"one":"Показати {n} тайтл","few":"Показати {n} тайтли","many":"Показати {n} тайтлів","other":"Показати {n} тайтлу"},
+  "Show {n} titles": {
+    "one": "Показати {n} тайтл",
+    "few": "Показати {n} тайтли",
+    "many": "Показати {n} тайтлів",
+    "other": "Показати {n} тайтлу"
+  },
   "From your addons": "З ваших доповнень",
   "No Shorts sources installed yet. Install DramaBox, ReelShort, or ShortTV in Browse plugins.": "Джерела Шортсів ще не встановлено. Установіть DramaBox, ReelShort або ShortTV у розділі «Огляд плагінів».",
   "TMDB is off and none of your metadata addons has a catalog for this page. Turn one on in Settings > Sources > Addons.": "TMDB вимкнено, і жодне з ваших доповнень метаданих не має каталогу для цієї сторінки. Увімкніть його в меню «Налаштування > Джерела > Доповнення».",
@@ -2476,20 +2656,40 @@
   "Pause all": "Призупинити всі",
   "Resume all": "Відновити всі",
   "Show fewer": "Показати менше",
-  "{n} more": {"one":"Ще {n}","few":"Ще {n}","many":"Ще {n}","other":"Ще {n}"},
+  "{n} more": {
+    "one": "Ще {n}",
+    "few": "Ще {n}",
+    "many": "Ще {n}",
+    "other": "Ще {n}"
+  },
   "Remove": "Видалити",
   "Search your downloads": "Пошук у завантаженнях",
   "Done": "Готово",
-  "{n} selected": {"one":"Вибрано: {n}","few":"Вибрано: {n}","many":"Вибрано: {n}","other":"Вибрано: {n}"},
+  "{n} selected": {
+    "one": "Вибрано: {n}",
+    "few": "Вибрано: {n}",
+    "many": "Вибрано: {n}",
+    "other": "Вибрано: {n}"
+  },
   "Play all": "Відтворити всі",
   "Shuffle": "Перемішати",
   "See all": "Усі",
   "Downloaded file is missing from this device": "Завантажений файл відсутній на цьому пристрої",
   "Stop and remove this download?": "Зупинити й видалити це завантаження?",
-  "Delete {n} downloads?": {"one":"Видалити це завантаження?","few":"Видалити {n} завантаження?","many":"Видалити {n} завантажень?","other":"Видалити {n} завантаження?"},
+  "Delete {n} downloads?": {
+    "one": "Видалити це завантаження?",
+    "few": "Видалити {n} завантаження?",
+    "many": "Видалити {n} завантажень?",
+    "other": "Видалити {n} завантаження?"
+  },
   "What's been downloaded of {title} so far is deleted.": "Уже завантажену частину «{title}» буде видалено.",
   "{title} is deleted from this device.": "«{title}» буде видалено з цього пристрою.",
-  "{n} downloads of {title} are deleted from this device.": {"one":"{n} завантаження «{title}» буде видалено з цього пристрою.","few":"{n} завантаження «{title}» буде видалено з цього пристрою.","many":"{n} завантажень «{title}» буде видалено з цього пристрою.","other":"{n} завантаження «{title}» буде видалено з цього пристрою."},
+  "{n} downloads of {title} are deleted from this device.": {
+    "one": "{n} завантаження «{title}» буде видалено з цього пристрою.",
+    "few": "{n} завантаження «{title}» буде видалено з цього пристрою.",
+    "many": "{n} завантажень «{title}» буде видалено з цього пристрою.",
+    "other": "{n} завантаження «{title}» буде видалено з цього пристрою."
+  },
   "They are deleted from this device.": "Їх буде видалено з цього пристрою.",
   "Keep it": "Залишити",
   "Keep them": "Залишити",
@@ -2497,8 +2697,18 @@
   "Open folder": "Відкрити теку",
   "Select several": "Вибрати кілька",
   "under a minute left": "залишилося менше хвилини",
-  "{n} min left": {"one":"Залишилося {n} хв","few":"Залишилося {n} хв","many":"Залишилося {n} хв","other":"Залишилося {n} хв"},
-  "{n} h left": {"one":"Залишилося {n} год","few":"Залишилося {n} год","many":"Залишилося {n} год","other":"Залишилося {n} год"},
+  "{n} min left": {
+    "one": "Залишилося {n} хв",
+    "few": "Залишилося {n} хв",
+    "many": "Залишилося {n} хв",
+    "other": "Залишилося {n} хв"
+  },
+  "{n} h left": {
+    "one": "Залишилося {n} год",
+    "few": "Залишилося {n} год",
+    "many": "Залишилося {n} год",
+    "other": "Залишилося {n} год"
+  },
   "{h} h {m} min left": "Залишилося {h} год {m} хв",
   "{size} in all": "Усього {size}",
   "More": "Ще",
@@ -2510,20 +2720,45 @@
   "waiting for peers": "очікування пірів",
   "Paused": "На паузі",
   "It couldn't be downloaded.": "Не вдалося завантажити.",
-  "{n} pages": {"one":"{n} сторінка","few":"{n} сторінки","many":"{n} сторінок","other":"{n} сторінки"},
+  "{n} pages": {
+    "one": "{n} сторінка",
+    "few": "{n} сторінки",
+    "many": "{n} сторінок",
+    "other": "{n} сторінки"
+  },
   "stopped at {n}": "зупинено на {n}",
   "Pause": "Пауза",
   "Try again": "Спробувати ще раз",
-  "{n} songs": {"one":"{n} пісня","few":"{n} пісні","many":"{n} пісень","other":"{n} пісні"},
-  "{n} left": {"one":"Залишилася {n}","few":"Залишилося {n}","many":"Залишилося {n}","other":"Залишилося {n}"},
+  "{n} songs": {
+    "one": "{n} пісня",
+    "few": "{n} пісні",
+    "many": "{n} пісень",
+    "other": "{n} пісні"
+  },
+  "{n} left": {
+    "one": "Залишилася {n}",
+    "few": "Залишилося {n}",
+    "many": "Залишилося {n}",
+    "other": "Залишилося {n}"
+  },
   "{done} of {total} ready": "Готово {done} з {total}",
-  "{n} couldn't be downloaded": {"one":"Не вдалося завантажити: {n}","few":"Не вдалося завантажити: {n}","many":"Не вдалося завантажити: {n}","other":"Не вдалося завантажити: {n}"},
+  "{n} couldn't be downloaded": {
+    "one": "Не вдалося завантажити: {n}",
+    "few": "Не вдалося завантажити: {n}",
+    "many": "Не вдалося завантажити: {n}",
+    "other": "Не вдалося завантажити: {n}"
+  },
   "None of it is here now": "Тут уже нічого з цього немає",
   "Read": "Читати",
   "Resume {episode}": "Продовжити {episode}",
   "Play {episode}": "Дивитися {episode}",
   "Finish downloading": "Дозавантажити",
-  "Delete {n} watched": {"one":"Видалити {n} переглянуту","few":"Видалити {n} переглянуті","many":"Видалити {n} переглянутих","other":"Видалити {n} переглянутої"},
+  "Delete {n} watched": {
+    "one": "Видалити {n} переглянуту",
+    "few": "Видалити {n} переглянуті",
+    "many": "Видалити {n} переглянутих",
+    "other": "Видалити {n} переглянутої"
+  },
   "Delete all": "Видалити все",
   "More from {name}": "Більше від {name}",
   "Explore genres": "Огляд жанрів",
@@ -2532,7 +2767,12 @@
   "Open Addons": "Відкрити доповнення",
   "Continue watching": "Продовжити перегляд",
   "Almost done": "Майже завершено",
-  "{n} h {rest} min left": {"one":"Залишилося {n} год {rest} хв","few":"Залишилося {n} год {rest} хв","many":"Залишилося {n} год {rest} хв","other":"Залишилося {n} год {rest} хв"},
+  "{n} h {rest} min left": {
+    "one": "Залишилося {n} год {rest} хв",
+    "few": "Залишилося {n} год {rest} хв",
+    "many": "Залишилося {n} год {rest} хв",
+    "other": "Залишилося {n} год {rest} хв"
+  },
   "Mark as watched": "Позначити переглянутим",
   "Remove from Continue watching": "Прибрати з «Продовжити перегляд»",
   "Go to show": "Перейти до серіалу",
@@ -2568,11 +2808,36 @@
   "This product uses the TSDB API but is not endorsed by or affiliated with TSDB.": "Цей продукт використовує API TSDB, але не схвалений TSDB і не пов’язаний з ним.",
   "If you like {title}": "Якщо вам сподобалося «{title}»",
   "just now": "щойно",
-  "{n}m ago": {"one":"{n} хв тому","few":"{n} хв тому","many":"{n} хв тому","other":"{n} хв тому"},
-  "{n}h ago": {"one":"{n} год тому","few":"{n} год тому","many":"{n} год тому","other":"{n} год тому"},
-  "{n}d ago": {"one":"{n} д тому","few":"{n} д тому","many":"{n} д тому","other":"{n} д тому"},
-  "{n}w ago": {"one":"{n} тиж тому","few":"{n} тиж тому","many":"{n} тиж тому","other":"{n} тиж тому"},
-  "{n}mo ago": {"one":"{n} міс тому","few":"{n} міс тому","many":"{n} міс тому","other":"{n} міс тому"},
+  "{n}m ago": {
+    "one": "{n} хв тому",
+    "few": "{n} хв тому",
+    "many": "{n} хв тому",
+    "other": "{n} хв тому"
+  },
+  "{n}h ago": {
+    "one": "{n} год тому",
+    "few": "{n} год тому",
+    "many": "{n} год тому",
+    "other": "{n} год тому"
+  },
+  "{n}d ago": {
+    "one": "{n} д тому",
+    "few": "{n} д тому",
+    "many": "{n} д тому",
+    "other": "{n} д тому"
+  },
+  "{n}w ago": {
+    "one": "{n} тиж тому",
+    "few": "{n} тиж тому",
+    "many": "{n} тиж тому",
+    "other": "{n} тиж тому"
+  },
+  "{n}mo ago": {
+    "one": "{n} міс тому",
+    "few": "{n} міс тому",
+    "many": "{n} міс тому",
+    "other": "{n} міс тому"
+  },
   "Yesterday": "Учора",
   "This week": "Цього тижня",
   "This month": "Цього місяця",
@@ -2581,25 +2846,75 @@
   "This removes everything here and empties Continue watching. It can't be undone.": "Це видалить усе звідси й очистить «Продовжити перегляд». Цю дію не можна скасувати.",
   "Watch History": "Історія переглядів",
   "What you watch shows up here": "Тут з'являється все, що ви дивитеся",
-  "{n} finished": {"one":"Завершено: {n}","few":"Завершено: {n}","many":"Завершено: {n}","other":"Завершено: {n}"},
-  "{n} in progress": {"one":"У процесі: {n}","few":"У процесі: {n}","many":"У процесі: {n}","other":"У процесі: {n}"},
+  "{n} finished": {
+    "one": "Завершено: {n}",
+    "few": "Завершено: {n}",
+    "many": "Завершено: {n}",
+    "other": "Завершено: {n}"
+  },
+  "{n} in progress": {
+    "one": "У процесі: {n}",
+    "few": "У процесі: {n}",
+    "many": "У процесі: {n}",
+    "other": "У процесі: {n}"
+  },
   "Clear watch history": "Очистити історію переглядів",
   "Search history": "Пошук в історії",
-  "{n} episodes watched": {"one":"Переглянуто {n} серію","few":"Переглянуто {n} серії","many":"Переглянуто {n} серій","other":"Переглянуто {n} серії"},
+  "{n} episodes watched": {
+    "one": "Переглянуто {n} серію",
+    "few": "Переглянуто {n} серії",
+    "many": "Переглянуто {n} серій",
+    "other": "Переглянуто {n} серії"
+  },
   "Watch again": "Дивитися знову",
   "Remove from history": "Видалити з історії",
   "Nothing watched yet": "Ви ще нічого не дивилися",
   "Start anything and it shows up here, with how far you got.": "Почніть перегляд будь-чого, і воно з'явиться тут разом із місцем зупинки.",
-  "{n} min ago": {"one":"{n} хв тому","few":"{n} хв тому","many":"{n} хв тому","other":"{n} хв тому"},
-  "{n} h ago": {"one":"{n} год тому","few":"{n} год тому","many":"{n} год тому","other":"{n} год тому"},
-  "{n} d ago": {"one":"{n} дн. тому","few":"{n} дн. тому","many":"{n} дн. тому","other":"{n} дн. тому"},
-  "{n} wk ago": {"one":"{n} тиж. тому","few":"{n} тиж. тому","many":"{n} тиж. тому","other":"{n} тиж. тому"},
-  "{n} mo ago": {"one":"{n} міс. тому","few":"{n} міс. тому","many":"{n} міс. тому","other":"{n} міс. тому"},
+  "{n} min ago": {
+    "one": "{n} хв тому",
+    "few": "{n} хв тому",
+    "many": "{n} хв тому",
+    "other": "{n} хв тому"
+  },
+  "{n} h ago": {
+    "one": "{n} год тому",
+    "few": "{n} год тому",
+    "many": "{n} год тому",
+    "other": "{n} год тому"
+  },
+  "{n} d ago": {
+    "one": "{n} дн. тому",
+    "few": "{n} дн. тому",
+    "many": "{n} дн. тому",
+    "other": "{n} дн. тому"
+  },
+  "{n} wk ago": {
+    "one": "{n} тиж. тому",
+    "few": "{n} тиж. тому",
+    "many": "{n} тиж. тому",
+    "other": "{n} тиж. тому"
+  },
+  "{n} mo ago": {
+    "one": "{n} міс. тому",
+    "few": "{n} міс. тому",
+    "many": "{n} міс. тому",
+    "other": "{n} міс. тому"
+  },
   "{n} h {r} min left": "Залишилося {n} год {r} хв",
   "Try another filter or search": "Спробуйте інший фільтр або пошуковий запит",
   "Pick for me": "Вибрати за мене",
-  "{n} series": {"one":"{n} серіал","few":"{n} серіали","many":"{n} серіалів","other":"{n} серіалу"},
-  "{n} anime": {"one":"{n} аніме","few":"{n} аніме","many":"{n} аніме","other":"{n} аніме"},
+  "{n} series": {
+    "one": "{n} серіал",
+    "few": "{n} серіали",
+    "many": "{n} серіалів",
+    "other": "{n} серіалу"
+  },
+  "{n} anime": {
+    "one": "{n} аніме",
+    "few": "{n} аніме",
+    "many": "{n} аніме",
+    "other": "{n} аніме"
+  },
   "Titles you save show up here": "Тут з'являються збережені вами тайтли",
   "Pick something from your list": "Вибрати щось із вашого списку",
   "Can't decide?": "Не можете визначитися?",
@@ -2651,7 +2966,12 @@
   "Import JSON": "Імпорт JSON",
   "Edit": "Редагувати",
   "Select none": "Зняти вибір",
-  "Delete {n}": {"one":"Видалити ({n})","few":"Видалити ({n})","many":"Видалити ({n})","other":"Видалити ({n})"},
+  "Delete {n}": {
+    "one": "Видалити ({n})",
+    "few": "Видалити ({n})",
+    "many": "Видалити ({n})",
+    "other": "Видалити ({n})"
+  },
   "Working…": "Обробка…",
   "No portals yet": "Порталів поки немає",
   "Add one with its URL and login, import a JSON list, or let VyseTV find some.": "Додайте портал за URL і логіном, імпортуйте список JSON або дозвольте VyseTV знайти їх.",
@@ -2716,12 +3036,22 @@
   "The portal didn't answer. Try again.": "Портал не відповів. Спробуйте ще раз.",
   "No episodes": "Немає серій",
   "This series has no episodes on this portal.": "У цьому порталі немає серій для цього серіалу.",
-  "{n} groups": {"one":"{n} група","few":"{n} групи","many":"{n} груп","other":"{n} групи"},
+  "{n} groups": {
+    "one": "{n} група",
+    "few": "{n} групи",
+    "many": "{n} груп",
+    "other": "{n} групи"
+  },
   "Filter channels or groups": "Фільтр каналів або груп",
   "No matches": "Немає збігів",
   "Try another group or filter.": "Спробуйте іншу групу або фільтр.",
   "Search your portals for this channel": "Знайти цей канал у ваших порталах",
-  "{n} sources found": {"one":"Знайдено {n} джерело","few":"Знайдено {n} джерела","many":"Знайдено {n} джерел","other":"Знайдено {n} джерела"},
+  "{n} sources found": {
+    "one": "Знайдено {n} джерело",
+    "few": "Знайдено {n} джерела",
+    "many": "Знайдено {n} джерел",
+    "other": "Знайдено {n} джерела"
+  },
   "Fast": "Швидкий",
   "Slow": "Повільний",
   "Not answering": "Не відповідає",
@@ -2767,13 +3097,23 @@
   "All channels": "Усі канали",
   "All movies": "Усі фільми",
   "All series": "Усі серіали",
-  "{n} movies": {"one":"{n} фільм","few":"{n} фільми","many":"{n} фільмів","other":"{n} фільму"},
+  "{n} movies": {
+    "one": "{n} фільм",
+    "few": "{n} фільми",
+    "many": "{n} фільмів",
+    "other": "{n} фільму"
+  },
   "Portal": "Портал",
   "Unfavorite portal": "Прибрати портал з улюблених",
   "Favorite portal": "Додати портал в улюблені",
   "Search categories": "Пошук категорій",
   "Categories": "Категорії",
-  "{n} categories": {"one":"{n} категорія","few":"{n} категорії","many":"{n} категорій","other":"{n} категорії"},
+  "{n} categories": {
+    "one": "{n} категорія",
+    "few": "{n} категорії",
+    "many": "{n} категорій",
+    "other": "{n} категорії"
+  },
   "Back to portal order": "Повернути порядок порталу",
   "Sort A to Z": "Сортувати за алфавітом",
   "No category matches": "Категорій не знайдено",
@@ -2835,12 +3175,32 @@
   "Exact match": "Точний збіг",
   "Pick the chapters to download first": "Спочатку виберіть розділи для завантаження",
   "Those chapters are already in Downloads": "Ці розділи вже є в Завантаженнях",
-  "Downloading {n} chapters. They are in Downloads.": {"one":"Завантаження {n} розділу. Він у Завантаженнях.","few":"Завантаження {n} розділів. Вони в Завантаженнях.","many":"Завантаження {n} розділів. Вони в Завантаженнях.","other":"Завантаження {n} розділу. Він у Завантаженнях."},
+  "Downloading {n} chapters. They are in Downloads.": {
+    "one": "Завантаження {n} розділу. Він у Завантаженнях.",
+    "few": "Завантаження {n} розділів. Вони в Завантаженнях.",
+    "many": "Завантаження {n} розділів. Вони в Завантаженнях.",
+    "other": "Завантаження {n} розділу. Він у Завантаженнях."
+  },
   "All downloaded": "Усе завантажено",
-  "All {n} chapters": {"one":"Увесь {n} розділ","few":"Усі {n} розділи","many":"Усі {n} розділів","other":"Усі {n} розділу"},
-  "The other {n}": {"one":"Ще {n}","few":"Ще {n}","many":"Ще {n}","other":"Ще {n}"},
+  "All {n} chapters": {
+    "one": "Увесь {n} розділ",
+    "few": "Усі {n} розділи",
+    "many": "Усі {n} розділів",
+    "other": "Усі {n} розділу"
+  },
+  "The other {n}": {
+    "one": "Ще {n}",
+    "few": "Ще {n}",
+    "many": "Ще {n}",
+    "other": "Ще {n}"
+  },
   "Download picked": "Завантажити вибране",
-  "Download {n} picked": {"one":"Завантажити вибрані ({n})","few":"Завантажити вибрані ({n})","many":"Завантажити вибрані ({n})","other":"Завантажити вибрані ({n})"},
+  "Download {n} picked": {
+    "one": "Завантажити вибрані ({n})",
+    "few": "Завантажити вибрані ({n})",
+    "many": "Завантажити вибрані ({n})",
+    "other": "Завантажити вибрані ({n})"
+  },
   "Pick all": "Вибрати все",
   "Pick none": "Зняти вибір",
   "Paused in Downloads": "На паузі в Завантаженнях",
@@ -2865,7 +3225,12 @@
   "Just updated": "Щойно оновлено",
   "Results from {name}": "Результати з {name}",
   "Merged Matches": "Об'єднані збіги",
-  "{n} sources": {"one":"{n} джерело","few":"{n} джерела","many":"{n} джерел","other":"{n} джерела"},
+  "{n} sources": {
+    "one": "{n} джерело",
+    "few": "{n} джерела",
+    "many": "{n} джерел",
+    "other": "{n} джерела"
+  },
   "Searching {value} of {asked} sources…": "Пошук у {value} із {asked} джерел…",
   "No results for \"{query}\"": "Немає результатів для «{query}»",
   "None of the {asked} sources has it. Try another title.": "Цього немає в жодному з перевірених джерел ({asked}). Спробуйте іншу назву.",
@@ -2873,7 +3238,12 @@
   "Nothing here yet": "Тут поки порожньо",
   "Try a different title or tag.": "Спробуйте іншу назву або тег.",
   "Manga Favorites": "Улюблена манга",
-  "{n} saved": {"one":"Збережено: {n}","few":"Збережено: {n}","many":"Збережено: {n}","other":"Збережено: {n}"},
+  "{n} saved": {
+    "one": "Збережено: {n}",
+    "few": "Збережено: {n}",
+    "many": "Збережено: {n}",
+    "other": "Збережено: {n}"
+  },
   "Search favorites": "Пошук в улюблених",
   "No favorite matching \"{q}\"": "Немає улюблених, що відповідають \"{q}\"",
   "Bookmark a manga to keep it here.": "Додайте мангу в закладки, щоб вона була тут.",
@@ -2903,7 +3273,12 @@
   "Fit page": "За сторінкою",
   "Fit width": "За шириною",
   "Stretch": "Розтягнути",
-  "{n} manga sites, each a slider on the Manga page. Pin one to put it first.": {"one":"{n} сайт манги, кожен — ряд на сторінці «Манга». Закріпіть сайт, щоб поставити його першим.","few":"{n} сайти манги, кожен — ряд на сторінці «Манга». Закріпіть сайт, щоб поставити його першим.","many":"{n} сайтів манги, кожен — ряд на сторінці «Манга». Закріпіть сайт, щоб поставити його першим.","other":"{n} сайту манги, кожен — ряд на сторінці «Манга». Закріпіть сайт, щоб поставити його першим."},
+  "{n} manga sites, each a slider on the Manga page. Pin one to put it first.": {
+    "one": "{n} сайт манги, кожен — ряд на сторінці «Манга». Закріпіть сайт, щоб поставити його першим.",
+    "few": "{n} сайти манги, кожен — ряд на сторінці «Манга». Закріпіть сайт, щоб поставити його першим.",
+    "many": "{n} сайтів манги, кожен — ряд на сторінці «Манга». Закріпіть сайт, щоб поставити його першим.",
+    "other": "{n} сайту манги, кожен — ряд на сторінці «Манга». Закріпіть сайт, щоб поставити його першим."
+  },
   "Find a site": "Знайти сайт",
   "All languages": "Усі мови",
   "No site by that name": "Сайту з такою назвою немає",
@@ -2911,9 +3286,19 @@
   "no search": "без пошуку",
   "Unpin": "Відкріпити",
   "Put first on the Manga page": "Поставити першим на сторінці «Манга»",
-  "{n} tracks": {"one":"{n} трек","few":"{n} треки","many":"{n} треків","other":"{n} треку"},
+  "{n} tracks": {
+    "one": "{n} трек",
+    "few": "{n} треки",
+    "many": "{n} треків",
+    "other": "{n} треку"
+  },
   "ARTIST": "ВИКОНАВЕЦЬ",
-  "{n} fans": {"one":"{n} шанувальник","few":"{n} шанувальники","many":"{n} шанувальників","other":"{n} шанувальника"},
+  "{n} fans": {
+    "one": "{n} шанувальник",
+    "few": "{n} шанувальники",
+    "many": "{n} шанувальників",
+    "other": "{n} шанувальника"
+  },
   "Couldn't load this artist": "Не вдалося завантажити сторінку виконавця",
   "Discography": "Дискографія",
   "Fans also like": "Шанувальникам також подобається",
@@ -2931,7 +3316,12 @@
   "Charts, moods, new releases": "Чарти, настрої, новинки",
   "Podcasts": "Подкасти",
   "Shows & episodes": "Шоу та випуски",
-  "{n} plays": {"one":"{n} відтворення","few":"{n} відтворення","many":"{n} відтворень","other":"{n} відтворення"},
+  "{n} plays": {
+    "one": "{n} відтворення",
+    "few": "{n} відтворення",
+    "many": "{n} відтворень",
+    "other": "{n} відтворення"
+  },
   "Liked songs": "Вподобані пісні",
   "Recently played": "Нещодавно прослухані",
   "Your playlists": "Ваші плейлисти",
@@ -2945,7 +3335,12 @@
   "Podcast": "Подкаст",
   "Song": "Пісня",
   "All songs already in Downloads": "Усі пісні вже в Завантаженнях",
-  "Queued {n} songs for offline": {"one":"Додано {n} пісню до черги офлайн-завантаження","few":"Додано {n} пісні до черги офлайн-завантаження","many":"Додано {n} пісень до черги офлайн-завантаження","other":"Додано {n} пісні до черги офлайн-завантаження"},
+  "Queued {n} songs for offline": {
+    "one": "Додано {n} пісню до черги офлайн-завантаження",
+    "few": "Додано {n} пісні до черги офлайн-завантаження",
+    "many": "Додано {n} пісень до черги офлайн-завантаження",
+    "other": "Додано {n} пісні до черги офлайн-завантаження"
+  },
   "Following": "Ви підписані",
   "Follow": "Підписатися",
   "Show more": "Показати ще",
@@ -3047,11 +3442,26 @@
   "Remove from Liked songs": "Прибрати з «Вподобаних пісень»",
   "Like": "Подобається",
   "Made a playlist with {title}": "Створено плейлист із «{title}»",
-  "Made a playlist with {n} songs": {"one":"Створено плейлист із {n} піснею","few":"Створено плейлист із {n} піснями","many":"Створено плейлист із {n} піснями","other":"Створено плейлист із {n} пісні"},
+  "Made a playlist with {n} songs": {
+    "one": "Створено плейлист із {n} піснею",
+    "few": "Створено плейлист із {n} піснями",
+    "many": "Створено плейлист із {n} піснями",
+    "other": "Створено плейлист із {n} пісні"
+  },
   "playlist": "плейлист",
   "Already in {name}": "Уже є в «{name}»",
-  "Added {n} songs to {name}": {"one":"Додано {n} пісню до «{name}»","few":"Додано {n} пісні до «{name}»","many":"Додано {n} пісень до «{name}»","other":"Додано {n} пісні до «{name}»"},
-  "Add {n} songs to a playlist": {"one":"Додати {n} пісню до плейлиста","few":"Додати {n} пісні до плейлиста","many":"Додати {n} пісень до плейлиста","other":"Додати {n} пісні до плейлиста"},
+  "Added {n} songs to {name}": {
+    "one": "Додано {n} пісню до «{name}»",
+    "few": "Додано {n} пісні до «{name}»",
+    "many": "Додано {n} пісень до «{name}»",
+    "other": "Додано {n} пісні до «{name}»"
+  },
+  "Add {n} songs to a playlist": {
+    "one": "Додати {n} пісню до плейлиста",
+    "few": "Додати {n} пісні до плейлиста",
+    "many": "Додати {n} пісень до плейлиста",
+    "other": "Додати {n} пісні до плейлиста"
+  },
   "Your playlists sync to your account": "Ваші плейлисти синхронізуються з акаунтом",
   "Name it, and these go in first": "Дайте йому назву, і ці пісні потраплять туди першими",
   "Edit playlist": "Редагувати плейлист",
@@ -3074,8 +3484,18 @@
   "Couldn't load every song ({got})": "Не вдалося завантажити всі пісні ({got})",
   "Loading songs: {got}": "Завантаження пісень: {got}",
   "In your playlists as {name}": "У ваших плейлистах як «{name}»",
-  "In your playlists as {name} and {n} more parts": {"one":"У ваших плейлистах як «{name}» та ще {n} частина","few":"У ваших плейлистах як «{name}» та ще {n} частини","many":"У ваших плейлистах як «{name}» та ще {n} частин","other":"У ваших плейлистах як «{name}» та ще {n} частини"},
-  "{n} songs on it are no longer on YouTube and are left out": {"one":"{n} пісня з нього зникла з YouTube, тому її пропущено","few":"{n} пісні з нього зникли з YouTube, тому їх пропущено","many":"{n} пісень із нього зникли з YouTube, тому їх пропущено","other":"{n} пісні з нього зникло з YouTube, тому їх пропущено"},
+  "In your playlists as {name} and {n} more parts": {
+    "one": "У ваших плейлистах як «{name}» та ще {n} частина",
+    "few": "У ваших плейлистах як «{name}» та ще {n} частини",
+    "many": "У ваших плейлистах як «{name}» та ще {n} частин",
+    "other": "У ваших плейлистах як «{name}» та ще {n} частини"
+  },
+  "{n} songs on it are no longer on YouTube and are left out": {
+    "one": "{n} пісня з нього зникла з YouTube, тому її пропущено",
+    "few": "{n} пісні з нього зникли з YouTube, тому їх пропущено",
+    "many": "{n} пісень із нього зникли з YouTube, тому їх пропущено",
+    "other": "{n} пісні з нього зникло з YouTube, тому їх пропущено"
+  },
   "Update my copy": "Оновити мою копію",
   "Save to my playlists": "Зберегти в мої плейлисти",
   "Open my copy": "Відкрити мою копію",
@@ -3110,12 +3530,21 @@
   "Page {a}/{b}": "Стор. {a}/{b}",
   "{msg} Tap to open AI Translation settings.": "{msg} Торкніться, щоб відкрити налаштування ШІ-перекладу.",
   "Loading {name}…": "Завантаження {name}…",
-  "Translating {transDone} of {n} passages ({label})…": {"one":"Переклад фрагментів: {transDone} із {n} ({label})…","few":"Переклад фрагментів: {transDone} із {n} ({label})…","many":"Переклад фрагментів: {transDone} із {n} ({label})…","other":"Переклад фрагментів: {transDone} із {n} ({label})…"},
+  "Back to {name}": "Назад до «{name}»",
+  "Find in chapter…": "Знайти у розділі…",
+  "Previous match": "Попередній збіг",
+  "Next match": "Наступний збіг",
+  "Translating {transDone} of {n} passages ({label})…": {
+    "one": "Переклад фрагментів: {transDone} із {n} ({label})…",
+    "few": "Переклад фрагментів: {transDone} із {n} ({label})…",
+    "many": "Переклад фрагментів: {transDone} із {n} ({label})…",
+    "other": "Переклад фрагментів: {transDone} із {n} ({label})…"
+  },
   "{title} · {n} of {n2}": "{title} · {n} із {n2}",
+  "Find in chapter": "Знайти у розділі",
   "AI translation": "ШІ-переклад",
   "Load the chapter again": "Завантажити розділ ще раз",
   "Reader settings": "Налаштування читалки",
-  "Chapter {n} of {n2}": "Розділ {n} із {n2}",
   "Slower": "Повільніше",
   "Faster": "Швидше",
   "Stop scrolling": "Зупинити прокручування",
@@ -3132,7 +3561,6 @@
   "Justify paragraphs": "Вирівнювання по ширині",
   "Both edges of each line even": "Обидва краї кожного рядка рівні",
   "Tap the edges to scroll": "Гортання дотиком до країв",
-  "The left quarter scrolls up, the right quarter down, the middle shows the bars": "Ліва чверть гортає вгору, права — вниз, центр показує панелі",
   "Smooth scrolling": "Плавне прокручування",
   "A screenful glides instead of jumping": "Сторінка прокручується плавно, а не стрибком",
   "Volume keys scroll": "Гортання кнопками гучності",
@@ -3142,6 +3570,22 @@
   "Progress line": "Лінія прогресу",
   "A thin line at the foot of the screen while the bars are hidden": "Тонка смужка внизу екрана, коли панелі приховані",
   "Auto-scroll speed": "Швидкість автопрокручування",
+  "Highlight dialogue": "Підсвічувати діалоги",
+  "Tint spoken lines in quotes and dashes": "Виділяти репліки у лапках та з тире",
+  "Clean web-novel formatting": "Очищувати форматування вебновел",
+  "Tidy stray spaces, blank paragraphs and broken ellipses": "Прибирати зайві пробіли, порожні абзаци та зламані трикрапки",
+  "Reading ruler": "Лінійка читання",
+  "Show a subtle horizontal focus band across the page": "Показувати легку горизонтальну смугу фокусування",
+  "Proofread rules": "Правила коректури",
+  "Proofread rules ({n})": "Правила коректури ({n})",
+  "Find text": "Знайти текст",
+  "Replace with": "Замінити на",
+  "This novel only": "Лише ця новела",
+  "Regex": "Regex",
+  "Add rule": "Додати правило",
+  "No proofread rules yet.": "Правил коректури ще немає.",
+  "This novel": "Ця новела",
+  "All novels": "Усі новели",
   "Less": "Менше",
   "AI settings": "Налаштування ШІ",
   "Into": "Мова перекладу",
@@ -3155,7 +3599,12 @@
   "Glossary": "Глосарій",
   "This chapter returned empty content.": "Цей розділ повернув порожній вміст.",
   "Novel plugins": "Плагіни новел",
-  "{n} novel plugins. Pin one to give it a slider on the Novels tab.": {"one":"{n} плагін новел. Закріпіть його, щоб додати ряд на вкладці «Новели».","few":"{n} плагіни новел. Закріпіть будь-який, щоб додати ряд на вкладці «Новели».","many":"{n} плагінів новел. Закріпіть будь-який, щоб додати ряд на вкладці «Новели».","other":"{n} плагіна новел. Закріпіть його, щоб додати ряд на вкладці «Новели»."},
+  "{n} novel plugins. Pin one to give it a slider on the Novels tab.": {
+    "one": "{n} плагін новел. Закріпіть його, щоб додати ряд на вкладці «Новели».",
+    "few": "{n} плагіни новел. Закріпіть будь-який, щоб додати ряд на вкладці «Новели».",
+    "many": "{n} плагінів новел. Закріпіть будь-який, щоб додати ряд на вкладці «Новели».",
+    "other": "{n} плагіна новел. Закріпіть його, щоб додати ряд на вкладці «Новели»."
+  },
   "Find a source": "Знайти джерело",
   "No novel plugins yet": "Плагінів новел поки немає",
   "Add LNReader's plugins above in one press, or paste the link of another novel plugin repository (an LNReader plugins.min.json or a repo.json) and press Add.": "Додайте плагіни LNReader вище одним натисканням або вставте посилання на інший репозиторій плагінів новел (LNReader plugins.min.json або repo.json) і натисніть «Додати».",
@@ -3258,8 +3707,18 @@
   "{name} is banned.": "{name} заблоковано.",
   "{name} lost their seat.": "{name} втратив місце.",
   "{name} can post again.": "{name} знову може писати.",
-  "{name} is timed out for {n} h.": {"one":"Користувача {name} обмежено на {n} год.","few":"Користувача {name} обмежено на {n} год.","many":"Користувача {name} обмежено на {n} год.","other":"Користувача {name} обмежено на {n} год."},
-  "{name} is timed out for {n} min.": {"one":"Користувача {name} обмежено на {n} хв.","few":"Користувача {name} обмежено на {n} хв.","many":"Користувача {name} обмежено на {n} хв.","other":"Користувача {name} обмежено на {n} хв."},
+  "{name} is timed out for {n} h.": {
+    "one": "Користувача {name} обмежено на {n} год.",
+    "few": "Користувача {name} обмежено на {n} год.",
+    "many": "Користувача {name} обмежено на {n} год.",
+    "other": "Користувача {name} обмежено на {n} год."
+  },
+  "{name} is timed out for {n} min.": {
+    "one": "Користувача {name} обмежено на {n} хв.",
+    "few": "Користувача {name} обмежено на {n} хв.",
+    "many": "Користувача {name} обмежено на {n} хв.",
+    "other": "Користувача {name} обмежено на {n} хв."
+  },
   "Time out 10 minutes": "Обмежити на 10 хвилин",
   "Time out 1 hour": "Обмежити на 1 годину",
   "Time out 1 day": "Обмежити на 1 день",
@@ -3287,22 +3746,47 @@
   "Delete lounge": "Видалити вітальню",
   "Everyone loses their seat and the messages are gone. This can't be undone.": "Усі втратять свої місця, а повідомлення буде видалено. Цю дію не можна скасувати.",
   "How long each person waits between messages. Moderators don't wait.": "Скільки кожен учасник чекає між повідомленнями. На модераторів не діє.",
-  "{n} seconds": {"one":"{n} секунда","few":"{n} секунди","many":"{n} секунд","other":"{n} секунди"},
+  "{n} seconds": {
+    "one": "{n} секунда",
+    "few": "{n} секунди",
+    "many": "{n} секунд",
+    "other": "{n} секунди"
+  },
   "Nobody is banned.": "Нікого не заблоковано.",
   "Unban": "Розблокувати",
   "Nothing this week.": "Цього тижня нічого не було.",
   "A moderator timed you out until {chatClock}. You can still read.": "Модератор обмежив вас до {chatClock}. Ви все ще можете читати.",
   "New in Party: you can post from {chatClock}. Read along until then.": "Новачок у Вечірці: ви зможете писати з {chatClock}. До того часу можна лише читати.",
-  "{n}/{limit} seats": {"one":"Місць: {n}/{limit}","few":"Місць: {n}/{limit}","many":"Місць: {n}/{limit}","other":"Місць: {n}/{limit}"},
-  "{n} here": {"one":"Тут: {n}","few":"Тут: {n}","many":"Тут: {n}","other":"Тут: {n}"},
+  "{n}/{limit} seats": {
+    "one": "Місць: {n}/{limit}",
+    "few": "Місць: {n}/{limit}",
+    "many": "Місць: {n}/{limit}",
+    "other": "Місць: {n}/{limit}"
+  },
+  "{n} here": {
+    "one": "Тут: {n}",
+    "few": "Тут: {n}",
+    "many": "Тут: {n}",
+    "other": "Тут: {n}"
+  },
   "slow mode {slow} s": "повільний режим {slow} с",
   "Hide who is here": "Сховати список учасників",
   "Show who is here": "Показати, хто тут",
   "Who is here": "Хто тут",
   "Official": "Офіційна",
-  "{size}/{n} seats": {"one":"{size}/{n} місце","few":"{size}/{n} місця","many":"{size}/{n} місць","other":"{size}/{n} місця"},
+  "{size}/{n} seats": {
+    "one": "{size}/{n} місце",
+    "few": "{size}/{n} місця",
+    "many": "{size}/{n} місць",
+    "other": "{size}/{n} місця"
+  },
   "Take a seat to read and post. Messages go after 24 hours, and so does your seat if you send nothing in that time.": "Займіть місце, щоб читати й писати. Повідомлення зникають через 24 години — як і ваше місце, якщо за цей час нічого не написати.",
-  "Full: all {n} seats are taken. Try again later.": {"one":"Усе зайнято: {n} місце зайняте. Спробуйте пізніше.","few":"Усе зайнято: усі {n} місця зайняті. Спробуйте пізніше.","many":"Усе зайнято: усі {n} місць зайняті. Спробуйте пізніше.","other":"Усе зайнято: усі {n} місця зайняті. Спробуйте пізніше."},
+  "Full: all {n} seats are taken. Try again later.": {
+    "one": "Усе зайнято: {n} місце зайняте. Спробуйте пізніше.",
+    "few": "Усе зайнято: усі {n} місця зайняті. Спробуйте пізніше.",
+    "many": "Усе зайнято: усі {n} місць зайняті. Спробуйте пізніше.",
+    "other": "Усе зайнято: усі {n} місця зайняті. Спробуйте пізніше."
+  },
   "Take a seat": "Зайняти місце",
   "IN THE LOUNGE — {size}/{limit}": "У ВІТАЛЬНІ — {size}/{limit}",
   "{name} (you)": "{name} (ви)",
@@ -3360,12 +3844,22 @@
   "Full screen": "На весь екран",
   "Back to the room": "Назад до кімнати",
   "Waiting for {name}…": "Очікування на {name}…",
-  "Waiting for {name} and {n} more…": {"one":"Очікування на {name} та ще {n}…","few":"Очікування на {name} та ще {n}…","many":"Очікування на {name} та ще {n}…","other":"Очікування на {name} та ще {n}…"},
+  "Waiting for {name} and {n} more…": {
+    "one": "Очікування на {name} та ще {n}…",
+    "few": "Очікування на {name} та ще {n}…",
+    "many": "Очікування на {name} та ще {n}…",
+    "other": "Очікування на {name} та ще {n}…"
+  },
   "Listening together": "Спільне прослуховування",
   "Listening with {host}": "Прослуховування з {host}",
   "Play / pause": "Відтворити / пауза",
   "Listen along": "Слухати разом",
-  "{name} and {n} more": {"one":"{name} та ще {n}","few":"{name} та ще {n}","many":"{name} та ще {n}","other":"{name} та ще {n}"},
+  "{name} and {n} more": {
+    "one": "{name} та ще {n}",
+    "few": "{name} та ще {n}",
+    "many": "{name} та ще {n}",
+    "other": "{name} та ще {n}"
+  },
   "You've been removed from Party": "Вас вилучено з Вечірки",
   "After a report, your access to Party (rooms, voice, messages and friends) was turned off. Everything else in VyseTV works as usual.": "Після скарги ваш доступ до Вечірки (кімнати, голос, повідомлення та друзі) було вимкнено. Усе інше у VyseTV працює як зазвичай.",
   "Hang out with everyone on VyseTV. Profiles, friends, rooms, voice chat and watch parties, all in one place.": "Спілкуйтеся з усіма у VyseTV. Профілі, друзі, кімнати, голосовий чат і спільний перегляд — усе в одному місці.",
@@ -3377,7 +3871,12 @@
   "Join the party": "Приєднатися до Вечірки",
   "Edit profile": "Редагувати профіль",
   "Your profile and the people of VyseTV.": "Ваш профіль і спільнота VyseTV.",
-  "{n} online now": {"one":"Зараз у мережі: {n}","few":"Зараз у мережі: {n}","many":"Зараз у мережі: {n}","other":"Зараз у мережі: {n}"},
+  "{n} online now": {
+    "one": "Зараз у мережі: {n}",
+    "few": "Зараз у мережі: {n}",
+    "many": "Зараз у мережі: {n}",
+    "other": "Зараз у мережі: {n}"
+  },
   "Turn Party sounds off": "Вимкнути звуки Вечірки",
   "Turn Party sounds on": "Увімкнути звуки Вечірки",
   "Sounds": "Звуки",
@@ -3456,9 +3955,24 @@
   "Breaking the rules can get you removed from Party.": "Порушення правил може призвести до вилучення з Вечірки.",
   "YOUR LIBRARY": "ВАША БІБЛІОТЕКА",
   "LIBRARY": "БІБЛІОТЕКА",
-  "{n} to watch": {"one":"До перегляду: {n}","few":"До перегляду: {n}","many":"До перегляду: {n}","other":"До перегляду: {n}"},
-  "{n} liked songs": {"one":"{n} вподобана пісня","few":"{n} вподобані пісні","many":"{n} вподобаних пісень","other":"{n} вподобаної пісні"},
-  "{n} playlists": {"one":"{n} плейлист","few":"{n} плейлисти","many":"{n} плейлистів","other":"{n} плейлиста"},
+  "{n} to watch": {
+    "one": "До перегляду: {n}",
+    "few": "До перегляду: {n}",
+    "many": "До перегляду: {n}",
+    "other": "До перегляду: {n}"
+  },
+  "{n} liked songs": {
+    "one": "{n} вподобана пісня",
+    "few": "{n} вподобані пісні",
+    "many": "{n} вподобаних пісень",
+    "other": "{n} вподобаної пісні"
+  },
+  "{n} playlists": {
+    "one": "{n} плейлист",
+    "few": "{n} плейлисти",
+    "many": "{n} плейлистів",
+    "other": "{n} плейлиста"
+  },
   "Private profiles share their library with friends only.": "Приватні профілі показують свою бібліотеку лише друзям.",
   "Try again in a bit.": "Спробуйте трохи пізніше.",
   "Your library is empty": "Ваша бібліотека порожня",
@@ -3497,7 +4011,12 @@
   "The room is public now": "Кімната тепер публічна",
   "The room is private; share the invite code": "Кімната приватна; поділіться кодом запрошення",
   "New invite code made; the old one stopped working": "Створено новий код запрошення; старий більше не діє",
-  "Up to {n} people now": {"one":"Тепер до {n} учасника","few":"Тепер до {n} учасників","many":"Тепер до {n} учасників","other":"Тепер до {n} учасника"},
+  "Up to {n} people now": {
+    "one": "Тепер до {n} учасника",
+    "few": "Тепер до {n} учасників",
+    "many": "Тепер до {n} учасників",
+    "other": "Тепер до {n} учасника"
+  },
   "Only you and the people you pick control the watch party now": "Тепер лише ви та вибрані вами учасники керуєте спільним переглядом",
   "Edit name and topic": "Змінити назву й тему",
   "Room size (up to {limit})": "Розмір кімнати (до {limit})",
@@ -3562,7 +4081,12 @@
   "Dune, then Dune Part Two": "Дюна, потім Дюна: Частина друга",
   "Listed for everyone": "Видно всім у списку",
   "People": "Учасники",
-  "Up to {n}": {"one":"До {n}","few":"До {n}","many":"До {n}","other":"До {n}"},
+  "Up to {n}": {
+    "one": "До {n}",
+    "few": "До {n}",
+    "many": "До {n}",
+    "other": "До {n}"
+  },
   "Room size": "Розмір кімнати",
   "Join with a code": "Приєднатися за кодом",
   "Private rooms share an 8-character invite code.": "Приватні кімнати використовують 8-значний код запрошення.",
@@ -3607,7 +4131,6 @@
   "Aspect ratio": "Співвідношення сторін",
   "Cast / Devices": "Трансляція / Пристрої",
   "Back to the menu": "Назад до меню",
-  "Back to {name}": "Назад до «{name}»",
   "Close menu": "Закрити меню",
   "Season {number}": "Сезон {number}",
   "{title}  ·  Hold OK to mark watched": "{title}  ·  Утримуйте ОК, щоб позначити переглянутою",
@@ -3654,10 +4177,25 @@
   "Looking for links…": "Пошук посилань…",
   "Trying {name}…": "Перевірка {name}…",
   "Nothing for this one · look again": "Для цього нічого немає · шукати знову",
-  "{n} servers": {"one":"{n} сервер","few":"{n} сервери","many":"{n} серверів","other":"{n} сервера"},
-  "{n} links": {"one":"{n} посилання","few":"{n} посилання","many":"{n} посилань","other":"{n} посилання"},
+  "{n} servers": {
+    "one": "{n} сервер",
+    "few": "{n} сервери",
+    "many": "{n} серверів",
+    "other": "{n} сервера"
+  },
+  "{n} links": {
+    "one": "{n} посилання",
+    "few": "{n} посилання",
+    "many": "{n} посилань",
+    "other": "{n} посилання"
+  },
   "up to {best}": "до {best}",
-  "{n} didn’t play": {"one":"Не відтворилося: {n}","few":"Не відтворилося: {n}","many":"Не відтворилося: {n}","other":"Не відтворилося: {n}"},
+  "{n} didn’t play": {
+    "one": "Не відтворилося: {n}",
+    "few": "Не відтворилося: {n}",
+    "many": "Не відтворилося: {n}",
+    "other": "Не відтворилося: {n}"
+  },
   "Still extracting links on {name}…": "Досі витягуємо посилання з {name}…",
   "Looking for links on {name}…": "Пошук посилань у {name}…",
   "Playing now": "Зараз відтворюється",
@@ -3674,8 +4212,18 @@
   "On another server": "На іншому сервері",
   "The host can switch the room to one": "Ведучий може перемкнути кімнату на одне з них",
   "Ends {ends}": "Закінчиться о {ends}",
-  "{n} min sooner": {"one":"На {n} хв раніше","few":"На {n} хв раніше","many":"На {n} хв раніше","other":"На {n} хв раніше"},
-  "{n} min later": {"one":"На {n} хв пізніше","few":"На {n} хв пізніше","many":"На {n} хв пізніше","other":"На {n} хв пізніше"},
+  "{n} min sooner": {
+    "one": "На {n} хв раніше",
+    "few": "На {n} хв раніше",
+    "many": "На {n} хв раніше",
+    "other": "На {n} хв раніше"
+  },
+  "{n} min later": {
+    "one": "На {n} хв пізніше",
+    "few": "На {n} хв пізніше",
+    "many": "На {n} хв пізніше",
+    "other": "На {n} хв пізніше"
+  },
   "Ends {TimeOfDay}": "Закінчиться о {TimeOfDay}",
   "Follow the host's subtitles": "Стежити за субтитрами ведучого",
   "Back to their file and timing": "Повернутися до його файлу й таймінгу",
@@ -3694,7 +4242,12 @@
   "Off · show a second language alongside": "Вимк. · показувати другу мову поруч",
   "No subtitles found for this one": "Для цього відео субтитрів не знайдено",
   "Auto-translated": "Автопереклад",
-  "{n} files": {"one":"{n} файл","few":"{n} файли","many":"{n} файлів","other":"{n} файлу"},
+  "{n} files": {
+    "one": "{n} файл",
+    "few": "{n} файли",
+    "many": "{n} файлів",
+    "other": "{n} файлу"
+  },
   "Translated on demand": "Переклад на запит",
   "Built in": "Вбудовані",
   "From {provider}": "Від {provider}",
@@ -3778,8 +4331,18 @@
   "Usenet stream stopped": "Потік Usenet зупинився",
   "This Usenet release stopped. Try another source.": "Цей реліз Usenet зупинився. Спробуйте інше джерело.",
   "{why}. Trying the next release…": "{why}. Пробуємо наступний реліз…",
-  "and {n} more sources": {"one":"та ще {n} джерело","few":"та ще {n} джерела","many":"та ще {n} джерел","other":"та ще {n} джерела"},
-  "Asking all {n} sources at once  ·  {done} answered": {"one":"Опитування {n} джерела одночасно  ·  відповіли: {done}","few":"Опитування всіх {n} джерел одночасно  ·  відповіли: {done}","many":"Опитування всіх {n} джерел одночасно  ·  відповіли: {done}","other":"Опитування {n} джерела одночасно  ·  відповіли: {done}"},
+  "and {n} more sources": {
+    "one": "та ще {n} джерело",
+    "few": "та ще {n} джерела",
+    "many": "та ще {n} джерел",
+    "other": "та ще {n} джерела"
+  },
+  "Asking all {n} sources at once  ·  {done} answered": {
+    "one": "Опитування {n} джерела одночасно  ·  відповіли: {done}",
+    "few": "Опитування всіх {n} джерел одночасно  ·  відповіли: {done}",
+    "many": "Опитування всіх {n} джерел одночасно  ·  відповіли: {done}",
+    "other": "Опитування {n} джерела одночасно  ·  відповіли: {done}"
+  },
   "Trying {value}  ·  {n} of {n2}": "Перевірка {value}  ·  {n} із {n2}",
   "{name} doesn't have this one": "У {name} цього немає",
   "That's the latest episode": "Це остання серія",
@@ -3788,7 +4351,12 @@
   "{what} is DASH, which this player can't play": "{what} — це потік DASH, який цей плеєр не підтримує",
   "{what} isn't playing this one": "{what} не відтворює це відео",
   "Couldn't load {language} subtitles from {provider}. Try another.": "Не вдалося завантажити субтитри ({language}) від {provider}. Спробуйте інші.",
-  "Couldn't load any of {n} {language} subtitles. Try another.": {"one":"Не вдалося завантажити жодного з {n} варіанту субтитрів ({language}). Спробуйте інші.","few":"Не вдалося завантажити жодного з {n} варіантів субтитрів ({language}). Спробуйте інші.","many":"Не вдалося завантажити жодного з {n} варіантів субтитрів ({language}). Спробуйте інші.","other":"Не вдалося завантажити жодного з {n} варіанту субтитрів ({language}). Спробуйте інші."},
+  "Couldn't load any of {n} {language} subtitles. Try another.": {
+    "one": "Не вдалося завантажити жодного з {n} варіанту субтитрів ({language}). Спробуйте інші.",
+    "few": "Не вдалося завантажити жодного з {n} варіантів субтитрів ({language}). Спробуйте інші.",
+    "many": "Не вдалося завантажити жодного з {n} варіантів субтитрів ({language}). Спробуйте інші.",
+    "other": "Не вдалося завантажити жодного з {n} варіанту субтитрів ({language}). Спробуйте інші."
+  },
   "Translating subtitles to {tr}…": "Переклад субтитрів на: {tr}…",
   "These subtitles stop at {end} of {total}. They are probably for another video; try another.": "Ці субтитри обриваються на {end} із {total}. Імовірно, вони від іншого відео — спробуйте інші.",
   "Getting ready to time this file…": "Підготовка до синхронізації цього файлу…",
@@ -3825,7 +4393,12 @@
   "the words spoken, through {language}": "вимовленими словами через {language}",
   "Synced by {by} ({shift}s)": "Синхронізовано за {by} ({shift} с)",
   "Synced by {by}, all the way through": "Синхронізовано за {by} на все відео",
-  "checked at {n} places": {"one":"перевірено в {n} точці","few":"перевірено в {n} точках","many":"перевірено в {n} точках","other":"перевірено в {n} точках"},
+  "checked at {n} places": {
+    "one": "перевірено в {n} точці",
+    "few": "перевірено в {n} точках",
+    "many": "перевірено в {n} точках",
+    "other": "перевірено в {n} точках"
+  },
   "Subtitles synced to the video ({value}{d}s)": "Субтитри синхронізовано з відео ({value}{d} с)",
   "Subtitles synced to the video, all the way through": "Субтитри синхронізовано з відео на всю тривалість",
   " · mpv is showing the line from {start}s, {value}s off": " · mpv показує рядок із {start} с, зміщення {value} с",
@@ -3903,7 +4476,12 @@
   "Brightness {percent}%": "Яскравість {percent}%",
   "Volume {percent}%": "Гучність {percent}%",
   "Waiting for {name} to load…": "Чекаємо, доки завантажиться в {name}…",
-  "Waiting for {name} and {n} more to load…": {"one":"Чекаємо, доки завантажиться в {name} та ще {n}…","few":"Чекаємо, доки завантажиться в {name} та ще {n}…","many":"Чекаємо, доки завантажиться в {name} та ще {n}…","other":"Чекаємо, доки завантажиться в {name} та ще {n}…"},
+  "Waiting for {name} and {n} more to load…": {
+    "one": "Чекаємо, доки завантажиться в {name} та ще {n}…",
+    "few": "Чекаємо, доки завантажиться в {name} та ще {n}…",
+    "many": "Чекаємо, доки завантажиться в {name} та ще {n}…",
+    "other": "Чекаємо, доки завантажиться в {name} та ще {n}…"
+  },
   "Watch party · you're the host": "Спільний перегляд · ви ведучий",
   "Watch party · you can play and pause for everyone": "Спільний перегляд · ви можете керувати відтворенням для всіх",
   "Watch party · the host controls playback": "Спільний перегляд · відтворенням керує ведучий",
@@ -3936,7 +4514,12 @@
   "Add addons": "Додати доповнення",
   "No sources": "Немає джерел",
   "Loosen a filter to see more.": "Послабте фільтр, щоб побачити більше.",
-  "Your addons found {n} torrents, but this device can only play them through a debrid service set up in the addon.": {"one":"Ваші доповнення знайшли {n} торент, але цей пристрій може відтворювати його лише через дебрід-сервіс, налаштований у доповненні.","few":"Ваші доповнення знайшли {n} торенти, але цей пристрій може відтворювати їх лише через дебрід-сервіс, налаштований у доповненні.","many":"Ваші доповнення знайшли {n} торентів, але цей пристрій може відтворювати їх лише через дебрід-сервіс, налаштований у доповненні.","other":"Ваші доповнення знайшли {n} торенту, але цей пристрій може відтворювати їх лише через дебрід-сервіс, налаштований у доповненні."},
+  "Your addons found {n} torrents, but this device can only play them through a debrid service set up in the addon.": {
+    "one": "Ваші доповнення знайшли {n} торент, але цей пристрій може відтворювати його лише через дебрід-сервіс, налаштований у доповненні.",
+    "few": "Ваші доповнення знайшли {n} торенти, але цей пристрій може відтворювати їх лише через дебрід-сервіс, налаштований у доповненні.",
+    "many": "Ваші доповнення знайшли {n} торентів, але цей пристрій може відтворювати їх лише через дебрід-сервіс, налаштований у доповненні.",
+    "other": "Ваші доповнення знайшли {n} торенту, але цей пристрій може відтворювати їх лише через дебрід-сервіс, налаштований у доповненні."
+  },
   "Your addons have nothing for this right now.\n\n{notes}": "У ваших доповненнях зараз нічого немає для цього тайтлу.\n\n{notes}",
   "Your addons have nothing for this right now.": "У ваших доповненнях зараз нічого немає для цього тайтлу.",
   "Play with VyseTV’s servers instead": "Натомість відтворити через сервери VyseTV",
@@ -4063,7 +4646,12 @@
   "Saved translations cleared": "Збережені переклади очищено",
   "Names, sects and skills always translated the same way, in every chapter.": "Імена, секти та навички завжди перекладаються однаково в кожному розділі.",
   "No terms yet": "Термінів поки немає",
-  "{n} terms": {"one":"{n} термін","few":"{n} терміни","many":"{n} термінів","other":"{n} терміна"},
+  "{n} terms": {
+    "one": "{n} термін",
+    "few": "{n} терміни",
+    "many": "{n} термінів",
+    "other": "{n} терміна"
+  },
   "Holding a paragraph in the reader can pin one too": "Утримування абзацу в читалці також дозволяє додати термін",
   "Native llama.cpp engine loaded on-device.": "Нативний рушій llama.cpp завантажено на пристрої.",
   "Native libvysetv_llama runtime not found on this OS build.": "Середовище виконання libvysetv_llama не знайдено в цій збірці ОС.",
@@ -4126,9 +4714,19 @@
   "Select at least one scope below first.": "Спочатку виберіть хоча б одну категорію нижче.",
   "Save Backup As": "Зберегти резервну копію як",
   "Enter the full destination path for your .json backup file.": "Введіть повний шлях призначення для файлу резервної копії .json.",
-  "Saved {n} items to {path}": {"one":"Збережено {n} елемент у {path}","few":"Збережено {n} елементи в {path}","many":"Збережено {n} елементів у {path}","other":"Збережено {n} елемента в {path}"},
+  "Saved {n} items to {path}": {
+    "one": "Збережено {n} елемент у {path}",
+    "few": "Збережено {n} елементи в {path}",
+    "many": "Збережено {n} елементів у {path}",
+    "other": "Збережено {n} елемента в {path}"
+  },
   "Backup failed: {e}": "Помилка резервного копіювання: {e}",
-  "Copied {n} items ({kb} KB JSON) to clipboard": {"one":"Скопійовано {n} елемент ({kb} КБ JSON) у буфер обміну","few":"Скопійовано {n} елементи ({kb} КБ JSON) у буфер обміну","many":"Скопійовано {n} елементів ({kb} КБ JSON) у буфер обміну","other":"Скопійовано {n} елемента ({kb} КБ JSON) у буфер обміну"},
+  "Copied {n} items ({kb} KB JSON) to clipboard": {
+    "one": "Скопійовано {n} елемент ({kb} КБ JSON) у буфер обміну",
+    "few": "Скопійовано {n} елементи ({kb} КБ JSON) у буфер обміну",
+    "many": "Скопійовано {n} елементів ({kb} КБ JSON) у буфер обміну",
+    "other": "Скопійовано {n} елемента ({kb} КБ JSON) у буфер обміну"
+  },
   "Copy failed: {e}": "Помилка копіювання: {e}",
   "Paste Backup JSON": "Вставити JSON резервної копії",
   "Clipboard is empty. Paste VyseTV backup JSON below:": "Буфер обміну порожній. Вставте JSON резервної копії VyseTV нижче:",
@@ -4148,10 +4746,30 @@
   "Deleted {fileName}": "Видалено {fileName}",
   "This backup contains no restorable sections.": "Ця резервна копія не містить розділів для відновлення.",
   "Restored {items} across {sections}": "Відновлено: {items} ({sections})",
-  "{n} items": {"one":"{n} елемент","few":"{n} елементи","many":"{n} елементів","other":"{n} елемента"},
-  "{n} sections": {"one":"{n} розділ","few":"{n} розділи","many":"{n} розділів","other":"{n} розділу"},
-  "{n} removed": {"one":"Видалено: {n}","few":"Видалено: {n}","many":"Видалено: {n}","other":"Видалено: {n}"},
-  "{n} notes": {"one":"{n} примітка","few":"{n} примітки","many":"{n} приміток","other":"{n} примітки"},
+  "{n} items": {
+    "one": "{n} елемент",
+    "few": "{n} елементи",
+    "many": "{n} елементів",
+    "other": "{n} елемента"
+  },
+  "{n} sections": {
+    "one": "{n} розділ",
+    "few": "{n} розділи",
+    "many": "{n} розділів",
+    "other": "{n} розділу"
+  },
+  "{n} removed": {
+    "one": "Видалено: {n}",
+    "few": "Видалено: {n}",
+    "many": "Видалено: {n}",
+    "other": "Видалено: {n}"
+  },
+  "{n} notes": {
+    "one": "{n} примітка",
+    "few": "{n} примітки",
+    "many": "{n} приміток",
+    "other": "{n} примітки"
+  },
   "Restore failed: {e}": "Помилка відновлення: {e}",
   "Export Backup": "Експорт резервної копії",
   "Your setup, lists and preferences in one .json file, to keep or to move to another device.": "Ваші налаштування, списки й уподобання в одному файлі .json — для зберігання або перенесення на інший пристрій.",
@@ -4197,7 +4815,12 @@
   "A dated snapshot of this device, to go back to.": "Знімок стану цього пристрою з датою, щоб можна було повернутися назад.",
   "Restore ({n})": "Відновити ({n})",
   "Browser Backup & Restore": "Резервне копіювання через браузер",
-  "Scan this QR code or open the address in any browser on the same Wi-Fi/LAN to download this backup ({n} items) or upload a .json backup file to this device.": {"one":"Відскануйте цей QR-код або відкрийте адресу в будь-якому браузері в тій самій мережі Wi-Fi/LAN, щоб завантажити цю резервну копію ({n} елемент) або надіслати файл .json на цей пристрій.","few":"Відскануйте цей QR-код або відкрийте адресу в будь-якому браузері в тій самій мережі Wi-Fi/LAN, щоб завантажити цю резервну копію ({n} елементи) або надіслати файл .json на цей пристрій.","many":"Відскануйте цей QR-код або відкрийте адресу в будь-якому браузері в тій самій мережі Wi-Fi/LAN, щоб завантажити цю резервну копію ({n} елементів) або надіслати файл .json на цей пристрій.","other":"Відскануйте цей QR-код або відкрийте адресу в будь-якому браузері в тій самій мережі Wi-Fi/LAN, щоб завантажити цю резервну копію ({n} елемента) або надіслати файл .json на цей пристрій."},
+  "Scan this QR code or open the address in any browser on the same Wi-Fi/LAN to download this backup ({n} items) or upload a .json backup file to this device.": {
+    "one": "Відскануйте цей QR-код або відкрийте адресу в будь-якому браузері в тій самій мережі Wi-Fi/LAN, щоб завантажити цю резервну копію ({n} елемент) або надіслати файл .json на цей пристрій.",
+    "few": "Відскануйте цей QR-код або відкрийте адресу в будь-якому браузері в тій самій мережі Wi-Fi/LAN, щоб завантажити цю резервну копію ({n} елементи) або надіслати файл .json на цей пристрій.",
+    "many": "Відскануйте цей QR-код або відкрийте адресу в будь-якому браузері в тій самій мережі Wi-Fi/LAN, щоб завантажити цю резервну копію ({n} елементів) або надіслати файл .json на цей пристрій.",
+    "other": "Відскануйте цей QR-код або відкрийте адресу в будь-якому браузері в тій самій мережі Wi-Fi/LAN, щоб завантажити цю резервну копію ({n} елемента) або надіслати файл .json на цей пристрій."
+  },
   "Copy URL": "Копіювати URL",
   "Household Bubble Invite": "Запрошення до домашньої бульбашки",
   "{senderDeviceName} ({senderPlatform}) wants to add this device to Bubble {bubbleId}.": "{senderDeviceName} ({senderPlatform}) хоче додати цей пристрій до бульбашки {bubbleId}.",
@@ -4286,7 +4909,12 @@
   "Here now": "Зараз тут",
   "Away": "Не в мережі",
   "Host: {address}": "Адреса: {address}",
-  "{n} tries left": {"one":"Залишилася {n} спроба","few":"Залишилося {n} спроби","many":"Залишилося {n} спроб","other":"Залишилося {n} спроби"},
+  "{n} tries left": {
+    "one": "Залишилася {n} спроба",
+    "few": "Залишилося {n} спроби",
+    "many": "Залишилося {n} спроб",
+    "other": "Залишилося {n} спроби"
+  },
   "Liquid Glass": "Liquid Glass",
   "Move a slider and all the glass in the app follows": "Пересуньте повзунок — і все скло в застосунку зміниться миттєво",
   "Turn it on to choose how it looks and moves": "Увімкніть, щоб налаштувати його вигляд і рух",
@@ -4379,9 +5007,24 @@
   "and type": "і введіть",
   "Portuguese (BR)": "Португальська (Браз.)",
   "Many languages": "Багато мов",
-  "{n} days ago": {"one":"{n} день тому","few":"{n} дні тому","many":"{n} днів тому","other":"{n} дня тому"},
-  "{n} months ago": {"one":"{n} місяць тому","few":"{n} місяці тому","many":"{n} місяців тому","other":"{n} місяця тому"},
-  "{n} years ago": {"one":"{n} рік тому","few":"{n} роки тому","many":"{n} років тому","other":"{n} року тому"},
+  "{n} days ago": {
+    "one": "{n} день тому",
+    "few": "{n} дні тому",
+    "many": "{n} днів тому",
+    "other": "{n} дня тому"
+  },
+  "{n} months ago": {
+    "one": "{n} місяць тому",
+    "few": "{n} місяці тому",
+    "many": "{n} місяців тому",
+    "other": "{n} місяця тому"
+  },
+  "{n} years ago": {
+    "one": "{n} рік тому",
+    "few": "{n} роки тому",
+    "many": "{n} років тому",
+    "other": "{n} року тому"
+  },
   "{name} is in Your addons ({description}).": "{name} додано до «Ваших доповнень» ({description}).",
   "This removes {name} and its local plugin scripts from Your addons.": "Це видалить {name} та його локальні скрипти з Ваших додатків.",
   "Uninstall": "Видалити",
@@ -4391,13 +5034,23 @@
   "Show all": "Показати все",
   "Find plugins": "Знайти плагіни",
   "Repositories of scraper plugins from the community, checked every day.": "Репозиторії плагінів-парсерів від спільноти, які перевіряються щодня.",
-  "{n} repositories with {plugins} plugins from the community, checked every day. One press adds a repository to Your addons.": {"one":"{n} репозиторій із {plugins} плагінами від спільноти, що перевіряються щодня. Одне натискання додає репозиторій до «Ваших доповнень».","few":"{n} репозиторії із {plugins} плагінами від спільноти, що перевіряються щодня. Одне натискання додає репозиторій до «Ваших доповнень».","many":"{n} репозиторіїв із {plugins} плагінами від спільноти, що перевіряються щодня. Одне натискання додає репозиторій до «Ваших доповнень».","other":"{n} репозиторію із {plugins} плагінами від спільноти, що перевіряються щодня. Одне натискання додає репозиторій до «Ваших доповнень»."},
+  "{n} repositories with {plugins} plugins from the community, checked every day. One press adds a repository to Your addons.": {
+    "one": "{n} репозиторій із {plugins} плагінами від спільноти, що перевіряються щодня. Одне натискання додає репозиторій до «Ваших доповнень».",
+    "few": "{n} репозиторії із {plugins} плагінами від спільноти, що перевіряються щодня. Одне натискання додає репозиторій до «Ваших доповнень».",
+    "many": "{n} репозиторіїв із {plugins} плагінами від спільноти, що перевіряються щодня. Одне натискання додає репозиторій до «Ваших доповнень».",
+    "other": "{n} репозиторію із {plugins} плагінами від спільноти, що перевіряються щодня. Одне натискання додає репозиторій до «Ваших доповнень»."
+  },
   "Every language": "Усі мови",
   "Picked": "Вибрано",
   "by {author}": "від {author}",
   "Vega providers": "Провайдери Vega",
   "Scraper list": "Список парсерів",
-  "{n} plugins": {"one":"{n} плагін","few":"{n} плагіни","many":"{n} плагінів","other":"{n} плагіна"},
+  "{n} plugins": {
+    "one": "{n} плагін",
+    "few": "{n} плагіни",
+    "many": "{n} плагінів",
+    "other": "{n} плагіна"
+  },
   "Installed": "Установлено",
   "Install": "Установити",
   "Search plugins, sites, languages": "Пошук плагінів, сайтів, мов",
@@ -4442,11 +5095,21 @@
   "Names and posters of films, shows, songs, books and manga. Off: only \"Watching a movie\", \"Listening to music\" and the like": "Назви й постери фільмів, серіалів, пісень, книг і манги. Вимк.: лише «Дивиться фільм», «Слухає музику» тощо",
   "Not set up yet": "Ще не налаштовано",
   "Sign in again to keep it updated": "Увійдіть знову, щоб оновлювати списки",
-  "{n} waiting": {"one":"У черзі: {n}","few":"У черзі: {n}","many":"У черзі: {n}","other":"У черзі: {n}"},
+  "{n} waiting": {
+    "one": "У черзі: {n}",
+    "few": "У черзі: {n}",
+    "many": "У черзі: {n}",
+    "other": "У черзі: {n}"
+  },
   "Connected as {userName}": "Підключено як {userName}",
   "sign-in ends soon": "термін дії входу скоро мине",
   "updated {ago}": "оновлено {ago}",
-  "{n} not found there": {"one":"Не знайдено там: {n}","few":"Не знайдено там: {n}","many":"Не знайдено там: {n}","other":"Не знайдено там: {n}"},
+  "{n} not found there": {
+    "one": "Не знайдено там: {n}",
+    "few": "Не знайдено там: {n}",
+    "many": "Не знайдено там: {n}",
+    "other": "Не знайдено там: {n}"
+  },
   "last update didn't go through: {problem}": "останнє оновлення не пройшло: {problem}",
   "Connected services": "Підключені сервіси",
   "What you watch in VyseTV keeps your lists there up to date. Signing in stays on this device.": "Те, що ви дивитеся у VyseTV, оновлює ваші списки там. Дані входу зберігаються на цьому пристрої.",
@@ -4626,7 +5289,12 @@
   "Check and save": "Перевірити й зберегти",
   "One per line, like udp://tracker.example.org:1337/announce": "По одному на рядок, наприклад udp://tracker.example.org:1337/announce",
   "No trackers of your own": "Власних трекерів немає",
-  "{n} trackers saved": {"one":"Збережено {n} трекер","few":"Збережено {n} трекери","many":"Збережено {n} трекерів","other":"Збережено {n} трекера"},
+  "{n} trackers saved": {
+    "one": "Збережено {n} трекер",
+    "few": "Збережено {n} трекери",
+    "many": "Збережено {n} трекерів",
+    "other": "Збережено {n} трекера"
+  },
   "For torrent sources, with P2P streaming on. Changes apply from the next torrent you play": "Для торент-джерел із увімкненим P2P-стрімінгом. Зміни діють із наступного торента",
   "How much of the video is kept ready. More plays smoother; too much can close VyseTV on a device with little memory": "Скільки відео тримається в буфері. Більше — плавніше; занадто багато може закривати VyseTV на пристроях із малим обсягом пам'яті",
   "Peers per torrent at once. Fewer can help a slow router": "Одночасних пірів на торент. Менше значення допомагає на слабкому роутері",
@@ -4638,8 +5306,18 @@
   "{PlayerEngine}. Applies from the next video": "{PlayerEngine}. Застосовується з наступного відео",
   "Automatically skips CPU-heavy 1080p/4K/48fps AV1 streams when this device has no hardware AV1 decoder": "Автоматично пропускає важкі для процесора потоки AV1 (1080p/4K/48 кадр/с), якщо на пристрої немає апаратного декодера AV1",
   "Recent playbacks": "Недавні відтворення",
-  "Nothing played yet. The last {n} videos you open are kept here, each with a report card to photograph when one will not play": {"one":"Поки нічого не відтворювалося. Тут зберігається останнє {n} відкрите відео з карткою звіту, яку можна сфотографувати, якщо відео не відтвориться","few":"Поки нічого не відтворювалося. Тут зберігаються останні {n} відкриті відео з картками звітів, які можна сфотографувати, якщо відео не відтвориться","many":"Поки нічого не відтворювалося. Тут зберігаються останні {n} відкритих відео з картками звітів, які можна сфотографувати, якщо відео не відтвориться","other":"Поки нічого не відтворювалося. Тут зберігаються останні {n} відкритого відео з картками звітів, які можна сфотографувати, якщо відео не відтвориться"},
-  "The last {n} videos you opened. Pick one for its report card, and take a photo of it when you report a problem": {"one":"Останнє {n} відкрите відео. Виберіть його для картки звіту й сфотографуйте її, коли повідомляєте про проблему","few":"Останні {n} відкриті відео. Виберіть відео для його картки звіту й сфотографуйте її, коли повідомляєте про проблему","many":"Останні {n} відкритих відео. Виберіть відео для його картки звіту й сфотографуйте її, коли повідомляєте про проблему","other":"Останні {n} відкритого відео. Виберіть відео для його картки звіту й сфотографуйте її, коли повідомляєте про проблему"},
+  "Nothing played yet. The last {n} videos you open are kept here, each with a report card to photograph when one will not play": {
+    "one": "Поки нічого не відтворювалося. Тут зберігається останнє {n} відкрите відео з карткою звіту, яку можна сфотографувати, якщо відео не відтвориться",
+    "few": "Поки нічого не відтворювалося. Тут зберігаються останні {n} відкриті відео з картками звітів, які можна сфотографувати, якщо відео не відтвориться",
+    "many": "Поки нічого не відтворювалося. Тут зберігаються останні {n} відкритих відео з картками звітів, які можна сфотографувати, якщо відео не відтвориться",
+    "other": "Поки нічого не відтворювалося. Тут зберігаються останні {n} відкритого відео з картками звітів, які можна сфотографувати, якщо відео не відтвориться"
+  },
+  "The last {n} videos you opened. Pick one for its report card, and take a photo of it when you report a problem": {
+    "one": "Останнє {n} відкрите відео. Виберіть його для картки звіту й сфотографуйте її, коли повідомляєте про проблему",
+    "few": "Останні {n} відкриті відео. Виберіть відео для його картки звіту й сфотографуйте її, коли повідомляєте про проблему",
+    "many": "Останні {n} відкритих відео. Виберіть відео для його картки звіту й сфотографуйте її, коли повідомляєте про проблему",
+    "other": "Останні {n} відкритого відео. Виберіть відео для його картки звіту й сфотографуйте її, коли повідомляєте про проблему"
+  },
   "Skip buttons": "Кнопки пропуску",
   "Which ones the player offers. A part you turn off just plays": "Які сегменти пропонує пропускати плеєр. Вимкнені просто відтворюються далі",
   "Autoplay order": "Порядок автовідтворення",
@@ -4714,20 +5392,40 @@
   "No Usenet setup on this device": "На цьому пристрої немає налаштувань Usenet",
   "Forget Usenet setup?": "Очистити налаштування Usenet?",
   "Your {providers} and {indexers} are removed from this device, with what releases did and the statistics.": "Ваші провайдери ({providers}) та індексатори ({indexers}) будуть видалені із цього пристрою разом з історією релізів і статистикою.",
-  "{n} providers": {"one":"{n} провайдер","few":"{n} провайдери","many":"{n} провайдерів","other":"{n} провайдера"},
-  "{n} indexers": {"one":"{n} індексатор","few":"{n} індексатори","many":"{n} індексаторів","other":"{n} індексатора"},
+  "{n} providers": {
+    "one": "{n} провайдер",
+    "few": "{n} провайдери",
+    "many": "{n} провайдерів",
+    "other": "{n} провайдера"
+  },
+  "{n} indexers": {
+    "one": "{n} індексатор",
+    "few": "{n} індексатори",
+    "many": "{n} індексаторів",
+    "other": "{n} індексатора"
+  },
   "Usenet setup forgotten": "Налаштування Usenet очищено",
   "Clear manga reading history": "Очистити історію читання манги",
   "Empties Continue reading and forgets every saved page.": "Очищає «Продовжити читання» й забуває всі збережені сторінки.",
   "No reading history to clear": "Немає історії читання для очищення",
   "Clear reading history?": "Очистити історію читання?",
-  "Continue reading will be empty ({n} titles).": {"one":"Розділ «Продовжити читання» стане порожнім ({n} тайтл).","few":"Розділ «Продовжити читання» стане порожнім ({n} тайтли).","many":"Розділ «Продовжити читання» стане порожнім ({n} тайтлів).","other":"Розділ «Продовжити читання» стане порожнім ({n} тайтлу)."},
+  "Continue reading will be empty ({n} titles).": {
+    "one": "Розділ «Продовжити читання» стане порожнім ({n} тайтл).",
+    "few": "Розділ «Продовжити читання» стане порожнім ({n} тайтли).",
+    "many": "Розділ «Продовжити читання» стане порожнім ({n} тайтлів).",
+    "other": "Розділ «Продовжити читання» стане порожнім ({n} тайтлу)."
+  },
   "Reading history cleared": "Історію читання очищено",
   "Clear novel reading history": "Очистити історію читання новел",
   "Empties Continue reading and forgets every saved chapter position.": "Очищає «Продовжити читання» й забуває всі збережені позиції в розділах.",
   "No novel history to clear": "Немає історії новел для очищення",
   "Clear novel reading history?": "Очистити історію читання новел?",
-  "Continue reading will be empty ({n} novels).": {"one":"Розділ «Продовжити читання» стане порожнім ({n} новела).","few":"Розділ «Продовжити читання» стане порожнім ({n} новели).","many":"Розділ «Продовжити читання» стане порожнім ({n} новел).","other":"Розділ «Продовжити читання» стане порожнім ({n} новели)."},
+  "Continue reading will be empty ({n} novels).": {
+    "one": "Розділ «Продовжити читання» стане порожнім ({n} новела).",
+    "few": "Розділ «Продовжити читання» стане порожнім ({n} новели).",
+    "many": "Розділ «Продовжити читання» стане порожнім ({n} новел).",
+    "other": "Розділ «Продовжити читання» стане порожнім ({n} новели)."
+  },
   "Novel reading history cleared": "Історію читання новел очищено",
   "Delete account": "Видалити акаунт",
   "Deletes @{username} with your profile, friends, messages and synced data. This can't be undone.": "Видаляє @{username} разом із профілем, друзями, повідомленнями та синхронізованими даними. Цю дію не можна скасувати.",
@@ -4776,7 +5474,12 @@
   "From the lists your addons offer. Installing one adds it to Your addons.": "Зі списків, які пропонують ваші доповнення. Установлення додає доповнення до «Ваших доповнень».",
   "Couldn't load this list from {name}.": "Не вдалося завантажити цей список із {name}.",
   "This list is empty.": "Цей список порожній.",
-  "Search {name} ({n} addons)": {"one":"Пошук у {name} ({n} доповнення)","few":"Пошук у {name} ({n} доповнення)","many":"Пошук у {name} ({n} доповнень)","other":"Пошук у {name} ({n} доповнення)"},
+  "Search {name} ({n} addons)": {
+    "one": "Пошук у {name} ({n} доповнення)",
+    "few": "Пошук у {name} ({n} доповнення)",
+    "many": "Пошук у {name} ({n} доповнень)",
+    "other": "Пошук у {name} ({n} доповнення)"
+  },
   "No addons match \"{query}\".": "Немає доповнень за запитом «{query}».",
   "Set up": "Налаштувати",
   "Catalogs": "Каталоги",
@@ -4786,7 +5489,10 @@
   "Reading its plugins…": "Читання плагінів…",
   "Reading its plugins: {done} of {total}": "Читання плагінів: {done} із {total}",
   "No plugins in this repository.": "У цьому репозиторії немає плагінів.",
-  "{enabled} of {total} plugins enabled": {"one":"Увімкнено {enabled} із {total} плагіна","other":"Увімкнено {enabled} із {total} плагінів"},
+  "{enabled} of {total} plugins enabled": {
+    "one": "Увімкнено {enabled} із {total} плагіна",
+    "other": "Увімкнено {enabled} із {total} плагінів"
+  },
   "All on": "Усі увімк",
   "All off": "Усі вимк",
   "Search {count} plugins…": "Пошук серед {count} плагінів…",
@@ -4796,7 +5502,12 @@
   "None of its plugins lists titles to browse. They still find sources for what you play.": "Жоден із його плагінів не має каталогів для огляду, але вони все одно шукають джерела для відтворення.",
   "Turned on, a plugin's catalogs show on Home, Discover and search, and its titles open on their own pages. Comic and novel plugins show in Manga and Novels.": "Коли ввімкнено, каталоги плагіна з'являються на Головній, в Огляді й пошуку, а тайтли відкриваються на власних сторінках. Плагіни коміксів і новел показуються в «Манзі» та «Новелах».",
   "In Manga": "У Манзі",
-  "{n} catalogs: {names}{value}": {"one":"{n} каталог: {names}{value}","few":"{n} каталоги: {names}{value}","many":"{n} каталогів: {names}{value}","other":"{n} каталогу: {names}{value}"},
+  "{n} catalogs: {names}{value}": {
+    "one": "{n} каталог: {names}{value}",
+    "few": "{n} каталоги: {names}{value}",
+    "many": "{n} каталогів: {names}{value}",
+    "other": "{n} каталогу: {names}{value}"
+  },
   "Rows on Home · {name}": "Ряди на Головній · {name}",
   "A row on Home": "Ряд на Головній",
   "A card under \"More from {name}\", and on Discover": "Картка в «Більше від {name}» та в Огляді",
@@ -4902,7 +5613,12 @@
   "The sections in the navbar, in order: top to bottom on the rail; on a phone, the first three in the bar and the rest under More.": "Розділи панелі навігації по порядку: зверху вниз на боковій панелі; на телефоні — перші три на панелі, решта в меню «Ще».",
   "The sections in the navbar, in order: top to bottom on the rail; on a phone, left to right in a bar that slides.": "Розділи панелі навігації по порядку: зверху вниз на боковій панелі; на телефоні — зліва направо на прокручуваній панелі.",
   "Drag a row or use the arrows to move it; switch one off to hide it. VyseTV opens on the first one showing, and Back returns to it. Profile and settings are always there.": "Перетягуйте рядки або користуйтеся стрілками для переміщення; вимкніть розділ, щоб приховати його. VyseTV відкривається на першому видимому, і кнопка «Назад» повертає до нього. Профіль і налаштування доступні завжди.",
-  "Left out {n} that aren't trackers": {"one":"Пропущено {n} рядок, який не є трекером","few":"Пропущено {n} рядки, які не є трекерами","many":"Пропущено {n} рядків, які не є трекерами","other":"Пропущено {n} рядка, які не є трекерами"},
+  "Left out {n} that aren't trackers": {
+    "one": "Пропущено {n} рядок, який не є трекером",
+    "few": "Пропущено {n} рядки, які не є трекерами",
+    "many": "Пропущено {n} рядків, які не є трекерами",
+    "other": "Пропущено {n} рядка, які не є трекерами"
+  },
   "Offer": "Пропонувати",
   "Stop offering": "Не пропонувати",
   "Open its report card": "Відкрити картку звіту",
@@ -4934,13 +5650,28 @@
   "Type server addresses, passwords and API keys on your phone instead of with the remote.": "Вводьте адреси серверів, паролі та ключі API на телефоні замість пульта.",
   "NNTP providers": "Провайдери NNTP",
   "None added yet": "Поки нічого не додано",
-  "{n} providers, {on} on": {"one":"{n} провайдер, увімкнено: {on}","few":"{n} провайдери, увімкнено: {on}","many":"{n} провайдерів, увімкнено: {on}","other":"{n} провайдера, увімкнено: {on}"},
-  "{count}. {host}:{port} • {n} connections • Priority {priority}": {"one":"{count}. {host}:{port} • {n} з'єднання • Пріоритет {priority}","few":"{count}. {host}:{port} • {n} з'єднання • Пріоритет {priority}","many":"{count}. {host}:{port} • {n} з'єднань • Пріоритет {priority}","other":"{count}. {host}:{port} • {n} з'єднання • Пріоритет {priority}"},
+  "{n} providers, {on} on": {
+    "one": "{n} провайдер, увімкнено: {on}",
+    "few": "{n} провайдери, увімкнено: {on}",
+    "many": "{n} провайдерів, увімкнено: {on}",
+    "other": "{n} провайдера, увімкнено: {on}"
+  },
+  "{count}. {host}:{port} • {n} connections • Priority {priority}": {
+    "one": "{count}. {host}:{port} • {n} з'єднання • Пріоритет {priority}",
+    "few": "{count}. {host}:{port} • {n} з'єднання • Пріоритет {priority}",
+    "many": "{count}. {host}:{port} • {n} з'єднань • Пріоритет {priority}",
+    "other": "{count}. {host}:{port} • {n} з'єднання • Пріоритет {priority}"
+  },
   "Add NNTP provider": "Додати провайдера NNTP",
   "That is as many providers as there can be (64).": "Досягнуто максимальну кількість провайдерів (64).",
   "Priority {priority}": "Пріоритет {priority}",
   "Newznab indexers": "Індексатори Newznab",
-  "{n} indexers, {on} on": {"one":"{n} індексатор, увімкнено: {on}","few":"{n} індексатори, увімкнено: {on}","many":"{n} індексаторів, увімкнено: {on}","other":"{n} індексатора, увімкнено: {on}"},
+  "{n} indexers, {on} on": {
+    "one": "{n} індексатор, увімкнено: {on}",
+    "few": "{n} індексатори, увімкнено: {on}",
+    "many": "{n} індексаторів, увімкнено: {on}",
+    "other": "{n} індексатора, увімкнено: {on}"
+  },
   "Add Newznab indexer": "Додати індексатор Newznab",
   "That is as many indexers as there can be (20).": "Досягнуто максимальну кількість індексаторів (20).",
   "Search lower priorities only as fallback": "Шукати в нижчих пріоритетах лише як резерв",
@@ -4959,7 +5690,12 @@
   "Maximum release size": "Максимальний розмір релізу",
   "A season pack counts per episode when the season says how many it has.": "Пакет сезону розраховується на одну серію, якщо відома кількість серій у сезоні.",
   "Maximum release age": "Максимальний вік релізу",
-  "{n} days": {"one":"{n} день","few":"{n} дні","many":"{n} днів","other":"{n} дня"},
+  "{n} days": {
+    "one": "{n} день",
+    "few": "{n} дні",
+    "many": "{n} днів",
+    "other": "{n} дня"
+  },
   "Maximum results": "Максимум результатів",
   "Results shown in all, from every indexer, after the filters and sorting. An indexer's own fetch limit stays as it is.": "Загальна кількість показаних результатів з усіх індексаторів після фільтрації й сортування. Власний ліміт кожного індексатора зберігається.",
   "Default fetch limit": "Типовий ліміт запитів",
@@ -5058,7 +5794,6 @@
   "Add tier": "Додати рівень",
   "Rules": "Правила",
   "Every matching score rule adds its points. Require and Exclude are filters; a minimum remaining count applies one only when enough releases are left. Rules read release names and what indexers say, not the video itself.": "Кожне правило оцінювання додає свої бали. «Вимагати» й «Виключити» працюють як фільтри; мінімальний залишок застосовує фільтр, лише якщо залишається достатньо релізів. Правила аналізують назви релізів і дані індексаторів, а не саме відео.",
-  "Add rule": "Додати правило",
   "Copy and paste": "Копіювання та вставка",
   "To bring in a profile copied elsewhere, paste it on your phone: Edit on your phone, then Usenet.": "Щоб імпортувати профіль, скопійований в іншому місці, вставте його на телефоні: «Редагувати з телефона», потім «Usenet».",
   "Share this profile, or bring in one copied from VyseTV elsewhere. A profile holds no passwords or API keys.": "Поділіться цим профілем або імпортуйте скопійований з іншого VyseTV. Профіль не містить паролів чи ключів API.",
@@ -5111,8 +5846,18 @@
   "Applying…": "Застосування…",
   "Tune {name}": "Налаштування {name}",
   "Checking the connection limit: {count} accepted so far…": "Перевірка ліміту з'єднань: поки прийнято {count}…",
-  "Measuring port {port} with {n} connections…": {"one":"Перевірка порту {port} з {n} з'єднанням…","few":"Перевірка порту {port} із {n} з'єднаннями…","many":"Перевірка порту {port} із {n} з'єднаннями…","other":"Перевірка порту {port} із {n} з'єднання…"},
-  "Measuring {n} connections…": {"one":"Перевірка {n} з'єднання…","few":"Перевірка {n} з'єднань…","many":"Перевірка {n} з'єднань…","other":"Перевірка {n} з'єднання…"},
+  "Measuring port {port} with {n} connections…": {
+    "one": "Перевірка порту {port} з {n} з'єднанням…",
+    "few": "Перевірка порту {port} із {n} з'єднаннями…",
+    "many": "Перевірка порту {port} із {n} з'єднаннями…",
+    "other": "Перевірка порту {port} із {n} з'єднання…"
+  },
+  "Measuring {n} connections…": {
+    "one": "Перевірка {n} з'єднання…",
+    "few": "Перевірка {n} з'єднань…",
+    "many": "Перевірка {n} з'єднань…",
+    "other": "Перевірка {n} з'єднання…"
+  },
   "Could not download the test data. Check the internet connection and try again.": "Не вдалося завантажити тестові дані. Перевірте інтернет-з'єднання та спробуйте ще раз.",
   "This provider does not have the test articles, so its speed could not be measured.": "У цього провайдера немає тестових статей, тому швидкість не вдалося виміряти.",
   "Too little arrived to measure a speed. Try again later.": "Отримано занадто мало даних для вимірювання швидкості. Спробуйте пізніше.",
@@ -5158,7 +5903,12 @@
   "Previous station": "Попередня станція",
   "Next station": "Наступна станція",
   "Sleep timer (15, 30, 60 minutes)": "Таймер сну (15, 30, 60 хвилин)",
-  "Stops in {n} min": {"one":"Зупиниться через {n} хв","few":"Зупиниться через {n} хв","many":"Зупиниться через {n} хв","other":"Зупиниться через {n} хв"},
+  "Stops in {n} min": {
+    "one": "Зупиниться через {n} хв",
+    "few": "Зупиниться через {n} хв",
+    "many": "Зупиниться через {n} хв",
+    "other": "Зупиниться через {n} хв"
+  },
   "Remove this stream": "Видалити цей потік",
   "A stream link starts with http:// or https://": "Посилання на потік має починатися з http:// або https://",
   "Stream link": "Посилання на потік",
@@ -5188,7 +5938,12 @@
   "Mixed genres": "Змішані жанри",
   "TV shows": "Серіали",
   "Mix genres": "Поєднати жанри",
-  "  ·  {n} titles": {"one":"  ·  {n} тайтл","few":"  ·  {n} тайтли","many":"  ·  {n} тайтлів","other":"  ·  {n} тайтлу"},
+  "  ·  {n} titles": {
+    "one": "  ·  {n} тайтл",
+    "few": "  ·  {n} тайтли",
+    "many": "  ·  {n} тайтлів",
+    "other": "  ·  {n} тайтлу"
+  },
   "Nothing has all of these. Try fewer must-haves or exclusions.": "Нічого не відповідає всім умовам. Спробуйте менше обов'язкових жанрів або виключень.",
   "Remove {label}": "Прибрати «{label}»",
   "Nothing to search": "Немає де шукати",
@@ -5227,7 +5982,12 @@
   "No episodes in this season yet.": "У цьому сезоні поки немає серій.",
   "Mark unwatched": "Позначити непереглянутою",
   "Directed by": "Режисер",
-  "{n} shows": {"one":"{n} серіал","few":"{n} серіали","many":"{n} серіалів","other":"{n} серіалу"},
+  "{n} shows": {
+    "one": "{n} серіал",
+    "few": "{n} серіали",
+    "many": "{n} серіалів",
+    "other": "{n} серіалу"
+  },
   "Couldn't load {title}": "Не вдалося завантажити «{title}»",
   "Empty for now": "Поки порожньо",
   "Nothing in this library yet.": "У цій бібліотеці поки порожньо.",
@@ -5236,7 +5996,12 @@
   "You're in, {who}": "Вхід виконано, {who}",
   "No servers on this account yet. Ones shared with you later will show up here.": "У цьому акаунті поки немає серверів. Сервери, до яких вам нададуть доступ пізніше, з'являться тут.",
   "Found {name}.": "Знайдено {name}.",
-  "Found {n} servers.": {"one":"Знайдено {n} сервер.","few":"Знайдено {n} сервери.","many":"Знайдено {n} серверів.","other":"Знайдено {n} сервера."},
+  "Found {n} servers.": {
+    "one": "Знайдено {n} сервер.",
+    "few": "Знайдено {n} сервери.",
+    "many": "Знайдено {n} серверів.",
+    "other": "Знайдено {n} сервера."
+  },
   "Welcome, {who}": "Вітаємо, {who}",
   "Connected to {serverName}.": "Підключено до {serverName}.",
   "The code expired. Get a new one.": "Термін дії коду минув. Отримайте новий.",
@@ -5313,7 +6078,12 @@
   "The highest-rated titles of all time": "Тайтли з найвищим рейтингом усіх часів",
   "Joined LAN Bubble {bubbleId}": "Приєднано до LAN-бульбашки {bubbleId}",
   "{name} sent you a friend request": "{name} надіслав вам запит у друзі",
-  "{n} new friend requests": {"one":"{n} новий запит у друзі","few":"{n} нові запити в друзі","many":"{n} нових запитів у друзі","other":"{n} нового запиту в друзі"},
+  "{n} new friend requests": {
+    "one": "{n} новий запит у друзі",
+    "few": "{n} нові запити в друзі",
+    "many": "{n} нових запитів у друзі",
+    "other": "{n} нового запиту в друзі"
+  },
   "Music is on in your room. Open the room to listen along.": "У вашій кімнаті грає музика. Відкрийте кімнату, щоб слухати разом.",
   "{title} is on in your room. Open the room to watch together.": "У вашій кімнаті йде «{title}». Відкрийте кімнату, щоб дивитися разом.",
   "Lounge": "Вітальня",
@@ -5523,32 +6293,92 @@
   "Any (OR)": "Будь-який (АБО)",
   "Must have (AND)": "Обов'язково (І)",
   "Exclude (NOT)": "Виключити (НЕ)",
-  "Removed {n} songs from Liked songs": {"one":"Прибрано {n} пісню з «Вподобаних пісень»","few":"Прибрано {n} пісні з «Вподобаних пісень»","many":"Прибрано {n} пісень із «Вподобаних пісень»","other":"Прибрано {n} пісні з «Вподобаних пісень»"},
+  "Removed {n} songs from Liked songs": {
+    "one": "Прибрано {n} пісню з «Вподобаних пісень»",
+    "few": "Прибрано {n} пісні з «Вподобаних пісень»",
+    "many": "Прибрано {n} пісень із «Вподобаних пісень»",
+    "other": "Прибрано {n} пісні з «Вподобаних пісень»"
+  },
   "Already in Liked songs": "Уже у «Вподобаних піснях»",
-  "Added {n} songs to Liked songs": {"one":"Додано {n} пісню до «Вподобаних пісень»","few":"Додано {n} пісні до «Вподобаних пісень»","many":"Додано {n} пісень до «Вподобаних пісень»","other":"Додано {n} пісні до «Вподобаних пісень»"},
-  "Playing next: {n} songs": {"one":"Наступною гратиме {n} пісня","few":"Далі гратимуть {n} пісні","many":"Далі гратимуть {n} пісень","other":"Далі гратиме {n} пісні"},
-  "Added {n} songs to the queue": {"one":"Додано {n} пісню в чергу","few":"Додано {n} пісні в чергу","many":"Додано {n} пісень у чергу","other":"Додано {n} пісні в чергу"},
+  "Added {n} songs to Liked songs": {
+    "one": "Додано {n} пісню до «Вподобаних пісень»",
+    "few": "Додано {n} пісні до «Вподобаних пісень»",
+    "many": "Додано {n} пісень до «Вподобаних пісень»",
+    "other": "Додано {n} пісні до «Вподобаних пісень»"
+  },
+  "Playing next: {n} songs": {
+    "one": "Наступною гратиме {n} пісня",
+    "few": "Далі гратимуть {n} пісні",
+    "many": "Далі гратимуть {n} пісень",
+    "other": "Далі гратиме {n} пісні"
+  },
+  "Added {n} songs to the queue": {
+    "one": "Додано {n} пісню в чергу",
+    "few": "Додано {n} пісні в чергу",
+    "many": "Додано {n} пісень у чергу",
+    "other": "Додано {n} пісні в чергу"
+  },
   "Tap songs": "Торкніться пісень",
   "Click the songs you want": "Виберіть потрібні пісні",
   "Like them all": "Вподобати всі",
   "Unlike": "Прибрати вподобання",
   "Select songs": "Вибрати пісні",
   "Nothing new from {label}": "Нічого нового з {label}",
-  "Brought in {n} from {label}": {"one":"Імпортовано з {label}: {n}","few":"Імпортовано з {label}: {n}","many":"Імпортовано з {label}: {n}","other":"Імпортовано з {label}: {n}"},
+  "Brought in {n} from {label}": {
+    "one": "Імпортовано з {label}: {n}",
+    "few": "Імпортовано з {label}: {n}",
+    "many": "Імпортовано з {label}: {n}",
+    "other": "Імпортовано з {label}: {n}"
+  },
   "plan to watch, watching and on hold lists": "«Заплановано», «Дивлюся» та «Відкладено»",
   "Planning list": "Список планів",
   "Couldn't read your {label} lists: {e}": "Не вдалося прочитати ваші списки {label}: {e}",
   "The import stopped part-way: {e}": "Імпорт зупинився на півдорозі: {e}",
   "Reading your {label} lists…": "Читання ваших списків {label}…",
   "Everything on {label} is already in VyseTV.": "Усе з {label} уже є у VyseTV.",
-  "Found {n} titles on {label}. Nothing there changes.": {"one":"Знайдено {n} тайтл на {label}. Там нічого не зміниться.","few":"Знайдено {n} тайтли на {label}. Там нічого не зміниться.","many":"Знайдено {n} тайтлів на {label}. Там нічого не зміниться.","other":"Знайдено {n} тайтлу на {label}. Там нічого не зміниться."},
-  "{n} from your {watchlist}. New ones there keep coming in.": {"one":"{n} (джерело: {watchlist}). Нові додаватимуться автоматично.","few":"{n} (джерело: {watchlist}). Нові додаватимуться автоматично.","many":"{n} (джерело: {watchlist}). Нові додаватимуться автоматично.","other":"{n} (джерело: {watchlist}). Нові додаватимуться автоматично."},
+  "Found {n} titles on {label}. Nothing there changes.": {
+    "one": "Знайдено {n} тайтл на {label}. Там нічого не зміниться.",
+    "few": "Знайдено {n} тайтли на {label}. Там нічого не зміниться.",
+    "many": "Знайдено {n} тайтлів на {label}. Там нічого не зміниться.",
+    "other": "Знайдено {n} тайтлу на {label}. Там нічого не зміниться."
+  },
+  "{n} from your {watchlist}. New ones there keep coming in.": {
+    "one": "{n} (джерело: {watchlist}). Нові додаватимуться автоматично.",
+    "few": "{n} (джерело: {watchlist}). Нові додаватимуться автоматично.",
+    "many": "{n} (джерело: {watchlist}). Нові додаватимуться автоматично.",
+    "other": "{n} (джерело: {watchlist}). Нові додаватимуться автоматично."
+  },
   "History and Continue watching": "Історія та «Продовжити перегляд»",
-  "{n} with films or episodes watched there (the newest), ticked here": {"one":"{n} із переглянутими там фільмами чи серіями (найновіші), позначено тут","few":"{n} із переглянутими там фільмами чи серіями (найновіші), позначено тут","many":"{n} із переглянутими там фільмами чи серіями (найновіші), позначено тут","other":"{n} із переглянутими там фільмами чи серіями (найновіші), позначено тут"},
-  "{n} with films or episodes watched there, ticked here": {"one":"{n} із переглянутими там фільмами чи серіями, позначено тут","few":"{n} із переглянутими там фільмами чи серіями, позначено тут","many":"{n} із переглянутими там фільмами чи серіями, позначено тут","other":"{n} із переглянутими там фільмами чи серіями, позначено тут"},
-  "{n} watched (the newest)": {"one":"Переглянуто: {n} (найновіші)","few":"Переглянуто: {n} (найновіші)","many":"Переглянуто: {n} (найновіші)","other":"Переглянуто: {n} (найновіші)"},
-  "{n} watched": {"one":"Переглянуто: {n}","few":"Переглянуто: {n}","many":"Переглянуто: {n}","other":"Переглянуто: {n}"},
-  "{n} to pick up where you left off": {"one":"Щоб продовжити з місця зупинки: {n}","few":"Щоб продовжити з місця зупинки: {n}","many":"Щоб продовжити з місця зупинки: {n}","other":"Щоб продовжити з місця зупинки: {n}"},
+  "{n} with films or episodes watched there (the newest), ticked here": {
+    "one": "{n} із переглянутими там фільмами чи серіями (найновіші), позначено тут",
+    "few": "{n} із переглянутими там фільмами чи серіями (найновіші), позначено тут",
+    "many": "{n} із переглянутими там фільмами чи серіями (найновіші), позначено тут",
+    "other": "{n} із переглянутими там фільмами чи серіями (найновіші), позначено тут"
+  },
+  "{n} with films or episodes watched there, ticked here": {
+    "one": "{n} із переглянутими там фільмами чи серіями, позначено тут",
+    "few": "{n} із переглянутими там фільмами чи серіями, позначено тут",
+    "many": "{n} із переглянутими там фільмами чи серіями, позначено тут",
+    "other": "{n} із переглянутими там фільмами чи серіями, позначено тут"
+  },
+  "{n} watched (the newest)": {
+    "one": "Переглянуто: {n} (найновіші)",
+    "few": "Переглянуто: {n} (найновіші)",
+    "many": "Переглянуто: {n} (найновіші)",
+    "other": "Переглянуто: {n} (найновіші)"
+  },
+  "{n} watched": {
+    "one": "Переглянуто: {n}",
+    "few": "Переглянуто: {n}",
+    "many": "Переглянуто: {n}",
+    "other": "Переглянуто: {n}"
+  },
+  "{n} to pick up where you left off": {
+    "one": "Щоб продовжити з місця зупинки: {n}",
+    "few": "Щоб продовжити з місця зупинки: {n}",
+    "many": "Щоб продовжити з місця зупинки: {n}",
+    "other": "Щоб продовжити з місця зупинки: {n}"
+  },
   "Connect {label} from VyseTV on a computer for now": "Поки що підключайте {label} із VyseTV на комп'ютері",
   "{label} connected": "{label} підключено",
   "{label} connected as {name}": "{label} підключено як {name}",
@@ -5579,5 +6409,11 @@
   "Every episode": "Усі серії",
   "Mark all unwatched?": "Позначити всі непереглянутими?",
   "Every episode of {title} goes back to unwatched, here and on Trakt or Simkl if you use them.": "Усі серії «{title}» знову стануть непереглянутими — тут, а також на Trakt чи Simkl, якщо ви ними користуєтеся.",
-  "All watched": "Усе переглянуто"
+  "All watched": "Усе переглянуто",
+  "Light theme": "Світла тема",
+  "Dark theme": "Темна тема",
+  "Reading mode": "Режим читання",
+  "Scroll": "Прокручування",
+  "Page flip": "Гортання",
+  "Tap zones": "Зони натискання"
 }

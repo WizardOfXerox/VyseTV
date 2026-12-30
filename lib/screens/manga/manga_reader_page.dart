@@ -6,6 +6,7 @@ import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/lang.dart';
@@ -14,7 +15,9 @@ import '../../core/nav.dart';
 import '../../core/theme.dart';
 import '../../data/discord/discord_status.dart';
 import '../../data/manga/manga_library.dart';
+import '../../data/manga/manga_quality_probe.dart';
 import '../../data/manga/plugin_comics.dart';
+import '../../data/merge/cross_source_merge.dart';
 import '../../data/trackers/tracker_hub.dart';
 import '../../data/translation/translation_service.dart';
 import '../../data/translation/translation_settings.dart';
@@ -24,6 +27,7 @@ import '../../models/translation/translation_models.dart';
 import '../../dpad/dpad_navigator.dart' show DpadKeyExtension;
 import '../../dpad/dpad_picture.dart';
 import '../../dpad/dpad_traversal.dart';
+import '../../core/platform/gpu_texture_cap.dart';
 import '../../core/platform/platform_detector.dart' show PlatformDetector;
 import '../../widgets/common.dart';
 import '../../widgets/section_chrome.dart';
@@ -190,6 +194,7 @@ class _MangaReaderPageState extends State<MangaReaderPage> {
   static const _endH = 260.0; // the card after the last page
   final _ratio = <int, double>{}; // pages whose picture is in: height to width
   final _broken = <int>{};
+  final _retryTokens = <int, int>{};
   double _stripW = 0; // the strip at its widest (set by build)
   double _viewH = 0;
   double _padTop = 0;
@@ -327,10 +332,24 @@ class _MangaReaderPageState extends State<MangaReaderPage> {
     final load = ++_loads;
     _ratio.clear();
     _broken.clear();
+    _retryTokens.clear();
     _placed = false;
     _pageTranslations.clear();
     _translatingPages.clear();
-    final pages = pageOrder(await (MangaReaderPage.debugPages?.call(_chapter) ?? pagesOf(_chapter)));
+    List<String> pages;
+    try {
+      final fetched = await (MangaReaderPage.debugPages?.call(_chapter) ?? pagesOf(_chapter));
+      pages = pageOrder(fetched);
+      if (pages.isEmpty && MangaReaderPage.debugPages == null) {
+        final failover = await _tryMirrorFailover(_chapter);
+        if (failover != null) pages = pageOrder(failover);
+      }
+    } catch (_) {
+      if (MangaReaderPage.debugPages != null) rethrow;
+      final failover = await _tryMirrorFailover(_chapter);
+      if (failover == null || failover.isEmpty) rethrow;
+      pages = pageOrder(failover);
+    }
     if (!mounted || load != _loads) return pages;
     // (the bar's count is the reader's own: built again, it says the page)
     setState(() {
@@ -342,7 +361,106 @@ class _MangaReaderPageState extends State<MangaReaderPage> {
       _pager = PageController(initialPage: _page);
     });
     _save();
+    if (MangaReaderPage.debugPages == null && pages.isNotEmpty) {
+      unawaited(_checkSharperCopy(load, _chapter, pages));
+    }
     return pages;
+  }
+
+  /// KuroKomik-style mirror failover: when the active chapter returns empty or fails,
+  /// checks linked alternate sources (or exact-title candidates) for the same chapter number.
+  Future<List<String>?> _tryMirrorFailover(MangaChapter target) async {
+    try {
+      if (!MergedMangaLinks.isReady) await MergedMangaLinks.reload();
+      var candidates = MergedMangaLinks.linksFor(widget.manga.id);
+      if (candidates.isEmpty) {
+        final found = await MergedMangaLinks.searchCandidates(widget.manga).timeout(const Duration(seconds: 7));
+        final wantNorm = normalizeTitleKey(widget.manga.title);
+        candidates = [
+          for (final m in found)
+            if (normalizeTitleKey(m.title) == wantNorm) m,
+        ];
+      }
+      final wantNum = target.number;
+      for (final alt in candidates.take(4)) {
+        try {
+          final altChapters = await chaptersOf(alt).timeout(const Duration(seconds: 6));
+          MangaChapter? match;
+          for (final c in altChapters) {
+            if (wantNum != null && c.number == wantNum) {
+              match = c;
+              break;
+            }
+            if (c.shown.toLowerCase() == target.shown.toLowerCase()) {
+              match = c;
+              break;
+            }
+          }
+          if (match == null) continue;
+          final altPages = await pagesOf(match).timeout(const Duration(seconds: 8));
+          if (altPages.isEmpty) continue;
+          if (mounted) {
+            showToast(context, ownText('${mangaSourceName(alt)}: ${target.shown}'), icon: Icons.swap_horiz_rounded);
+          }
+          return altPages;
+        } catch (_) {}
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  /// KuroKomik-style `lookForSharper`: samples up to 2 panel widths on linked mirrors and
+  /// remembers any `>= 1.2x` wider copy for this series.
+  Future<void> _checkSharperCopy(int load, MangaChapter target, List<String> currentPages) async {
+    try {
+      await Future.wait([
+        if (!MergedMangaLinks.isReady) MergedMangaLinks.reload(),
+        BestMangaCopyStore.load(),
+      ]);
+      final linked = MergedMangaLinks.linksFor(widget.manga.id);
+      if (linked.isEmpty || load != _loads || !mounted) return;
+      final seriesKey = normalizeTitleKey(widget.manga.title);
+      final currentWidth = await probeChapterPanelWidth(currentPages, headersFor: pictureHeaders);
+      if (currentWidth <= 0 || load != _loads || !mounted) return;
+      final wantNum = target.number;
+      SharperCopyMatch? best;
+      for (final alt in linked.take(3)) {
+        if (load != _loads || !mounted) return;
+        try {
+          final altChapters = await chaptersOf(alt).timeout(const Duration(seconds: 6));
+          MangaChapter? match;
+          for (final c in altChapters) {
+            if (wantNum != null && c.number == wantNum) {
+              match = c;
+              break;
+            }
+          }
+          if (match == null) continue;
+          final altPages = await pagesOf(match).timeout(const Duration(seconds: 7));
+          if (altPages.isEmpty) continue;
+          final altWidth = await probeChapterPanelWidth(altPages, headersFor: pictureHeaders);
+          if (shouldUpgradeSource(currentWidth, altWidth) && (best == null || altWidth > best.candidateWidth)) {
+            best = SharperCopyMatch(
+              sourceName: mangaSourceName(alt),
+              sourceKey: mangaSourceKey(alt),
+              currentWidth: currentWidth,
+              candidateWidth: altWidth,
+              panels: altPages,
+            );
+          }
+        } catch (_) {}
+      }
+      if (best != null && load == _loads && mounted) {
+        await BestMangaCopyStore.remember(seriesKey, best.sourceKey);
+        if (mounted) {
+          showToast(
+            context,
+            ownText('${best.sourceName} (${best.candidateWidth}px vs ${best.currentWidth}px)'),
+            icon: Icons.hd_rounded,
+          );
+        }
+      }
+    } catch (_) {}
   }
 
   Future<void> _translateCurrentPage() async {
@@ -694,6 +812,41 @@ class _MangaReaderPageState extends State<MangaReaderPage> {
     }
   }
 
+  Future<void> _retryPage(int i, String url, {double? decodeWidth, Size? pagedBox}) async {
+    if (!url.startsWith('file:')) {
+      try {
+        await DefaultCacheManager().removeFile(url);
+      } catch (_) {}
+    }
+    try {
+      if (decodeWidth != null) {
+        await _sized(url, width: decodeWidth).evict();
+      }
+      if (pagedBox != null) {
+        await _pagedImage(url, pagedBox).evict();
+      }
+      await mangaPicture(url).evict();
+    } catch (_) {}
+    if (!mounted) return;
+    setState(() {
+      _broken.remove(i);
+      _retryTokens[i] = (_retryTokens[i] ?? 0) + 1;
+    });
+  }
+
+  Future<void> _openChapters() async {
+    final picked = await showModalBottomSheet<int>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: VyseColors.surfaceHi,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      builder: (_) => _MangaChaptersSheet(chapters: widget.chapters, current: _index),
+    );
+    if (picked != null && picked != _index && mounted) {
+      _go(picked);
+    }
+  }
+
   bool _onScroll(ScrollNotification n) {
     if (n.depth != 0) return false;
     if (n is ScrollUpdateNotification || n is ScrollEndNotification) {
@@ -722,9 +875,11 @@ class _MangaReaderPageState extends State<MangaReaderPage> {
     final size = MediaQuery.sizeOf(context);
     final widthFit = phone ? size.width : size.width.clamp(0.0, 900.0);
     final top = Layout.windowChrome(context);
+    final bottom = MediaQuery.viewPaddingOf(context).bottom;
+    final compactBar = phone || size.width < 760;
     _stripW = (widthFit * _zoom).clamp(240.0, size.width);
     _viewH = size.height;
-    _padTop = top + 64;
+    _padTop = top + (compactBar ? 74 : 70);
     final paged = _mode == ReaderMode.paged;
     final progress = paged ? (_count == 0 ? 0.0 : (_page + 1) / _count) : _scrollFraction;
 
@@ -786,12 +941,21 @@ class _MangaReaderPageState extends State<MangaReaderPage> {
             AnimatedPositioned(
               duration: const Duration(milliseconds: 260),
               curve: Curves.easeOutCubic,
-              top: _chrome ? 0 : -(top + 80),
+              top: _chrome ? 0 : -(top + 96),
               left: 0,
               right: 0,
               // slid out of view, its buttons are shut to focus too
-              child: ExcludeFocus(excluding: !_chrome, child: _bar(top)),
+              child: ExcludeFocus(excluding: !_chrome, child: _bar(top, compact: compactBar)),
             ),
+            if (compactBar)
+              AnimatedPositioned(
+                duration: const Duration(milliseconds: 260),
+                curve: Curves.easeOutCubic,
+                bottom: _chrome ? 0 : -(bottom + 96),
+                left: 0,
+                right: 0,
+                child: ExcludeFocus(excluding: !_chrome, child: _bottomDock(bottom)),
+              ),
             Positioned(
               left: 0,
               right: 0,
@@ -821,15 +985,21 @@ class _MangaReaderPageState extends State<MangaReaderPage> {
     );
   }
 
-  /// A page's picture, decoded no larger than [width] × [height] device pixels (it keeps its
-  /// shape, and a smaller picture stays its own size).
-  static ImageProvider _sized(String url, {required double width, double? height}) => ResizeImage(
-        // (a plugin's pages may need their site's headers; some sites' pages come cut up)
-        mangaPicture(url),
-        width: math.max(1, width.round()),
-        height: height == null ? null : math.max(1, height.round()),
-        policy: ResizeImagePolicy.fit,
-      );
+  /// A page's picture, decoded no larger than the device's dynamically probed [GpuTextureCap]
+  /// limits (preventing native Mali/Vulkan texture allocation SIGSEGVs on tall webtoon strips).
+  static ImageProvider _sized(String url, {required double width, double? height}) {
+    final capW = GpuTextureCap.maxTextureWidth.toDouble();
+    final capH = GpuTextureCap.maxTextureHeight.toDouble();
+    final effW = math.min(math.max(1.0, width), capW);
+    final effH = height == null ? capH : math.min(math.max(1.0, height), capH);
+    return ResizeImage(
+      // (a plugin's pages may need their site's headers; some sites' pages come cut up)
+      mangaPicture(url),
+      width: effW.round(),
+      height: effH.round(),
+      policy: ResizeImagePolicy.fit,
+    );
+  }
 
   Widget _scrollView(List<String> pages, double top) => GestureDetector(
         onTap: () => setState(() => _chrome = !_chrome),
@@ -846,7 +1016,7 @@ class _MangaReaderPageState extends State<MangaReaderPage> {
               // the next screenful is fetched before it is reached (a screenful in pixels: the
               // webOS build's Flutter has no ScrollCacheExtent.viewport, see core/compat.dart)
               // ignore: deprecated_member_use
-              cacheExtent: screenful,
+              cacheExtent: screenful * GpuTextureCap.scrollCacheExtentFactor,
               itemCount: pages.length + 1,
               itemExtentBuilder: (i, _) => i <= pages.length ? _h(i) : null,
               itemBuilder: (context, i) => i == pages.length
@@ -862,6 +1032,12 @@ class _MangaReaderPageState extends State<MangaReaderPage> {
                           decodeWidth: math.max(1, (MediaQuery.sizeOf(context).width * dpr).round()),
                           number: i + 1,
                           load: _placed,
+                          retryToken: _retryTokens[i] ?? 0,
+                          onRetry: () => _retryPage(
+                            i,
+                            pages[i],
+                            decodeWidth: math.max(1, (MediaQuery.sizeOf(context).width * dpr).round()).toDouble(),
+                          ),
                           onSize: (s) => _pageIn(i, s),
                           regions: _overlayVisible ? _pageTranslations[i] : null,
                         ),
@@ -893,6 +1069,7 @@ class _MangaReaderPageState extends State<MangaReaderPage> {
     );
     Widget picture(BoxFit fit, {double? width, double? height}) {
       final img = Image(
+        key: ValueKey('paged-img/$_index/$i/${_retryTokens[i] ?? 0}'),
         image: _pagedImage(url, box),
         fit: fit,
         width: width,
@@ -913,7 +1090,10 @@ class _MangaReaderPageState extends State<MangaReaderPage> {
         errorBuilder: (_, _, _) => SizedBox(
           width: box.width,
           height: box.height,
-          child: const Center(child: Icon(Icons.broken_image_outlined, color: VyseDark.textFaint, size: 32)),
+          child: _FailedPageRetry(
+            number: i + 1,
+            onRetry: () => _retryPage(i, url, pagedBox: box),
+          ),
         ),
       );
       return img;
@@ -975,69 +1155,176 @@ class _MangaReaderPageState extends State<MangaReaderPage> {
         ),
       );
 
-  Widget _bar(double top) {
+  Widget _bar(double top, {required bool compact}) {
     final paged = _mode == ReaderMode.paged;
+    final btnSize = compact ? 42.0 : 38.0;
     return Padding(
       padding: EdgeInsets.fromLTRB(12, top + 8, 12, 0),
       child: Glass(
         radius: 16,
-        opacity: .7,
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-        child: DpadRail(onEdge: _picture.toWindowBar, child: Row(children: [
-          GlassIconButton(icon: Icons.arrow_back_rounded, label: tr('Back (Esc)'), size: 38, onTap: _close),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-              ownText(widget.manga.title,
-                  maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700)),
-              ownText(
-                [_chapter.shown, ?_chapter.subtitle, if (_count > 0) '${_page + 1} / $_count'].join('  ·  '),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 11.5, color: VyseDark.textDim),
+        opacity: .76,
+        padding: EdgeInsets.symmetric(horizontal: compact ? 10 : 8, vertical: compact ? 10 : 8),
+        child: DpadRail(
+          onEdge: _picture.toWindowBar,
+          child: Row(children: [
+            GlassIconButton(icon: Icons.arrow_back_rounded, label: tr('Back (Esc)'), size: btnSize, onTap: _close),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Pressable(
+                focusRadius: 10,
+                onTap: _openChapters,
+                builder: (context, hovered, _) => Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                    ownText(
+                      widget.manga.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: compact ? 16.5 : 15, fontWeight: FontWeight.w800),
+                    ),
+                    const SizedBox(height: 1),
+                    ownText(
+                      [_chapter.shown, ?_chapter.subtitle, if (_count > 0) '${_page + 1} / $_count'].join('  ·  '),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: compact ? 13 : 12, color: VyseDark.textDim),
+                    ),
+                  ]),
+                ),
               ),
-            ]),
+            ),
+            if (compact) ...[
+              const SizedBox(width: 8),
+              GlassIconButton(icon: Icons.format_list_bulleted_rounded, label: tr('Chapters'), size: btnSize, onTap: _openChapters),
+            ] else ...[
+              GlassIconButton(icon: Icons.zoom_out_rounded, label: tr('Zoom out (-)'), size: btnSize, onTap: () => _setZoom(_zoom - 0.15)),
+              const SizedBox(width: 4),
+              GlassIconButton(icon: Icons.zoom_in_rounded, label: tr('Zoom in (+)'), size: btnSize, onTap: () => _setZoom(_zoom + 0.15)),
+              const SizedBox(width: 6),
+              GlassIconButton(icon: _fit.icon, label: tr('{label} (Enter changes it)', {'label': _fit.label}), size: btnSize, onTap: _cycleFit),
+              const SizedBox(width: 6),
+              GlassIconButton(
+                icon: paged ? Icons.view_day_rounded : Icons.auto_stories_rounded,
+                label: paged ? tr('Switch to scroll mode (M)') : tr('Switch to page mode (M)'),
+                size: btnSize,
+                onTap: () => _switchMode(paged ? ReaderMode.scroll : ReaderMode.paged),
+              ),
+              const SizedBox(width: 6),
+              GlassIconButton(
+                icon: _translatingPages.contains(_page)
+                    ? Icons.hourglass_top_rounded
+                    : ((_pageTranslations[_page]?.isNotEmpty ?? false)
+                        ? (_overlayVisible ? Icons.subtitles_rounded : Icons.subtitles_off_rounded)
+                        : Icons.translate_rounded),
+                label: (_pageTranslations[_page]?.isNotEmpty ?? false)
+                    ? (_overlayVisible ? tr('Hide bubble translation') : tr('Show bubble translation'))
+                    : tr('AI translate this page'),
+                size: btnSize,
+                onTap: _translateCurrentPage,
+              ),
+              const SizedBox(width: 6),
+              GlassIconButton(icon: Icons.format_list_bulleted_rounded, label: tr('Chapters'), size: btnSize, onTap: _openChapters),
+              const SizedBox(width: 6),
+              LeftToRight(
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  GlassIconButton(
+                    icon: Icons.skip_previous_rounded,
+                    label: tr('Previous chapter'),
+                    size: btnSize,
+                    onTap: _hasPrev ? () => _go(_index - 1) : () {},
+                  ),
+                  const SizedBox(width: 6),
+                  GlassIconButton(
+                    icon: Icons.skip_next_rounded,
+                    label: tr('Next chapter'),
+                    size: btnSize,
+                    onTap: _hasNext ? () => _go(_index + 1) : () {},
+                  ),
+                ]),
+              ),
+            ],
+          ]),
+        ),
+      ),
+    );
+  }
+
+  Widget _bottomDock(double bottom) {
+    final paged = _mode == ReaderMode.paged;
+    final translateIcon = _translatingPages.contains(_page)
+        ? Icons.hourglass_top_rounded
+        : ((_pageTranslations[_page]?.isNotEmpty ?? false)
+            ? (_overlayVisible ? Icons.subtitles_rounded : Icons.subtitles_off_rounded)
+            : Icons.translate_rounded);
+    return Padding(
+      padding: EdgeInsets.fromLTRB(12, 0, 12, bottom + 12),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 520),
+          child: Glass(
+            radius: 18,
+            opacity: .8,
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+            child: DpadRail(
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  LeftToRight(
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      GlassIconButton(
+                        icon: Icons.skip_previous_rounded,
+                        label: tr('Previous chapter'),
+                        size: 44,
+                        onTap: _hasPrev ? () => _go(_index - 1) : () {},
+                      ),
+                      const SizedBox(width: 6),
+                      GlassIconButton(
+                        icon: Icons.format_list_bulleted_rounded,
+                        label: tr('Chapters'),
+                        size: 44,
+                        onTap: _openChapters,
+                      ),
+                      const SizedBox(width: 6),
+                      GlassIconButton(
+                        icon: Icons.skip_next_rounded,
+                        label: tr('Next chapter'),
+                        size: 44,
+                        onTap: _hasNext ? () => _go(_index + 1) : () {},
+                      ),
+                    ]),
+                  ),
+                  const SizedBox(width: 10),
+                  GlassIconButton(
+                    icon: paged ? Icons.view_day_rounded : Icons.auto_stories_rounded,
+                    label: paged ? tr('Switch to scroll mode (M)') : tr('Switch to page mode (M)'),
+                    size: 44,
+                    onTap: () => _switchMode(paged ? ReaderMode.scroll : ReaderMode.paged),
+                  ),
+                  const SizedBox(width: 6),
+                  GlassIconButton(
+                    icon: _fit.icon,
+                    label: tr('{label} (Enter changes it)', {'label': _fit.label}),
+                    size: 44,
+                    onTap: _cycleFit,
+                  ),
+                  const SizedBox(width: 6),
+                  GlassIconButton(
+                    icon: translateIcon,
+                    label: (_pageTranslations[_page]?.isNotEmpty ?? false)
+                        ? (_overlayVisible ? tr('Hide bubble translation') : tr('Show bubble translation'))
+                        : tr('AI translate this page'),
+                    size: 44,
+                    onTap: _translateCurrentPage,
+                  ),
+                  const SizedBox(width: 6),
+                  GlassIconButton(icon: Icons.zoom_out_rounded, label: tr('Zoom out (-)'), size: 44, onTap: () => _setZoom(_zoom - 0.15)),
+                  const SizedBox(width: 4),
+                  GlassIconButton(icon: Icons.zoom_in_rounded, label: tr('Zoom in (+)'), size: 44, onTap: () => _setZoom(_zoom + 0.15)),
+                ]),
+              ),
+            ),
           ),
-          GlassIconButton(icon: Icons.zoom_out_rounded, label: tr('Zoom out (-)'), size: 38, onTap: () => _setZoom(_zoom - 0.15)),
-          const SizedBox(width: 4),
-          GlassIconButton(icon: Icons.zoom_in_rounded, label: tr('Zoom in (+)'), size: 38, onTap: () => _setZoom(_zoom + 0.15)),
-          const SizedBox(width: 6),
-          GlassIconButton(icon: _fit.icon, label: tr('{label} (Enter changes it)', {'label': _fit.label}), size: 38, onTap: _cycleFit),
-          const SizedBox(width: 6),
-          GlassIconButton(
-            icon: paged ? Icons.view_day_rounded : Icons.auto_stories_rounded,
-            label: paged ? tr('Switch to scroll mode (M)') : tr('Switch to page mode (M)'),
-            size: 38,
-            onTap: () => _switchMode(paged ? ReaderMode.scroll : ReaderMode.paged),
-          ),
-          const SizedBox(width: 6),
-          GlassIconButton(
-            icon: _translatingPages.contains(_page)
-                ? Icons.hourglass_top_rounded
-                : ((_pageTranslations[_page]?.isNotEmpty ?? false)
-                    ? (_overlayVisible ? Icons.subtitles_rounded : Icons.subtitles_off_rounded)
-                    : Icons.translate_rounded),
-            label: (_pageTranslations[_page]?.isNotEmpty ?? false)
-                ? (_overlayVisible ? tr('Hide bubble translation') : tr('Show bubble translation'))
-                : tr('AI translate this page'),
-            size: 38,
-            onTap: _translateCurrentPage,
-          ),
-          const SizedBox(width: 6),
-          LeftToRight(child: Row(mainAxisSize: MainAxisSize.min, children: [GlassIconButton(
-            icon: Icons.skip_previous_rounded,
-            label: tr('Previous chapter'),
-            size: 38,
-            onTap: _hasPrev ? () => _go(_index - 1) : () {},
-          ),
-          const SizedBox(width: 6),
-          GlassIconButton(
-            icon: Icons.skip_next_rounded,
-            label: tr('Next chapter'),
-            size: 38,
-            onTap: _hasNext ? () => _go(_index + 1) : () {},
-          )])),
-        ])),
+        ),
       ),
     );
   }
@@ -1073,6 +1360,8 @@ class _StripPage extends StatefulWidget {
     required this.decodeWidth,
     required this.number,
     required this.load,
+    required this.retryToken,
+    required this.onRetry,
     required this.onSize,
     this.regions,
   });
@@ -1080,6 +1369,8 @@ class _StripPage extends StatefulWidget {
   final int decodeWidth;
   final int number;
   final bool load;
+  final int retryToken;
+  final VoidCallback onRetry;
 
   /// The picture's size in pixels once it has come; null when it could not be had.
   final ValueChanged<Size?> onSize;
@@ -1093,6 +1384,7 @@ class _StripPageState extends State<_StripPage> {
   ImageStream? _stream;
   ImageInfo? _info;
   bool _failed = false;
+  bool _retrying = false;
   late final _listener = ImageStreamListener(_got, onError: _error);
 
   @override
@@ -1104,14 +1396,21 @@ class _StripPageState extends State<_StripPage> {
   @override
   void didUpdateWidget(_StripPage old) {
     super.didUpdateWidget(old);
-    if (old.url != widget.url || old.decodeWidth != widget.decodeWidth || old.load != widget.load) _resolve();
+    final force = old.retryToken != widget.retryToken;
+    if (force || old.url != widget.url || old.decodeWidth != widget.decodeWidth || old.load != widget.load) {
+      if (force) {
+        _failed = false;
+        _retrying = true;
+      }
+      _resolve(force: force);
+    }
   }
 
-  void _resolve() {
+  void _resolve({bool force = false}) {
     if (!widget.load) return;
     final image = _MangaReaderPageState._sized(widget.url, width: widget.decodeWidth.toDouble());
     final stream = image.resolve(createLocalImageConfiguration(context));
-    if (stream.key == _stream?.key) return;
+    if (!force && stream.key == _stream?.key) return;
     _stream?.removeListener(_listener);
     _stream = stream..addListener(_listener);
   }
@@ -1136,6 +1435,7 @@ class _StripPageState extends State<_StripPage> {
     setState(() {
       _info = info;
       _failed = false;
+      _retrying = false;
     });
     // (the old picture goes once the new one has been drawn)
     if (old != null) SchedulerBinding.instance.addPostFrameCallback((_) => old.dispose());
@@ -1144,7 +1444,10 @@ class _StripPageState extends State<_StripPage> {
 
   void _error(Object error, StackTrace? stack) {
     if (!mounted || _info != null) return;
-    setState(() => _failed = true);
+    setState(() {
+      _failed = true;
+      _retrying = false;
+    });
     _tell(null);
   }
 
@@ -1152,6 +1455,7 @@ class _StripPageState extends State<_StripPage> {
   void dispose() {
     _stream?.removeListener(_listener);
     _info?.dispose();
+    GpuTextureCap.trimIfTight();
     super.dispose();
   }
 
@@ -1174,9 +1478,245 @@ class _StripPageState extends State<_StripPage> {
         ),
       );
     }
-    if (_failed) return const Center(child: Icon(Icons.broken_image_outlined, color: VyseDark.textFaint, size: 32));
+    if (_failed) {
+      return _FailedPageRetry(
+        number: widget.number,
+        onRetry: widget.onRetry,
+      );
+    }
+    if (_retrying) {
+      return Center(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          SizedBox.square(dimension: 26, child: CircularProgressIndicator(strokeWidth: 2.4, color: VyseColors.accent)),
+          const SizedBox(height: 10),
+          ownText('${widget.number}', style: const TextStyle(color: VyseDark.textFaint, fontSize: 16, fontWeight: FontWeight.w700)),
+        ]),
+      );
+    }
     return Center(
       child: ownText('${widget.number}', style: const TextStyle(color: VyseDark.textFaint, fontSize: 28, fontWeight: FontWeight.w800)),
+    );
+  }
+}
+
+/// Interactive retry placeholder for manga pages that failed to fetch or decode.
+class _FailedPageRetry extends StatelessWidget {
+  const _FailedPageRetry({required this.number, required this.onRetry});
+  final int number;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) => Center(
+        child: Pressable(
+          focusRadius: 16,
+          onTap: onRetry,
+          builder: (context, hovered, _) => AnimatedContainer(
+            duration: const Duration(milliseconds: 140),
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(16),
+              color: Colors.white.withValues(alpha: hovered ? .12 : .06),
+              border: Border.all(color: Colors.white.withValues(alpha: hovered ? .28 : .14)),
+            ),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              const Icon(Icons.broken_image_outlined, color: VyseDark.textDim, size: 36),
+              const SizedBox(height: 8),
+              ownText('#$number', style: const TextStyle(color: VyseDark.textDim, fontSize: 14, fontWeight: FontWeight.w700)),
+              const SizedBox(height: 14),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(999),
+                  color: VyseColors.accent,
+                ),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  Icon(Icons.refresh_rounded, size: 18, color: VyseColors.onAccent),
+                  const SizedBox(width: 8),
+                  Text(
+                    tr('Retry'),
+                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: VyseColors.onAccent),
+                  ),
+                ]),
+              ),
+            ]),
+          ),
+        ),
+      );
+}
+
+/// Searchable, sortable chapter picker matching the novel reader's chapter sheet.
+class _MangaChaptersSheet extends StatefulWidget {
+  const _MangaChaptersSheet({required this.chapters, required this.current});
+  final List<MangaChapter> chapters;
+  final int current;
+
+  @override
+  State<_MangaChaptersSheet> createState() => _MangaChaptersSheetState();
+}
+
+class _MangaChaptersSheetState extends State<_MangaChaptersSheet> {
+  static const _rowH = 56.0;
+  final _filter = TextEditingController();
+  String _query = '';
+  bool _newestFirst = false;
+  late final ScrollController _list = ScrollController(
+    initialScrollOffset: (widget.current - 2).clamp(0, math.max(0, widget.chapters.length - 1)) * _rowH,
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    _filter.addListener(() {
+      final next = _filter.text.trim().toLowerCase();
+      if (next != _query && mounted) setState(() => _query = next);
+    });
+  }
+
+  @override
+  void dispose() {
+    _filter.dispose();
+    _list.dispose();
+    super.dispose();
+  }
+
+  bool _matches(MangaChapter c, int idx, String q) {
+    final hay = '${idx + 1} ${c.shown} ${c.subtitle ?? ''}'.toLowerCase();
+    return hay.contains(q);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final total = widget.chapters.length;
+    final order = [for (var i = 0; i < total; i++) _newestFirst ? total - 1 - i : i];
+    final shown = _query.isEmpty ? order : [for (final i in order) if (_matches(widget.chapters[i], i, _query)) i];
+    final pad = Layout.isPhone(context) ? 16.0 : 22.0;
+
+    return SafeArea(
+      child: SizedBox(
+        height: MediaQuery.sizeOf(context).height * .76,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Padding(
+            padding: EdgeInsets.fromLTRB(pad, 16, pad - 6, 12),
+            child: Row(children: [
+              Expanded(
+                child: Text(
+                  tr('Chapters · {n}', {'n': total}),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: VyseColors.text),
+                ),
+              ),
+              GlassIconButton(
+                icon: Icons.close_rounded,
+                label: tr('Close'),
+                size: 38,
+                onTap: () => Navigator.of(context).pop(),
+              ),
+            ]),
+          ),
+          if (total > 5)
+            Padding(
+              padding: EdgeInsets.fromLTRB(pad, 0, pad, 10),
+              child: Row(children: [
+                Expanded(
+                  child: VyseSearchField(
+                    controller: _filter,
+                    hint: tr('Find a chapter'),
+                    height: 40,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                FilterChipPill(
+                  label: _newestFirst ? tr('Newest') : tr('Oldest'),
+                  icon: Icons.swap_vert_rounded,
+                  selected: _newestFirst,
+                  onTap: () => setState(() {
+                    _newestFirst = !_newestFirst;
+                    if (_list.hasClients) _list.jumpTo(0);
+                  }),
+                ),
+              ]),
+            ),
+          Divider(height: 1, color: VyseColors.stroke),
+          Expanded(
+            child: shown.isEmpty
+                ? Center(
+                    child: ownText(
+                      '"$_query"',
+                      style: TextStyle(fontSize: 14, color: VyseColors.textDim),
+                    ),
+                  )
+                : DpadRail(
+                    axis: Axis.vertical,
+                    child: ListView.builder(
+                      controller: _list,
+                      itemExtent: _rowH,
+                      padding: EdgeInsets.symmetric(horizontal: pad - 8, vertical: 8),
+                      itemCount: shown.length,
+                      itemBuilder: (context, rowIdx) {
+                        final i = shown[rowIdx];
+                        final c = widget.chapters[i];
+                        final here = i == widget.current;
+                        return Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 2),
+                          child: Pressable(
+                            focusRadius: 10,
+                            onTap: () => Navigator.of(context).pop(i),
+                            builder: (context, hovered, _) => AnimatedContainer(
+                              duration: const Duration(milliseconds: 140),
+                              padding: const EdgeInsets.symmetric(horizontal: 12),
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(10),
+                                color: here ? VyseColors.accent.withValues(alpha: .16) : VyseColors.ink.withValues(alpha: hovered ? .08 : 0),
+                              ),
+                              child: Row(children: [
+                                SizedBox(
+                                  width: 44,
+                                  child: ownText(
+                                    '${i + 1}',
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w700,
+                                      color: here ? VyseColors.accent : VyseColors.textFaint,
+                                    ),
+                                  ),
+                                ),
+                                Expanded(
+                                  child: Column(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      ownText(
+                                        c.shown,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          fontSize: 14.5,
+                                          fontWeight: here ? FontWeight.w800 : FontWeight.w600,
+                                          color: here ? VyseColors.accent : VyseColors.text,
+                                        ),
+                                      ),
+                                      if (c.subtitle != null && c.subtitle!.isNotEmpty)
+                                        ownText(
+                                          c.subtitle!,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(fontSize: 12, color: VyseColors.textDim),
+                                        ),
+                                    ],
+                                  ),
+                                ),
+                                if (here) Icon(Icons.menu_book_rounded, size: 18, color: VyseColors.accent),
+                              ]),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+          ),
+        ]),
+      ),
     );
   }
 }

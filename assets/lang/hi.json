@@ -391,13 +391,13 @@
   "TV Shows": "सीरीज़",
   "Anime": "एनीमे",
   "Shorts": "शॉर्ट्स",
+  "Manga": "मंगा",
+  "Novels": "उपन्यास",
   "Top Rated": "टॉप रेटेड",
   "Party": "पार्टी",
   "My List": "मेरी सूची",
   "Downloads": "डाउनलोड",
   "Servers": "सर्वर",
-  "Manga": "मंगा",
-  "Novels": "उपन्यास",
   "Audiobooks": "ऑडियोबुक",
   "Radio": "रेडियो",
   "Live TV": "लाइव टीवी",
@@ -442,7 +442,10 @@
   "Debrid keys, FebBox token, custom TMDB key, AI Translation keys, and Usenet providers/indexers. Keep private.": "डेब्रिड कुंजियाँ, FebBox टोकन, कस्टम TMDB कुंजी, AI अनुवाद कुंजियाँ और Usenet प्रोवाइडर/इंडेक्सर। इन्हें निजी रखें।",
   "VyseTV Backup & Restore": "VyseTV बैकअप और रीस्टोर",
   "Connected to {device} (profile: {profile}).": "{device} से कनेक्ट है (प्रोफ़ाइल: {profile})।",
-  "Selected backup holds {n} items.": {"one":"चुने गए बैकअप में {n} आइटम है।","other":"चुने गए बैकअप में {n} आइटम हैं।"},
+  "Selected backup holds {n} items.": {
+    "one": "चुने गए बैकअप में {n} आइटम है।",
+    "other": "चुने गए बैकअप में {n} आइटम हैं।"
+  },
   "It includes API keys.": "इसमें API कुंजियाँ शामिल हैं।",
   "Download Backup (.json)": "बैकअप डाउनलोड करें (.json)",
   "Restore onto {device}": "{device} पर रीस्टोर करें",
@@ -599,7 +602,10 @@
   "This link isn't a video file. Pick another source and try again.": "यह लिंक वीडियो फ़ाइल नहीं है। कोई दूसरा स्रोत चुनें और फिर से कोशिश करें।",
   "This chapter has no pages to download (it may be locked on its site).": "इस अध्याय में डाउनलोड करने के लिए कोई पेज नहीं है (हो सकता है कि यह अपनी साइट पर लॉक हो)।",
   "Live streams can't be downloaded.": "लाइव स्ट्रीम डाउनलोड नहीं की जा सकतीं।",
-  "Wrong 6-digit code ({n} attempts remaining)": {"one":"6 अंकों का ग़लत कोड ({n} कोशिश बाकी)","other":"6 अंकों का ग़लत कोड ({n} कोशिशें बाकी)"},
+  "Wrong 6-digit code ({n} attempts remaining)": {
+    "one": "6 अंकों का ग़लत कोड ({n} कोशिश बाकी)",
+    "other": "6 अंकों का ग़लत कोड ({n} कोशिशें बाकी)"
+  },
   "Disabled": "बंद",
   "Scanned QR code is empty": "स्कैन किया गया QR कोड खाली है",
   "Joined Bubble {bubbleId}": "बबल {bubbleId} से जुड़ गए",
@@ -1265,7 +1271,10 @@
   "Dolby Vision is not shown · {whyNot}": "Dolby Vision नहीं दिखाया गया · {whyNot}",
   "mono": "मोनो",
   "stereo": "स्टीरियो",
-  "{n} channels": {"one":"{n} चैनल","other":"{n} चैनल"},
+  "{n} channels": {
+    "one": "{n} चैनल",
+    "other": "{n} चैनल"
+  },
   "As the TV's sound settings send it · immersive ({immersive})": "जैसा टीवी की साउंड सेटिंग्स भेजती हैं · इमर्सिव ({immersive})",
   "As the TV's sound settings send it": "जैसा टीवी की साउंड सेटिंग्स भेजती हैं",
   "Passthrough is off": "पासथ्रू बंद है",
@@ -1331,8 +1340,14 @@
   "Favorites": "पसंदीदा",
   "Recent": "हाल के",
   "My Streams": "मेरी स्ट्रीम",
-  "{n} plugins: {names} and {more} more": {"one":"{n} प्लगइन: {names} और {more} और","other":"{n} प्लगइन: {names} और {more} और"},
-  "{n} plugins: {names}": {"one":"{n} प्लगइन: {names}","other":"{n} प्लगइन: {names}"},
+  "{n} plugins: {names} and {more} more": {
+    "one": "{n} प्लगइन: {names} और {more} और",
+    "other": "{n} प्लगइन: {names} और {more} और"
+  },
+  "{n} plugins: {names}": {
+    "one": "{n} प्लगइन: {names}",
+    "other": "{n} प्लगइन: {names}"
+  },
   "Anything": "कुछ भी",
   "That link is gone (404): the file was deleted or moved.": "वह लिंक अब नहीं है (404): फ़ाइल हटा दी गई या कहीं और रख दी गई।",
   "Couldn't read that link. Check it (a repo.json, or an addon's manifest.json).": "उस लिंक को पढ़ा नहीं जा सका। इसे जाँचें (repo.json, या किसी ऐड-ऑन का manifest.json)।",
@@ -1568,8 +1583,14 @@
   "Couldn't download it: {why}": "इसे डाउनलोड नहीं किया जा सका: {why}",
   "no connection": "कनेक्शन नहीं है",
   "Telegram can't be reached. Check the connection; if Telegram is blocked where you are, add a proxy.": "Telegram तक पहुँचा नहीं जा सका। कनेक्शन जाँचें; अगर आपके यहाँ Telegram ब्लॉक है, तो प्रॉक्सी जोड़ें।",
-  "Telegram asks to wait {n} minutes before trying again.": {"one":"Telegram ने फिर से कोशिश करने से पहले {n} मिनट रुकने को कहा है।","other":"Telegram ने फिर से कोशिश करने से पहले {n} मिनट रुकने को कहा है।"},
-  "Telegram asks to wait {n} seconds before trying again.": {"one":"Telegram ने फिर से कोशिश करने से पहले {n} सेकंड रुकने को कहा है।","other":"Telegram ने फिर से कोशिश करने से पहले {n} सेकंड रुकने को कहा है।"},
+  "Telegram asks to wait {n} minutes before trying again.": {
+    "one": "Telegram ने फिर से कोशिश करने से पहले {n} मिनट रुकने को कहा है।",
+    "other": "Telegram ने फिर से कोशिश करने से पहले {n} मिनट रुकने को कहा है।"
+  },
+  "Telegram asks to wait {n} seconds before trying again.": {
+    "one": "Telegram ने फिर से कोशिश करने से पहले {n} सेकंड रुकने को कहा है।",
+    "other": "Telegram ने फिर से कोशिश करने से पहले {n} सेकंड रुकने को कहा है।"
+  },
   "Telegram asks to wait a moment before trying again.": "Telegram ने फिर से कोशिश करने से पहले थोड़ा रुकने को कहा है।",
   "That phone number isn't right. Put it with the country code, as +44 7700 900123.": "यह फ़ोन नंबर सही नहीं है। इसे देश के कोड के साथ लिखें, जैसे +44 7700 900123।",
   "Telegram has blocked this phone number.": "Telegram ने इस फ़ोन नंबर को ब्लॉक कर दिया है।",
@@ -1742,8 +1763,14 @@
   "Last request failed: API key rejected": "पिछला अनुरोध नाकाम रहा: API कुंजी अस्वीकार हुई",
   "Last request failed: could not reach the indexer": "पिछला अनुरोध नाकाम रहा: इंडेक्सर तक पहुँचा नहीं जा सका",
   "Last request failed: unexpected response": "पिछला अनुरोध नाकाम रहा: अनपेक्षित जवाब",
-  "{n} API hits left": {"one":"{n} API हिट बाकी","other":"{n} API हिट बाकी"},
-  "{n} grabs left": {"one":"{n} डाउनलोड बाकी","other":"{n} डाउनलोड बाकी"},
+  "{n} API hits left": {
+    "one": "{n} API हिट बाकी",
+    "other": "{n} API हिट बाकी"
+  },
+  "{n} grabs left": {
+    "one": "{n} डाउनलोड बाकी",
+    "other": "{n} डाउनलोड बाकी"
+  },
   "{parts} (as of {at})": "{parts} ({at} तक)",
   "Indexer connection succeeded.": "इंडेक्सर से कनेक्शन हो गया।",
   "Could not connect. Check the API URL, key and indexer limits.": "कनेक्ट नहीं हो सका। API URL, कुंजी और इंडेक्सर की सीमाएँ जाँचें।",
@@ -1873,8 +1900,14 @@
   "That is too long for a sorting profile.": "यह सॉर्टिंग प्रोफ़ाइल के लिए बहुत लंबा है।",
   "That isn't a sorting profile. Paste all of what was copied.": "यह सॉर्टिंग प्रोफ़ाइल नहीं है। जो कॉपी किया गया था, वह पूरा पेस्ट करें।",
   "That isn't a sorting profile.": "यह सॉर्टिंग प्रोफ़ाइल नहीं है।",
-  "{n} tiers": {"one":"{n} स्तर","other":"{n} स्तर"},
-  "{n} rules": {"one":"{n} नियम","other":"{n} नियम"},
+  "{n} tiers": {
+    "one": "{n} स्तर",
+    "other": "{n} स्तर"
+  },
+  "{n} rules": {
+    "one": "{n} नियम",
+    "other": "{n} नियम"
+  },
   "Multiple audio languages": "कई ऑडियो भाषाएँ",
   "Dual audio": "डुअल ऑडियो",
   "Quality tier": "क्वालिटी स्तर",
@@ -1975,7 +2008,10 @@
   "{pausedSearches} paused": "{pausedSearches} रोकी गईं",
   "Searches": "खोजें",
   "Searches with results": "नतीजे वाली खोजें",
-  "{percent}% · {n} releases on average": {"one":"{percent}% · औसतन {n} रिलीज़","other":"{percent}% · औसतन {n} रिलीज़"},
+  "{percent}% · {n} releases on average": {
+    "one": "{percent}% · औसतन {n} रिलीज़",
+    "other": "{percent}% · औसतन {n} रिलीज़"
+  },
   "Average response": "जवाब का औसत समय",
   "{avg} ms": "{avg} ms",
   "Limit answers": "सीमा पूरी होने के जवाब",
@@ -2192,10 +2228,16 @@
   "From AniList": "AniList से",
   "Close search": "खोज बंद करें",
   "Search anime": "एनीमे खोजें",
-  "{n} episodes": {"one":"{n} एपिसोड","other":"{n} एपिसोड"},
+  "{n} episodes": {
+    "one": "{n} एपिसोड",
+    "other": "{n} एपिसोड"
+  },
   "See it": "देखें",
   "Any genre": "कोई भी शैली",
-  "{n} picked": {"one":"{n} चुना गया","other":"{n} चुने गए"},
+  "{n} picked": {
+    "one": "{n} चुना गया",
+    "other": "{n} चुने गए"
+  },
   "Not {first}": "{first} नहीं",
   "Sort": "क्रम",
   "Best match": "सबसे सटीक",
@@ -2218,10 +2260,16 @@
   "Couldn't load more · Retry": "और लोड नहीं हो सका · फिर से कोशिश करें",
   "That's everything": "बस इतना ही",
   "5,000+ titles": "5,000+ टाइटल",
-  "{n} titles": {"one":"{n} टाइटल","other":"{n} टाइटल"},
+  "{n} titles": {
+    "one": "{n} टाइटल",
+    "other": "{n} टाइटल"
+  },
   "Search anime by name (English, romaji or Japanese)": "नाम से एनीमे खोजें (अंग्रेज़ी, रोमाजी या जापानी)",
   "Clear": "हटाएँ",
-  "{n} ep": {"one":"{n} एपि॰","other":"{n} एपि॰"},
+  "{n} ep": {
+    "one": "{n} एपि॰",
+    "other": "{n} एपि॰"
+  },
   "Must have {g}": "{g} ज़रूरी",
   "Not {g}": "{g} नहीं",
   "Not {t}": "{t} नहीं",
@@ -2268,8 +2316,14 @@
   "Any": "कोई भी",
   "Downloading {title}": "{title} डाउनलोड हो रहा है",
   "Every chapter is in Downloads": "सभी अध्याय डाउनलोड में हैं",
-  "Downloading {n} chapters": {"one":"{n} अध्याय डाउनलोड हो रहा है","other":"{n} अध्याय डाउनलोड हो रहे हैं"},
-  "{done} of {n} downloaded": {"one":"{n} में से {done} डाउनलोड हुआ","other":"{n} में से {done} डाउनलोड हुए"},
+  "Downloading {n} chapters": {
+    "one": "{n} अध्याय डाउनलोड हो रहा है",
+    "other": "{n} अध्याय डाउनलोड हो रहे हैं"
+  },
+  "{done} of {n} downloaded": {
+    "one": "{n} में से {done} डाउनलोड हुआ",
+    "other": "{n} में से {done} डाउनलोड हुए"
+  },
   "Download": "डाउनलोड करें",
   "Download the rest": "बाकी डाउनलोड करें",
   "Unavailable": "उपलब्ध नहीं",
@@ -2282,7 +2336,10 @@
   "This source may be down. Try again, or pick another result.": "हो सकता है कि यह स्रोत बंद हो। फिर से कोशिश करें, या कोई दूसरा नतीजा चुनें।",
   "No chapters found": "कोई अध्याय नहीं मिला",
   "Try another result for this book.": "इस किताब के लिए कोई दूसरा नतीजा आज़माएँ।",
-  "{n} chapters": {"one":"{n} अध्याय","other":"{n} अध्याय"},
+  "{n} chapters": {
+    "one": "{n} अध्याय",
+    "other": "{n} अध्याय"
+  },
   "On this device": "इस डिवाइस पर",
   "Download this chapter": "यह अध्याय डाउनलोड करें",
   "Go on downloading": "डाउनलोड जारी रखें",
@@ -2299,8 +2356,14 @@
   "Playback speed": "प्लेबैक स्पीड",
   "End of chapter": "अध्याय के अंत में",
   "Sleep timer": "स्लीप टाइमर",
-  "{n} min": {"one":"{n} मिनट","other":"{n} मिनट"},
-  "{n} minutes": {"one":"{n} मिनट","other":"{n} मिनट"},
+  "{n} min": {
+    "one": "{n} मिनट",
+    "other": "{n} मिनट"
+  },
+  "{n} minutes": {
+    "one": "{n} मिनट",
+    "other": "{n} मिनट"
+  },
   "Turn off": "बंद करें",
   "Thousands of books, read aloud": "हज़ारों किताबें, सुनने के लिए",
   "Titles and authors": "शीर्षक और लेखक",
@@ -2310,7 +2373,10 @@
   "Couldn't search right now": "अभी खोज नहीं हो सकी",
   "No audiobooks for \"{query}\"": "\"{query}\" के लिए कोई ऑडियोबुक नहीं मिली",
   "Try the author, or fewer words.": "लेखक का नाम आज़माएँ, या कम शब्द लिखें।",
-  "{n} results": {"one":"{n} नतीजा","other":"{n} नतीजे"},
+  "{n} results": {
+    "one": "{n} नतीजा",
+    "other": "{n} नतीजे"
+  },
   "Business": "बिज़नेस",
   "Philosophy": "दर्शन",
   "Detective": "जासूसी",
@@ -2357,15 +2423,27 @@
   "Japanese audio with subtitles": "सबटाइटल के साथ जापानी ऑडियो",
   "Sub": "सब",
   "Dub": "डब",
-  "{n} films": {"one":"{n} फ़िल्म","other":"{n} फ़िल्में"},
-  "{n} videos": {"one":"{n} वीडियो","other":"{n} वीडियो"},
-  "{name} · {n} films, in release order": {"one":"{name} · {n} फ़िल्म, रिलीज़ के क्रम में","other":"{name} · {n} फ़िल्में, रिलीज़ के क्रम में"},
+  "{n} films": {
+    "one": "{n} फ़िल्म",
+    "other": "{n} फ़िल्में"
+  },
+  "{n} videos": {
+    "one": "{n} वीडियो",
+    "other": "{n} वीडियो"
+  },
+  "{name} · {n} films, in release order": {
+    "one": "{name} · {n} फ़िल्म, रिलीज़ के क्रम में",
+    "other": "{name} · {n} फ़िल्में, रिलीज़ के क्रम में"
+  },
   "The whole series": "पूरी सीरीज़",
   "Cast": "कलाकार",
   "Starring": "मुख्य कलाकार",
   "Franchise": "फ़्रैंचाइज़",
   "Picked from what fans of this also watch": "इसे पसंद करने वाले और जो देखते हैं, उनमें से चुने गए",
-  "{n} seasons": {"one":"{n} सीज़न","other":"{n} सीज़न"},
+  "{n} seasons": {
+    "one": "{n} सीज़न",
+    "other": "{n} सीज़न"
+  },
   "Couldn't open the link": "लिंक नहीं खुल सका",
   "Back (Esc)": "वापस (Esc)",
   "Created by": "निर्माता",
@@ -2392,7 +2470,10 @@
   "Play E{number}": "एपि॰ {number} चलाएँ",
   "Watched": "देखा हुआ",
   "Mark watched": "देखा हुआ मार्क करें",
-  "{n} of {out} watched": {"one":"{out} में से {n} देखा","other":"{out} में से {n} देखे"},
+  "{n} of {out} watched": {
+    "one": "{out} में से {n} देखा",
+    "other": "{out} में से {n} देखे"
+  },
   "Mark season unwatched": "सीज़न को नहीं देखा मार्क करें",
   "Mark season watched": "सीज़न को देखा हुआ मार्क करें",
   "Mark all unwatched": "सभी को नहीं देखा मार्क करें",
@@ -2400,11 +2481,26 @@
   "Download episodes…": "एपिसोड डाउनलोड करें…",
   "Download Specials": "स्पेशल डाउनलोड करें",
   "Download Season {season}": "सीज़न {season} डाउनलोड करें",
-  "Download {n}": {"one":"{n} डाउनलोड करें","other":"{n} डाउनलोड करें"},
-  "Finding streams for {n} episode(s)…": {"one":"{n} एपिसोड के लिए स्ट्रीम ढूँढ रहे हैं…","other":"{n} एपिसोड के लिए स्ट्रीम ढूँढ रहे हैं…"},
-  "{n} queued": {"one":"{n} कतार में","other":"{n} कतार में"},
-  "{n} already in Downloads": {"one":"{n} पहले से डाउनलोड में","other":"{n} पहले से डाउनलोड में"},
-  "{n} had no direct source": {"one":"{n} का सीधा स्रोत नहीं मिला","other":"{n} का सीधा स्रोत नहीं मिला"},
+  "Download {n}": {
+    "one": "{n} डाउनलोड करें",
+    "other": "{n} डाउनलोड करें"
+  },
+  "Finding streams for {n} episode(s)…": {
+    "one": "{n} एपिसोड के लिए स्ट्रीम ढूँढ रहे हैं…",
+    "other": "{n} एपिसोड के लिए स्ट्रीम ढूँढ रहे हैं…"
+  },
+  "{n} queued": {
+    "one": "{n} कतार में",
+    "other": "{n} कतार में"
+  },
+  "{n} already in Downloads": {
+    "one": "{n} पहले से डाउनलोड में",
+    "other": "{n} पहले से डाउनलोड में"
+  },
+  "{n} had no direct source": {
+    "one": "{n} का सीधा स्रोत नहीं मिला",
+    "other": "{n} का सीधा स्रोत नहीं मिला"
+  },
   "Nothing queued": "कतार में कुछ नहीं",
   "EPISODES {from}–{to}": "एपिसोड {from}–{to}",
   "of {total}": "कुल {total} में से",
@@ -2417,7 +2513,10 @@
   "Known for": "इनके लिए मशहूर",
   "Photos": "फ़ोटो",
   "Age {age}": "उम्र {age}",
-  "{n} credits": {"one":"{n} काम","other":"{n} काम"},
+  "{n} credits": {
+    "one": "{n} काम",
+    "other": "{n} काम"
+  },
   "No biography yet.": "अभी जीवनी नहीं है।",
   "Show less": "कम दिखाएँ",
   "Read more": "और पढ़ें",
@@ -2428,11 +2527,20 @@
   "Birthplace": "जन्मस्थान",
   "Credits (of a person)": "काम",
   "Filmography": "फ़िल्मोग्राफ़ी",
-  "Show all {n}": {"one":"सभी {n} दिखाएँ","other":"सभी {n} दिखाएँ"},
+  "Show all {n}": {
+    "one": "सभी {n} दिखाएँ",
+    "other": "सभी {n} दिखाएँ"
+  },
   "Upcoming": "आने वाले",
-  "{n} eps": {"one":"{n} एपि॰","other":"{n} एपि॰"},
+  "{n} eps": {
+    "one": "{n} एपि॰",
+    "other": "{n} एपि॰"
+  },
   "No Shorts sources installed. Open Browse plugins > Shorts to install DramaBox or ReelShort.": "शॉर्ट्स का कोई स्रोत इंस्टॉल नहीं है। DramaBox या ReelShort इंस्टॉल करने के लिए प्लगइन ब्राउज़ करें > शॉर्ट्स खोलें।",
-  "Show {n} titles": {"one":"{n} टाइटल दिखाएँ","other":"{n} टाइटल दिखाएँ"},
+  "Show {n} titles": {
+    "one": "{n} टाइटल दिखाएँ",
+    "other": "{n} टाइटल दिखाएँ"
+  },
   "From your addons": "आपके ऐड-ऑन से",
   "No Shorts sources installed yet. Install DramaBox, ReelShort, or ShortTV in Browse plugins.": "शॉर्ट्स का कोई स्रोत अभी इंस्टॉल नहीं है। प्लगइन ब्राउज़ करें में DramaBox, ReelShort या ShortTV इंस्टॉल करें।",
   "TMDB is off and none of your metadata addons has a catalog for this page. Turn one on in Settings > Sources > Addons.": "TMDB बंद है और आपके किसी मेटाडेटा ऐड-ऑन में इस पेज के लिए कैटलॉग नहीं है। सेटिंग्स > स्रोत > ऐड-ऑन में कोई एक चालू करें।",
@@ -2476,20 +2584,32 @@
   "Pause all": "सभी रोकें",
   "Resume all": "सभी फिर शुरू करें",
   "Show fewer": "कम दिखाएँ",
-  "{n} more": {"one":"{n} और","other":"{n} और"},
+  "{n} more": {
+    "one": "{n} और",
+    "other": "{n} और"
+  },
   "Remove": "हटाएँ",
   "Search your downloads": "अपने डाउनलोड में खोजें",
   "Done": "हो गया",
-  "{n} selected": {"one":"{n} चुना गया","other":"{n} चुने गए"},
+  "{n} selected": {
+    "one": "{n} चुना गया",
+    "other": "{n} चुने गए"
+  },
   "Play all": "सभी चलाएँ",
   "Shuffle": "शफ़ल",
   "See all": "सभी देखें",
   "Downloaded file is missing from this device": "डाउनलोड की गई फ़ाइल इस डिवाइस पर नहीं है",
   "Stop and remove this download?": "यह डाउनलोड रोककर हटाएँ?",
-  "Delete {n} downloads?": {"one":"यह डाउनलोड हटाएँ?","other":"{n} डाउनलोड हटाएँ?"},
+  "Delete {n} downloads?": {
+    "one": "यह डाउनलोड हटाएँ?",
+    "other": "{n} डाउनलोड हटाएँ?"
+  },
   "What's been downloaded of {title} so far is deleted.": "{title} का अब तक डाउनलोड हुआ हिस्सा हटा दिया जाएगा।",
   "{title} is deleted from this device.": "{title} इस डिवाइस से हटा दिया जाएगा।",
-  "{n} downloads of {title} are deleted from this device.": {"one":"{title} का {n} डाउनलोड इस डिवाइस से हट जाएगा।","other":"{title} के {n} डाउनलोड इस डिवाइस से हट जाएँगे।"},
+  "{n} downloads of {title} are deleted from this device.": {
+    "one": "{title} का {n} डाउनलोड इस डिवाइस से हट जाएगा।",
+    "other": "{title} के {n} डाउनलोड इस डिवाइस से हट जाएँगे।"
+  },
   "They are deleted from this device.": "ये इस डिवाइस से हट जाएँगे।",
   "Keep it": "इसे रहने दें",
   "Keep them": "इन्हें रहने दें",
@@ -2497,8 +2617,14 @@
   "Open folder": "फ़ोल्डर खोलें",
   "Select several": "कई चुनें",
   "under a minute left": "एक मिनट से कम बाकी",
-  "{n} min left": {"one":"{n} मिनट बाकी","other":"{n} मिनट बाकी"},
-  "{n} h left": {"one":"{n} घंटा बाकी","other":"{n} घंटे बाकी"},
+  "{n} min left": {
+    "one": "{n} मिनट बाकी",
+    "other": "{n} मिनट बाकी"
+  },
+  "{n} h left": {
+    "one": "{n} घंटा बाकी",
+    "other": "{n} घंटे बाकी"
+  },
   "{h} h {m} min left": "{h} घं॰ {m} मिनट बाकी",
   "{size} in all": "कुल {size}",
   "More": "और",
@@ -2510,20 +2636,35 @@
   "waiting for peers": "पीयर का इंतज़ार",
   "Paused": "रुका हुआ",
   "It couldn't be downloaded.": "इसे डाउनलोड नहीं किया जा सका।",
-  "{n} pages": {"one":"{n} पेज","other":"{n} पेज"},
+  "{n} pages": {
+    "one": "{n} पेज",
+    "other": "{n} पेज"
+  },
   "stopped at {n}": "{n} पर रुका",
   "Pause": "रोकें",
   "Try again": "फिर से कोशिश करें",
-  "{n} songs": {"one":"{n} गाना","other":"{n} गाने"},
-  "{n} left": {"one":"{n} बाकी","other":"{n} बाकी"},
+  "{n} songs": {
+    "one": "{n} गाना",
+    "other": "{n} गाने"
+  },
+  "{n} left": {
+    "one": "{n} बाकी",
+    "other": "{n} बाकी"
+  },
   "{done} of {total} ready": "{total} में से {done} तैयार",
-  "{n} couldn't be downloaded": {"one":"{n} डाउनलोड नहीं हो सका","other":"{n} डाउनलोड नहीं हो सके"},
+  "{n} couldn't be downloaded": {
+    "one": "{n} डाउनलोड नहीं हो सका",
+    "other": "{n} डाउनलोड नहीं हो सके"
+  },
   "None of it is here now": "अब इसका कुछ भी यहाँ नहीं है",
   "Read": "पढ़ें",
   "Resume {episode}": "{episode} फिर शुरू करें",
   "Play {episode}": "{episode} चलाएँ",
   "Finish downloading": "डाउनलोड पूरा करें",
-  "Delete {n} watched": {"one":"देखा हुआ {n} हटाएँ","other":"देखे हुए {n} हटाएँ"},
+  "Delete {n} watched": {
+    "one": "देखा हुआ {n} हटाएँ",
+    "other": "देखे हुए {n} हटाएँ"
+  },
   "Delete all": "सभी हटाएँ",
   "More from {name}": "{name} से और",
   "Explore genres": "शैलियाँ देखें",
@@ -2532,7 +2673,10 @@
   "Open Addons": "ऐड-ऑन खोलें",
   "Continue watching": "देखना जारी रखें",
   "Almost done": "लगभग पूरा",
-  "{n} h {rest} min left": {"one":"{n} घंटा {rest} मिनट बाकी","other":"{n} घंटे {rest} मिनट बाकी"},
+  "{n} h {rest} min left": {
+    "one": "{n} घंटा {rest} मिनट बाकी",
+    "other": "{n} घंटे {rest} मिनट बाकी"
+  },
   "Mark as watched": "देखा हुआ मार्क करें",
   "Remove from Continue watching": "देखना जारी रखें से हटाएँ",
   "Go to show": "सीरीज़ पर जाएँ",
@@ -2568,11 +2712,26 @@
   "This product uses the TSDB API but is not endorsed by or affiliated with TSDB.": "यह प्रोडक्ट TSDB API का इस्तेमाल करता है, लेकिन यह TSDB द्वारा समर्थित या उससे संबद्ध नहीं है।",
   "If you like {title}": "अगर आपको {title} पसंद है",
   "just now": "अभी-अभी",
-  "{n}m ago": {"one":"{n} मि॰ पहले","other":"{n} मि॰ पहले"},
-  "{n}h ago": {"one":"{n} घं॰ पहले","other":"{n} घं॰ पहले"},
-  "{n}d ago": {"one":"{n} दिन पहले","other":"{n} दिन पहले"},
-  "{n}w ago": {"one":"{n} हफ़्ता पहले","other":"{n} हफ़्ते पहले"},
-  "{n}mo ago": {"one":"{n} महीना पहले","other":"{n} महीने पहले"},
+  "{n}m ago": {
+    "one": "{n} मि॰ पहले",
+    "other": "{n} मि॰ पहले"
+  },
+  "{n}h ago": {
+    "one": "{n} घं॰ पहले",
+    "other": "{n} घं॰ पहले"
+  },
+  "{n}d ago": {
+    "one": "{n} दिन पहले",
+    "other": "{n} दिन पहले"
+  },
+  "{n}w ago": {
+    "one": "{n} हफ़्ता पहले",
+    "other": "{n} हफ़्ते पहले"
+  },
+  "{n}mo ago": {
+    "one": "{n} महीना पहले",
+    "other": "{n} महीने पहले"
+  },
   "Yesterday": "कल",
   "This week": "इस हफ़्ते",
   "This month": "इस महीने",
@@ -2581,25 +2740,55 @@
   "This removes everything here and empties Continue watching. It can't be undone.": "इससे यहाँ का सब कुछ हट जाएगा और 'देखना जारी रखें' खाली हो जाएगा। इसे वापस नहीं लाया जा सकता।",
   "Watch History": "देखने का इतिहास",
   "What you watch shows up here": "आप जो देखेंगे, वह यहाँ दिखेगा",
-  "{n} finished": {"one":"{n} पूरा देखा","other":"{n} पूरे देखे"},
-  "{n} in progress": {"one":"{n} अधूरा","other":"{n} अधूरे"},
+  "{n} finished": {
+    "one": "{n} पूरा देखा",
+    "other": "{n} पूरे देखे"
+  },
+  "{n} in progress": {
+    "one": "{n} अधूरा",
+    "other": "{n} अधूरे"
+  },
   "Clear watch history": "देखने का इतिहास मिटाएँ",
   "Search history": "इतिहास में खोजें",
-  "{n} episodes watched": {"one":"{n} एपिसोड देखा","other":"{n} एपिसोड देखे"},
+  "{n} episodes watched": {
+    "one": "{n} एपिसोड देखा",
+    "other": "{n} एपिसोड देखे"
+  },
   "Watch again": "फिर से देखें",
   "Remove from history": "इतिहास से हटाएँ",
   "Nothing watched yet": "अभी तक कुछ नहीं देखा",
   "Start anything and it shows up here, with how far you got.": "कुछ भी चलाएँ और वह यहाँ दिखेगा, यह भी कि आपने कहाँ तक देखा।",
-  "{n} min ago": {"one":"{n} मिनट पहले","other":"{n} मिनट पहले"},
-  "{n} h ago": {"one":"{n} घंटा पहले","other":"{n} घंटे पहले"},
-  "{n} d ago": {"one":"{n} दिन पहले","other":"{n} दिन पहले"},
-  "{n} wk ago": {"one":"{n} हफ़्ता पहले","other":"{n} हफ़्ते पहले"},
-  "{n} mo ago": {"one":"{n} महीना पहले","other":"{n} महीने पहले"},
+  "{n} min ago": {
+    "one": "{n} मिनट पहले",
+    "other": "{n} मिनट पहले"
+  },
+  "{n} h ago": {
+    "one": "{n} घंटा पहले",
+    "other": "{n} घंटे पहले"
+  },
+  "{n} d ago": {
+    "one": "{n} दिन पहले",
+    "other": "{n} दिन पहले"
+  },
+  "{n} wk ago": {
+    "one": "{n} हफ़्ता पहले",
+    "other": "{n} हफ़्ते पहले"
+  },
+  "{n} mo ago": {
+    "one": "{n} महीना पहले",
+    "other": "{n} महीने पहले"
+  },
   "{n} h {r} min left": "{n} घं॰ {r} मिनट बाकी",
   "Try another filter or search": "कोई दूसरा फ़िल्टर या खोज आज़माएँ",
   "Pick for me": "मेरे लिए चुनें",
-  "{n} series": {"one":"{n} सीरीज़","other":"{n} सीरीज़"},
-  "{n} anime": {"one":"{n} एनीमे","other":"{n} एनीमे"},
+  "{n} series": {
+    "one": "{n} सीरीज़",
+    "other": "{n} सीरीज़"
+  },
+  "{n} anime": {
+    "one": "{n} एनीमे",
+    "other": "{n} एनीमे"
+  },
   "Titles you save show up here": "आप जो टाइटल सहेजेंगे, वे यहाँ दिखेंगे",
   "Pick something from your list": "अपनी सूची से कुछ चुनें",
   "Can't decide?": "तय नहीं कर पा रहे?",
@@ -2651,7 +2840,10 @@
   "Import JSON": "JSON इंपोर्ट करें",
   "Edit": "संपादित करें",
   "Select none": "कुछ न चुनें",
-  "Delete {n}": {"one":"{n} हटाएँ","other":"{n} हटाएँ"},
+  "Delete {n}": {
+    "one": "{n} हटाएँ",
+    "other": "{n} हटाएँ"
+  },
   "Working…": "काम चल रहा है…",
   "No portals yet": "अभी कोई पोर्टल नहीं",
   "Add one with its URL and login, import a JSON list, or let VyseTV find some.": "URL और लॉगिन से जोड़ें, JSON सूची इंपोर्ट करें, या VyseTV को कुछ ढूँढने दें।",
@@ -2716,12 +2908,18 @@
   "The portal didn't answer. Try again.": "पोर्टल ने जवाब नहीं दिया। फिर से कोशिश करें।",
   "No episodes": "कोई एपिसोड नहीं",
   "This series has no episodes on this portal.": "इस पोर्टल पर इस सीरीज़ का कोई एपिसोड नहीं है।",
-  "{n} groups": {"one":"{n} ग्रुप","other":"{n} ग्रुप"},
+  "{n} groups": {
+    "one": "{n} ग्रुप",
+    "other": "{n} ग्रुप"
+  },
   "Filter channels or groups": "चैनल या समूह फ़िल्टर करें",
   "No matches": "कुछ नहीं मिला",
   "Try another group or filter.": "कोई दूसरा ग्रुप या फ़िल्टर आज़माएँ।",
   "Search your portals for this channel": "अपने पोर्टल में यह चैनल खोजें",
-  "{n} sources found": {"one":"{n} स्रोत मिला","other":"{n} स्रोत मिले"},
+  "{n} sources found": {
+    "one": "{n} स्रोत मिला",
+    "other": "{n} स्रोत मिले"
+  },
   "Fast": "तेज़",
   "Slow": "धीमा",
   "Not answering": "जवाब नहीं दे रहा",
@@ -2767,13 +2965,19 @@
   "All channels": "सभी चैनल",
   "All movies": "सभी फ़िल्में",
   "All series": "सभी सीरीज़",
-  "{n} movies": {"one":"{n} फ़िल्म","other":"{n} फ़िल्में"},
+  "{n} movies": {
+    "one": "{n} फ़िल्म",
+    "other": "{n} फ़िल्में"
+  },
   "Portal": "पोर्टल",
   "Unfavorite portal": "पोर्टल को पसंदीदा से हटाएँ",
   "Favorite portal": "पोर्टल को पसंदीदा में जोड़ें",
   "Search categories": "श्रेणियाँ खोजें",
   "Categories": "श्रेणियाँ",
-  "{n} categories": {"one":"{n} श्रेणी","other":"{n} श्रेणियाँ"},
+  "{n} categories": {
+    "one": "{n} श्रेणी",
+    "other": "{n} श्रेणियाँ"
+  },
   "Back to portal order": "पोर्टल के क्रम पर वापस",
   "Sort A to Z": "A से Z क्रम",
   "No category matches": "कोई श्रेणी मेल नहीं खाती",
@@ -2835,12 +3039,24 @@
   "Exact match": "बिल्कुल सटीक",
   "Pick the chapters to download first": "पहले डाउनलोड करने के लिए अध्याय चुनें",
   "Those chapters are already in Downloads": "वे अध्याय पहले से डाउनलोड में हैं",
-  "Downloading {n} chapters. They are in Downloads.": {"one":"{n} अध्याय डाउनलोड हो रहा है। यह डाउनलोड में है।","other":"{n} अध्याय डाउनलोड हो रहे हैं। वे डाउनलोड में हैं।"},
+  "Downloading {n} chapters. They are in Downloads.": {
+    "one": "{n} अध्याय डाउनलोड हो रहा है। यह डाउनलोड में है।",
+    "other": "{n} अध्याय डाउनलोड हो रहे हैं। वे डाउनलोड में हैं।"
+  },
   "All downloaded": "सब डाउनलोड हो चुके",
-  "All {n} chapters": {"one":"{n} अध्याय","other":"सभी {n} अध्याय"},
-  "The other {n}": {"one":"बाकी {n}","other":"बाकी {n}"},
+  "All {n} chapters": {
+    "one": "{n} अध्याय",
+    "other": "सभी {n} अध्याय"
+  },
+  "The other {n}": {
+    "one": "बाकी {n}",
+    "other": "बाकी {n}"
+  },
   "Download picked": "चुने हुए डाउनलोड करें",
-  "Download {n} picked": {"one":"चुना गया {n} डाउनलोड करें","other":"चुने गए {n} डाउनलोड करें"},
+  "Download {n} picked": {
+    "one": "चुना गया {n} डाउनलोड करें",
+    "other": "चुने गए {n} डाउनलोड करें"
+  },
   "Pick all": "सभी चुनें",
   "Pick none": "कुछ न चुनें",
   "Paused in Downloads": "डाउनलोड में रुका हुआ",
@@ -2865,7 +3081,10 @@
   "Just updated": "अभी-अभी अपडेट हुए",
   "Results from {name}": "{name} के नतीजे",
   "Merged Matches": "मर्ज किए गए नतीजे",
-  "{n} sources": {"one":"{n} स्रोत","other":"{n} स्रोत"},
+  "{n} sources": {
+    "one": "{n} स्रोत",
+    "other": "{n} स्रोत"
+  },
   "Searching {value} of {asked} sources…": "{asked} में से {value} स्रोतों में खोज रहे हैं…",
   "No results for \"{query}\"": "\"{query}\" के लिए कोई नतीजा नहीं",
   "None of the {asked} sources has it. Try another title.": "{asked} में से किसी स्रोत पर यह नहीं है। कोई दूसरा शीर्षक आज़माएँ।",
@@ -2873,7 +3092,10 @@
   "Nothing here yet": "यहाँ अभी कुछ नहीं है",
   "Try a different title or tag.": "कोई दूसरा शीर्षक या टैग आज़माएँ।",
   "Manga Favorites": "मंगा पसंदीदा",
-  "{n} saved": {"one":"{n} सहेजा गया","other":"{n} सहेजे गए"},
+  "{n} saved": {
+    "one": "{n} सहेजा गया",
+    "other": "{n} सहेजे गए"
+  },
   "Search favorites": "पसंदीदा खोजें",
   "No favorite matching \"{q}\"": "\"{q}\" से मेल खाने वाला कोई पसंदीदा नहीं",
   "Bookmark a manga to keep it here.": "किसी मंगा को यहाँ रखने के लिए बुकमार्क करें।",
@@ -2903,7 +3125,10 @@
   "Fit page": "पेज फ़िट करें",
   "Fit width": "चौड़ाई में फ़िट करें",
   "Stretch": "फैलाएँ",
-  "{n} manga sites, each a slider on the Manga page. Pin one to put it first.": {"one":"{n} मंगा साइट, मंगा पेज पर अपनी अलग पंक्ति के साथ। सबसे पहले रखने के लिए पिन करें।","other":"{n} मंगा साइटें, हर एक मंगा पेज पर अपनी अलग पंक्ति में। किसी को सबसे पहले रखने के लिए पिन करें।"},
+  "{n} manga sites, each a slider on the Manga page. Pin one to put it first.": {
+    "one": "{n} मंगा साइट, मंगा पेज पर अपनी अलग पंक्ति के साथ। सबसे पहले रखने के लिए पिन करें।",
+    "other": "{n} मंगा साइटें, हर एक मंगा पेज पर अपनी अलग पंक्ति में। किसी को सबसे पहले रखने के लिए पिन करें।"
+  },
   "Find a site": "साइट ढूँढें",
   "All languages": "सभी भाषाएँ",
   "No site by that name": "इस नाम की कोई साइट नहीं है",
@@ -2911,9 +3136,15 @@
   "no search": "खोज नहीं है",
   "Unpin": "अनपिन करें",
   "Put first on the Manga page": "मंगा पेज पर सबसे पहले रखें",
-  "{n} tracks": {"one":"{n} ट्रैक","other":"{n} ट्रैक"},
+  "{n} tracks": {
+    "one": "{n} ट्रैक",
+    "other": "{n} ट्रैक"
+  },
   "ARTIST": "कलाकार",
-  "{n} fans": {"one":"{n} प्रशंसक","other":"{n} प्रशंसक"},
+  "{n} fans": {
+    "one": "{n} प्रशंसक",
+    "other": "{n} प्रशंसक"
+  },
   "Couldn't load this artist": "यह कलाकार लोड नहीं हो सका",
   "Discography": "डिस्कोग्राफ़ी",
   "Fans also like": "प्रशंसकों को ये भी पसंद",
@@ -2931,7 +3162,10 @@
   "Charts, moods, new releases": "चार्ट, मूड, नई रिलीज़",
   "Podcasts": "पॉडकास्ट",
   "Shows & episodes": "शो और एपिसोड",
-  "{n} plays": {"one":"{n} बार चलाया","other":"{n} बार चलाया"},
+  "{n} plays": {
+    "one": "{n} बार चलाया",
+    "other": "{n} बार चलाया"
+  },
   "Liked songs": "पसंद किए गए गाने",
   "Recently played": "हाल ही में सुने गए",
   "Your playlists": "आपकी प्लेलिस्ट",
@@ -2945,7 +3179,10 @@
   "Podcast": "पॉडकास्ट",
   "Song": "गाना",
   "All songs already in Downloads": "सभी गाने पहले से डाउनलोड में हैं",
-  "Queued {n} songs for offline": {"one":"ऑफ़लाइन के लिए {n} गाना कतार में","other":"ऑफ़लाइन के लिए {n} गाने कतार में"},
+  "Queued {n} songs for offline": {
+    "one": "ऑफ़लाइन के लिए {n} गाना कतार में",
+    "other": "ऑफ़लाइन के लिए {n} गाने कतार में"
+  },
   "Following": "फ़ॉलो कर रहे हैं",
   "Follow": "फ़ॉलो करें",
   "Show more": "और दिखाएँ",
@@ -3047,11 +3284,20 @@
   "Remove from Liked songs": "पसंद किए गए गानों से हटाएँ",
   "Like": "लाइक करें",
   "Made a playlist with {title}": "{title} के साथ प्लेलिस्ट बनाई गई",
-  "Made a playlist with {n} songs": {"one":"{n} गाने के साथ प्लेलिस्ट बनाई गई","other":"{n} गानों के साथ प्लेलिस्ट बनाई गई"},
+  "Made a playlist with {n} songs": {
+    "one": "{n} गाने के साथ प्लेलिस्ट बनाई गई",
+    "other": "{n} गानों के साथ प्लेलिस्ट बनाई गई"
+  },
   "playlist": "प्लेलिस्ट",
   "Already in {name}": "पहले से {name} में है",
-  "Added {n} songs to {name}": {"one":"{name} में {n} गाना जोड़ा गया","other":"{name} में {n} गाने जोड़े गए"},
-  "Add {n} songs to a playlist": {"one":"{n} गाना प्लेलिस्ट में जोड़ें","other":"{n} गाने प्लेलिस्ट में जोड़ें"},
+  "Added {n} songs to {name}": {
+    "one": "{name} में {n} गाना जोड़ा गया",
+    "other": "{name} में {n} गाने जोड़े गए"
+  },
+  "Add {n} songs to a playlist": {
+    "one": "{n} गाना प्लेलिस्ट में जोड़ें",
+    "other": "{n} गाने प्लेलिस्ट में जोड़ें"
+  },
   "Your playlists sync to your account": "आपकी प्लेलिस्ट आपके खाते से सिंक होती हैं",
   "Name it, and these go in first": "इसे नाम दें, और ये सबसे पहले इसमें जाएँगे",
   "Edit playlist": "प्लेलिस्ट संपादित करें",
@@ -3074,8 +3320,14 @@
   "Couldn't load every song ({got})": "सभी गाने लोड नहीं हो सके ({got})",
   "Loading songs: {got}": "गाने लोड हो रहे हैं: {got}",
   "In your playlists as {name}": "आपकी प्लेलिस्ट में {name} के नाम से है",
-  "In your playlists as {name} and {n} more parts": {"one":"आपकी प्लेलिस्ट में {name} और {n} और हिस्से के रूप में है","other":"आपकी प्लेलिस्ट में {name} और {n} और हिस्सों के रूप में है"},
-  "{n} songs on it are no longer on YouTube and are left out": {"one":"इसका {n} गाना अब YouTube पर नहीं है और छोड़ दिया गया है","other":"इसके {n} गाने अब YouTube पर नहीं हैं और छोड़ दिए गए हैं"},
+  "In your playlists as {name} and {n} more parts": {
+    "one": "आपकी प्लेलिस्ट में {name} और {n} और हिस्से के रूप में है",
+    "other": "आपकी प्लेलिस्ट में {name} और {n} और हिस्सों के रूप में है"
+  },
+  "{n} songs on it are no longer on YouTube and are left out": {
+    "one": "इसका {n} गाना अब YouTube पर नहीं है और छोड़ दिया गया है",
+    "other": "इसके {n} गाने अब YouTube पर नहीं हैं और छोड़ दिए गए हैं"
+  },
   "Update my copy": "मेरी कॉपी अपडेट करें",
   "Save to my playlists": "मेरी प्लेलिस्ट में सहेजें",
   "Open my copy": "मेरी कॉपी खोलें",
@@ -3110,19 +3362,31 @@
   "Page {a}/{b}": "पृष्ठ {a}/{b}",
   "{msg} Tap to open AI Translation settings.": "{msg} AI अनुवाद सेटिंग्स खोलने के लिए टैप करें।",
   "Loading {name}…": "{name} लोड हो रहा है…",
-  "Translating {transDone} of {n} passages ({label})…": {"one":"{n} में से {transDone} अंश का अनुवाद हो रहा है ({label})…","other":"{n} में से {transDone} अंशों का अनुवाद हो रहा है ({label})…"},
+  "Back to {name}": "{name} पर वापस",
+  "Find in chapter…": "अध्याय में खोजें…",
+  "Previous match": "पिछला मिलान",
+  "Next match": "अगला मिलान",
+  "Translating {transDone} of {n} passages ({label})…": {
+    "one": "{n} में से {transDone} अंश का अनुवाद हो रहा है ({label})…",
+    "other": "{n} में से {transDone} अंशों का अनुवाद हो रहा है ({label})…"
+  },
   "{title} · {n} of {n2}": "{title} · {n2} में से {n}",
+  "Find in chapter": "अध्याय में खोजें",
   "AI translation": "AI अनुवाद",
   "Load the chapter again": "अध्याय फिर से लोड करें",
   "Reader settings": "रीडर सेटिंग्स",
-  "Chapter {n} of {n2}": "{n2} में से अध्याय {n}",
   "Slower": "धीमा",
   "Faster": "तेज़",
   "Stop scrolling": "स्क्रॉल रोकें",
   "Scroll by itself (A)": "अपने आप स्क्रॉल करें (A)",
+  "Light theme": "लाइट थीम",
+  "Dark theme": "डार्क थीम",
   "Prev": "पिछला",
   "Chapters · {n}": "अध्याय · {n}",
   "Controls": "कंट्रोल",
+  "Reading mode": "रीडिंग मोड",
+  "Scroll": "स्क्रॉल",
+  "Page flip": "पेज पलटें",
   "Theme": "थीम",
   "Type (letters)": "फ़ॉन्ट",
   "Line spacing": "लाइनों के बीच जगह",
@@ -3131,8 +3395,7 @@
   "Column width": "कॉलम की चौड़ाई",
   "Justify paragraphs": "पैराग्राफ़ जस्टिफ़ाई करें",
   "Both edges of each line even": "हर लाइन के दोनों किनारे बराबर",
-  "Tap the edges to scroll": "स्क्रॉल के लिए किनारों पर टैप करें",
-  "The left quarter scrolls up, the right quarter down, the middle shows the bars": "बायाँ चौथाई हिस्सा ऊपर स्क्रॉल करता है, दायाँ नीचे, और बीच का हिस्सा बार दिखाता है",
+  "Tap zones": "टैप ज़ोन",
   "Smooth scrolling": "स्मूद स्क्रॉलिंग",
   "A screenful glides instead of jumping": "स्क्रीन उछलने के बजाय आराम से सरकती है",
   "Volume keys scroll": "वॉल्यूम बटन से स्क्रॉल",
@@ -3142,6 +3405,22 @@
   "Progress line": "प्रोग्रेस लाइन",
   "A thin line at the foot of the screen while the bars are hidden": "बार छिपे होने पर स्क्रीन के नीचे एक पतली लाइन",
   "Auto-scroll speed": "ऑटो-स्क्रॉल स्पीड",
+  "Highlight dialogue": "संवाद हाइलाइट करें",
+  "Tint spoken lines in quotes and dashes": "उद्धरण और डैश वाले संवादों को हल्का रंग दें",
+  "Clean web-novel formatting": "वेब-नॉवेल फ़ॉर्मेटिंग साफ़ करें",
+  "Tidy stray spaces, blank paragraphs and broken ellipses": "अतिरिक्त स्पेस, खाली पैराग्राफ़ और टूटे एलिप्सिस ठीक करें",
+  "Reading ruler": "रीडिंग रूलर",
+  "Show a subtle horizontal focus band across the page": "पृष्ठ पर हल्की क्षैतिज फ़ोकस पट्टी दिखाएँ",
+  "Proofread rules": "प्रूफ़रीड नियम",
+  "Proofread rules ({n})": "प्रूफ़रीड नियम ({n})",
+  "Find text": "टेक्स्ट खोजें",
+  "Replace with": "इससे बदलें",
+  "This novel only": "केवल यह नॉवेल",
+  "Regex": "Regex",
+  "Add rule": "नियम जोड़ें",
+  "No proofread rules yet.": "अभी कोई प्रूफ़रीड नियम नहीं है।",
+  "This novel": "यह नॉवेल",
+  "All novels": "सभी नॉवेल",
   "Less": "कम",
   "AI settings": "AI सेटिंग्स",
   "Into": "इस भाषा में",
@@ -3155,7 +3434,10 @@
   "Glossary": "शब्दावली",
   "This chapter returned empty content.": "यह अध्याय खाली मिला।",
   "Novel plugins": "उपन्यास प्लगइन",
-  "{n} novel plugins. Pin one to give it a slider on the Novels tab.": {"one":"{n} उपन्यास प्लगइन। उपन्यास टैब पर उसकी अपनी पंक्ति के लिए उसे पिन करें।","other":"{n} उपन्यास प्लगइन। उपन्यास टैब पर किसी की अपनी पंक्ति के लिए उसे पिन करें।"},
+  "{n} novel plugins. Pin one to give it a slider on the Novels tab.": {
+    "one": "{n} उपन्यास प्लगइन। उपन्यास टैब पर उसकी अपनी पंक्ति के लिए उसे पिन करें।",
+    "other": "{n} उपन्यास प्लगइन। उपन्यास टैब पर किसी की अपनी पंक्ति के लिए उसे पिन करें।"
+  },
   "Find a source": "स्रोत ढूँढें",
   "No novel plugins yet": "अभी कोई उपन्यास प्लगइन नहीं",
   "Add LNReader's plugins above in one press, or paste the link of another novel plugin repository (an LNReader plugins.min.json or a repo.json) and press Add.": "ऊपर एक ही बार में LNReader के प्लगइन जोड़ें, या किसी दूसरी उपन्यास प्लगइन रिपॉज़िटरी का लिंक (LNReader plugins.min.json या repo.json) पेस्ट करके 'जोड़ें' दबाएँ।",
@@ -3258,8 +3540,14 @@
   "{name} is banned.": "{name} को बैन कर दिया गया।",
   "{name} lost their seat.": "{name} की सीट चली गई।",
   "{name} can post again.": "{name} फिर से पोस्ट कर सकते हैं।",
-  "{name} is timed out for {n} h.": {"one":"{name} को {n} घंटे के लिए टाइमआउट दिया गया।","other":"{name} को {n} घंटे के लिए टाइमआउट दिया गया।"},
-  "{name} is timed out for {n} min.": {"one":"{name} को {n} मिनट के लिए टाइमआउट दिया गया।","other":"{name} को {n} मिनट के लिए टाइमआउट दिया गया।"},
+  "{name} is timed out for {n} h.": {
+    "one": "{name} को {n} घंटे के लिए टाइमआउट दिया गया।",
+    "other": "{name} को {n} घंटे के लिए टाइमआउट दिया गया।"
+  },
+  "{name} is timed out for {n} min.": {
+    "one": "{name} को {n} मिनट के लिए टाइमआउट दिया गया।",
+    "other": "{name} को {n} मिनट के लिए टाइमआउट दिया गया।"
+  },
   "Time out 10 minutes": "10 मिनट का टाइमआउट",
   "Time out 1 hour": "1 घंटे का टाइमआउट",
   "Time out 1 day": "1 दिन का टाइमआउट",
@@ -3287,22 +3575,37 @@
   "Delete lounge": "लाउंज हटाएँ",
   "Everyone loses their seat and the messages are gone. This can't be undone.": "सबकी सीट चली जाएगी और मैसेज मिट जाएँगे। इसे वापस नहीं लाया जा सकता।",
   "How long each person waits between messages. Moderators don't wait.": "हर व्यक्ति दो मैसेज के बीच कितना रुके। मॉडरेटर को रुकना नहीं पड़ता।",
-  "{n} seconds": {"one":"{n} सेकंड","other":"{n} सेकंड"},
+  "{n} seconds": {
+    "one": "{n} सेकंड",
+    "other": "{n} सेकंड"
+  },
   "Nobody is banned.": "कोई बैन नहीं है।",
   "Unban": "बैन हटाएँ",
   "Nothing this week.": "इस हफ़्ते कुछ नहीं।",
   "A moderator timed you out until {chatClock}. You can still read.": "किसी मॉडरेटर ने आपको {chatClock} तक टाइमआउट दिया है। आप अब भी पढ़ सकते हैं।",
   "New in Party: you can post from {chatClock}. Read along until then.": "पार्टी में नए हैं: आप {chatClock} से पोस्ट कर सकते हैं। तब तक पढ़ते रहें।",
-  "{n}/{limit} seats": {"one":"{n}/{limit} सीट","other":"{n}/{limit} सीटें"},
-  "{n} here": {"one":"{n} यहाँ","other":"{n} यहाँ"},
+  "{n}/{limit} seats": {
+    "one": "{n}/{limit} सीट",
+    "other": "{n}/{limit} सीटें"
+  },
+  "{n} here": {
+    "one": "{n} यहाँ",
+    "other": "{n} यहाँ"
+  },
   "slow mode {slow} s": "स्लो मोड {slow} से॰",
   "Hide who is here": "यहाँ कौन है, छिपाएँ",
   "Show who is here": "यहाँ कौन है, दिखाएँ",
   "Who is here": "यहाँ कौन है",
   "Official": "आधिकारिक",
-  "{size}/{n} seats": {"one":"{size}/{n} सीट","other":"{size}/{n} सीटें"},
+  "{size}/{n} seats": {
+    "one": "{size}/{n} सीट",
+    "other": "{size}/{n} सीटें"
+  },
   "Take a seat to read and post. Messages go after 24 hours, and so does your seat if you send nothing in that time.": "पढ़ने और पोस्ट करने के लिए सीट लें। मैसेज 24 घंटे बाद चले जाते हैं, और अगर उस दौरान आप कुछ न भेजें तो आपकी सीट भी।",
-  "Full: all {n} seats are taken. Try again later.": {"one":"भरा हुआ: {n} सीट ली जा चुकी है। बाद में फिर से कोशिश करें।","other":"भरा हुआ: सभी {n} सीटें ली जा चुकी हैं। बाद में फिर से कोशिश करें।"},
+  "Full: all {n} seats are taken. Try again later.": {
+    "one": "भरा हुआ: {n} सीट ली जा चुकी है। बाद में फिर से कोशिश करें।",
+    "other": "भरा हुआ: सभी {n} सीटें ली जा चुकी हैं। बाद में फिर से कोशिश करें।"
+  },
   "Take a seat": "सीट लें",
   "IN THE LOUNGE — {size}/{limit}": "लाउंज में — {size}/{limit}",
   "{name} (you)": "{name} (आप)",
@@ -3360,12 +3663,18 @@
   "Full screen": "फ़ुल स्क्रीन",
   "Back to the room": "रूम पर वापस",
   "Waiting for {name}…": "{name} का इंतज़ार…",
-  "Waiting for {name} and {n} more…": {"one":"{name} और {n} और का इंतज़ार…","other":"{name} और {n} और लोगों का इंतज़ार…"},
+  "Waiting for {name} and {n} more…": {
+    "one": "{name} और {n} और का इंतज़ार…",
+    "other": "{name} और {n} और लोगों का इंतज़ार…"
+  },
   "Listening together": "साथ में सुन रहे हैं",
   "Listening with {host}": "{host} के साथ सुन रहे हैं",
   "Play / pause": "चलाएँ / रोकें",
   "Listen along": "साथ में सुनें",
-  "{name} and {n} more": {"one":"{name} और {n} और","other":"{name} और {n} और"},
+  "{name} and {n} more": {
+    "one": "{name} और {n} और",
+    "other": "{name} और {n} और"
+  },
   "You've been removed from Party": "आपको पार्टी से हटा दिया गया है",
   "After a report, your access to Party (rooms, voice, messages and friends) was turned off. Everything else in VyseTV works as usual.": "एक रिपोर्ट के बाद पार्टी (रूम, वॉइस, मैसेज और दोस्त) तक आपकी पहुँच बंद कर दी गई। VyseTV में बाकी सब पहले की तरह काम करता है।",
   "Hang out with everyone on VyseTV. Profiles, friends, rooms, voice chat and watch parties, all in one place.": "VyseTV पर सबके साथ वक़्त बिताएँ। प्रोफ़ाइल, दोस्त, रूम, वॉइस चैट और वॉच पार्टी, सब एक ही जगह।",
@@ -3377,7 +3686,10 @@
   "Join the party": "पार्टी से जुड़ें",
   "Edit profile": "प्रोफ़ाइल संपादित करें",
   "Your profile and the people of VyseTV.": "आपकी प्रोफ़ाइल और VyseTV के लोग।",
-  "{n} online now": {"one":"{n} अभी ऑनलाइन","other":"{n} अभी ऑनलाइन"},
+  "{n} online now": {
+    "one": "{n} अभी ऑनलाइन",
+    "other": "{n} अभी ऑनलाइन"
+  },
   "Turn Party sounds off": "पार्टी की आवाज़ें बंद करें",
   "Turn Party sounds on": "पार्टी की आवाज़ें चालू करें",
   "Sounds": "आवाज़ें",
@@ -3456,9 +3768,18 @@
   "Breaking the rules can get you removed from Party.": "नियम तोड़ने पर आपको पार्टी से हटाया जा सकता है।",
   "YOUR LIBRARY": "आपकी लाइब्रेरी",
   "LIBRARY": "लाइब्रेरी",
-  "{n} to watch": {"one":"देखने के लिए {n}","other":"देखने के लिए {n}"},
-  "{n} liked songs": {"one":"पसंद किया गया {n} गाना","other":"पसंद किए गए {n} गाने"},
-  "{n} playlists": {"one":"{n} प्लेलिस्ट","other":"{n} प्लेलिस्ट"},
+  "{n} to watch": {
+    "one": "देखने के लिए {n}",
+    "other": "देखने के लिए {n}"
+  },
+  "{n} liked songs": {
+    "one": "पसंद किया गया {n} गाना",
+    "other": "पसंद किए गए {n} गाने"
+  },
+  "{n} playlists": {
+    "one": "{n} प्लेलिस्ट",
+    "other": "{n} प्लेलिस्ट"
+  },
   "Private profiles share their library with friends only.": "निजी प्रोफ़ाइल की लाइब्रेरी सिर्फ़ दोस्तों को दिखती है।",
   "Try again in a bit.": "थोड़ी देर में फिर से कोशिश करें।",
   "Your library is empty": "आपकी लाइब्रेरी खाली है",
@@ -3497,7 +3818,10 @@
   "The room is public now": "रूम अब सार्वजनिक है",
   "The room is private; share the invite code": "रूम निजी है; इनवाइट कोड शेयर करें",
   "New invite code made; the old one stopped working": "नया इनवाइट कोड बन गया; पुराना अब काम नहीं करेगा",
-  "Up to {n} people now": {"one":"अब ज़्यादा से ज़्यादा {n} व्यक्ति","other":"अब ज़्यादा से ज़्यादा {n} लोग"},
+  "Up to {n} people now": {
+    "one": "अब ज़्यादा से ज़्यादा {n} व्यक्ति",
+    "other": "अब ज़्यादा से ज़्यादा {n} लोग"
+  },
   "Only you and the people you pick control the watch party now": "अब वॉच पार्टी को सिर्फ़ आप और आपके चुने हुए लोग कंट्रोल करते हैं",
   "Edit name and topic": "नाम और विषय संपादित करें",
   "Room size (up to {limit})": "रूम का साइज़ ({limit} तक)",
@@ -3562,7 +3886,10 @@
   "Dune, then Dune Part Two": "Dune, फिर Dune Part Two",
   "Listed for everyone": "सबको सूची में दिखेगा",
   "People": "लोग",
-  "Up to {n}": {"one":"{n} तक","other":"{n} तक"},
+  "Up to {n}": {
+    "one": "{n} तक",
+    "other": "{n} तक"
+  },
   "Room size": "रूम का साइज़",
   "Join with a code": "कोड से जुड़ें",
   "Private rooms share an 8-character invite code.": "निजी रूम 8 कैरेक्टर का इनवाइट कोड शेयर करते हैं।",
@@ -3607,7 +3934,6 @@
   "Aspect ratio": "आस्पेक्ट रेशियो",
   "Cast / Devices": "कास्ट / डिवाइस",
   "Back to the menu": "मेन्यू पर वापस",
-  "Back to {name}": "{name} पर वापस",
   "Close menu": "मेन्यू बंद करें",
   "Season {number}": "सीज़न {number}",
   "{title}  ·  Hold OK to mark watched": "{title}  ·  देखा हुआ मार्क करने के लिए OK दबाए रखें",
@@ -3654,10 +3980,19 @@
   "Looking for links…": "लिंक ढूँढ रहे हैं…",
   "Trying {name}…": "{name} आज़मा रहे हैं…",
   "Nothing for this one · look again": "इसके लिए कुछ नहीं · फिर से देखें",
-  "{n} servers": {"one":"{n} सर्वर","other":"{n} सर्वर"},
-  "{n} links": {"one":"{n} लिंक","other":"{n} लिंक"},
+  "{n} servers": {
+    "one": "{n} सर्वर",
+    "other": "{n} सर्वर"
+  },
+  "{n} links": {
+    "one": "{n} लिंक",
+    "other": "{n} लिंक"
+  },
   "up to {best}": "{best} तक",
-  "{n} didn’t play": {"one":"{n} नहीं चला","other":"{n} नहीं चले"},
+  "{n} didn’t play": {
+    "one": "{n} नहीं चला",
+    "other": "{n} नहीं चले"
+  },
   "Still extracting links on {name}…": "{name} पर लिंक अभी निकाल रहे हैं…",
   "Looking for links on {name}…": "{name} पर लिंक ढूँढ रहे हैं…",
   "Playing now": "अभी चल रहा है",
@@ -3674,8 +4009,14 @@
   "On another server": "दूसरे सर्वर पर",
   "The host can switch the room to one": "होस्ट रूम को इनमें से किसी पर ले जा सकता है",
   "Ends {ends}": "{ends} पर खत्म",
-  "{n} min sooner": {"one":"{n} मिनट पहले","other":"{n} मिनट पहले"},
-  "{n} min later": {"one":"{n} मिनट बाद","other":"{n} मिनट बाद"},
+  "{n} min sooner": {
+    "one": "{n} मिनट पहले",
+    "other": "{n} मिनट पहले"
+  },
+  "{n} min later": {
+    "one": "{n} मिनट बाद",
+    "other": "{n} मिनट बाद"
+  },
   "Ends {TimeOfDay}": "{TimeOfDay} पर खत्म",
   "Follow the host's subtitles": "होस्ट के सबटाइटल अपनाएँ",
   "Back to their file and timing": "उनकी फ़ाइल और टाइमिंग पर वापस",
@@ -3694,7 +4035,10 @@
   "Off · show a second language alongside": "बंद · साथ में दूसरी भाषा दिखाएँ",
   "No subtitles found for this one": "इसके लिए सबटाइटल नहीं मिले",
   "Auto-translated": "ऑटो-अनुवादित",
-  "{n} files": {"one":"{n} फ़ाइल","other":"{n} फ़ाइलें"},
+  "{n} files": {
+    "one": "{n} फ़ाइल",
+    "other": "{n} फ़ाइलें"
+  },
   "Translated on demand": "चुनने पर अनुवाद होता है",
   "Built in": "बिल्ट-इन",
   "From {provider}": "{provider} से",
@@ -3778,8 +4122,14 @@
   "Usenet stream stopped": "Usenet स्ट्रीम रुक गई",
   "This Usenet release stopped. Try another source.": "यह Usenet रिलीज़ रुक गई। दूसरा स्रोत आज़माएँ।",
   "{why}. Trying the next release…": "{why}। अगली रिलीज़ आज़मा रहे हैं…",
-  "and {n} more sources": {"one":"और {n} और स्रोत","other":"और {n} और स्रोत"},
-  "Asking all {n} sources at once  ·  {done} answered": {"one":"{n} स्रोत से पूछ रहे हैं  ·  {done} ने जवाब दिया","other":"सभी {n} स्रोतों से एक साथ पूछ रहे हैं  ·  {done} ने जवाब दिया"},
+  "and {n} more sources": {
+    "one": "और {n} और स्रोत",
+    "other": "और {n} और स्रोत"
+  },
+  "Asking all {n} sources at once  ·  {done} answered": {
+    "one": "{n} स्रोत से पूछ रहे हैं  ·  {done} ने जवाब दिया",
+    "other": "सभी {n} स्रोतों से एक साथ पूछ रहे हैं  ·  {done} ने जवाब दिया"
+  },
   "Trying {value}  ·  {n} of {n2}": "{value} आज़मा रहे हैं  ·  {n2} में से {n}",
   "{name} doesn't have this one": "{name} के पास यह नहीं है",
   "That's the latest episode": "यही सबसे नया एपिसोड है",
@@ -3788,7 +4138,10 @@
   "{what} is DASH, which this player can't play": "{what} DASH है, जिसे यह प्लेयर नहीं चला सकता",
   "{what} isn't playing this one": "{what} इसे नहीं चला रहा",
   "Couldn't load {language} subtitles from {provider}. Try another.": "{provider} से {language} सबटाइटल लोड नहीं हो सके। कोई दूसरा आज़माएँ।",
-  "Couldn't load any of {n} {language} subtitles. Try another.": {"one":"{language} का {n} सबटाइटल लोड नहीं हो सका। कोई दूसरा आज़माएँ।","other":"{language} के {n} में से कोई सबटाइटल लोड नहीं हो सका। कोई दूसरा आज़माएँ।"},
+  "Couldn't load any of {n} {language} subtitles. Try another.": {
+    "one": "{language} का {n} सबटाइटल लोड नहीं हो सका। कोई दूसरा आज़माएँ।",
+    "other": "{language} के {n} में से कोई सबटाइटल लोड नहीं हो सका। कोई दूसरा आज़माएँ।"
+  },
   "Translating subtitles to {tr}…": "सबटाइटल का {tr} में अनुवाद हो रहा है…",
   "These subtitles stop at {end} of {total}. They are probably for another video; try another.": "ये सबटाइटल {total} में से {end} पर खत्म हो जाते हैं। शायद ये किसी दूसरे वीडियो के हैं; कोई और आज़माएँ।",
   "Getting ready to time this file…": "इस फ़ाइल की टाइमिंग मिलाने की तैयारी…",
@@ -3825,7 +4178,10 @@
   "the words spoken, through {language}": "बोले गए शब्द, {language} के ज़रिए",
   "Synced by {by} ({shift}s)": "{by} से सिंक किया गया ({shift} से॰)",
   "Synced by {by}, all the way through": "{by} से पूरा सिंक किया गया",
-  "checked at {n} places": {"one":"{n} जगह जाँचा गया","other":"{n} जगहों पर जाँचा गया"},
+  "checked at {n} places": {
+    "one": "{n} जगह जाँचा गया",
+    "other": "{n} जगहों पर जाँचा गया"
+  },
   "Subtitles synced to the video ({value}{d}s)": "सबटाइटल वीडियो से सिंक हो गए ({value}{d} से॰)",
   "Subtitles synced to the video, all the way through": "सबटाइटल पूरे वीडियो में सिंक हो गए",
   " · mpv is showing the line from {start}s, {value}s off": " · mpv {start} से॰ वाली लाइन दिखा रहा है, {value} से॰ का फ़र्क",
@@ -3903,7 +4259,10 @@
   "Brightness {percent}%": "ब्राइटनेस {percent}%",
   "Volume {percent}%": "वॉल्यूम {percent}%",
   "Waiting for {name} to load…": "{name} के लोड होने का इंतज़ार…",
-  "Waiting for {name} and {n} more to load…": {"one":"{name} और {n} और के लोड होने का इंतज़ार…","other":"{name} और {n} और लोगों के लोड होने का इंतज़ार…"},
+  "Waiting for {name} and {n} more to load…": {
+    "one": "{name} और {n} और के लोड होने का इंतज़ार…",
+    "other": "{name} और {n} और लोगों के लोड होने का इंतज़ार…"
+  },
   "Watch party · you're the host": "वॉच पार्टी · आप होस्ट हैं",
   "Watch party · you can play and pause for everyone": "वॉच पार्टी · आप सबके लिए चला और रोक सकते हैं",
   "Watch party · the host controls playback": "वॉच पार्टी · प्लेबैक होस्ट कंट्रोल करता है",
@@ -3936,7 +4295,10 @@
   "Add addons": "ऐड-ऑन जोड़ें",
   "No sources": "कोई स्रोत नहीं",
   "Loosen a filter to see more.": "और देखने के लिए कोई फ़िल्टर ढीला करें।",
-  "Your addons found {n} torrents, but this device can only play them through a debrid service set up in the addon.": {"one":"आपके ऐड-ऑन को {n} टोरेंट मिला, पर यह डिवाइस उसे सिर्फ़ ऐड-ऑन में सेट की गई डेब्रिड सेवा से चला सकता है।","other":"आपके ऐड-ऑन को {n} टोरेंट मिले, पर यह डिवाइस उन्हें सिर्फ़ ऐड-ऑन में सेट की गई डेब्रिड सेवा से चला सकता है।"},
+  "Your addons found {n} torrents, but this device can only play them through a debrid service set up in the addon.": {
+    "one": "आपके ऐड-ऑन को {n} टोरेंट मिला, पर यह डिवाइस उसे सिर्फ़ ऐड-ऑन में सेट की गई डेब्रिड सेवा से चला सकता है।",
+    "other": "आपके ऐड-ऑन को {n} टोरेंट मिले, पर यह डिवाइस उन्हें सिर्फ़ ऐड-ऑन में सेट की गई डेब्रिड सेवा से चला सकता है।"
+  },
   "Your addons have nothing for this right now.\n\n{notes}": "आपके ऐड-ऑन के पास अभी इसके लिए कुछ नहीं है।\n\n{notes}",
   "Your addons have nothing for this right now.": "आपके ऐड-ऑन के पास अभी इसके लिए कुछ नहीं है।",
   "Play with VyseTV’s servers instead": "इसकी जगह VyseTV के सर्वर से चलाएँ",
@@ -4063,7 +4425,10 @@
   "Saved translations cleared": "सहेजे गए अनुवाद मिटा दिए गए",
   "Names, sects and skills always translated the same way, in every chapter.": "नाम, संप्रदाय और कौशल, हर अध्याय में हमेशा एक ही तरह अनुवादित।",
   "No terms yet": "अभी कोई शब्द नहीं",
-  "{n} terms": {"one":"{n} शब्द","other":"{n} शब्द"},
+  "{n} terms": {
+    "one": "{n} शब्द",
+    "other": "{n} शब्द"
+  },
   "Holding a paragraph in the reader can pin one too": "रीडर में पैराग्राफ़ दबाकर रखने से भी शब्द पिन किया जा सकता है",
   "Native llama.cpp engine loaded on-device.": "डिवाइस पर नेटिव llama.cpp इंजन लोड हो गया।",
   "Native libvysetv_llama runtime not found on this OS build.": "इस OS बिल्ड पर नेटिव libvysetv_llama रनटाइम नहीं मिला।",
@@ -4126,9 +4491,15 @@
   "Select at least one scope below first.": "पहले नीचे कम से कम एक हिस्सा चुनें।",
   "Save Backup As": "बैकअप इस रूप में सहेजें",
   "Enter the full destination path for your .json backup file.": "अपनी .json बैकअप फ़ाइल के लिए पूरा पाथ डालें।",
-  "Saved {n} items to {path}": {"one":"{n} आइटम {path} में सहेजा गया","other":"{n} आइटम {path} में सहेजे गए"},
+  "Saved {n} items to {path}": {
+    "one": "{n} आइटम {path} में सहेजा गया",
+    "other": "{n} आइटम {path} में सहेजे गए"
+  },
   "Backup failed: {e}": "बैकअप नहीं हो सका: {e}",
-  "Copied {n} items ({kb} KB JSON) to clipboard": {"one":"{n} आइटम ({kb} KB JSON) क्लिपबोर्ड पर कॉपी हुआ","other":"{n} आइटम ({kb} KB JSON) क्लिपबोर्ड पर कॉपी हुए"},
+  "Copied {n} items ({kb} KB JSON) to clipboard": {
+    "one": "{n} आइटम ({kb} KB JSON) क्लिपबोर्ड पर कॉपी हुआ",
+    "other": "{n} आइटम ({kb} KB JSON) क्लिपबोर्ड पर कॉपी हुए"
+  },
   "Copy failed: {e}": "कॉपी नहीं हो सका: {e}",
   "Paste Backup JSON": "बैकअप JSON पेस्ट करें",
   "Clipboard is empty. Paste VyseTV backup JSON below:": "क्लिपबोर्ड खाली है। VyseTV का बैकअप JSON नीचे पेस्ट करें:",
@@ -4148,10 +4519,22 @@
   "Deleted {fileName}": "{fileName} हटा दी गई",
   "This backup contains no restorable sections.": "इस बैकअप में रीस्टोर करने लायक कोई सेक्शन नहीं है।",
   "Restored {items} across {sections}": "{sections} में {items} रीस्टोर किए गए",
-  "{n} items": {"one":"{n} आइटम","other":"{n} आइटम"},
-  "{n} sections": {"one":"{n} सेक्शन","other":"{n} सेक्शन"},
-  "{n} removed": {"one":"{n} हटाया गया","other":"{n} हटाए गए"},
-  "{n} notes": {"one":"{n} नोट","other":"{n} नोट"},
+  "{n} items": {
+    "one": "{n} आइटम",
+    "other": "{n} आइटम"
+  },
+  "{n} sections": {
+    "one": "{n} सेक्शन",
+    "other": "{n} सेक्शन"
+  },
+  "{n} removed": {
+    "one": "{n} हटाया गया",
+    "other": "{n} हटाए गए"
+  },
+  "{n} notes": {
+    "one": "{n} नोट",
+    "other": "{n} नोट"
+  },
   "Restore failed: {e}": "रीस्टोर नहीं हो सका: {e}",
   "Export Backup": "बैकअप एक्सपोर्ट करें",
   "Your setup, lists and preferences in one .json file, to keep or to move to another device.": "आपका सेटअप, सूचियाँ और पसंद एक .json फ़ाइल में, रखने या दूसरे डिवाइस पर ले जाने के लिए।",
@@ -4197,7 +4580,10 @@
   "A dated snapshot of this device, to go back to.": "इस डिवाइस का तारीख वाला स्नैपशॉट, जिस पर वापस लौटा जा सके।",
   "Restore ({n})": "रीस्टोर करें ({n})",
   "Browser Backup & Restore": "ब्राउज़र बैकअप और रीस्टोर",
-  "Scan this QR code or open the address in any browser on the same Wi-Fi/LAN to download this backup ({n} items) or upload a .json backup file to this device.": {"one":"यह बैकअप ({n} आइटम) डाउनलोड करने या इस डिवाइस पर .json बैकअप फ़ाइल अपलोड करने के लिए यह QR कोड स्कैन करें, या उसी Wi-Fi/LAN पर किसी भी ब्राउज़र में यह पता खोलें।","other":"यह बैकअप ({n} आइटम) डाउनलोड करने या इस डिवाइस पर .json बैकअप फ़ाइल अपलोड करने के लिए यह QR कोड स्कैन करें, या उसी Wi-Fi/LAN पर किसी भी ब्राउज़र में यह पता खोलें।"},
+  "Scan this QR code or open the address in any browser on the same Wi-Fi/LAN to download this backup ({n} items) or upload a .json backup file to this device.": {
+    "one": "यह बैकअप ({n} आइटम) डाउनलोड करने या इस डिवाइस पर .json बैकअप फ़ाइल अपलोड करने के लिए यह QR कोड स्कैन करें, या उसी Wi-Fi/LAN पर किसी भी ब्राउज़र में यह पता खोलें।",
+    "other": "यह बैकअप ({n} आइटम) डाउनलोड करने या इस डिवाइस पर .json बैकअप फ़ाइल अपलोड करने के लिए यह QR कोड स्कैन करें, या उसी Wi-Fi/LAN पर किसी भी ब्राउज़र में यह पता खोलें।"
+  },
   "Copy URL": "URL कॉपी करें",
   "Household Bubble Invite": "घर के बबल का न्योता",
   "{senderDeviceName} ({senderPlatform}) wants to add this device to Bubble {bubbleId}.": "{senderDeviceName} ({senderPlatform}) इस डिवाइस को बबल {bubbleId} में जोड़ना चाहता है।",
@@ -4286,7 +4672,10 @@
   "Here now": "अभी यहाँ",
   "Away": "दूर",
   "Host: {address}": "होस्ट: {address}",
-  "{n} tries left": {"one":"{n} कोशिश बाकी","other":"{n} कोशिशें बाकी"},
+  "{n} tries left": {
+    "one": "{n} कोशिश बाकी",
+    "other": "{n} कोशिशें बाकी"
+  },
   "Liquid Glass": "लिक्विड ग्लास",
   "Move a slider and all the glass in the app follows": "कोई स्लाइडर खिसकाएँ और ऐप का सारा ग्लास उसी के साथ बदलेगा",
   "Turn it on to choose how it looks and moves": "यह कैसा दिखे और कैसे हिले, यह चुनने के लिए इसे चालू करें",
@@ -4379,9 +4768,18 @@
   "and type": "और लिखें",
   "Portuguese (BR)": "पुर्तगाली (ब्राज़ील)",
   "Many languages": "कई भाषाएँ",
-  "{n} days ago": {"one":"{n} दिन पहले","other":"{n} दिन पहले"},
-  "{n} months ago": {"one":"{n} महीना पहले","other":"{n} महीने पहले"},
-  "{n} years ago": {"one":"{n} साल पहले","other":"{n} साल पहले"},
+  "{n} days ago": {
+    "one": "{n} दिन पहले",
+    "other": "{n} दिन पहले"
+  },
+  "{n} months ago": {
+    "one": "{n} महीना पहले",
+    "other": "{n} महीने पहले"
+  },
+  "{n} years ago": {
+    "one": "{n} साल पहले",
+    "other": "{n} साल पहले"
+  },
   "{name} is in Your addons ({description}).": "{name} आपके ऐड-ऑन में है ({description})।",
   "This removes {name} and its local plugin scripts from Your addons.": "यह {name} और इसकी स्थानीय प्लगइन स्क्रिप्ट आपके ऐडऑन से हटा देता है।",
   "Uninstall": "अनइंस्टॉल करें",
@@ -4391,13 +4789,19 @@
   "Show all": "सभी दिखाएँ",
   "Find plugins": "प्लगइन ढूँढें",
   "Repositories of scraper plugins from the community, checked every day.": "कम्युनिटी की स्क्रैपर प्लगइन रिपॉज़िटरी, हर दिन जाँची गई।",
-  "{n} repositories with {plugins} plugins from the community, checked every day. One press adds a repository to Your addons.": {"one":"कम्युनिटी के {plugins} प्लगइन वाली {n} रिपॉज़िटरी, हर दिन जाँची गई। एक बार दबाने से रिपॉज़िटरी आपके ऐड-ऑन में जुड़ जाती है।","other":"कम्युनिटी के {plugins} प्लगइन वाली {n} रिपॉज़िटरी, हर दिन जाँची गईं। एक बार दबाने से रिपॉज़िटरी आपके ऐड-ऑन में जुड़ जाती है।"},
+  "{n} repositories with {plugins} plugins from the community, checked every day. One press adds a repository to Your addons.": {
+    "one": "कम्युनिटी के {plugins} प्लगइन वाली {n} रिपॉज़िटरी, हर दिन जाँची गई। एक बार दबाने से रिपॉज़िटरी आपके ऐड-ऑन में जुड़ जाती है।",
+    "other": "कम्युनिटी के {plugins} प्लगइन वाली {n} रिपॉज़िटरी, हर दिन जाँची गईं। एक बार दबाने से रिपॉज़िटरी आपके ऐड-ऑन में जुड़ जाती है।"
+  },
   "Every language": "हर भाषा",
   "Picked": "चुने हुए",
   "by {author}": "{author} की ओर से",
   "Vega providers": "Vega प्रोवाइडर",
   "Scraper list": "स्क्रैपर सूची",
-  "{n} plugins": {"one":"{n} प्लगइन","other":"{n} प्लगइन"},
+  "{n} plugins": {
+    "one": "{n} प्लगइन",
+    "other": "{n} प्लगइन"
+  },
   "Installed": "इंस्टॉल है",
   "Install": "इंस्टॉल करें",
   "Search plugins, sites, languages": "प्लगइन, साइटें, भाषाएँ खोजें",
@@ -4442,11 +4846,17 @@
   "Names and posters of films, shows, songs, books and manga. Off: only \"Watching a movie\", \"Listening to music\" and the like": "फ़िल्मों, सीरीज़, गानों, किताबों और मंगा के नाम और पोस्टर। बंद: सिर्फ़ \"फ़िल्म देख रहे हैं\", \"संगीत सुन रहे हैं\" जैसा कुछ",
   "Not set up yet": "अभी सेट नहीं किया गया",
   "Sign in again to keep it updated": "इसे अपडेट रखने के लिए फिर से साइन इन करें",
-  "{n} waiting": {"one":"{n} बाकी","other":"{n} बाकी"},
+  "{n} waiting": {
+    "one": "{n} बाकी",
+    "other": "{n} बाकी"
+  },
   "Connected as {userName}": "{userName} के रूप में कनेक्ट है",
   "sign-in ends soon": "साइन-इन जल्द खत्म होगा",
   "updated {ago}": "{ago} अपडेट हुआ",
-  "{n} not found there": {"one":"{n} वहाँ नहीं मिला","other":"{n} वहाँ नहीं मिले"},
+  "{n} not found there": {
+    "one": "{n} वहाँ नहीं मिला",
+    "other": "{n} वहाँ नहीं मिले"
+  },
   "last update didn't go through: {problem}": "पिछला अपडेट नहीं हो सका: {problem}",
   "Connected services": "कनेक्ट की गई सेवाएँ",
   "What you watch in VyseTV keeps your lists there up to date. Signing in stays on this device.": "आप VyseTV में जो देखते हैं, उससे वहाँ की सूचियाँ अपडेट रहती हैं। साइन-इन इसी डिवाइस पर रहता है।",
@@ -4537,6 +4947,7 @@
   "The page dimmed for reading in the dark": "अँधेरे में पढ़ने के लिए मद्धम किया गया पेज",
   "Justify text": "टेक्स्ट जस्टिफ़ाई करें",
   "Paragraphs straight on both sides": "पैराग्राफ़ दोनों ओर से सीधे",
+  "Tap the edges to scroll": "स्क्रॉल के लिए किनारों पर टैप करें",
   "A tap on the left or right margin moves a page; in the middle it shows the controls": "बाएँ या दाएँ मार्जिन पर टैप करने से पेज बदलता है; बीच में टैप करने से कंट्रोल दिखते हैं",
   "Smooth page turns": "स्मूद पेज बदलाव",
   "A page glides into place instead of jumping": "पेज उछलने के बजाय आराम से सरकता है",
@@ -4626,7 +5037,10 @@
   "Check and save": "जाँचें और सहेजें",
   "One per line, like udp://tracker.example.org:1337/announce": "हर लाइन में एक, जैसे udp://tracker.example.org:1337/announce",
   "No trackers of your own": "आपका अपना कोई ट्रैकर नहीं",
-  "{n} trackers saved": {"one":"{n} ट्रैकर सहेजा गया","other":"{n} ट्रैकर सहेजे गए"},
+  "{n} trackers saved": {
+    "one": "{n} ट्रैकर सहेजा गया",
+    "other": "{n} ट्रैकर सहेजे गए"
+  },
   "For torrent sources, with P2P streaming on. Changes apply from the next torrent you play": "P2P स्ट्रीमिंग चालू होने पर टोरेंट स्रोतों के लिए। बदलाव अगले चलाए गए टोरेंट से लागू होते हैं",
   "How much of the video is kept ready. More plays smoother; too much can close VyseTV on a device with little memory": "वीडियो का कितना हिस्सा पहले से तैयार रखा जाए। ज़्यादा से स्मूद चलता है; बहुत ज़्यादा होने पर कम मेमोरी वाले डिवाइस पर VyseTV बंद हो सकता है",
   "Peers per torrent at once. Fewer can help a slow router": "हर टोरेंट में एक साथ पीयर। कम रखने से धीमे राउटर को मदद मिल सकती है",
@@ -4638,8 +5052,14 @@
   "{PlayerEngine}. Applies from the next video": "{PlayerEngine}। अगले वीडियो से लागू होगा",
   "Automatically skips CPU-heavy 1080p/4K/48fps AV1 streams when this device has no hardware AV1 decoder": "जब इस डिवाइस में हार्डवेयर AV1 डिकोडर न हो, तो CPU पर भारी 1080p/4K/48fps AV1 स्ट्रीम अपने आप छोड़ देता है",
   "Recent playbacks": "हाल के प्लेबैक",
-  "Nothing played yet. The last {n} videos you open are kept here, each with a report card to photograph when one will not play": {"one":"अभी कुछ नहीं चलाया गया। आपका खोला पिछला {n} वीडियो यहाँ रहता है, साथ में एक रिपोर्ट कार्ड, जिसकी न चलने पर फ़ोटो ली जा सके","other":"अभी कुछ नहीं चलाया गया। आपके खोले पिछले {n} वीडियो यहाँ रहते हैं, हर एक के साथ एक रिपोर्ट कार्ड, जिसकी न चलने पर फ़ोटो ली जा सके"},
-  "The last {n} videos you opened. Pick one for its report card, and take a photo of it when you report a problem": {"one":"आपका खोला पिछला {n} वीडियो। उसका रिपोर्ट कार्ड देखने के लिए उसे चुनें, और समस्या की रिपोर्ट करते समय उसकी फ़ोटो लें","other":"आपके खोले पिछले {n} वीडियो। रिपोर्ट कार्ड देखने के लिए कोई एक चुनें, और समस्या की रिपोर्ट करते समय उसकी फ़ोटो लें"},
+  "Nothing played yet. The last {n} videos you open are kept here, each with a report card to photograph when one will not play": {
+    "one": "अभी कुछ नहीं चलाया गया। आपका खोला पिछला {n} वीडियो यहाँ रहता है, साथ में एक रिपोर्ट कार्ड, जिसकी न चलने पर फ़ोटो ली जा सके",
+    "other": "अभी कुछ नहीं चलाया गया। आपके खोले पिछले {n} वीडियो यहाँ रहते हैं, हर एक के साथ एक रिपोर्ट कार्ड, जिसकी न चलने पर फ़ोटो ली जा सके"
+  },
+  "The last {n} videos you opened. Pick one for its report card, and take a photo of it when you report a problem": {
+    "one": "आपका खोला पिछला {n} वीडियो। उसका रिपोर्ट कार्ड देखने के लिए उसे चुनें, और समस्या की रिपोर्ट करते समय उसकी फ़ोटो लें",
+    "other": "आपके खोले पिछले {n} वीडियो। रिपोर्ट कार्ड देखने के लिए कोई एक चुनें, और समस्या की रिपोर्ट करते समय उसकी फ़ोटो लें"
+  },
   "Skip buttons": "'छोड़ें' बटन",
   "Which ones the player offers. A part you turn off just plays": "प्लेयर कौन-से बटन दिखाए। जिस हिस्से को आप बंद करते हैं, वह बस चलता रहता है",
   "Autoplay order": "ऑटोप्ले क्रम",
@@ -4714,20 +5134,32 @@
   "No Usenet setup on this device": "इस डिवाइस पर कोई Usenet सेटअप नहीं",
   "Forget Usenet setup?": "Usenet सेटअप भूल जाएँ?",
   "Your {providers} and {indexers} are removed from this device, with what releases did and the statistics.": "आपके {providers} और {indexers} इस डिवाइस से हटा दिए जाएँगे, रिलीज़ के रिकॉर्ड और आँकड़ों सहित।",
-  "{n} providers": {"one":"{n} प्रोवाइडर","other":"{n} प्रोवाइडर"},
-  "{n} indexers": {"one":"{n} इंडेक्सर","other":"{n} इंडेक्सर"},
+  "{n} providers": {
+    "one": "{n} प्रोवाइडर",
+    "other": "{n} प्रोवाइडर"
+  },
+  "{n} indexers": {
+    "one": "{n} इंडेक्सर",
+    "other": "{n} इंडेक्सर"
+  },
   "Usenet setup forgotten": "Usenet सेटअप मिटा दिया गया",
   "Clear manga reading history": "मंगा पढ़ने का इतिहास मिटाएँ",
   "Empties Continue reading and forgets every saved page.": "'पढ़ना जारी रखें' को खाली करता है और हर सहेजा गया पेज भूल जाता है।",
   "No reading history to clear": "मिटाने के लिए पढ़ने का कोई इतिहास नहीं",
   "Clear reading history?": "पढ़ने का इतिहास मिटाएँ?",
-  "Continue reading will be empty ({n} titles).": {"one":"'पढ़ना जारी रखें' खाली हो जाएगा ({n} टाइटल)।","other":"'पढ़ना जारी रखें' खाली हो जाएगा ({n} टाइटल)।"},
+  "Continue reading will be empty ({n} titles).": {
+    "one": "'पढ़ना जारी रखें' खाली हो जाएगा ({n} टाइटल)।",
+    "other": "'पढ़ना जारी रखें' खाली हो जाएगा ({n} टाइटल)।"
+  },
   "Reading history cleared": "पढ़ने का इतिहास मिटा दिया गया",
   "Clear novel reading history": "उपन्यास पढ़ने का इतिहास मिटाएँ",
   "Empties Continue reading and forgets every saved chapter position.": "'पढ़ना जारी रखें' को खाली करता है और अध्यायों में हर सहेजी गई जगह भूल जाता है।",
   "No novel history to clear": "मिटाने के लिए उपन्यास का कोई इतिहास नहीं",
   "Clear novel reading history?": "उपन्यास पढ़ने का इतिहास मिटाएँ?",
-  "Continue reading will be empty ({n} novels).": {"one":"'पढ़ना जारी रखें' खाली हो जाएगा ({n} उपन्यास)।","other":"'पढ़ना जारी रखें' खाली हो जाएगा ({n} उपन्यास)।"},
+  "Continue reading will be empty ({n} novels).": {
+    "one": "'पढ़ना जारी रखें' खाली हो जाएगा ({n} उपन्यास)।",
+    "other": "'पढ़ना जारी रखें' खाली हो जाएगा ({n} उपन्यास)।"
+  },
   "Novel reading history cleared": "उपन्यास पढ़ने का इतिहास मिटा दिया गया",
   "Delete account": "खाता हटाएँ",
   "Deletes @{username} with your profile, friends, messages and synced data. This can't be undone.": "@{username} को आपकी प्रोफ़ाइल, दोस्तों, मैसेज और सिंक किए गए डेटा सहित हटाता है। इसे वापस नहीं लाया जा सकता।",
@@ -4776,7 +5208,10 @@
   "From the lists your addons offer. Installing one adds it to Your addons.": "उन सूचियों से जो आपके ऐड-ऑन देते हैं। किसी को इंस्टॉल करने पर वह आपके ऐड-ऑन में जुड़ जाता है।",
   "Couldn't load this list from {name}.": "{name} से यह सूची लोड नहीं हो सकी।",
   "This list is empty.": "यह सूची खाली है।",
-  "Search {name} ({n} addons)": {"one":"{name} में खोजें ({n} ऐड-ऑन)","other":"{name} में खोजें ({n} ऐड-ऑन)"},
+  "Search {name} ({n} addons)": {
+    "one": "{name} में खोजें ({n} ऐड-ऑन)",
+    "other": "{name} में खोजें ({n} ऐड-ऑन)"
+  },
   "No addons match \"{query}\".": "\"{query}\" से कोई ऐड-ऑन मेल नहीं खाता।",
   "Set up": "सेट करें",
   "Catalogs": "कैटलॉग",
@@ -4786,7 +5221,10 @@
   "Reading its plugins…": "इसके प्लगइन पढ़ रहे हैं…",
   "Reading its plugins: {done} of {total}": "इसके प्लगइन पढ़ रहे हैं: {total} में से {done}",
   "No plugins in this repository.": "इस रिपॉज़िटरी में कोई प्लगइन नहीं है।",
-  "{enabled} of {total} plugins enabled": {"one":"{total} में से {enabled} प्लगइन सक्षम","other":"{total} में से {enabled} प्लगइन सक्षम"},
+  "{enabled} of {total} plugins enabled": {
+    "one": "{total} में से {enabled} प्लगइन सक्षम",
+    "other": "{total} में से {enabled} प्लगइन सक्षम"
+  },
   "All on": "सभी चालू",
   "All off": "सभी बंद",
   "Search {count} plugins…": "{count} प्लगइन खोजें…",
@@ -4796,7 +5234,10 @@
   "None of its plugins lists titles to browse. They still find sources for what you play.": "इसके किसी प्लगइन में ब्राउज़ करने के लिए टाइटल की सूची नहीं है। आप जो चलाते हैं, उसके स्रोत वे अब भी ढूँढते हैं।",
   "Turned on, a plugin's catalogs show on Home, Discover and search, and its titles open on their own pages. Comic and novel plugins show in Manga and Novels.": "चालू करने पर प्लगइन के कैटलॉग होम, डिस्कवर और सर्च में दिखते हैं, और उसके टाइटल अपने पेज पर खुलते हैं। कॉमिक और उपन्यास के प्लगइन मंगा और उपन्यास में दिखते हैं।",
   "In Manga": "मंगा में",
-  "{n} catalogs: {names}{value}": {"one":"{n} कैटलॉग: {names}{value}","other":"{n} कैटलॉग: {names}{value}"},
+  "{n} catalogs: {names}{value}": {
+    "one": "{n} कैटलॉग: {names}{value}",
+    "other": "{n} कैटलॉग: {names}{value}"
+  },
   "Rows on Home · {name}": "होम पर पंक्तियाँ · {name}",
   "A row on Home": "होम पर एक पंक्ति",
   "A card under \"More from {name}\", and on Discover": "\"{name} से और\" के नीचे एक कार्ड, और डिस्कवर टैब पर",
@@ -4902,7 +5343,10 @@
   "The sections in the navbar, in order: top to bottom on the rail; on a phone, the first three in the bar and the rest under More.": "नेविगेशन बार के सेक्शन, क्रम में: साइड बार पर ऊपर से नीचे; फ़ोन पर पहले तीन बार में और बाकी 'और' में।",
   "The sections in the navbar, in order: top to bottom on the rail; on a phone, left to right in a bar that slides.": "नेविगेशन बार के सेक्शन, क्रम में: साइड बार पर ऊपर से नीचे; फ़ोन पर सरकने वाले बार में बाएँ से दाएँ।",
   "Drag a row or use the arrows to move it; switch one off to hide it. VyseTV opens on the first one showing, and Back returns to it. Profile and settings are always there.": "पंक्ति को ले जाने के लिए उसे खींचें या तीर इस्तेमाल करें; छिपाने के लिए बंद करें। VyseTV सबसे पहले दिखने वाले सेक्शन पर खुलता है, और 'वापस' उसी पर लौटाता है। प्रोफ़ाइल और सेटिंग्स हमेशा वहाँ रहती हैं।",
-  "Left out {n} that aren't trackers": {"one":"{n} छोड़ा गया जो ट्रैकर नहीं है","other":"{n} छोड़े गए जो ट्रैकर नहीं हैं"},
+  "Left out {n} that aren't trackers": {
+    "one": "{n} छोड़ा गया जो ट्रैकर नहीं है",
+    "other": "{n} छोड़े गए जो ट्रैकर नहीं हैं"
+  },
   "Offer": "दिखाएँ",
   "Stop offering": "दिखाना बंद करें",
   "Open its report card": "इसका रिपोर्ट कार्ड खोलें",
@@ -4934,13 +5378,22 @@
   "Type server addresses, passwords and API keys on your phone instead of with the remote.": "सर्वर के पते, पासवर्ड और API कुंजियाँ रिमोट के बजाय अपने फ़ोन पर लिखें।",
   "NNTP providers": "NNTP प्रोवाइडर",
   "None added yet": "अभी कोई नहीं जोड़ा गया",
-  "{n} providers, {on} on": {"one":"{n} प्रोवाइडर, {on} चालू","other":"{n} प्रोवाइडर, {on} चालू"},
-  "{count}. {host}:{port} • {n} connections • Priority {priority}": {"one":"{count}. {host}:{port} • {n} कनेक्शन • प्राथमिकता {priority}","other":"{count}. {host}:{port} • {n} कनेक्शन • प्राथमिकता {priority}"},
+  "{n} providers, {on} on": {
+    "one": "{n} प्रोवाइडर, {on} चालू",
+    "other": "{n} प्रोवाइडर, {on} चालू"
+  },
+  "{count}. {host}:{port} • {n} connections • Priority {priority}": {
+    "one": "{count}. {host}:{port} • {n} कनेक्शन • प्राथमिकता {priority}",
+    "other": "{count}. {host}:{port} • {n} कनेक्शन • प्राथमिकता {priority}"
+  },
   "Add NNTP provider": "NNTP प्रोवाइडर जोड़ें",
   "That is as many providers as there can be (64).": "इससे ज़्यादा प्रोवाइडर नहीं हो सकते (64)।",
   "Priority {priority}": "प्राथमिकता {priority}",
   "Newznab indexers": "Newznab इंडेक्सर",
-  "{n} indexers, {on} on": {"one":"{n} इंडेक्सर, {on} चालू","other":"{n} इंडेक्सर, {on} चालू"},
+  "{n} indexers, {on} on": {
+    "one": "{n} इंडेक्सर, {on} चालू",
+    "other": "{n} इंडेक्सर, {on} चालू"
+  },
   "Add Newznab indexer": "Newznab इंडेक्सर जोड़ें",
   "That is as many indexers as there can be (20).": "इससे ज़्यादा इंडेक्सर नहीं हो सकते (20)।",
   "Search lower priorities only as fallback": "कम प्राथमिकता वालों में सिर्फ़ विकल्प के तौर पर खोजें",
@@ -4959,7 +5412,10 @@
   "Maximum release size": "रिलीज़ का अधिकतम साइज़",
   "A season pack counts per episode when the season says how many it has.": "अगर सीज़न में एपिसोड की संख्या पता हो, तो सीज़न पैक का साइज़ प्रति एपिसोड गिना जाता है।",
   "Maximum release age": "रिलीज़ की अधिकतम उम्र",
-  "{n} days": {"one":"{n} दिन","other":"{n} दिन"},
+  "{n} days": {
+    "one": "{n} दिन",
+    "other": "{n} दिन"
+  },
   "Maximum results": "अधिकतम नतीजे",
   "Results shown in all, from every indexer, after the filters and sorting. An indexer's own fetch limit stays as it is.": "फ़िल्टर और क्रम के बाद सभी इंडेक्सर से कुल दिखाए जाने वाले नतीजे। हर इंडेक्सर की अपनी सीमा वैसी ही रहती है।",
   "Default fetch limit": "नतीजे लाने की डिफ़ॉल्ट सीमा",
@@ -5058,7 +5514,6 @@
   "Add tier": "स्तर जोड़ें",
   "Rules": "नियम",
   "Every matching score rule adds its points. Require and Exclude are filters; a minimum remaining count applies one only when enough releases are left. Rules read release names and what indexers say, not the video itself.": "मेल खाने वाला हर स्कोर नियम अपने अंक जोड़ता है। 'ज़रूरी' और 'हटाएँ' फ़िल्टर हैं; न्यूनतम संख्या होने पर फ़िल्टर तभी लगता है जब काफ़ी रिलीज़ बचें। नियम रिलीज़ के नाम और इंडेक्सर की जानकारी पढ़ते हैं, वीडियो को नहीं।",
-  "Add rule": "नियम जोड़ें",
   "Copy and paste": "कॉपी और पेस्ट",
   "To bring in a profile copied elsewhere, paste it on your phone: Edit on your phone, then Usenet.": "कहीं और कॉपी की गई प्रोफ़ाइल लाने के लिए उसे अपने फ़ोन पर पेस्ट करें: अपने फ़ोन पर बदलें, फिर Usenet।",
   "Share this profile, or bring in one copied from VyseTV elsewhere. A profile holds no passwords or API keys.": "यह प्रोफ़ाइल शेयर करें, या कहीं और VyseTV से कॉपी की गई प्रोफ़ाइल लाएँ। प्रोफ़ाइल में कोई पासवर्ड या API कुंजी नहीं होती।",
@@ -5111,8 +5566,14 @@
   "Applying…": "लागू कर रहे हैं…",
   "Tune {name}": "{name} ट्यून करें",
   "Checking the connection limit: {count} accepted so far…": "कनेक्शन सीमा जाँच रहे हैं: अब तक {count} स्वीकार हुए…",
-  "Measuring port {port} with {n} connections…": {"one":"{n} कनेक्शन के साथ पोर्ट {port} माप रहे हैं…","other":"{n} कनेक्शन के साथ पोर्ट {port} माप रहे हैं…"},
-  "Measuring {n} connections…": {"one":"{n} कनेक्शन माप रहे हैं…","other":"{n} कनेक्शन माप रहे हैं…"},
+  "Measuring port {port} with {n} connections…": {
+    "one": "{n} कनेक्शन के साथ पोर्ट {port} माप रहे हैं…",
+    "other": "{n} कनेक्शन के साथ पोर्ट {port} माप रहे हैं…"
+  },
+  "Measuring {n} connections…": {
+    "one": "{n} कनेक्शन माप रहे हैं…",
+    "other": "{n} कनेक्शन माप रहे हैं…"
+  },
   "Could not download the test data. Check the internet connection and try again.": "टेस्ट डेटा डाउनलोड नहीं हो सका। इंटरनेट कनेक्शन जाँचें और फिर से कोशिश करें।",
   "This provider does not have the test articles, so its speed could not be measured.": "इस प्रोवाइडर के पास टेस्ट आर्टिकल नहीं हैं, इसलिए इसकी स्पीड नहीं मापी जा सकी।",
   "Too little arrived to measure a speed. Try again later.": "स्पीड मापने लायक डेटा नहीं पहुँचा। बाद में फिर से कोशिश करें।",
@@ -5158,7 +5619,10 @@
   "Previous station": "पिछला स्टेशन",
   "Next station": "अगला स्टेशन",
   "Sleep timer (15, 30, 60 minutes)": "स्लीप टाइमर (15, 30, 60 मिनट)",
-  "Stops in {n} min": {"one":"{n} मिनट में रुकेगा","other":"{n} मिनट में रुकेगा"},
+  "Stops in {n} min": {
+    "one": "{n} मिनट में रुकेगा",
+    "other": "{n} मिनट में रुकेगा"
+  },
   "Remove this stream": "यह स्ट्रीम हटाएँ",
   "A stream link starts with http:// or https://": "स्ट्रीम का लिंक http:// या https:// से शुरू होता है",
   "Stream link": "स्ट्रीम का लिंक",
@@ -5188,7 +5652,10 @@
   "Mixed genres": "मिली-जुली शैलियाँ",
   "TV shows": "सीरीज़",
   "Mix genres": "शैलियाँ मिलाएँ",
-  "  ·  {n} titles": {"one":"  ·  {n} टाइटल","other":"  ·  {n} टाइटल"},
+  "  ·  {n} titles": {
+    "one": "  ·  {n} टाइटल",
+    "other": "  ·  {n} टाइटल"
+  },
   "Nothing has all of these. Try fewer must-haves or exclusions.": "इन सबके साथ कुछ नहीं मिला। ज़रूरी चीज़ें या हटाई गई चीज़ें कम करके देखें।",
   "Remove {label}": "{label} हटाएँ",
   "Nothing to search": "खोजने के लिए कुछ नहीं",
@@ -5227,7 +5694,10 @@
   "No episodes in this season yet.": "इस सीज़न में अभी कोई एपिसोड नहीं।",
   "Mark unwatched": "नहीं देखा मार्क करें",
   "Directed by": "निर्देशन",
-  "{n} shows": {"one":"{n} सीरीज़","other":"{n} सीरीज़"},
+  "{n} shows": {
+    "one": "{n} सीरीज़",
+    "other": "{n} सीरीज़"
+  },
   "Couldn't load {title}": "{title} लोड नहीं हो सका",
   "Empty for now": "फ़िलहाल खाली",
   "Nothing in this library yet.": "इस लाइब्रेरी में अभी कुछ नहीं है।",
@@ -5236,7 +5706,10 @@
   "You're in, {who}": "आप अंदर हैं, {who}",
   "No servers on this account yet. Ones shared with you later will show up here.": "इस खाते पर अभी कोई सर्वर नहीं है। आपके साथ बाद में शेयर किए गए सर्वर यहाँ दिखेंगे।",
   "Found {name}.": "{name} मिला।",
-  "Found {n} servers.": {"one":"{n} सर्वर मिला।","other":"{n} सर्वर मिले।"},
+  "Found {n} servers.": {
+    "one": "{n} सर्वर मिला।",
+    "other": "{n} सर्वर मिले।"
+  },
   "Welcome, {who}": "स्वागत है, {who}",
   "Connected to {serverName}.": "{serverName} से कनेक्ट हो गया।",
   "The code expired. Get a new one.": "कोड की समय-सीमा खत्म हो गई। नया लें।",
@@ -5313,7 +5786,10 @@
   "The highest-rated titles of all time": "अब तक की सबसे ऊँची रेटिंग वाले टाइटल",
   "Joined LAN Bubble {bubbleId}": "LAN बबल {bubbleId} से जुड़ गए",
   "{name} sent you a friend request": "{name} ने आपको दोस्ती का अनुरोध भेजा",
-  "{n} new friend requests": {"one":"दोस्ती का {n} नया अनुरोध","other":"दोस्ती के {n} नए अनुरोध"},
+  "{n} new friend requests": {
+    "one": "दोस्ती का {n} नया अनुरोध",
+    "other": "दोस्ती के {n} नए अनुरोध"
+  },
   "Music is on in your room. Open the room to listen along.": "आपके रूम में संगीत चल रहा है। साथ सुनने के लिए रूम खोलें।",
   "{title} is on in your room. Open the room to watch together.": "आपके रूम में {title} चल रहा है। साथ देखने के लिए रूम खोलें।",
   "Lounge": "लाउंज",
@@ -5523,32 +5999,68 @@
   "Any (OR)": "कोई भी (OR)",
   "Must have (AND)": "ज़रूरी (AND)",
   "Exclude (NOT)": "हटाएँ (NOT)",
-  "Removed {n} songs from Liked songs": {"one":"पसंद किए गए गानों से {n} गाना हटाया गया","other":"पसंद किए गए गानों से {n} गाने हटाए गए"},
+  "Removed {n} songs from Liked songs": {
+    "one": "पसंद किए गए गानों से {n} गाना हटाया गया",
+    "other": "पसंद किए गए गानों से {n} गाने हटाए गए"
+  },
   "Already in Liked songs": "पहले से पसंद किए गए गानों में है",
-  "Added {n} songs to Liked songs": {"one":"पसंद किए गए गानों में {n} गाना जोड़ा गया","other":"पसंद किए गए गानों में {n} गाने जोड़े गए"},
-  "Playing next: {n} songs": {"one":"इसके बाद चलेगा: {n} गाना","other":"इसके बाद चलेंगे: {n} गाने"},
-  "Added {n} songs to the queue": {"one":"कतार में {n} गाना जोड़ा गया","other":"कतार में {n} गाने जोड़े गए"},
+  "Added {n} songs to Liked songs": {
+    "one": "पसंद किए गए गानों में {n} गाना जोड़ा गया",
+    "other": "पसंद किए गए गानों में {n} गाने जोड़े गए"
+  },
+  "Playing next: {n} songs": {
+    "one": "इसके बाद चलेगा: {n} गाना",
+    "other": "इसके बाद चलेंगे: {n} गाने"
+  },
+  "Added {n} songs to the queue": {
+    "one": "कतार में {n} गाना जोड़ा गया",
+    "other": "कतार में {n} गाने जोड़े गए"
+  },
   "Tap songs": "गानों पर टैप करें",
   "Click the songs you want": "जो गाने चाहिए उन पर क्लिक करें",
   "Like them all": "सभी को लाइक करें",
   "Unlike": "लाइक हटाएँ",
   "Select songs": "गाने चुनें",
   "Nothing new from {label}": "{label} से कुछ नया नहीं",
-  "Brought in {n} from {label}": {"one":"{label} से {n} लाया गया","other":"{label} से {n} लाए गए"},
+  "Brought in {n} from {label}": {
+    "one": "{label} से {n} लाया गया",
+    "other": "{label} से {n} लाए गए"
+  },
   "plan to watch, watching and on hold lists": "देखने की योजना, देख रहे हैं और रोके हुए की सूचियाँ",
   "Planning list": "योजना वाली सूची",
   "Couldn't read your {label} lists: {e}": "आपकी {label} सूचियाँ पढ़ी नहीं जा सकीं: {e}",
   "The import stopped part-way: {e}": "इंपोर्ट बीच में रुक गया: {e}",
   "Reading your {label} lists…": "आपकी {label} सूचियाँ पढ़ रहे हैं…",
   "Everything on {label} is already in VyseTV.": "{label} पर मौजूद सब कुछ पहले से VyseTV में है।",
-  "Found {n} titles on {label}. Nothing there changes.": {"one":"{label} पर {n} टाइटल मिला। वहाँ कुछ नहीं बदलता।","other":"{label} पर {n} टाइटल मिले। वहाँ कुछ नहीं बदलता।"},
-  "{n} from your {watchlist}. New ones there keep coming in.": {"one":"आपकी {watchlist} से {n}। वहाँ जुड़ने वाले नए टाइटल आते रहेंगे।","other":"आपकी {watchlist} से {n}। वहाँ जुड़ने वाले नए टाइटल आते रहेंगे।"},
+  "Found {n} titles on {label}. Nothing there changes.": {
+    "one": "{label} पर {n} टाइटल मिला। वहाँ कुछ नहीं बदलता।",
+    "other": "{label} पर {n} टाइटल मिले। वहाँ कुछ नहीं बदलता।"
+  },
+  "{n} from your {watchlist}. New ones there keep coming in.": {
+    "one": "आपकी {watchlist} से {n}। वहाँ जुड़ने वाले नए टाइटल आते रहेंगे।",
+    "other": "आपकी {watchlist} से {n}। वहाँ जुड़ने वाले नए टाइटल आते रहेंगे।"
+  },
   "History and Continue watching": "इतिहास और देखना जारी रखें",
-  "{n} with films or episodes watched there (the newest), ticked here": {"one":"{n} जिसकी फ़िल्म या एपिसोड वहाँ देखे गए (सबसे नया), यहाँ मार्क किया गया","other":"{n} जिनकी फ़िल्में या एपिसोड वहाँ देखे गए (सबसे नए), यहाँ मार्क किए गए"},
-  "{n} with films or episodes watched there, ticked here": {"one":"{n} जिसकी फ़िल्म या एपिसोड वहाँ देखे गए, यहाँ मार्क किया गया","other":"{n} जिनकी फ़िल्में या एपिसोड वहाँ देखे गए, यहाँ मार्क किए गए"},
-  "{n} watched (the newest)": {"one":"{n} देखा हुआ (सबसे नया)","other":"{n} देखे हुए (सबसे नए)"},
-  "{n} watched": {"one":"{n} देखा हुआ","other":"{n} देखे हुए"},
-  "{n} to pick up where you left off": {"one":"{n} जिसे वहीं से जारी रख सकते हैं","other":"{n} जिन्हें वहीं से जारी रख सकते हैं"},
+  "{n} with films or episodes watched there (the newest), ticked here": {
+    "one": "{n} जिसकी फ़िल्म या एपिसोड वहाँ देखे गए (सबसे नया), यहाँ मार्क किया गया",
+    "other": "{n} जिनकी फ़िल्में या एपिसोड वहाँ देखे गए (सबसे नए), यहाँ मार्क किए गए"
+  },
+  "{n} with films or episodes watched there, ticked here": {
+    "one": "{n} जिसकी फ़िल्म या एपिसोड वहाँ देखे गए, यहाँ मार्क किया गया",
+    "other": "{n} जिनकी फ़िल्में या एपिसोड वहाँ देखे गए, यहाँ मार्क किए गए"
+  },
+  "{n} watched (the newest)": {
+    "one": "{n} देखा हुआ (सबसे नया)",
+    "other": "{n} देखे हुए (सबसे नए)"
+  },
+  "{n} watched": {
+    "one": "{n} देखा हुआ",
+    "other": "{n} देखे हुए"
+  },
+  "{n} to pick up where you left off": {
+    "one": "{n} जिसे वहीं से जारी रख सकते हैं",
+    "other": "{n} जिन्हें वहीं से जारी रख सकते हैं"
+  },
   "Connect {label} from VyseTV on a computer for now": "फ़िलहाल {label} को कंप्यूटर पर VyseTV से कनेक्ट करें",
   "{label} connected": "{label} कनेक्ट हो गया",
   "{label} connected as {name}": "{label} {name} के रूप में कनेक्ट हो गया",

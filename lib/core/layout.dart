@@ -85,6 +85,20 @@ class Layout {
 
   static bool isPhone(BuildContext context) => of(context) == FormFactor.phone;
 
+  static bool isLandscape(BuildContext context) {
+    final s = MediaQuery.sizeOf(context);
+    return s.width > s.height;
+  }
+
+  static bool isShort(BuildContext context) => MediaQuery.sizeOf(context).height < 520;
+
+  static bool isLandscapePhone(BuildContext context) => isPhone(context) && isLandscape(context) && MediaQuery.sizeOf(context).width >= 560;
+
+  static bool isLargeDesktop(BuildContext context) => MediaQuery.sizeOf(context).width >= 1600;
+
+  /// Bottom clearance reserved for the phone tab bar (compact on short landscape phones).
+  static double phoneBarClearance(BuildContext context) => isShort(context) ? 58 : 88;
+
   /// Left edge of page content, clearing the floating rail.
   static double inset(BuildContext context) => LayoutFrame.of(context)?.inset ?? switch (of(context)) {
         FormFactor.phone => 16,

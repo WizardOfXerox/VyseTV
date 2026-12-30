@@ -556,8 +556,8 @@ Future<bool> _delete(BuildContext context, List<DownloadItem> items, {String? ti
         coming ? tr('Stop and remove this download?') : trn(items.length, 'Delete this download?', 'Delete {n} downloads?'),
         style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
       ),
-      content: SizedBox(
-        width: 380,
+      content: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 380),
         child: ownText(
           coming
               ? tr("What's been downloaded of {title} so far is deleted.", {'title': one.title})
@@ -684,7 +684,8 @@ Future<void> _reveal(BuildContext context, String path, {required bool folder}) 
       backgroundColor: VyseColors.surfaceHi,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
       title: Text(tr('Where it is'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-      content: SizedBox(width: 380, child: SelectableText(path, style: TextStyle(color: VyseColors.textDim, height: 1.45, fontSize: 13))),
+      content: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 380), child: SelectableText(path, style: TextStyle(color: VyseColors.textDim, height: 1.45, fontSize: 13))),
       actions: [
         TextButton(
           onPressed: () {

@@ -360,11 +360,16 @@ class _HomePageState extends State<HomePage> {
     // A TV: TV M3's grid at 960 x 540 dp (posters 124 wide, landscape cards 196: TV M3's five
     // and four across), and a hero short enough that the first row peeks under it.
     final tv = tvLook;
+    final short = Layout.isShort(context);
     final heroH = phone
-        ? (size.height * .74).clamp(460.0, 700.0)
+        ? (short
+            ? (size.height * .74).clamp(220.0, size.height)
+            : (size.height * .74).clamp(360.0, 700.0).clamp(0.0, size.height * .82))
         : tv
             ? size.height * .8
-            : (size.height * .86).clamp(500.0, 1200.0);
+            : short
+                ? (size.height * .84).clamp(260.0, size.height)
+                : (size.height * .86).clamp(380.0, 1080.0).clamp(0.0, size.height * .88);
 
     // Settings > Appearance > Home (out of the box: classic, at the standard size)
     final cards = HomeLook.cards;

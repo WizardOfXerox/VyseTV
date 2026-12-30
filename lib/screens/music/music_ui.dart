@@ -547,8 +547,8 @@ class _PlaylistEditorState extends State<_PlaylistEditor> {
     backgroundColor: VyseColors.surfaceHi,
     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
     title: ownText(widget.existing == null ? tr('New playlist') : tr('Edit playlist'), style: const TextStyle(fontWeight: FontWeight.w800)),
-    content: SizedBox(
-      width: 400,
+    content: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 400),
       child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         TextField(controller: _name, autofocus: true, maxLength: 80, decoration: _field(tr('Name')), onSubmitted: (_) => _save()),
         const SizedBox(height: 4),
