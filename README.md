@@ -33,7 +33,7 @@ This is the source code of VyseTV, a free app for Windows, Android, macOS, Linux
   - [Anime](#anime)
   - [Live TV](#live-tv)
   - [Music](#music)
-  - [Manga and audiobooks](#manga-and-audiobooks)
+  - [Manga, novels and audiobooks](#manga-novels-and-audiobooks)
   - [Downloads](#downloads)
   - [Your own servers](#your-own-servers)
   - [Party](#party)
@@ -101,7 +101,7 @@ The player is built on mpv. It is the part of the app the most work went into, a
 - **Real HDR.** 4K HDR is shown as HDR on an HDR screen and mapped to SDR on one that isn't.
 - **Lossless surround, up to 7.1.** TrueHD, DTS-HD and Atmos are passed straight through to a receiver or soundbar.
 - **Hardware decoding.** 4K and 10-bit HEVC are decoded by the graphics card, not the processor.
-- **Upscaling.** Anime4K, ArtCNN and NVScaler shaders sharpen lower-resolution video while it plays.
+- **Upscaling.** 14 mpv shader presets sharpen lower-resolution video while it plays: **NVIDIA Image Scaling** (auto-skipped on HDR), **ArtCNN** (`C4F16` and `C4F32` with denoise and sharpen variants), and **Anime4K** (line restore, 2× neural upscale, and Mode A, each with standard and high-quality chains). Available under **Settings → Upscaling** on mpv playback; Android TV offers Off and NVIDIA Image Scaling only.
 - **Refresh-rate matching.** The screen switches to the film's frame rate so motion stays even.
 - **Subtitles.** Full ASS rendering with libass, a style menu (the same one in Settings and in the player), a sync panel for subtitles that run early or late, and the old Windows code pages that many SRT files still use. Subtitle addons plug in next to the built-in lookup.
 - **Skipping.** Skip buttons for intros, recaps, previews and credits, wherever TheIntroDB has the timings.
@@ -136,11 +136,12 @@ Anime has its own section, browsed from AniList with its filters (season, format
 
 ### Music
 
-Music is browsed from YouTube Music: search, home, artists, albums, playlists, charts, moods and radio. Your liked songs and playlists are kept with your account, lyrics show while a song plays, and the player keeps going while you use the rest of the app. One thing plays at a time: starting a film pauses the music, and the other way round.
+Music is browsed from YouTube Music: search, home, artists, albums, playlists, charts, moods and radio, plus your own **OpenSubsonic** servers. Your liked songs and playlists are kept with your account, lyrics show while a song plays, and the player keeps going while you use the rest of the app. One thing plays at a time: starting a film pauses the music, and the other way round.
 
-### Manga and audiobooks
+### Manga, novels and audiobooks
 
-- **Manga.** A library and a reader that remembers your page and your reading mode.
+- **Manga.** A library and reader that remembers your page and reading mode, with two-finger pinch-to-zoom (double-tap to reset in scroll mode), seamless prefetched next-chapter advancement on overscroll, a searchable chapter menu, failed-panel retry, a Crisp contrast filter, per-field metadata locks, and additional mirrors (`mgeko.cc`, `manhwaindo.im`, `voratoon.co`).
+- **Novels.** Built-in novel sources plus **Project Gutenberg / Open Library** browsing, a reader with WebNovel-style controls, seamless prefetched next-chapter advancement on overscroll, optional AI translation with a monthly quota guard, and **KOReader Sync (`kosync`)** settings.
 - **Audiobooks.** Search, listen, and pick up where you stopped.
 
 ### Downloads
@@ -447,6 +448,7 @@ The private half of the release key is not in this repository and never will be.
 - **Music that won't play.** `vyse_music/music-log.txt` in the temp folder: one block per song, with what was asked for and what came back.
 - **Subtitles that vanish or drift.** `vyse_subs/subtitle-log.txt` in the temp folder, one section per player session.
 - **Windows renderer.** The app runs on Skia on Windows. Impeller made the home spotlight stutter, and the opt-out is in `windows/runner/main.cpp`.
+- **Android renderer & texture cap.** Android probes GPU texture capacity on first boot (`lib/core/platform/gpu_texture_cap.dart`) and automatically falls back to Skia on `MT6835` or after a native Impeller crash (`FlutterRendererPolicy.kt`).
 
 ## Help, bugs and ideas
 

@@ -33,11 +33,37 @@ class Upscaler {
     off,
     nvscaler,
     Upscaler('artcnn', 'ArtCNN', 'Anime & art · neural upscale', ['artcnn/ArtCNN_C4F16.glsl']),
+    Upscaler('artcnn_dn', 'ArtCNN · denoise', 'Anime & art · neural upscale + denoise', ['artcnn/ArtCNN_C4F16_DN.glsl']),
+    Upscaler('artcnn_ds', 'ArtCNN · sharpen', 'Anime & art · neural upscale + sharpen', ['artcnn/ArtCNN_C4F16_DS.glsl']),
     Upscaler('artcnn_hq', 'ArtCNN · high quality', 'Anime & art · needs a strong GPU', ['artcnn/ArtCNN_C4F32.glsl']),
+    Upscaler('artcnn_hq_dn', 'ArtCNN HQ · denoise', 'Anime & art · high quality + denoise', ['artcnn/ArtCNN_C4F32_DN.glsl']),
+    Upscaler('artcnn_hq_ds', 'ArtCNN HQ · sharpen', 'Anime & art · high quality + sharpen', ['artcnn/ArtCNN_C4F32_DS.glsl']),
     Upscaler('anime4k', 'Anime4K', 'Anime · restores lines', ['anime4k/Anime4K_Clamp_Highlights.glsl', 'anime4k/Anime4K_Restore_CNN_M.glsl']),
     Upscaler('anime4k_hq', 'Anime4K · high quality', 'Anime · needs a strong GPU', [
       'anime4k/Anime4K_Clamp_Highlights.glsl',
       'anime4k/Anime4K_Restore_CNN_VL.glsl',
+    ]),
+    Upscaler('anime4k_upscale', 'Anime4K · 2× upscale', 'Anime · 2× neural upscale', [
+      'anime4k/Anime4K_Clamp_Highlights.glsl',
+      'anime4k/Anime4K_Upscale_CNN_x2_M.glsl',
+      'anime4k/Anime4K_AutoDownscalePre_x2.glsl',
+    ]),
+    Upscaler('anime4k_upscale_hq', 'Anime4K · 2× upscale (HQ)', 'Anime · HQ 2× neural upscale', [
+      'anime4k/Anime4K_Clamp_Highlights.glsl',
+      'anime4k/Anime4K_Upscale_CNN_x2_VL.glsl',
+      'anime4k/Anime4K_AutoDownscalePre_x2.glsl',
+    ]),
+    Upscaler('anime4k_mode_a', 'Anime4K · Mode A', 'Anime · restore lines + 2× upscale', [
+      'anime4k/Anime4K_Clamp_Highlights.glsl',
+      'anime4k/Anime4K_Restore_CNN_M.glsl',
+      'anime4k/Anime4K_Upscale_CNN_x2_M.glsl',
+      'anime4k/Anime4K_AutoDownscalePre_x2.glsl',
+    ]),
+    Upscaler('anime4k_mode_a_hq', 'Anime4K · Mode A (HQ)', 'Anime · HQ restore + 2× upscale', [
+      'anime4k/Anime4K_Clamp_Highlights.glsl',
+      'anime4k/Anime4K_Restore_CNN_VL.glsl',
+      'anime4k/Anime4K_Upscale_CNN_x2_VL.glsl',
+      'anime4k/Anime4K_AutoDownscalePre_x2.glsl',
     ]),
   ];
 

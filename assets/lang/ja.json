@@ -5932,5 +5932,21 @@
   "Crisp": "Crisp",
   "AI Quota": "AI Quota",
   "Monthly budget": "Monthly budget",
-  "KOReader Sync (kosync)": "KOReader Sync (kosync)"
+  "KOReader Sync (kosync)": "KOReader Sync (kosync)",
+  "ArtCNN · denoise": "ArtCNN · denoise",
+  "Anime & art · neural upscale + denoise": "Anime & art · neural upscale + denoise",
+  "ArtCNN · sharpen": "ArtCNN · sharpen",
+  "Anime & art · neural upscale + sharpen": "Anime & art · neural upscale + sharpen",
+  "ArtCNN HQ · denoise": "ArtCNN HQ · denoise",
+  "Anime & art · high quality + denoise": "Anime & art · high quality + denoise",
+  "ArtCNN HQ · sharpen": "ArtCNN HQ · sharpen",
+  "Anime & art · high quality + sharpen": "Anime & art · high quality + sharpen",
+  "Anime4K · 2× upscale": "Anime4K · 2× upscale",
+  "Anime · 2× neural upscale": "Anime · 2× neural upscale",
+  "Anime4K · 2× upscale (HQ)": "Anime4K · 2× upscale (HQ)",
+  "Anime · HQ 2× neural upscale": "Anime · HQ 2× neural upscale",
+  "Anime4K · Mode A": "Anime4K · Mode A",
+  "Anime · restore lines + 2× upscale": "Anime · restore lines + 2× upscale",
+  "Anime4K · Mode A (HQ)": "Anime4K · Mode A (HQ)",
+  "Anime · HQ restore + 2× upscale": "Anime · HQ restore + 2× upscale"
 }
