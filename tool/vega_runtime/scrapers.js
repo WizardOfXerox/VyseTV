@@ -110,7 +110,7 @@ var __scrapers = (function () {
       var list = Array.isArray(r) ? r : (r && (r.metas || r.items || r.results)) || [];
       return {
         metas: (Array.isArray(list) ? list : []).filter(function (m) { return m && m.id != null && (m.name || m.title); }),
-        next: r && !Array.isArray(r) && r.nextPageToken != null ? String(r.nextPageToken) : undefined
+        next: r && !Array.isArray(r) && (r.nextPageToken != null || r.next != null) ? String(r.nextPageToken != null ? r.nextPageToken : r.next) : undefined
       };
     },
     // A title's details, Stremio's way ({ meta }); null when the script has none to give.

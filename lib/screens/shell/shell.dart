@@ -576,12 +576,15 @@ class _AppShellState extends State<AppShell> {
     }
   }
 
+  bool get _profileOpen => (_settingsCounts[_current] ?? 0) > 0;
+
   /// A Settings page opened or closed in the navigator of section [id].
   void _settingsRoute(String id, bool opened) {
     final prev = _settingsCounts[id] ?? 0;
     final next = opened ? prev + 1 : (prev > 0 ? prev - 1 : 0);
     _settingsCounts[id] = next;
     if (id != _current) return; // the tab is offstage
+    if ((prev > 0) != (next > 0) && mounted) setState(() {});
     if (!opened) {
       // after the pop that reported it has finished
       scheduleMicrotask(_settle);
@@ -830,6 +833,7 @@ class _AppShellState extends State<AppShell> {
               child: SideRail(
                 items: sections,
                 selected: _current,
+                profileOpen: _profileOpen,
                 onSelect: _select,
                 onProfile: _openProfile,
                 onOpenChanged: (v) => setState(() => _railOpen = v),
@@ -873,7 +877,7 @@ class _AppShellState extends State<AppShell> {
                   ? const SizedBox.shrink()
                   : DpadRegion(
                       node: _navRegion,
-                      child: BottomBar(items: sections, selected: _current, onSelect: _select, onProfile: _openProfile, focusNodeFor: _navNode),
+                      child: BottomBar(items: sections, selected: _current, profileOpen: _profileOpen, onSelect: _select, onProfile: _openProfile, focusNodeFor: _navNode),
                     ),
             ),
           ),
@@ -1012,9 +1016,13 @@ class SideRail extends StatefulWidget {
     required this.onSelect,
     required this.onOpenChanged,
     required this.onProfile,
+    this.profileOpen = false,
     this.region,
     this.focusNodeFor,
   });
+
+  /// Whether Profile/Settings is open over the current section.
+  final bool profileOpen;
 
   /// The rail's focus region: the rail opens while focus is in it, as it does under the mouse.
   final FocusScopeNode? region;
@@ -1109,7 +1117,7 @@ class _SideRailState extends State<SideRail> {
                         key: ValueKey(item.id),
                         item: item,
                         height: itemH,
-                        active: item.id == widget.selected,
+                        active: !widget.profileOpen && item.id == widget.selected,
                         open: _open,
                         onTap: () => widget.onSelect(item.id),
                         focusNode: widget.focusNodeFor?.call(item.id),
@@ -1119,7 +1127,7 @@ class _SideRailState extends State<SideRail> {
               ),
             ),
             _RailFloating(open: _open),
-            _RailProfile(open: _open, onTap: widget.onProfile, focusNode: widget.focusNodeFor?.call('profile')),
+            _RailProfile(open: _open, active: widget.profileOpen, onTap: widget.onProfile, focusNode: widget.focusNodeFor?.call('profile')),
             const SizedBox(height: 20),
           ]);
         }),
@@ -1158,7 +1166,7 @@ class _SideRailState extends State<SideRail> {
                 child: Stack(children: [
                   // The visor: a slit of light at the window's edge that glides to the selected item.
                   // (in glass a drop lies under it instead)
-                  if (at >= 0 && !Liquid.on)
+                  if (at >= 0 && !Liquid.on && !widget.profileOpen)
                   AnimatedPositionedDirectional(
                     duration: const Duration(milliseconds: 420),
                     curve: Curves.easeOutCubic,
@@ -1174,7 +1182,7 @@ class _SideRailState extends State<SideRail> {
                     ),
                   ),
                   LiquidTrack(
-                    selected: widget.selected,
+                    selected: widget.profileOpen ? 'profile' : widget.selected,
                     inset: EdgeInsets.symmetric(horizontal: 14, vertical: itemH < 44 ? 1 : (itemH - 46).clamp(2.0, 10.0) / 2 + 1),
                     child: Column(children: [
                       for (final item in items)
@@ -1185,7 +1193,7 @@ class _SideRailState extends State<SideRail> {
                             key: ValueKey(item.id),
                             item: item,
                             height: itemH,
-                            active: item.id == widget.selected,
+                            active: !widget.profileOpen && item.id == widget.selected,
                             open: _open,
                             onTap: () => widget.onSelect(item.id),
                             focusNode: widget.focusNodeFor?.call(item.id),
@@ -1197,7 +1205,7 @@ class _SideRailState extends State<SideRail> {
               ),
             ),
             _RailFloating(open: _open),
-            _RailProfile(open: _open, onTap: widget.onProfile, focusNode: widget.focusNodeFor?.call('profile')),
+            _RailProfile(open: _open, active: widget.profileOpen, onTap: widget.onProfile, focusNode: widget.focusNodeFor?.call('profile')),
             const SizedBox(height: 20),
           ]);
         })),
@@ -1379,8 +1387,9 @@ class _RailItem extends StatelessWidget {
 }
 
 class _RailProfile extends StatelessWidget {
-  const _RailProfile({required this.open, required this.onTap, this.focusNode});
+  const _RailProfile({required this.open, required this.onTap, this.active = false, this.focusNode});
   final bool open;
+  final bool active;
   final VoidCallback onTap;
   final FocusNode? focusNode;
 
@@ -1395,6 +1404,7 @@ class _RailProfile extends StatelessWidget {
           focusNode: focusNode,
           height: 56,
           open: open,
+          selected: active,
           label: AppSettings.displayName.value,
           icon: (_) => const Avatar(size: 32),
         )
@@ -1406,7 +1416,19 @@ class _RailProfile extends StatelessWidget {
         builder: (context, hovered, _) => SizedBox(
           height: 56,
           child: Row(children: [
-            const SizedBox(width: Layout.railCollapsed, child: Center(child: Avatar(size: 32))),
+            SizedBox(
+              width: Layout.railCollapsed,
+              child: Center(
+                child: Container(
+                  padding: const EdgeInsets.all(2),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(color: active ? VyseColors.accent : Colors.transparent, width: 2),
+                  ),
+                  child: const Avatar(size: 32),
+                ),
+              ),
+            ),
             Expanded(
               child: AnimatedOpacity(
                 opacity: open ? 1 : 0,
@@ -1419,7 +1441,7 @@ class _RailProfile extends StatelessWidget {
                       style: TextStyle(
                         fontWeight: FontWeight.w700,
                         fontSize: 16,
-                        color: hovered ? VyseColors.text : VyseColors.textDim,
+                        color: active || hovered ? VyseColors.text : VyseColors.textDim,
                       )),
                 ),
               ),
@@ -1435,25 +1457,52 @@ class _RailProfile extends StatelessWidget {
         focusInset: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
         builder: (context, hovered, _) => SizedBox(
           height: 56,
-          child: Row(children: [
-            const SizedBox(width: Layout.railCollapsed, child: Center(child: Avatar(size: 32))),
-            Expanded(
-              child: AnimatedOpacity(
-                opacity: open ? 1 : 0,
-                duration: const Duration(milliseconds: 200),
-                child: ValueListenableBuilder(
-                  valueListenable: AppSettings.displayName,
-                  builder: (context, name, _) => ownText(name,
-                      maxLines: 1,
-                      softWrap: false,
-                      style: TextStyle(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 16,
-                        color: hovered ? VyseColors.text : VyseColors.textDim,
-                      )),
+          child: Stack(children: [
+            if (active && !Liquid.on)
+              PositionedDirectional(
+                start: 0,
+                top: 16,
+                bottom: 16,
+                width: 4,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: VyseColors.accent,
+                    borderRadius: const BorderRadiusDirectional.horizontal(end: Radius.circular(4)),
+                  ),
                 ),
               ),
-            ),
+            Row(children: [
+              SizedBox(
+                width: Layout.railCollapsed,
+                child: Center(
+                  child: Container(
+                    padding: const EdgeInsets.all(2),
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(color: active ? VyseColors.accent : Colors.transparent, width: 2),
+                    ),
+                    child: const Avatar(size: 32),
+                  ),
+                ),
+              ),
+              Expanded(
+                child: AnimatedOpacity(
+                  opacity: open ? 1 : 0,
+                  duration: const Duration(milliseconds: 200),
+                  child: ValueListenableBuilder(
+                    valueListenable: AppSettings.displayName,
+                    builder: (context, name, _) => ownText(name,
+                        maxLines: 1,
+                        softWrap: false,
+                        style: TextStyle(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 16,
+                          color: active || hovered ? VyseColors.text : VyseColors.textDim,
+                        )),
+                  ),
+                ),
+              ),
+            ]),
           ]),
         ),
       );
@@ -1583,7 +1632,10 @@ const _moreItem = NavItem('more', 'More', Icons.more_horiz_rounded, Icons.more_h
 /// Phone: M3's NavigationBar. The first sections (in the order set in Settings → Appearance), More for
 /// the rest, and Profile.
 class BottomBar extends StatefulWidget {
-  const BottomBar({super.key, required this.items, required this.selected, required this.onSelect, required this.onProfile, this.focusNodeFor});
+  const BottomBar({super.key, required this.items, required this.selected, required this.onSelect, required this.onProfile, this.profileOpen = false, this.focusNodeFor});
+
+  /// Whether Profile/Settings is open over the current section.
+  final bool profileOpen;
 
   /// The focus node for an entry (a section id, 'more' or 'profile').
   final FocusNode Function(String id)? focusNodeFor;
@@ -1624,7 +1676,7 @@ class _BottomBarState extends State<BottomBar> {
   final _scroll = ScrollController();
 
   /// Where the section on screen sits in the bar, -1 when the bar doesn't have it.
-  static int _place(BottomBar w) => w.items.indexWhere((s) => s.id == w.selected);
+  static int _place(BottomBar w) => w.profileOpen ? w.items.length : w.items.indexWhere((s) => s.id == w.selected);
 
   bool get _sliding => AppSettings.phoneNav.value != 'more';
 
@@ -1707,9 +1759,9 @@ class _BottomBarState extends State<BottomBar> {
                 widthFactor: .25,
                 child: _BottomItem(
                   item: item,
-                  active: widget.selected == item.id,
+                  active: !widget.profileOpen && widget.selected == item.id,
                   // with a D-pad the sheet opens on the section on screen, or the first
-                  autofocusFallback: widget.selected == item.id || (i == 0 && !more.any((m) => m.id == widget.selected)),
+                  autofocusFallback: !widget.profileOpen && (widget.selected == item.id || (i == 0 && !more.any((m) => m.id == widget.selected))),
                   onTap: () {
                     Navigator.of(sheet).pop();
                     widget.onSelect(item.id);
@@ -1764,7 +1816,7 @@ class _BottomBarState extends State<BottomBar> {
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: 9),
             child: LiquidTrack(
-              selected: widget.selected,
+              selected: widget.profileOpen ? 'profile' : widget.selected,
               inset: _dropIn,
               anywhere: false,
               onPick: _picked,
@@ -1779,10 +1831,10 @@ class _BottomBarState extends State<BottomBar> {
                     height: barH,
                     child: LiquidSpot(
                       id: item.id,
-                      child: _SlideItem(item: item, active: widget.selected == item.id, onTap: () => widget.onSelect(item.id), focusNode: widget.focusNodeFor?.call(item.id)),
+                      child: _SlideItem(item: item, active: !widget.profileOpen && widget.selected == item.id, onTap: () => widget.onSelect(item.id), focusNode: widget.focusNodeFor?.call(item.id)),
                     ),
                   ),
-                SizedBox(width: _itemW, height: barH, child: LiquidSpot(id: 'profile', child: _SlideItem(item: _profileItem, active: false, onTap: widget.onProfile, focusNode: widget.focusNodeFor?.call('profile')))),
+                SizedBox(width: _itemW, height: barH, child: LiquidSpot(id: 'profile', child: _SlideItem(item: _profileItem, active: widget.profileOpen, onTap: widget.onProfile, focusNode: widget.focusNodeFor?.call('profile')))),
               ]),
             ),
            ),
@@ -1806,10 +1858,10 @@ class _BottomBarState extends State<BottomBar> {
           itemCount: widget.items.length + 1,
           itemBuilder: (context, i) {
             if (i == widget.items.length) {
-              return _SlideItem(item: _profileItem, active: false, onTap: widget.onProfile, focusNode: widget.focusNodeFor?.call('profile'));
+              return _SlideItem(item: _profileItem, active: widget.profileOpen, onTap: widget.onProfile, focusNode: widget.focusNodeFor?.call('profile'));
             }
             final item = widget.items[i];
-            return _SlideItem(item: item, active: widget.selected == item.id, onTap: () => widget.onSelect(item.id), focusNode: widget.focusNodeFor?.call(item.id));
+            return _SlideItem(item: item, active: !widget.profileOpen && widget.selected == item.id, onTap: () => widget.onSelect(item.id), focusNode: widget.focusNodeFor?.call(item.id));
           },
         ),
       ),
@@ -1835,7 +1887,7 @@ class _BottomBarState extends State<BottomBar> {
           child: SizedBox(
             height: barH,
             child: LiquidTrack(
-              selected: moreOn ? 'more' : widget.selected,
+              selected: widget.profileOpen ? 'profile' : (moreOn ? 'more' : widget.selected),
               inset: _dropIn,
               onPick: _picked,
               onHeld: _hold,
@@ -1844,9 +1896,9 @@ class _BottomBarState extends State<BottomBar> {
               ]),
               child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 for (final item in shown)
-                  spot(item.id, _SlideItem(item: item, active: widget.selected == item.id, onTap: () => widget.onSelect(item.id), focusNode: widget.focusNodeFor?.call(item.id))),
-                if (more.isNotEmpty) spot('more', _SlideItem(item: _moreItem, active: moreOn, onTap: _openMore, focusNode: widget.focusNodeFor?.call('more'))),
-                spot('profile', _SlideItem(item: _profileItem, active: false, onTap: widget.onProfile, focusNode: widget.focusNodeFor?.call('profile'))),
+                  spot(item.id, _SlideItem(item: item, active: !widget.profileOpen && widget.selected == item.id, onTap: () => widget.onSelect(item.id), focusNode: widget.focusNodeFor?.call(item.id))),
+                if (more.isNotEmpty) spot('more', _SlideItem(item: _moreItem, active: !widget.profileOpen && moreOn, onTap: _openMore, focusNode: widget.focusNodeFor?.call('more'))),
+                spot('profile', _SlideItem(item: _profileItem, active: widget.profileOpen, onTap: widget.onProfile, focusNode: widget.focusNodeFor?.call('profile'))),
               ]),
             ),
           ),
@@ -1862,18 +1914,18 @@ class _BottomBarState extends State<BottomBar> {
         child: Row(children: [
           for (final item in shown)
             Expanded(
-              child: _BottomItem(item: item, active: widget.selected == item.id, onTap: () => widget.onSelect(item.id), focusNode: widget.focusNodeFor?.call(item.id)),
+              child: _BottomItem(item: item, active: !widget.profileOpen && widget.selected == item.id, onTap: () => widget.onSelect(item.id), focusNode: widget.focusNodeFor?.call(item.id)),
             ),
           if (more.isNotEmpty)
             Expanded(
               child: _BottomItem(
                 item: _moreItem,
-                active: more.any((m) => m.id == widget.selected),
+                active: !widget.profileOpen && more.any((m) => m.id == widget.selected),
                 onTap: _openMore,
                 focusNode: widget.focusNodeFor?.call('more'),
               ),
             ),
-          Expanded(child: _BottomItem(item: _profileItem, active: false, onTap: widget.onProfile, focusNode: widget.focusNodeFor?.call('profile'))),
+          Expanded(child: _BottomItem(item: _profileItem, active: widget.profileOpen, onTap: widget.onProfile, focusNode: widget.focusNodeFor?.call('profile'))),
         ]),
       ),
     );
