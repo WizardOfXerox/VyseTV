@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vyse_tv/data/account/account_sync.dart' show SyncSource;
+import 'package:vyse_tv/data/account/local_accounts.dart';
 import 'package:vyse_tv/data/audiobooks/audiobook_player.dart';
 import 'package:vyse_tv/data/lan_sync/lan_bubble_sync.dart';
 import 'package:vyse_tv/data/lan_sync/lan_sync_models.dart';
@@ -1150,6 +1151,86 @@ void main() {
           await nodePc.resume();
 
           expect(storePc.mylist.containsKey('for_alex_later'), isTrue);
+        } finally {
+          await nodePhone.dispose();
+          await nodePc.dispose();
+        }
+      }, _TestHttpOverrides());
+    });
+
+    test('local_accounts replicate over Bubble LAN Sync (__bubble_accounts__) so peers can sign in with the same credentials', () async {
+      await HttpOverrides.runWithHttpOverrides(() async {
+        final storePhone = _MemStore();
+        final storePc = _MemStore();
+        final acctPhoneRev = ValueNotifier<int>(0);
+        final acctPcRev = ValueNotifier<int>(0);
+        final phoneAccts = <String, Map<String, dynamic>>{};
+        final pcAccts = <String, Map<String, dynamic>>{};
+
+        SyncSource makeAcctSource(Map<String, Map<String, dynamic>> db, ValueNotifier<int> rev) => SyncSource(
+          kind: 'local_accounts',
+          snapshot: () async => {for (final e in db.entries) e.key: Map<String, dynamic>.from(e.value)},
+          apply: (k, d) async {
+            if (d == null) {
+              db.remove(k);
+            } else {
+              db[k] = Map<String, dynamic>.from(d);
+            }
+            rev.value++;
+          },
+          changes: rev,
+          timeOf: (d) => (d['u'] as num?)?.toInt(),
+        );
+
+        final salt = '00112233445566778899aabbccddeeff';
+        final hash = LocalAccounts.hashPassword('StrongPass#123', salt);
+        final rec = LocalAccountRecord(
+          id: 'local_abc123',
+          username: 'wizardofxerox',
+          name: 'WizOXer',
+          email: 'wizardofxerox@gmail.com',
+          saltHex: salt,
+          passwordHash: hash,
+          createdMs: 1000,
+          updatedMs: 1000,
+        );
+        expect(LocalAccounts.verifyPassword(rec, 'StrongPass#123'), isTrue);
+        expect(LocalAccounts.verifyPassword(rec, 'WrongPass#123'), isFalse);
+        expect(rec.toJson().containsKey('password'), isFalse);
+        phoneAccts[rec.id] = rec.toJson();
+
+        SharedPreferences.setMockInitialValues({});
+        final nodePhone = LanBubbleNode(
+          prefs: await SharedPreferences.getInstance(),
+          enableUdp: false,
+          bindAddress: InternetAddress.loopbackIPv4,
+          activeProfileProvider: () => 'p_phone',
+          initialIdentity: const LanDeviceIdentity(deviceId: 'phone_la', deviceName: 'Phone', platform: 'android'),
+        );
+        await nodePhone.initialize([...storePhone.sources(), makeAcctSource(phoneAccts, acctPhoneRev)], overridePort: 0);
+
+        SharedPreferences.setMockInitialValues({});
+        final nodePc = LanBubbleNode(
+          prefs: await SharedPreferences.getInstance(),
+          enableUdp: false,
+          bindAddress: InternetAddress.loopbackIPv4,
+          activeProfileProvider: () => 'p_other_pc',
+          initialIdentity: const LanDeviceIdentity(deviceId: 'pc_la', deviceName: 'PC', platform: 'windows'),
+        );
+        await nodePc.initialize([...storePc.sources(), makeAcctSource(pcAccts, acctPcRev)], overridePort: 0);
+
+        try {
+          final token = await nodePhone.createBubble();
+          await nodePc.joinBubble(token);
+          await nodePc.syncAllPeers();
+
+          // PC receives the account record even though PC has a different active profile.
+          expect(pcAccts.containsKey('local_abc123'), isTrue);
+          final replicated = LocalAccountRecord.fromJson(pcAccts['local_abc123'])!;
+          expect(replicated.username, 'wizardofxerox');
+          expect(replicated.name, 'WizOXer');
+          expect(LocalAccounts.verifyPassword(replicated, 'StrongPass#123'), isTrue);
+          expect(LocalAccounts.verifyPassword(replicated, 'bad'), isFalse);
         } finally {
           await nodePhone.dispose();
           await nodePc.dispose();

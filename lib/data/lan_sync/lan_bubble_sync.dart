@@ -1840,9 +1840,13 @@ class LanBubbleNode {
     }
   }
 
+  static const String accountsBucket = '__bubble_accounts__';
+
+  String _bucketForKind(String kind, String profileId) =>
+      kind == 'local_accounts' ? accountsBucket : profileId;
+
   /// Snapshots local sources and updates the Lamport ledger + deletion tombstones.
   Future<int> _captureLocalDiffs(String profileId, {String? onlyKind}) async {
-    final byKind = _ledger[profileId] ??= {};
     final now = DateTime.now().millisecondsSinceEpoch;
     final myDev = identity.value.deviceId;
     var changes = 0;
@@ -1850,6 +1854,7 @@ class LanBubbleNode {
     for (final src in _sources.values) {
       if (onlyKind != null && src.kind != onlyKind) continue;
       if (!isKindEnabled(src.kind)) continue;
+      final byKind = _ledger[_bucketForKind(src.kind, profileId)] ??= {};
       final local = await src.snapshot();
       final known = byKind[src.kind] ??= {};
       for (final e in local.entries) {
@@ -1891,8 +1896,14 @@ class LanBubbleNode {
     for (final prof in _ledger.entries) {
       final pid = prof.key;
       final snapByKind = <String, Map<String, Map<String, dynamic>>>{};
-      if (pid == activeProf) {
+      if (pid == accountsBucket) {
+        final acctSrc = _sources['local_accounts'];
+        if (acctSrc != null && isKindEnabled(acctSrc.kind)) {
+          snapByKind[acctSrc.kind] = await acctSrc.snapshot();
+        }
+      } else if (pid == activeProf) {
         for (final src in _sources.values) {
+          if (src.kind == 'local_accounts') continue;
           if (!isKindEnabled(src.kind)) continue;
           snapByKind[src.kind] = await src.snapshot();
         }
@@ -1983,7 +1994,7 @@ class LanBubbleNode {
       final known = byKind[r.kind] ??= {};
       final localMeta = known[r.key];
 
-      if (pid != activeProf) {
+      if (pid != activeProf && pid != accountsBucket) {
         final stagedPid = _resolveStagedProfileId(pid);
         final staged = _readStagedProfile(stagedPid);
         final kindMap = staged[r.kind] ??= {};
@@ -2011,7 +2022,7 @@ class LanBubbleNode {
 
       final src = _sources[r.kind];
       if (src == null) continue;
-      final snap = activeSnapshots[r.kind] ?? const {};
+      final snap = pid == accountsBucket ? await src.snapshot() : (activeSnapshots[r.kind] ?? const {});
       final localData = snap[r.key];
       Map<String, dynamic>? toApply;
       var shouldApply = false;

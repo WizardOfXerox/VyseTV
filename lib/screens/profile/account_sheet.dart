@@ -7,6 +7,7 @@ import '../../core/lang.dart';
 import '../../core/layout.dart';
 import '../../core/theme.dart';
 import '../../data/account/account.dart';
+import '../../data/account/local_accounts.dart';
 import '../../widgets/common.dart';
 import '../../widgets/liquid.dart';
 import '../../core/look.dart';
@@ -127,12 +128,12 @@ class _AccountFormState extends State<_AccountForm> {
       });
       return;
     }
-    if (accountServer.trim().isEmpty) {
+    if (!Account.cloudConfigured) {
       setState(() {
-        _usernameNote = null;
-        _usernameOk = true;
-        _usernameUnknown = true;
         _checking = false;
+        _usernameUnknown = false;
+        _usernameOk = LocalAccounts.usernameAvailable(v);
+        _usernameNote = _usernameOk ? tr('@{v} is yours to take', {'v': v}) : tr('@{v} is taken', {'v': v});
       });
       return;
     }
@@ -167,10 +168,6 @@ class _AccountFormState extends State<_AccountForm> {
 
   Future<void> _submit() async {
     if (!_canSubmit) return;
-    if (accountServer.trim().isEmpty) {
-      setState(() => _error = tr('No account server is configured in this build. Set accountServer in server_config.dart to enable cloud accounts.'));
-      return;
-    }
     if (_reset > 0) return _submitReset();
     setState(() {
       _busy = true;
@@ -322,6 +319,9 @@ class _AccountFormState extends State<_AccountForm> {
                       1 => tr("We'll email you a 6-digit code."),
                       2 => tr('If that account exists, a code is on its way to its email.'),
                       _ when _change => tr('Your other devices will be signed out.'),
+                      _ when !Account.cloudConfigured => _register
+                          ? tr('Local household account · syncs over LAN Bubble.')
+                          : tr('Sign in to your local LAN Bubble account.'),
                       _ => _register ? tr('Your list, history and profile on every device.') : tr('Sign in to pick up where you left off.'),
                     }, style: TextStyle(fontSize: 12.5, color: VyseColors.textDim)),
                   ],
@@ -451,7 +451,7 @@ class _AccountFormState extends State<_AccountForm> {
                       padding: EdgeInsets.fromLTRB(4, 6, 4, 0),
                       child: Text(tr('At least 8 characters'), style: TextStyle(fontSize: 12, color: VyseColors.textDim)),
                     ),
-                  if (!_register && _reset == 0)
+                  if (!_register && _reset == 0 && Account.cloudConfigured)
                     Align(
                       alignment: AlignmentDirectional.centerEnd,
                       child: TextButton(

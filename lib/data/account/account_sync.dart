@@ -123,7 +123,9 @@ class AccountSync {
 
   static void _onAccount() {
     if (_paused) return;
-    final id = Account.user.value?.id;
+    final u = Account.user.value;
+    // Local Bubble LAN accounts never talk to PocketBase cloud sync.
+    final id = (u == null || u.isLocal || !Account.cloudConfigured) ? null : u.id;
     if (id == _user) return;
     _stop();
     _user = id;

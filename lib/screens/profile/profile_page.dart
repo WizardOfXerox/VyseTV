@@ -402,7 +402,12 @@ class _Header extends StatelessWidget {
               style: Look.display(phone ? 34 : 50),
             ),
             const SizedBox(height: 8),
-            ownText(u == null ? tr('Local profile  ·  not signed in') : '@${u.username}', style: TextStyle(fontSize: 14, color: VyseColors.textDim)),
+            ownText(
+              u == null
+                  ? tr('Local profile  ·  not signed in')
+                  : (u.isLocal ? '@${u.username}  ·  ${tr('Local · LAN Bubble')}' : '@${u.username}'),
+              style: TextStyle(fontSize: 14, color: VyseColors.textDim),
+            ),
             const SizedBox(height: 3),
             ownText(u == null ? tr('Sign in to use your profile on every device') : u.email, style: TextStyle(fontSize: 12.5, color: VyseColors.textFaint)),
           ],

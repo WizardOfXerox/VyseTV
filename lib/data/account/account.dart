@@ -9,6 +9,7 @@ import '../../core/lang.dart';
 import '../app_settings.dart';
 import '../net.dart';
 import '../server_config.dart';
+import 'local_accounts.dart';
 
 // The account server's address is this build's own and is not in the repository:
 // see server_config.example.dart.
@@ -32,6 +33,7 @@ class AccountUser {
     this.termsAt,
     this.created,
     this.partyBanned = false,
+    this.isLocal = false,
   });
   final String id;
   final String email;
@@ -51,19 +53,28 @@ class AccountUser {
   final DateTime? termsAt; // Party rules accepted
   final DateTime? created;
   final bool partyBanned; // removed from Party by an admin
+  /// True for a household/LAN Bubble account created with no cloud server.
+  final bool isLocal;
 }
 
-/// Sign-up, sign-in and sign-out. The session is kept on the device; the profile (display
-/// name, avatar) follows the account.
+/// Sign-up, sign-in and sign-out. Supports a hybrid model:
+/// - When [accountServer] is configured, uses PocketBase cloud accounts (+ Party & AccountSync).
+/// - When [accountServer] is empty (or offline fallback), uses [LocalAccounts] replicated over
+///   Bubble LAN Sync with salted iterated password hashes.
 class Account {
   static late final PocketBase pb;
   static final user = ValueNotifier<AccountUser?>(null);
   static const _key = 'vyse.auth';
+  static const _localKey = 'vyse.local_auth';
   static bool _pulling = false;
   static Timer? _pushTimer;
 
+  static bool get cloudConfigured => accountServer.trim().isNotEmpty;
+  static bool get isCloudSignedIn => user.value != null && !user.value!.isLocal;
+
   static Future<void> initialize() async {
     final prefs = await SharedPreferences.getInstance();
+    await LocalAccounts.ensureLoaded(prefs);
     pb = PocketBase(
       accountServer,
       // gets through even where the local DNS won't answer for the server's name
@@ -74,13 +85,13 @@ class Account {
         clear: () => prefs.remove(_key),
       ),
     );
-    _fromStore();
-    pb.authStore.onChange.listen((_) => _fromStore());
+    _fromStore(prefs);
+    pb.authStore.onChange.listen((_) => _fromStore(prefs));
     for (final s in [AppSettings.displayName, AppSettings.avatarUrl, AppSettings.avatarLabel]) {
       s.addListener(_schedulePush);
     }
-    // Refresh the saved session; only a real "no longer valid" signs out, not being offline.
-    if (pb.authStore.isValid) {
+    // Refresh the saved cloud session; only a real "no longer valid" signs out, not being offline.
+    if (cloudConfigured && pb.authStore.isValid) {
       unawaited(
         pb.collection('users').authRefresh().then((_) {}, onError: (Object e) {
           if (e is ClientException && (e.statusCode == 401 || e.statusCode == 403 || e.statusCode == 404)) pb.authStore.clear();
@@ -92,10 +103,12 @@ class Account {
   /// Takes up the session saved now (another profile's is in place): signed in as it, or
   /// signed out when it has none.
   static Future<void> reload() async {
-    final raw = (await SharedPreferences.getInstance()).getString(_key);
+    final prefs = await SharedPreferences.getInstance();
+    await LocalAccounts.ensureLoaded(prefs);
+    final raw = prefs.getString(_key);
     if (raw == null || raw.isEmpty) {
       if (pb.authStore.isValid || pb.authStore.token.isNotEmpty) pb.authStore.clear();
-      _fromStore();
+      _fromStore(prefs);
       return;
     }
     try {
@@ -105,14 +118,37 @@ class Account {
     } catch (_) {
       pb.authStore.clear();
     }
-    _fromStore();
+    _fromStore(prefs);
   }
 
   static bool get signedIn => user.value != null;
 
-  static void _fromStore() {
-    final r = pb.authStore.isValid ? pb.authStore.record : null;
+  static void _applyLocalUser(LocalAccountRecord rec) {
+    user.value = AccountUser(
+      id: rec.id,
+      email: rec.email,
+      username: rec.username,
+      name: rec.name,
+      verified: false,
+      created: rec.createdMs > 0 ? DateTime.fromMillisecondsSinceEpoch(rec.createdMs) : null,
+      isLocal: true,
+    );
+    _pulling = true;
+    if (rec.name.isNotEmpty) AppSettings.displayName.set(rec.name);
+    AppSettings.avatarUrl.set(rec.avatarUrl.isEmpty ? null : rec.avatarUrl);
+    AppSettings.avatarLabel.set(rec.avatarLabel.isEmpty ? null : rec.avatarLabel);
+    _pulling = false;
+  }
+
+  static void _fromStore([SharedPreferences? prefs]) {
+    final r = cloudConfigured && pb.authStore.isValid ? pb.authStore.record : null;
     if (r == null) {
+      final localId = prefs?.getString(_localKey);
+      final rec = localId != null && localId.isNotEmpty ? LocalAccounts.byId(localId) : null;
+      if (rec != null) {
+        _applyLocalUser(rec);
+        return;
+      }
       user.value = null;
       return;
     }
@@ -152,13 +188,34 @@ class Account {
 
   static int _pushFailures = 0;
 
-  /// Profile edits made in the app go up to the account.
+  /// Profile edits made in the app go up to the account (cloud or local Bubble record).
   static void _schedulePush() {
     if (_pulling || !signedIn) return;
     _pushTimer?.cancel();
     _pushTimer = Timer(const Duration(milliseconds: 600), () async {
       final u = user.value;
       if (u == null) return;
+      if (u.isLocal) {
+        final updated = await LocalAccounts.updateProfile(
+          u.id,
+          name: AppSettings.displayName.value,
+          avatarUrl: AppSettings.avatarUrl.value ?? '',
+          avatarLabel: AppSettings.avatarLabel.value ?? '',
+        );
+        if (updated != null) {
+          user.value = AccountUser(
+            id: updated.id,
+            email: updated.email,
+            username: updated.username,
+            name: updated.name,
+            verified: false,
+            created: updated.createdMs > 0 ? DateTime.fromMillisecondsSinceEpoch(updated.createdMs) : null,
+            isLocal: true,
+          );
+        }
+        return;
+      }
+      if (!cloudConfigured) return;
       try {
         final r = await pb.collection('users').update(u.id, body: {
           'name': AppSettings.displayName.value,
@@ -175,16 +232,40 @@ class Account {
     });
   }
 
-  static Future<void> signIn(String identity, String password) =>
-      pb.collection('users').authWithPassword(identity.trim().toLowerCase(), password);
+  static Future<void> signIn(String identity, String password) async {
+    if (!cloudConfigured) {
+      final rec = await LocalAccounts.authenticate(identity, password);
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_localKey, rec.id);
+      _applyLocalUser(rec);
+      return;
+    }
+    await pb.collection('users').authWithPassword(identity.trim().toLowerCase(), password);
+  }
 
   /// Creates the account with the profile already set up on this device, then signs in.
+  /// Falls back to a local Bubble LAN account when no PocketBase [accountServer] is set.
   static Future<void> register({required String email, required String username, required String name, required String password}) async {
     final local = AppSettings.displayName.value;
+    final resolvedName = name.trim().isNotEmpty ? name.trim() : (local == 'Guest' ? username.trim() : local);
+    if (!cloudConfigured) {
+      final rec = await LocalAccounts.register(
+        email: email,
+        username: username,
+        name: resolvedName,
+        password: password,
+        avatarUrl: AppSettings.avatarUrl.value ?? '',
+        avatarLabel: AppSettings.avatarLabel.value ?? '',
+      );
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_localKey, rec.id);
+      _applyLocalUser(rec);
+      return;
+    }
     await pb.collection('users').create(body: {
       'email': email.trim().toLowerCase(),
       'username': username.trim().toLowerCase(),
-      'name': name.trim().isNotEmpty ? name.trim() : (local == 'Guest' ? username.trim() : local),
+      'name': resolvedName,
       'password': password,
       'passwordConfirm': password,
       'emailVisibility': false,
@@ -199,13 +280,23 @@ class Account {
   static Future<void> updateProfile(Map<String, dynamic> body) async {
     final u = user.value;
     if (u == null) return;
+    if (u.isLocal) {
+      final updated = await LocalAccounts.updateProfile(
+        u.id,
+        name: body['name'] is String ? body['name'] as String : null,
+        avatarUrl: body['avatarUrl'] is String ? body['avatarUrl'] as String : null,
+        avatarLabel: body['avatarLabel'] is String ? body['avatarLabel'] as String : null,
+      );
+      if (updated != null) _applyLocalUser(updated);
+      return;
+    }
     final r = await pb.collection('users').update(u.id, body: body);
     pb.authStore.save(pb.authStore.token, r);
   }
 
   /// Fetches the account again (after the server changed something on it).
   static Future<void> refresh() async {
-    if (pb.authStore.isValid) await pb.collection('users').authRefresh();
+    if (cloudConfigured && pb.authStore.isValid) await pb.collection('users').authRefresh();
   }
 
   /// Forgot password, step 1: emails a 6-digit code if the email or username has an account.
@@ -222,6 +313,11 @@ class Account {
   static Future<void> changePassword(String current, String next) async {
     final u = user.value;
     if (u == null) return;
+    if (u.isLocal) {
+      final updated = await LocalAccounts.changePassword(u.id, current, next);
+      _applyLocalUser(updated);
+      return;
+    }
     await pb.collection('users').update(u.id, body: {'oldPassword': current, 'password': next, 'passwordConfirm': next});
     await signIn(u.email, next);
   }
@@ -233,6 +329,16 @@ class Account {
   static Future<String?> deleteAccount(String password) async {
     final u = user.value;
     if (u == null) return null;
+    if (u.isLocal) {
+      try {
+        await LocalAccounts.authenticate(u.username, password);
+      } catch (e) {
+        return describe(e, signingIn: true);
+      }
+      await LocalAccounts.remove(u.id);
+      signOut();
+      return null;
+    }
     try {
       await pb.collection('users').authWithPassword(u.email.isNotEmpty ? u.email : u.username, password);
     } catch (e) {
@@ -252,7 +358,9 @@ class Account {
 
   /// Back to a guest profile on this device.
   static void signOut() {
-    pb.authStore.clear();
+    if (cloudConfigured && pb.authStore.isValid) pb.authStore.clear();
+    unawaited(SharedPreferences.getInstance().then((p) => p.remove(_localKey)));
+    user.value = null;
     _pulling = true;
     AppSettings.displayName.set('Guest');
     AppSettings.avatarUrl.set(null);
@@ -264,6 +372,10 @@ class Account {
   static Future<String?> usernameProblem(String name) async {
     final n = name.trim().toLowerCase();
     if (!RegExp(r'^[a-z0-9_.]{3,20}$').hasMatch(n)) return 'invalid';
+    if (!cloudConfigured) {
+      await LocalAccounts.ensureLoaded();
+      return LocalAccounts.usernameAvailable(n) ? null : 'taken';
+    }
     try {
       final r = await netClient.get(Uri.parse('$accountServer/api/vyse/username/${Uri.encodeComponent(n)}')).timeout(const Duration(seconds: 15));
       final j = json.decode(r.body) as Map<String, dynamic>;
@@ -275,6 +387,7 @@ class Account {
 
   /// A plain-language message for a failed request.
   static String describe(Object e, {bool signingIn = false}) {
+    if (e is LocalAccountException) return e.message;
     if (e is! ClientException) return tr('Something went wrong. Try again.');
     if (e.statusCode == 0) return tr("Can't reach the server. Check your connection.");
     if (e.statusCode == 429) return tr('Too many attempts. Wait a minute and try again.');

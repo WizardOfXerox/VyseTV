@@ -87,6 +87,7 @@ abstract final class Profiles {
         k.startsWith('live_tv_favorite_') ||
         k == 'iptv.vod.places' ||
         k == 'vyse.auth' ||
+        k == 'vyse.local_auth' ||
         k.startsWith('sync.known.') ||
         k.startsWith('trackers.');
   }
