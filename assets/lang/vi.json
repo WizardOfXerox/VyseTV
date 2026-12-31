@@ -442,7 +442,9 @@
   "Debrid keys, FebBox token, custom TMDB key, AI Translation keys, and Usenet providers/indexers. Keep private.": "Khóa Debrid, mã thông báo FebBox, khóa TMDB tùy chỉnh, khóa Dịch AI và nhà cung cấp/trình lập chỉ mục Usenet. Giữ bí mật.",
   "VyseTV Backup & Restore": "Sao lưu & Khôi phục VyseTV",
   "Connected to {device} (profile: {profile}).": "Đã kết nối với {device} (hồ sơ: {profile}).",
-  "Selected backup holds {n} items.": {"other": "Bản sao lưu đã chọn chứa {n} mục."},
+  "Selected backup holds {n} items.": {
+    "other": "Bản sao lưu đã chọn chứa {n} mục."
+  },
   "It includes API keys.": "Bao gồm cả khóa API.",
   "Download Backup (.json)": "Tải xuống bản sao lưu (.json)",
   "Restore onto {device}": "Khôi phục lên {device}",
@@ -581,7 +583,10 @@
   "Shown": "Hiển thị",
   "Every title shows wherever it comes up, out or not": "Mọi tiêu đề đều hiển thị ở mọi nơi, dù đã phát hành hay chưa",
   "Download progress and completion alerts": "Download progress and completion alerts",
-  "{n} downloads active": {"one": "{n} download active", "other": "{n} downloads active"},
+  "{n} downloads active": {
+    "one": "{n} download active",
+    "other": "{n} downloads active"
+  },
   "Download failed": "Download failed",
   "Download complete": "Download complete",
   "Choose where downloads go": "Chọn nơi lưu tệp tải xuống",
@@ -605,7 +610,9 @@
   "This link isn't a video file. Pick another source and try again.": "Liên kết này không phải tệp video. Hãy chọn nguồn khác và thử lại.",
   "This chapter has no pages to download (it may be locked on its site).": "Chương này không có trang nào để tải xuống (có thể bị khóa trên trang nguồn).",
   "Live streams can't be downloaded.": "Không thể tải xuống luồng phát trực tiếp.",
-  "Wrong 6-digit code ({n} attempts remaining)": {"other": "Sai mã 6 chữ số (còn {n} lần thử)"},
+  "Wrong 6-digit code ({n} attempts remaining)": {
+    "other": "Sai mã 6 chữ số (còn {n} lần thử)"
+  },
   "Disabled": "Đã tắt",
   "Scanned QR code is empty": "Mã QR đã quét bị trống",
   "Joined Bubble {bubbleId}": "Đã tham gia Nhóm LAN {bubbleId}",
@@ -1275,7 +1282,9 @@
   "Dolby Vision is not shown · {whyNot}": "Không hiển thị Dolby Vision · {whyNot}",
   "mono": "mono",
   "stereo": "stereo",
-  "{n} channels": {"other": "{n} kênh"},
+  "{n} channels": {
+    "other": "{n} kênh"
+  },
   "As the TV's sound settings send it · immersive ({immersive})": "Theo cài đặt âm thanh của TV · sống động ({immersive})",
   "As the TV's sound settings send it": "Theo cài đặt âm thanh của TV",
   "Passthrough is off": "Truyền thẳng đang tắt",
@@ -1341,8 +1350,12 @@
   "Favorites": "Yêu thích",
   "Recent": "Gần đây",
   "My Streams": "Luồng của tôi",
-  "{n} plugins: {names} and {more} more": {"other": "{n} trình cắm: {names} và {more} trình cắm khác"},
-  "{n} plugins: {names}": {"other": "{n} trình cắm: {names}"},
+  "{n} plugins: {names} and {more} more": {
+    "other": "{n} trình cắm: {names} và {more} trình cắm khác"
+  },
+  "{n} plugins: {names}": {
+    "other": "{n} trình cắm: {names}"
+  },
   "Anything": "Bất kỳ",
   "That link is gone (404): the file was deleted or moved.": "Liên kết không còn tồn tại (404): tệp đã bị xóa hoặc di chuyển.",
   "Couldn't read that link. Check it (a repo.json, or an addon's manifest.json).": "Không thể đọc liên kết đó. Hãy kiểm tra lại (repo.json hoặc manifest.json của tiện ích).",
@@ -1578,8 +1591,12 @@
   "Couldn't download it: {why}": "Không tải xuống được: {why}",
   "no connection": "không có kết nối",
   "Telegram can't be reached. Check the connection; if Telegram is blocked where you are, add a proxy.": "Không kết nối được với Telegram. Hãy kiểm tra kết nối; nếu Telegram bị chặn ở nơi bạn sống, hãy thêm proxy.",
-  "Telegram asks to wait {n} minutes before trying again.": {"other": "Telegram yêu cầu chờ {n} phút trước khi thử lại."},
-  "Telegram asks to wait {n} seconds before trying again.": {"other": "Telegram yêu cầu chờ {n} giây trước khi thử lại."},
+  "Telegram asks to wait {n} minutes before trying again.": {
+    "other": "Telegram yêu cầu chờ {n} phút trước khi thử lại."
+  },
+  "Telegram asks to wait {n} seconds before trying again.": {
+    "other": "Telegram yêu cầu chờ {n} giây trước khi thử lại."
+  },
   "Telegram asks to wait a moment before trying again.": "Telegram yêu cầu chờ một lát trước khi thử lại.",
   "That phone number isn't right. Put it with the country code, as +44 7700 900123.": "Số điện thoại không đúng. Hãy nhập kèm mã quốc gia, ví dụ +44 7700 900123.",
   "Telegram has blocked this phone number.": "Telegram đã chặn số điện thoại này.",
@@ -1752,8 +1769,12 @@
   "Last request failed: API key rejected": "Yêu cầu gần nhất thất bại: khóa API bị từ chối",
   "Last request failed: could not reach the indexer": "Yêu cầu gần nhất thất bại: không kết nối được với trình lập chỉ mục",
   "Last request failed: unexpected response": "Yêu cầu gần nhất thất bại: phản hồi không như mong đợi",
-  "{n} API hits left": {"other": "Còn {n} lượt gọi API"},
-  "{n} grabs left": {"other": "Còn {n} lượt tải"},
+  "{n} API hits left": {
+    "other": "Còn {n} lượt gọi API"
+  },
+  "{n} grabs left": {
+    "other": "Còn {n} lượt tải"
+  },
   "{parts} (as of {at})": "{parts} (tính đến {at})",
   "Indexer connection succeeded.": "Đã kết nối thành công với trình lập chỉ mục.",
   "Could not connect. Check the API URL, key and indexer limits.": "Không kết nối được. Hãy kiểm tra URL API, khóa và giới hạn của trình lập chỉ mục.",
@@ -1883,8 +1904,12 @@
   "That is too long for a sorting profile.": "Quá dài cho một hồ sơ sắp xếp.",
   "That isn't a sorting profile. Paste all of what was copied.": "Đó không phải hồ sơ sắp xếp. Hãy dán toàn bộ nội dung đã sao chép.",
   "That isn't a sorting profile.": "Đó không phải hồ sơ sắp xếp.",
-  "{n} tiers": {"other": "{n} bậc"},
-  "{n} rules": {"other": "{n} quy tắc"},
+  "{n} tiers": {
+    "other": "{n} bậc"
+  },
+  "{n} rules": {
+    "other": "{n} quy tắc"
+  },
   "Multiple audio languages": "Nhiều ngôn ngữ âm thanh",
   "Dual audio": "Âm thanh kép",
   "Quality tier": "Bậc chất lượng",
@@ -1985,7 +2010,9 @@
   "{pausedSearches} paused": "{pausedSearches} tạm dừng",
   "Searches": "Lượt tìm kiếm",
   "Searches with results": "Lượt tìm kiếm có kết quả",
-  "{percent}% · {n} releases on average": {"other": "{percent}% · trung bình {n} bản phát hành"},
+  "{percent}% · {n} releases on average": {
+    "other": "{percent}% · trung bình {n} bản phát hành"
+  },
   "Average response": "Thời gian phản hồi trung bình",
   "{avg} ms": "{avg} ms",
   "Limit answers": "Phản hồi báo giới hạn",
@@ -2218,10 +2245,14 @@
   "From AniList": "Từ AniList",
   "Close search": "Đóng tìm kiếm",
   "Search anime": "Tìm anime",
-  "{n} episodes": {"other": "{n} tập"},
+  "{n} episodes": {
+    "other": "{n} tập"
+  },
   "See it": "Xem ngay",
   "Any genre": "Mọi thể loại",
-  "{n} picked": {"other": "Đã chọn {n}"},
+  "{n} picked": {
+    "other": "Đã chọn {n}"
+  },
   "Not {first}": "Không phải {first}",
   "Sort": "Sắp xếp",
   "Best match": "Phù hợp nhất",
@@ -2245,10 +2276,14 @@
   "Couldn't load more · Retry": "Không tải thêm được · Thử lại",
   "That's everything": "Đã hết danh sách",
   "5,000+ titles": "Hơn 5.000 tựa",
-  "{n} titles": {"other": "{n} tựa"},
+  "{n} titles": {
+    "other": "{n} tựa"
+  },
   "Search anime by name (English, romaji or Japanese)": "Tìm anime theo tên (tiếng Anh, romaji hoặc tiếng Nhật)",
   "Clear": "Xóa",
-  "{n} ep": {"other": "{n} tập"},
+  "{n} ep": {
+    "other": "{n} tập"
+  },
   "Must have {g}": "Phải có {g}",
   "Not {g}": "Không có {g}",
   "Not {t}": "Không có {t}",
@@ -2295,8 +2330,12 @@
   "Any": "Bất kỳ",
   "Downloading {title}": "Đang tải xuống {title}",
   "Every chapter is in Downloads": "Mọi chương đã có trong Tải xuống",
-  "Downloading {n} chapters": {"other": "Đang tải xuống {n} chương"},
-  "{done} of {n} downloaded": {"other": "Đã tải {done}/{n}"},
+  "Downloading {n} chapters": {
+    "other": "Đang tải xuống {n} chương"
+  },
+  "{done} of {n} downloaded": {
+    "other": "Đã tải {done}/{n}"
+  },
   "Download": "Tải xuống",
   "Download the rest": "Tải phần còn lại",
   "Unavailable": "Không khả dụng",
@@ -2309,7 +2348,9 @@
   "This source may be down. Try again, or pick another result.": "Nguồn này có thể đang gặp sự cố. Hãy thử lại hoặc chọn kết quả khác.",
   "No chapters found": "Không tìm thấy chương nào",
   "Try another result for this book.": "Hãy thử kết quả khác cho sách này.",
-  "{n} chapters": {"other": "{n} chương"},
+  "{n} chapters": {
+    "other": "{n} chương"
+  },
   "On this device": "Trên thiết bị này",
   "Download this chapter": "Tải chương này",
   "Go on downloading": "Tiếp tục tải",
@@ -2326,8 +2367,12 @@
   "Playback speed": "Tốc độ phát",
   "End of chapter": "Hết chương",
   "Sleep timer": "Hẹn giờ ngủ",
-  "{n} min": {"other": "{n} phút"},
-  "{n} minutes": {"other": "{n} phút"},
+  "{n} min": {
+    "other": "{n} phút"
+  },
+  "{n} minutes": {
+    "other": "{n} phút"
+  },
   "Turn off": "Tắt",
   "Thousands of books, read aloud": "Hàng nghìn cuốn sách, đọc cho bạn nghe",
   "Titles and authors": "Tên sách và tác giả",
@@ -2337,7 +2382,9 @@
   "Couldn't search right now": "Hiện không tìm kiếm được",
   "No audiobooks for \"{query}\"": "Không có sách nói cho \"{query}\"",
   "Try the author, or fewer words.": "Hãy thử tên tác giả hoặc ít từ hơn.",
-  "{n} results": {"other": "{n} kết quả"},
+  "{n} results": {
+    "other": "{n} kết quả"
+  },
   "Business": "Kinh doanh",
   "Philosophy": "Triết học",
   "Detective": "Trinh thám",
@@ -2384,15 +2431,23 @@
   "Japanese audio with subtitles": "Tiếng Nhật kèm phụ đề",
   "Sub": "Phụ đề",
   "Dub": "Lồng tiếng",
-  "{n} films": {"other": "{n} phim"},
-  "{n} videos": {"other": "{n} video"},
-  "{name} · {n} films, in release order": {"other": "{name} · {n} phim, theo thứ tự phát hành"},
+  "{n} films": {
+    "other": "{n} phim"
+  },
+  "{n} videos": {
+    "other": "{n} video"
+  },
+  "{name} · {n} films, in release order": {
+    "other": "{name} · {n} phim, theo thứ tự phát hành"
+  },
   "The whole series": "Trọn bộ",
   "Cast": "Diễn viên",
   "Starring": "Diễn viên chính",
   "Franchise": "Loạt phim",
   "Picked from what fans of this also watch": "Chọn từ những gì người hâm mộ phim này cũng xem",
-  "{n} seasons": {"other": "{n} mùa"},
+  "{n} seasons": {
+    "other": "{n} mùa"
+  },
   "Couldn't open the link": "Không mở được liên kết",
   "Back (Esc)": "Quay lại (Esc)",
   "Created by": "Người sáng tạo",
@@ -2420,7 +2475,9 @@
   "Play E{number}": "Phát tập {number}",
   "Watched": "Đã xem",
   "Mark watched": "Đánh dấu đã xem",
-  "{n} of {out} watched": {"other": "Đã xem {n}/{out}"},
+  "{n} of {out} watched": {
+    "other": "Đã xem {n}/{out}"
+  },
   "Mark season unwatched": "Đánh dấu mùa này chưa xem",
   "Mark season watched": "Đánh dấu mùa này đã xem",
   "Mark all unwatched": "Đánh dấu tất cả chưa xem",
@@ -2430,17 +2487,30 @@
   "Download Season {season}": "Tải mùa {season}",
   "Any audio": "Any audio",
   "Pick stream…": "Pick stream…",
-  "Download {n}": {"other": "Tải {n}"},
+  "Download {n}": {
+    "other": "Tải {n}"
+  },
   "Searching available streams…": "Searching available streams…",
   "No matching streams found": "No matching streams found",
-  "{n} subs": {"one": "{n} sub", "other": "{n} subs"},
+  "{n} subs": {
+    "one": "{n} sub",
+    "other": "{n} subs"
+  },
   "Queued {info} · downloading": "Queued {info} · downloading",
-  "Finding streams for {n} episode(s)…": {"other": "Đang tìm luồng cho {n} tập…"},
+  "Finding streams for {n} episode(s)…": {
+    "other": "Đang tìm luồng cho {n} tập…"
+  },
   "Finding stream for {code} ({i}/{n})": "Finding stream for {code} ({i}/{n})",
   "Queued {code} · downloading": "Queued {code} · downloading",
-  "{n} queued": {"other": "{n} đang xếp hàng"},
-  "{n} already in Downloads": {"other": "{n} đã có trong Tải xuống"},
-  "{n} had no direct source": {"other": "{n} không có nguồn trực tiếp"},
+  "{n} queued": {
+    "other": "{n} đang xếp hàng"
+  },
+  "{n} already in Downloads": {
+    "other": "{n} đã có trong Tải xuống"
+  },
+  "{n} had no direct source": {
+    "other": "{n} không có nguồn trực tiếp"
+  },
   "Nothing queued": "Không có gì được xếp hàng",
   "EPISODES {from}–{to}": "TẬP {from}–{to}",
   "of {total}": "trên {total}",
@@ -2454,7 +2524,9 @@
   "Known for": "Nổi tiếng với",
   "Photos": "Ảnh",
   "Age {age}": "{age} tuổi",
-  "{n} credits": {"other": "{n} tác phẩm"},
+  "{n} credits": {
+    "other": "{n} tác phẩm"
+  },
   "No biography yet.": "Chưa có tiểu sử.",
   "Show less": "Thu gọn",
   "Read more": "Đọc thêm",
@@ -2465,11 +2537,17 @@
   "Birthplace": "Nơi sinh",
   "Credits (of a person)": "Tác phẩm",
   "Filmography": "Danh sách phim",
-  "Show all {n}": {"other": "Hiện tất cả {n}"},
+  "Show all {n}": {
+    "other": "Hiện tất cả {n}"
+  },
   "Upcoming": "Sắp ra mắt",
-  "{n} eps": {"other": "{n} tập"},
+  "{n} eps": {
+    "other": "{n} tập"
+  },
   "No Shorts sources installed. Open Browse plugins > Shorts to install DramaBox or ReelShort.": "Chưa cài nguồn Phim ngắn nào. Hãy mở Duyệt trình cắm > Phim ngắn để cài DramaBox hoặc ReelShort.",
-  "Show {n} titles": {"other": "Hiện {n} tựa"},
+  "Show {n} titles": {
+    "other": "Hiện {n} tựa"
+  },
   "From your addons": "Từ tiện ích của bạn",
   "No Shorts sources installed yet. Install DramaBox, ReelShort, or ShortTV in Browse plugins.": "Chưa cài nguồn Phim ngắn nào. Hãy cài DramaBox, ReelShort hoặc ShortTV trong Duyệt trình cắm.",
   "TMDB is off and none of your metadata addons has a catalog for this page. Turn one on in Settings > Sources > Addons.": "TMDB đang tắt và không tiện ích siêu dữ liệu nào của bạn có danh mục cho trang này. Hãy bật một mục trong Cài đặt > Nguồn > Tiện ích.",
@@ -2540,21 +2618,29 @@
   "Waiting for network connection": "Waiting for network connection",
   "Waiting for Wi-Fi (Wi-Fi only mode is on)": "Waiting for Wi-Fi (Wi-Fi only mode is on)",
   "Show fewer": "Hiện ít hơn",
-  "{n} more": {"other": "Thêm {n}"},
+  "{n} more": {
+    "other": "Thêm {n}"
+  },
   "Open in external downloader": "Open in external downloader",
   "Remove": "Xóa",
   "Search your downloads": "Tìm trong mục tải xuống",
   "Done": "Xong",
-  "{n} selected": {"other": "Đã chọn {n}"},
+  "{n} selected": {
+    "other": "Đã chọn {n}"
+  },
   "Play all": "Phát tất cả",
   "Shuffle": "Phát ngẫu nhiên",
   "See all": "Xem tất cả",
   "Downloaded file is missing from this device": "Tệp đã tải không còn trên thiết bị này",
   "Stop and remove this download?": "Dừng và xóa bản tải xuống này?",
-  "Delete {n} downloads?": {"other": "Xóa {n} mục tải xuống?"},
+  "Delete {n} downloads?": {
+    "other": "Xóa {n} mục tải xuống?"
+  },
   "What's been downloaded of {title} so far is deleted.": "Phần đã tải của {title} sẽ bị xóa.",
   "{title} is deleted from this device.": "{title} sẽ bị xóa khỏi thiết bị này.",
-  "{n} downloads of {title} are deleted from this device.": {"other": "{n} mục tải xuống của {title} sẽ bị xóa khỏi thiết bị này."},
+  "{n} downloads of {title} are deleted from this device.": {
+    "other": "{n} mục tải xuống của {title} sẽ bị xóa khỏi thiết bị này."
+  },
   "They are deleted from this device.": "Chúng sẽ bị xóa khỏi thiết bị này.",
   "Keep it": "Giữ lại",
   "Keep them": "Giữ lại",
@@ -2562,8 +2648,12 @@
   "Open folder": "Mở thư mục",
   "Select several": "Chọn nhiều mục",
   "under a minute left": "còn chưa đầy một phút",
-  "{n} min left": {"other": "còn {n} phút"},
-  "{n} h left": {"other": "còn {n} giờ"},
+  "{n} min left": {
+    "other": "còn {n} phút"
+  },
+  "{n} h left": {
+    "other": "còn {n} giờ"
+  },
   "{h} h {m} min left": "còn {h} giờ {m} phút",
   "{size} in all": "Tổng cộng {size}",
   "More": "Thêm",
@@ -2575,20 +2665,30 @@
   "waiting for peers": "đang chờ peer",
   "Paused": "Đã tạm dừng",
   "It couldn't be downloaded.": "Không tải xuống được.",
-  "{n} pages": {"other": "{n} trang"},
+  "{n} pages": {
+    "other": "{n} trang"
+  },
   "stopped at {n}": "dừng ở {n}",
   "Pause": "Tạm dừng",
   "Try again": "Thử lại",
-  "{n} songs": {"other": "{n} bài hát"},
-  "{n} left": {"other": "Còn {n}"},
+  "{n} songs": {
+    "other": "{n} bài hát"
+  },
+  "{n} left": {
+    "other": "Còn {n}"
+  },
   "{done} of {total} ready": "{done}/{total} đã sẵn sàng",
-  "{n} couldn't be downloaded": {"other": "Không tải được {n} mục"},
+  "{n} couldn't be downloaded": {
+    "other": "Không tải được {n} mục"
+  },
   "None of it is here now": "Không còn gì ở đây nữa",
   "Read": "Đọc",
   "Resume {episode}": "Xem tiếp {episode}",
   "Play {episode}": "Phát {episode}",
   "Finish downloading": "Tải nốt",
-  "Delete {n} watched": {"other": "Xóa {n} mục đã xem"},
+  "Delete {n} watched": {
+    "other": "Xóa {n} mục đã xem"
+  },
   "Delete all": "Xóa tất cả",
   "More from {name}": "Thêm từ {name}",
   "Explore genres": "Khám phá thể loại",
@@ -2597,7 +2697,9 @@
   "Open Addons": "Mở Tiện ích",
   "Continue watching": "Tiếp tục xem",
   "Almost done": "Sắp xong",
-  "{n} h {rest} min left": {"other": "còn {n} giờ {rest} phút"},
+  "{n} h {rest} min left": {
+    "other": "còn {n} giờ {rest} phút"
+  },
   "Mark as watched": "Đánh dấu đã xem",
   "Remove from Continue watching": "Xóa khỏi Tiếp tục xem",
   "Go to show": "Đến trang phim bộ",
@@ -2633,11 +2735,21 @@
   "This product uses the TSDB API but is not endorsed by or affiliated with TSDB.": "Sản phẩm này dùng API của TSDB nhưng không được TSDB xác nhận hay liên kết.",
   "If you like {title}": "Nếu bạn thích {title}",
   "just now": "vừa xong",
-  "{n}m ago": {"other": "{n} phút trước"},
-  "{n}h ago": {"other": "{n} giờ trước"},
-  "{n}d ago": {"other": "{n} ngày trước"},
-  "{n}w ago": {"other": "{n} tuần trước"},
-  "{n}mo ago": {"other": "{n} tháng trước"},
+  "{n}m ago": {
+    "other": "{n} phút trước"
+  },
+  "{n}h ago": {
+    "other": "{n} giờ trước"
+  },
+  "{n}d ago": {
+    "other": "{n} ngày trước"
+  },
+  "{n}w ago": {
+    "other": "{n} tuần trước"
+  },
+  "{n}mo ago": {
+    "other": "{n} tháng trước"
+  },
   "Yesterday": "Hôm qua",
   "This week": "Tuần này",
   "This month": "Tháng này",
@@ -2646,25 +2758,45 @@
   "This removes everything here and empties Continue watching. It can't be undone.": "Thao tác này sẽ xóa mọi thứ ở đây và làm trống Tiếp tục xem. Không thể hoàn tác.",
   "Watch History": "Lịch sử xem",
   "What you watch shows up here": "Những gì bạn xem sẽ hiện ở đây",
-  "{n} finished": {"other": "{n} đã xem xong"},
-  "{n} in progress": {"other": "{n} đang xem dở"},
+  "{n} finished": {
+    "other": "{n} đã xem xong"
+  },
+  "{n} in progress": {
+    "other": "{n} đang xem dở"
+  },
   "Clear watch history": "Xóa lịch sử xem",
   "Search history": "Tìm trong lịch sử",
-  "{n} episodes watched": {"other": "Đã xem {n} tập"},
+  "{n} episodes watched": {
+    "other": "Đã xem {n} tập"
+  },
   "Watch again": "Xem lại",
   "Remove from history": "Xóa khỏi lịch sử",
   "Nothing watched yet": "Chưa xem gì",
   "Start anything and it shows up here, with how far you got.": "Hãy xem bất cứ gì, nội dung đó sẽ hiện ở đây kèm vị trí bạn đang xem.",
-  "{n} min ago": {"other": "{n} phút trước"},
-  "{n} h ago": {"other": "{n} giờ trước"},
-  "{n} d ago": {"other": "{n} ngày trước"},
-  "{n} wk ago": {"other": "{n} tuần trước"},
-  "{n} mo ago": {"other": "{n} tháng trước"},
+  "{n} min ago": {
+    "other": "{n} phút trước"
+  },
+  "{n} h ago": {
+    "other": "{n} giờ trước"
+  },
+  "{n} d ago": {
+    "other": "{n} ngày trước"
+  },
+  "{n} wk ago": {
+    "other": "{n} tuần trước"
+  },
+  "{n} mo ago": {
+    "other": "{n} tháng trước"
+  },
   "{n} h {r} min left": "còn {n} giờ {r} phút",
   "Try another filter or search": "Hãy thử bộ lọc hoặc từ khóa khác",
   "Pick for me": "Chọn giúp tôi",
-  "{n} series": {"other": "{n} phim bộ"},
-  "{n} anime": {"other": "{n} anime"},
+  "{n} series": {
+    "other": "{n} phim bộ"
+  },
+  "{n} anime": {
+    "other": "{n} anime"
+  },
   "Titles you save show up here": "Các tựa bạn lưu sẽ hiện ở đây",
   "Pick something from your list": "Chọn một tựa từ danh sách của bạn",
   "Can't decide?": "Chưa biết xem gì?",
@@ -2716,7 +2848,9 @@
   "Import JSON": "Nhập JSON",
   "Edit": "Sửa",
   "Select none": "Bỏ chọn tất cả",
-  "Delete {n}": {"other": "Xóa {n}"},
+  "Delete {n}": {
+    "other": "Xóa {n}"
+  },
   "Working…": "Đang xử lý…",
   "No portals yet": "Chưa có cổng nào",
   "Add one with its URL and login, import a JSON list, or let VyseTV find some.": "Hãy thêm bằng URL và thông tin đăng nhập, nhập danh sách JSON hoặc để VyseTV tìm giúp.",
@@ -2781,12 +2915,16 @@
   "The portal didn't answer. Try again.": "Cổng không phản hồi. Hãy thử lại.",
   "No episodes": "Không có tập nào",
   "This series has no episodes on this portal.": "Phim bộ này không có tập nào trên cổng này.",
-  "{n} groups": {"other": "{n} nhóm"},
+  "{n} groups": {
+    "other": "{n} nhóm"
+  },
   "Filter channels or groups": "Lọc kênh hoặc nhóm",
   "No matches": "Không có kết quả",
   "Try another group or filter.": "Hãy thử nhóm hoặc bộ lọc khác.",
   "Search your portals for this channel": "Tìm kênh này trong các cổng của bạn",
-  "{n} sources found": {"other": "Tìm thấy {n} nguồn"},
+  "{n} sources found": {
+    "other": "Tìm thấy {n} nguồn"
+  },
   "Fast": "Nhanh",
   "Slow": "Chậm",
   "Not answering": "Không phản hồi",
@@ -2841,13 +2979,17 @@
   "All channels": "Tất cả kênh",
   "All movies": "Tất cả phim lẻ",
   "All series": "Tất cả phim bộ",
-  "{n} movies": {"other": "{n} phim lẻ"},
+  "{n} movies": {
+    "other": "{n} phim lẻ"
+  },
   "Portal": "Cổng",
   "Unfavorite portal": "Bỏ yêu thích cổng",
   "Favorite portal": "Yêu thích cổng",
   "Search categories": "Tìm danh mục",
   "Categories": "Danh mục",
-  "{n} categories": {"other": "{n} danh mục"},
+  "{n} categories": {
+    "other": "{n} danh mục"
+  },
   "Back to portal order": "Về thứ tự của cổng",
   "Sort A to Z": "Sắp xếp A đến Z",
   "No category matches": "Không có danh mục phù hợp",
@@ -2910,15 +3052,21 @@
   "Exact match": "Khớp chính xác",
   "Pick the chapters to download first": "Hãy chọn các chương cần tải trước",
   "Those chapters are already in Downloads": "Các chương đó đã có trong Tải xuống",
-  "Downloading {n} chapters. They are in Downloads.": {"other": "Đang tải {n} chương. Bạn có thể xem trong Tải xuống."},
+  "Downloading {n} chapters. They are in Downloads.": {
+    "other": "Đang tải {n} chương. Bạn có thể xem trong Tải xuống."
+  },
   "Delete downloaded chapters?": "Delete downloaded chapters?",
   "Remove {n} downloaded chapters from this device?": "Remove {n} downloaded chapters from this device?",
   "Deleted {n} chapters": "Deleted {n} chapters",
   "All downloaded": "Đã tải tất cả",
   "All {n} chapters": "All {n} chapters",
-  "The other {n}": {"other": "{n} chương còn lại"},
+  "The other {n}": {
+    "other": "{n} chương còn lại"
+  },
   "Download picked": "Tải mục đã chọn",
-  "Download {n} picked": {"other": "Tải {n} mục đã chọn"},
+  "Download {n} picked": {
+    "other": "Tải {n} mục đã chọn"
+  },
   "Delete {n} saved": "Delete {n} saved",
   "Next 1": "Next 1",
   "Next 5": "Next 5",
@@ -2949,7 +3097,9 @@
   "Just updated": "Vừa cập nhật",
   "Results from {name}": "Kết quả từ {name}",
   "Merged Matches": "Kết quả đã gộp",
-  "{n} sources": {"other": "{n} nguồn"},
+  "{n} sources": {
+    "other": "{n} nguồn"
+  },
   "Searching {value} of {asked} sources…": "Đang tìm {value}/{asked} nguồn…",
   "No results for \"{query}\"": "Không có kết quả cho \"{query}\"",
   "None of the {asked} sources has it. Try another title.": "Không nguồn nào trong {asked} nguồn có truyện này. Hãy thử tên khác.",
@@ -2957,7 +3107,9 @@
   "Nothing here yet": "Chưa có gì ở đây",
   "Try a different title or tag.": "Hãy thử tên hoặc thẻ khác.",
   "Manga Favorites": "Manga yêu thích",
-  "{n} saved": {"other": "{n} đã lưu"},
+  "{n} saved": {
+    "other": "{n} đã lưu"
+  },
   "Search favorites": "Tìm trong yêu thích",
   "No favorite matching \"{q}\"": "Không có mục yêu thích khớp \"{q}\"",
   "Bookmark a manga to keep it here.": "Đánh dấu một manga để giữ lại ở đây.",
@@ -2988,7 +3140,9 @@
   "Fit page": "Vừa trang",
   "Fit width": "Vừa chiều rộng",
   "Stretch": "Kéo giãn",
-  "{n} manga sites, each a slider on the Manga page. Pin one to put it first.": {"other": "{n} trang manga, mỗi trang là một hàng trên trang Manga. Ghim để đưa lên đầu."},
+  "{n} manga sites, each a slider on the Manga page. Pin one to put it first.": {
+    "other": "{n} trang manga, mỗi trang là một hàng trên trang Manga. Ghim để đưa lên đầu."
+  },
   "Find a site": "Tìm trang",
   "All languages": "Mọi ngôn ngữ",
   "No site by that name": "Không có trang nào tên như vậy",
@@ -2996,9 +3150,13 @@
   "no search": "không có tìm kiếm",
   "Unpin": "Bỏ ghim",
   "Put first on the Manga page": "Đưa lên đầu trang Manga",
-  "{n} tracks": {"other": "{n} bản nhạc"},
+  "{n} tracks": {
+    "other": "{n} bản nhạc"
+  },
   "ARTIST": "NGHỆ SĨ",
-  "{n} fans": {"other": "{n} người hâm mộ"},
+  "{n} fans": {
+    "other": "{n} người hâm mộ"
+  },
   "Couldn't load this artist": "Không tải được nghệ sĩ này",
   "Discography": "Danh sách đĩa nhạc",
   "Fans also like": "Người hâm mộ cũng thích",
@@ -3016,7 +3174,9 @@
   "Charts, moods, new releases": "Bảng xếp hạng, tâm trạng, bản phát hành mới",
   "Podcasts": "Podcast",
   "Shows & episodes": "Chương trình & tập",
-  "{n} plays": {"other": "{n} lượt phát"},
+  "{n} plays": {
+    "other": "{n} lượt phát"
+  },
   "Liked songs": "Bài hát đã thích",
   "Recently played": "Phát gần đây",
   "Your playlists": "Danh sách phát của bạn",
@@ -3030,7 +3190,9 @@
   "Podcast": "Podcast",
   "Song": "Bài hát",
   "All songs already in Downloads": "Tất cả bài hát đã có trong Tải xuống",
-  "Queued {n} songs for offline": {"other": "Đã xếp hàng tải {n} bài hát để nghe ngoại tuyến"},
+  "Queued {n} songs for offline": {
+    "other": "Đã xếp hàng tải {n} bài hát để nghe ngoại tuyến"
+  },
   "Following": "Đang theo dõi",
   "Follow": "Theo dõi",
   "Show more": "Hiện thêm",
@@ -3136,11 +3298,17 @@
   "Remove from Liked songs": "Xóa khỏi Bài hát đã thích",
   "Like": "Thích",
   "Made a playlist with {title}": "Đã tạo danh sách phát với {title}",
-  "Made a playlist with {n} songs": {"other": "Đã tạo danh sách phát với {n} bài hát"},
+  "Made a playlist with {n} songs": {
+    "other": "Đã tạo danh sách phát với {n} bài hát"
+  },
   "playlist": "danh sách phát",
   "Already in {name}": "Đã có trong {name}",
-  "Added {n} songs to {name}": {"other": "Đã thêm {n} bài hát vào {name}"},
-  "Add {n} songs to a playlist": {"other": "Thêm {n} bài hát vào danh sách phát"},
+  "Added {n} songs to {name}": {
+    "other": "Đã thêm {n} bài hát vào {name}"
+  },
+  "Add {n} songs to a playlist": {
+    "other": "Thêm {n} bài hát vào danh sách phát"
+  },
   "Your playlists sync to your account": "Danh sách phát được đồng bộ với tài khoản của bạn",
   "Name it, and these go in first": "Đặt tên, các bài này sẽ được thêm vào đầu tiên",
   "Edit playlist": "Sửa danh sách phát",
@@ -3163,8 +3331,12 @@
   "Couldn't load every song ({got})": "Không tải được hết bài hát ({got})",
   "Loading songs: {got}": "Đang tải bài hát: {got}",
   "In your playlists as {name}": "Có trong danh sách phát của bạn với tên {name}",
-  "In your playlists as {name} and {n} more parts": {"other": "Có trong danh sách phát của bạn với tên {name} và {n} phần nữa"},
-  "{n} songs on it are no longer on YouTube and are left out": {"other": "{n} bài hát trong đó không còn trên YouTube nên bị bỏ qua"},
+  "In your playlists as {name} and {n} more parts": {
+    "other": "Có trong danh sách phát của bạn với tên {name} và {n} phần nữa"
+  },
+  "{n} songs on it are no longer on YouTube and are left out": {
+    "other": "{n} bài hát trong đó không còn trên YouTube nên bị bỏ qua"
+  },
   "Update my copy": "Cập nhật bản sao của tôi",
   "Save to my playlists": "Lưu vào danh sách phát của tôi",
   "Open my copy": "Mở bản sao của tôi",
@@ -3202,7 +3374,9 @@
   "Find in chapter…": "Tìm trong chương…",
   "Previous match": "Kết quả trước",
   "Next match": "Kết quả tiếp theo",
-  "Translating {transDone} of {n} passages ({label})…": {"other": "Đang dịch {transDone}/{n} đoạn ({label})…"},
+  "Translating {transDone} of {n} passages ({label})…": {
+    "other": "Đang dịch {transDone}/{n} đoạn ({label})…"
+  },
   "{title} · {n} of {n2}": "{title} · {n}/{n2}",
   "Find in chapter": "Tìm trong chương",
   "AI translation": "Dịch bằng AI",
@@ -3265,7 +3439,9 @@
   "Glossary": "Bảng thuật ngữ",
   "This chapter returned empty content.": "Chương này không có nội dung.",
   "Novel plugins": "Trình cắm tiểu thuyết",
-  "{n} novel plugins. Pin one to give it a slider on the Novels tab.": {"other": "{n} trình cắm tiểu thuyết. Ghim để có hàng riêng trên thẻ Tiểu thuyết."},
+  "{n} novel plugins. Pin one to give it a slider on the Novels tab.": {
+    "other": "{n} trình cắm tiểu thuyết. Ghim để có hàng riêng trên thẻ Tiểu thuyết."
+  },
   "Find a source": "Tìm nguồn",
   "No novel plugins yet": "Chưa có trình cắm tiểu thuyết nào",
   "Add LNReader's plugins above in one press, or paste the link of another novel plugin repository (an LNReader plugins.min.json or a repo.json) and press Add.": "Thêm các trình cắm của LNReader ở trên chỉ bằng một lần nhấn, hoặc dán liên kết của kho trình cắm tiểu thuyết khác (plugins.min.json của LNReader hoặc repo.json) rồi nhấn Thêm.",
@@ -3368,8 +3544,12 @@
   "{name} is banned.": "{name} đã bị cấm.",
   "{name} lost their seat.": "{name} đã mất chỗ ngồi.",
   "{name} can post again.": "{name} có thể nhắn tin trở lại.",
-  "{name} is timed out for {n} h.": {"other": "{name} bị tạm khóa chat {n} giờ."},
-  "{name} is timed out for {n} min.": {"other": "{name} bị tạm khóa chat {n} phút."},
+  "{name} is timed out for {n} h.": {
+    "other": "{name} bị tạm khóa chat {n} giờ."
+  },
+  "{name} is timed out for {n} min.": {
+    "other": "{name} bị tạm khóa chat {n} phút."
+  },
   "Time out 10 minutes": "Tạm khóa chat 10 phút",
   "Time out 1 hour": "Tạm khóa chat 1 giờ",
   "Time out 1 day": "Tạm khóa chat 1 ngày",
@@ -3397,22 +3577,32 @@
   "Delete lounge": "Xóa sảnh",
   "Everyone loses their seat and the messages are gone. This can't be undone.": "Mọi người sẽ mất chỗ ngồi và tin nhắn sẽ biến mất. Không thể hoàn tác.",
   "How long each person waits between messages. Moderators don't wait.": "Thời gian mỗi người phải chờ giữa các tin nhắn. Điều hành viên không phải chờ.",
-  "{n} seconds": {"other": "{n} giây"},
+  "{n} seconds": {
+    "other": "{n} giây"
+  },
   "Nobody is banned.": "Không có ai bị cấm.",
   "Unban": "Bỏ cấm",
   "Nothing this week.": "Tuần này không có gì.",
   "A moderator timed you out until {chatClock}. You can still read.": "Điều hành viên đã tạm khóa chat của bạn đến {chatClock}. Bạn vẫn đọc được.",
   "New in Party: you can post from {chatClock}. Read along until then.": "Bạn mới vào Tiệc xem: bạn có thể nhắn tin từ {chatClock}. Trước lúc đó hãy cứ đọc nhé.",
-  "{n}/{limit} seats": {"other": "{n}/{limit} chỗ ngồi"},
-  "{n} here": {"other": "{n} người ở đây"},
+  "{n}/{limit} seats": {
+    "other": "{n}/{limit} chỗ ngồi"
+  },
+  "{n} here": {
+    "other": "{n} người ở đây"
+  },
   "slow mode {slow} s": "chế độ chậm {slow} giây",
   "Hide who is here": "Ẩn người đang ở đây",
   "Show who is here": "Hiện người đang ở đây",
   "Who is here": "Ai đang ở đây",
   "Official": "Chính thức",
-  "{size}/{n} seats": {"other": "{size}/{n} chỗ ngồi"},
+  "{size}/{n} seats": {
+    "other": "{size}/{n} chỗ ngồi"
+  },
   "Take a seat to read and post. Messages go after 24 hours, and so does your seat if you send nothing in that time.": "Hãy chọn một chỗ ngồi để đọc và nhắn tin. Tin nhắn mất sau 24 giờ, và chỗ ngồi của bạn cũng vậy nếu bạn không nhắn gì trong thời gian đó.",
-  "Full: all {n} seats are taken. Try again later.": {"other": "Đã đầy: cả {n} chỗ ngồi đều có người. Hãy thử lại sau."},
+  "Full: all {n} seats are taken. Try again later.": {
+    "other": "Đã đầy: cả {n} chỗ ngồi đều có người. Hãy thử lại sau."
+  },
   "Take a seat": "Vào chỗ ngồi",
   "IN THE LOUNGE — {size}/{limit}": "TRONG SẢNH — {size}/{limit}",
   "{name} (you)": "{name} (bạn)",
@@ -3470,12 +3660,16 @@
   "Full screen": "Toàn màn hình",
   "Back to the room": "Quay lại phòng",
   "Waiting for {name}…": "Đang chờ {name}…",
-  "Waiting for {name} and {n} more…": {"other": "Đang chờ {name} và {n} người nữa…"},
+  "Waiting for {name} and {n} more…": {
+    "other": "Đang chờ {name} và {n} người nữa…"
+  },
   "Listening together": "Đang cùng nghe",
   "Listening with {host}": "Đang nghe cùng {host}",
   "Play / pause": "Phát / tạm dừng",
   "Listen along": "Nghe cùng",
-  "{name} and {n} more": {"other": "{name} và {n} người nữa"},
+  "{name} and {n} more": {
+    "other": "{name} và {n} người nữa"
+  },
   "You've been removed from Party": "Bạn đã bị xóa khỏi Tiệc xem",
   "After a report, your access to Party (rooms, voice, messages and friends) was turned off. Everything else in VyseTV works as usual.": "Sau một báo cáo, quyền truy cập Tiệc xem của bạn (phòng, thoại, tin nhắn và bạn bè) đã bị tắt. Mọi thứ khác trong VyseTV vẫn hoạt động bình thường.",
   "Hang out with everyone on VyseTV. Profiles, friends, rooms, voice chat and watch parties, all in one place.": "Giao lưu với mọi người trên VyseTV. Hồ sơ, bạn bè, phòng, trò chuyện thoại và tiệc xem, tất cả ở một nơi.",
@@ -3487,7 +3681,9 @@
   "Join the party": "Tham gia Tiệc xem",
   "Edit profile": "Sửa hồ sơ",
   "Your profile and the people of VyseTV.": "Hồ sơ của bạn và mọi người trên VyseTV.",
-  "{n} online now": {"other": "{n} người đang trực tuyến"},
+  "{n} online now": {
+    "other": "{n} người đang trực tuyến"
+  },
   "Turn Party sounds off": "Tắt âm thanh Tiệc xem",
   "Turn Party sounds on": "Bật âm thanh Tiệc xem",
   "Sounds": "Âm thanh",
@@ -3566,9 +3762,15 @@
   "Breaking the rules can get you removed from Party.": "Vi phạm quy tắc có thể khiến bạn bị xóa khỏi Tiệc xem.",
   "YOUR LIBRARY": "THƯ VIỆN CỦA BẠN",
   "LIBRARY": "THƯ VIỆN",
-  "{n} to watch": {"other": "{n} tựa để xem"},
-  "{n} liked songs": {"other": "{n} bài hát đã thích"},
-  "{n} playlists": {"other": "{n} danh sách phát"},
+  "{n} to watch": {
+    "other": "{n} tựa để xem"
+  },
+  "{n} liked songs": {
+    "other": "{n} bài hát đã thích"
+  },
+  "{n} playlists": {
+    "other": "{n} danh sách phát"
+  },
   "Private profiles share their library with friends only.": "Hồ sơ riêng tư chỉ chia sẻ thư viện với bạn bè.",
   "Try again in a bit.": "Hãy thử lại sau một lát.",
   "Your library is empty": "Thư viện của bạn đang trống",
@@ -3607,7 +3809,9 @@
   "The room is public now": "Phòng đã chuyển sang công khai",
   "The room is private; share the invite code": "Phòng đã chuyển sang riêng tư; hãy chia sẻ mã mời",
   "New invite code made; the old one stopped working": "Đã tạo mã mời mới; mã cũ không còn dùng được",
-  "Up to {n} people now": {"other": "Giờ cho phép tối đa {n} người"},
+  "Up to {n} people now": {
+    "other": "Giờ cho phép tối đa {n} người"
+  },
   "Only you and the people you pick control the watch party now": "Giờ chỉ bạn và những người bạn chọn điều khiển tiệc xem",
   "Edit name and topic": "Sửa tên và chủ đề",
   "Room size (up to {limit})": "Số người trong phòng (tối đa {limit})",
@@ -3672,7 +3876,9 @@
   "Dune, then Dune Part Two": "Dune, rồi Dune Part Two",
   "Listed for everyone": "Hiện cho mọi người",
   "People": "Mọi người",
-  "Up to {n}": {"other": "Tối đa {n} người"},
+  "Up to {n}": {
+    "other": "Tối đa {n} người"
+  },
   "Room size": "Số người trong phòng",
   "Join with a code": "Tham gia bằng mã",
   "Private rooms share an 8-character invite code.": "Phòng riêng tư dùng mã mời gồm 8 ký tự.",
@@ -3767,10 +3973,16 @@
   "Looking for links…": "Đang tìm liên kết…",
   "Trying {name}…": "Đang thử {name}…",
   "Nothing for this one · look again": "Không có gì cho nội dung này · tìm lại",
-  "{n} servers": {"other": "{n} máy chủ"},
-  "{n} links": {"other": "{n} liên kết"},
+  "{n} servers": {
+    "other": "{n} máy chủ"
+  },
+  "{n} links": {
+    "other": "{n} liên kết"
+  },
   "up to {best}": "tối đa {best}",
-  "{n} didn’t play": {"other": "{n} không phát được"},
+  "{n} didn’t play": {
+    "other": "{n} không phát được"
+  },
   "Still extracting links on {name}…": "Vẫn đang trích xuất liên kết trên {name}…",
   "Looking for links on {name}…": "Đang tìm liên kết trên {name}…",
   "Playing now": "Đang phát",
@@ -3787,8 +3999,12 @@
   "On another server": "Trên máy chủ khác",
   "The host can switch the room to one": "Chủ phòng có thể chuyển phòng sang nguồn đó",
   "Ends {ends}": "Kết thúc {ends}",
-  "{n} min sooner": {"other": "sớm hơn {n} phút"},
-  "{n} min later": {"other": "muộn hơn {n} phút"},
+  "{n} min sooner": {
+    "other": "sớm hơn {n} phút"
+  },
+  "{n} min later": {
+    "other": "muộn hơn {n} phút"
+  },
   "Ends {TimeOfDay}": "Kết thúc {TimeOfDay}",
   "Follow the host's subtitles": "Theo phụ đề của chủ phòng",
   "Back to their file and timing": "Quay lại tệp và căn giờ của chủ phòng",
@@ -3807,7 +4023,9 @@
   "Off · show a second language alongside": "Tắt · hiện thêm ngôn ngữ thứ hai",
   "No subtitles found for this one": "Không tìm thấy phụ đề cho nội dung này",
   "Auto-translated": "Dịch tự động",
-  "{n} files": {"other": "{n} tệp"},
+  "{n} files": {
+    "other": "{n} tệp"
+  },
   "Translated on demand": "Dịch khi cần",
   "Built in": "Tích hợp sẵn",
   "From {provider}": "Từ {provider}",
@@ -3891,8 +4109,12 @@
   "Usenet stream stopped": "Luồng Usenet đã dừng",
   "This Usenet release stopped. Try another source.": "Bản phát hành Usenet này đã dừng. Hãy thử nguồn khác.",
   "{why}. Trying the next release…": "{why}. Đang thử bản phát hành tiếp theo…",
-  "and {n} more sources": {"other": "và {n} nguồn khác"},
-  "Asking all {n} sources at once  ·  {done} answered": {"other": "Đang hỏi cả {n} nguồn cùng lúc  ·  {done} đã trả lời"},
+  "and {n} more sources": {
+    "other": "và {n} nguồn khác"
+  },
+  "Asking all {n} sources at once  ·  {done} answered": {
+    "other": "Đang hỏi cả {n} nguồn cùng lúc  ·  {done} đã trả lời"
+  },
   "Trying {value}  ·  {n} of {n2}": "Đang thử {value}  ·  {n}/{n2}",
   "{name} doesn't have this one": "{name} không có nội dung này",
   "That's the latest episode": "Đây là tập mới nhất",
@@ -3901,7 +4123,9 @@
   "{what} is DASH, which this player can't play": "{what} là DASH, trình phát này không phát được",
   "{what} isn't playing this one": "{what} không phát được nội dung này",
   "Couldn't load {language} subtitles from {provider}. Try another.": "Không tải được phụ đề {language} từ {provider}. Hãy thử phụ đề khác.",
-  "Couldn't load any of {n} {language} subtitles. Try another.": {"other": "Không tải được phụ đề nào trong {n} phụ đề {language}. Hãy thử phụ đề khác."},
+  "Couldn't load any of {n} {language} subtitles. Try another.": {
+    "other": "Không tải được phụ đề nào trong {n} phụ đề {language}. Hãy thử phụ đề khác."
+  },
   "Translating subtitles to {tr}…": "Đang dịch phụ đề sang {tr}…",
   "These subtitles stop at {end} of {total}. They are probably for another video; try another.": "Phụ đề này dừng ở {end} trên {total}. Có lẽ là của video khác; hãy thử phụ đề khác.",
   "Getting ready to time this file…": "Đang chuẩn bị căn giờ tệp này…",
@@ -3938,7 +4162,9 @@
   "the words spoken, through {language}": "lời thoại, qua {language}",
   "Synced by {by} ({shift}s)": "Đồng bộ theo {by} ({shift} giây)",
   "Synced by {by}, all the way through": "Đồng bộ theo {by}, xuyên suốt",
-  "checked at {n} places": {"other": "đã kiểm tra ở {n} chỗ"},
+  "checked at {n} places": {
+    "other": "đã kiểm tra ở {n} chỗ"
+  },
   "Subtitles synced to the video ({value}{d}s)": "Đã đồng bộ phụ đề với video ({value}{d} giây)",
   "Subtitles synced to the video, all the way through": "Đã đồng bộ phụ đề với video, xuyên suốt",
   " · mpv is showing the line from {start}s, {value}s off": " · mpv đang hiện dòng ở {start} giây, lệch {value} giây",
@@ -4016,7 +4242,9 @@
   "Brightness {percent}%": "Độ sáng {percent}%",
   "Volume {percent}%": "Âm lượng {percent}%",
   "Waiting for {name} to load…": "Đang chờ {name} tải…",
-  "Waiting for {name} and {n} more to load…": {"other": "Đang chờ {name} và {n} người nữa tải…"},
+  "Waiting for {name} and {n} more to load…": {
+    "other": "Đang chờ {name} và {n} người nữa tải…"
+  },
   "Watch party · you're the host": "Tiệc xem · bạn là chủ phòng",
   "Watch party · you can play and pause for everyone": "Tiệc xem · bạn có thể phát và tạm dừng cho mọi người",
   "Watch party · the host controls playback": "Tiệc xem · chủ phòng điều khiển việc phát",
@@ -4049,7 +4277,9 @@
   "Add addons": "Thêm tiện ích",
   "No sources": "Không có nguồn",
   "Loosen a filter to see more.": "Hãy nới lỏng bộ lọc để xem thêm.",
-  "Your addons found {n} torrents, but this device can only play them through a debrid service set up in the addon.": {"other": "Tiện ích của bạn tìm thấy {n} torrent, nhưng thiết bị này chỉ phát được qua dịch vụ debrid thiết lập trong tiện ích."},
+  "Your addons found {n} torrents, but this device can only play them through a debrid service set up in the addon.": {
+    "other": "Tiện ích của bạn tìm thấy {n} torrent, nhưng thiết bị này chỉ phát được qua dịch vụ debrid thiết lập trong tiện ích."
+  },
   "Your addons have nothing for this right now.\n\n{notes}": "Hiện tiện ích của bạn không có gì cho nội dung này.\n\n{notes}",
   "Your addons have nothing for this right now.": "Hiện tiện ích của bạn không có gì cho nội dung này.",
   "Play with VyseTV’s servers instead": "Phát bằng máy chủ của VyseTV",
@@ -4178,7 +4408,9 @@
   "Saved translations cleared": "Đã xóa bản dịch đã lưu",
   "Names, sects and skills always translated the same way, in every chapter.": "Tên, môn phái và chiêu thức luôn được dịch giống nhau trong mọi chương.",
   "No terms yet": "Chưa có thuật ngữ nào",
-  "{n} terms": {"other": "{n} thuật ngữ"},
+  "{n} terms": {
+    "other": "{n} thuật ngữ"
+  },
   "Holding a paragraph in the reader can pin one too": "Nhấn giữ một đoạn trong trình đọc cũng ghim được thuật ngữ",
   "AI Quota": "AI Quota",
   "Monthly budget": "Monthly budget",
@@ -4244,9 +4476,13 @@
   "Select at least one scope below first.": "Hãy chọn ít nhất một mục bên dưới trước.",
   "Save Backup As": "Lưu bản sao lưu thành",
   "Enter the full destination path for your .json backup file.": "Nhập đường dẫn đầy đủ cho tệp sao lưu .json của bạn.",
-  "Saved {n} items to {path}": {"other": "Đã lưu {n} mục vào {path}"},
+  "Saved {n} items to {path}": {
+    "other": "Đã lưu {n} mục vào {path}"
+  },
   "Backup failed: {e}": "Sao lưu thất bại: {e}",
-  "Copied {n} items ({kb} KB JSON) to clipboard": {"other": "Đã sao chép {n} mục ({kb} KB JSON) vào bộ nhớ tạm"},
+  "Copied {n} items ({kb} KB JSON) to clipboard": {
+    "other": "Đã sao chép {n} mục ({kb} KB JSON) vào bộ nhớ tạm"
+  },
   "Copy failed: {e}": "Sao chép thất bại: {e}",
   "Paste Backup JSON": "Dán JSON sao lưu",
   "Clipboard is empty. Paste VyseTV backup JSON below:": "Bộ nhớ tạm trống. Hãy dán JSON sao lưu VyseTV bên dưới:",
@@ -4266,10 +4502,18 @@
   "Deleted {fileName}": "Đã xóa {fileName}",
   "This backup contains no restorable sections.": "Bản sao lưu này không có phần nào khôi phục được.",
   "Restored {items} across {sections}": "Đã khôi phục {items} trong {sections}",
-  "{n} items": {"other": "{n} mục"},
-  "{n} sections": {"other": "{n} phần"},
-  "{n} removed": {"other": "{n} đã xóa"},
-  "{n} notes": {"other": "{n} ghi chú"},
+  "{n} items": {
+    "other": "{n} mục"
+  },
+  "{n} sections": {
+    "other": "{n} phần"
+  },
+  "{n} removed": {
+    "other": "{n} đã xóa"
+  },
+  "{n} notes": {
+    "other": "{n} ghi chú"
+  },
   "Restore failed: {e}": "Khôi phục thất bại: {e}",
   "Export Backup": "Xuất bản sao lưu",
   "Your setup, lists and preferences in one .json file, to keep or to move to another device.": "Thiết lập, danh sách và tùy chọn của bạn trong một tệp .json, để giữ hoặc chuyển sang thiết bị khác.",
@@ -4315,7 +4559,9 @@
   "A dated snapshot of this device, to go back to.": "Bản chụp có ghi ngày của thiết bị này để quay lại khi cần.",
   "Restore ({n})": "Khôi phục ({n})",
   "Browser Backup & Restore": "Sao lưu & Khôi phục qua trình duyệt",
-  "Scan this QR code or open the address in any browser on the same Wi-Fi/LAN to download this backup ({n} items) or upload a .json backup file to this device.": {"other": "Quét mã QR này hoặc mở địa chỉ trong trình duyệt bất kỳ trên cùng Wi-Fi/LAN để tải bản sao lưu này ({n} mục) hoặc tải tệp sao lưu .json lên thiết bị này."},
+  "Scan this QR code or open the address in any browser on the same Wi-Fi/LAN to download this backup ({n} items) or upload a .json backup file to this device.": {
+    "other": "Quét mã QR này hoặc mở địa chỉ trong trình duyệt bất kỳ trên cùng Wi-Fi/LAN để tải bản sao lưu này ({n} mục) hoặc tải tệp sao lưu .json lên thiết bị này."
+  },
   "Copy URL": "Sao chép URL",
   "Household Bubble Invite": "Lời mời vào Nhóm gia đình",
   "{senderDeviceName} ({senderPlatform}) wants to add this device to Bubble {bubbleId}.": "{senderDeviceName} ({senderPlatform}) muốn thêm thiết bị này vào nhóm {bubbleId}.",
@@ -4404,7 +4650,9 @@
   "Here now": "Đang ở đây",
   "Away": "Đi vắng",
   "Host: {address}": "Máy chủ: {address}",
-  "{n} tries left": {"other": "còn {n} lần thử"},
+  "{n} tries left": {
+    "other": "còn {n} lần thử"
+  },
   "Liquid Glass": "Liquid Glass",
   "Move a slider and all the glass in the app follows": "Di chuyển thanh trượt, toàn bộ kính trong ứng dụng sẽ thay đổi theo",
   "Turn it on to choose how it looks and moves": "Bật để chọn vẻ ngoài và chuyển động",
@@ -4497,9 +4745,15 @@
   "and type": "và nhập",
   "Portuguese (BR)": "Tiếng Bồ Đào Nha (BR)",
   "Many languages": "Nhiều ngôn ngữ",
-  "{n} days ago": {"other": "{n} ngày trước"},
-  "{n} months ago": {"other": "{n} tháng trước"},
-  "{n} years ago": {"other": "{n} năm trước"},
+  "{n} days ago": {
+    "other": "{n} ngày trước"
+  },
+  "{n} months ago": {
+    "other": "{n} tháng trước"
+  },
+  "{n} years ago": {
+    "other": "{n} năm trước"
+  },
   "{name} is in Your addons ({description}).": "{name} đã có trong Tiện ích của bạn ({description}).",
   "This removes {name} and its local plugin scripts from Your addons.": "Thao tác này gỡ bỏ {name} và các tập lệnh plugin cục bộ khỏi Addon của bạn.",
   "Uninstall": "Gỡ cài đặt",
@@ -4509,13 +4763,17 @@
   "Show all": "Hiện tất cả",
   "Find plugins": "Tìm trình cắm",
   "Repositories of scraper plugins from the community, checked every day.": "Các kho trình cắm tìm nguồn từ cộng đồng, được kiểm tra hằng ngày.",
-  "{n} repositories with {plugins} plugins from the community, checked every day. One press adds a repository to Your addons.": {"other": "{n} kho lưu trữ với {plugins} trình cắm từ cộng đồng, được kiểm tra hằng ngày. Nhấn một lần để thêm kho vào Tiện ích của bạn."},
+  "{n} repositories with {plugins} plugins from the community, checked every day. One press adds a repository to Your addons.": {
+    "other": "{n} kho lưu trữ với {plugins} trình cắm từ cộng đồng, được kiểm tra hằng ngày. Nhấn một lần để thêm kho vào Tiện ích của bạn."
+  },
   "Every language": "Mọi ngôn ngữ",
   "Picked": "Chọn lọc",
   "by {author}": "bởi {author}",
   "Vega providers": "Nhà cung cấp Vega",
   "Scraper list": "Danh sách trình tìm nguồn",
-  "{n} plugins": {"other": "{n} trình cắm"},
+  "{n} plugins": {
+    "other": "{n} trình cắm"
+  },
   "Installed": "Đã cài",
   "Install": "Cài đặt",
   "Search plugins, sites, languages": "Tìm trình cắm, trang, ngôn ngữ",
@@ -4560,11 +4818,15 @@
   "Names and posters of films, shows, songs, books and manga. Off: only \"Watching a movie\", \"Listening to music\" and the like": "Tên và áp phích của phim, bài hát, sách và manga. Tắt: chỉ hiện \"Đang xem phim\", \"Đang nghe nhạc\" và tương tự",
   "Not set up yet": "Chưa thiết lập",
   "Sign in again to keep it updated": "Đăng nhập lại để tiếp tục cập nhật",
-  "{n} waiting": {"other": "{n} đang chờ"},
+  "{n} waiting": {
+    "other": "{n} đang chờ"
+  },
   "Connected as {userName}": "Đã kết nối với tên {userName}",
   "sign-in ends soon": "phiên đăng nhập sắp hết hạn",
   "updated {ago}": "đã cập nhật {ago}",
-  "{n} not found there": {"other": "{n} không tìm thấy ở đó"},
+  "{n} not found there": {
+    "other": "{n} không tìm thấy ở đó"
+  },
   "last update didn't go through: {problem}": "lần cập nhật gần nhất không thành công: {problem}",
   "Connected services": "Dịch vụ đã kết nối",
   "What you watch in VyseTV keeps your lists there up to date. Signing in stays on this device.": "Những gì bạn xem trong VyseTV sẽ cập nhật danh sách của bạn ở đó. Thông tin đăng nhập chỉ lưu trên thiết bị này.",
@@ -4782,7 +5044,9 @@
   "Check and save": "Kiểm tra và lưu",
   "One per line, like udp://tracker.example.org:1337/announce": "Mỗi dòng một địa chỉ, như udp://tracker.example.org:1337/announce",
   "No trackers of your own": "Chưa có tracker riêng",
-  "{n} trackers saved": {"other": "Đã lưu {n} tracker"},
+  "{n} trackers saved": {
+    "other": "Đã lưu {n} tracker"
+  },
   "For torrent sources, with P2P streaming on. Changes apply from the next torrent you play": "Dành cho nguồn torrent khi bật phát P2P. Thay đổi có hiệu lực từ torrent tiếp theo bạn phát",
   "How much of the video is kept ready. More plays smoother; too much can close VyseTV on a device with little memory": "Lượng video được giữ sẵn. Nhiều hơn thì phát mượt hơn; quá nhiều có thể khiến VyseTV bị đóng trên thiết bị ít bộ nhớ",
   "Peers per torrent at once. Fewer can help a slow router": "Số peer cùng lúc cho mỗi torrent. Ít hơn có thể giúp bộ định tuyến chậm",
@@ -4794,8 +5058,12 @@
   "{PlayerEngine}. Applies from the next video": "{PlayerEngine}. Áp dụng từ video tiếp theo",
   "Automatically skips CPU-heavy 1080p/4K/48fps AV1 streams when this device has no hardware AV1 decoder": "Tự động bỏ qua các luồng AV1 1080p/4K/48fps nặng CPU khi thiết bị không có bộ giải mã AV1 phần cứng",
   "Recent playbacks": "Các lần phát gần đây",
-  "Nothing played yet. The last {n} videos you open are kept here, each with a report card to photograph when one will not play": {"other": "Chưa phát gì. {n} video gần nhất bạn mở sẽ được giữ ở đây, mỗi video có thẻ báo cáo để chụp ảnh khi không phát được"},
-  "The last {n} videos you opened. Pick one for its report card, and take a photo of it when you report a problem": {"other": "{n} video gần nhất bạn đã mở. Chọn một video để xem thẻ báo cáo, và chụp ảnh thẻ khi bạn báo lỗi"},
+  "Nothing played yet. The last {n} videos you open are kept here, each with a report card to photograph when one will not play": {
+    "other": "Chưa phát gì. {n} video gần nhất bạn mở sẽ được giữ ở đây, mỗi video có thẻ báo cáo để chụp ảnh khi không phát được"
+  },
+  "The last {n} videos you opened. Pick one for its report card, and take a photo of it when you report a problem": {
+    "other": "{n} video gần nhất bạn đã mở. Chọn một video để xem thẻ báo cáo, và chụp ảnh thẻ khi bạn báo lỗi"
+  },
   "Skip buttons": "Nút bỏ qua",
   "Which ones the player offers. A part you turn off just plays": "Những nút trình phát sẽ hiện. Phần bạn tắt sẽ phát bình thường",
   "Autoplay order": "Thứ tự tự động phát",
@@ -4874,20 +5142,28 @@
   "No Usenet setup on this device": "Không có thiết lập Usenet trên thiết bị này",
   "Forget Usenet setup?": "Xóa thiết lập Usenet?",
   "Your {providers} and {indexers} are removed from this device, with what releases did and the statistics.": "{providers} và {indexers} của bạn sẽ bị xóa khỏi thiết bị này, cùng kết quả các bản phát hành và số liệu thống kê.",
-  "{n} providers": {"other": "{n} nhà cung cấp"},
-  "{n} indexers": {"other": "{n} trình lập chỉ mục"},
+  "{n} providers": {
+    "other": "{n} nhà cung cấp"
+  },
+  "{n} indexers": {
+    "other": "{n} trình lập chỉ mục"
+  },
   "Usenet setup forgotten": "Đã xóa thiết lập Usenet",
   "Clear manga reading history": "Xóa lịch sử đọc manga",
   "Empties Continue reading and forgets every saved page.": "Làm trống Tiếp tục đọc và xóa mọi trang đã lưu.",
   "No reading history to clear": "Không có lịch sử đọc để xóa",
   "Clear reading history?": "Xóa lịch sử đọc?",
-  "Continue reading will be empty ({n} titles).": {"other": "Tiếp tục đọc sẽ trống ({n} tựa)."},
+  "Continue reading will be empty ({n} titles).": {
+    "other": "Tiếp tục đọc sẽ trống ({n} tựa)."
+  },
   "Reading history cleared": "Đã xóa lịch sử đọc",
   "Clear novel reading history": "Xóa lịch sử đọc tiểu thuyết",
   "Empties Continue reading and forgets every saved chapter position.": "Làm trống Tiếp tục đọc và xóa mọi vị trí chương đã lưu.",
   "No novel history to clear": "Không có lịch sử tiểu thuyết để xóa",
   "Clear novel reading history?": "Xóa lịch sử đọc tiểu thuyết?",
-  "Continue reading will be empty ({n} novels).": {"other": "Tiếp tục đọc sẽ trống ({n} tiểu thuyết)."},
+  "Continue reading will be empty ({n} novels).": {
+    "other": "Tiếp tục đọc sẽ trống ({n} tiểu thuyết)."
+  },
   "Novel reading history cleared": "Đã xóa lịch sử đọc tiểu thuyết",
   "Delete account": "Xóa tài khoản",
   "Deletes @{username} with your profile, friends, messages and synced data. This can't be undone.": "Xóa @{username} cùng hồ sơ, bạn bè, tin nhắn và dữ liệu đã đồng bộ. Không thể hoàn tác.",
@@ -4934,7 +5210,9 @@
   "From the lists your addons offer. Installing one adds it to Your addons.": "Từ các danh sách mà tiện ích của bạn cung cấp. Cài một mục sẽ thêm vào Tiện ích của bạn.",
   "Couldn't load this list from {name}.": "Không tải được danh sách này từ {name}.",
   "This list is empty.": "Danh sách này trống.",
-  "Search {name} ({n} addons)": {"other": "Tìm trong {name} ({n} tiện ích)"},
+  "Search {name} ({n} addons)": {
+    "other": "Tìm trong {name} ({n} tiện ích)"
+  },
   "No addons match \"{query}\".": "Không có tiện ích nào khớp với \"{query}\".",
   "Set up": "Thiết lập",
   "Catalogs": "Danh mục",
@@ -4944,7 +5222,10 @@
   "Reading its plugins…": "Đang đọc trình cắm của kho…",
   "Reading its plugins: {done} of {total}": "Đang đọc trình cắm của kho: {done}/{total}",
   "No plugins in this repository.": "Không có plugin nào trong kho này.",
-  "{enabled} of {total} plugins enabled": {"one": "Đã bật {enabled} / {total} plugin", "other": "Đã bật {enabled} / {total} plugin"},
+  "{enabled} of {total} plugins enabled": {
+    "one": "Đã bật {enabled} / {total} plugin",
+    "other": "Đã bật {enabled} / {total} plugin"
+  },
   "All on": "Bật tất cả",
   "All off": "Tắt tất cả",
   "Search {count} plugins…": "Tìm trong {count} plugin…",
@@ -4954,7 +5235,9 @@
   "None of its plugins lists titles to browse. They still find sources for what you play.": "Không trình cắm nào có danh sách để duyệt. Chúng vẫn tìm nguồn cho nội dung bạn phát.",
   "Turned on, a plugin's catalogs show on Home, Discover and search, and its titles open on their own pages. Comic and novel plugins show in Manga and Novels.": "Khi bật, danh mục của trình cắm hiện trong Trang chủ, Khám phá và tìm kiếm, và mỗi tựa mở trên trang riêng. Trình cắm truyện tranh và tiểu thuyết hiện trong Manga và Tiểu thuyết.",
   "In Manga": "Trong Manga",
-  "{n} catalogs: {names}{value}": {"other": "{n} danh mục: {names}{value}"},
+  "{n} catalogs: {names}{value}": {
+    "other": "{n} danh mục: {names}{value}"
+  },
   "Rows on Home · {name}": "Hàng trên Trang chủ · {name}",
   "A row on Home": "Một hàng trên Trang chủ",
   "A card under \"More from {name}\", and on Discover": "Một thẻ dưới \"Thêm từ {name}\" và trong Khám phá",
@@ -5060,7 +5343,9 @@
   "The sections in the navbar, in order: top to bottom on the rail; on a phone, the first three in the bar and the rest under More.": "Các mục trên thanh điều hướng, theo thứ tự: từ trên xuống ở thanh bên; trên điện thoại, ba mục đầu nằm trên thanh và phần còn lại trong Thêm.",
   "The sections in the navbar, in order: top to bottom on the rail; on a phone, left to right in a bar that slides.": "Các mục trên thanh điều hướng, theo thứ tự: từ trên xuống ở thanh bên; trên điện thoại, từ trái sang phải trên thanh trượt.",
   "Drag a row or use the arrows to move it; switch one off to hide it. VyseTV opens on the first one showing, and Back returns to it. Profile and settings are always there.": "Kéo hàng hoặc dùng mũi tên để di chuyển; tắt một mục để ẩn. VyseTV mở vào mục hiện đầu tiên và nút Quay lại đưa bạn về đó. Hồ sơ và cài đặt luôn có mặt.",
-  "Left out {n} that aren't trackers": {"other": "Đã bỏ {n} mục không phải tracker"},
+  "Left out {n} that aren't trackers": {
+    "other": "Đã bỏ {n} mục không phải tracker"
+  },
   "Offer": "Hiện nút này",
   "Stop offering": "Ngừng hiện nút này",
   "Open its report card": "Mở thẻ báo cáo",
@@ -5092,13 +5377,19 @@
   "Type server addresses, passwords and API keys on your phone instead of with the remote.": "Nhập địa chỉ máy chủ, mật khẩu và khóa API trên điện thoại thay vì bằng điều khiển từ xa.",
   "NNTP providers": "Nhà cung cấp NNTP",
   "None added yet": "Chưa thêm mục nào",
-  "{n} providers, {on} on": {"other": "{n} nhà cung cấp, {on} đang bật"},
-  "{count}. {host}:{port} • {n} connections • Priority {priority}": {"other": "{count}. {host}:{port} • {n} kết nối • Ưu tiên {priority}"},
+  "{n} providers, {on} on": {
+    "other": "{n} nhà cung cấp, {on} đang bật"
+  },
+  "{count}. {host}:{port} • {n} connections • Priority {priority}": {
+    "other": "{count}. {host}:{port} • {n} kết nối • Ưu tiên {priority}"
+  },
   "Add NNTP provider": "Thêm nhà cung cấp NNTP",
   "That is as many providers as there can be (64).": "Đã đạt số nhà cung cấp tối đa (64).",
   "Priority {priority}": "Ưu tiên {priority}",
   "Newznab indexers": "Trình lập chỉ mục Newznab",
-  "{n} indexers, {on} on": {"other": "{n} trình lập chỉ mục, {on} đang bật"},
+  "{n} indexers, {on} on": {
+    "other": "{n} trình lập chỉ mục, {on} đang bật"
+  },
   "Add Newznab indexer": "Thêm trình lập chỉ mục Newznab",
   "That is as many indexers as there can be (20).": "Đã đạt số trình lập chỉ mục tối đa (20).",
   "Search lower priorities only as fallback": "Chỉ tìm mức ưu tiên thấp khi dự phòng",
@@ -5117,7 +5408,9 @@
   "Maximum release size": "Kích thước bản phát hành tối đa",
   "A season pack counts per episode when the season says how many it has.": "Gói cả mùa được tính theo từng tập khi biết mùa có bao nhiêu tập.",
   "Maximum release age": "Thời gian đăng tối đa",
-  "{n} days": {"other": "{n} ngày"},
+  "{n} days": {
+    "other": "{n} ngày"
+  },
   "Maximum results": "Số kết quả tối đa",
   "Results shown in all, from every indexer, after the filters and sorting. An indexer's own fetch limit stays as it is.": "Tổng số kết quả hiện ra từ mọi trình lập chỉ mục, sau khi lọc và sắp xếp. Giới hạn lấy riêng của từng trình vẫn giữ nguyên.",
   "Default fetch limit": "Giới hạn lấy mặc định",
@@ -5268,8 +5561,12 @@
   "Applying…": "Đang áp dụng…",
   "Tune {name}": "Tinh chỉnh {name}",
   "Checking the connection limit: {count} accepted so far…": "Đang kiểm tra giới hạn kết nối: đã chấp nhận {count}…",
-  "Measuring port {port} with {n} connections…": {"other": "Đang đo cổng {port} với {n} kết nối…"},
-  "Measuring {n} connections…": {"other": "Đang đo với {n} kết nối…"},
+  "Measuring port {port} with {n} connections…": {
+    "other": "Đang đo cổng {port} với {n} kết nối…"
+  },
+  "Measuring {n} connections…": {
+    "other": "Đang đo với {n} kết nối…"
+  },
   "Could not download the test data. Check the internet connection and try again.": "Không tải được dữ liệu thử. Hãy kiểm tra kết nối internet rồi thử lại.",
   "This provider does not have the test articles, so its speed could not be measured.": "Nhà cung cấp này không có bài viết thử nên không đo được tốc độ.",
   "Too little arrived to measure a speed. Try again later.": "Nhận được quá ít dữ liệu để đo tốc độ. Hãy thử lại sau.",
@@ -5315,7 +5612,9 @@
   "Previous station": "Đài trước",
   "Next station": "Đài sau",
   "Sleep timer (15, 30, 60 minutes)": "Hẹn giờ ngủ (15, 30, 60 phút)",
-  "Stops in {n} min": {"other": "Dừng sau {n} phút"},
+  "Stops in {n} min": {
+    "other": "Dừng sau {n} phút"
+  },
   "Remove this stream": "Xóa luồng này",
   "A stream link starts with http:// or https://": "Liên kết luồng bắt đầu bằng http:// hoặc https://",
   "Stream link": "Liên kết luồng",
@@ -5345,7 +5644,9 @@
   "Mixed genres": "Kết hợp thể loại",
   "TV shows": "Phim bộ",
   "Mix genres": "Kết hợp thể loại",
-  "  ·  {n} titles": {"other": "  ·  {n} tựa"},
+  "  ·  {n} titles": {
+    "other": "  ·  {n} tựa"
+  },
   "Nothing has all of these. Try fewer must-haves or exclusions.": "Không có tựa nào thỏa tất cả. Hãy bớt mục bắt buộc hoặc mục loại trừ.",
   "Remove {label}": "Xóa {label}",
   "Nothing to search": "Không có gì để tìm",
@@ -5384,7 +5685,9 @@
   "No episodes in this season yet.": "Mùa này chưa có tập nào.",
   "Mark unwatched": "Đánh dấu chưa xem",
   "Directed by": "Đạo diễn",
-  "{n} shows": {"other": "{n} phim bộ"},
+  "{n} shows": {
+    "other": "{n} phim bộ"
+  },
   "Couldn't load {title}": "Không tải được {title}",
   "Empty for now": "Hiện đang trống",
   "Nothing in this library yet.": "Thư viện này chưa có gì.",
@@ -5393,7 +5696,9 @@
   "You're in, {who}": "Đã đăng nhập, {who}",
   "No servers on this account yet. Ones shared with you later will show up here.": "Tài khoản này chưa có máy chủ nào. Những máy chủ được chia sẻ với bạn sau này sẽ hiện ở đây.",
   "Found {name}.": "Đã tìm thấy {name}.",
-  "Found {n} servers.": {"other": "Đã tìm thấy {n} máy chủ."},
+  "Found {n} servers.": {
+    "other": "Đã tìm thấy {n} máy chủ."
+  },
   "Welcome, {who}": "Chào mừng, {who}",
   "Connected to {serverName}.": "Đã kết nối với {serverName}.",
   "The code expired. Get a new one.": "Mã đã hết hạn. Hãy lấy mã mới.",
@@ -5470,7 +5775,9 @@
   "The highest-rated titles of all time": "Các tựa được đánh giá cao nhất mọi thời đại",
   "Joined LAN Bubble {bubbleId}": "Đã tham gia Nhóm LAN {bubbleId}",
   "{name} sent you a friend request": "{name} đã gửi cho bạn lời mời kết bạn",
-  "{n} new friend requests": {"other": "{n} lời mời kết bạn mới"},
+  "{n} new friend requests": {
+    "other": "{n} lời mời kết bạn mới"
+  },
   "Music is on in your room. Open the room to listen along.": "Nhạc đang phát trong phòng của bạn. Hãy mở phòng để nghe cùng.",
   "{title} is on in your room. Open the room to watch together.": "{title} đang phát trong phòng của bạn. Hãy mở phòng để cùng xem.",
   "Lounge": "Sảnh",
@@ -5680,32 +5987,56 @@
   "Any (OR)": "Bất kỳ (OR)",
   "Must have (AND)": "Phải có (AND)",
   "Exclude (NOT)": "Loại trừ (NOT)",
-  "Removed {n} songs from Liked songs": {"other": "Đã xóa {n} bài hát khỏi Bài hát đã thích"},
+  "Removed {n} songs from Liked songs": {
+    "other": "Đã xóa {n} bài hát khỏi Bài hát đã thích"
+  },
   "Already in Liked songs": "Đã có trong Bài hát đã thích",
-  "Added {n} songs to Liked songs": {"other": "Đã thêm {n} bài hát vào Bài hát đã thích"},
-  "Playing next: {n} songs": {"other": "Phát tiếp theo: {n} bài hát"},
-  "Added {n} songs to the queue": {"other": "Đã thêm {n} bài hát vào hàng đợi"},
+  "Added {n} songs to Liked songs": {
+    "other": "Đã thêm {n} bài hát vào Bài hát đã thích"
+  },
+  "Playing next: {n} songs": {
+    "other": "Phát tiếp theo: {n} bài hát"
+  },
+  "Added {n} songs to the queue": {
+    "other": "Đã thêm {n} bài hát vào hàng đợi"
+  },
   "Tap songs": "Nhấn vào bài hát",
   "Click the songs you want": "Nhấp vào các bài hát bạn muốn",
   "Like them all": "Thích tất cả",
   "Unlike": "Bỏ thích",
   "Select songs": "Chọn bài hát",
   "Nothing new from {label}": "Không có gì mới từ {label}",
-  "Brought in {n} from {label}": {"other": "Đã nhập {n} từ {label}"},
+  "Brought in {n} from {label}": {
+    "other": "Đã nhập {n} từ {label}"
+  },
   "plan to watch, watching and on hold lists": "danh sách định xem, đang xem và tạm ngưng",
   "Planning list": "Danh sách định xem",
   "Couldn't read your {label} lists: {e}": "Không đọc được danh sách {label} của bạn: {e}",
   "The import stopped part-way: {e}": "Việc nhập bị dừng giữa chừng: {e}",
   "Reading your {label} lists…": "Đang đọc danh sách {label} của bạn…",
   "Everything on {label} is already in VyseTV.": "Mọi thứ trên {label} đã có trong VyseTV.",
-  "Found {n} titles on {label}. Nothing there changes.": {"other": "Tìm thấy {n} tựa trên {label}. Không có gì trên đó bị thay đổi."},
-  "{n} from your {watchlist}. New ones there keep coming in.": {"other": "{n} từ {watchlist} của bạn. Các mục mới ở đó sẽ tiếp tục được thêm vào."},
+  "Found {n} titles on {label}. Nothing there changes.": {
+    "other": "Tìm thấy {n} tựa trên {label}. Không có gì trên đó bị thay đổi."
+  },
+  "{n} from your {watchlist}. New ones there keep coming in.": {
+    "other": "{n} từ {watchlist} của bạn. Các mục mới ở đó sẽ tiếp tục được thêm vào."
+  },
   "History and Continue watching": "Lịch sử và Tiếp tục xem",
-  "{n} with films or episodes watched there (the newest), ticked here": {"other": "{n} có phim hoặc tập đã xem ở đó (mới nhất), được đánh dấu tại đây"},
-  "{n} with films or episodes watched there, ticked here": {"other": "{n} có phim hoặc tập đã xem ở đó, được đánh dấu tại đây"},
-  "{n} watched (the newest)": {"other": "{n} đã xem (mới nhất)"},
-  "{n} watched": {"other": "{n} đã xem"},
-  "{n} to pick up where you left off": {"other": "{n} để xem tiếp từ nơi bạn dừng lại"},
+  "{n} with films or episodes watched there (the newest), ticked here": {
+    "other": "{n} có phim hoặc tập đã xem ở đó (mới nhất), được đánh dấu tại đây"
+  },
+  "{n} with films or episodes watched there, ticked here": {
+    "other": "{n} có phim hoặc tập đã xem ở đó, được đánh dấu tại đây"
+  },
+  "{n} watched (the newest)": {
+    "other": "{n} đã xem (mới nhất)"
+  },
+  "{n} watched": {
+    "other": "{n} đã xem"
+  },
+  "{n} to pick up where you left off": {
+    "other": "{n} để xem tiếp từ nơi bạn dừng lại"
+  },
   "Connect {label} from VyseTV on a computer for now": "Hiện hãy kết nối {label} từ VyseTV trên máy tính",
   "{label} connected": "Đã kết nối {label}",
   "{label} connected as {name}": "Đã kết nối {label} với tên {name}",
@@ -5736,5 +6067,8 @@
   "Every episode": "Mọi tập",
   "Mark all unwatched?": "Đánh dấu tất cả chưa xem?",
   "Every episode of {title} goes back to unwatched, here and on Trakt or Simkl if you use them.": "Mọi tập của {title} sẽ trở về chưa xem, tại đây và trên Trakt hoặc Simkl nếu bạn dùng.",
-  "All watched": "Đã xem tất cả"
+  "All watched": "Đã xem tất cả",
+  "Android TV Watch Next": "Android TV Xem tiếp",
+  "Show in-progress titles and next episodes in your TV launcher's Watch Next row. Turning this off clears VyseTV's cards": "Hiển thị các nội dung đang xem và tập tiếp theo trong hàng Xem tiếp trên trình khởi chạy TV. Tắt tùy chọn này sẽ xóa các thẻ của VyseTV",
+  "This title is no longer available to resume": "Nội dung này không còn khả dụng để tiếp tục phát"
 }

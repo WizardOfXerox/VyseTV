@@ -25,7 +25,9 @@ import '../../core/lean.dart';
 import '../../core/tv_theme.dart';
 import '../../data/anime/anilist.dart';
 import '../../data/anime/anime_filler.dart';
+import '../../data/downloads/episode_batch.dart' show queueMovieDownload;
 import '../../data/playback/watch_progress.dart';
+import '../downloads/downloads_page.dart' show playMaybeDownloaded;
 import '../../data/app_settings.dart';
 import '../../data/catalog/discover.dart';
 import '../../data/catalog/franchise.dart';
@@ -1025,7 +1027,7 @@ class _Actions extends StatelessWidget {
               icon: Icons.play_arrow_rounded,
               label: '${resume ? tr('Resume') : tr('Play')}$which',
               primary: true,
-              onTap: () {
+              onTap: () async {
                 // a collection: its first film not watched to the end
                 if (films.isNotEmpty) {
                   openPlayer(context, films.where((p) => !(WatchProgress.find(p)?.finished ?? false)).firstOrNull ?? films.first);
@@ -1035,10 +1037,14 @@ class _Actions extends StatelessWidget {
                 // specials; an addon's run with no seasons is season 0).
                 final first = details?.seasons.where((s) => s.number > 0 && s.episodes > 0).firstOrNull ??
                     (media.isAddon ? details?.seasons.where((s) => s.episodes > 0).firstOrNull : null);
+                if (!media.isTv) {
+                  await playMaybeDownloaded(context, media, runtime: details?.runtime);
+                  return;
+                }
                 openPlayer(
                   context,
                   media,
-                  episode: media.isTv ? at ?? PlayerEpisode(season: first?.number ?? 1, number: 1) : null,
+                  episode: at ?? PlayerEpisode(season: first?.number ?? 1, number: 1),
                   runtime: details?.runtime,
                 );
               },
@@ -1046,6 +1052,22 @@ class _Actions extends StatelessWidget {
           },
         ),
         _SaveButton(media: media),
+        if (!media.isTv && (details?.parts.isEmpty ?? true) && !AppSettings.hideCopyAndDownload.value)
+          _Pill(
+            icon: Icons.download_rounded,
+            label: tr('Download'),
+            onTap: () async {
+              showToast(context, Text(tr('Finding streams…'), style: const TextStyle(fontSize: 13)), icon: Icons.download_rounded);
+              final r = await queueMovieDownload(media);
+              if (!context.mounted) return;
+              final msg = r.queued > 0
+                  ? tr('Added to Downloads: {title}', {'title': media.title})
+                  : r.skipped > 0
+                  ? tr('Already in Downloads')
+                  : tr('Had no direct source');
+              showToast(context, Text(msg, style: const TextStyle(fontSize: 13)), icon: r.queued > 0 ? Icons.download_rounded : Icons.error_outline_rounded);
+            },
+          ),
         // a show's episodes are marked in its episode list (or all at once here), a collection's
         // films on their own pages
         if (!media.isTv && (details?.parts.isEmpty ?? true)) WatchedButton(small: _old, media: media, runtime: details?.runtime),

@@ -16,9 +16,10 @@ import '../../core/nav.dart';
 import '../../data/app_settings.dart';
 import '../../data/audiobooks/audiobook_downloads.dart';
 import '../../data/audiobooks/audiobook_player.dart';
-import '../../data/catalog/tmdb.dart' show episodeLabel;
+import '../../data/catalog/tmdb.dart' show Media, episodeLabel;
 import '../../data/downloads/download_shelves.dart';
 import '../../data/downloads/downloads.dart';
+import '../../data/downloads/episode_batch.dart' show findDownloadedEpisode, findDownloadedMovie;
 import '../../data/manga/manga_downloads.dart';
 import '../../data/manga/manga_library.dart' show ChapterLabel;
 import '../../data/music/music_downloads.dart';
@@ -39,6 +40,7 @@ import '../audiobooks/audiobook_player_page.dart' show openAudiobookPlayer;
 import '../manga/manga_reader_page.dart' show openReader;
 import '../music/music_detail_pages.dart' show openMusicPlayer;
 import '../novel/novel_reader_page.dart' show NovelReaderPage;
+import '../player/player_page.dart' show PlayerEpisode, openPlayer;
 import '../search/open_link.dart';
 import 'auto_rules_page.dart';
 import '../../widgets/ambient.dart';
@@ -88,9 +90,192 @@ class _DownloadsPageState extends State<DownloadsPage> {
   final _scroll = ScrollController();
   final _search = TextEditingController();
   Shelf? _shelf; // null: all of them
+  Shelf? _filterShelf;
+  int _filterStatus = -1; // -1 all, 0 ready, 1 downloading/queued, 2 paused/failed
+  String? _filterTitle;
   _Sort _sort = _Sort.newest;
   bool _searching = false;
   bool _allComing = false; // the whole list of what is coming, not its first few
+
+  int get _activeFilterCount => (_filterShelf != null ? 1 : 0) + (_filterStatus != -1 ? 1 : 0) + (_filterTitle != null ? 1 : 0);
+
+  bool _matchesStatus(DownloadItem d) => switch (_filterStatus) {
+    0 => d.state == DownloadState.done,
+    1 => d.state == DownloadState.running || d.state == DownloadState.queued,
+    2 => d.state == DownloadState.paused || d.state == DownloadState.failed,
+    _ => true,
+  };
+
+  List<DownloadItem> _filteredItems(List<DownloadItem> every) => [
+    for (final d in every)
+      if ((_filterShelf == null || shelfOf(d) == _filterShelf) &&
+          _matchesStatus(d) &&
+          (_filterTitle == null || d.title == _filterTitle))
+        d,
+  ];
+
+  void _clearFilters() => setState(() {
+    _filterShelf = null;
+    _filterStatus = -1;
+    _filterTitle = null;
+  });
+
+  void _resumeShown(List<DownloadItem> targets) {
+    for (final d in targets) {
+      if (d.state == DownloadState.paused || d.state == DownloadState.failed) {
+        Downloads.instance.resume(d);
+      }
+    }
+  }
+
+  Future<void> _openFilters(List<DownloadItem> every) async {
+    final titles = every.map((d) => d.title).toSet().toList()..sort();
+    final shelvesPresent = [for (final s in Shelf.values) if (every.any((d) => shelfOf(d) == s)) s];
+    await showGeneralDialog<void>(
+      context: context,
+      barrierDismissible: true,
+      barrierLabel: tr('Filters'),
+      barrierColor: Colors.black.withValues(alpha: .48),
+      transitionDuration: const Duration(milliseconds: 280),
+      transitionBuilder: (_, a, _, child) => SlideTransition(
+        position: Tween(begin: const Offset(1, 0), end: Offset.zero).animate(CurvedAnimation(parent: a, curve: Curves.easeOutCubic)),
+        child: child,
+      ),
+      pageBuilder: (panel, _, _) => Align(
+        alignment: AlignmentDirectional.centerEnd,
+        child: Material(
+          color: VyseColors.surface,
+          child: Container(
+            width: math.min(400.0, MediaQuery.sizeOf(panel).width * .92),
+            decoration: BoxDecoration(border: Border(left: BorderSide(color: VyseColors.stroke))),
+            child: StatefulBuilder(
+              builder: (context, setPanel) {
+                final count = _activeFilterCount;
+                final shownItems = _filteredItems(every);
+                final bottom = MediaQuery.paddingOf(panel).bottom;
+                void update(VoidCallback fn) {
+                  setState(fn);
+                  setPanel(() {});
+                }
+                return Column(
+                  children: [
+                    Padding(
+                      padding: EdgeInsets.fromLTRB(22, Layout.topChrome(panel) + 10, 10, 4),
+                      child: Row(
+                        children: [
+                          Icon(Icons.tune_rounded, size: 20, color: VyseColors.accent),
+                          const SizedBox(width: 10),
+                          Expanded(child: ownText(tr('Filters'), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800))),
+                          if (count > 0)
+                            TextButton(
+                              onPressed: () => update(() {
+                                _filterShelf = null;
+                                _filterStatus = -1;
+                                _filterTitle = null;
+                              }),
+                              child: Text(tr('Clear all')),
+                            ),
+                          IconButton(icon: Icon(Icons.close_rounded, color: VyseColors.textDim), onPressed: () => Navigator.pop(panel)),
+                        ],
+                      ),
+                    ),
+                    Expanded(
+                      child: SingleChildScrollView(
+                        padding: const EdgeInsets.fromLTRB(22, 8, 22, 24),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            _DlFilterLabel(tr('Type')),
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              children: [
+                                _DlFilterChip(
+                                  label: tr('All'),
+                                  count: every.length,
+                                  selected: _filterShelf == null,
+                                  onTap: () => update(() => _filterShelf = null),
+                                ),
+                                for (final s in shelvesPresent)
+                                  _DlFilterChip(
+                                    label: _shelfName(s),
+                                    count: every.where((d) => shelfOf(d) == s).length,
+                                    selected: _filterShelf == s,
+                                    onTap: () => update(() => _filterShelf = _filterShelf == s ? null : s),
+                                  ),
+                              ],
+                            ),
+                            _DlFilterLabel(tr('Status')),
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              children: [
+                                for (final (idx, label, n) in [
+                                  (-1, tr('All'), every.length),
+                                  (0, tr('Ready'), every.where((d) => d.state == DownloadState.done).length),
+                                  (1, tr('Downloading'), every.where((d) => d.state == DownloadState.running || d.state == DownloadState.queued).length),
+                                  (2, tr('Stopped'), every.where((d) => d.state == DownloadState.paused || d.state == DownloadState.failed).length),
+                                ])
+                                  _DlFilterChip(
+                                    label: label,
+                                    count: n,
+                                    selected: _filterStatus == idx,
+                                    onTap: () => update(() => _filterStatus = _filterStatus == idx ? -1 : idx),
+                                  ),
+                              ],
+                            ),
+                            _DlFilterLabel(tr('Title')),
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              children: [
+                                _DlFilterChip(
+                                  label: tr('All'),
+                                  count: every.length,
+                                  selected: _filterTitle == null,
+                                  onTap: () => update(() => _filterTitle = null),
+                                ),
+                                for (final t in titles)
+                                  _DlFilterChip(
+                                    label: t,
+                                    count: every.where((d) => d.title == t).length,
+                                    selected: _filterTitle == t,
+                                    onTap: () => update(() => _filterTitle = _filterTitle == t ? null : t),
+                                  ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    Padding(
+                      padding: EdgeInsets.fromLTRB(22, 8, 22, 18 + bottom),
+                      child: SizedBox(
+                        width: double.infinity,
+                        height: 46,
+                        child: FilledButton(
+                          style: FilledButton.styleFrom(
+                            backgroundColor: VyseColors.accent,
+                            foregroundColor: VyseColors.onAccent,
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(23)),
+                          ),
+                          onPressed: () => Navigator.pop(panel),
+                          child: ownText(
+                            trn(shownItems.length, 'Show {n} item', 'Show {n} items'),
+                            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                );
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 
   /// Picking several to delete: the keys of those picked, null when not.
   Set<String>? _picked;
@@ -164,7 +349,9 @@ class _DownloadsPageState extends State<DownloadsPage> {
       child: ListenableBuilder(
         listenable: Downloads.instance,
         builder: (context, _) {
-          final sets = savedSets(Downloads.instance.items);
+          final every = Downloads.instance.items;
+          final filtered = _filteredItems(every);
+          final sets = savedSets(filtered);
           // (what has nothing to play yet is only among what is coming)
           final here = [for (final s in sets) if (s.ready.isNotEmpty) s];
           final shelves = [for (final x in Shelf.values) if (here.any((s) => s.shelf == x)) x];
@@ -178,6 +365,7 @@ class _DownloadsPageState extends State<DownloadsPage> {
           if (picked != null) {
             picked.removeWhere((k) => !here.any((s) => s.key == k));
           }
+          final hasStopped = filtered.any((d) => d.state == DownloadState.paused || d.state == DownloadState.failed);
 
           return LitBy(
             art: here.firstOrNull?.cover ?? sets.firstOrNull?.cover,
@@ -186,13 +374,48 @@ class _DownloadsPageState extends State<DownloadsPage> {
               child: CustomScrollView(
                 controller: _scroll,
                 slivers: [
-                  SliverPadding(padding: edge(top), sliver: SliverToBoxAdapter(child: _header(context, sets, here, phone))),
-                  if (sets.isEmpty)
+                  SliverPadding(padding: edge(top), sliver: SliverToBoxAdapter(child: _header(context, every, sets, here, phone))),
+                  if (_activeFilterCount > 0)
+                    SliverPadding(
+                      padding: edge(12),
+                      sliver: SliverToBoxAdapter(
+                        child: Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            ownText(
+                              trn(filtered.length, '{n} item shown', '{n} items shown'),
+                              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: VyseColors.textDim),
+                            ),
+                            if (hasStopped)
+                              _Word(tr('Resume shown'), () => _resumeShown(filtered)),
+                            if (filtered.isNotEmpty)
+                              _Word(tr('Delete shown'), () async {
+                                final ok = await _delete(context, filtered, title: _filterTitle);
+                                if (ok && mounted && _filterTitle != null && !Downloads.instance.items.any((d) => d.title == _filterTitle)) {
+                                  setState(() => _filterTitle = null);
+                                }
+                              }),
+                            _Word(tr('Clear filters'), _clearFilters),
+                          ],
+                        ),
+                      ),
+                    ),
+                  if (every.isEmpty)
                     SliverToBoxAdapter(
                       child: EmptyState(
                         icon: Icons.download_outlined,
                         title: tr('Nothing downloaded yet'),
                         body: tr("While something plays, open the player's More menu and choose Download. For manga, novels, songs, and audiobooks, Download is on their own page or player."),
+                      ),
+                    )
+                  else if (sets.isEmpty)
+                    SliverToBoxAdapter(
+                      child: EmptyState(
+                        icon: Icons.filter_alt_off_rounded,
+                        title: tr('No downloads match these filters'),
+                        body: tr('Adjust or clear your filters to see saved items.'),
                       ),
                     ),
                   if (coming.isNotEmpty) SliverPadding(padding: edge(phone ? 20 : 28), sliver: SliverToBoxAdapter(child: _coming(context, coming, phone))),
@@ -214,14 +437,14 @@ class _DownloadsPageState extends State<DownloadsPage> {
     );
   }
 
-  Widget _header(BuildContext context, List<SavedSet> sets, List<SavedSet> here, bool phone) {
+  Widget _header(BuildContext context, List<DownloadItem> every, List<SavedSet> sets, List<SavedSet> here, bool phone) {
     final desktop = (Platform.isWindows || Platform.isMacOS || Platform.isLinux) && !LinuxTv.isTv; // (an LG or a Samsung TV says it is Linux)
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SectionHeader(
           title: tr('Downloads'),
-          subtitle: sets.isEmpty
+          subtitle: every.isEmpty
               ? tr('What you download from the player shows up here')
               : PlatformDetector.isTV()
               ? tr('Hold OK on a title for more')
@@ -229,6 +452,14 @@ class _DownloadsPageState extends State<DownloadsPage> {
           trailing: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
+              if (every.isNotEmpty) ...[
+                _DlFiltersButton(
+                  count: _activeFilterCount,
+                  compact: phone,
+                  onTap: () => _openFilters(every),
+                ),
+                const SizedBox(width: 8),
+              ],
               _Round(
                 icon: Icons.rule_rounded,
                 tooltip: tr('Auto rules'),
@@ -680,6 +911,94 @@ Future<String?> _menuFor(BuildContext card, SavedSet s, Offset? at, {bool select
   ]);
 }
 
+/// Plays a finished downloaded film or episode where it was left (used by Downloads and Watch Next).
+Future<void> playDownloadItem(BuildContext context, DownloadItem d) => _play(context, d);
+
+/// Plays [media] (and optional [episode]), checking whether a finished local download exists.
+/// Honours [AppSettings.askWhenDownloaded] with a choice dialog when saved on disk, and falls
+/// back gracefully to streaming if the local file disappeared.
+Future<void> playMaybeDownloaded(
+  BuildContext context,
+  Media media, {
+  PlayerEpisode? episode,
+  int? runtime,
+}) async {
+  await Downloads.instance.initialize();
+  final d = episode != null
+      ? findDownloadedEpisode(media, episode.season, episode.number)
+      : findDownloadedMovie(media);
+  if (d == null) {
+    if (context.mounted) await openPlayer(context, media, episode: episode, runtime: runtime);
+    return;
+  }
+  final exists = d.isFolder ? await File('${d.path}${Platform.pathSeparator}index.m3u8').exists() : await File(d.path).exists();
+  if (!exists) {
+    if (!context.mounted) return;
+    _missing(context);
+    await openPlayer(context, media, episode: episode, runtime: runtime);
+    return;
+  }
+  if (!context.mounted) return;
+  if (AppSettings.askWhenDownloaded.value) {
+    final isEp = episode != null;
+    final size = bytesLabel(SavedSet.sizeOf(d));
+    final aud = '${d.meta['audioTag'] ?? ''}'.trim();
+    final audioBadge = aud == 'sub' ? 'Sub' : aud == 'dub' ? 'Dub' : aud == 'dual' ? 'Dual' : '';
+    final detailsLine = [
+      if (d.detail.isNotEmpty) d.detail.split(' · ').first,
+      if (audioBadge.isNotEmpty) audioBadge,
+      if (size.isNotEmpty) size,
+    ].join(' · ');
+    final choice = await showVyseDialog<String>(
+      context: context,
+      useRootNavigator: true,
+      builder: (ctx) => VyseAlertDialog(
+        backgroundColor: VyseColors.surfaceHi,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        title: ownText(
+          isEp ? tr('Episode downloaded') : tr('Movie downloaded'),
+          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+        ),
+        content: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 380),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              ownText(
+                isEp
+                    ? tr('This episode is saved on this device. Play the local file, or look for a stream again?')
+                    : tr('This movie is saved on this device. Play the local file, or look for a stream again?'),
+                style: TextStyle(color: VyseColors.textDim, height: 1.45),
+              ),
+              if (detailsLine.isNotEmpty) ...[
+                const SizedBox(height: 10),
+                ownText(detailsLine, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: VyseColors.accent)),
+              ],
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('Cancel'))),
+          TextButton(onPressed: () => Navigator.pop(ctx, 'stream'), child: Text(tr('Play from stream'))),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: VyseColors.accent, foregroundColor: VyseColors.onAccent),
+            onPressed: () => Navigator.pop(ctx, 'local'),
+            child: ownText(tr('Play local file'), style: const TextStyle(fontWeight: FontWeight.w800)),
+          ),
+        ],
+      ),
+    );
+    if (!context.mounted) return;
+    if (choice == 'stream') {
+      await openPlayer(context, media, episode: episode, runtime: runtime);
+      return;
+    }
+    if (choice != 'local') return;
+  }
+  await playDownloadItem(context, d);
+}
+
 /// Plays a finished film or episode where it was left. (A song goes through [_playSongs].)
 Future<void> _play(BuildContext context, DownloadItem d) async {
   final exists = d.isFolder ? await File('${d.path}${Platform.pathSeparator}index.m3u8').exists() : await File(d.path).exists();
@@ -768,5 +1087,114 @@ String _left(int seconds) {
   if (seconds < 3600) return trn((seconds / 60).round(), '{n} min left', '{n} min left');
   final h = seconds ~/ 3600, m = ((seconds % 3600) / 60).round();
   return m == 0 ? trn(h, '{n} h left', '{n} h left') : tr('{h} h {m} min left', {'h': h, 'm': m});
+}
+
+class _DlFilterLabel extends StatelessWidget {
+  const _DlFilterLabel(this.text);
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 20, bottom: 10),
+    child: ownText(text, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: VyseColors.textDim)),
+  );
+}
+
+class _DlFilterChip extends StatelessWidget {
+  const _DlFilterChip({required this.label, this.count, required this.selected, required this.onTap});
+  final String label;
+  final int? count;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Pressable(
+    onTap: onTap,
+    builder: (context, hovered, pressed) => AnimatedScale(
+      scale: pressed ? .94 : 1,
+      duration: const Duration(milliseconds: 120),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(10),
+          color: selected ? Colors.white : VyseColors.ink.withValues(alpha: hovered ? .12 : .06),
+          border: Border.all(color: selected ? Colors.white : VyseColors.stroke),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Flexible(
+              child: ownText(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                  color: selected ? Colors.black : hovered ? VyseColors.text : VyseColors.textDim,
+                ),
+              ),
+            ),
+            if (count != null) ...[
+              const SizedBox(width: 6),
+              ownText(
+                '$count',
+                style: TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w700,
+                  color: selected ? VyseColors.accent : VyseColors.textFaint,
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+class _DlFiltersButton extends StatelessWidget {
+  const _DlFiltersButton({required this.count, required this.compact, required this.onTap});
+  final int count;
+  final bool compact;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Pressable(
+    onTap: onTap,
+    builder: (context, hovered, pressed) => AnimatedScale(
+      scale: pressed ? .94 : 1,
+      duration: const Duration(milliseconds: 120),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        height: 40,
+        padding: EdgeInsets.symmetric(horizontal: compact && count == 0 ? 10 : 12),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(20),
+          color: VyseColors.ink.withValues(alpha: hovered ? .14 : .07),
+          border: Border.all(color: count > 0 ? VyseColors.accent : VyseColors.stroke),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.tune_rounded, size: 17),
+            if (!compact) ...[
+              const SizedBox(width: 6),
+              ownText(tr('Filters'), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+            ],
+            if (count > 0) ...[
+              const SizedBox(width: 6),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                decoration: BoxDecoration(color: VyseColors.accent, borderRadius: BorderRadius.circular(10)),
+                child: ownText('$count', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: VyseColors.onAccent)),
+              ),
+            ],
+          ],
+        ),
+      ),
+    ),
+  );
 }
 

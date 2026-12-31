@@ -362,3 +362,232 @@ Future<({int queued, int skipped, int failed})> queueEpisodeDownloads(
   }
   return (queued: queued, skipped: skipped, failed: failed);
 }
+
+/// Finds a finished downloaded movie matching [movie] (prefers TMDB id lookup, falls back to title + year).
+DownloadItem? findDownloadedMovie(Media movie, {Iterable<DownloadItem>? items}) {
+  final source = items ?? Downloads.instance.items;
+  final detail = (movie.year ?? '').trim();
+  final titleLower = movie.title.trim().toLowerCase();
+  if (movie.tmdbKnown) {
+    final byId = source.where((d) {
+      if (d.state != DownloadState.done) return false;
+      final lookup = d.subtitleLookup;
+      return lookup != null && lookup['tv'] != true && (lookup['tmdb'] as num?)?.toInt() == movie.id;
+    }).firstOrNull;
+    if (byId != null) return byId;
+  }
+  return source.where((d) {
+    if (d.state != DownloadState.done) return false;
+    if (d.kind == DownloadKind.manga || d.kind == DownloadKind.novel || d.kind == DownloadKind.music || d.bookId != null) {
+      return false;
+    }
+    if (d.title.trim().toLowerCase() != titleLower) return false;
+    if (detail.isEmpty) return !RegExp(r'^(?:S\d+)?E\d+').hasMatch(d.detail.trim());
+    return d.detail.trim() == detail || d.detail.trim().startsWith('$detail · ');
+  }).firstOrNull;
+}
+
+/// Finds a finished downloaded episode matching [show], [season], and [episode] (prefers TMDB id lookup).
+DownloadItem? findDownloadedEpisode(Media show, int season, int episode, {Iterable<DownloadItem>? items}) {
+  final source = items ?? Downloads.instance.items;
+  final code = 'S${season.toString().padLeft(2, '0')}E${episode.toString().padLeft(2, '0')}';
+  final titleLower = show.title.trim().toLowerCase();
+  if (show.tmdbKnown) {
+    final byId = source.where((d) {
+      if (d.state != DownloadState.done) return false;
+      final lookup = d.subtitleLookup;
+      return lookup != null &&
+          lookup['tv'] == true &&
+          (lookup['tmdb'] as num?)?.toInt() == show.id &&
+          (lookup['season'] as num?)?.toInt() == season &&
+          (lookup['episode'] as num?)?.toInt() == episode;
+    }).firstOrNull;
+    if (byId != null) return byId;
+  }
+  return source.where((d) {
+    if (d.state != DownloadState.done) return false;
+    if (d.title.trim().toLowerCase() != titleLower) return false;
+    final det = d.detail.trim();
+    return det == code || det.startsWith('$code · ');
+  }).firstOrNull;
+}
+
+/// Resolves the best downloadable [DownloadRequest] for a movie, honouring Wizomi's audio/subtitle
+/// preferences, debrid/P2P settings, and HLS header registration.
+Future<DownloadRequest?> resolveMovieDownload(Media movie, {AudioTrackPref? audioPref}) async {
+  final detail = movie.year ?? '';
+  final pref = audioPref ?? defaultAudioPrefFor(movie);
+  final wantAudio = pref == AudioTrackPref.dub
+      ? (AppSettings.animeAudio.value.trim().isNotEmpty ? AppSettings.animeAudio.value.trim() : 'English')
+      : (pref == AudioTrackPref.sub
+          ? 'Japanese'
+          : (AppSettings.audioLanguage.value.trim().isEmpty ? null : AppSettings.audioLanguage.value.trim()));
+  final wantSub = AppSettings.subtitlesEnabled ? AppSettings.subtitleLanguage.value : null;
+  final baseMeta = <String, Object?>{
+    if (movie.anime) 'anime': true,
+    if (movie.tmdbKnown) 'lookup': {'tmdb': movie.id, 'tv': false},
+  };
+  final preferAddons = !AppSettings.streamingMode.value || Addons.streamAddons.isNotEmpty;
+  if (preferAddons) {
+    final target = await Addons.target(movie);
+    final allowP2p = AppSettings.p2pStreaming.value && Torrents.supported;
+    final candidates = await Addons.best(
+      target,
+      where: (s) => s.playable && !s.usenet && (!s.torrent || Debrid.active || allowP2p),
+    );
+    for (final s in candidates) {
+      final hint = [s.name, s.description, s.filename ?? '', s.text].join(' ');
+      final audioTag = classifyStreamAudio(hint);
+      final srcName = s.addon.name.isNotEmpty ? s.addon.name : 'Addon';
+      final subsMeta = _serializeSubs(s.subtitles);
+      final meta = <String, Object?>{
+        ...baseMeta,
+        'source': srcName,
+        'audioTag': audioTag,
+        if (subsMeta.isNotEmpty) 'streamSubs': subsMeta,
+      };
+      if (s.torrent && Debrid.active) {
+        try {
+          final file = await Debrid.resolve(s);
+          if (file.downloadUrl.startsWith('http')) {
+            return DownloadRequest(
+              title: movie.title,
+              detail: detail,
+              poster: movie.poster(),
+              kind: file.downloadUrl.toLowerCase().contains('.m3u8') ? DownloadKind.hls : DownloadKind.file,
+              url: file.downloadUrl,
+              audioLanguage: wantAudio,
+              subtitleLanguage: wantSub,
+              meta: meta,
+            );
+          }
+        } catch (_) {
+          continue;
+        }
+      } else if (s.torrent && allowP2p && (s.infoHash?.isNotEmpty ?? false)) {
+        return DownloadRequest(
+          title: movie.title,
+          detail: detail,
+          poster: movie.poster(),
+          kind: DownloadKind.torrent,
+          url: Torrents.magnet(s.infoHash!, trackers: s.trackers, title: s.release ?? s.filename),
+          torrentHash: s.infoHash,
+          torrentFile: s.fileIdx ?? 0,
+          trackers: s.trackers,
+          torrentTitle: s.release ?? s.filename,
+          audioLanguage: wantAudio,
+          subtitleLanguage: wantSub,
+          meta: meta,
+        );
+      } else if (!s.torrent && s.url.startsWith('http')) {
+        final hls = s.hls ?? s.url.toLowerCase().contains('.m3u8');
+        if (!hls && RegExp(r'\.mpd($|\?)', caseSensitive: false).hasMatch(s.url)) continue;
+        if (hls && s.headers.isNotEmpty) {
+          StreamProxy.instance.useHeaders(s.url, s.headers);
+        }
+        return DownloadRequest(
+          title: movie.title,
+          detail: detail,
+          poster: movie.poster(),
+          kind: hls ? DownloadKind.hls : DownloadKind.file,
+          url: s.url,
+          headers: s.headers,
+          audioLanguage: wantAudio,
+          subtitleLanguage: wantSub,
+          meta: meta,
+        );
+      }
+    }
+  }
+  if (!AppSettings.streamingMode.value && !movie.tmdbKnown) return null;
+  if (movie.tmdbKnown) {
+    final session = FilmSession(
+      tmdbId: movie.id,
+      isTv: false,
+      order: activeFilmSources(),
+      dash: false,
+    )..warmUp();
+    FilmLink? cursor;
+    for (var attempt = 0; attempt < 6; attempt++) {
+      final hit = await session.firstHit(after: cursor, stop: () => false);
+      if (hit == null) break;
+      cursor = hit;
+      final src = hit.stream;
+      if (src == null || !src.url.startsWith('http')) continue;
+      final uri = Uri.tryParse(src.url);
+      final host = uri?.host ?? '';
+      if (host == '127.0.0.1' || host == 'localhost' || host == '::1') continue;
+      final hint = '${hit.source.name} ${hit.name} ${src.server} ${hit.audio ?? ''} ${src.audio ?? ''}';
+      final audioTag = classifyStreamAudio(hint, explicitAudio: src.audio ?? hit.audio);
+      final subsMeta = _serializeSubs(src.subtitles);
+      final srcName = src.server.isNotEmpty ? src.server : hit.source.name;
+      if (src.hls && src.headers.isNotEmpty) {
+        StreamProxy.instance.useHeaders(src.url, src.headers);
+      }
+      return DownloadRequest(
+        title: movie.title,
+        detail: detail,
+        poster: movie.poster(),
+        kind: src.hls ? DownloadKind.hls : DownloadKind.file,
+        url: src.url,
+        headers: src.headers,
+        audioLanguage: wantAudio,
+        subtitleLanguage: wantSub,
+        meta: {
+          ...baseMeta,
+          'source': srcName,
+          'audioTag': audioTag,
+          if (subsMeta.isNotEmpty) 'streamSubs': subsMeta,
+        },
+      );
+    }
+  }
+  return null;
+}
+
+/// Queues a single movie download, skipping if already downloaded or active.
+Future<({int queued, int skipped, int failed})> queueMovieDownload(Media movie) async {
+  await Downloads.instance.initialize();
+  final detail = (movie.year ?? '').trim();
+  final titleLower = movie.title.trim().toLowerCase();
+  final already = Downloads.instance.items.any((d) {
+    if (d.state == DownloadState.failed) return false;
+    if (movie.tmdbKnown) {
+      final lookup = d.subtitleLookup;
+      if (lookup != null && lookup['tv'] != true && (lookup['tmdb'] as num?)?.toInt() == movie.id) return true;
+    }
+    return d.title.trim().toLowerCase() == titleLower &&
+        (detail.isEmpty || d.detail.trim() == detail || d.detail.trim().startsWith('$detail · '));
+  });
+  if (already) return (queued: 0, skipped: 1, failed: 0);
+  try {
+    final req = await resolveMovieDownload(movie);
+    if (req == null) return (queued: 0, skipped: 0, failed: 1);
+    await Downloads.instance.add(req);
+    return (queued: 1, skipped: 0, failed: 0);
+  } on DownloadRefused {
+    return (queued: 0, skipped: 1, failed: 0);
+  } catch (_) {
+    return (queued: 0, skipped: 0, failed: 1);
+  }
+}
+
+/// Queues a list of movies in sequence.
+Future<({int queued, int skipped, int failed})> queueMovieListDownload(
+  List<Media> movies, {
+  void Function(int current, int total, String title)? onProgress,
+}) async {
+  await Downloads.instance.initialize();
+  var queued = 0;
+  var skipped = 0;
+  var failed = 0;
+  for (var i = 0; i < movies.length; i++) {
+    final m = movies[i];
+    onProgress?.call(i + 1, movies.length, m.title);
+    final r = await queueMovieDownload(m);
+    queued += r.queued;
+    skipped += r.skipped;
+    failed += r.failed;
+  }
+  return (queued: queued, skipped: skipped, failed: failed);
+}

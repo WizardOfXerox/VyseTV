@@ -37,6 +37,7 @@ import '../../data/phone_edit/phone_session.dart';
 import '../../data/playback/playback_report.dart';
 import '../../data/playback/player_engine.dart';
 import '../../data/playback/understood.dart';
+import '../../data/playback/watch_next.dart';
 import '../../data/playback/watch_progress.dart' show WatchProgress;
 import '../../data/catalog/tmdb.dart' show MyList, Tmdb;
 import '../player/player_info.dart' show showReportCard;
@@ -2280,6 +2281,22 @@ class _AutoPipRow extends StatelessWidget {
   );
 }
 
+/// Settings → Playback, on Android TV / Google TV: publish in-progress titles and next episodes
+/// to the launcher's Watch Next row (data/playback/watch_next.dart).
+class _WatchNextRow extends StatelessWidget {
+  const _WatchNextRow();
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<bool>(
+    valueListenable: AppSettings.androidTvWatchNext,
+    builder: (context, on, _) => _Row(
+      title: tr('Android TV Watch Next'),
+      subtitle: tr("Show in-progress titles and next episodes in your TV launcher's Watch Next row. Turning this off clears VyseTV's cards"),
+      trailing: _Switch(value: on, onChanged: AppSettings.androidTvWatchNext.set),
+    ),
+  );
+}
+
 /// Settings → Appearance, on a TV: the lean way of drawing (core/lean.dart), on or off.
 class _LeanRow extends StatelessWidget {
   const _LeanRow();
@@ -2644,6 +2661,7 @@ class _PlaybackTab extends StatelessWidget {
         children: [
           if (PlayerEngine.offered) const _EngineRow(),
           if (_AutoPipRow.offered) const _AutoPipRow(),
+          if (WatchNext.offered) const _WatchNextRow(),
           if (!kIsWeb && !LinuxTv.isTv) ...[
             _Row(
               title: tr('Prefer external player'),
@@ -2878,6 +2896,11 @@ class _DownloadsSectionState extends State<_DownloadsSection> {
     return _Section(
       title: tr('Downloads'),
       children: [
+        _Row(
+          title: tr('Ask when downloaded'),
+          subtitle: tr('When a downloaded movie or episode is played, ask for the local file or a new stream'),
+          trailing: _Toggle(AppSettings.askWhenDownloaded),
+        ),
         if (DownloadFolder.picks)
           _Row(
             title: tr('Folder'),

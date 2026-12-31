@@ -20,6 +20,8 @@
     <uses-permission android:name="android.permission.WAKE_LOCK"/>
     <!-- The updater: Android's installer is asked to install the new version (the person confirms) -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
+    <!-- Android TV Watch Next (Continue Watching) cards on TV launchers (WatchNextManager.kt) -->
+    <uses-permission android:name="com.android.providers.tv.permission.WRITE_EPG_DATA"/>
     <!-- Android TV and Google TV: the app runs there too. A TV has no touchscreen and often no
          microphone; neither is required, nor Bluetooth (the voice permissions above would
          otherwise make it one). -->
@@ -132,6 +134,8 @@
         <intent>
             <action android:name="android.speech.action.RECOGNIZE_SPEECH"/>
         </intent>
+        <!-- VyseTV: Android TV Watch Next provider visibility on Android 11 and later -->
+        <provider android:authorities="android.media.tv"/>
         <intent>
             <action android:name="android.intent.action.VIEW"/>
             <data android:mimeType="video/*"/>

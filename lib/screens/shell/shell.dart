@@ -26,9 +26,14 @@ import '../../data/party/lounges.dart';
 import '../../data/party/friends.dart';
 import '../../data/party/party_music.dart';
 import '../../data/party/watch_party.dart';
+import '../../data/anime/anilist.dart' show AniList;
 import '../../data/catalog/discover.dart';
+import '../../data/catalog/tmdb.dart' show Media, Tmdb;
 import '../../data/discord/discord_status.dart';
+import '../../data/downloads/downloads.dart' show Downloads, DownloadState;
 import '../../data/lan_sync/lan_bubble_sync.dart';
+import '../../data/playback/watch_next.dart';
+import '../../data/playback/watch_progress.dart';
 import '../../data/updates/updater.dart';
 import '../../dpad/covered_route_focus_boundary.dart';
 import '../../dpad/dpad_reveal.dart';
@@ -51,6 +56,8 @@ import '../anime/anime_page.dart';
 import '../discover/discover_page.dart';
 import '../downloads/downloads_page.dart';
 import '../home/home_page.dart';
+import '../home/up_next.dart';
+import '../player/player_page.dart' show PlayerEpisode, openPlayer;
 import '../live_tv/live_tv_page.dart';
 import '../library/history_page.dart';
 import '../library/my_list_page.dart';
@@ -214,9 +221,15 @@ class _AppShellState extends State<AppShell> {
   }
 
   static const _deepLinkChannel = MethodChannel('vyse/deep_link');
+  bool _handlingPlayLink = false;
 
   Future<void> _handleIncomingDeepLink(String? raw) async {
     if (!mounted || raw == null || raw.trim().isEmpty) return;
+    final playTarget = WatchNext.parsePlayUri(raw);
+    if (playTarget != null) {
+      await _handleWatchNextDeepLink(playTarget);
+      return;
+    }
     final bubbleId = await LanBubbleSync.instance.handleDeepLinkUri(raw);
     if (!mounted || bubbleId == null) return;
     showToast(
@@ -226,6 +239,112 @@ class _AppShellState extends State<AppShell> {
         style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
       ),
       icon: Icons.hub_rounded,
+    );
+  }
+
+  Future<void> _handleWatchNextDeepLink(WatchNextTarget target) async {
+    if (!mounted || _handlingPlayLink) return;
+    _handlingPlayLink = true;
+    try {
+      // Close any existing player or modal stacked over the shell before resuming.
+      final route = _route;
+      final root = rootNavigatorKey.currentState;
+      if (route != null && route.isActive && root != null && root.canPop()) {
+        root.popUntil((r) => r == route);
+        await Future<void>.delayed(Duration.zero);
+      }
+      if (!mounted) return;
+
+      if (target.isDownload) {
+        final downloadId = target.downloadId!;
+        await Downloads.instance.initialize();
+        if (!mounted) return;
+        final item = Downloads.instance.items
+            .where((d) => d.id == downloadId && d.state == DownloadState.done)
+            .firstOrNull;
+        if (item == null) {
+          unawaited(WatchNext.removeById(WatchNext.downloadProviderId(downloadId)));
+          _showResumeUnavailable();
+          return;
+        }
+        await playDownloadItem(context, item);
+        return;
+      }
+
+      final key = target.key;
+      if (key == null || key.isEmpty) return;
+
+      final entry = WatchProgress.entries.value.where((e) => e.media.key == key).firstOrNull;
+      if (entry != null) {
+        final PlayerEpisode? ep;
+        if (target.season != null && target.episode != null) {
+          if (entry.season == target.season && entry.episode == target.episode) {
+            ep = PlayerEpisode(season: entry.season!, number: entry.episode!, name: entry.episodeName);
+          } else {
+            final upNext = UpNext.of(entry);
+            ep = upNext != null && upNext.season == target.season && upNext.number == target.episode
+                ? upNext
+                : PlayerEpisode(season: target.season!, number: target.episode!);
+          }
+        } else if (entry.season != null && entry.episode != null) {
+          ep = entry.finished
+              ? UpNext.of(entry)
+              : PlayerEpisode(season: entry.season!, number: entry.episode!, name: entry.episodeName);
+        } else {
+          ep = null;
+        }
+        await openPlayer(context, entry.media, episode: ep, again: true);
+        return;
+      }
+
+      // Fallback when the title is not in local WatchProgress (e.g. removed or switched profile):
+      // resolve TMDB or AniList IDs directly when possible.
+      final resolved = await _resolveMediaKey(key);
+      if (!mounted) return;
+      if (resolved == null) {
+        unawaited(WatchNext.removeById(key));
+        _showResumeUnavailable();
+        return;
+      }
+      final ep = target.season != null && target.episode != null
+          ? PlayerEpisode(season: target.season!, number: target.episode!)
+          : null;
+      await openPlayer(context, resolved, episode: ep, again: true);
+    } finally {
+      _handlingPlayLink = false;
+    }
+  }
+
+  Future<Media?> _resolveMediaKey(String key) async {
+    final parts = key.split('/');
+    if (parts.length != 2) return null;
+    final id = int.tryParse(parts[1]);
+    if (id == null || id <= 0) return null;
+    try {
+      switch (parts[0]) {
+        case 'movie':
+          return (await Tmdb.details(Media(id: id, title: '', isTv: false))).media;
+        case 'tv':
+          return (await Tmdb.details(Media(id: id, title: '', isTv: true))).media;
+        case 'anime':
+          return (await AniList.details(id)).media;
+        default:
+          return null;
+      }
+    } catch (_) {
+      return null;
+    }
+  }
+
+  void _showResumeUnavailable() {
+    if (!mounted) return;
+    showToast(
+      context,
+      Text(
+        tr('This title is no longer available to resume'),
+        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+      ),
+      icon: Icons.info_outline_rounded,
     );
   }
 

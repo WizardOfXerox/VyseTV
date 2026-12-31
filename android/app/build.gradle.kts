@@ -418,5 +418,7 @@ dependencies {
     // OkHttp with a DNS-over-HTTPS lookup while it is on (Cronet can't be given a DNS server)
     implementation("androidx.media3:media3-datasource-okhttp:$media3Version")
     implementation("com.squareup.okhttp3:okhttp-dnsoverhttps:4.12.0")
+    // VyseTV: Android TV Watch Next (Continue Watching) cards on TV launchers (WatchNextManager.kt)
+    implementation("androidx.tvprovider:tvprovider:1.1.0")
     implementation(project(":libass"))
 }

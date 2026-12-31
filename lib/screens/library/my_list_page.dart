@@ -11,6 +11,7 @@ import '../../core/platform/platform_detector.dart' show PlatformDetector;
 import '../../core/nav.dart';
 import '../../core/theme.dart';
 import '../../data/app_settings.dart';
+import '../../data/downloads/episode_batch.dart' show queueMovieListDownload;
 import '../../data/catalog/tmdb.dart';
 import '../../data/playback/watch_progress.dart';
 import '../../dpad/dpad_traversal.dart' show DpadStart;
@@ -163,6 +164,23 @@ class _MyListPageState extends State<MyListPage> {
     _selected.clear();
   });
 
+  Future<void> _downloadFilms(BuildContext context, List<SavedTitle> all) async {
+    final films = [for (final s in all) if (!s.media.isTv && !s.media.anime) s.media];
+    if (films.isEmpty) return;
+    showToast(
+      context,
+      Text(
+        trn(films.length, 'Finding streams for {n} film…', 'Finding streams for {n} films…'),
+        style: const TextStyle(fontSize: 13),
+      ),
+      icon: Icons.download_rounded,
+    );
+    final r = await queueMovieListDownload(films);
+    if (!context.mounted) return;
+    final msg = '${tr('Added to Downloads')}: ${r.queued} · ${tr('Already in Downloads')}: ${r.skipped} · ${tr('No source')}: ${r.failed}';
+    showToast(context, Text(msg, style: const TextStyle(fontSize: 13)), icon: r.queued > 0 ? Icons.download_rounded : Icons.error_outline_rounded);
+  }
+
   @override
   Widget build(BuildContext context) {
     final phone = Layout.isPhone(context);
@@ -248,6 +266,7 @@ class _MyListPageState extends State<MyListPage> {
                             onSort: (s) => AppSettings.myListSort.set(s.index),
                             onGrid: (g) => AppSettings.myListGrid.set(g),
                             onSelect: () => _startSelect(),
+                            onDownload: () => _downloadFilms(context, all),
                           ),
                   ),
                 ),
@@ -472,6 +491,7 @@ class _Toolbar extends StatelessWidget {
     required this.onSort,
     required this.onGrid,
     required this.onSelect,
+    required this.onDownload,
   });
   final TextEditingController search;
   final _Filter filter;
@@ -483,6 +503,7 @@ class _Toolbar extends StatelessWidget {
   final ValueChanged<_Sort> onSort;
   final ValueChanged<bool> onGrid;
   final VoidCallback onSelect;
+  final VoidCallback onDownload;
 
   @override
   Widget build(BuildContext context) {
@@ -521,6 +542,10 @@ class _Toolbar extends StatelessWidget {
       _ViewToggle(grid: grid, onGrid: onGrid),
       const SizedBox(width: 6),
       _RoundTool(icon: Icons.checklist_rounded, tooltip: tr('Select'), onTap: onSelect),
+      if (!AppSettings.hideCopyAndDownload.value && (counts[_Filter.films] ?? 0) > 0) ...[
+        const SizedBox(width: 6),
+        _RoundTool(icon: Icons.download_rounded, tooltip: tr('Download all films'), onTap: onDownload),
+      ],
     ]);
     final chips = SingleChildScrollView(
       scrollDirection: Axis.horizontal,

@@ -16,6 +16,7 @@ import 'services/iptv/iptv_storage.dart' show IptvStore;
 import 'services/iptv/m3u_store.dart' show M3uStore;
 import 'data/discord/discord_presence.dart' show DiscordPresence;
 import 'data/playback/now_playing.dart';
+import 'data/playback/watch_next.dart';
 import 'data/usage/usage_count.dart';
 import 'data/manga/manga_library.dart' show MangaFavorites, MangaHistory;
 import 'data/manga/sites/site_list.dart' show MangaSites;
@@ -240,6 +241,8 @@ Future<void> _prepare() async {
   _safely(PartyMusic.start);
   // music and audiobooks in the media notification and on the lock screen (phones and tablets)
   _safely(NowPlaying.start);
+  // Android TV and Google TV: in-progress titles and next episodes in the launcher's Watch Next row
+  _safely(WatchNext.start);
   // this device, in the count of devices that use VyseTV (Settings > About turns it off)
   _safely(UsageCount.start);
   _safely(MusicDownloads.ensureWired);

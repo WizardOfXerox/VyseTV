@@ -18,6 +18,7 @@ import '../../data/downloads/downloads.dart' show Downloads;
 import '../../data/downloads/episode_batch.dart';
 import '../../data/playback/watch_progress.dart';
 import '../../dpad/dpad_traversal.dart' show Dpad, DpadRail;
+import '../downloads/downloads_page.dart' show playMaybeDownloaded;
 import '../player/player_page.dart';
 import '../../widgets/common.dart';
 import '../../widgets/section_chrome.dart' show NetImage;
@@ -674,7 +675,7 @@ class _Preview extends StatelessWidget {
             focusNode: playNode,
             label: e.upcoming ? tr('Try E{number}', {'number': e.number}) : tr('Play E{number}', {'number': e.number}),
             enabled: true,
-            onTap: () => openPlayer(
+            onTap: () => playMaybeDownloaded(
               context,
               show,
               episode: PlayerEpisode(season: s.number, number: e.number, name: e.name, runtime: e.runtime),

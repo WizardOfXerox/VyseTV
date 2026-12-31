@@ -442,7 +442,9 @@
   "Debrid keys, FebBox token, custom TMDB key, AI Translation keys, and Usenet providers/indexers. Keep private.": "Kunci debrid, token FebBox, kunci TMDB kustom, kunci Terjemahan AI, serta penyedia/pengindeks Usenet. Jaga kerahasiaannya.",
   "VyseTV Backup & Restore": "Cadangkan & Pulihkan VyseTV",
   "Connected to {device} (profile: {profile}).": "Terhubung ke {device} (profil: {profile}).",
-  "Selected backup holds {n} items.": {"other": "Cadangan yang dipilih berisi {n} item."},
+  "Selected backup holds {n} items.": {
+    "other": "Cadangan yang dipilih berisi {n} item."
+  },
   "It includes API keys.": "Termasuk kunci API.",
   "Download Backup (.json)": "Unduh Cadangan (.json)",
   "Restore onto {device}": "Pulihkan ke {device}",
@@ -581,7 +583,10 @@
   "Shown": "Ditampilkan",
   "Every title shows wherever it comes up, out or not": "Semua judul ditampilkan di mana pun muncul, baik sudah rilis maupun belum",
   "Download progress and completion alerts": "Download progress and completion alerts",
-  "{n} downloads active": {"one": "{n} download active", "other": "{n} downloads active"},
+  "{n} downloads active": {
+    "one": "{n} download active",
+    "other": "{n} downloads active"
+  },
   "Download failed": "Download failed",
   "Download complete": "Download complete",
   "Choose where downloads go": "Pilih lokasi penyimpanan unduhan",
@@ -605,7 +610,9 @@
   "This link isn't a video file. Pick another source and try again.": "Tautan ini bukan file video. Pilih sumber lain lalu coba lagi.",
   "This chapter has no pages to download (it may be locked on its site).": "Bab ini tidak memiliki halaman untuk diunduh (mungkin dikunci di situs asalnya).",
   "Live streams can't be downloaded.": "Siaran langsung tidak dapat diunduh.",
-  "Wrong 6-digit code ({n} attempts remaining)": {"other": "Kode 6 digit salah ({n} percobaan tersisa)"},
+  "Wrong 6-digit code ({n} attempts remaining)": {
+    "other": "Kode 6 digit salah ({n} percobaan tersisa)"
+  },
   "Disabled": "Dinonaktifkan",
   "Scanned QR code is empty": "Kode QR yang dipindai kosong",
   "Joined Bubble {bubbleId}": "Bergabung ke Lingkar {bubbleId}",
@@ -1275,7 +1282,9 @@
   "Dolby Vision is not shown · {whyNot}": "Dolby Vision tidak ditampilkan · {whyNot}",
   "mono": "mono",
   "stereo": "stereo",
-  "{n} channels": {"other": "{n} saluran"},
+  "{n} channels": {
+    "other": "{n} saluran"
+  },
   "As the TV's sound settings send it · immersive ({immersive})": "Sesuai keluaran pengaturan suara TV · imersif ({immersive})",
   "As the TV's sound settings send it": "Sesuai keluaran pengaturan suara TV",
   "Passthrough is off": "Passthrough mati",
@@ -1341,8 +1350,12 @@
   "Favorites": "Favorit",
   "Recent": "Terbaru",
   "My Streams": "Stream Saya",
-  "{n} plugins: {names} and {more} more": {"other": "{n} plugin: {names} dan {more} lainnya"},
-  "{n} plugins: {names}": {"other": "{n} plugin: {names}"},
+  "{n} plugins: {names} and {more} more": {
+    "other": "{n} plugin: {names} dan {more} lainnya"
+  },
+  "{n} plugins: {names}": {
+    "other": "{n} plugin: {names}"
+  },
   "Anything": "Apa saja",
   "That link is gone (404): the file was deleted or moved.": "Tautan tersebut hilang (404): file telah dihapus atau dipindahkan.",
   "Couldn't read that link. Check it (a repo.json, or an addon's manifest.json).": "Tidak dapat membaca tautan tersebut. Periksa kembali (repo.json atau manifest.json milik addon).",
@@ -1578,8 +1591,12 @@
   "Couldn't download it: {why}": "Tidak dapat mengunduhnya: {why}",
   "no connection": "tidak ada koneksi",
   "Telegram can't be reached. Check the connection; if Telegram is blocked where you are, add a proxy.": "Telegram tidak dapat dijangkau. Periksa koneksi Anda; jika Telegram diblokir di wilayah Anda, tambahkan proxy.",
-  "Telegram asks to wait {n} minutes before trying again.": {"other": "Telegram meminta untuk menunggu {n} menit sebelum mencoba lagi."},
-  "Telegram asks to wait {n} seconds before trying again.": {"other": "Telegram meminta untuk menunggu {n} detik sebelum mencoba lagi."},
+  "Telegram asks to wait {n} minutes before trying again.": {
+    "other": "Telegram meminta untuk menunggu {n} menit sebelum mencoba lagi."
+  },
+  "Telegram asks to wait {n} seconds before trying again.": {
+    "other": "Telegram meminta untuk menunggu {n} detik sebelum mencoba lagi."
+  },
   "Telegram asks to wait a moment before trying again.": "Telegram meminta untuk menunggu sebentar sebelum mencoba lagi.",
   "That phone number isn't right. Put it with the country code, as +44 7700 900123.": "Nomor telepon tersebut tidak valid. Sertakan kode negara, misalnya +62 812 3456 7890 atau +44 7700 900123.",
   "Telegram has blocked this phone number.": "Telegram telah memblokir nomor telepon ini.",
@@ -1752,8 +1769,12 @@
   "Last request failed: API key rejected": "Permintaan terakhir gagal: kunci API ditolak",
   "Last request failed: could not reach the indexer": "Permintaan terakhir gagal: tidak dapat menjangkau pengindeks",
   "Last request failed: unexpected response": "Permintaan terakhir gagal: respons tidak terduga",
-  "{n} API hits left": {"other": "{n} panggilan API tersisa"},
-  "{n} grabs left": {"other": "{n} pengambilan tersisa"},
+  "{n} API hits left": {
+    "other": "{n} panggilan API tersisa"
+  },
+  "{n} grabs left": {
+    "other": "{n} pengambilan tersisa"
+  },
   "{parts} (as of {at})": "{parts} (per {at})",
   "Indexer connection succeeded.": "Koneksi pengindeks berhasil.",
   "Could not connect. Check the API URL, key and indexer limits.": "Tidak dapat terhubung. Periksa URL API, kunci, dan batas pengindeks.",
@@ -1883,8 +1904,12 @@
   "That is too long for a sorting profile.": "Teks terlalu panjang untuk sebuah profil pengurutan.",
   "That isn't a sorting profile. Paste all of what was copied.": "Itu bukan profil pengurutan. Tempel seluruh teks yang disalin.",
   "That isn't a sorting profile.": "Itu bukan profil pengurutan.",
-  "{n} tiers": {"other": "{n} tingkat"},
-  "{n} rules": {"other": "{n} aturan"},
+  "{n} tiers": {
+    "other": "{n} tingkat"
+  },
+  "{n} rules": {
+    "other": "{n} aturan"
+  },
   "Multiple audio languages": "Multi-bahasa audio",
   "Dual audio": "Audio ganda",
   "Quality tier": "Tingkat kualitas",
@@ -1985,7 +2010,9 @@
   "{pausedSearches} paused": "{pausedSearches} dijeda",
   "Searches": "Pencarian",
   "Searches with results": "Pencarian dengan hasil",
-  "{percent}% · {n} releases on average": {"other": "{percent}% · rata-rata {n} rilis"},
+  "{percent}% · {n} releases on average": {
+    "other": "{percent}% · rata-rata {n} rilis"
+  },
   "Average response": "Respons rata-rata",
   "{avg} ms": "{avg} md",
   "Limit answers": "Respons batas",
@@ -2218,10 +2245,14 @@
   "From AniList": "Dari AniList",
   "Close search": "Tutup pencarian",
   "Search anime": "Cari anime",
-  "{n} episodes": {"other": "{n} episode"},
+  "{n} episodes": {
+    "other": "{n} episode"
+  },
   "See it": "Lihat",
   "Any genre": "Semua genre",
-  "{n} picked": {"other": "{n} dipilih"},
+  "{n} picked": {
+    "other": "{n} dipilih"
+  },
   "Not {first}": "Bukan {first}",
   "Sort": "Urutkan",
   "Best match": "Paling cocok",
@@ -2245,10 +2276,14 @@
   "Couldn't load more · Retry": "Tidak dapat memuat lebih banyak · Coba lagi",
   "That's everything": "Sudah semua",
   "5,000+ titles": "5.000+ judul",
-  "{n} titles": {"other": "{n} judul"},
+  "{n} titles": {
+    "other": "{n} judul"
+  },
   "Search anime by name (English, romaji or Japanese)": "Cari anime berdasarkan judul (Inggris, romaji, atau Jepang)",
   "Clear": "Hapus",
-  "{n} ep": {"other": "{n} ep"},
+  "{n} ep": {
+    "other": "{n} ep"
+  },
   "Must have {g}": "Wajib ada {g}",
   "Not {g}": "Tanpa {g}",
   "Not {t}": "Tanpa {t}",
@@ -2295,8 +2330,12 @@
   "Any": "Apa saja",
   "Downloading {title}": "Mengunduh {title}",
   "Every chapter is in Downloads": "Semua bab sudah ada di Unduhan",
-  "Downloading {n} chapters": {"other": "Mengunduh {n} bab"},
-  "{done} of {n} downloaded": {"other": "{done} dari {n} diunduh"},
+  "Downloading {n} chapters": {
+    "other": "Mengunduh {n} bab"
+  },
+  "{done} of {n} downloaded": {
+    "other": "{done} dari {n} diunduh"
+  },
   "Download": "Unduh",
   "Download the rest": "Unduh sisanya",
   "Unavailable": "Tidak tersedia",
@@ -2309,7 +2348,9 @@
   "This source may be down. Try again, or pick another result.": "Sumber ini mungkin sedang tidak aktif. Coba lagi, atau pilih hasil lain.",
   "No chapters found": "Tidak ada bab ditemukan",
   "Try another result for this book.": "Coba hasil lain untuk buku ini.",
-  "{n} chapters": {"other": "{n} bab"},
+  "{n} chapters": {
+    "other": "{n} bab"
+  },
   "On this device": "Di perangkat ini",
   "Download this chapter": "Unduh bab ini",
   "Go on downloading": "Lanjutkan mengunduh",
@@ -2326,8 +2367,12 @@
   "Playback speed": "Kecepatan pemutaran",
   "End of chapter": "Akhir bab",
   "Sleep timer": "Pengatur waktu tidur",
-  "{n} min": {"other": "{n} mnt"},
-  "{n} minutes": {"other": "{n} menit"},
+  "{n} min": {
+    "other": "{n} mnt"
+  },
+  "{n} minutes": {
+    "other": "{n} menit"
+  },
   "Turn off": "Matikan",
   "Thousands of books, read aloud": "Ribuan buku yang dibacakan untuk Anda",
   "Titles and authors": "Judul dan penulis",
@@ -2337,7 +2382,9 @@
   "Couldn't search right now": "Tidak dapat mencari saat ini",
   "No audiobooks for \"{query}\"": "Tidak ada buku audio untuk \"{query}\"",
   "Try the author, or fewer words.": "Coba nama penulis, atau kata kunci yang lebih singkat.",
-  "{n} results": {"other": "{n} hasil"},
+  "{n} results": {
+    "other": "{n} hasil"
+  },
   "Business": "Bisnis",
   "Philosophy": "Filsafat",
   "Detective": "Detektif",
@@ -2384,15 +2431,23 @@
   "Japanese audio with subtitles": "Audio Jepang dengan subtitle",
   "Sub": "Sub",
   "Dub": "Dub",
-  "{n} films": {"other": "{n} film"},
-  "{n} videos": {"other": "{n} video"},
-  "{name} · {n} films, in release order": {"other": "{name} · {n} film, urut rilis"},
+  "{n} films": {
+    "other": "{n} film"
+  },
+  "{n} videos": {
+    "other": "{n} video"
+  },
+  "{name} · {n} films, in release order": {
+    "other": "{name} · {n} film, urut rilis"
+  },
   "The whole series": "Seluruh seri",
   "Cast": "Pemeran",
   "Starring": "Dibintangi",
   "Franchise": "Waralaba",
   "Picked from what fans of this also watch": "Dipilih dari tontonan lain para penggemarnya",
-  "{n} seasons": {"other": "{n} musim"},
+  "{n} seasons": {
+    "other": "{n} musim"
+  },
   "Couldn't open the link": "Tidak dapat membuka tautan",
   "Back (Esc)": "Kembali (Esc)",
   "Created by": "Dibuat oleh",
@@ -2420,7 +2475,9 @@
   "Play E{number}": "Putar E{number}",
   "Watched": "Sudah ditonton",
   "Mark watched": "Tandai ditonton",
-  "{n} of {out} watched": {"other": "{n} dari {out} ditonton"},
+  "{n} of {out} watched": {
+    "other": "{n} dari {out} ditonton"
+  },
   "Mark season unwatched": "Tandai musim belum ditonton",
   "Mark season watched": "Tandai musim sudah ditonton",
   "Mark all unwatched": "Tandai semua belum ditonton",
@@ -2430,17 +2487,30 @@
   "Download Season {season}": "Unduh Musim {season}",
   "Any audio": "Any audio",
   "Pick stream…": "Pick stream…",
-  "Download {n}": {"other": "Unduh {n}"},
+  "Download {n}": {
+    "other": "Unduh {n}"
+  },
   "Searching available streams…": "Searching available streams…",
   "No matching streams found": "No matching streams found",
-  "{n} subs": {"one": "{n} sub", "other": "{n} subs"},
+  "{n} subs": {
+    "one": "{n} sub",
+    "other": "{n} subs"
+  },
   "Queued {info} · downloading": "Queued {info} · downloading",
-  "Finding streams for {n} episode(s)…": {"other": "Mencari stream untuk {n} episode…"},
+  "Finding streams for {n} episode(s)…": {
+    "other": "Mencari stream untuk {n} episode…"
+  },
   "Finding stream for {code} ({i}/{n})": "Finding stream for {code} ({i}/{n})",
   "Queued {code} · downloading": "Queued {code} · downloading",
-  "{n} queued": {"other": "{n} dalam antrean"},
-  "{n} already in Downloads": {"other": "{n} sudah ada di Unduhan"},
-  "{n} had no direct source": {"other": "{n} tidak memiliki sumber langsung"},
+  "{n} queued": {
+    "other": "{n} dalam antrean"
+  },
+  "{n} already in Downloads": {
+    "other": "{n} sudah ada di Unduhan"
+  },
+  "{n} had no direct source": {
+    "other": "{n} tidak memiliki sumber langsung"
+  },
   "Nothing queued": "Tidak ada dalam antrean",
   "EPISODES {from}–{to}": "EPISODE {from}–{to}",
   "of {total}": "dari {total}",
@@ -2454,7 +2524,9 @@
   "Known for": "Dikenal karena",
   "Photos": "Foto",
   "Age {age}": "Usia {age}",
-  "{n} credits": {"other": "{n} karya"},
+  "{n} credits": {
+    "other": "{n} karya"
+  },
   "No biography yet.": "Belum ada biografi.",
   "Show less": "Tampilkan lebih sedikit",
   "Read more": "Baca selengkapnya",
@@ -2465,11 +2537,17 @@
   "Birthplace": "Tempat lahir",
   "Credits (of a person)": "Karya",
   "Filmography": "Filmografi",
-  "Show all {n}": {"other": "Tampilkan semua {n}"},
+  "Show all {n}": {
+    "other": "Tampilkan semua {n}"
+  },
   "Upcoming": "Akan datang",
-  "{n} eps": {"other": "{n} ep"},
+  "{n} eps": {
+    "other": "{n} ep"
+  },
   "No Shorts sources installed. Open Browse plugins > Shorts to install DramaBox or ReelShort.": "Belum ada sumber Drama Pendek terpasang. Buka Jelajahi plugin > Drama Pendek untuk memasang DramaBox atau ReelShort.",
-  "Show {n} titles": {"other": "Tampilkan {n} judul"},
+  "Show {n} titles": {
+    "other": "Tampilkan {n} judul"
+  },
   "From your addons": "Dari addon Anda",
   "No Shorts sources installed yet. Install DramaBox, ReelShort, or ShortTV in Browse plugins.": "Belum ada sumber Drama Pendek terpasang. Pasang DramaBox, ReelShort, atau ShortTV di Jelajahi plugin.",
   "TMDB is off and none of your metadata addons has a catalog for this page. Turn one on in Settings > Sources > Addons.": "TMDB mati dan tidak ada addon metadata Anda yang memiliki katalog untuk halaman ini. Aktifkan salah satu di Pengaturan > Sumber > Addon.",
@@ -2540,21 +2618,29 @@
   "Waiting for network connection": "Waiting for network connection",
   "Waiting for Wi-Fi (Wi-Fi only mode is on)": "Waiting for Wi-Fi (Wi-Fi only mode is on)",
   "Show fewer": "Tampilkan lebih sedikit",
-  "{n} more": {"other": "{n} lagi"},
+  "{n} more": {
+    "other": "{n} lagi"
+  },
   "Open in external downloader": "Open in external downloader",
   "Remove": "Hapus",
   "Search your downloads": "Cari di unduhan Anda",
   "Done": "Selesai",
-  "{n} selected": {"other": "{n} dipilih"},
+  "{n} selected": {
+    "other": "{n} dipilih"
+  },
   "Play all": "Putar semua",
   "Shuffle": "Acak",
   "See all": "Lihat semua",
   "Downloaded file is missing from this device": "File unduhan tidak ditemukan di perangkat ini",
   "Stop and remove this download?": "Hentikan dan hapus unduhan ini?",
-  "Delete {n} downloads?": {"other": "Hapus {n} unduhan?"},
+  "Delete {n} downloads?": {
+    "other": "Hapus {n} unduhan?"
+  },
   "What's been downloaded of {title} so far is deleted.": "Bagian {title} yang sudah diunduh sejauh ini akan dihapus.",
   "{title} is deleted from this device.": "{title} akan dihapus dari perangkat ini.",
-  "{n} downloads of {title} are deleted from this device.": {"other": "{n} unduhan {title} dihapus dari perangkat ini."},
+  "{n} downloads of {title} are deleted from this device.": {
+    "other": "{n} unduhan {title} dihapus dari perangkat ini."
+  },
   "They are deleted from this device.": "Semuanya dihapus dari perangkat ini.",
   "Keep it": "Pertahankan",
   "Keep them": "Pertahankan",
@@ -2562,8 +2648,12 @@
   "Open folder": "Buka folder",
   "Select several": "Pilih beberapa",
   "under a minute left": "tersisa kurang dari satu menit",
-  "{n} min left": {"other": "tersisa {n} mnt"},
-  "{n} h left": {"other": "tersisa {n} j"},
+  "{n} min left": {
+    "other": "tersisa {n} mnt"
+  },
+  "{n} h left": {
+    "other": "tersisa {n} j"
+  },
   "{h} h {m} min left": "tersisa {h} j {m} mnt",
   "{size} in all": "Total {size}",
   "More": "Lainnya",
@@ -2575,20 +2665,30 @@
   "waiting for peers": "menunggu rekan",
   "Paused": "Dijeda",
   "It couldn't be downloaded.": "Tidak dapat diunduh.",
-  "{n} pages": {"other": "{n} halaman"},
+  "{n} pages": {
+    "other": "{n} halaman"
+  },
   "stopped at {n}": "berhenti di {n}",
   "Pause": "Jeda",
   "Try again": "Coba lagi",
-  "{n} songs": {"other": "{n} lagu"},
-  "{n} left": {"other": "Tersisa {n}"},
+  "{n} songs": {
+    "other": "{n} lagu"
+  },
+  "{n} left": {
+    "other": "Tersisa {n}"
+  },
   "{done} of {total} ready": "{done} dari {total} siap",
-  "{n} couldn't be downloaded": {"other": "{n} tidak bisa diunduh"},
+  "{n} couldn't be downloaded": {
+    "other": "{n} tidak bisa diunduh"
+  },
   "None of it is here now": "Tidak ada lagi yang tersisa di sini",
   "Read": "Baca",
   "Resume {episode}": "Lanjutkan {episode}",
   "Play {episode}": "Putar {episode}",
   "Finish downloading": "Selesaikan unduhan",
-  "Delete {n} watched": {"other": "Hapus {n} yang sudah ditonton"},
+  "Delete {n} watched": {
+    "other": "Hapus {n} yang sudah ditonton"
+  },
   "Delete all": "Hapus semua",
   "More from {name}": "Lainnya dari {name}",
   "Explore genres": "Jelajahi genre",
@@ -2597,7 +2697,9 @@
   "Open Addons": "Buka Addon",
   "Continue watching": "Lanjutkan menonton",
   "Almost done": "Hampir selesai",
-  "{n} h {rest} min left": {"other": "tersisa {n} j {rest} mnt"},
+  "{n} h {rest} min left": {
+    "other": "tersisa {n} j {rest} mnt"
+  },
   "Mark as watched": "Tandai sudah ditonton",
   "Remove from Continue watching": "Hapus dari Lanjutkan menonton",
   "Go to show": "Ke halaman serial",
@@ -2633,11 +2735,21 @@
   "This product uses the TSDB API but is not endorsed by or affiliated with TSDB.": "Produk ini menggunakan API TSDB tetapi tidak didukung oleh atau berafiliasi dengan TSDB.",
   "If you like {title}": "Jika Anda menyukai {title}",
   "just now": "baru saja",
-  "{n}m ago": {"other": "{n}m lalu"},
-  "{n}h ago": {"other": "{n}j lalu"},
-  "{n}d ago": {"other": "{n}h lalu"},
-  "{n}w ago": {"other": "{n}mgg lalu"},
-  "{n}mo ago": {"other": "{n}bln lalu"},
+  "{n}m ago": {
+    "other": "{n}m lalu"
+  },
+  "{n}h ago": {
+    "other": "{n}j lalu"
+  },
+  "{n}d ago": {
+    "other": "{n}h lalu"
+  },
+  "{n}w ago": {
+    "other": "{n}mgg lalu"
+  },
+  "{n}mo ago": {
+    "other": "{n}bln lalu"
+  },
   "Yesterday": "Kemarin",
   "This week": "Minggu ini",
   "This month": "Bulan ini",
@@ -2646,25 +2758,45 @@
   "This removes everything here and empties Continue watching. It can't be undone.": "Ini akan menghapus semua item di sini dan mengosongkan Lanjutkan menonton. Tindakan ini tidak dapat dibatalkan.",
   "Watch History": "Riwayat Tontonan",
   "What you watch shows up here": "Apa yang Anda tonton akan tampil di sini",
-  "{n} finished": {"other": "{n} selesai"},
-  "{n} in progress": {"other": "{n} sedang berlangsung"},
+  "{n} finished": {
+    "other": "{n} selesai"
+  },
+  "{n} in progress": {
+    "other": "{n} sedang berlangsung"
+  },
   "Clear watch history": "Hapus riwayat tontonan",
   "Search history": "Cari riwayat",
-  "{n} episodes watched": {"other": "{n} episode ditonton"},
+  "{n} episodes watched": {
+    "other": "{n} episode ditonton"
+  },
   "Watch again": "Tonton lagi",
   "Remove from history": "Hapus dari riwayat",
   "Nothing watched yet": "Belum ada yang ditonton",
   "Start anything and it shows up here, with how far you got.": "Mulai menonton apa saja dan tontonan akan muncul di sini beserta progres Anda.",
-  "{n} min ago": {"other": "{n} mnt lalu"},
-  "{n} h ago": {"other": "{n} j lalu"},
-  "{n} d ago": {"other": "{n} h lalu"},
-  "{n} wk ago": {"other": "{n} mgg lalu"},
-  "{n} mo ago": {"other": "{n} bln lalu"},
+  "{n} min ago": {
+    "other": "{n} mnt lalu"
+  },
+  "{n} h ago": {
+    "other": "{n} j lalu"
+  },
+  "{n} d ago": {
+    "other": "{n} h lalu"
+  },
+  "{n} wk ago": {
+    "other": "{n} mgg lalu"
+  },
+  "{n} mo ago": {
+    "other": "{n} bln lalu"
+  },
   "{n} h {r} min left": "tersisa {n} j {r} mnt",
   "Try another filter or search": "Coba filter atau pencarian lain",
   "Pick for me": "Pilihkan untuk saya",
-  "{n} series": {"other": "{n} serial"},
-  "{n} anime": {"other": "{n} anime"},
+  "{n} series": {
+    "other": "{n} serial"
+  },
+  "{n} anime": {
+    "other": "{n} anime"
+  },
   "Titles you save show up here": "Judul yang Anda simpan akan tampil di sini",
   "Pick something from your list": "Pilih sesuatu dari daftar Anda",
   "Can't decide?": "Bingung memilih?",
@@ -2716,7 +2848,9 @@
   "Import JSON": "Impor JSON",
   "Edit": "Ubah",
   "Select none": "Batalkan pilihan",
-  "Delete {n}": {"other": "Hapus {n}"},
+  "Delete {n}": {
+    "other": "Hapus {n}"
+  },
   "Working…": "Memproses…",
   "No portals yet": "Belum ada portal",
   "Add one with its URL and login, import a JSON list, or let VyseTV find some.": "Tambahkan dengan URL dan akun masuknya, impor daftar JSON, atau biarkan VyseTV mencarikannya.",
@@ -2781,12 +2915,16 @@
   "The portal didn't answer. Try again.": "Portal tidak merespons. Silakan coba lagi.",
   "No episodes": "Tidak ada episode",
   "This series has no episodes on this portal.": "Serial ini tidak memiliki episode di portal ini.",
-  "{n} groups": {"other": "{n} grup"},
+  "{n} groups": {
+    "other": "{n} grup"
+  },
   "Filter channels or groups": "Filter saluran atau grup",
   "No matches": "Tidak ada yang cocok",
   "Try another group or filter.": "Coba grup atau filter lain.",
   "Search your portals for this channel": "Cari saluran ini di portal Anda",
-  "{n} sources found": {"other": "{n} sumber ditemukan"},
+  "{n} sources found": {
+    "other": "{n} sumber ditemukan"
+  },
   "Fast": "Cepat",
   "Slow": "Lambat",
   "Not answering": "Tidak merespons",
@@ -2841,13 +2979,17 @@
   "All channels": "Semua saluran",
   "All movies": "Semua film",
   "All series": "Semua serial",
-  "{n} movies": {"other": "{n} film"},
+  "{n} movies": {
+    "other": "{n} film"
+  },
   "Portal": "Portal",
   "Unfavorite portal": "Hapus portal favorit",
   "Favorite portal": "Jadikan portal favorit",
   "Search categories": "Cari kategori",
   "Categories": "Kategori",
-  "{n} categories": {"other": "{n} kategori"},
+  "{n} categories": {
+    "other": "{n} kategori"
+  },
   "Back to portal order": "Kembali ke urutan portal",
   "Sort A to Z": "Urutkan A sampai Z",
   "No category matches": "Tidak ada kategori yang cocok",
@@ -2910,15 +3052,21 @@
   "Exact match": "Cocok persis",
   "Pick the chapters to download first": "Pilih bab yang ingin diunduh terlebih dahulu",
   "Those chapters are already in Downloads": "Bab tersebut sudah ada di Unduhan",
-  "Downloading {n} chapters. They are in Downloads.": {"other": "Mengunduh {n} bab. Semuanya tersedia di Unduhan."},
+  "Downloading {n} chapters. They are in Downloads.": {
+    "other": "Mengunduh {n} bab. Semuanya tersedia di Unduhan."
+  },
   "Delete downloaded chapters?": "Delete downloaded chapters?",
   "Remove {n} downloaded chapters from this device?": "Remove {n} downloaded chapters from this device?",
   "Deleted {n} chapters": "Deleted {n} chapters",
   "All downloaded": "Semua sudah diunduh",
   "All {n} chapters": "All {n} chapters",
-  "The other {n}": {"other": "{n} lainnya"},
+  "The other {n}": {
+    "other": "{n} lainnya"
+  },
   "Download picked": "Unduh yang dipilih",
-  "Download {n} picked": {"other": "Unduh {n} yang dipilih"},
+  "Download {n} picked": {
+    "other": "Unduh {n} yang dipilih"
+  },
   "Delete {n} saved": "Delete {n} saved",
   "Next 1": "Next 1",
   "Next 5": "Next 5",
@@ -2949,7 +3097,9 @@
   "Just updated": "Baru diperbarui",
   "Results from {name}": "Hasil dari {name}",
   "Merged Matches": "Hasil Gabungan",
-  "{n} sources": {"other": "{n} sumber"},
+  "{n} sources": {
+    "other": "{n} sumber"
+  },
   "Searching {value} of {asked} sources…": "Mencari di {value} dari {asked} sumber…",
   "No results for \"{query}\"": "Tidak ada hasil untuk \"{query}\"",
   "None of the {asked} sources has it. Try another title.": "Tidak ada satu pun dari {asked} sumber yang memilikinya. Coba judul lain.",
@@ -2957,7 +3107,9 @@
   "Nothing here yet": "Belum ada apa-apa di sini",
   "Try a different title or tag.": "Coba judul atau tag lain.",
   "Manga Favorites": "Favorit Manga",
-  "{n} saved": {"other": "{n} tersimpan"},
+  "{n} saved": {
+    "other": "{n} tersimpan"
+  },
   "Search favorites": "Cari favorit",
   "No favorite matching \"{q}\"": "Tidak ada favorit yang cocok dengan \"{q}\"",
   "Bookmark a manga to keep it here.": "Tandai manga agar tetap tersimpan di sini.",
@@ -2988,7 +3140,9 @@
   "Fit page": "Sesuaikan halaman",
   "Fit width": "Sesuaikan lebar",
   "Stretch": "Rentangkan",
-  "{n} manga sites, each a slider on the Manga page. Pin one to put it first.": {"other": "{n} situs manga, masing-masing tampil sebagai baris di halaman Manga. Sematkan satu untuk menempatkannya di urutan pertama."},
+  "{n} manga sites, each a slider on the Manga page. Pin one to put it first.": {
+    "other": "{n} situs manga, masing-masing tampil sebagai baris di halaman Manga. Sematkan satu untuk menempatkannya di urutan pertama."
+  },
   "Find a site": "Cari situs",
   "All languages": "Semua bahasa",
   "No site by that name": "Tidak ada situs dengan nama tersebut",
@@ -2996,9 +3150,13 @@
   "no search": "tanpa pencarian",
   "Unpin": "Lepas sematan",
   "Put first on the Manga page": "Tempatkan pertama di halaman Manga",
-  "{n} tracks": {"other": "{n} trek"},
+  "{n} tracks": {
+    "other": "{n} trek"
+  },
   "ARTIST": "ARTIS",
-  "{n} fans": {"other": "{n} penggemar"},
+  "{n} fans": {
+    "other": "{n} penggemar"
+  },
   "Couldn't load this artist": "Tidak dapat memuat artis ini",
   "Discography": "Diskografi",
   "Fans also like": "Penggemar juga menyukai",
@@ -3016,7 +3174,9 @@
   "Charts, moods, new releases": "Tangga lagu, suasana hati, rilis baru",
   "Podcasts": "Podcast",
   "Shows & episodes": "Acara & episode",
-  "{n} plays": {"other": "{n} kali diputar"},
+  "{n} plays": {
+    "other": "{n} kali diputar"
+  },
   "Liked songs": "Lagu yang disukai",
   "Recently played": "Baru diputar",
   "Your playlists": "Daftar putar Anda",
@@ -3030,7 +3190,9 @@
   "Podcast": "Podcast",
   "Song": "Lagu",
   "All songs already in Downloads": "Semua lagu sudah ada di Unduhan",
-  "Queued {n} songs for offline": {"other": "{n} lagu dimasukkan ke antrean offline"},
+  "Queued {n} songs for offline": {
+    "other": "{n} lagu dimasukkan ke antrean offline"
+  },
   "Following": "Mengikuti",
   "Follow": "Ikuti",
   "Show more": "Tampilkan lebih banyak",
@@ -3136,11 +3298,17 @@
   "Remove from Liked songs": "Hapus dari Lagu yang disukai",
   "Like": "Sukai",
   "Made a playlist with {title}": "Membuat daftar putar berisi {title}",
-  "Made a playlist with {n} songs": {"other": "Membuat daftar putar berisi {n} lagu"},
+  "Made a playlist with {n} songs": {
+    "other": "Membuat daftar putar berisi {n} lagu"
+  },
   "playlist": "daftar putar",
   "Already in {name}": "Sudah ada di {name}",
-  "Added {n} songs to {name}": {"other": "Menambahkan {n} lagu ke {name}"},
-  "Add {n} songs to a playlist": {"other": "Tambahkan {n} lagu ke daftar putar"},
+  "Added {n} songs to {name}": {
+    "other": "Menambahkan {n} lagu ke {name}"
+  },
+  "Add {n} songs to a playlist": {
+    "other": "Tambahkan {n} lagu ke daftar putar"
+  },
   "Your playlists sync to your account": "Daftar putar Anda tersinkronisasi ke akun Anda",
   "Name it, and these go in first": "Beri nama, dan lagu-lagu ini akan langsung dimasukkan",
   "Edit playlist": "Ubah daftar putar",
@@ -3163,8 +3331,12 @@
   "Couldn't load every song ({got})": "Tidak dapat memuat semua lagu ({got})",
   "Loading songs: {got}": "Memuat lagu: {got}",
   "In your playlists as {name}": "Di daftar putar Anda sebagai {name}",
-  "In your playlists as {name} and {n} more parts": {"other": "Di daftar putar Anda sebagai {name} dan {n} bagian lainnya"},
-  "{n} songs on it are no longer on YouTube and are left out": {"other": "{n} lagu di dalamnya sudah tidak ada di YouTube dan dilewati"},
+  "In your playlists as {name} and {n} more parts": {
+    "other": "Di daftar putar Anda sebagai {name} dan {n} bagian lainnya"
+  },
+  "{n} songs on it are no longer on YouTube and are left out": {
+    "other": "{n} lagu di dalamnya sudah tidak ada di YouTube dan dilewati"
+  },
   "Update my copy": "Perbarui salinan saya",
   "Save to my playlists": "Simpan ke daftar putar saya",
   "Open my copy": "Buka salinan saya",
@@ -3202,7 +3374,9 @@
   "Find in chapter…": "Cari di bab…",
   "Previous match": "Kecocokan sebelumnya",
   "Next match": "Kecocokan berikutnya",
-  "Translating {transDone} of {n} passages ({label})…": {"other": "Menerjemahkan {transDone} dari {n} paragraf ({label})…"},
+  "Translating {transDone} of {n} passages ({label})…": {
+    "other": "Menerjemahkan {transDone} dari {n} paragraf ({label})…"
+  },
   "{title} · {n} of {n2}": "{title} · {n} dari {n2}",
   "Find in chapter": "Cari di bab",
   "AI translation": "Terjemahan AI",
@@ -3265,7 +3439,9 @@
   "Glossary": "Glosarium",
   "This chapter returned empty content.": "Bab ini mengembalikan isi yang kosong.",
   "Novel plugins": "Plugin novel",
-  "{n} novel plugins. Pin one to give it a slider on the Novels tab.": {"other": "{n} plugin novel. Sematkan satu agar tampil sebagai baris di tab Novel."},
+  "{n} novel plugins. Pin one to give it a slider on the Novels tab.": {
+    "other": "{n} plugin novel. Sematkan satu agar tampil sebagai baris di tab Novel."
+  },
   "Find a source": "Cari sumber",
   "No novel plugins yet": "Belum ada plugin novel",
   "Add LNReader's plugins above in one press, or paste the link of another novel plugin repository (an LNReader plugins.min.json or a repo.json) and press Add.": "Tambahkan plugin LNReader di atas dengan satu ketukan, atau tempel tautan repositori plugin novel lain (plugins.min.json LNReader atau repo.json) lalu tekan Tambah.",
@@ -3368,8 +3544,12 @@
   "{name} is banned.": "{name} diblokir.",
   "{name} lost their seat.": "{name} kehilangan kursinya.",
   "{name} can post again.": "{name} dapat mengirim pesan lagi.",
-  "{name} is timed out for {n} h.": {"other": "{name} dijeda selama {n} j."},
-  "{name} is timed out for {n} min.": {"other": "{name} dijeda selama {n} mnt."},
+  "{name} is timed out for {n} h.": {
+    "other": "{name} dijeda selama {n} j."
+  },
+  "{name} is timed out for {n} min.": {
+    "other": "{name} dijeda selama {n} mnt."
+  },
   "Time out 10 minutes": "Jeda 10 menit",
   "Time out 1 hour": "Jeda 1 jam",
   "Time out 1 day": "Jeda 1 hari",
@@ -3397,22 +3577,32 @@
   "Delete lounge": "Hapus lobi",
   "Everyone loses their seat and the messages are gone. This can't be undone.": "Semua orang akan kehilangan kursinya dan semua pesan akan terhapus. Tindakan ini tidak dapat dibatalkan.",
   "How long each person waits between messages. Moderators don't wait.": "Durasi tunggu tiap orang di antara pesan. Moderator tidak perlu menunggu.",
-  "{n} seconds": {"other": "{n} detik"},
+  "{n} seconds": {
+    "other": "{n} detik"
+  },
   "Nobody is banned.": "Tidak ada yang diblokir.",
   "Unban": "Buka blokir",
   "Nothing this week.": "Tidak ada aktivitas minggu ini.",
   "A moderator timed you out until {chatClock}. You can still read.": "Moderator memberi jeda kepada Anda hingga {chatClock}. Anda tetap dapat membaca.",
   "New in Party: you can post from {chatClock}. Read along until then.": "Baru di Nobar: Anda dapat mengirim pesan mulai {chatClock}. Sementara itu Anda dapat ikut membaca.",
-  "{n}/{limit} seats": {"other": "{n}/{limit} kursi"},
-  "{n} here": {"other": "{n} di sini"},
+  "{n}/{limit} seats": {
+    "other": "{n}/{limit} kursi"
+  },
+  "{n} here": {
+    "other": "{n} di sini"
+  },
   "slow mode {slow} s": "mode lambat {slow} dtk",
   "Hide who is here": "Sembunyikan daftar hadir",
   "Show who is here": "Tampilkan daftar hadir",
   "Who is here": "Siapa yang hadir",
   "Official": "Resmi",
-  "{size}/{n} seats": {"other": "{size}/{n} kursi"},
+  "{size}/{n} seats": {
+    "other": "{size}/{n} kursi"
+  },
   "Take a seat to read and post. Messages go after 24 hours, and so does your seat if you send nothing in that time.": "Ambil kursi untuk membaca dan mengirim pesan. Pesan hilang setelah 24 jam, begitu pula kursi Anda jika Anda tidak mengirim apa pun selama waktu tersebut.",
-  "Full: all {n} seats are taken. Try again later.": {"other": "Penuh: seluruh {n} kursi sudah terisi. Coba lagi nanti."},
+  "Full: all {n} seats are taken. Try again later.": {
+    "other": "Penuh: seluruh {n} kursi sudah terisi. Coba lagi nanti."
+  },
   "Take a seat": "Ambil kursi",
   "IN THE LOUNGE — {size}/{limit}": "DI DALAM LOBI — {size}/{limit}",
   "{name} (you)": "{name} (Anda)",
@@ -3470,12 +3660,16 @@
   "Full screen": "Layar penuh",
   "Back to the room": "Kembali ke ruang",
   "Waiting for {name}…": "Menunggu {name}…",
-  "Waiting for {name} and {n} more…": {"other": "Menunggu {name} dan {n} lainnya…"},
+  "Waiting for {name} and {n} more…": {
+    "other": "Menunggu {name} dan {n} lainnya…"
+  },
   "Listening together": "Mendengarkan bersama",
   "Listening with {host}": "Mendengarkan bersama {host}",
   "Play / pause": "Putar / jeda",
   "Listen along": "Ikut dengarkan",
-  "{name} and {n} more": {"other": "{name} dan {n} lainnya"},
+  "{name} and {n} more": {
+    "other": "{name} dan {n} lainnya"
+  },
   "You've been removed from Party": "Anda telah dikeluarkan dari Nobar",
   "After a report, your access to Party (rooms, voice, messages and friends) was turned off. Everything else in VyseTV works as usual.": "Setelah sebuah laporan, akses Anda ke Nobar (ruang, suara, pesan, dan teman) dinonaktifkan. Semua fitur VyseTV lainnya tetap berfungsi seperti biasa.",
   "Hang out with everyone on VyseTV. Profiles, friends, rooms, voice chat and watch parties, all in one place.": "Berkumpul bersama pengguna VyseTV lainnya. Profil, teman, ruang, obrolan suara, dan nonton bareng, semua di satu tempat.",
@@ -3487,7 +3681,9 @@
   "Join the party": "Gabung nobar",
   "Edit profile": "Ubah profil",
   "Your profile and the people of VyseTV.": "Profil Anda dan komunitas VyseTV.",
-  "{n} online now": {"other": "{n} online saat ini"},
+  "{n} online now": {
+    "other": "{n} online saat ini"
+  },
   "Turn Party sounds off": "Matikan suara Nobar",
   "Turn Party sounds on": "Aktifkan suara Nobar",
   "Sounds": "Suara",
@@ -3566,9 +3762,15 @@
   "Breaking the rules can get you removed from Party.": "Melanggar aturan dapat membuat Anda dikeluarkan dari Nobar.",
   "YOUR LIBRARY": "PUSTAKA ANDA",
   "LIBRARY": "PUSTAKA",
-  "{n} to watch": {"other": "{n} untuk ditonton"},
-  "{n} liked songs": {"other": "{n} lagu yang disukai"},
-  "{n} playlists": {"other": "{n} daftar putar"},
+  "{n} to watch": {
+    "other": "{n} untuk ditonton"
+  },
+  "{n} liked songs": {
+    "other": "{n} lagu yang disukai"
+  },
+  "{n} playlists": {
+    "other": "{n} daftar putar"
+  },
   "Private profiles share their library with friends only.": "Profil pribadi hanya membagikan pustakanya kepada teman.",
   "Try again in a bit.": "Coba lagi sebentar lagi.",
   "Your library is empty": "Pustaka Anda kosong",
@@ -3607,7 +3809,9 @@
   "The room is public now": "Ruang ini sekarang bersifat publik",
   "The room is private; share the invite code": "Ruang ini bersifat pribadi; bagikan kode undangannya",
   "New invite code made; the old one stopped working": "Kode undangan baru dibuat; kode lama sudah tidak berlaku",
-  "Up to {n} people now": {"other": "Kini hingga {n} orang"},
+  "Up to {n} people now": {
+    "other": "Kini hingga {n} orang"
+  },
   "Only you and the people you pick control the watch party now": "Kini hanya Anda dan orang yang Anda pilih yang mengendalikan nonton bareng",
   "Edit name and topic": "Ubah nama dan topik",
   "Room size (up to {limit})": "Kapasitas ruang (hingga {limit})",
@@ -3672,7 +3876,9 @@
   "Dune, then Dune Part Two": "Dune, lalu Dune Part Two",
   "Listed for everyone": "Ditampilkan untuk semua orang",
   "People": "Orang",
-  "Up to {n}": {"other": "Hingga {n}"},
+  "Up to {n}": {
+    "other": "Hingga {n}"
+  },
   "Room size": "Kapasitas ruang",
   "Join with a code": "Gabung dengan kode",
   "Private rooms share an 8-character invite code.": "Ruang pribadi berbagi kode undangan 8 karakter.",
@@ -3767,10 +3973,16 @@
   "Looking for links…": "Mencari tautan…",
   "Trying {name}…": "Mencoba {name}…",
   "Nothing for this one · look again": "Tidak ada hasil untuk ini · cari lagi",
-  "{n} servers": {"other": "{n} server"},
-  "{n} links": {"other": "{n} tautan"},
+  "{n} servers": {
+    "other": "{n} server"
+  },
+  "{n} links": {
+    "other": "{n} tautan"
+  },
   "up to {best}": "hingga {best}",
-  "{n} didn’t play": {"other": "{n} tidak dapat diputar"},
+  "{n} didn’t play": {
+    "other": "{n} tidak dapat diputar"
+  },
   "Still extracting links on {name}…": "Masih mengekstrak tautan di {name}…",
   "Looking for links on {name}…": "Mencari tautan di {name}…",
   "Playing now": "Sedang diputar",
@@ -3787,8 +3999,12 @@
   "On another server": "Di server lain",
   "The host can switch the room to one": "Pemilik ruang dapat mengalihkannya",
   "Ends {ends}": "Selesai {ends}",
-  "{n} min sooner": {"other": "{n} mnt lebih cepat"},
-  "{n} min later": {"other": "{n} mnt lebih lambat"},
+  "{n} min sooner": {
+    "other": "{n} mnt lebih cepat"
+  },
+  "{n} min later": {
+    "other": "{n} mnt lebih lambat"
+  },
   "Ends {TimeOfDay}": "Selesai {TimeOfDay}",
   "Follow the host's subtitles": "Ikuti subtitle pemilik ruang",
   "Back to their file and timing": "Kembali ke file dan waktu mereka",
@@ -3807,7 +4023,9 @@
   "Off · show a second language alongside": "Mati · tampilkan bahasa kedua secara bersamaan",
   "No subtitles found for this one": "Tidak ditemukan subtitle untuk judul ini",
   "Auto-translated": "Diterjemahkan otomatis",
-  "{n} files": {"other": "{n} file"},
+  "{n} files": {
+    "other": "{n} file"
+  },
   "Translated on demand": "Diterjemahkan sesuai permintaan",
   "Built in": "Bawaan",
   "From {provider}": "Dari {provider}",
@@ -3891,8 +4109,12 @@
   "Usenet stream stopped": "Stream Usenet berhenti",
   "This Usenet release stopped. Try another source.": "Rilis Usenet ini berhenti. Coba sumber lain.",
   "{why}. Trying the next release…": "{why}. Mencoba rilis berikutnya…",
-  "and {n} more sources": {"other": "dan {n} sumber lainnya"},
-  "Asking all {n} sources at once  ·  {done} answered": {"other": "Meminta semua {n} sumber bersamaan  ·  {done} merespons"},
+  "and {n} more sources": {
+    "other": "dan {n} sumber lainnya"
+  },
+  "Asking all {n} sources at once  ·  {done} answered": {
+    "other": "Meminta semua {n} sumber bersamaan  ·  {done} merespons"
+  },
   "Trying {value}  ·  {n} of {n2}": "Mencoba {value}  ·  {n} dari {n2}",
   "{name} doesn't have this one": "{name} tidak memiliki judul ini",
   "That's the latest episode": "Ini adalah episode terbaru",
@@ -3901,7 +4123,9 @@
   "{what} is DASH, which this player can't play": "{what} berformat DASH, yang tidak dapat diputar oleh pemutar ini",
   "{what} isn't playing this one": "{what} tidak memutar video ini",
   "Couldn't load {language} subtitles from {provider}. Try another.": "Tidak dapat memuat subtitle {language} dari {provider}. Coba yang lain.",
-  "Couldn't load any of {n} {language} subtitles. Try another.": {"other": "Tidak dapat memuat satu pun dari {n} subtitle {language}. Coba yang lain."},
+  "Couldn't load any of {n} {language} subtitles. Try another.": {
+    "other": "Tidak dapat memuat satu pun dari {n} subtitle {language}. Coba yang lain."
+  },
   "Translating subtitles to {tr}…": "Menerjemahkan subtitle ke {tr}…",
   "These subtitles stop at {end} of {total}. They are probably for another video; try another.": "Subtitle ini berhenti di {end} dari {total}. Kemungkinan untuk video lain; coba subtitle lain.",
   "Getting ready to time this file…": "Menyiapkan penyelarasan waktu file ini…",
@@ -3938,7 +4162,9 @@
   "the words spoken, through {language}": "kata-kata yang diucapkan, melalui {language}",
   "Synced by {by} ({shift}s)": "Disinkronkan berdasarkan {by} ({shift} dtk)",
   "Synced by {by}, all the way through": "Disinkronkan berdasarkan {by}, dari awal hingga akhir",
-  "checked at {n} places": {"other": "diperiksa di {n} titik"},
+  "checked at {n} places": {
+    "other": "diperiksa di {n} titik"
+  },
   "Subtitles synced to the video ({value}{d}s)": "Subtitle disinkronkan dengan video ({value}{d} dtk)",
   "Subtitles synced to the video, all the way through": "Subtitle disinkronkan dengan video, dari awal hingga akhir",
   " · mpv is showing the line from {start}s, {value}s off": " · mpv menampilkan baris dari {start} dtk, meleset {value} dtk",
@@ -4016,7 +4242,9 @@
   "Brightness {percent}%": "Kecerahan {percent}%",
   "Volume {percent}%": "Volume {percent}%",
   "Waiting for {name} to load…": "Menunggu {name} memuat…",
-  "Waiting for {name} and {n} more to load…": {"other": "Menunggu {name} dan {n} lainnya memuat…"},
+  "Waiting for {name} and {n} more to load…": {
+    "other": "Menunggu {name} dan {n} lainnya memuat…"
+  },
   "Watch party · you're the host": "Nonton bareng · Anda pemilik ruang",
   "Watch party · you can play and pause for everyone": "Nonton bareng · Anda dapat memutar dan menjeda untuk semua",
   "Watch party · the host controls playback": "Nonton bareng · pemilik ruang mengendalikan pemutaran",
@@ -4049,7 +4277,9 @@
   "Add addons": "Tambah addon",
   "No sources": "Tidak ada sumber",
   "Loosen a filter to see more.": "Longgarkan filter untuk melihat lebih banyak.",
-  "Your addons found {n} torrents, but this device can only play them through a debrid service set up in the addon.": {"other": "Addon Anda menemukan {n} torrent, tetapi perangkat ini hanya dapat memutarnya melalui layanan debrid yang diatur di dalam addon."},
+  "Your addons found {n} torrents, but this device can only play them through a debrid service set up in the addon.": {
+    "other": "Addon Anda menemukan {n} torrent, tetapi perangkat ini hanya dapat memutarnya melalui layanan debrid yang diatur di dalam addon."
+  },
   "Your addons have nothing for this right now.\n\n{notes}": "Addon Anda belum memiliki hasil untuk judul ini saat ini.\n\n{notes}",
   "Your addons have nothing for this right now.": "Addon Anda belum memiliki hasil untuk judul ini saat ini.",
   "Play with VyseTV’s servers instead": "Putar dengan server VyseTV saja",
@@ -4178,7 +4408,9 @@
   "Saved translations cleared": "Terjemahan tersimpan telah dihapus",
   "Names, sects and skills always translated the same way, in every chapter.": "Nama, sekte, dan jurus selalu diterjemahkan sama di setiap bab.",
   "No terms yet": "Belum ada istilah",
-  "{n} terms": {"other": "{n} istilah"},
+  "{n} terms": {
+    "other": "{n} istilah"
+  },
   "Holding a paragraph in the reader can pin one too": "Menekan lama paragraf di pembaca juga dapat menyematkan istilah",
   "AI Quota": "AI Quota",
   "Monthly budget": "Monthly budget",
@@ -4244,9 +4476,13 @@
   "Select at least one scope below first.": "Pilih setidaknya satu cakupan di bawah terlebih dahulu.",
   "Save Backup As": "Simpan Cadangan Sebagai",
   "Enter the full destination path for your .json backup file.": "Masukkan jalur tujuan lengkap untuk file cadangan .json Anda.",
-  "Saved {n} items to {path}": {"other": "{n} item disimpan ke {path}"},
+  "Saved {n} items to {path}": {
+    "other": "{n} item disimpan ke {path}"
+  },
   "Backup failed: {e}": "Pencadangan gagal: {e}",
-  "Copied {n} items ({kb} KB JSON) to clipboard": {"other": "{n} item ({kb} KB JSON) disalin ke papan klip"},
+  "Copied {n} items ({kb} KB JSON) to clipboard": {
+    "other": "{n} item ({kb} KB JSON) disalin ke papan klip"
+  },
   "Copy failed: {e}": "Gagal menyalin: {e}",
   "Paste Backup JSON": "Tempel JSON Cadangan",
   "Clipboard is empty. Paste VyseTV backup JSON below:": "Papan klip kosong. Tempel JSON cadangan VyseTV di bawah:",
@@ -4266,10 +4502,18 @@
   "Deleted {fileName}": "{fileName} dihapus",
   "This backup contains no restorable sections.": "Cadangan ini tidak memiliki bagian yang dapat dipulihkan.",
   "Restored {items} across {sections}": "Memulihkan {items} di {sections}",
-  "{n} items": {"other": "{n} item"},
-  "{n} sections": {"other": "{n} bagian"},
-  "{n} removed": {"other": "{n} dihapus"},
-  "{n} notes": {"other": "{n} catatan"},
+  "{n} items": {
+    "other": "{n} item"
+  },
+  "{n} sections": {
+    "other": "{n} bagian"
+  },
+  "{n} removed": {
+    "other": "{n} dihapus"
+  },
+  "{n} notes": {
+    "other": "{n} catatan"
+  },
   "Restore failed: {e}": "Pemulihan gagal: {e}",
   "Export Backup": "Ekspor Cadangan",
   "Your setup, lists and preferences in one .json file, to keep or to move to another device.": "Pengaturan, daftar, dan preferensi Anda dalam satu file .json, untuk disimpan atau dipindahkan ke perangkat lain.",
@@ -4315,7 +4559,9 @@
   "A dated snapshot of this device, to go back to.": "Salinan bertanggal perangkat ini agar Anda dapat kembali jika perlu.",
   "Restore ({n})": "Pulihkan ({n})",
   "Browser Backup & Restore": "Cadangkan & Pulihkan lewat Peramban",
-  "Scan this QR code or open the address in any browser on the same Wi-Fi/LAN to download this backup ({n} items) or upload a .json backup file to this device.": {"other": "Pindai kode QR ini atau buka alamatnya di peramban mana pun pada Wi-Fi/LAN yang sama untuk mengunduh cadangan ini ({n} item) atau mengunggah file cadangan .json ke perangkat ini."},
+  "Scan this QR code or open the address in any browser on the same Wi-Fi/LAN to download this backup ({n} items) or upload a .json backup file to this device.": {
+    "other": "Pindai kode QR ini atau buka alamatnya di peramban mana pun pada Wi-Fi/LAN yang sama untuk mengunduh cadangan ini ({n} item) atau mengunggah file cadangan .json ke perangkat ini."
+  },
   "Copy URL": "Salin URL",
   "Household Bubble Invite": "Undangan Lingkar Rumah",
   "{senderDeviceName} ({senderPlatform}) wants to add this device to Bubble {bubbleId}.": "{senderDeviceName} ({senderPlatform}) ingin menambahkan perangkat ini ke Lingkar {bubbleId}.",
@@ -4404,7 +4650,9 @@
   "Here now": "Ada di sini",
   "Away": "Sedang pergi",
   "Host: {address}": "Host: {address}",
-  "{n} tries left": {"other": "{n} percobaan tersisa"},
+  "{n} tries left": {
+    "other": "{n} percobaan tersisa"
+  },
   "Liquid Glass": "Liquid Glass",
   "Move a slider and all the glass in the app follows": "Geser kontrol dan seluruh efek kaca di aplikasi akan mengikuti",
   "Turn it on to choose how it looks and moves": "Aktifkan untuk memilih tampilan dan gerakannya",
@@ -4497,9 +4745,15 @@
   "and type": "dan ketik",
   "Portuguese (BR)": "Portugis (BR)",
   "Many languages": "Berbagai bahasa",
-  "{n} days ago": {"other": "{n} hari lalu"},
-  "{n} months ago": {"other": "{n} bulan lalu"},
-  "{n} years ago": {"other": "{n} tahun lalu"},
+  "{n} days ago": {
+    "other": "{n} hari lalu"
+  },
+  "{n} months ago": {
+    "other": "{n} bulan lalu"
+  },
+  "{n} years ago": {
+    "other": "{n} tahun lalu"
+  },
   "{name} is in Your addons ({description}).": "{name} ada di Addon Anda ({description}).",
   "This removes {name} and its local plugin scripts from Your addons.": "Ini menghapus {name} dan skrip plugin lokalnya dari Addon Anda.",
   "Uninstall": "Copot",
@@ -4509,13 +4763,17 @@
   "Show all": "Tampilkan semua",
   "Find plugins": "Cari plugin",
   "Repositories of scraper plugins from the community, checked every day.": "Repositori plugin pengambil data dari komunitas, diperiksa setiap hari.",
-  "{n} repositories with {plugins} plugins from the community, checked every day. One press adds a repository to Your addons.": {"other": "{n} repositori dengan {plugins} plugin dari komunitas, diperiksa setiap hari. Satu ketukan menambahkan repositori ke Addon Anda."},
+  "{n} repositories with {plugins} plugins from the community, checked every day. One press adds a repository to Your addons.": {
+    "other": "{n} repositori dengan {plugins} plugin dari komunitas, diperiksa setiap hari. Satu ketukan menambahkan repositori ke Addon Anda."
+  },
   "Every language": "Semua bahasa",
   "Picked": "Dipilih",
   "by {author}": "oleh {author}",
   "Vega providers": "Penyedia Vega",
   "Scraper list": "Daftar scraper",
-  "{n} plugins": {"other": "{n} plugin"},
+  "{n} plugins": {
+    "other": "{n} plugin"
+  },
   "Installed": "Terpasang",
   "Install": "Pasang",
   "Search plugins, sites, languages": "Cari plugin, situs, bahasa",
@@ -4560,11 +4818,15 @@
   "Names and posters of films, shows, songs, books and manga. Off: only \"Watching a movie\", \"Listening to music\" and the like": "Nama dan poster film, serial, lagu, buku, serta manga. Mati: hanya \"Menonton film\", \"Mendengarkan musik\", dan sejenisnya",
   "Not set up yet": "Belum diatur",
   "Sign in again to keep it updated": "Masuk lagi agar tetap diperbarui",
-  "{n} waiting": {"other": "{n} menunggu"},
+  "{n} waiting": {
+    "other": "{n} menunggu"
+  },
   "Connected as {userName}": "Terhubung sebagai {userName}",
   "sign-in ends soon": "sesi masuk segera berakhir",
   "updated {ago}": "diperbarui {ago}",
-  "{n} not found there": {"other": "{n} tidak ditemukan di sana"},
+  "{n} not found there": {
+    "other": "{n} tidak ditemukan di sana"
+  },
   "last update didn't go through: {problem}": "pembaruan terakhir gagal: {problem}",
   "Connected services": "Layanan terhubung",
   "What you watch in VyseTV keeps your lists there up to date. Signing in stays on this device.": "Apa yang Anda tonton di VyseTV menjaga daftar Anda di sana tetap mutakhir. Sesi masuk disimpan di perangkat ini.",
@@ -4782,7 +5044,9 @@
   "Check and save": "Periksa dan simpan",
   "One per line, like udp://tracker.example.org:1337/announce": "Satu per baris, seperti udp://tracker.example.org:1337/announce",
   "No trackers of your own": "Belum ada tracker milik Anda",
-  "{n} trackers saved": {"other": "{n} tracker tersimpan"},
+  "{n} trackers saved": {
+    "other": "{n} tracker tersimpan"
+  },
   "For torrent sources, with P2P streaming on. Changes apply from the next torrent you play": "Untuk sumber torrent saat streaming P2P aktif. Perubahan berlaku mulai torrent berikutnya yang Anda putar",
   "How much of the video is kept ready. More plays smoother; too much can close VyseTV on a device with little memory": "Seberapa banyak bagian video yang disiapkan di memori. Lebih banyak membuat pemutaran lebih mulus; terlalu banyak dapat menutup VyseTV di perangkat bermemori kecil",
   "Peers per torrent at once. Fewer can help a slow router": "Jumlah rekan per torrent secara bersamaan. Lebih sedikit dapat membantu router yang lambat",
@@ -4794,8 +5058,12 @@
   "{PlayerEngine}. Applies from the next video": "{PlayerEngine}. Berlaku mulai video berikutnya",
   "Automatically skips CPU-heavy 1080p/4K/48fps AV1 streams when this device has no hardware AV1 decoder": "Otomatis melewati stream AV1 1080p/4K/48fps yang berat bagi CPU saat perangkat ini tidak memiliki dekoder AV1 perangkat keras",
   "Recent playbacks": "Pemutaran terbaru",
-  "Nothing played yet. The last {n} videos you open are kept here, each with a report card to photograph when one will not play": {"other": "Belum ada yang diputar. {n} video terakhir yang Anda buka disimpan di sini, masing-masing dengan laporan diagnostik untuk difoto jika gagal diputar"},
-  "The last {n} videos you opened. Pick one for its report card, and take a photo of it when you report a problem": {"other": "{n} video terakhir yang Anda buka. Pilih satu untuk laporan diagnostiknya, dan ambil fotonya saat melaporkan masalah"},
+  "Nothing played yet. The last {n} videos you open are kept here, each with a report card to photograph when one will not play": {
+    "other": "Belum ada yang diputar. {n} video terakhir yang Anda buka disimpan di sini, masing-masing dengan laporan diagnostik untuk difoto jika gagal diputar"
+  },
+  "The last {n} videos you opened. Pick one for its report card, and take a photo of it when you report a problem": {
+    "other": "{n} video terakhir yang Anda buka. Pilih satu untuk laporan diagnostiknya, dan ambil fotonya saat melaporkan masalah"
+  },
   "Skip buttons": "Tombol lewati",
   "Which ones the player offers. A part you turn off just plays": "Tombol yang ditampilkan pemutar. Bagian yang dimatikan akan diputar biasa",
   "Autoplay order": "Urutan putar otomatis",
@@ -4874,20 +5142,28 @@
   "No Usenet setup on this device": "Tidak ada pengaturan Usenet di perangkat ini",
   "Forget Usenet setup?": "Hapus pengaturan Usenet?",
   "Your {providers} and {indexers} are removed from this device, with what releases did and the statistics.": "{providers} dan {indexers} Anda akan dihapus dari perangkat ini beserta riwayat rilis dan statistiknya.",
-  "{n} providers": {"other": "{n} penyedia"},
-  "{n} indexers": {"other": "{n} pengindeks"},
+  "{n} providers": {
+    "other": "{n} penyedia"
+  },
+  "{n} indexers": {
+    "other": "{n} pengindeks"
+  },
   "Usenet setup forgotten": "Pengaturan Usenet dihapus",
   "Clear manga reading history": "Hapus riwayat baca manga",
   "Empties Continue reading and forgets every saved page.": "Mengosongkan Lanjutkan membaca dan menghapus semua posisi halaman tersimpan.",
   "No reading history to clear": "Tidak ada riwayat baca untuk dihapus",
   "Clear reading history?": "Hapus riwayat baca?",
-  "Continue reading will be empty ({n} titles).": {"other": "Lanjutkan membaca akan dikosongkan ({n} judul)."},
+  "Continue reading will be empty ({n} titles).": {
+    "other": "Lanjutkan membaca akan dikosongkan ({n} judul)."
+  },
   "Reading history cleared": "Riwayat baca dihapus",
   "Clear novel reading history": "Hapus riwayat baca novel",
   "Empties Continue reading and forgets every saved chapter position.": "Mengosongkan Lanjutkan membaca dan menghapus semua posisi bab tersimpan.",
   "No novel history to clear": "Tidak ada riwayat novel untuk dihapus",
   "Clear novel reading history?": "Hapus riwayat baca novel?",
-  "Continue reading will be empty ({n} novels).": {"other": "Lanjutkan membaca akan dikosongkan ({n} novel)."},
+  "Continue reading will be empty ({n} novels).": {
+    "other": "Lanjutkan membaca akan dikosongkan ({n} novel)."
+  },
   "Novel reading history cleared": "Riwayat baca novel dihapus",
   "Delete account": "Hapus akun",
   "Deletes @{username} with your profile, friends, messages and synced data. This can't be undone.": "Menghapus @{username} beserta profil, teman, pesan, dan data tersinkronisasi Anda. Tindakan ini tidak dapat dibatalkan.",
@@ -4934,7 +5210,9 @@
   "From the lists your addons offer. Installing one adds it to Your addons.": "Dari daftar yang disediakan addon Anda. Memasangnya akan menambahkannya ke Addon Anda.",
   "Couldn't load this list from {name}.": "Tidak dapat memuat daftar ini dari {name}.",
   "This list is empty.": "Daftar ini kosong.",
-  "Search {name} ({n} addons)": {"other": "Cari {name} ({n} addon)"},
+  "Search {name} ({n} addons)": {
+    "other": "Cari {name} ({n} addon)"
+  },
   "No addons match \"{query}\".": "Tidak ada addon yang cocok dengan \"{query}\".",
   "Set up": "Atur",
   "Catalogs": "Katalog",
@@ -4944,7 +5222,10 @@
   "Reading its plugins…": "Membaca plugin…",
   "Reading its plugins: {done} of {total}": "Membaca plugin: {done} dari {total}",
   "No plugins in this repository.": "Tidak ada plugin di repositori ini.",
-  "{enabled} of {total} plugins enabled": {"one": "{enabled} dari {total} plugin aktif", "other": "{enabled} dari {total} plugin aktif"},
+  "{enabled} of {total} plugins enabled": {
+    "one": "{enabled} dari {total} plugin aktif",
+    "other": "{enabled} dari {total} plugin aktif"
+  },
   "All on": "Aktifkan semua",
   "All off": "Nonaktifkan semua",
   "Search {count} plugins…": "Cari {count} plugin…",
@@ -4954,7 +5235,9 @@
   "None of its plugins lists titles to browse. They still find sources for what you play.": "Tidak ada plugin-nya yang mencantumkan katalog untuk dijelajahi. Plugin tersebut tetap mencari sumber saat Anda memutar tayangan.",
   "Turned on, a plugin's catalogs show on Home, Discover and search, and its titles open on their own pages. Comic and novel plugins show in Manga and Novels.": "Jika aktif, katalog plugin tampil di Beranda, Jelajahi, dan pencarian, serta judulnya terbuka di halamannya sendiri. Plugin komik dan novel tampil di Manga dan Novel.",
   "In Manga": "Di Manga",
-  "{n} catalogs: {names}{value}": {"other": "{n} katalog: {names}{value}"},
+  "{n} catalogs: {names}{value}": {
+    "other": "{n} katalog: {names}{value}"
+  },
   "Rows on Home · {name}": "Baris di Beranda · {name}",
   "A row on Home": "Baris di Beranda",
   "A card under \"More from {name}\", and on Discover": "Kartu di bawah \"Lainnya dari {name}\" dan di Jelajahi",
@@ -5060,7 +5343,9 @@
   "The sections in the navbar, in order: top to bottom on the rail; on a phone, the first three in the bar and the rest under More.": "Bagian di bilah navigasi sesuai urutan: atas ke bawah di panel samping; di ponsel, tiga pertama di bilah dan sisanya di menu Lainnya.",
   "The sections in the navbar, in order: top to bottom on the rail; on a phone, left to right in a bar that slides.": "Bagian di bilah navigasi sesuai urutan: atas ke bawah di panel samping; di ponsel, kiri ke kanan pada bilah yang dapat digeser.",
   "Drag a row or use the arrows to move it; switch one off to hide it. VyseTV opens on the first one showing, and Back returns to it. Profile and settings are always there.": "Seret baris atau gunakan panah untuk memindahkannya; matikan untuk menyembunyikannya. VyseTV membuka bagian pertama yang tampil, dan tombol Kembali mengarah ke sana. Profil dan pengaturan selalu tersedia.",
-  "Left out {n} that aren't trackers": {"other": "Melewati {n} baris yang bukan tracker"},
+  "Left out {n} that aren't trackers": {
+    "other": "Melewati {n} baris yang bukan tracker"
+  },
   "Offer": "Tampilkan",
   "Stop offering": "Jangan tampilkan",
   "Open its report card": "Buka laporan diagnostiknya",
@@ -5092,13 +5377,19 @@
   "Type server addresses, passwords and API keys on your phone instead of with the remote.": "Ketik alamat server, kata sandi, dan kunci API di ponsel Anda alih-alih menggunakan remote.",
   "NNTP providers": "Penyedia NNTP",
   "None added yet": "Belum ada yang ditambahkan",
-  "{n} providers, {on} on": {"other": "{n} penyedia, {on} aktif"},
-  "{count}. {host}:{port} • {n} connections • Priority {priority}": {"other": "{count}. {host}:{port} • {n} koneksi • Prioritas {priority}"},
+  "{n} providers, {on} on": {
+    "other": "{n} penyedia, {on} aktif"
+  },
+  "{count}. {host}:{port} • {n} connections • Priority {priority}": {
+    "other": "{count}. {host}:{port} • {n} koneksi • Prioritas {priority}"
+  },
   "Add NNTP provider": "Tambah penyedia NNTP",
   "That is as many providers as there can be (64).": "Jumlah penyedia sudah mencapai batas maksimum (64).",
   "Priority {priority}": "Prioritas {priority}",
   "Newznab indexers": "Pengindeks Newznab",
-  "{n} indexers, {on} on": {"other": "{n} pengindeks, {on} aktif"},
+  "{n} indexers, {on} on": {
+    "other": "{n} pengindeks, {on} aktif"
+  },
   "Add Newznab indexer": "Tambah pengindeks Newznab",
   "That is as many indexers as there can be (20).": "Jumlah pengindeks sudah mencapai batas maksimum (20).",
   "Search lower priorities only as fallback": "Cari prioritas rendah hanya sebagai cadangan",
@@ -5117,7 +5408,9 @@
   "Maximum release size": "Ukuran rilis maksimum",
   "A season pack counts per episode when the season says how many it has.": "Paket musim dihitung per episode jika jumlah episode musim diketahui.",
   "Maximum release age": "Usia rilis maksimum",
-  "{n} days": {"other": "{n} hari"},
+  "{n} days": {
+    "other": "{n} hari"
+  },
   "Maximum results": "Hasil maksimum",
   "Results shown in all, from every indexer, after the filters and sorting. An indexer's own fetch limit stays as it is.": "Total hasil yang ditampilkan dari semua pengindeks setelah filter dan pengurutan. Batas pengambilan masing-masing pengindeks tetap berlaku.",
   "Default fetch limit": "Batas pengambilan default",
@@ -5268,8 +5561,12 @@
   "Applying…": "Menerapkan…",
   "Tune {name}": "Optimalkan {name}",
   "Checking the connection limit: {count} accepted so far…": "Memeriksa batas koneksi: {count} diterima sejauh ini…",
-  "Measuring port {port} with {n} connections…": {"other": "Mengukur port {port} dengan {n} koneksi…"},
-  "Measuring {n} connections…": {"other": "Mengukur {n} koneksi…"},
+  "Measuring port {port} with {n} connections…": {
+    "other": "Mengukur port {port} dengan {n} koneksi…"
+  },
+  "Measuring {n} connections…": {
+    "other": "Mengukur {n} koneksi…"
+  },
   "Could not download the test data. Check the internet connection and try again.": "Tidak dapat mengunduh data uji. Periksa koneksi internet lalu coba lagi.",
   "This provider does not have the test articles, so its speed could not be measured.": "Penyedia ini tidak memiliki artikel uji, sehingga kecepatannya tidak dapat diukur.",
   "Too little arrived to measure a speed. Try again later.": "Data yang diterima terlalu sedikit untuk mengukur kecepatan. Coba lagi nanti.",
@@ -5315,7 +5612,9 @@
   "Previous station": "Stasiun sebelumnya",
   "Next station": "Stasiun berikutnya",
   "Sleep timer (15, 30, 60 minutes)": "Pengatur waktu tidur (15, 30, 60 menit)",
-  "Stops in {n} min": {"other": "Berhenti dalam {n} mnt"},
+  "Stops in {n} min": {
+    "other": "Berhenti dalam {n} mnt"
+  },
   "Remove this stream": "Hapus stream ini",
   "A stream link starts with http:// or https://": "Tautan stream diawali dengan http:// atau https://",
   "Stream link": "Tautan stream",
@@ -5345,7 +5644,9 @@
   "Mixed genres": "Genre campuran",
   "TV shows": "Serial TV",
   "Mix genres": "Campur genre",
-  "  ·  {n} titles": {"other": "  ·  {n} judul"},
+  "  ·  {n} titles": {
+    "other": "  ·  {n} judul"
+  },
   "Nothing has all of these. Try fewer must-haves or exclusions.": "Tidak ada yang memenuhi semuanya. Kurangi syarat wajib atau pengecualian.",
   "Remove {label}": "Hapus {label}",
   "Nothing to search": "Tidak ada yang dapat dicari",
@@ -5384,7 +5685,9 @@
   "No episodes in this season yet.": "Belum ada episode di musim ini.",
   "Mark unwatched": "Tandai belum ditonton",
   "Directed by": "Disutradarai oleh",
-  "{n} shows": {"other": "{n} serial"},
+  "{n} shows": {
+    "other": "{n} serial"
+  },
   "Couldn't load {title}": "Tidak dapat memuat {title}",
   "Empty for now": "Kosong untuk saat ini",
   "Nothing in this library yet.": "Belum ada konten di pustaka ini.",
@@ -5393,7 +5696,9 @@
   "You're in, {who}": "Anda sudah masuk, {who}",
   "No servers on this account yet. Ones shared with you later will show up here.": "Belum ada server di akun ini. Server yang dibagikan kepada Anda nanti akan tampil di sini.",
   "Found {name}.": "{name} ditemukan.",
-  "Found {n} servers.": {"other": "{n} server ditemukan."},
+  "Found {n} servers.": {
+    "other": "{n} server ditemukan."
+  },
   "Welcome, {who}": "Selamat datang, {who}",
   "Connected to {serverName}.": "Terhubung ke {serverName}.",
   "The code expired. Get a new one.": "Kode sudah kedaluwarsa. Dapatkan kode baru.",
@@ -5470,7 +5775,9 @@
   "The highest-rated titles of all time": "Judul dengan rating tertinggi sepanjang masa",
   "Joined LAN Bubble {bubbleId}": "Bergabung ke Lingkar LAN {bubbleId}",
   "{name} sent you a friend request": "{name} mengirimi Anda permintaan pertemanan",
-  "{n} new friend requests": {"other": "{n} permintaan pertemanan baru"},
+  "{n} new friend requests": {
+    "other": "{n} permintaan pertemanan baru"
+  },
   "Music is on in your room. Open the room to listen along.": "Musik sedang diputar di ruang Anda. Buka ruang untuk mendengarkan bersama.",
   "{title} is on in your room. Open the room to watch together.": "{title} sedang diputar di ruang Anda. Buka ruang untuk menonton bersama.",
   "Lounge": "Lobi",
@@ -5680,32 +5987,56 @@
   "Any (OR)": "Salah satu (OR)",
   "Must have (AND)": "Wajib ada (AND)",
   "Exclude (NOT)": "Kecualikan (NOT)",
-  "Removed {n} songs from Liked songs": {"other": "{n} lagu dihapus dari Lagu yang disukai"},
+  "Removed {n} songs from Liked songs": {
+    "other": "{n} lagu dihapus dari Lagu yang disukai"
+  },
   "Already in Liked songs": "Sudah ada di Lagu yang disukai",
-  "Added {n} songs to Liked songs": {"other": "{n} lagu ditambahkan ke Lagu yang disukai"},
-  "Playing next: {n} songs": {"other": "Diputar berikutnya: {n} lagu"},
-  "Added {n} songs to the queue": {"other": "{n} lagu ditambahkan ke antrean"},
+  "Added {n} songs to Liked songs": {
+    "other": "{n} lagu ditambahkan ke Lagu yang disukai"
+  },
+  "Playing next: {n} songs": {
+    "other": "Diputar berikutnya: {n} lagu"
+  },
+  "Added {n} songs to the queue": {
+    "other": "{n} lagu ditambahkan ke antrean"
+  },
   "Tap songs": "Ketuk lagu",
   "Click the songs you want": "Klik lagu yang Anda inginkan",
   "Like them all": "Sukai semuanya",
   "Unlike": "Batal suka",
   "Select songs": "Pilih lagu",
   "Nothing new from {label}": "Tidak ada pembaruan dari {label}",
-  "Brought in {n} from {label}": {"other": "Mengimpor {n} item dari {label}"},
+  "Brought in {n} from {label}": {
+    "other": "Mengimpor {n} item dari {label}"
+  },
   "plan to watch, watching and on hold lists": "daftar rencana tonton, sedang ditonton, dan ditunda",
   "Planning list": "Daftar rencana",
   "Couldn't read your {label} lists: {e}": "Tidak dapat membaca daftar {label} Anda: {e}",
   "The import stopped part-way: {e}": "Impor terhenti di tengah jalan: {e}",
   "Reading your {label} lists…": "Membaca daftar {label} Anda…",
   "Everything on {label} is already in VyseTV.": "Semua data di {label} sudah ada di VyseTV.",
-  "Found {n} titles on {label}. Nothing there changes.": {"other": "Ditemukan {n} judul di {label}. Tidak ada yang diubah di sana."},
-  "{n} from your {watchlist}. New ones there keep coming in.": {"other": "{n} dari {watchlist} Anda. Judul baru di sana akan terus masuk."},
+  "Found {n} titles on {label}. Nothing there changes.": {
+    "other": "Ditemukan {n} judul di {label}. Tidak ada yang diubah di sana."
+  },
+  "{n} from your {watchlist}. New ones there keep coming in.": {
+    "other": "{n} dari {watchlist} Anda. Judul baru di sana akan terus masuk."
+  },
   "History and Continue watching": "Riwayat dan Lanjutkan menonton",
-  "{n} with films or episodes watched there (the newest), ticked here": {"other": "{n} dengan film atau episode yang sudah ditonton di sana (terbaru), ditandai di sini"},
-  "{n} with films or episodes watched there, ticked here": {"other": "{n} dengan film atau episode yang sudah ditonton di sana, ditandai di sini"},
-  "{n} watched (the newest)": {"other": "{n} ditonton (terbaru)"},
-  "{n} watched": {"other": "{n} ditonton"},
-  "{n} to pick up where you left off": {"other": "{n} untuk dilanjutkan dari posisi terakhir"},
+  "{n} with films or episodes watched there (the newest), ticked here": {
+    "other": "{n} dengan film atau episode yang sudah ditonton di sana (terbaru), ditandai di sini"
+  },
+  "{n} with films or episodes watched there, ticked here": {
+    "other": "{n} dengan film atau episode yang sudah ditonton di sana, ditandai di sini"
+  },
+  "{n} watched (the newest)": {
+    "other": "{n} ditonton (terbaru)"
+  },
+  "{n} watched": {
+    "other": "{n} ditonton"
+  },
+  "{n} to pick up where you left off": {
+    "other": "{n} untuk dilanjutkan dari posisi terakhir"
+  },
   "Connect {label} from VyseTV on a computer for now": "Untuk saat ini, hubungkan {label} melalui VyseTV di komputer",
   "{label} connected": "{label} terhubung",
   "{label} connected as {name}": "{label} terhubung sebagai {name}",
@@ -5736,5 +6067,8 @@
   "Every episode": "Semua episode",
   "Mark all unwatched?": "Tandai semua belum ditonton?",
   "Every episode of {title} goes back to unwatched, here and on Trakt or Simkl if you use them.": "Semua episode {title} akan dikembalikan ke belum ditonton, di sini serta di Trakt atau Simkl jika Anda menggunakannya.",
-  "All watched": "Semua sudah ditonton"
+  "All watched": "Semua sudah ditonton",
+  "Android TV Watch Next": "Android TV Tonton Berikutnya",
+  "Show in-progress titles and next episodes in your TV launcher's Watch Next row. Turning this off clears VyseTV's cards": "Tampilkan judul yang sedang ditonton dan episode berikutnya di baris Tonton Berikutnya peluncur TV Anda. Menonaktifkan ini menghapus kartu VyseTV",
+  "This title is no longer available to resume": "Judul ini tidak lagi tersedia untuk dilanjutkan"
 }
