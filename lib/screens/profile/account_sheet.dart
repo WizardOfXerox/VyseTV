@@ -17,6 +17,8 @@ Future<void> showAccountSheet(BuildContext context, {bool register = false, bool
   if (Layout.isPhone(context)) {
     return showVyseSheet<void>(
       context: context,
+      // (over the phone's navbar, not under it)
+      useRootNavigator: true,
       isScrollControlled: true,
       useSafeArea: true,
       backgroundColor: VyseColors.surfaceHi,
@@ -80,6 +82,7 @@ class _AccountFormState extends State<_AccountForm> {
   Timer? _check;
   String? _usernameNote; // null = nothing to say yet
   bool _usernameOk = false;
+  bool _usernameUnknown = false;
   bool _checking = false;
 
   @override
@@ -110,6 +113,7 @@ class _AccountFormState extends State<_AccountForm> {
       setState(() {
         _usernameNote = null;
         _usernameOk = false;
+        _usernameUnknown = false;
         _checking = false;
       });
       return;
@@ -118,6 +122,16 @@ class _AccountFormState extends State<_AccountForm> {
       setState(() {
         _usernameNote = v.length < 3 ? tr('At least 3 characters') : tr('Letters, numbers, _ and . only (max 20)');
         _usernameOk = false;
+        _usernameUnknown = false;
+        _checking = false;
+      });
+      return;
+    }
+    if (accountServer.trim().isEmpty) {
+      setState(() {
+        _usernameNote = null;
+        _usernameOk = true;
+        _usernameUnknown = true;
         _checking = false;
       });
       return;
@@ -128,6 +142,7 @@ class _AccountFormState extends State<_AccountForm> {
       if (!mounted || _username.text.trim().toLowerCase() != v) return;
       setState(() {
         _checking = false;
+        _usernameUnknown = problem == 'unknown';
         _usernameOk = problem == null || problem == 'unknown';
         _usernameNote = switch (problem) {
           null => tr('@{v} is yours to take', {'v': v}),
@@ -152,6 +167,10 @@ class _AccountFormState extends State<_AccountForm> {
 
   Future<void> _submit() async {
     if (!_canSubmit) return;
+    if (accountServer.trim().isEmpty) {
+      setState(() => _error = tr('No account server is configured in this build. Set accountServer in server_config.dart to enable cloud accounts.'));
+      return;
+    }
     if (_reset > 0) return _submitReset();
     setState(() {
       _busy = true;
@@ -371,15 +390,27 @@ class _AccountFormState extends State<_AccountForm> {
                         : (_usernameNote == null
                               ? null
                               : Icon(
-                                  _usernameOk ? Icons.check_circle_rounded : Icons.error_outline_rounded,
+                                  _usernameUnknown
+                                      ? Icons.help_outline_rounded
+                                      : (_usernameOk ? Icons.check_circle_rounded : Icons.error_outline_rounded),
                                   size: 19,
-                                  color: _usernameOk ? const Color(0xFF3DDC97) : const Color(0xFFFF8A8C),
+                                  color: _usernameUnknown
+                                      ? const Color(0xFFF5A524)
+                                      : (_usernameOk ? const Color(0xFF3DDC97) : const Color(0xFFFF8A8C)),
                                 )),
                   ),
                   if (_usernameNote != null)
                     Padding(
                       padding: const EdgeInsets.fromLTRB(4, 6, 4, 0),
-                      child: ownText(_usernameNote!, style: TextStyle(fontSize: 12, color: _usernameOk ? const Color(0xFF3DDC97) : const Color(0xFFFF8A8C))),
+                      child: ownText(
+                        _usernameNote!,
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: _usernameUnknown
+                              ? const Color(0xFFF5A524)
+                              : (_usernameOk ? const Color(0xFF3DDC97) : const Color(0xFFFF8A8C)),
+                        ),
+                      ),
                     ),
                   const SizedBox(height: 12),
                   _Field(
