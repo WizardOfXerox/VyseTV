@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../core/lang.dart';
 import '../../core/layout.dart';
 import '../../core/theme.dart';
 import '../../core/tv_theme.dart';
+import '../../data/account/local_accounts.dart';
 import '../../data/app_settings.dart';
 import '../../data/profiles/profiles.dart';
 import '../../dpad/dpad_root.dart' show backBindings;
@@ -90,10 +92,21 @@ class _WhoIsWatchingPageState extends State<WhoIsWatchingPage> {
     WidgetsBinding.instance.addPostFrameCallback((_) => FloatingLayer.attach());
   }
 
+  Future<bool> _askPin(Profile p) async {
+    if (!p.hasPin) return true;
+    final ok = await showVyseDialog<bool>(
+      context: context,
+      useRootNavigator: true,
+      builder: (_) => _PinPromptDialog(profile: p),
+    );
+    return ok == true;
+  }
+
   Future<void> _pick(Profile p) async {
     if (_switching != null) return;
     if (_manage) return _edit(p);
     if (p.id.isEmpty || p.id == Profiles.active.value) return _goOn();
+    if (!await _askPin(p) || !mounted) return;
     try {
       await _switchTo(p);
     } catch (e) {
@@ -120,13 +133,24 @@ class _WhoIsWatchingPageState extends State<WhoIsWatchingPage> {
 
   Future<void> _add() async {
     if (_switching != null) return;
-    await showVyseDialog<String>(context: context, useRootNavigator: true, builder: (_) => _ProfileDialog(youName: _youName));
-    if (mounted) setState(() {});
+    final res = await showVyseDialog<String>(context: context, useRootNavigator: true, builder: (_) => _ProfileDialog(youName: _youName));
+    if (!mounted) return;
+    if (res != null && res.startsWith('switch:')) {
+      final targetId = res.substring(7);
+      final target = Profiles.list.value.where((x) => x.id == targetId).firstOrNull;
+      if (target != null) {
+        await _switchTo(target);
+        if (mounted) _home();
+        return;
+      }
+    }
+    setState(() {});
   }
 
   Future<void> _edit(Profile p) async {
     if (_switching != null) return;
     if (p.id.isEmpty) return _add(); // ("you", before there are profiles: make the first)
+    if (!await _askPin(p) || !mounted) return;
     final did = await showVyseDialog<String>(context: context, useRootNavigator: true, builder: (_) => _ProfileDialog(profile: p, youName: _youName));
     if (!mounted) return;
     if (did == 'remove') await _remove(p);
@@ -219,6 +243,7 @@ class _WhoIsWatchingPageState extends State<WhoIsWatchingPage> {
                                     size: size,
                                     inUse: p.id.isEmpty || p.id == Profiles.active.value,
                                     editing: _manage,
+                                    locked: p.hasPin,
                                     focusNode: p.id.isEmpty || p.id == Profiles.active.value ? _first : null,
                                     onTap: () => _pick(p),
                                     onHold: () => _edit(p),
@@ -300,6 +325,7 @@ class _Tile extends StatelessWidget {
     this.color,
     this.inUse = false,
     this.editing = false,
+    this.locked = false,
     this.add = false,
     this.focusNode,
   });
@@ -308,6 +334,7 @@ class _Tile extends StatelessWidget {
   final double size;
   final bool inUse;
   final bool editing;
+  final bool locked;
   final bool add;
   final FocusNode? focusNode;
   final VoidCallback onTap;
@@ -359,6 +386,17 @@ class _Tile extends StatelessWidget {
                             color: Colors.white,
                           ),
                         )),
+                        if (locked && !editing)
+                          Positioned(
+                            right: 8,
+                            bottom: 8,
+                            child: Container(
+                              width: 24,
+                              height: 24,
+                              decoration: BoxDecoration(color: Colors.black.withValues(alpha: .55), shape: BoxShape.circle),
+                              child: const Icon(Icons.lock_rounded, size: 13, color: Colors.white),
+                            ),
+                          ),
                         if (editing)
                           Positioned.fill(
                             child: DecoratedBox(
@@ -411,27 +449,73 @@ class _ProfileDialog extends StatefulWidget {
 
 class _ProfileDialogState extends State<_ProfileDialog> {
   late final _name = TextEditingController(text: widget.profile?.name ?? '');
+  final _pin = TextEditingController();
+  final _acctPassword = TextEditingController();
   late int _color = widget.profile?.color ?? (Profiles.list.value.length.clamp(1, Profiles.colors.length - 1));
   bool _copy = true;
+  bool _clearPin = false;
   bool _busy = false;
+  String? _selectedAcctId;
+  String? _error;
 
   bool get _new => widget.profile == null;
 
   @override
   void dispose() {
     _name.dispose();
+    _pin.dispose();
+    _acctPassword.dispose();
     super.dispose();
   }
 
   Future<void> _save() async {
     if (_busy) return;
     final name = _name.text.trim();
-    setState(() => _busy = true);
+    final pinText = _pin.text.trim();
+    if (pinText.isNotEmpty && pinText.length != 4) {
+      setState(() => _error = tr('PIN must be exactly 4 digits.'));
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
     if (_new) {
       final keys = {for (final k in AppSettings.keys) if (!k.startsWith('profile.')) k};
-      await Profiles.add(name, color: _color, copySettings: _copy, settingKeys: keys, youName: widget.youName);
+      if (_selectedAcctId != null) {
+        final rec = LocalAccounts.byId(_selectedAcctId!);
+        if (rec == null || !LocalAccounts.verifyPassword(rec, _acctPassword.text)) {
+          setState(() {
+            _busy = false;
+            _error = tr('Wrong password for @{username}.', {'username': rec?.username ?? ''});
+          });
+          return;
+        }
+        final created = await Profiles.addForLocalAccount(
+          localAccountId: rec.id,
+          name: name.isEmpty ? rec.name : name,
+          color: _color,
+          copySettings: _copy,
+          settingKeys: keys,
+          youName: widget.youName,
+        );
+        if (created != null && pinText.length == 4) {
+          await Profiles.setPin(created.id, pinText);
+        }
+        if (mounted) Navigator.of(context).pop(created != null ? 'switch:${created.id}' : 'saved');
+        return;
+      }
+      final created = await Profiles.add(name, color: _color, copySettings: _copy, settingKeys: keys, youName: widget.youName);
+      if (created != null && pinText.length == 4) {
+        await Profiles.setPin(created.id, pinText);
+      }
     } else {
       await Profiles.rename(widget.profile!.id, name: name.isEmpty ? null : name, color: _color);
+      if (_clearPin) {
+        await Profiles.setPin(widget.profile!.id, null);
+      } else if (pinText.length == 4) {
+        await Profiles.setPin(widget.profile!.id, pinText);
+      }
     }
     if (mounted) Navigator.of(context).pop('saved');
   }
@@ -500,6 +584,74 @@ class _ProfileDialogState extends State<_ProfileDialog> {
               ),
           ]),
         ),
+        const SizedBox(height: 18),
+        Text(
+          p?.hasPin == true ? tr('Change 4-digit PIN lock') : tr('Optional 4-digit PIN lock'),
+          style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: VyseColors.textDim),
+        ),
+        const SizedBox(height: 8),
+        Row(children: [
+          Expanded(
+            child: TextField(
+              controller: _pin,
+              obscureText: true,
+              keyboardType: TextInputType.number,
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(4)],
+              decoration: InputDecoration(
+                hintText: p?.hasPin == true ? tr('Enter new 4 digits (optional)') : tr('4 digits to lock this profile'),
+                counterText: '',
+              ),
+              onSubmitted: (_) => _save(),
+            ),
+          ),
+          if (p?.hasPin == true) ...[
+            const SizedBox(width: 8),
+            TextButton(
+              onPressed: () => setState(() {
+                _clearPin = !_clearPin;
+                if (_clearPin) _pin.clear();
+              }),
+              child: Text(_clearPin ? tr('Undo') : tr('Remove PIN')),
+            ),
+          ],
+        ]),
+        if (_new && LocalAccounts.all.isNotEmpty) ...[
+          const SizedBox(height: 18),
+          Text(
+            tr('Or add an existing Bubble account (keeps current profile)'),
+            style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: VyseColors.textDim),
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final a in LocalAccounts.all)
+                ChoiceChip(
+                  label: Text('@${a.username}'),
+                  selected: _selectedAcctId == a.id,
+                  onSelected: (on) => setState(() {
+                    _selectedAcctId = on ? a.id : null;
+                    _error = null;
+                    if (on && _name.text.trim().isEmpty) _name.text = a.name;
+                  }),
+                ),
+            ],
+          ),
+          if (_selectedAcctId != null) ...[
+            const SizedBox(height: 10),
+            TextField(
+              controller: _acctPassword,
+              obscureText: true,
+              decoration: InputDecoration(labelText: tr('Account password')),
+              onSubmitted: (_) => _save(),
+            ),
+          ],
+        ],
+        if (_error != null) ...[
+          const SizedBox(height: 10),
+          Text(_error!, style: const TextStyle(fontSize: 12.5, color: Color(0xFFFF8A8C))),
+        ],
         if (_new) ...[
           const SizedBox(height: 18),
           Pressable(
@@ -540,6 +692,62 @@ class _Box extends StatelessWidget {
     content: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 440), child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: body)),
     actions: [DpadRail(child: Wrap(spacing: 10, runSpacing: 10, alignment: WrapAlignment.end, children: actions))],
+  );
+}
+
+class _PinPromptDialog extends StatefulWidget {
+  const _PinPromptDialog({required this.profile});
+  final Profile profile;
+
+  @override
+  State<_PinPromptDialog> createState() => _PinPromptDialogState();
+}
+
+class _PinPromptDialogState extends State<_PinPromptDialog> {
+  final _pin = TextEditingController();
+  String? _error;
+
+  @override
+  void dispose() {
+    _pin.dispose();
+    super.dispose();
+  }
+
+  void _check() {
+    if (widget.profile.checkPin(_pin.text)) {
+      Navigator.of(context).pop(true);
+    } else {
+      setState(() => _error = tr('Wrong PIN.'));
+      _pin.clear();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => _Box(
+    title: tr('Enter PIN for {name}', {'name': widget.profile.name}),
+    body: [
+      TextField(
+        controller: _pin,
+        autofocus: true,
+        obscureText: true,
+        keyboardType: TextInputType.number,
+        inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(4)],
+        decoration: InputDecoration(hintText: '••••', counterText: ''),
+        onChanged: (v) {
+          if (_error != null) setState(() => _error = null);
+          if (v.length == 4) _check();
+        },
+        onSubmitted: (_) => _check(),
+      ),
+      if (_error != null) ...[
+        const SizedBox(height: 10),
+        Text(_error!, style: const TextStyle(fontSize: 12.5, color: Color(0xFFFF8A8C))),
+      ],
+    ],
+    actions: [
+      PillButton(icon: Icons.close_rounded, label: tr('Cancel'), onTap: () => Navigator.of(context).pop(false)),
+      PillButton(primary: true, icon: Icons.lock_open_rounded, label: tr('Unlock'), onTap: _check),
+    ],
   );
 }
 

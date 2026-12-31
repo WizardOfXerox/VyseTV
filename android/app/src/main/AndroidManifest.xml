@@ -13,6 +13,7 @@
     <!-- keeps voice going in the background (a "You're in a voice call" notification) -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC"/>
     <!-- music and audiobooks playing on with the screen off or the app closed (nowplaying/) -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"/>
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
@@ -73,7 +74,7 @@
         <!-- Party voice in the background (flutter_foreground_task; the name must stay as is) -->
         <service
             android:name="com.pravera.flutter_foreground_task.service.ForegroundService"
-            android:foregroundServiceType="microphone"
+            android:foregroundServiceType="microphone|dataSync"
             android:exported="false" />
         <!-- Music and audiobooks outside the app on phones and tablets: the media notification,
              the lock screen, headset, Bluetooth, car and watch buttons (nowplaying/). Exported:

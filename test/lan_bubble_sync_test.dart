@@ -313,16 +313,28 @@ void main() {
         await nodeB.joinBubble(token);
         await nodeB.syncAllPeers();
 
-        // Profile 1 stays clean on Device A while Profile 2 was staged until switch
+        // With Netflix-style selective sync (default on), Device A does NOT store unowned profile p2 on disk.
         expect(storeA.mylist.containsKey('p2_only'), isFalse);
         expect(storeA.mylist.containsKey('p1_only'), isTrue);
+        expect(prefsA.containsKey('device.lan.profile.p2'), isFalse);
 
-        // Simulate profile switch to p2 on Device A -> p2 item hydrates immediately!
+        // Simulate switching to p2 on Device A -> once p2 is active here, selective sync pulls p2_only immediately!
         nodeA.pause();
         storeA.mylist.clear();
         profileA = 'p2';
         await nodeA.resume();
+        await nodeA.syncAllPeers();
         expect(storeA.mylist.containsKey('p2_only'), isTrue);
+
+        // Profile PIN hashing & verification (salted, never plaintext).
+        const unlocked = Profile(id: 'p_kid', name: 'Kid');
+        expect(unlocked.hasPin, isFalse);
+        expect(unlocked.checkPin('0000'), isTrue);
+        final locked = Profile(id: 'p_dad', name: 'Dad', pinSalt: 'ab12cd34', pinHash: Profile.hashPin('2468', 'ab12cd34'));
+        expect(locked.hasPin, isTrue);
+        expect(locked.toJson().containsValue('2468'), isFalse);
+        expect(locked.checkPin('2468'), isTrue);
+        expect(locked.checkPin('1111'), isFalse);
       } finally {
         rawHttp.close(force: true);
         await nodeA.dispose();

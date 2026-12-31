@@ -571,6 +571,17 @@ class _LanSyncSettingsViewState extends State<LanSyncSettingsView> {
                   trailing: _LanSwitch(value: cfg.autoDiscovery, onChanged: (v) => unawaited(_sync.setAutoDiscovery(v))),
                 ),
                 _LanRow(
+                  title: tr('Only sync profiles on this device'),
+                  subtitle: tr('Netflix-style privacy: this device only pulls and stores history for profiles or accounts added here.'),
+                  trailing: _LanSwitch(value: cfg.selectiveSync, onChanged: (v) => unawaited(_sync.setSelectiveSync(v))),
+                ),
+                if (!kIsWeb && Platform.isAndroid)
+                  _LanRow(
+                    title: tr('Keep syncing in background'),
+                    subtitle: tr('Shows a quiet notification so Android keeps LAN sync alive when you switch apps.'),
+                    trailing: _LanSwitch(value: cfg.backgroundSync, onChanged: (v) => unawaited(_sync.setBackgroundSync(v))),
+                  ),
+                _LanRow(
                   title: tr('This device'),
                   subtitle: [
                     id.deviceName,

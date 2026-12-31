@@ -52,7 +52,7 @@ Future<void> _addProfile(WidgetTester t, String name) async {
   await Bed.settle(t, rounds: 2);
   expect(find.text('Add a profile'), findsOneWidget, reason: 'OK opens the box');
   final before = Profiles.list.value.length;
-  await t.enterText(find.byType(TextField), name);
+  await t.enterText(find.byType(TextField).first, name);
   await Bed.settle(t, rounds: 1);
   await Bed.focus(t, find.widgetWithText(Pressable, 'Add').last);
   await Bed.ok(t);

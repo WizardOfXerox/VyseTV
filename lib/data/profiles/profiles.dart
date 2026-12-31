@@ -16,7 +16,9 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 
+import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -27,20 +29,67 @@ import '../trackers/token_store.dart';
 import '../trackers/tracker.dart';
 
 class Profile {
-  const Profile({required this.id, required this.name, this.color = 0});
+  const Profile({
+    required this.id,
+    required this.name,
+    this.color = 0,
+    this.pinSalt = '',
+    this.pinHash = '',
+  });
   final String id;
   final String name;
 
   /// Which of [Profiles.colors] its picture is.
   final int color;
 
-  Map<String, Object?> toJson() => {'id': id, 'name': name, 'color': color};
-  static Profile? fromJson(Object? j) {
-    if (j is! Map || j['id'] is! String) return null;
-    return Profile(id: j['id'] as String, name: '${j['name'] ?? tr('Profile')}', color: (j['color'] as num?)?.toInt() ?? 0);
+  /// Optional salted SHA-256 4-digit PIN lock (never stored in plaintext).
+  final String pinSalt;
+  final String pinHash;
+
+  bool get hasPin => pinHash.isNotEmpty && pinSalt.isNotEmpty;
+
+  static String hashPin(String pin, String salt) {
+    final digest = sha256.convert(utf8.encode('vyse.pin:$salt:${pin.trim()}'));
+    return digest.toString();
   }
 
-  Profile copyWith({String? name, int? color}) => Profile(id: id, name: name ?? this.name, color: color ?? this.color);
+  bool checkPin(String pin) {
+    if (!hasPin) return true;
+    final a = utf8.encode(hashPin(pin, pinSalt));
+    final b = utf8.encode(pinHash);
+    if (a.length != b.length) return false;
+    var diff = 0;
+    for (var i = 0; i < a.length; i++) {
+      diff |= a[i] ^ b[i];
+    }
+    return diff == 0;
+  }
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'name': name,
+    'color': color,
+    if (hasPin) 'pinSalt': pinSalt,
+    if (hasPin) 'pinHash': pinHash,
+  };
+  static Profile? fromJson(Object? j) {
+    if (j is! Map || j['id'] is! String) return null;
+    return Profile(
+      id: j['id'] as String,
+      name: '${j['name'] ?? tr('Profile')}',
+      color: (j['color'] as num?)?.toInt() ?? 0,
+      pinSalt: '${j['pinSalt'] ?? ''}',
+      pinHash: '${j['pinHash'] ?? ''}',
+    );
+  }
+
+  Profile copyWith({String? name, int? color, String? pinSalt, String? pinHash}) => Profile(
+    id: id,
+    name: name ?? this.name,
+    color: color ?? this.color,
+    pinSalt: pinSalt ?? this.pinSalt,
+    pinHash: pinHash ?? this.pinHash,
+  );
 }
 
 abstract final class Profiles {
@@ -176,6 +225,41 @@ abstract final class Profiles {
   static Future<void> rename(String id, {String? name, int? color}) async {
     list.value = [for (final p in list.value) p.id == id ? p.copyWith(name: name, color: color) : p];
     await _save();
+  }
+
+  /// Sets or clears (`null` / empty) an optional 4-digit PIN lock on profile [id].
+  static Future<void> setPin(String id, String? pin) async {
+    final clean = pin?.trim() ?? '';
+    if (clean.isEmpty) {
+      list.value = [for (final p in list.value) p.id == id ? p.copyWith(pinSalt: '', pinHash: '') : p];
+    } else {
+      final rng = Random.secure();
+      final salt = [for (var i = 0; i < 12; i++) rng.nextInt(256).toRadixString(16).padLeft(2, '0')].join();
+      final hash = Profile.hashPin(clean, salt);
+      list.value = [for (final p in list.value) p.id == id ? p.copyWith(pinSalt: salt, pinHash: hash) : p];
+    }
+    await _save();
+  }
+
+  /// Creates a new local profile bound directly to an existing Bubble/local account ID so
+  /// signing in on another device never overwrites or removes that device's existing profile.
+  static Future<Profile?> addForLocalAccount({
+    required String localAccountId,
+    required String name,
+    int color = 1,
+    bool copySettings = true,
+    Set<String> settingKeys = const {},
+    String? youName,
+  }) async {
+    final p = await add(name, color: color, copySettings: copySettings, settingKeys: settingKeys, youName: youName);
+    if (p == null) return null;
+    final f = await _file(p.id);
+    final Map<String, dynamic> data = await f.exists() ? (json.decode(await f.readAsString()) as Map<String, dynamic>) : {'prefs': <String, Object?>{}, 'tokens': const {}, 'outbox': null};
+    final prefsMap = Map<String, Object?>.from((data['prefs'] as Map?) ?? const {});
+    prefsMap['vyse.local_auth'] = localAccountId;
+    data['prefs'] = prefsMap;
+    await _write(p.id, data);
+    return p;
   }
 
   /// Removes profile [id] and everything it kept. Not the one in use: switch away from it

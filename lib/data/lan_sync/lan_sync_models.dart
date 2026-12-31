@@ -195,6 +195,8 @@ class LanBubbleConfig {
     this.manualPeers = const [],
     this.preferredPort = 47832,
     this.disabledCategories = const {},
+    this.selectiveSync = true,
+    this.backgroundSync = false,
   });
 
   final bool enabled;
@@ -205,6 +207,13 @@ class LanBubbleConfig {
   final List<String> manualPeers;
   final int preferredPort;
   final Set<String> disabledCategories;
+
+  /// When true (Netflix-style), this device only requests and stores sync buckets for profiles
+  /// and accounts present on this device (plus the household account login directory).
+  final bool selectiveSync;
+
+  /// When true on Android, keeps a quiet `dataSync` foreground service alive while paired.
+  final bool backgroundSync;
 
   bool get paired => bubbleId.isNotEmpty && secretHex.length >= 32;
 
@@ -217,6 +226,8 @@ class LanBubbleConfig {
     List<String>? manualPeers,
     int? preferredPort,
     Set<String>? disabledCategories,
+    bool? selectiveSync,
+    bool? backgroundSync,
   }) => LanBubbleConfig(
     enabled: enabled ?? this.enabled,
     autoDiscovery: autoDiscovery ?? this.autoDiscovery,
@@ -226,6 +237,8 @@ class LanBubbleConfig {
     manualPeers: manualPeers ?? this.manualPeers,
     preferredPort: preferredPort ?? this.preferredPort,
     disabledCategories: disabledCategories ?? this.disabledCategories,
+    selectiveSync: selectiveSync ?? this.selectiveSync,
+    backgroundSync: backgroundSync ?? this.backgroundSync,
   );
 
   Map<String, Object?> toJson() => {
@@ -237,6 +250,8 @@ class LanBubbleConfig {
     'manualPeers': manualPeers,
     'preferredPort': preferredPort,
     if (disabledCategories.isNotEmpty) 'disabledCategories': (disabledCategories.toList()..sort()),
+    if (!selectiveSync) 'selectiveSync': false,
+    if (backgroundSync) 'backgroundSync': true,
   };
 
   static LanBubbleConfig fromJson(Object? j) {
@@ -254,6 +269,8 @@ class LanBubbleConfig {
       disabledCategories: j['disabledCategories'] is List
           ? {for (final c in j['disabledCategories'] as List) if ('$c'.trim().isNotEmpty) '$c'.trim()}
           : const {},
+      selectiveSync: j['selectiveSync'] != false,
+      backgroundSync: j['backgroundSync'] == true,
     );
   }
 }

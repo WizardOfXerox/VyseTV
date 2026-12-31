@@ -4,6 +4,7 @@ import 'core/accent.dart';
 import 'data/account/account.dart';
 import 'data/account/account_sync.dart';
 import 'data/account/local_accounts.dart';
+import 'data/lan_sync/lan_background.dart';
 import 'data/lan_sync/lan_bubble_sync.dart';
 import 'data/lan_sync/lan_handoff_router.dart';
 import 'data/sources/addons.dart' show Addons;
@@ -367,6 +368,7 @@ Future<void> _prepare() async {
   // Local household accounts replicate strictly inside the HMAC-authenticated LAN bubble.
   unawaited(LanBubbleSync.initialize([...syncSources, LocalAccounts.syncSource]).then((_) {
     LanHandoffRouter.start();
+    LanBackground.attachLifecycleObserver();
   }));
   // Trakt, Simkl, AniList: sign-ins on this device, and updates still waiting to go out
   unawaited(TrackerHub.initialize());

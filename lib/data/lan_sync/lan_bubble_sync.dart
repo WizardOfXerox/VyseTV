@@ -13,6 +13,7 @@ import '../../media_servers/utils/udp_broadcast_sockets.dart';
 import '../account/account.dart' show Account;
 import '../account/account_sync.dart' show SyncSource;
 import '../profiles/profiles.dart' show Profiles;
+import 'lan_background.dart';
 import 'lan_sync_models.dart';
 
 typedef LanRouteHandler = Future<void> Function(
@@ -184,6 +185,33 @@ class LanBubbleNode {
     accountId: currentAccount?.id,
   );
   List<SyncSource> get attachedSources => _sources.values.toList(growable: false);
+
+  /// Buckets this device owns and is allowed to pull/store under Netflix-style selective sync.
+  Set<String> get allowedBuckets => {
+    currentProfileId,
+    localProfileId,
+    for (final p in Profiles.list.value) p.id,
+    for (final acctId in _accountProfileMap.keys) 'acct:$acctId',
+    accountsBucket,
+  };
+
+  /// Called when the app returns to the foreground so sync catches up immediately.
+  Future<void> onAppResumed() async {
+    if (!_initialized || !isRunning) return;
+    await syncAllPeers();
+  }
+
+  Future<void> setSelectiveSync(bool enabled) async {
+    if (config.value.selectiveSync == enabled) return;
+    _saveConfig(config.value.copyWith(selectiveSync: enabled));
+    _peerWatermarks.clear();
+    if (isRunning) unawaited(syncAllPeers());
+  }
+
+  Future<void> setBackgroundSync(bool enabled) async {
+    _saveConfig(config.value.copyWith(backgroundSync: enabled));
+    await LanBackground.syncServiceState(config.value);
+  }
 
   String _resolveStagedProfileId(String bucketKey) {
     final acctId = LanAccountSummary.accountIdFromBucket(bucketKey);
@@ -821,7 +849,7 @@ class LanBubbleNode {
       await _startUdpDiscovery();
     }
     if (cfg.paired) {
-      _pollTimer = Timer.periodic(const Duration(seconds: 20), (_) {
+      _pollTimer = Timer.periodic(const Duration(seconds: 8), (_) {
         if (isRunning) unawaited(_pollManualPeers());
       });
       if (cfg.manualPeers.isNotEmpty) {
@@ -831,6 +859,7 @@ class LanBubbleNode {
     } else {
       status.value = tr('Ready to pair on port {port}', {'port': _server!.port});
     }
+    unawaited(LanBackground.syncServiceState(cfg));
   }
 
   Future<void> _stopNetwork() async {
@@ -863,7 +892,7 @@ class LanBubbleNode {
       _udp = sockets;
       sockets.listen(_onDatagram, debugLabel: 'VyseTV LAN Bubble');
       _broadcastBeacon();
-      _beaconTimer = Timer.periodic(const Duration(seconds: 5), (_) => _broadcastBeacon());
+      _beaconTimer = Timer.periodic(const Duration(seconds: 3), (_) => _broadcastBeacon());
     } catch (e, st) {
       // Sandboxed TV OSes (webOS/Tizen) or isolated Wi-Fi can reject UDP bind; manual IP:port still works.
       appLogger.w('LanBubble UDP discovery unavailable, falling back to manual peers', error: e, stackTrace: st);
@@ -1630,11 +1659,15 @@ class LanBubbleNode {
 
     final incomingRaw = payload['items'] is List ? payload['items'] as List : const [];
     final incoming = [for (final r in incomingRaw) ?LanSyncRecord.fromJson(r)];
+    final peerBucketsRaw = payload['buckets'];
+    final Set<String>? peerRequestedBuckets = peerBucketsRaw is List
+        ? {for (final b in peerBucketsRaw) if ('$b'.trim().isNotEmpty) '$b'.trim()}
+        : null;
 
     _recordActiveAccountBinding();
     await _captureLocalDiffs(currentProfileId);
     final counterDiffs = await _applyIncomingRecords(incoming, clockOffsetMs: clockOffsetMs);
-    final localUpdates = await _collectDeltaRecords(sinceLamport: sinceLamport);
+    final localUpdates = await _collectDeltaRecords(sinceLamport: sinceLamport, onlyBuckets: peerRequestedBuckets);
 
     final mergedMap = <String, LanSyncRecord>{
       for (final r in localUpdates) r.compositeKey: r,
@@ -1696,6 +1729,7 @@ class LanBubbleNode {
       final outItems = await _collectDeltaRecords(sinceLamport: since);
       final id = identity.value;
       final myAccount = currentAccount;
+      final myBuckets = config.value.selectiveSync ? allowedBuckets.toList() : null;
       final reply = await signedPost(peer, '/v1/sync/exchange', {
         'deviceId': id.deviceId,
         'deviceName': id.deviceName,
@@ -1705,6 +1739,7 @@ class LanBubbleNode {
         'sinceLamport': since,
         'clockMs': DateTime.now().millisecondsSinceEpoch,
         'account': myAccount?.toJson(),
+        'buckets': ?myBuckets,
         if (_localStatus != null) 'status': _localStatus,
         'peers': _gossipPeersPayload(excludeDeviceId: peer.deviceId),
         'items': [for (final r in outItems) r.toJson()],
@@ -1827,7 +1862,7 @@ class LanBubbleNode {
     if (_paused || _applyingRemote || !config.value.enabled || !config.value.paired) return;
     if (!isKindEnabled(kind)) return;
     _debounceTimers[kind]?.cancel();
-    _debounceTimers[kind] = Timer(const Duration(milliseconds: 350), () {
+    _debounceTimers[kind] = Timer(const Duration(milliseconds: 150), () {
       unawaited(_captureAndPushKind(kind));
     });
   }
@@ -1890,11 +1925,12 @@ class LanBubbleNode {
     return changes;
   }
 
-  Future<List<LanSyncRecord>> _collectDeltaRecords({required int sinceLamport}) async {
+  Future<List<LanSyncRecord>> _collectDeltaRecords({required int sinceLamport, Set<String>? onlyBuckets}) async {
     final activeProf = currentProfileId;
     final out = <LanSyncRecord>[];
     for (final prof in _ledger.entries) {
       final pid = prof.key;
+      if (onlyBuckets != null && !onlyBuckets.contains(pid)) continue;
       final snapByKind = <String, Map<String, Map<String, dynamic>>>{};
       if (pid == accountsBucket) {
         final acctSrc = _sources['local_accounts'];
@@ -1973,9 +2009,11 @@ class LanBubbleNode {
       activeSnapshots[src.kind] = await src.snapshot();
     }
 
+    final filterBuckets = config.value.selectiveSync ? allowedBuckets : null;
     for (final r in incoming) {
       if (!isKindEnabled(r.kind)) continue;
       final pid = r.profileId;
+      if (filterBuckets != null && !filterBuckets.contains(pid)) continue;
       final normalizedRemoteMs = r.updatedMs - clockOffsetMs;
 
       if (r.kind == 'progress' && !r.deleted && r.deviceId.isNotEmpty) {
