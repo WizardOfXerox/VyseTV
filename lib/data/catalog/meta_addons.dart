@@ -852,10 +852,22 @@ abstract final class MetaAddons {
     return url.isNotEmpty && (Addons.isAdultRepo(url) || Addons.isAnimeIdentifier(url));
   }
 
+  /// Whether [m] originated from an adult/18+ addon or repository (never match against mainstream
+  /// TMDB titles or fetch unrelated mainstream subtitles for it).
+  static bool isAdultOrigin(Media m) {
+    if (Addons.isAdultRepo('${m.addonId ?? ''} ${m.addonType ?? ''}')) return true;
+    final url = _origin[m.key] ?? '';
+    if (url.isEmpty) return false;
+    if (Addons.isAdultRepo(url)) return true;
+    final from = Addons.list.value.where((a) => a.manifestUrl == url).firstOrNull;
+    return from?.isAdult ?? false;
+  }
+
   /// [m] matched to TMDB, so the built-in film sources can play it: by the TMDB id its addon
   /// gave, else by its IMDb id, else by its name and year on TMDB. Null when it can't be.
   static Future<Media?> twin(Media m) {
     if (m.tmdbKnown) return Future.value(m);
+    if (isAdultOrigin(m)) return Future.value(null);
     return _memo('twin|${m.key}', () async {
       AddonMeta? x;
       try {
@@ -868,6 +880,7 @@ abstract final class MetaAddons {
   /// [twin]'s work, with what the title's details said ([x], when there are any).
   static Future<Media?> _match(Media m, AddonMeta? x) async {
     if (m.tmdbKnown) return m;
+    if (isAdultOrigin(m) || (x?.from.isAdult ?? false)) return null;
     final tv = x?.media.isTv ?? m.isTv;
     final base = x == null
         ? m

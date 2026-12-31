@@ -2899,8 +2899,16 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
 
   /// Films and shows: the usual subtitle sites plus your subtitle addons. (A title from a
   /// metadata addon: the sites only once it is matched to TMDB, with its episode where TMDB
-  /// counts it.)
+  /// counts it.) Adult/hentai streams (e.g. Hentaigasm hardsubbed MP4s) never pull mainstream
+  /// TMDB/addon subtitles so unrelated shows' captions can't be overlaid on top.
   Future<List<sub.SubtitleTrack>> _filmSubtitles(PlayerEpisode? ep) async {
+    final picked = _pick?.stream;
+    final adultPicked = picked != null &&
+        (picked.addon.isAdult ||
+            Addons.isAdultRepo('${picked.sourceName} ${picked.addon.name} ${picked.name} ${picked.url}'));
+    if (MetaAddons.isAdultOrigin(widget.media) || adultPicked) {
+      return picked?.subtitles ?? const <sub.SubtitleTrack>[];
+    }
     Future<List<sub.SubtitleTrack>> sites() async {
       if (!widget.media.tmdbKnown) return const [];
       final (s, e) = await MetaAddons.tmdbEpisode(widget.media, ep?.season, ep?.number);
