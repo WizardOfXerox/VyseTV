@@ -21,7 +21,7 @@ import '../net.dart';
 import 'sources.dart' show StreamSource;
 import '../playback/decode_check.dart';
 import '../playback/stream_proxy.dart';
-import '../subtitles/subtitles.dart' show SubtitleTrack, subtitleTrack;
+import '../subtitles/subtitles.dart' show SubtitleTrack, streamSubtitle, subtitleTrack;
 import '../catalog/meta_addons.dart';
 import '../catalog/tmdb.dart';
 import 'torrents.dart';
@@ -884,6 +884,7 @@ class AddonStream {
     final hints = j['behaviorHints'] is Map ? j['behaviorHints'] as Map : const {};
     final proxy = hints['proxyHeaders'] is Map ? hints['proxyHeaders'] as Map : const {};
     final request = proxy['request'] is Map ? proxy['request'] as Map : const {};
+    final streamHeaders = {for (final e in request.entries) '${e.key}': '${e.value}'};
     final text = [j['name'], j['description'] ?? j['title']].whereType<String>().join('\n').trim();
     return AddonStream(
       addon: addon,
@@ -893,7 +894,7 @@ class AddonStream {
       description: '${j['description'] ?? j['title'] ?? ''}'.trim(),
       filename: hints['filename'] as String?,
       bingeGroup: hints['bingeGroup'] as String?,
-      headers: {for (final e in request.entries) '${e.key}': '${e.value}'},
+      headers: streamHeaders,
       sizeBytes: (hints['videoSize'] as num?)?.toInt(),
       infoHash: isTorrent ? hash.toLowerCase() : null,
       fileIdx: isTorrent || isNzb ? (j['fileIdx'] as num?)?.toInt() : null,
@@ -912,13 +913,20 @@ class AddonStream {
       external: external,
       subtitles: [
         for (final (i, s) in (j['subtitles'] is List ? j['subtitles'] as List : const []).whereType<Map>().indexed)
-          if ('${s['url'] ?? ''}'.startsWith('http'))
-            subtitleTrack(
-              'stream-${addon.id}-${hash.isEmpty ? url.hashCode : hash}-$i',
+          if ('${s['url'] ?? ''}'.startsWith('http') &&
+              !RegExp(r'(?:_sli\.vtt|/srt/empty\.srt)(?:$|\?)', caseSensitive: false).hasMatch('${s['url']}'))
+            streamSubtitle(
+              i,
               addon.name,
-              '${s['lang'] ?? 'eng'}',
+              '${s['lang'] ?? s['language'] ?? 'eng'}',
               '${s['url']}',
-              format: RegExp(r'\.(vtt|ass|ssa)(\?|$)').firstMatch('${s['url']}')?.group(1) ?? 'srt',
+              format: RegExp(r'\.(vtt|ass|ssa)(\?|$)', caseSensitive: false).firstMatch('${s['url']}')?.group(1)?.toLowerCase() ?? 'srt',
+              release: '${s['label'] ?? s['name'] ?? ''}'.trim(),
+              headers: {
+                ...streamHeaders,
+                if (s['headers'] is Map)
+                  for (final e in (s['headers'] as Map).entries) '${e.key}': '${e.value}',
+              },
             ),
       ],
     );
@@ -2116,13 +2124,18 @@ class Addons {
             final subs = j is Map ? (j['subtitles'] as List?) ?? const [] : const [];
             return [
               for (final (i, s) in subs.whereType<Map>().indexed)
-                if ('${s['url'] ?? ''}'.startsWith('http'))
+                if ('${s['url'] ?? ''}'.startsWith('http') &&
+                    !RegExp(r'(?:_sli\.vtt|/srt/empty\.srt)(?:$|\?)', caseSensitive: false).hasMatch('${s['url']}'))
                   subtitleTrack(
                     'addon-${a.id}-$i',
                     a.name,
-                    '${s['lang'] ?? 'eng'}',
+                    '${s['lang'] ?? s['language'] ?? 'eng'}',
                     '${s['url']}',
-                    format: RegExp(r'\.(vtt|ass|ssa)(\?|$)').firstMatch('${s['url']}')?.group(1) ?? 'srt',
+                    release: '${s['label'] ?? s['name'] ?? ''}'.trim(),
+                    format: RegExp(r'\.(vtt|ass|ssa)(\?|$)', caseSensitive: false).firstMatch('${s['url']}')?.group(1)?.toLowerCase() ?? 'srt',
+                    headers: s['headers'] is Map
+                        ? {for (final e in (s['headers'] as Map).entries) '${e.key}': '${e.value}'}
+                        : const {},
                   ),
             ];
           } catch (_) {
