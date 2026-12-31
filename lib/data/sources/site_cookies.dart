@@ -351,7 +351,7 @@ Future<void> showSiteCookiesDialog(BuildContext context) async {
                         final u = Uri.tryParse(urlCtrl.text.trim());
                         if (u == null || (u.scheme != 'http' && u.scheme != 'https')) return;
                         await SiteCookies.verifyInBrowser(ctx, u);
-                        setLocal(() {});
+                        if (ctx.mounted) setLocal(() {});
                       },
                     ),
                   ],
@@ -377,7 +377,7 @@ Future<void> showSiteCookiesDialog(BuildContext context) async {
                                   icon: Icons.open_in_new_rounded,
                                   onTap: () async {
                                     await SiteCookies.verifyInBrowser(ctx, Uri.parse('https://$h/'));
-                                    setLocal(() {});
+                                    if (ctx.mounted) setLocal(() {});
                                   },
                                 ),
                               ],

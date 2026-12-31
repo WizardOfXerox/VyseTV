@@ -10,6 +10,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import '../net.dart';
+import 'site_cookies.dart';
 
 const _pngMagic = [137, 80, 78, 71, 13, 10, 26, 10];
 const _roudType = 0x726f5564; // 'roUd'
@@ -138,13 +139,16 @@ class PngHlsProxy {
       final origin = req.uri.queryParameters['origin'] ?? 'https://rou.video';
       final ua = req.uri.queryParameters['ua'] ?? '';
 
+      await SiteCookies.load();
+      final reqHeaders = <String, String>{
+        if (ua.isNotEmpty) 'User-Agent': ua,
+        'Referer': ref,
+        'Origin': origin,
+      };
+      SiteCookies.applyTo(target, reqHeaders);
       final upstream = await netClient.get(
         target,
-        headers: {
-          if (ua.isNotEmpty) 'User-Agent': ua,
-          'Referer': ref,
-          'Origin': origin,
-        },
+        headers: reqHeaders,
       ).timeout(const Duration(seconds: 20));
 
       if (upstream.statusCode < 200 || upstream.statusCode >= 300) {
