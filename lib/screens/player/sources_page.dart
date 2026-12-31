@@ -635,7 +635,13 @@ class _SourcesPageState extends State<SourcesPage> {
       if (mounted) openRoom(Navigator.of(context), theater: true);
       return;
     }
-    Navigator.of(context).push(_fade(PlayerPage(media: _m, episode: _ep, runtime: widget.runtime, anime: widget.anime, pick: pick)));
+    final page = PlayerPage(media: _m, episode: _ep, runtime: widget.runtime, anime: widget.anime, pick: pick);
+    if (playerOpensInPopup && !widget.overlay) {
+      MiniPlayer.open(page);
+      Navigator.of(context).maybePop();
+      return;
+    }
+    Navigator.of(context).push(_fade(page));
   }
 
   void _toggleBad(AddonStream s) {
@@ -712,7 +718,13 @@ class _SourcesPageState extends State<SourcesPage> {
       }
       m = twin;
     }
-    unawaited(Navigator.of(context).pushReplacement(_fade(PlayerPage(media: m, episode: _ep, runtime: widget.runtime, anime: widget.anime))));
+    final page = PlayerPage(media: m, episode: _ep, runtime: widget.runtime, anime: widget.anime);
+    if (playerOpensInPopup && !widget.overlay) {
+      MiniPlayer.open(page);
+      Navigator.of(context).maybePop();
+      return;
+    }
+    unawaited(Navigator.of(context).pushReplacement(_fade(page)));
   }
 
   void _openAddons() => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const ProfilePage(addons: true)));

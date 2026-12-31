@@ -22,9 +22,5 @@ IptvVideo iptvEpisode(VerifiedPortal portal, IptvStream series, IptvEpisode e) =
 
 /// Plays [playback] in the film player: the one with the audio and subtitle menus, the episode
 /// list and Next.
-Future<void> openIptvVideo(BuildContext context, IptvPlayback playback) => Navigator.of(context, rootNavigator: true).push(PageRouteBuilder<void>(
-  transitionDuration: const Duration(milliseconds: 360),
-  reverseTransitionDuration: const Duration(milliseconds: 260),
-  pageBuilder: (_, _, _) => PlayerPage(media: playback.media, episode: playback.episode, server: playback),
-  transitionsBuilder: (_, a, _, child) => FadeTransition(opacity: a, child: child),
-));
+Future<void> openIptvVideo(BuildContext context, IptvPlayback playback) =>
+    openPlayerPage(Navigator.of(context, rootNavigator: true), PlayerPage(media: playback.media, episode: playback.episode, server: playback));

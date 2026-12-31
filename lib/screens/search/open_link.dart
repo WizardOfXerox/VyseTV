@@ -59,14 +59,8 @@ class PastedLink {
 }
 
 /// Opens the player on [playback]: a link, a magnet's file, or a download.
-Future<void> playDirect(BuildContext context, DirectPlayback playback) {
-  return Navigator.of(context, rootNavigator: true).push(PageRouteBuilder<void>(
-    transitionDuration: const Duration(milliseconds: 360),
-    reverseTransitionDuration: const Duration(milliseconds: 260),
-    pageBuilder: (_, _, _) => PlayerPage(media: playback.media, server: playback),
-    transitionsBuilder: (_, a, _, child) => FadeTransition(opacity: a, child: child),
-  ));
-}
+Future<void> playDirect(BuildContext context, DirectPlayback playback) =>
+    openPlayerPage(Navigator.of(context, rootNavigator: true), PlayerPage(media: playback.media, server: playback));
 
 /// Plays a pasted link. A magnet link goes through your debrid service when one is on,
 /// otherwise peer to peer (asking first, if P2P streaming hasn't been allowed); either way its

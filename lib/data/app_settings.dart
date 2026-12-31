@@ -580,6 +580,11 @@ class AppSettings {
   /// file or find a stream again. Off plays the downloaded file straight away.
   static final askWhenDownloaded = Setting<bool>('play.askWhenDownloaded', true);
 
+  /// Non-TV devices (phones, tablets, computers): open movies and episodes directly in the
+  /// draggable floating pop-up player so you can keep browsing without pressing Back.
+  /// Always ignored on TVs.
+  static final openInPopup = Setting<bool>('play.openInPopup', false);
+
   static List<Setting<Object?>> get _all => [
         displayName, avatarUrl, avatarLabel, language, themeId, themeMode, themeStyle, pageBack, ...ambientLook, liquidGlass, ...glassLook, glassQuality, glassKeep, glassTv, glassTvQuality, phoneNav, uiScale, navOrder, navOff,
         homeCards, homeCardSize, homeHero, homeCategories, homeLogos, homeNames, homeAddonRows, homePluginRows, franchise, detailsPage, trailerAuto, unreleased, playerLook,
@@ -597,7 +602,7 @@ class AppSettings {
         usenetAllowPrivate, usenetSearchUserAgent, usenetDownloadUserAgent, usenetFallback, usenetFallbackMax, usenetHoleFilling, usenetMaxMissing,
         usenetMaxConsecutiveMissing, usenetPrefetch, usenetCacheNzb, usenetFastMkv, usenetFastNzb, usenetPrewarm, usenetProfile, usenetReadAhead, usenetMaxConnections,
         dns, dnsUrl, discord, discordTitles, gamepad, usageCount, androidTvWatchNext,
-        preferredQuality, defaultVolume, autoNextSeconds, audioLanguage, audioServers, askWhenDownloaded, downloadFolder,
+        preferredQuality, defaultVolume, autoNextSeconds, audioLanguage, audioServers, askWhenDownloaded, openInPopup, downloadFolder,
         downloadOnlyWifi, downloadSpeedLimitKbps, downloadHeavySlots, downloadLightSlots,
         downloadPageConcurrency, downloadHlsConcurrency, downloadVideoConnections, downloadResumableVideo,
         novelDownloadDelayMs, novelDownloadJitterMs, novelDownloadTimeoutMs, novelDownloadCooldownMs,

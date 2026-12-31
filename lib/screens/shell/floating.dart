@@ -67,6 +67,7 @@ class _FloatingState extends State<_Floating> {
   // text box and your own messages; the chat bottom right.
   static Alignment _playerAt = Alignment(onward, -.86);
   static Alignment _chatAt = Alignment(onward, .78);
+  bool _largePlayer = false;
 
   late final _all = Listenable.merge([MiniPlayer.session, MiniPlayer.room, MiniChat.now]);
 
@@ -122,15 +123,30 @@ class _FloatingState extends State<_Floating> {
 
     Widget? player;
     if (session != null || room) {
-      final w = math.min(area.width, phone ? math.min(250.0, area.width * .62) : (mq.size.width < 1100 ? 320.0 : 400.0));
+      final baseW = phone
+          ? (_largePlayer ? math.min(340.0, area.width * .92) : math.min(250.0, area.width * .62))
+          : (mq.size.width < 1100 ? (_largePlayer ? 460.0 : 320.0) : (_largePlayer ? 560.0 : 400.0));
+      final w = math.min(area.width, baseW);
       final size = Size(w, w * 9 / 16);
       player = GestureDetector(
+        onDoubleTap: () => setState(() => _largePlayer = !_largePlayer),
         onPanUpdate: (d) => setState(() => _playerAt = _dragged(_playerAt, d.delta, area, size)),
         child: Container(
           width: size.width,
           height: size.height,
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(16),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: .42),
+                blurRadius: 18,
+                offset: const Offset(0, 8),
+              ),
+            ],
+          ),
+          foregroundDecoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: Colors.white.withValues(alpha: .16)),
           ),
           // No fades or blurs from here down to the video: it is a hole cut through to mpv's
           // surface behind the window, and those would paint over it (see VyseVideo). Built

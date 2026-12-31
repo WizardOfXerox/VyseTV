@@ -274,12 +274,10 @@ Future<void> openPlayer(BuildContext context, Media media, {PlayerEpisode? episo
   // Streaming mode off: you pick a source from your addons first, always. "Autoplay the best
   // source" only chooses for the next episode (see _loadPicked).
   if (!AppSettings.streamingMode.value && !party) return openSources(context, media, episode: episode, runtime: runtime, again: again ? LastSource.of(media) : null);
-  await Navigator.of(context, rootNavigator: true).push(PageRouteBuilder(
-    transitionDuration: const Duration(milliseconds: 360),
-    reverseTransitionDuration: const Duration(milliseconds: 260),
-    pageBuilder: (_, _, _) => PlayerPage(media: media, episode: episode, runtime: runtime, party: party),
-    transitionsBuilder: (_, a, _, child) => FadeTransition(opacity: a, child: child),
-  ));
+  return openPlayerPage(
+    Navigator.of(context, rootNavigator: true),
+    PlayerPage(media: media, episode: episode, runtime: runtime, party: party),
+  );
 }
 
 /// Plays episode [episode] of an anime from the anime servers. It's saved to Continue watching
@@ -301,17 +299,15 @@ Future<void> openAnimePlayer(BuildContext context, Anime a, {int episode = 1, in
       again: again ? LastSource.of(a.media) : null,
     );
   }
-  return Navigator.of(context, rootNavigator: true).push(PageRouteBuilder(
-    transitionDuration: const Duration(milliseconds: 360),
-    reverseTransitionDuration: const Duration(milliseconds: 260),
-    pageBuilder: (_, _, _) => PlayerPage(
+  return openPlayerPage(
+    Navigator.of(context, rootNavigator: true),
+    PlayerPage(
       media: a.media,
       episode: ep,
       runtime: a.duration,
       anime: AnimeTarget(a, episodes: episodes ?? a.aired ?? a.episodes, names: names),
     ),
-    transitionsBuilder: (_, a, _, child) => FadeTransition(opacity: a, child: child),
-  ));
+  );
 }
 
 /// "Autoplay the best source" is on and there are addons to ask: the Next episode button plays
@@ -472,12 +468,37 @@ class MiniSession {
       _PlayerView(page, key: _key, mini: mini, onMinimize: onMinimize, onRestore: MiniPlayer.restore, onClose: MiniPlayer.close);
 }
 
+bool get playerOpensInPopup => playersCanMinimize && AppSettings.openInPopup.value;
+
+/// Opens [page] directly in the floating pop-up player when enabled on non-TV devices,
+/// otherwise pushes it full-screen on [nav].
+Future<void> openPlayerPage(NavigatorState nav, PlayerPage page, {bool replace = false}) {
+  if (playerOpensInPopup && !page.party) {
+    MiniPlayer.open(page);
+    if (replace && nav.canPop()) nav.pop();
+    return Future<void>.value();
+  }
+  final route = PageRouteBuilder<void>(
+    transitionDuration: const Duration(milliseconds: 360),
+    reverseTransitionDuration: const Duration(milliseconds: 260),
+    pageBuilder: (_, _, _) => page,
+    transitionsBuilder: (_, a, _, child) => FadeTransition(opacity: a, child: child),
+  );
+  return replace ? nav.pushReplacement(route) : nav.push(route);
+}
+
 /// The player, minimized: a small window that stays over every page while you do something
 /// else (the floating layer draws it). One video at a time: a film or show you opened
 /// ([session]), or your room's watch party ([room], which the room page hands over).
 class MiniPlayer {
   static final session = ValueNotifier<MiniSession?>(null);
   static final room = ValueNotifier<bool>(false);
+
+  /// Opens [page] directly inside the floating pop-up player (non-TV devices).
+  static void open(PlayerPage page) {
+    room.value = false;
+    session.value = MiniSession._(page);
+  }
 
   static void minimize(MiniSession s) {
     room.value = false;

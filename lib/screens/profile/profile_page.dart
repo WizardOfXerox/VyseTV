@@ -2773,6 +2773,12 @@ class _PlaybackTab extends StatelessWidget {
         children: [
           if (PlayerEngine.offered) const _EngineRow(),
           if (_AutoPipRow.offered) const _AutoPipRow(),
+          if (playersCanMinimize)
+            _Row(
+              title: tr('Open videos in pop-up player'),
+              subtitle: tr('Start movies and episodes in a draggable floating player so you can keep browsing without pressing Back (double-tap to resize, off on TVs)'),
+              trailing: _Toggle(AppSettings.openInPopup),
+            ),
           if (WatchNext.offered) const _WatchNextRow(),
           if (!kIsWeb && !LinuxTv.isTv) ...[
             _Row(

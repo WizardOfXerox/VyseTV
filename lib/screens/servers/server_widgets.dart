@@ -458,12 +458,7 @@ Future<void> playFromServer(BuildContext context, MediaServer server, MediaItem 
     return;
   }
   busy.remove();
-  await nav.push(PageRouteBuilder<void>(
-    transitionDuration: const Duration(milliseconds: 360),
-    reverseTransitionDuration: const Duration(milliseconds: 260),
-    pageBuilder: (_, _, _) => PlayerPage(media: playback.media, episode: playback.episode, server: playback),
-    transitionsBuilder: (_, a, _, child) => FadeTransition(opacity: a, child: child),
-  ));
+  await openPlayerPage(nav, PlayerPage(media: playback.media, episode: playback.episode, server: playback));
 }
 
 /// A small "getting it ready" pill while the server answers.
