@@ -66,6 +66,7 @@ class _AccountFormState extends State<_AccountForm> {
   final _password = TextEditingController();
   final _current = TextEditingController(); // change password: the current one
   bool _showPassword = false;
+  bool _signOutOthers = true;
   bool _busy = false;
   String? _error;
 
@@ -175,7 +176,7 @@ class _AccountFormState extends State<_AccountForm> {
     });
     try {
       if (_change) {
-        await Account.changePassword(_current.text, _password.text);
+        await Account.changePassword(_current.text, _password.text, signOutOthers: _signOutOthers);
       } else if (_register) {
         await Account.register(email: _email.text, username: _username.text, name: _name.text, password: _password.text);
       } else {
@@ -318,7 +319,9 @@ class _AccountFormState extends State<_AccountForm> {
                     ownText(switch (_reset) {
                       1 => tr("We'll email you a 6-digit code."),
                       2 => tr('If that account exists, a code is on its way to its email.'),
-                      _ when _change => tr('Your other devices will be signed out.'),
+                      _ when _change => (!Account.cloudConfigured && !_signOutOthers)
+                          ? tr('Other devices will stay signed in.')
+                          : tr('Your other devices will be signed out.'),
                       _ when !Account.cloudConfigured => _register
                           ? tr('Local household account · syncs over LAN Bubble.')
                           : tr('Sign in to your local LAN Bubble account.'),
@@ -451,6 +454,39 @@ class _AccountFormState extends State<_AccountForm> {
                       padding: EdgeInsets.fromLTRB(4, 6, 4, 0),
                       child: Text(tr('At least 8 characters'), style: TextStyle(fontSize: 12, color: VyseColors.textDim)),
                     ),
+                  if (_change && !Account.cloudConfigured) ...[
+                    const SizedBox(height: 12),
+                    InkWell(
+                      borderRadius: BorderRadius.circular(14),
+                      onTap: () => setState(() => _signOutOthers = !_signOutOthers),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  ownText(tr('Log out other devices'), style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700)),
+                                  const SizedBox(height: 2),
+                                  ownText(
+                                    _signOutOthers
+                                        ? tr('Other Bubble LAN devices must sign in again')
+                                        : tr('Keep other devices signed in'),
+                                    style: TextStyle(fontSize: 12, color: VyseColors.textDim),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Switch(
+                              value: _signOutOthers,
+                              onChanged: (v) => setState(() => _signOutOthers = v),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
                   if (!_register && _reset == 0 && Account.cloudConfigured)
                     Align(
                       alignment: AlignmentDirectional.centerEnd,

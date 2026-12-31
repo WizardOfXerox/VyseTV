@@ -1289,15 +1289,30 @@ class _AccountTab extends StatelessWidget {
       ValueListenableBuilder<AccountUser?>(
         valueListenable: Account.user,
         builder: (context, u, _) => _Section(
-          title: tr('Password'),
+          title: tr('Password & security'),
           children: [
             _Row(
               title: tr('Change password'),
-              subtitle: u == null ? tr('Sign in to change your password.') : tr('Your other devices get signed out when you change it.'),
+              subtitle: u == null
+                  ? tr('Sign in to change your password.')
+                  : tr('Choose whether to sign out other devices or keep them signed in.'),
               trailing: u == null
                   ? _SmallButton(label: tr('Sign in'), onTap: () => showAccountSheet(context))
                   : _SmallButton(label: tr('Change'), onTap: () => showAccountSheet(context, changePassword: true)),
             ),
+            if (u != null && u.isLocal)
+              _Row(
+                title: tr('Account PIN'),
+                subtitle: !u.hasPin
+                    ? tr('Optional 4-digit PIN synced across your Bubble LAN devices.')
+                    : (u.requirePinOnKnownDevices
+                        ? tr('PIN enabled · Required on previously signed-in devices')
+                        : tr('PIN enabled · Not required on previously signed-in devices')),
+                trailing: _SmallButton(
+                  label: u.hasPin ? tr('Manage PIN') : tr('Set PIN'),
+                  onTap: () => _showAccountPinDialog(context, u),
+                ),
+              ),
           ],
         ),
       ),
@@ -1305,6 +1320,103 @@ class _AccountTab extends StatelessWidget {
       if (DiscordStatus.here) const _DiscordSection(),
     ],
   );
+}
+
+/// Dialog to configure, toggle, or remove the optional personal 4-digit account PIN synced
+/// across Bubble LAN devices.
+Future<void> _showAccountPinDialog(BuildContext context, AccountUser u) async {
+  final pinCtl = TextEditingController();
+  var requireOnKnown = u.hasPin ? u.requirePinOnKnownDevices : true;
+  String? error;
+  try {
+    await showVyseDialog<void>(
+      context: context,
+      useRootNavigator: true,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setState) => VyseAlertDialog(
+          backgroundColor: VyseColors.surfaceHi,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(26)),
+          title: ownText(
+            u.hasPin ? tr('Manage Account PIN') : tr('Set Account PIN'),
+            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+          ),
+          content: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 400),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                ownText(
+                  tr('Synced across your Bubble LAN devices so previously signed-in devices can also require this PIN.'),
+                  style: TextStyle(fontSize: 13, color: VyseColors.textDim, height: 1.4),
+                ),
+                const SizedBox(height: 14),
+                TextField(
+                  controller: pinCtl,
+                  autofocus: true,
+                  obscureText: true,
+                  keyboardType: TextInputType.number,
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(4)],
+                  decoration: InputDecoration(
+                    labelText: u.hasPin ? tr('New 4-digit PIN (leave blank to keep)') : tr('4-digit PIN'),
+                    counterText: '',
+                  ),
+                  onChanged: (_) {
+                    if (error != null) setState(() => error = null);
+                  },
+                ),
+                const SizedBox(height: 12),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  value: requireOnKnown,
+                  onChanged: (v) => setState(() => requireOnKnown = v),
+                  title: ownText(tr('Require on previously signed-in devices'), style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600)),
+                ),
+                if (error != null) ...[
+                  const SizedBox(height: 6),
+                  ownText(error!, style: const TextStyle(fontSize: 12.5, color: Color(0xFFFF8A8C))),
+                ],
+              ],
+            ),
+          ),
+          actions: [
+            if (u.hasPin)
+              TextButton(
+                onPressed: () async {
+                  await Account.setAccountPin(null);
+                  if (ctx.mounted) Navigator.pop(ctx);
+                },
+                child: Text(tr('Remove PIN'), style: const TextStyle(color: Color(0xFFFF8A8C))),
+              ),
+            TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('Cancel'))),
+            FilledButton(
+              style: FilledButton.styleFrom(backgroundColor: VyseColors.accent, foregroundColor: VyseColors.onAccent),
+              onPressed: () async {
+                final text = pinCtl.text.trim();
+                if (text.isEmpty && !u.hasPin) {
+                  setState(() => error = tr('Enter 4 digits.'));
+                  return;
+                }
+                if (text.isNotEmpty && text.length != 4) {
+                  setState(() => error = tr('PIN must be exactly 4 digits.'));
+                  return;
+                }
+                if (text.isEmpty && u.hasPin) {
+                  await Account.setRequirePinOnKnownDevices(requireOnKnown);
+                } else {
+                  await Account.setAccountPin(text, requireOnKnownDevices: requireOnKnown);
+                }
+                if (ctx.mounted) Navigator.pop(ctx);
+              },
+              child: Text(tr('Save')),
+            ),
+          ],
+        ),
+      ),
+    );
+  } finally {
+    pinCtl.dispose();
+  }
 }
 
 /// A computer: your Discord status says what you're doing here (data/discord). Phones and TVs

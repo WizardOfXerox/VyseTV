@@ -96,20 +96,47 @@ class _WhoIsWatchingPageState extends State<WhoIsWatchingPage> {
     WidgetsBinding.instance.addPostFrameCallback((_) => FloatingLayer.attach());
   }
 
-  Future<bool> _askPin(Profile p) async {
-    if (!p.hasPin) return true;
-    final ok = await showVyseDialog<bool>(
-      context: context,
-      useRootNavigator: true,
-      builder: (_) => _PinPromptDialog(profile: p),
-    );
-    return ok == true;
+  LocalAccountRecord? _accountPinRecordFor(Profile p) {
+    final id = p.localAccountId.isNotEmpty
+        ? p.localAccountId
+        : (p.id.isEmpty || p.id == Profiles.active.value ? LanBubbleSync.instance.currentAccount?.id ?? '' : '');
+    if (id.isEmpty) return null;
+    final rec = LocalAccounts.byId(id);
+    if (rec == null || !rec.hasPin || !rec.requirePinOnKnownDevices) return null;
+    return rec;
+  }
+
+  Future<bool> _askPin(Profile p, {bool includeAccountPin = true}) async {
+    if (p.hasPin) {
+      final ok = await showVyseDialog<bool>(
+        context: context,
+        useRootNavigator: true,
+        builder: (_) => _PinPromptDialog(profile: p),
+      );
+      if (ok != true) return false;
+    }
+    if (includeAccountPin) {
+      final acct = _accountPinRecordFor(p);
+      if (acct != null && mounted) {
+        final ok = await showVyseDialog<bool>(
+          context: context,
+          useRootNavigator: true,
+          builder: (_) => _PinPromptDialog(profile: p, accountRecord: acct),
+        );
+        if (ok != true) return false;
+      }
+    }
+    return true;
   }
 
   Future<void> _pick(Profile p) async {
     if (_switching != null) return;
     if (_manage) return _edit(p);
-    if (p.id.isEmpty || p.id == Profiles.active.value) return _goOn();
+    if (p.id.isEmpty || p.id == Profiles.active.value) {
+      if (widget.atStart && !await _askPin(p)) return;
+      if (!mounted) return;
+      return _goOn();
+    }
     if (!await _askPin(p) || !mounted) return;
     try {
       await _switchTo(p);
@@ -340,7 +367,7 @@ class _WhoIsWatchingPageState extends State<WhoIsWatchingPage> {
                                     size: size,
                                     inUse: p.id.isEmpty || p.id == Profiles.active.value,
                                     editing: _manage,
-                                    locked: p.hasPin,
+                                    locked: p.hasPin || _accountPinRecordFor(p) != null,
                                     focusNode: p.id.isEmpty || p.id == Profiles.active.value ? _first : null,
                                     onTap: () => _pick(p),
                                     onHold: () => _edit(p),
@@ -834,8 +861,9 @@ class _Box extends StatelessWidget {
 }
 
 class _PinPromptDialog extends StatefulWidget {
-  const _PinPromptDialog({required this.profile});
+  const _PinPromptDialog({required this.profile, this.accountRecord});
   final Profile profile;
+  final LocalAccountRecord? accountRecord;
 
   @override
   State<_PinPromptDialog> createState() => _PinPromptDialogState();
@@ -852,7 +880,10 @@ class _PinPromptDialogState extends State<_PinPromptDialog> {
   }
 
   void _check() {
-    if (widget.profile.checkPin(_pin.text)) {
+    final ok = widget.accountRecord != null
+        ? widget.accountRecord!.checkPin(_pin.text)
+        : widget.profile.checkPin(_pin.text);
+    if (ok) {
       Navigator.of(context).pop(true);
     } else {
       setState(() => _error = tr('Wrong PIN.'));
@@ -862,7 +893,9 @@ class _PinPromptDialogState extends State<_PinPromptDialog> {
 
   @override
   Widget build(BuildContext context) => _Box(
-    title: tr('Enter PIN for {name}', {'name': widget.profile.name}),
+    title: widget.accountRecord != null
+        ? tr('Enter account PIN for @{username}', {'username': widget.accountRecord!.username})
+        : tr('Enter PIN for {name}', {'name': widget.profile.name}),
     body: [
       TextField(
         controller: _pin,

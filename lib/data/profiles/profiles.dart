@@ -146,6 +146,7 @@ abstract final class Profiles {
         k == 'iptv.vod.places' ||
         k == 'vyse.auth' ||
         k == 'vyse.local_auth' ||
+        k == 'vyse.local_auth_sv' ||
         k.startsWith('sync.known.') ||
         k.startsWith('trackers.');
   }

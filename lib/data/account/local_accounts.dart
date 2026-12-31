@@ -24,6 +24,10 @@ class LocalAccountRecord {
     this.avatarUrl = '',
     this.avatarLabel = '',
     this.createdMs = 0,
+    this.sessionVersion = 0,
+    this.pinSalt = '',
+    this.pinHash = '',
+    this.requirePinOnKnownDevices = true,
   });
 
   final String id;
@@ -37,6 +41,26 @@ class LocalAccountRecord {
   final int createdMs;
   final int updatedMs;
 
+  /// Incremented on password change when the user chooses to log out other devices.
+  final int sessionVersion;
+
+  /// Optional salted SHA-256 4-digit personal account PIN synced across Bubble LAN devices.
+  final String pinSalt;
+  final String pinHash;
+
+  /// When true, previously signed-in devices must also enter the account PIN on entry/switch.
+  final bool requirePinOnKnownDevices;
+
+  bool get hasPin => pinHash.isNotEmpty && pinSalt.isNotEmpty;
+
+  static String hashPin(String pin, String saltHex) =>
+      sha256.convert(utf8.encode('vyse.acct_pin:$saltHex:${pin.trim()}')).toString();
+
+  bool checkPin(String pin) {
+    if (!hasPin) return true;
+    return LanSyncCrypto.constantTimeEquals(hashPin(pin, pinSalt), pinHash);
+  }
+
   LocalAccountRecord copyWith({
     String? name,
     String? email,
@@ -45,6 +69,10 @@ class LocalAccountRecord {
     String? saltHex,
     String? passwordHash,
     int? updatedMs,
+    int? sessionVersion,
+    String? pinSalt,
+    String? pinHash,
+    bool? requirePinOnKnownDevices,
   }) => LocalAccountRecord(
     id: id,
     username: username,
@@ -56,6 +84,10 @@ class LocalAccountRecord {
     passwordHash: passwordHash ?? this.passwordHash,
     createdMs: createdMs,
     updatedMs: updatedMs ?? this.updatedMs,
+    sessionVersion: sessionVersion ?? this.sessionVersion,
+    pinSalt: pinSalt ?? this.pinSalt,
+    pinHash: pinHash ?? this.pinHash,
+    requirePinOnKnownDevices: requirePinOnKnownDevices ?? this.requirePinOnKnownDevices,
   );
 
   Map<String, dynamic> toJson() => {
@@ -69,6 +101,10 @@ class LocalAccountRecord {
     'hash': passwordHash,
     'c': createdMs,
     'u': updatedMs,
+    if (sessionVersion > 0) 'sv': sessionVersion,
+    if (hasPin) 'pinSalt': pinSalt,
+    if (hasPin) 'pinHash': pinHash,
+    if (hasPin) 'requirePinKnown': requirePinOnKnownDevices,
   };
 
   static LocalAccountRecord? fromJson(Object? raw) {
@@ -89,6 +125,10 @@ class LocalAccountRecord {
       passwordHash: hash,
       createdMs: (raw['c'] as num?)?.toInt() ?? 0,
       updatedMs: (raw['u'] as num?)?.toInt() ?? 0,
+      sessionVersion: (raw['sv'] as num?)?.toInt() ?? 0,
+      pinSalt: '${raw['pinSalt'] ?? ''}',
+      pinHash: '${raw['pinHash'] ?? ''}',
+      requirePinOnKnownDevices: raw['requirePinKnown'] is bool ? raw['requirePinKnown'] as bool : true,
     );
   }
 }
@@ -295,7 +335,12 @@ abstract final class LocalAccounts {
     return next;
   }
 
-  static Future<LocalAccountRecord> changePassword(String id, String current, String next) async {
+  static Future<LocalAccountRecord> changePassword(
+    String id,
+    String current,
+    String next, {
+    bool bumpSession = true,
+  }) async {
     await ensureLoaded();
     final prev = _records[id];
     if (prev == null) throw LocalAccountException(tr('Account not found.'));
@@ -309,6 +354,59 @@ abstract final class LocalAccounts {
     final updated = prev.copyWith(
       saltHex: salt,
       passwordHash: hashPassword(next, salt),
+      sessionVersion: bumpSession ? prev.sessionVersion + 1 : prev.sessionVersion,
+      updatedMs: DateTime.now().millisecondsSinceEpoch,
+    );
+    _records[id] = updated;
+    await _save();
+    changes.value++;
+    return updated;
+  }
+
+  /// Sets, updates, or clears (`null`/empty) the optional 4-digit personal account PIN synced
+  /// across Bubble LAN devices.
+  static Future<LocalAccountRecord?> setPin(
+    String id,
+    String? pin, {
+    bool requireOnKnownDevices = true,
+  }) async {
+    await ensureLoaded();
+    final prev = _records[id];
+    if (prev == null) return null;
+    final clean = pin?.trim() ?? '';
+    final LocalAccountRecord updated;
+    if (clean.isEmpty) {
+      updated = prev.copyWith(
+        pinSalt: '',
+        pinHash: '',
+        requirePinOnKnownDevices: false,
+        updatedMs: DateTime.now().millisecondsSinceEpoch,
+      );
+    } else {
+      if (!RegExp(r'^\d{4}$').hasMatch(clean)) {
+        throw LocalAccountException(tr('PIN must be exactly 4 digits.'));
+      }
+      final salt = _randomHex(12);
+      updated = prev.copyWith(
+        pinSalt: salt,
+        pinHash: LocalAccountRecord.hashPin(clean, salt),
+        requirePinOnKnownDevices: requireOnKnownDevices,
+        updatedMs: DateTime.now().millisecondsSinceEpoch,
+      );
+    }
+    _records[id] = updated;
+    await _save();
+    changes.value++;
+    return updated;
+  }
+
+  /// Updates only whether the existing account PIN is required on previously signed-in devices.
+  static Future<LocalAccountRecord?> setRequirePinOnKnownDevices(String id, bool require) async {
+    await ensureLoaded();
+    final prev = _records[id];
+    if (prev == null || !prev.hasPin) return prev;
+    final updated = prev.copyWith(
+      requirePinOnKnownDevices: require,
       updatedMs: DateTime.now().millisecondsSinceEpoch,
     );
     _records[id] = updated;

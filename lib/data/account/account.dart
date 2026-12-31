@@ -34,6 +34,8 @@ class AccountUser {
     this.created,
     this.partyBanned = false,
     this.isLocal = false,
+    this.hasPin = false,
+    this.requirePinOnKnownDevices = false,
   });
   final String id;
   final String email;
@@ -55,6 +57,12 @@ class AccountUser {
   final bool partyBanned; // removed from Party by an admin
   /// True for a household/LAN Bubble account created with no cloud server.
   final bool isLocal;
+
+  /// Whether this local account has a personal 4-digit PIN set (synced over Bubble LAN).
+  final bool hasPin;
+
+  /// Whether previously signed-in devices must also enter the account PIN.
+  final bool requirePinOnKnownDevices;
 }
 
 /// Sign-up, sign-in and sign-out. Supports a hybrid model:
@@ -66,8 +74,13 @@ class Account {
   static final user = ValueNotifier<AccountUser?>(null);
   static const _key = 'vyse.auth';
   static const _localKey = 'vyse.local_auth';
+  static const _localSvKey = 'vyse.local_auth_sv';
   static bool _pulling = false;
+  static bool _watchingLocalChanges = false;
   static Timer? _pushTimer;
+
+  /// Set when a synced password change revokes this device's active local session.
+  static final remoteSignedOut = ValueNotifier<String?>(null);
 
   static bool get cloudConfigured => accountServer.trim().isNotEmpty;
   static bool get isCloudSignedIn => user.value != null && !user.value!.isLocal;
@@ -87,6 +100,10 @@ class Account {
     );
     _fromStore(prefs);
     pb.authStore.onChange.listen((_) => _fromStore(prefs));
+    if (!_watchingLocalChanges) {
+      _watchingLocalChanges = true;
+      LocalAccounts.changes.addListener(_onLocalAccountsChanged);
+    }
     for (final s in [AppSettings.displayName, AppSettings.avatarUrl, AppSettings.avatarLabel]) {
       s.addListener(_schedulePush);
     }
@@ -132,6 +149,8 @@ class Account {
       verified: false,
       created: rec.createdMs > 0 ? DateTime.fromMillisecondsSinceEpoch(rec.createdMs) : null,
       isLocal: true,
+      hasPin: rec.hasPin,
+      requirePinOnKnownDevices: rec.requirePinOnKnownDevices,
     );
     _pulling = true;
     if (rec.name.isNotEmpty) AppSettings.displayName.set(rec.name);
@@ -140,12 +159,43 @@ class Account {
     _pulling = false;
   }
 
+  static Future<void> _onLocalAccountsChanged() async {
+    final u = user.value;
+    if (u == null || !u.isLocal) return;
+    final rec = LocalAccounts.byId(u.id);
+    if (rec == null) return;
+    final prefs = await SharedPreferences.getInstance();
+    final savedId = prefs.getString(_localKey);
+    if (savedId != rec.id) return;
+    final savedSv = prefs.getInt(_localSvKey) ?? 0;
+    if (rec.sessionVersion > savedSv) {
+      final uname = rec.username;
+      signOut();
+      remoteSignedOut.value = tr('Password for @{username} was changed on another device — please sign in again.', {'username': uname});
+      return;
+    }
+    if (u.hasPin != rec.hasPin ||
+        u.requirePinOnKnownDevices != rec.requirePinOnKnownDevices ||
+        u.name != rec.name) {
+      _applyLocalUser(rec);
+    }
+  }
+
   static void _fromStore([SharedPreferences? prefs]) {
     final r = cloudConfigured && pb.authStore.isValid ? pb.authStore.record : null;
     if (r == null) {
       final localId = prefs?.getString(_localKey);
       final rec = localId != null && localId.isNotEmpty ? LocalAccounts.byId(localId) : null;
       if (rec != null) {
+        final savedSv = prefs?.getInt(_localSvKey) ?? 0;
+        if (rec.sessionVersion > savedSv) {
+          if (prefs != null) {
+            unawaited(prefs.remove(_localKey));
+            unawaited(prefs.remove(_localSvKey));
+          }
+          user.value = null;
+          return;
+        }
         _applyLocalUser(rec);
         return;
       }
@@ -237,6 +287,7 @@ class Account {
       final rec = await LocalAccounts.authenticate(identity, password);
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(_localKey, rec.id);
+      await prefs.setInt(_localSvKey, rec.sessionVersion);
       _applyLocalUser(rec);
       return;
     }
@@ -309,17 +360,36 @@ class Account {
     await signIn(identity, password);
   }
 
-  /// Changes the password (other devices get signed out), then signs in again here.
-  static Future<void> changePassword(String current, String next) async {
+  /// Changes the password. When [signOutOthers] is true (default), other devices must sign in
+  /// again with the new password; when false, other devices stay signed in (local Bubble accounts).
+  static Future<void> changePassword(String current, String next, {bool signOutOthers = true}) async {
     final u = user.value;
     if (u == null) return;
     if (u.isLocal) {
-      final updated = await LocalAccounts.changePassword(u.id, current, next);
+      final updated = await LocalAccounts.changePassword(u.id, current, next, bumpSession: signOutOthers);
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setInt(_localSvKey, updated.sessionVersion);
       _applyLocalUser(updated);
       return;
     }
     await pb.collection('users').update(u.id, body: {'oldPassword': current, 'password': next, 'passwordConfirm': next});
     await signIn(u.email, next);
+  }
+
+  /// Sets, updates, or clears (`null`/empty) the signed-in local account's personal 4-digit PIN.
+  static Future<void> setAccountPin(String? pin, {bool requireOnKnownDevices = true}) async {
+    final u = user.value;
+    if (u == null || !u.isLocal) return;
+    final updated = await LocalAccounts.setPin(u.id, pin, requireOnKnownDevices: requireOnKnownDevices);
+    if (updated != null) _applyLocalUser(updated);
+  }
+
+  /// Updates whether an existing personal account PIN is required on previously signed-in devices.
+  static Future<void> setRequirePinOnKnownDevices(bool require) async {
+    final u = user.value;
+    if (u == null || !u.isLocal) return;
+    final updated = await LocalAccounts.setRequirePinOnKnownDevices(u.id, require);
+    if (updated != null) _applyLocalUser(updated);
   }
 
   /// Deletes the account for good once the password checks out. Leaves any party room first (a
@@ -359,7 +429,10 @@ class Account {
   /// Back to a guest profile on this device.
   static void signOut() {
     if (cloudConfigured && pb.authStore.isValid) pb.authStore.clear();
-    unawaited(SharedPreferences.getInstance().then((p) => p.remove(_localKey)));
+    unawaited(SharedPreferences.getInstance().then((p) {
+      p.remove(_localKey);
+      p.remove(_localSvKey);
+    }));
     user.value = null;
     _pulling = true;
     AppSettings.displayName.set('Guest');

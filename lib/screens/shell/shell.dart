@@ -212,6 +212,17 @@ class _AppShellState extends State<AppShell> {
     WidgetsBinding.instance.scheduleFrame();
   }
 
+  void _remoteSignedOutChanged() {
+    final msg = Account.remoteSignedOut.value;
+    if (msg == null || !mounted) return;
+    Account.remoteSignedOut.value = null;
+    showToast(
+      context,
+      ownText(msg, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+      icon: Icons.logout_rounded,
+    );
+  }
+
   void _pairOfferChanged() {
     if (!mounted || LanBubbleSync.instance.pendingPairOffer.value == null) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -501,6 +512,7 @@ class _AppShellState extends State<AppShell> {
     FloatingLayer.onLeave = () => Dpad.enter(_navRegion);
     Updater.instance.addListener(_updateChanged);
     LanBubbleSync.instance.pendingPairOffer.addListener(_pairOfferChanged);
+    Account.remoteSignedOut.addListener(_remoteSignedOutChanged);
     _deepLinkChannel.setMethodCallHandler((call) async {
       if (call.method == 'onLink') {
         unawaited(_handleIncomingDeepLink(call.arguments as String?));
@@ -596,6 +608,7 @@ class _AppShellState extends State<AppShell> {
     hideBottomBar.removeListener(_barAsked);
     Updater.instance.removeListener(_updateChanged);
     LanBubbleSync.instance.pendingPairOffer.removeListener(_pairOfferChanged);
+    Account.remoteSignedOut.removeListener(_remoteSignedOutChanged);
     _deepLinkChannel.setMethodCallHandler(null);
     if (AppleTv.isTv) {
       FocusManager.instance.removeListener(_menuToSystem);
