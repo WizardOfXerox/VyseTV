@@ -364,10 +364,20 @@ jobs:
           else echo "::warning::No TRACKER_SECRETS secret: this build has no WeTrakr."; cp lib/data/tracker_secrets.example.dart lib/data/tracker_secrets.dart; fi
       - run: flutter pub get
       # flutter build passes -skipPackageUpdates, so MPVKit has to be fetched first.
+      # Also pre-register CocoaPods trunk via add-cdn (CocoaPods 1.17 on macos-26-intel fell back
+      # to `git clone https://cdn.cocoapods.org/` when trunk was missing/transiently unreachable).
       - name: Resolve Swift packages (MPVKit)
         run: |
-          flutter build macos --config-only --release
-          xcodebuild -resolvePackageDependencies -workspace macos/Runner.xcworkspace -scheme Runner
+          pod repo remove trunk >/dev/null 2>&1 || true
+          pod repo add-cdn trunk https://cdn.cocoapods.org/ || pod repo add trunk https://github.com/CocoaPods/Specs.git
+          for attempt in 1 2 3; do
+            if flutter build macos --config-only --release && xcodebuild -resolvePackageDependencies -workspace macos/Runner.xcworkspace -scheme Runner; then
+              exit 0
+            fi
+            echo "::warning::Resolve Swift packages / pod install attempt $attempt failed; retrying in 15s..."
+            sleep 15
+          done
+          exit 1
       - run: flutter build macos --release
       # whisper.cpp where the app's Dart looks for it: the six functions of its bridge exported by
       # vyse_whisper.framework, which the app loads at start (packages/vyse_whisper/tool/check_app.sh);
