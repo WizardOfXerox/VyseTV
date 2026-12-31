@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -8,6 +10,7 @@ import '../../core/theme.dart';
 import '../../core/tv_theme.dart';
 import '../../data/account/local_accounts.dart';
 import '../../data/app_settings.dart';
+import '../../data/lan_sync/lan_bubble_sync.dart';
 import '../../data/profiles/profiles.dart';
 import '../../dpad/dpad_root.dart' show backBindings;
 import '../../dpad/dpad_traversal.dart';
@@ -43,6 +46,7 @@ class _WhoIsWatchingPageState extends State<WhoIsWatchingPage> {
   @override
   void initState() {
     super.initState();
+    unawaited(LocalAccounts.ensureLoaded());
     _focusFirst();
   }
 
@@ -175,6 +179,82 @@ class _WhoIsWatchingPageState extends State<WhoIsWatchingPage> {
     if (widget.then == null) _home(); // (from Settings: Home for the profile now in use)
   }
 
+  Future<void> _pickLanAccount(({String id, String username, String name, LocalAccountRecord? record, String? peerName, bool online}) acct) async {
+    if (_switching != null || _manage) return;
+    if (acct.record == null) {
+      showToast(
+        context,
+        ownText(
+          tr('Syncing @{username} from {device}…', {'username': acct.username, 'device': acct.peerName ?? tr('LAN peer')}),
+          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+        ),
+        icon: Icons.sync_rounded,
+      );
+      unawaited(LanBubbleSync.instance.syncAllPeers());
+      return;
+    }
+    final ok = await showVyseDialog<bool>(
+      context: context,
+      useRootNavigator: true,
+      builder: (_) => _LanAccountPasswordDialog(record: acct.record!),
+    );
+    if (ok != true || !mounted) return;
+    final keys = {for (final k in AppSettings.keys) if (!k.startsWith('profile.')) k};
+    final created = await Profiles.addForLocalAccount(
+      localAccountId: acct.record!.id,
+      name: acct.record!.name.isNotEmpty ? acct.record!.name : acct.record!.username,
+      color: Profiles.list.value.length % Profiles.colors.length,
+      copySettings: true,
+      settingKeys: keys,
+      youName: _youName,
+    );
+    if (created == null || !mounted) return;
+    await _switchTo(created);
+    if (mounted) _home();
+  }
+
+  List<({String id, String username, String name, LocalAccountRecord? record, String? peerName, bool online})> _discoveredLanAccounts() {
+    final linkedIds = {
+      for (final p in Profiles.list.value)
+        if (p.localAccountId.isNotEmpty) p.localAccountId,
+    };
+    final activeAcct = LanBubbleSync.instance.currentAccount;
+    if (activeAcct != null) linkedIds.add(activeAcct.id);
+    final onlineById = <String, String>{};
+    final byId = <String, ({String id, String username, String name, LocalAccountRecord? record, String? peerName, bool online})>{};
+    for (final p in LanBubbleSync.instance.peers.value) {
+      final a = p.account;
+      if (a == null || a.id.isEmpty) continue;
+      onlineById[a.id] = p.deviceName;
+      if (linkedIds.contains(a.id)) continue;
+      byId[a.id] = (
+        id: a.id,
+        username: a.username,
+        name: a.name.isNotEmpty ? a.name : '@${a.username}',
+        record: LocalAccounts.byId(a.id),
+        peerName: p.deviceName,
+        online: true,
+      );
+    }
+    for (final rec in LocalAccounts.all) {
+      if (linkedIds.contains(rec.id)) continue;
+      byId[rec.id] = (
+        id: rec.id,
+        username: rec.username,
+        name: rec.name.isNotEmpty ? rec.name : '@${rec.username}',
+        record: rec,
+        peerName: onlineById[rec.id],
+        online: onlineById.containsKey(rec.id),
+      );
+    }
+    final out = byId.values.toList()
+      ..sort((a, b) {
+        if (a.online != b.online) return a.online ? -1 : 1;
+        return a.name.toLowerCase().compareTo(b.name.toLowerCase());
+      });
+    return out;
+  }
+
   @override
   Widget build(BuildContext context) {
     final phone = Layout.isPhone(context);
@@ -203,11 +283,16 @@ class _WhoIsWatchingPageState extends State<WhoIsWatchingPage> {
               ),
             ),
             SafeArea(
-              child: ValueListenableBuilder<List<Profile>>(
-                valueListenable: Profiles.list,
-                builder: (context, _, _) {
+              child: ListenableBuilder(
+                listenable: Listenable.merge([Profiles.list, LocalAccounts.changes, LanBubbleSync.instance.peers]),
+                builder: (context, _) {
                   final profiles = _profiles;
-                  final more = Profiles.list.value.length < Profiles.most;
+                  final lanAccounts = _discoveredLanAccounts();
+                  final onlineIds = {
+                    for (final p in LanBubbleSync.instance.peers.value)
+                      if (p.account != null) p.account!.id,
+                  };
+                  final activeLocalAcct = LanBubbleSync.instance.currentAccount;
                   return Center(
                     child: SingleChildScrollView(
                       padding: EdgeInsets.symmetric(horizontal: phone ? 18 : 48, vertical: tv ? 20 : 30),
@@ -229,6 +314,14 @@ class _WhoIsWatchingPageState extends State<WhoIsWatchingPage> {
                             textAlign: TextAlign.center,
                             style: TextStyle(fontSize: tv ? 15 : 14, color: VyseColors.textDim, height: 1.35),
                           ),
+                          if (!_manage && activeLocalAcct == null) ...[
+                            const SizedBox(height: 6),
+                            ownText(
+                              tr('No account signed in — everything still syncs with your Bubble LAN devices'),
+                              textAlign: TextAlign.center,
+                              style: TextStyle(fontSize: 12.5, color: VyseColors.textFaint, height: 1.3),
+                            ),
+                          ],
                           SizedBox(height: phone ? 34 : (tv ? 34 : 46)),
                           DpadRail(
                             child: Wrap(
@@ -239,6 +332,10 @@ class _WhoIsWatchingPageState extends State<WhoIsWatchingPage> {
                                 for (final p in profiles)
                                   _Tile(
                                     name: p.name,
+                                    subtitle: p.localAccountId.isNotEmpty
+                                        ? '@${LocalAccounts.byId(p.localAccountId)?.username ?? p.localAccountId}'
+                                        : null,
+                                    online: p.localAccountId.isNotEmpty && onlineIds.contains(p.localAccountId),
                                     color: Color(Profiles.colors[p.color % Profiles.colors.length]),
                                     size: size,
                                     inUse: p.id.isEmpty || p.id == Profiles.active.value,
@@ -248,7 +345,16 @@ class _WhoIsWatchingPageState extends State<WhoIsWatchingPage> {
                                     onTap: () => _pick(p),
                                     onHold: () => _edit(p),
                                   ),
-                                if (more) _Tile(name: tr('Add profile'), size: size, add: true, onTap: _add),
+                                for (final (i, acct) in lanAccounts.indexed)
+                                  _Tile(
+                                    name: acct.name,
+                                    subtitle: acct.username.isNotEmpty ? '@${acct.username}' : tr('LAN'),
+                                    online: acct.online,
+                                    color: Color(Profiles.colors[(profiles.length + i) % Profiles.colors.length]),
+                                    size: size,
+                                    onTap: () => _pickLanAccount(acct),
+                                  ),
+                                _Tile(name: tr('Add profile'), size: size, add: true, onTap: _add),
                               ],
                             ),
                           ),
@@ -264,7 +370,7 @@ class _WhoIsWatchingPageState extends State<WhoIsWatchingPage> {
                                   label: _manage ? tr('Done') : tr('Manage profiles'),
                                   onTap: () => setState(() => _manage = !_manage),
                                 ),
-                                if (_manage && Profiles.list.value.length > 1)
+                                if (_manage)
                                   ValueListenableBuilder<bool>(
                                     valueListenable: Profiles.ask,
                                     builder: (context, ask, _) => PillButton(
@@ -322,6 +428,8 @@ class _Tile extends StatelessWidget {
     required this.size,
     required this.onTap,
     this.onHold,
+    this.subtitle,
+    this.online = false,
     this.color,
     this.inUse = false,
     this.editing = false,
@@ -330,6 +438,8 @@ class _Tile extends StatelessWidget {
     this.focusNode,
   });
   final String name;
+  final String? subtitle;
+  final bool online;
   final Color? color;
   final double size;
   final bool inUse;
@@ -386,6 +496,20 @@ class _Tile extends StatelessWidget {
                             color: Colors.white,
                           ),
                         )),
+                        if (online && !editing)
+                          Positioned(
+                            right: 8,
+                            top: 8,
+                            child: Container(
+                              width: 14,
+                              height: 14,
+                              decoration: BoxDecoration(
+                                color: const Color(0xFF2EB67D),
+                                shape: BoxShape.circle,
+                                border: Border.all(color: VyseColors.bg, width: 2),
+                              ),
+                            ),
+                          ),
                         if (locked && !editing)
                           Positioned(
                             right: 8,
@@ -416,7 +540,7 @@ class _Tile extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             SizedBox(
-              height: 26,
+              height: 24,
               child: ownText(
                 name,
                 maxLines: 1,
@@ -428,6 +552,20 @@ class _Tile extends StatelessWidget {
                 ),
               ),
             ),
+            if (subtitle != null && subtitle!.isNotEmpty)
+              SizedBox(
+                height: 18,
+                child: ownText(
+                  subtitle!,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: online ? const Color(0xFF2EB67D) : VyseColors.textFaint,
+                  ),
+                ),
+              ),
           ],
         ),
       ),
@@ -747,6 +885,63 @@ class _PinPromptDialogState extends State<_PinPromptDialog> {
     actions: [
       PillButton(icon: Icons.close_rounded, label: tr('Cancel'), onTap: () => Navigator.of(context).pop(false)),
       PillButton(primary: true, icon: Icons.lock_open_rounded, label: tr('Unlock'), onTap: _check),
+    ],
+  );
+}
+
+class _LanAccountPasswordDialog extends StatefulWidget {
+  const _LanAccountPasswordDialog({required this.record});
+  final LocalAccountRecord record;
+
+  @override
+  State<_LanAccountPasswordDialog> createState() => _LanAccountPasswordDialogState();
+}
+
+class _LanAccountPasswordDialogState extends State<_LanAccountPasswordDialog> {
+  final _password = TextEditingController();
+  String? _error;
+
+  @override
+  void dispose() {
+    _password.dispose();
+    super.dispose();
+  }
+
+  void _unlock() {
+    if (LocalAccounts.verifyPassword(widget.record, _password.text)) {
+      Navigator.of(context).pop(true);
+    } else {
+      setState(() => _error = tr('Wrong password for @{username}.', {'username': widget.record.username}));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => _Box(
+    title: tr('Sign in as @{username}', {'username': widget.record.username}),
+    body: [
+      ownText(
+        tr('Adds this Bubble LAN account as a profile on this device without removing your current profile.'),
+        style: TextStyle(fontSize: 13, color: VyseColors.textDim, height: 1.4),
+      ),
+      const SizedBox(height: 14),
+      TextField(
+        controller: _password,
+        autofocus: true,
+        obscureText: true,
+        decoration: InputDecoration(labelText: tr('Password')),
+        onChanged: (_) {
+          if (_error != null) setState(() => _error = null);
+        },
+        onSubmitted: (_) => _unlock(),
+      ),
+      if (_error != null) ...[
+        const SizedBox(height: 10),
+        Text(_error!, style: const TextStyle(fontSize: 12.5, color: Color(0xFFFF8A8C))),
+      ],
+    ],
+    actions: [
+      PillButton(icon: Icons.close_rounded, label: tr('Cancel'), onTap: () => Navigator.of(context).pop(false)),
+      PillButton(primary: true, icon: Icons.login_rounded, label: tr('Sign in'), onTap: _unlock),
     ],
   );
 }

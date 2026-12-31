@@ -6,7 +6,9 @@ import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../core/lang.dart';
 import '../../core/theme.dart';
+import '../../data/account/local_accounts.dart';
 import '../../data/catalog/tmdb.dart';
+import '../../data/lan_sync/lan_bubble_sync.dart';
 import 'shell.dart';
 import '../../data/profiles/profiles.dart';
 import '../profiles/profiles_page.dart' show WhoIsWatchingPage;
@@ -49,16 +51,18 @@ class _IntroScreenState extends State<IntroScreen> with SingleTickerProviderStat
   void initState() {
     super.initState();
     HomeFeed.instance.warmUp();
+    LocalAccounts.ensureLoaded();
     _c.forward().whenComplete(_goHome);
   }
 
   void _goHome() {
     if (_leaving || !mounted) return;
     _leaving = true;
+    final hasLanAccounts = LocalAccounts.all.isNotEmpty || LanBubbleSync.instance.peers.value.any((p) => p.account != null);
     Navigator.of(context).pushReplacement(PageRouteBuilder(
       transitionDuration: const Duration(milliseconds: 650),
-      // Who's watching? first, with two profiles or more (and asking on)
-      pageBuilder: (_, _, _) => Profiles.askNow ? WhoIsWatchingPage(atStart: true, then: () => const AppShell()) : const AppShell(),
+      // Who's watching? first, with multiple profiles or any discovered Bubble LAN account
+      pageBuilder: (_, _, _) => Profiles.shouldAskAtStart(hasLanAccounts: hasLanAccounts) ? WhoIsWatchingPage(atStart: true, then: () => const AppShell()) : const AppShell(),
       transitionsBuilder: (_, a, _, child) {
         final t = CurvedAnimation(parent: a, curve: Curves.easeOutCubic);
         return FadeTransition(

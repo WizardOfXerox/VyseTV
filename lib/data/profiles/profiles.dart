@@ -35,6 +35,7 @@ class Profile {
     this.color = 0,
     this.pinSalt = '',
     this.pinHash = '',
+    this.localAccountId = '',
   });
   final String id;
   final String name;
@@ -45,6 +46,9 @@ class Profile {
   /// Optional salted SHA-256 4-digit PIN lock (never stored in plaintext).
   final String pinSalt;
   final String pinHash;
+
+  /// Optional Bubble LAN local account ID bound to this profile (avoids duplicates in LAN discovery).
+  final String localAccountId;
 
   bool get hasPin => pinHash.isNotEmpty && pinSalt.isNotEmpty;
 
@@ -71,6 +75,7 @@ class Profile {
     'color': color,
     if (hasPin) 'pinSalt': pinSalt,
     if (hasPin) 'pinHash': pinHash,
+    if (localAccountId.isNotEmpty) 'localAccountId': localAccountId,
   };
   static Profile? fromJson(Object? j) {
     if (j is! Map || j['id'] is! String) return null;
@@ -80,21 +85,21 @@ class Profile {
       color: (j['color'] as num?)?.toInt() ?? 0,
       pinSalt: '${j['pinSalt'] ?? ''}',
       pinHash: '${j['pinHash'] ?? ''}',
+      localAccountId: '${j['localAccountId'] ?? ''}',
     );
   }
 
-  Profile copyWith({String? name, int? color, String? pinSalt, String? pinHash}) => Profile(
+  Profile copyWith({String? name, int? color, String? pinSalt, String? pinHash, String? localAccountId}) => Profile(
     id: id,
     name: name ?? this.name,
     color: color ?? this.color,
     pinSalt: pinSalt ?? this.pinSalt,
     pinHash: pinHash ?? this.pinHash,
+    localAccountId: localAccountId ?? this.localAccountId,
   );
 }
 
 abstract final class Profiles {
-  static const most = 5;
-
   /// The colours a profile's picture can be.
   static const colors = [0xFF4F7CFF, 0xFFE5484D, 0xFF2EB67D, 0xFFF5A524, 0xFFA855F7, 0xFF14B8C4, 0xFFEC4899, 0xFF8B9BB4];
 
@@ -116,8 +121,12 @@ abstract final class Profiles {
 
   static Profile? get current => list.value.where((p) => p.id == active.value).firstOrNull;
 
-  /// Whether "Who's watching?" opens as the app starts.
+  /// Whether "Who's watching?" opens as the app starts (with multiple local profiles).
   static bool get askNow => list.value.length > 1 && ask.value;
+
+  /// Whether "Who's watching?" should open at startup, including when Bubble LAN accounts
+  /// are discovered on the local network even before a second local profile exists.
+  static bool shouldAskAtStart({bool hasLanAccounts = false}) => ask.value && (list.value.length > 1 || hasLanAccounts);
 
   /// Whether saved key [k] is a profile's own (swapped with it) rather than the device's.
   @visibleForTesting
@@ -199,7 +208,6 @@ abstract final class Profiles {
   /// the profile in use (none of its history, lists or sign-ins). The first one made also makes
   /// a profile of what is here now, named [youName].
   static Future<Profile?> add(String name, {int color = 1, bool copySettings = true, Set<String> settingKeys = const {}, String? youName}) async {
-    if (list.value.length >= most) return null;
     final prefs = await SharedPreferences.getInstance();
     var l = [...list.value];
     if (l.isEmpty) {
@@ -259,7 +267,10 @@ abstract final class Profiles {
     prefsMap['vyse.local_auth'] = localAccountId;
     data['prefs'] = prefsMap;
     await _write(p.id, data);
-    return p;
+    final linked = p.copyWith(localAccountId: localAccountId);
+    list.value = [for (final x in list.value) x.id == p.id ? linked : x];
+    await _save();
+    return linked;
   }
 
   /// Removes profile [id] and everything it kept. Not the one in use: switch away from it

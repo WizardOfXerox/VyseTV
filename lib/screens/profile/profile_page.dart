@@ -1244,8 +1244,8 @@ class _AccountTab extends StatelessWidget {
             builder: (context, list, _) => _Row(
               title: tr('Profiles'),
               subtitle: list.isEmpty
-                  ? tr('Up to {most} people, each with their own Continue watching, lists, settings and connected services', {'most': Profiles.most})
-                  : tr('Watching as {name} · {n} of {most} profiles', {'name': Profiles.current?.name ?? tr('you'), 'n': list.length, 'most': Profiles.most}),
+                  ? tr('Create profiles for everyone, each with their own Continue watching, lists, settings and connected services')
+                  : tr('Watching as {name} · {n} profiles', {'name': Profiles.current?.name ?? tr('you'), 'n': list.length}),
               trailing: _SmallButton(label: list.isEmpty ? tr('Add a profile') : tr('Switch'), onTap: () => openProfiles(context)),
             ),
           ),

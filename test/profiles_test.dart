@@ -103,18 +103,33 @@ void main() {
     expect(prefs.getString('iptv.portals'), 'my portal', reason: '1.0.8 had taken it away with the profile');
   });
 
-  test('five at most; the one in use stays; removing all but one leaves plain VyseTV', () async {
+  test('unlimited profiles; the one in use stays; removing all but one leaves plain VyseTV', () async {
     SharedPreferences.setMockInitialValues({});
     await Profiles.prepare();
-    for (var i = 0; i < 4; i++) {
+    for (var i = 0; i < 8; i++) {
       expect(await Profiles.add('P$i', copySettings: false), isNotNull);
     }
-    expect(Profiles.list.value.length, Profiles.most);
-    expect(await Profiles.add('Too many'), isNull);
+    expect(Profiles.list.value.length, 9);
     expect(await Profiles.remove(Profiles.active.value!), isFalse, reason: 'the profile in use is switched away from first');
     for (final p in [...Profiles.list.value]) {
       if (p.id != Profiles.active.value) await Profiles.remove(p.id);
     }
     expect(Profiles.list.value, isEmpty);
+  });
+
+  test('shouldAskAtStart opens when Bubble LAN accounts exist even with one profile', () async {
+    SharedPreferences.setMockInitialValues({});
+    await Profiles.prepare();
+    expect(Profiles.askNow, isFalse);
+    expect(Profiles.shouldAskAtStart(hasLanAccounts: false), isFalse);
+    expect(Profiles.shouldAskAtStart(hasLanAccounts: true), isTrue);
+    await Profiles.setAsk(false);
+    expect(Profiles.shouldAskAtStart(hasLanAccounts: true), isFalse);
+  });
+
+  test('localAccountId persists on Profile JSON round-trip', () {
+    const p = Profile(id: 'p1', name: 'Alex', color: 2, localAccountId: 'acct-42');
+    final back = Profile.fromJson(p.toJson());
+    expect(back?.localAccountId, 'acct-42');
   });
 }
