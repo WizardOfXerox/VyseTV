@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
@@ -258,19 +259,27 @@ class _SectionExtensionsDialogState extends State<_SectionExtensionsDialog> {
         (p.types.contains('anime') ||
             Addons.isAnimeIdentifier('${p.id} ${p.name} ${p.note}') ||
             p.catalogs.any((c) => Addons.isAnimeCatalog(parent, PluginCatalogs.addonCatalog(p, c))));
-    final cat = p.comic
-        ? 'Manga'
-        : p.novel
-            ? 'Novels'
-            : p.isShorts
-                ? 'Shorts'
-                : isAnime
-                    ? 'Anime'
-                    : p.types.contains('tv') && !p.types.contains('movie')
-                        ? 'TV Shows'
-                        : p.types.contains('movie') && !p.types.contains('tv')
-                            ? 'Movies'
-                            : 'Movies · TV';
+    final String cat;
+    if (p.comic) {
+      cat = 'Manga';
+    } else if (p.novel) {
+      cat = 'Novels';
+    } else {
+      final hasTv = p.types.contains('tv') || p.types.contains('series') || p.catalogs.any((c) {
+        final t = c.type.toLowerCase();
+        return t == 'tv' || t == 'series';
+      });
+      final hasMovie = p.types.contains('movie') || p.catalogs.any((c) => c.type.toLowerCase() == 'movie');
+      final cats = <String>[
+        if (p.isShorts) 'Shorts',
+        if (!p.isShortsOnly) ...[
+          if (hasTv) 'TV Shows',
+          if (hasMovie) 'Movies',
+          if (isAnime) 'Anime',
+        ],
+      ];
+      cat = cats.isEmpty ? 'Movies · TV' : cats.join(' · ');
+    }
     final parts = <String>[
       cat,
       if (p.isAdult) '18+',
@@ -282,12 +291,14 @@ class _SectionExtensionsDialogState extends State<_SectionExtensionsDialog> {
   @override
   Widget build(BuildContext context) {
     final kind = widget.kind;
+    final sz = MediaQuery.sizeOf(context);
     return AlertDialog(
       backgroundColor: VyseColors.surface,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       title: Text(tr('{label} extensions', {'label': tr(kind.label)}), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-      content: ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: 560, maxHeight: 460),
+      content: SizedBox(
+        width: math.min(560.0, math.max(240.0, sz.width - 64.0)),
+        height: math.min(460.0, math.max(220.0, sz.height * 0.68)),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

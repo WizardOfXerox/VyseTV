@@ -292,9 +292,11 @@ void main() {
 
     final prevAddons = Addons.list.value;
     final prevAdultHome = AppSettings.showAdultHomeCatalogs.value;
+    final prevAnimeAdult = AppSettings.animeAdult.value;
     addTearDown(() {
       Addons.list.value = prevAddons;
       AppSettings.showAdultHomeCatalogs.value = prevAdultHome;
+      AppSettings.animeAdult.value = prevAnimeAdult;
     });
 
     // Even with stale adult=true on a mixed plugin repo, SFW AnimeXin catalogs remain accessible.
@@ -315,6 +317,7 @@ void main() {
 
     Addons.list.value = [staleMixedBundle];
     AppSettings.showAdultHomeCatalogs.value = false;
+    AppSettings.animeAdult.value = false;
 
     expect(AddonHome.isAllowedOnHome(staleMixedBundle, staleMixedBundle.catalogs[0]), isTrue);
     expect(AddonHome.isAllowedOnHome(staleMixedBundle, staleMixedBundle.catalogs[2]), isFalse);
@@ -331,10 +334,17 @@ void main() {
     expect(find.text('All'), findsOneWidget);
     expect(find.text('AniList'), findsOneWidget);
     expect(find.text('AnimeXin'), findsOneWidget);
-    expect(find.text('HStream'), findsOneWidget);
+    expect(find.text('HStream'), findsNothing);
     expect(find.text('From All sources'), findsOneWidget);
     expect(find.text('AnimeXin · Ongoing Donghua · Series'), findsOneWidget);
     expect(find.text('HStream · Popular · Series'), findsNothing);
+
+    AppSettings.animeAdult.value = true;
+    await tester.pump();
+    expect(find.text('HStream'), findsOneWidget);
+    AppSettings.animeAdult.value = false;
+    await tester.pump();
+    expect(find.text('HStream'), findsNothing);
     await tester.scrollUntilVisible(find.text('AniList Catalog'), 200, scrollable: find.byType(Scrollable).first);
     expect(find.text('AniList Catalog'), findsOneWidget);
 
@@ -350,13 +360,25 @@ void main() {
     await tester.tap(find.text('AnimeXin'));
     await tester.pump();
 
-    expect(find.text('Ongoing Donghua'), findsOneWidget);
+    // Feed and Genre are PickMenu dropdowns in AnimePage (same BrowseBar layout as Discover).
     expect(find.text('Latest Donghua & Anime'), findsOneWidget);
+    await tester.tap(find.text('Latest Donghua & Anime'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('Ongoing Donghua'), findsOneWidget);
 
     await tester.tap(find.text('Ongoing Donghua'));
     await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('Genre'), findsOneWidget);
+    await tester.tap(find.text('Genre'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
     expect(find.text('All genres'), findsOneWidget);
     expect(find.text('Action'), findsOneWidget);
+    await tester.tap(find.text('Action'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
 
     await tester.tap(find.text('All'));
     await tester.pump();

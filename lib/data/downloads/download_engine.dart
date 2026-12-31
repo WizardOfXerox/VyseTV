@@ -17,6 +17,7 @@ import 'dart:ui' as ui;
 import 'package:archive/archive.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -88,6 +89,11 @@ class DownloadNetworkPolicy extends ChangeNotifier {
 
   void start() {
     if (_started || debugStatus != null) return;
+    try {
+      ServicesBinding.instance;
+    } catch (_) {
+      return;
+    }
     _started = true;
     unawaited(refresh());
     try {

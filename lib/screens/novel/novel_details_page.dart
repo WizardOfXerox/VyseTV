@@ -343,6 +343,19 @@ class _NovelDetailsPageState extends State<NovelDetailsPage> {
   Widget _info() {
     final phone = Layout.isPhone(context);
     final n = _active;
+    final authorParts = <String>[];
+    final seenAuthors = <String>{};
+    for (final raw in n.author.split(',')) {
+      final t = raw.trim();
+      if (t.isNotEmpty && seenAuthors.add(t.toLowerCase())) authorParts.add(t);
+    }
+    final author = authorParts.join(', ');
+    final genres = <String>[];
+    final seenGenres = <String>{};
+    for (final raw in n.genres) {
+      final t = raw.trim();
+      if (t.isNotEmpty && seenGenres.add(t.toLowerCase())) genres.add(t);
+    }
     final meta = [n.sourceName, n.status].where((s) => s.trim().isNotEmpty).toList();
     final synopsis = (_translatedSummary ?? n.summary).trim();
     return FadeSlideIn(
@@ -357,8 +370,8 @@ class _NovelDetailsPageState extends State<NovelDetailsPage> {
         const SizedBox(height: 10),
         Text.rich(
           TextSpan(children: [
-            if (n.author.isNotEmpty) TextSpan(text: n.author, style: TextStyle(color: VyseColors.text, fontWeight: FontWeight.w600)),
-            for (final (i, x) in meta.indexed) TextSpan(text: i == 0 && n.author.isEmpty ? x : '  ·  $x'),
+            if (author.isNotEmpty) TextSpan(text: author, style: TextStyle(color: VyseColors.text, fontWeight: FontWeight.w600)),
+            for (final (i, x) in meta.indexed) TextSpan(text: i == 0 && author.isEmpty ? x : '  ·  $x'),
           ]),
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
@@ -391,10 +404,10 @@ class _NovelDetailsPageState extends State<NovelDetailsPage> {
             onTap: _toggleTranslate,
           ),
         ],
-        if (n.genres.isNotEmpty) ...[
+        if (genres.isNotEmpty) ...[
           const SizedBox(height: 14),
           Wrap(spacing: 6, runSpacing: 6, children: [
-            for (final g in n.genres.take(12))
+            for (final g in genres.take(12))
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                 decoration: Look.box(borderRadius: BorderRadius.circular(18), color: VyseColors.ink.withValues(alpha: .06)),

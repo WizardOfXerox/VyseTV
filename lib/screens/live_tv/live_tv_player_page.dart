@@ -554,7 +554,7 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
     if (!isDesktopNative) return;
     _fullscreen = !_fullscreen;
     await windowManager.setFullScreen(_fullscreen);
-    setState(() {});
+    if (mounted) setState(() {});
   }
 
   void _back() {

@@ -126,7 +126,7 @@ class _AudiobooksPageState extends State<AudiobooksPage> {
                         builder: (context, snap) => VyseSearchField(
                           controller: _text,
                           hint: tr('Titles and authors'),
-                          autofocus: true,
+                          autofocus: false,
                           busy: _results != null && snap.connectionState == ConnectionState.waiting,
                           onSubmit: _search,
                         ),

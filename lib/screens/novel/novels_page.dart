@@ -410,17 +410,8 @@ class _NovelsPageState extends State<NovelsPage> {
                 ),
               ),
             ),
-            if (s == null)
-              SliverPadding(
-                padding: EdgeInsets.fromLTRB(inset, 0, right, 12),
-                sliver: SliverToBoxAdapter(
-                  child: Wrap(spacing: 8, runSpacing: 8, children: [
-                    PillButton(label: _adding ? 'Adding…' : 'Open EPUB', icon: Icons.book_outlined, onTap: _addEpub),
-                  ]),
-                ),
-              ),
             if (s != null) SliverToBoxAdapter(child: _chips(inset, right)),
-            const SliverToBoxAdapter(child: SizedBox(height: 26)),
+            SliverToBoxAdapter(child: SizedBox(height: Layout.isShort(context) ? 12 : 26)),
             if (s == null) ..._hubSlivers(coverW) else ..._gridSlivers(coverW, inset, right),
           ]),
         ),

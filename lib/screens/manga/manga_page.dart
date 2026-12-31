@@ -368,7 +368,7 @@ class _MangaPageState extends State<MangaPage> {
             ),
             if (site != null ? site.searchable : (source == null || source.search != null))
             SliverPadding(
-              padding: EdgeInsetsDirectional.fromSTEB(inset, 0, right, 14),
+              padding: EdgeInsetsDirectional.fromSTEB(inset, 0, right, Layout.isShort(context) ? 8 : 14),
               sliver: SliverToBoxAdapter(
                 child: Align(
                   alignment: AlignmentDirectional.centerStart,
@@ -390,7 +390,7 @@ class _MangaPageState extends State<MangaPage> {
             ),
             if (_home)
               SliverPadding(
-                padding: EdgeInsets.fromLTRB(inset, 0, right, 12),
+                padding: EdgeInsets.fromLTRB(inset, 0, right, Layout.isShort(context) ? 8 : 12),
                 sliver: SliverToBoxAdapter(
                   child: Wrap(spacing: 8, runSpacing: 8, children: [
                     PillButton(label: tr('Open CBZ'), icon: Icons.folder_zip_outlined, onTap: _openLocalCbz),
@@ -455,7 +455,7 @@ class _MangaPageState extends State<MangaPage> {
                 ),
               ),
             ],
-            const SliverToBoxAdapter(child: SizedBox(height: 26)),
+            SliverToBoxAdapter(child: SizedBox(height: Layout.isShort(context) ? 12 : 26)),
             if (_home && browsing) ...[
               SliverToBoxAdapter(
                 child: FutureBuilder<List<DeckItem>>(
@@ -463,7 +463,7 @@ class _MangaPageState extends State<MangaPage> {
                   builder: (context, snap) => snap.hasData && snap.data!.length < 2 || snap.hasError
                       ? const SizedBox(width: double.infinity)
                       : Padding(
-                          padding: EdgeInsetsDirectional.fromSTEB(inset, 0, right, phone ? 30 : 42),
+                          padding: EdgeInsetsDirectional.fromSTEB(inset, 0, right, Layout.isShort(context) ? 16 : (phone ? 30 : 42)),
                           child: CoverDeck(items: snap.data ?? const []),
                         ),
                 ),

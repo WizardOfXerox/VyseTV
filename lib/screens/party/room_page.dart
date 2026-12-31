@@ -1036,7 +1036,7 @@ class _VoiceBar extends StatelessWidget {
                     ),
                     onChanged: (v) async {
                       await Voice.setPushToTalk(v);
-                      setState(() {});
+                      if (ctx.mounted) setState(() {});
                     },
                   ),
                   if (Voice.pushToTalk.value && !Layout.isPhone(context))
@@ -1055,7 +1055,7 @@ class _VoiceBar extends StatelessWidget {
                           onPressed: () async {
                             final k = await _askKey(ctx);
                             if (k != null) await Voice.setPushToTalk(true, key: k);
-                            setState(() {});
+                            if (ctx.mounted) setState(() {});
                           },
                           child: Text(tr('Change')),
                         ),
@@ -1085,7 +1085,7 @@ class _VoiceBar extends StatelessWidget {
                       onChanged: (id) async {
                         final d = list.where((x) => x.deviceId == id).firstOrNull;
                         if (d != null) await use(d);
-                        setState(() {});
+                        if (ctx.mounted) setState(() {});
                       },
                     ),
                     const SizedBox(height: 14),
@@ -1114,7 +1114,7 @@ class _VoiceBar extends StatelessWidget {
                       subtitle: ownText(hint, style: TextStyle(fontSize: 12, color: VyseColors.textDim)),
                       onChanged: (v) async {
                         await set(v);
-                        setState(() {});
+                        if (ctx.mounted) setState(() {});
                       },
                     ),
                 ],

@@ -514,6 +514,19 @@ class _DeckCard extends StatelessWidget {
         ),
         if (dim > 0) IgnorePointer(child: ColoredBox(color: Colors.black.withValues(alpha: dim))),
         if (surprise)
+          DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  accentOf(context).withValues(alpha: .45),
+                  const Color(0xCC0E0E14),
+                ],
+              ),
+            ),
+          ),
+        if (surprise)
           Center(
             child: Container(
               width: 58,
@@ -521,6 +534,7 @@ class _DeckCard extends StatelessWidget {
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 color: accentOf(context),
+                boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .35), blurRadius: 16, offset: const Offset(0, 6))],
               ),
               child: Icon(Icons.shuffle_rounded, color: onAccentOf(context), size: 28),
             ),

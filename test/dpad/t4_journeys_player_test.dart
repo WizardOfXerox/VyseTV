@@ -578,7 +578,9 @@ void main() {
       final mouse = await t.createGesture(kind: PointerDeviceKind.mouse);
       await mouse.addPointer(location: const Offset(200, 200));
       addTearDown(mouse.removePointer);
+      // First hover seeds _lastHoverPos; second deliberate move (>= 32 px) wakes controls.
       await mouse.moveTo(const Offset(220, 210));
+      await mouse.moveTo(const Offset(280, 210));
       await t.pump(const Duration(milliseconds: 300));
     }
 

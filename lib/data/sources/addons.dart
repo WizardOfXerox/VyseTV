@@ -320,7 +320,7 @@ class Addon {
     name: 'Knaben',
     description: 'Built in. Finds torrents for films and shows on Knaben, a torrent search engine. They play with P2P streaming or your debrid service.',
     streams: true,
-    streamTypes: const ['movie', 'series'],
+    streamTypes: ['movie', 'series'],
   );
 
   /// VyseTV's own catalog and details: Home, Discover, the details pages and search come from
@@ -331,7 +331,7 @@ class Addon {
     name: 'TMDB',
     description: 'Built in. Home, Discover, details and search from The Movie Database. Turn it off to browse only your metadata addons.',
     meta: true,
-    metaTypes: const ['movie', 'series'],
+    metaTypes: ['movie', 'series'],
   );
 
   /// VyseTV's own Usenet source: your Newznab indexers searched from this device, and what they
@@ -343,7 +343,7 @@ class Addon {
     name: 'Usenet',
     description: 'Built in. Searches your own Newznab indexers and plays what they find from your own Usenet providers, straight from this device. Set it up in Settings > Sources > Usenet.',
     streams: true,
-    streamTypes: const ['movie', 'series'],
+    streamTypes: ['movie', 'series'],
   );
 
   /// Every built-in addon, in the order a fresh install lists them (after your own).
@@ -1547,17 +1547,22 @@ class Addons {
     return low.contains('anime') ||
         low.contains('donghua') ||
         low.contains('hentai') ||
-        low.contains('hanime');
+        low.contains('hanime') ||
+        low.contains('hstream');
   }
 
   /// Whether [catalog] (from [addon]) belongs in the Anime section rather than Movies or TV Shows.
   static bool isAnimeCatalog(Addon addon, AddonCatalog catalog) {
-    final low = '${catalog.type} ${catalog.id} ${catalog.name}'.toLowerCase();
-    if (catalog.type.toLowerCase() == 'anime' ||
+    final cType = catalog.type.toLowerCase();
+    final low = '$cType ${catalog.id} ${catalog.name}'.toLowerCase();
+    if (cType == 'anime' ||
         isAnimeIdentifier(low) ||
         (!addon.plugins && isAnimeIdentifier('${addon.name} ${addon.manifestUrl}'))) {
       return true;
     }
+    // Live-action movie sites (e.g. Pornhub, XVideos) often include a "Hentai" filter tag;
+    // don't pull them into the Anime tab purely on category filter labels.
+    if (cType == 'movie') return false;
     const animeGenres = {
       'anime', 'donghua', 'hentai', 'ecchi', 'isekai', 'shounen', 'shonen',
       'shoujo', 'shojo', 'seinen', 'josei', 'mecha', 'ahegao', 'futanari',

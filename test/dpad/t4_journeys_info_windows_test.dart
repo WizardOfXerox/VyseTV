@@ -100,7 +100,7 @@ void main() {
     await Bed.settle(t, rounds: 3);
     await Bed.dpadMode(t);
     String row() => FocusManager.instance.primaryFocus?.context?.findAncestorWidgetOfExactType<MenuRow>()?.title ?? '';
-    for (var i = 0; i < 30 && !(row() == 'Stream info' && panel(t).tab == MenuTab.more); i++) {
+    for (var i = 0; i < 60 && !(row() == 'Stream info' && panel(t).tab == MenuTab.more); i++) {
       await Bed.down(t);
     }
     expect(row(), 'Stream info', reason: 'Down reaches the last row of More');
