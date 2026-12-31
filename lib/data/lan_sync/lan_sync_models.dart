@@ -125,6 +125,65 @@ abstract final class LanSyncCategories {
       !disabledCategories.contains(categoryForKind(kind));
 }
 
+/// Public VyseTV account identity shared inside a household LAN bubble.
+/// Deliberately contains NO auth token, email, password, or session secret.
+class LanAccountSummary {
+  const LanAccountSummary({
+    required this.id,
+    this.username = '',
+    this.name = '',
+  });
+
+  final String id;
+  final String username;
+  final String name;
+
+  String get label {
+    final cleanName = name.trim();
+    if (cleanName.isNotEmpty) return cleanName;
+    final cleanUser = username.trim();
+    if (cleanUser.isNotEmpty) return '@$cleanUser';
+    return id;
+  }
+
+  String get shortHandle {
+    final cleanUser = username.trim();
+    if (cleanUser.isNotEmpty) return '@$cleanUser';
+    return label;
+  }
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    if (username.trim().isNotEmpty) 'username': username.trim(),
+    if (name.trim().isNotEmpty) 'name': name.trim(),
+  };
+
+  static LanAccountSummary? fromJson(Object? j) {
+    if (j is! Map) return null;
+    final id = '${j['id'] ?? ''}'.trim();
+    if (id.isEmpty) return null;
+    return LanAccountSummary(
+      id: id,
+      username: '${j['username'] ?? ''}'.trim(),
+      name: '${j['name'] ?? ''}'.trim(),
+    );
+  }
+
+  /// Resolves the bubble ledger bucket key: account-scoped (`acct:<id>`) when signed in so
+  /// two devices signed into the same account converge even if their local profile IDs differ,
+  /// otherwise falls back to the local [profileId] (or `'default'`).
+  static String bucketKeyFor({String? profileId, String? accountId}) {
+    final acct = accountId?.trim() ?? '';
+    if (acct.isNotEmpty) return 'acct:$acct';
+    final prof = profileId?.trim() ?? '';
+    return prof.isNotEmpty ? prof : 'default';
+  }
+
+  static bool isAccountBucket(String key) => key.startsWith('acct:') && key.length > 5;
+
+  static String? accountIdFromBucket(String key) => isAccountBucket(key) ? key.substring(5) : null;
+}
+
 /// Persisted household LAN bubble membership and network settings (`device.lan.bubble`).
 class LanBubbleConfig {
   const LanBubbleConfig({
@@ -214,6 +273,7 @@ class LanPeerInfo {
     this.clockOffsetMs = 0,
     this.manual = false,
     this.status,
+    this.account,
   });
 
   final String deviceId;
@@ -230,6 +290,9 @@ class LanPeerInfo {
 
   /// Optional metadata published by the peer (e.g. active playback presence for handoff).
   final Map<String, dynamic>? status;
+
+  /// Optional public account identity currently signed in on this peer (never contains tokens).
+  final LanAccountSummary? account;
 
   String get endpoint => '$host:$port';
   Uri get baseUri => Uri.parse('http://$host:$port');
@@ -248,6 +311,8 @@ class LanPeerInfo {
     int? clockOffsetMs,
     bool? manual,
     Map<String, dynamic>? status,
+    LanAccountSummary? account,
+    bool clearAccount = false,
   }) => LanPeerInfo(
     deviceId: deviceId,
     deviceName: deviceName ?? this.deviceName,
@@ -261,6 +326,7 @@ class LanPeerInfo {
     clockOffsetMs: clockOffsetMs ?? this.clockOffsetMs,
     manual: manual ?? this.manual,
     status: status ?? this.status,
+    account: clearAccount ? null : (account ?? this.account),
   );
 }
 

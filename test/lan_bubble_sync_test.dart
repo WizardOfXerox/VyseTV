@@ -989,5 +989,172 @@ void main() {
       expect(LanSyncCategories.isKindEnabled('mylist', const {LanSyncCategories.video}), isFalse);
       expect(LanSyncCategories.isKindEnabled('settings', const {LanSyncCategories.video}), isTrue);
     });
+
+    test('LanAccountSummary exposes public metadata only and formats bucket keys', () {
+      const acct = LanAccountSummary(id: 'usr_42', username: 'alex', name: 'Alex');
+      final json = acct.toJson();
+      expect(json.keys.toSet(), {'id', 'username', 'name'});
+      expect(json.containsKey('token'), isFalse);
+      expect(json.containsKey('email'), isFalse);
+      expect(LanAccountSummary.bucketKeyFor(profileId: 'p1', accountId: 'usr_42'), 'acct:usr_42');
+      expect(LanAccountSummary.bucketKeyFor(profileId: 'p1'), 'p1');
+      expect(LanAccountSummary.bucketKeyFor(), 'default');
+      expect(LanAccountSummary.accountIdFromBucket('acct:usr_42'), 'usr_42');
+      expect(LanAccountSummary.accountIdFromBucket('p1'), isNull);
+    });
+
+    test('same VyseTV account syncs across different local profileIds while different accounts stay isolated', () async {
+      await HttpOverrides.runWithHttpOverrides(() async {
+        final storePhone = _MemStore();
+        final storePc = _MemStore();
+        final storeOther = _MemStore();
+
+        final acctPhone = ValueNotifier<LanAccountSummary?>(
+          const LanAccountSummary(id: 'usr_alex', username: 'alex', name: 'Alex'),
+        );
+        final acctPc = ValueNotifier<LanAccountSummary?>(
+          const LanAccountSummary(id: 'usr_alex', username: 'alex', name: 'Alex'),
+        );
+        final acctOther = ValueNotifier<LanAccountSummary?>(
+          const LanAccountSummary(id: 'usr_sam', username: 'sam', name: 'Sam'),
+        );
+
+        SharedPreferences.setMockInitialValues({});
+        final nodePhone = LanBubbleNode(
+          prefs: await SharedPreferences.getInstance(),
+          enableUdp: false,
+          bindAddress: InternetAddress.loopbackIPv4,
+          activeProfileProvider: () => 'p_phone_1',
+          activeAccountProvider: () => acctPhone.value,
+          accountChanges: acctPhone,
+          initialIdentity: const LanDeviceIdentity(deviceId: 'phone1', deviceName: 'Phone', platform: 'android'),
+        );
+        await nodePhone.initialize(storePhone.sources(), overridePort: 0);
+
+        SharedPreferences.setMockInitialValues({});
+        final nodePc = LanBubbleNode(
+          prefs: await SharedPreferences.getInstance(),
+          enableUdp: false,
+          bindAddress: InternetAddress.loopbackIPv4,
+          activeProfileProvider: () => 'p_pc_9',
+          activeAccountProvider: () => acctPc.value,
+          accountChanges: acctPc,
+          initialIdentity: const LanDeviceIdentity(deviceId: 'pc1', deviceName: 'PC', platform: 'windows'),
+        );
+        await nodePc.initialize(storePc.sources(), overridePort: 0);
+
+        SharedPreferences.setMockInitialValues({});
+        final nodeOther = LanBubbleNode(
+          prefs: await SharedPreferences.getInstance(),
+          enableUdp: false,
+          bindAddress: InternetAddress.loopbackIPv4,
+          activeProfileProvider: () => 'p_phone_1',
+          activeAccountProvider: () => acctOther.value,
+          accountChanges: acctOther,
+          initialIdentity: const LanDeviceIdentity(deviceId: 'tab1', deviceName: 'Tablet', platform: 'android'),
+        );
+        await nodeOther.initialize(storeOther.sources(), overridePort: 0);
+
+        try {
+          storePhone.mylist['shared_movie'] = {'a': 1000, 'm': {'id': 501, 'title': 'Shared Film'}};
+          storeOther.mylist['sam_only'] = {'a': 1000, 'm': {'id': 999, 'title': 'Sam Private'}};
+
+          final token = await nodePhone.createBubble();
+          await nodePc.joinBubble(token);
+          await nodeOther.joinBubble(token);
+
+          await nodePc.syncAllPeers();
+          await nodeOther.syncAllPeers();
+
+          // Same account with different local profile IDs merges cleanly.
+          expect(storePc.mylist.containsKey('shared_movie'), isTrue);
+          // Different account stays isolated even when local profile ID collides (`p_phone_1`).
+          expect(storeOther.mylist.containsKey('shared_movie'), isFalse);
+          expect(storePhone.mylist.containsKey('sam_only'), isFalse);
+          expect(storePc.mylist.containsKey('sam_only'), isFalse);
+
+          // Peers advertise public account handles cleanly.
+          final pcViewOfPhone = nodePc.peers.value.firstWhere((p) => p.deviceId == 'phone1');
+          expect(pcViewOfPhone.account?.id, 'usr_alex');
+          expect(pcViewOfPhone.account?.shortHandle, '@alex');
+
+          // Signing out clears peer's advertised account on the next sync.
+          acctPhone.value = null;
+          await nodePc.syncAllPeers();
+          final pcViewAfterSignOut = nodePc.peers.value.firstWhere((p) => p.deviceId == 'phone1');
+          expect(pcViewAfterSignOut.account, isNull);
+        } finally {
+          await nodePhone.dispose();
+          await nodePc.dispose();
+          await nodeOther.dispose();
+        }
+      }, _TestHttpOverrides());
+    });
+
+    test('inactive account-bound local profile receives staged LAN updates and applies them on switch back', () async {
+      await HttpOverrides.runWithHttpOverrides(() async {
+        final storePhone = _MemStore();
+        final storePc = _MemStore();
+
+        var pcLocalProfile = 'p_work';
+        LanAccountSummary? pcAccount = const LanAccountSummary(id: 'usr_alex', username: 'alex');
+
+        SharedPreferences.setMockInitialValues({});
+        final prefsPhone = await SharedPreferences.getInstance();
+        final nodePhone = LanBubbleNode(
+          prefs: prefsPhone,
+          enableUdp: false,
+          bindAddress: InternetAddress.loopbackIPv4,
+          activeProfileProvider: () => 'p_phone_alex',
+          activeAccountProvider: () => const LanAccountSummary(id: 'usr_alex', username: 'alex'),
+          initialIdentity: const LanDeviceIdentity(deviceId: 'phone_a', deviceName: 'Phone', platform: 'android'),
+        );
+        await nodePhone.initialize(storePhone.sources(), overridePort: 0);
+
+        SharedPreferences.setMockInitialValues({});
+        final prefsPc = await SharedPreferences.getInstance();
+        final nodePc = LanBubbleNode(
+          prefs: prefsPc,
+          enableUdp: false,
+          bindAddress: InternetAddress.loopbackIPv4,
+          activeProfileProvider: () => pcLocalProfile,
+          activeAccountProvider: () => pcAccount,
+          initialIdentity: const LanDeviceIdentity(deviceId: 'pc_a', deviceName: 'PC', platform: 'windows'),
+        );
+        await nodePc.initialize(storePc.sources(), overridePort: 0);
+
+        try {
+          final token = await nodePhone.createBubble();
+          await nodePc.joinBubble(token);
+          await nodePc.syncAllPeers();
+
+          // Switch PC away to a guest profile while Phone adds a movie to Alex's account.
+          nodePc.pause();
+          pcLocalProfile = 'p_guest';
+          pcAccount = null;
+          storePc.mylist.clear();
+          await nodePc.resume();
+
+          storePhone.mylist['for_alex_later'] = {'a': 2000, 'm': {'id': 777, 'title': 'Queued For Alex'}};
+          await nodePc.syncAllPeers();
+
+          // Guest profile does NOT receive Alex's movie, and updates stage under p_work (not an orphan).
+          expect(storePc.mylist.containsKey('for_alex_later'), isFalse);
+          expect(prefsPc.containsKey('device.lan.profile.p_work'), isTrue);
+          expect(prefsPc.containsKey('device.lan.profile.acct:usr_alex'), isFalse);
+
+          // Switch PC back to Alex's profile -> staged update applies cleanly.
+          nodePc.pause();
+          pcLocalProfile = 'p_work';
+          pcAccount = const LanAccountSummary(id: 'usr_alex', username: 'alex');
+          await nodePc.resume();
+
+          expect(storePc.mylist.containsKey('for_alex_later'), isTrue);
+        } finally {
+          await nodePhone.dispose();
+          await nodePc.dispose();
+        }
+      }, _TestHttpOverrides());
+    });
   });
 }

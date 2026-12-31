@@ -10,6 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/lang.dart';
 import '../../core/logs/app_logger.dart';
 import '../../media_servers/utils/udp_broadcast_sockets.dart';
+import '../account/account.dart' show Account;
 import '../account/account_sync.dart' show SyncSource;
 import '../profiles/profiles.dart' show Profiles;
 import 'lan_sync_models.dart';
@@ -88,12 +89,16 @@ class LanBubbleNode {
     InternetAddress? bindAddress,
     int? discoveryPort,
     String Function()? activeProfileProvider,
+    LanAccountSummary? Function()? activeAccountProvider,
+    Listenable? accountChanges,
     LanDeviceIdentity? initialIdentity,
   }) : _prefsOverride = prefs,
        _enableUdp = enableUdp,
        _bindAddress = bindAddress ?? InternetAddress.anyIPv4,
        _discoveryPort = discoveryPort ?? defaultDiscoveryPort,
        _activeProfileProvider = activeProfileProvider ?? _defaultProfileId,
+       _activeAccountProvider = activeAccountProvider ?? _defaultAccountSummary,
+       _accountChanges = accountChanges,
        _initialIdentity = initialIdentity;
 
   static const int defaultDiscoveryPort = 47831;
@@ -102,11 +107,19 @@ class LanBubbleNode {
 
   static String _defaultProfileId() => Profiles.active.value ?? 'default';
 
+  static LanAccountSummary? _defaultAccountSummary() {
+    final u = Account.user.value;
+    if (u == null || u.id.trim().isEmpty) return null;
+    return LanAccountSummary(id: u.id, username: u.username, name: u.name);
+  }
+
   final SharedPreferences? _prefsOverride;
   final bool _enableUdp;
   final InternetAddress _bindAddress;
   final int _discoveryPort;
   final String Function() _activeProfileProvider;
+  final LanAccountSummary? Function() _activeAccountProvider;
+  final Listenable? _accountChanges;
   final LanDeviceIdentity? _initialIdentity;
 
   SharedPreferences? _prefs;
@@ -115,11 +128,15 @@ class LanBubbleNode {
   final _customRoutes = <String, LanRouteHandler>{};
   final _seenNonces = <String, int>{};
 
-  /// Per profile (`profileId` -> `kind` -> `key` -> `_LedgerEntry`).
+  /// Per profile/account bucket (`bucketKey` -> `kind` -> `key` -> `_LedgerEntry`).
   final _ledger = <String, Map<String, Map<String, _LedgerEntry>>>{};
 
   /// Latest per-device resume hints for `'progress'` when multiple devices watch on one profile.
   final _deviceCursors = <String, Map<String, Map<String, Map<String, Object?>>>>{};
+
+  /// Maps signed-in VyseTV account IDs to the local profile ID that holds that account here,
+  /// so background sync updates route cleanly into inactive local profiles instead of orphans.
+  final _accountProfileMap = <String, String>{};
 
   /// Tracked peer high-water Lamport counters (`deviceId` -> last synced local lamport).
   final _peerWatermarks = <String, int>{};
@@ -157,8 +174,49 @@ class LanBubbleNode {
   int get lamport => _lamport;
   bool get isListening => _server != null && config.value.enabled;
   bool get isRunning => _server != null && config.value.enabled && config.value.paired;
-  String get currentProfileId => _activeProfileProvider();
+  String get localProfileId => _activeProfileProvider();
+  LanAccountSummary? get currentAccount => _activeAccountProvider();
+
+  /// Active bubble ledger bucket key: `acct:<userId>` when signed in so devices sharing an
+  /// account merge regardless of local profile ID, otherwise the local profile ID.
+  String get currentProfileId => LanAccountSummary.bucketKeyFor(
+    profileId: localProfileId,
+    accountId: currentAccount?.id,
+  );
   List<SyncSource> get attachedSources => _sources.values.toList(growable: false);
+
+  String _resolveStagedProfileId(String bucketKey) {
+    final acctId = LanAccountSummary.accountIdFromBucket(bucketKey);
+    if (acctId != null) {
+      return _accountProfileMap[acctId] ?? bucketKey;
+    }
+    return bucketKey;
+  }
+
+  void _recordActiveAccountBinding() {
+    final acct = currentAccount;
+    if (acct == null || acct.id.trim().isEmpty) return;
+    final cleanId = acct.id.trim();
+    final localId = localProfileId.trim();
+    if (localId.isEmpty) return;
+    if (_accountProfileMap[cleanId] != localId) {
+      _accountProfileMap[cleanId] = localId;
+      _scheduleSaveState();
+    }
+  }
+
+  void _onAccountChanged() {
+    if (_paused || !_initialized) return;
+    _recordActiveAccountBinding();
+    if (!config.value.enabled || !config.value.paired) return;
+    unawaited(_syncAfterAccountChange());
+  }
+
+  Future<void> _syncAfterAccountChange() async {
+    await _applyStagedProfileIfAny(currentProfileId);
+    await _captureLocalDiffs(currentProfileId);
+    if (isRunning) await syncAllPeers();
+  }
 
   /// Returns active peer resume cursors for [mediaKey] on [profileId] (default: active profile).
   Map<String, Map<String, Object?>> deviceCursorsFor(String mediaKey, {String? profileId}) {
@@ -172,6 +230,8 @@ class LanBubbleNode {
   Future<void> initialize(List<SyncSource> sources, {int? overridePort}) async {
     _prefs = _prefsOverride ?? await SharedPreferences.getInstance();
     _loadPersisted(overridePort: overridePort);
+    _recordActiveAccountBinding();
+    _accountChanges?.addListener(_onAccountChanged);
     attachSources(sources);
     _initialized = true;
     await _syncLifecycle();
@@ -216,6 +276,23 @@ class LanBubbleNode {
     _lamport = p.getInt('device.lan.lamport') ?? 0;
     _loadLedger(p);
     _loadCursors(p);
+    _loadAccountProfiles(p);
+  }
+
+  void _loadAccountProfiles(SharedPreferences p) {
+    _accountProfileMap.clear();
+    try {
+      final raw = p.getString('device.lan.accountProfiles');
+      if (raw == null || raw.isEmpty) return;
+      final decoded = json.decode(raw);
+      if (decoded is Map) {
+        for (final e in decoded.entries) {
+          final k = '${e.key}'.trim();
+          final v = '${e.value}'.trim();
+          if (k.isNotEmpty && v.isNotEmpty) _accountProfileMap[k] = v;
+        }
+      }
+    } catch (_) {}
   }
 
   LanDeviceIdentity _readIdentity(SharedPreferences p) {
@@ -311,6 +388,7 @@ class LanBubbleNode {
       }),
     );
     await p.setString('device.lan.cursors', json.encode(_deviceCursors));
+    await p.setString('device.lan.accountProfiles', json.encode(_accountProfileMap));
   }
 
   void _saveConfig(LanBubbleConfig next) {
@@ -705,6 +783,7 @@ class LanBubbleNode {
   Future<void> resume() async {
     _paused = false;
     if (!_initialized) return;
+    _recordActiveAccountBinding();
     await _applyStagedProfileIfAny(currentProfileId);
     await _captureLocalDiffs(currentProfileId);
     if (isRunning) unawaited(syncAllPeers());
@@ -949,6 +1028,7 @@ class LanBubbleNode {
       list[idx] = info.copyWith(
         lastSyncedMs: old.lastSyncedMs,
         manual: old.manual || info.manual,
+        account: info.account ?? old.account,
       );
     }
     peers.value = list;
@@ -1521,6 +1601,7 @@ class LanBubbleNode {
     final sinceLamport = (payload['sinceLamport'] as num?)?.toInt() ?? 0;
     final fromPort = (payload['httpPort'] as num?)?.toInt() ?? 0;
     final remoteHost = req.connectionInfo?.remoteAddress.address ?? '';
+    final remoteAccount = payload.containsKey('account') ? LanAccountSummary.fromJson(payload['account']) : null;
     if (remoteHost.isNotEmpty && fromPort > 0) {
       _rememberManualEndpoint('$remoteHost:$fromPort');
       _upsertPeer(
@@ -1535,14 +1616,22 @@ class LanBubbleNode {
           lastSeenMs: now,
           clockOffsetMs: clockOffsetMs,
           status: payload['status'] is Map ? Map<String, dynamic>.from(payload['status'] as Map) : null,
+          account: remoteAccount,
         ),
       );
+      if (payload.containsKey('account') && remoteAccount == null) {
+        peers.value = [
+          for (final p in peers.value)
+            if (p.deviceId == senderId) p.copyWith(clearAccount: true) else p,
+        ];
+      }
     }
     _ingestGossipPeers(payload['peers']);
 
     final incomingRaw = payload['items'] is List ? payload['items'] as List : const [];
     final incoming = [for (final r in incomingRaw) ?LanSyncRecord.fromJson(r)];
 
+    _recordActiveAccountBinding();
     await _captureLocalDiffs(currentProfileId);
     final counterDiffs = await _applyIncomingRecords(incoming, clockOffsetMs: clockOffsetMs);
     final localUpdates = await _collectDeltaRecords(sinceLamport: sinceLamport);
@@ -1553,12 +1642,14 @@ class LanBubbleNode {
     };
 
     final id = identity.value;
+    final myAccount = currentAccount;
     await _sendJson(req.response, HttpStatus.ok, {
       'deviceId': id.deviceId,
       'deviceName': id.deviceName,
       'platform': id.platform,
       'lamport': _lamport,
       'clockMs': DateTime.now().millisecondsSinceEpoch,
+      'account': myAccount?.toJson(),
       if (_localStatus != null) 'status': _localStatus,
       'peers': _gossipPeersPayload(excludeDeviceId: senderId),
       'items': [for (final r in mergedMap.values) r.toJson()],
@@ -1599,10 +1690,12 @@ class LanBubbleNode {
     if (!isRunning) return false;
     status.value = tr('Syncing with {deviceName}…', {'deviceName': peer.deviceName});
     try {
+      _recordActiveAccountBinding();
       await _captureLocalDiffs(currentProfileId);
       final since = _peerWatermarks[peer.deviceId] ?? 0;
       final outItems = await _collectDeltaRecords(sinceLamport: since);
       final id = identity.value;
+      final myAccount = currentAccount;
       final reply = await signedPost(peer, '/v1/sync/exchange', {
         'deviceId': id.deviceId,
         'deviceName': id.deviceName,
@@ -1611,6 +1704,7 @@ class LanBubbleNode {
         'lamport': _lamport,
         'sinceLamport': since,
         'clockMs': DateTime.now().millisecondsSinceEpoch,
+        'account': myAccount?.toJson(),
         if (_localStatus != null) 'status': _localStatus,
         'peers': _gossipPeersPayload(excludeDeviceId: peer.deviceId),
         'items': [for (final r in outItems) r.toJson()],
@@ -1620,6 +1714,8 @@ class LanBubbleNode {
       final peerClockMs = (reply['clockMs'] as num?)?.toInt() ?? now;
       final clockOffsetMs = peerClockMs - now;
       final peerLamport = (reply['lamport'] as num?)?.toInt() ?? peer.lamport;
+      final hasAccountKey = reply.containsKey('account');
+      final peerAccount = hasAccountKey ? LanAccountSummary.fromJson(reply['account']) : null;
       final incomingRaw = reply['items'] is List ? reply['items'] as List : const [];
       final incoming = [for (final r in incomingRaw) ?LanSyncRecord.fromJson(r)];
 
@@ -1633,6 +1729,7 @@ class LanBubbleNode {
           'lamport': _lamport,
           'sinceLamport': _lamport,
           'clockMs': DateTime.now().millisecondsSinceEpoch,
+          'account': myAccount?.toJson(),
           'items': [for (final r in counterDiffs) r.toJson()],
         });
       }
@@ -1647,6 +1744,8 @@ class LanBubbleNode {
           lastSyncedMs: now,
           clockOffsetMs: clockOffsetMs,
           status: reply['status'] is Map ? Map<String, dynamic>.from(reply['status'] as Map) : null,
+          account: peerAccount,
+          clearAccount: hasAccountKey && peerAccount == null,
         );
         peers.value = updatedList;
       }
@@ -1798,7 +1897,7 @@ class LanBubbleNode {
           snapByKind[src.kind] = await src.snapshot();
         }
       } else {
-        snapByKind.addAll(_readStagedProfile(pid));
+        snapByKind.addAll(_readStagedProfile(_resolveStagedProfileId(pid)));
       }
       for (final kindEntry in prof.value.entries) {
         final kind = kindEntry.key;
@@ -1885,7 +1984,8 @@ class LanBubbleNode {
       final localMeta = known[r.key];
 
       if (pid != activeProf) {
-        final staged = _readStagedProfile(pid);
+        final stagedPid = _resolveStagedProfileId(pid);
+        final staged = _readStagedProfile(stagedPid);
         final kindMap = staged[r.kind] ??= {};
         final localData = kindMap[r.key];
         final won = _mergeIntoMap(
@@ -1905,7 +2005,7 @@ class LanBubbleNode {
           },
           onCounterDiff: counterDiffs.add,
         );
-        if (won) _writeStagedProfile(pid, staged);
+        if (won) _writeStagedProfile(stagedPid, staged);
         continue;
       }
 
@@ -2123,16 +2223,20 @@ class LanBubbleNode {
   }
 
   Future<void> _applyStagedProfileIfAny(String profileId) async {
-    final staged = _readStagedProfile(profileId);
+    final stagedPid = _resolveStagedProfileId(profileId);
+    final staged = _readStagedProfile(stagedPid);
+    final fallbackStaged = stagedPid != profileId ? _readStagedProfile(profileId) : const <String, Map<String, Map<String, dynamic>>>{};
     final ledgerByKind = _ledger[profileId];
-    if (staged.isEmpty && (ledgerByKind == null || ledgerByKind.isEmpty)) return;
+    if (staged.isEmpty && fallbackStaged.isEmpty && (ledgerByKind == null || ledgerByKind.isEmpty)) return;
     _applyingRemote = true;
     try {
       for (final src in _sources.values) {
-        final kindMap = staged[src.kind];
-        if (kindMap != null) {
-          for (final e in kindMap.entries) {
-            await src.apply(e.key, e.value);
+        for (final bucket in [fallbackStaged, staged]) {
+          final kindMap = bucket[src.kind];
+          if (kindMap != null) {
+            for (final e in kindMap.entries) {
+              await src.apply(e.key, e.value);
+            }
           }
         }
         final tombstones = ledgerByKind?[src.kind];
@@ -2145,10 +2249,12 @@ class LanBubbleNode {
     } finally {
       _applyingRemote = false;
     }
-    _prefs?.remove('device.lan.profile.$profileId');
+    _prefs?.remove('device.lan.profile.$stagedPid');
+    if (stagedPid != profileId) _prefs?.remove('device.lan.profile.$profileId');
   }
 
   Future<void> dispose() async {
+    _accountChanges?.removeListener(_onAccountChanged);
     for (final e in _sourceListeners.entries) {
       _sources[e.key]?.changes.removeListener(e.value);
     }
@@ -2253,7 +2359,7 @@ class LanBubbleNode {
 
 /// Global singleton entry point for LAN Bubble Sync across VyseTV.
 abstract final class LanBubbleSync {
-  static final LanBubbleNode instance = LanBubbleNode();
+  static final LanBubbleNode instance = LanBubbleNode(accountChanges: Account.user);
 
   static Future<void> initialize(List<SyncSource> sources) => instance.initialize(sources);
   static void pause() => instance.pause();

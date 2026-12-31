@@ -572,23 +572,38 @@ class _LanSyncSettingsViewState extends State<LanSyncSettingsView> {
                 ),
                 _LanRow(
                   title: tr('This device'),
-                  subtitle: '${id.deviceName} · ${id.platform} · $localEndpoint',
-                  below: Wrap(
-                    spacing: 10,
-                    runSpacing: 10,
-                    crossAxisAlignment: WrapCrossAlignment.center,
+                  subtitle: [
+                    id.deviceName,
+                    id.platform,
+                    localEndpoint,
+                    if (_sync.currentAccount case final acct?) acct.shortHandle,
+                  ].join(' · '),
+                  below: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      SizedBox(
-                        width: 240,
-                        child: TextField(
-                          controller: _nameCtrl,
-                          decoration: _lanField(tr('Device name')),
-                        ),
+                      Wrap(
+                        spacing: 10,
+                        runSpacing: 10,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          SizedBox(
+                            width: 240,
+                            child: TextField(
+                              controller: _nameCtrl,
+                              decoration: _lanField(tr('Device name')),
+                            ),
+                          ),
+                          _LanButton(
+                            label: tr('Save name'),
+                            icon: Icons.check_rounded,
+                            onTap: () => unawaited(_sync.setDeviceName(_nameCtrl.text)),
+                          ),
+                        ],
                       ),
-                      _LanButton(
-                        label: tr('Save name'),
-                        icon: Icons.check_rounded,
-                        onTap: () => unawaited(_sync.setDeviceName(_nameCtrl.text)),
+                      const SizedBox(height: 8),
+                      Text(
+                        tr('Signed-in accounts match across devices automatically using your account ID. Auth tokens stay private on each device.'),
+                        style: TextStyle(fontSize: 12, color: VyseColors.textFaint, height: 1.35),
                       ),
                     ],
                   ),
@@ -797,7 +812,11 @@ class _LanSyncSettingsViewState extends State<LanSyncSettingsView> {
                   for (final p in peers)
                     _LanRow(
                       title: '${p.deviceName} (${p.platform})',
-                      subtitle: '${p.endpoint} · ${p.isOnline(now) ? tr('Here now') : tr('Away')}',
+                      subtitle: [
+                        p.endpoint,
+                        if (p.account case final acct?) acct.shortHandle,
+                        p.isOnline(now) ? tr('Here now') : tr('Away'),
+                      ].join(' · '),
                       below: Wrap(
                         spacing: 8,
                         runSpacing: 8,
