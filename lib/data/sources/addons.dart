@@ -1002,8 +1002,13 @@ class AddonStream {
                               ? 'Cam'
                               : null;
 
-  /// True when the release looks like a camera / telesync copy.
-  bool get isCam => source == 'Cam';
+  /// True when the release looks like a camera / telesync / screener copy — checked independently
+  /// of [source] so spoofed tags like "WEB-DL HDCAM" or "DVDSCR" still get filtered (upstream #9).
+  bool get isCam =>
+      source == 'Cam' ||
+      _has(
+        r'\b(?:hd-?)?cam(?:rip|-?rip)?\b|\bhq-?cam\b|\btele-?sync(?:h)?\b|\b(?:hd-?)?ts(?:rip|-?rip)?\b|\btele-?cine\b|\b(?:hd-?)?tc\b|\bpre-?dvd\b|\bpdvd\b|\bdvd-?scr(?:eener)?\b|\bscreener\b|\bworkprint\b|\bcam-?ts\b',
+      );
 
   late final String? codec = _has(r'\bav1\b')
       ? 'AV1'
@@ -1078,7 +1083,7 @@ class AddonStream {
   /// over stereo, and Atmos over Dolby Digital within each).
   late final int rank = !playable
       ? -1
-      : (source == 'Cam' ? 0 : 10000000) + (cached || !torrent ? 1000000 : 0) + qualityRank * 100000 + channelRank * 1000 + audioRank * 10;
+      : (isCam ? 0 : 10000000) + (cached || !torrent ? 1000000 : 0) + qualityRank * 100000 + channelRank * 1000 + audioRank * 10;
 
   /// The languages it's in: its flags (🇯🇵 → Japanese), the badge template's language badges, and
   /// "Multi" when it says so.
@@ -1214,7 +1219,7 @@ class AutoplayOrder {
     final groups = [for (var i = 0; i <= order.length; i++) <(int, AddonStream)>[]];
     for (final (i, s) in streams.indexed) {
       if (!s.playable) continue; // (a page or a YouTube video: opened by hand, never played by itself)
-      final step = s.source == 'Cam' ? -1 : order.indexWhere((x) => x.matches(s));
+      final step = s.isCam ? -1 : order.indexWhere((x) => x.matches(s));
       groups[step < 0 ? order.length : step].add((i, s));
     }
     if (order.isNotEmpty && !AppSettings.autoplayRest.value) groups.last.clear();

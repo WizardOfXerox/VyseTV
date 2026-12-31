@@ -170,6 +170,8 @@ class ServerPlayback implements OutsidePlayback {
             format: switch (s.track.codec?.toLowerCase()) {
               'ass' || 'ssa' => 'ass',
               'vtt' || 'webvtt' => 'vtt',
+              'pgs' || 'pgssub' || 'hdmv_pgs_subtitle' => 'sup',
+              'dvdsub' || 'dvd_subtitle' || 'vobsub' => 'sub',
               _ => 'srt',
             },
           ),

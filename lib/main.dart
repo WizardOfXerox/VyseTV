@@ -95,9 +95,18 @@ import 'widgets/common.dart' show showToast;
 import 'widgets/section_chrome.dart' show NetImage;
 import 'services/iptv/iptv_settings.dart';
 
-/// Phones: no status bar or navigation buttons. A swipe from the edge shows them for a moment
-/// (sticky immersive); anything that brings them back for good gets them hidden again.
-void _hideSystemBars() => SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+/// Phones and tablets: draw edge-to-edge so devices with a 3-button or gesture navigation bar
+/// keep system controls visible (issues #1 / #12). The video player enters immersive mode on its own.
+void _configureSystemBars() {
+  SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+  SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
+    statusBarColor: Colors.transparent,
+    systemNavigationBarColor: Colors.transparent,
+    systemNavigationBarContrastEnforced: false,
+    statusBarIconBrightness: Brightness.light,
+    systemNavigationBarIconBrightness: Brightness.light,
+  ));
+}
 
 /// A step of the start that must never keep the app from opening: what goes wrong in it, at
 /// once or later, is logged and the start goes on.
@@ -181,11 +190,7 @@ Future<void> _prepare() async {
   unawaited(GpuTextureCap.loadAndMaybeProbe().then((_) {}, onError: (Object _) {}));
   // (an Apple TV says it is iOS, and has no system bars)
   if (!kIsWeb && !AppleTv.isTv && (defaultTargetPlatform == TargetPlatform.android || defaultTargetPlatform == TargetPlatform.iOS)) {
-    _hideSystemBars();
-    SystemChrome.setSystemUIChangeCallback((barsShowing) async {
-      if (barsShowing) Future.delayed(const Duration(seconds: 3), _hideSystemBars);
-    });
-    AppLifecycleListener(onResume: _hideSystemBars); // registers itself for the app's lifetime
+    _configureSystemBars();
   }
   await StartLog.step('the Live TV settings', IptvSettings.initialize);
   await StartLog.step('the settings', AppSettings.initialize);

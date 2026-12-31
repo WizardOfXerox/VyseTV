@@ -53,6 +53,16 @@ export 'download_engine.dart'
 
 enum DownloadKind { file, hls, torrent, manga, novel, music, audiobook }
 
+/// Swaps `/Downloads/` <-> `/Download/` in [path] (used on Android to heal upstream #21/#20).
+@visibleForTesting
+String? alternateDownloadFolderPath(String path) {
+  final m = RegExp(r'([/\\])(Downloads?)([/\\])').firstMatch(path);
+  if (m == null) return null;
+  final sep1 = m.group(1)!, name = m.group(2)!, sep2 = m.group(3)!;
+  final swapped = name == 'Downloads' ? 'Download' : 'Downloads';
+  return path.replaceRange(m.start, m.end, '$sep1$swapped$sep2');
+}
+
 enum DownloadState { queued, running, paused, done, failed }
 
 /// What the player hands over to start a download.
@@ -443,6 +453,20 @@ class Downloads extends ChangeNotifier {
       if (d != null) return d;
     }
     if (Platform.isAndroid) {
+      // Upstream #21/#20: reuse whichever of Download/Downloads already exists inside external files
+      // before creating a new directory, so relaunches never split downloads across both names.
+      try {
+        final base = await getExternalStorageDirectory();
+        if (base != null) {
+          for (final name in const ['Downloads', 'Download']) {
+            final existing = Directory('${base.path}${Platform.pathSeparator}$name');
+            if (await existing.exists()) {
+              final ok = await _writable(existing);
+              if (ok != null) return ok;
+            }
+          }
+        }
+      } catch (_) {}
       final d = await make(getExternalStorageDirectory, sub: 'Downloads');
       if (d != null) return d;
     }
@@ -488,15 +512,30 @@ class Downloads extends ChangeNotifier {
         }
       }
     } catch (_) {}
-    // a finished one whose file was deleted outside the app is no longer there to play
+    // a finished one whose file was deleted outside the app is no longer there to play.
+    // On Android, also check the alternate Download/Downloads folder name (upstream #21/#20).
+    var healedPaths = false;
     for (final d in _items.where((d) => d.state == DownloadState.done).toList()) {
-      final there = switch (d.kind) {
-        DownloadKind.hls => await File('${d.path}${Platform.pathSeparator}index.m3u8').exists(),
-        DownloadKind.manga => await File('${d.path}${Platform.pathSeparator}pages.json').exists() || await Directory(d.path).exists(),
-        _ => await File(d.path).exists(),
+      Future<bool> checkExists(String path) => switch (d.kind) {
+        DownloadKind.hls => File('$path${Platform.pathSeparator}index.m3u8').exists(),
+        DownloadKind.manga => () async {
+          if (await File('$path${Platform.pathSeparator}pages.json').exists()) return true;
+          return Directory(path).exists();
+        }(),
+        _ => File(path).exists(),
       };
+      var there = await checkExists(d.path);
+      if (!there) {
+        final alt = alternateDownloadFolderPath(d.path);
+        if (alt != null && await checkExists(alt)) {
+          d.path = alt;
+          there = true;
+          healedPaths = true;
+        }
+      }
       if (!there) _items.remove(d);
     }
+    if (healedPaths) unawaited(_save(force: true));
     // Reset stale byte counts if an incomplete .part file disappeared outside the app.
     for (final d in _items) {
       if (d.state != DownloadState.done && !d.isFolder && !await File('${d.path}.part').exists()) {
