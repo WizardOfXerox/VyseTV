@@ -38,6 +38,7 @@ import '../../dpad/dpad_traversal.dart';
 import '../../dpad/focus_chrome.dart' show FocusRingTarget;
 import '../../widgets/ambient.dart';
 import '../../widgets/common.dart';
+import 'company_logos_section.dart';
 import 'episode_explorer.dart';
 import 'episode_ratings_section.dart';
 import '../../widgets/hero_carousel.dart' show backdropSize, screenDecodeWidth;
@@ -309,7 +310,16 @@ class _DetailsPageState extends State<DetailsPage> {
           padding: EdgeInsetsDirectional.fromSTEB(inset, 4, right, 30),
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 900),
-            child: _FactsPanel(media: d.media, details: d),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _FactsPanel(media: d.media, details: d),
+                if (d.networks.isNotEmpty || d.studios.isNotEmpty) ...[
+                  const SizedBox(height: 22),
+                  CompanyLogosSection(networks: d.networks, studios: d.studios),
+                ],
+              ],
+            ),
           ),
         ),
       ),

@@ -200,6 +200,7 @@ class _ProfilePageState extends State<ProfilePage> {
     _SettingSearchItem(_Tab.appearance, 'Ambient light', 'Ambient light & screensaver', 'Dynamic lighting behind pages and fullscreen backdrop slideshow screensaver', 'ambient light glow flicker black screen screensaver slideshow'),
     _SettingSearchItem(_Tab.playback, 'Player', 'Night mode (dialogue boost)', 'Boost quiet dialogue and soften loud explosions in mpv', 'night mode dialogue boost audio compressor loud quiet'),
     _SettingSearchItem(_Tab.playback, 'Player', 'Stats for nerds (HUD)', 'Live video codec, resolution, FPS, dropped frames and audio overlay', 'stats debug hud codec bitrate fps dropped frames'),
+    _SettingSearchItem(_Tab.playback, 'Player', 'Pause overlay & Chapters', 'Show title info after pausing 4s, chapter drawer, and OLED letterbox mask', 'pause overlay chapters letterbox oled mask black bars'),
     _SettingSearchItem(_Tab.appearance, 'Home', 'Home layout & adult catalogs', 'Cards, rows, hero banner, 18+ adult visibility, unreleased titles', 'home cards hero rows adult 18+ nsfw hentai unreleased'),
     _SettingSearchItem(_Tab.appearance, 'Title pages', 'Title pages', 'What film and show details pages show', 'title details overview cast trailer'),
     _SettingSearchItem(_Tab.appearance, 'Player', 'Player overlay appearance', 'What shows over the video player', 'player look stage hud overlay'),

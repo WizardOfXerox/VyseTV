@@ -588,6 +588,12 @@ class AppSettings {
   /// Late-night dialogue boost + dynamic range compression (mpv audio filter).
   static final nightModeAudio = Setting<bool>('play.nightModeAudio', false);
 
+  /// Show Netflix/Prime-style title & overview overlay after pausing for 4 seconds.
+  static final pauseOverlay = Setting<bool>('play.pauseOverlay', true);
+
+  /// Mask ultra-wide letterbox edges with pure black for OLED displays.
+  static final letterboxMask = Setting<bool>('play.letterboxMask', false);
+
   static List<Setting<Object?>> get _all => [
         displayName, avatarUrl, avatarLabel, language, themeId, themeMode, themeStyle, pageBack, ...ambientLook, liquidGlass, ...glassLook, glassQuality, glassKeep, glassTv, glassTvQuality, phoneNav, uiScale, navOrder, navOff,
         homeCards, homeCardSize, homeHero, homeCategories, homeLogos, homeNames, homeAddonRows, homePluginRows, franchise, detailsPage, trailerAuto, unreleased, playerLook,
@@ -605,7 +611,7 @@ class AppSettings {
         usenetAllowPrivate, usenetSearchUserAgent, usenetDownloadUserAgent, usenetFallback, usenetFallbackMax, usenetHoleFilling, usenetMaxMissing,
         usenetMaxConsecutiveMissing, usenetPrefetch, usenetCacheNzb, usenetFastMkv, usenetFastNzb, usenetPrewarm, usenetProfile, usenetReadAhead, usenetMaxConnections,
         dns, dnsUrl, discord, discordTitles, gamepad, usageCount, androidTvWatchNext,
-        preferredQuality, defaultVolume, autoNextSeconds, audioLanguage, audioServers, askWhenDownloaded, openInPopup, nightModeAudio, downloadFolder,
+        preferredQuality, defaultVolume, autoNextSeconds, audioLanguage, audioServers, askWhenDownloaded, openInPopup, nightModeAudio, pauseOverlay, letterboxMask, downloadFolder,
         downloadOnlyWifi, downloadSpeedLimitKbps, downloadHeavySlots, downloadLightSlots,
         downloadPageConcurrency, downloadHlsConcurrency, downloadVideoConnections, downloadResumableVideo,
         novelDownloadDelayMs, novelDownloadJitterMs, novelDownloadTimeoutMs, novelDownloadCooldownMs,

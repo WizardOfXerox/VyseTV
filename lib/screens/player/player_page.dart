@@ -51,6 +51,8 @@ import '../../data/playback/playback_failure.dart';
 import '../../data/playback/playback_report.dart';
 import '../../data/playback/playback_heuristics.dart';
 import '../../data/playback/player_engine.dart';
+import 'chapters_panel.dart';
+import 'pause_overlay.dart';
 import 'player_stats_hud.dart';
 import '../../data/playback/separate_player_window.dart';
 import '../../data/sources/sources.dart';
@@ -1084,6 +1086,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
       ..add(_player.streams.playing.listen((v) {
         if (_pipOk) unawaited(pz.Pip.setAutoReady(v && !widget.mini, width: _videoW > 0 ? _videoW : 16, height: _videoH > 0 ? _videoH : 9));
         if (mounted) setState(() => _playing = v);
+        _updatePauseOverlayTimer(v);
         if (!v) {
           _saveProgress();
           WatchNext.flush();
@@ -1359,6 +1362,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     AppSettings.videoBrightness.removeListener(_pictureBrightnessChanged);
+    _pauseOverlayTimer?.cancel();
     _warningTimer?.cancel();
     _subCheckTimer?.cancel();
     _audiosTimer?.cancel();
@@ -1838,6 +1842,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     if (_warning == null || !AppSettings.contentWarning.value || widget.mini || widget.embedded || _warnedFor == key) return;
     _warnedFor = key;
     setState(() => _warningUp = true);
+    _pauseOverlayTimer?.cancel();
     _warningTimer?.cancel();
     _warningTimer = Timer(const Duration(seconds: 7), () {
       if (mounted) setState(() => _warningUp = false);
@@ -7408,6 +7413,23 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
   static const double _hoverKeepDistance = 4.0;
 
   bool _showStats = false;
+  bool _chaptersOpen = false;
+  bool _pauseOverlayShown = false;
+  Timer? _pauseOverlayTimer;
+
+  void _updatePauseOverlayTimer(bool playing) {
+    _pauseOverlayTimer?.cancel();
+    if (playing || widget.mini || widget.party || !AppSettings.pauseOverlay.value) {
+      if (_pauseOverlayShown && mounted) setState(() => _pauseOverlayShown = false);
+      return;
+    }
+    _pauseOverlayTimer = Timer(const Duration(seconds: 4), () {
+      if (!mounted || _playing || !_started || _buffering || _error != null) return;
+      if (_panel || _episodes || _sync || _chaptersOpen || _sourcesOverlay) return;
+      setState(() => _pauseOverlayShown = true);
+    });
+  }
+
   bool get _isHi10p => indicatesH264Hi10p([_pick?.stream.filename, _pick?.stream.text, _playUrl, widget.media.title]);
 
   void _applyNightModeAudio() {
@@ -7828,6 +7850,53 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
                       opacity: _warningUp && !_panel && !_episodes && !_sync ? 1 : 0,
                       duration: const Duration(milliseconds: 450),
                       child: ContentWarningOverlay(warning: w, scale: tvMenus ? 1.3 : (phone ? .9 : 1)),
+                    ),
+                  ),
+                if (AppSettings.letterboxMask.value && _videoW > 0 && _videoH > 0 && size.height > 0) ...[
+                  Builder(builder: (context) {
+                    final screenAspect = size.width / size.height;
+                    final videoAspect = _videoW / _videoH;
+                    if (videoAspect <= screenAspect + 0.05) return const SizedBox.shrink();
+                    final renderedH = size.width / videoAspect;
+                    final bar = math.max(0.0, (size.height - renderedH) / 2);
+                    if (bar < 4) return const SizedBox.shrink();
+                    return IgnorePointer(
+                      child: Stack(
+                        children: [
+                          Positioned(top: 0, left: 0, right: 0, height: bar, child: const ColoredBox(color: Colors.black)),
+                          Positioned(bottom: 0, left: 0, right: 0, height: bar, child: const ColoredBox(color: Colors.black)),
+                        ],
+                      ),
+                    );
+                  }),
+                ],
+                if (_pauseOverlayShown && !_playing && !widget.mini && !_panel && !_episodes && !_sync && !_chaptersOpen)
+                  Positioned.fill(
+                    child: PauseOverlay(
+                      title: widget.media.shown,
+                      subtitle: _ep == null ? null : '${episodeLabel(_ep!.season, _ep!.number)}${_ep!.name == null ? '' : ' · ${LocalText.name(_ep!.name!)}'}',
+                      overview: widget.media.overview,
+                      position: _position.value,
+                      duration: _duration.value,
+                      onResume: () {
+                        setState(() => _pauseOverlayShown = false);
+                        _togglePause();
+                      },
+                    ),
+                  ),
+                if (_chaptersOpen && _chapters.isNotEmpty)
+                  Positioned(
+                    top: 0,
+                    right: 0,
+                    bottom: 0,
+                    child: ChaptersSidePanel(
+                      chapters: _chapters,
+                      position: _position.value,
+                      onJump: (at) {
+                        _seek(at);
+                        setState(() => _chaptersOpen = false);
+                      },
+                      onClose: () => setState(() => _chaptersOpen = false),
                     ),
                   ),
                 if (_showStats)
@@ -8917,6 +8986,36 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
               value: _showStats,
               onChanged: (on) => setState(() => _showStats = on),
             ),
+            MenuToggle(
+              title: tr('Pause overlay'),
+              detail: tr('Show title, overview, and finish time after pausing 4s'),
+              value: AppSettings.pauseOverlay.value,
+              onChanged: (on) {
+                AppSettings.pauseOverlay.set(on);
+                if (!on) _pauseOverlayShown = false;
+                setState(() {});
+              },
+            ),
+            MenuToggle(
+              title: tr('OLED letterbox mask'),
+              detail: tr('Mask ultra-wide top and bottom bars with pure black'),
+              value: AppSettings.letterboxMask.value,
+              onChanged: (on) {
+                AppSettings.letterboxMask.set(on);
+                setState(() {});
+              },
+            ),
+            if (_chapters.isNotEmpty)
+              MenuRow(
+                title: tr('Chapters ({n})', {'n': _chapters.length}),
+                detail: tr('Jump to any embedded video chapter'),
+                selected: _chaptersOpen,
+                start: false,
+                onTap: () => setState(() {
+                  _panel = false;
+                  _chaptersOpen = true;
+                }),
+              ),
           ]),
         if (!_notMpv)
           (tr('Upscaling'), [
