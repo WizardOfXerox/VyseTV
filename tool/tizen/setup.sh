@@ -44,7 +44,7 @@ echo "== system packages the Tizen SDK's tools need"
 sudo add-apt-repository -y ppa:deadsnakes/ppa
 sudo apt-get update -q
 sudo apt-get install -y -q libncurses5 python3.8 libpython3.8 gettext \
-  libkf5itemmodels5 libkf5kiowidgets5 libkchart2 dbus-x11 gnome-keyring zip unzip xz-utils file make
+  libkf5itemmodels5 libkf5kiowidgets5 libkchart2 dbus-x11 gnome-keyring faketime zip unzip xz-utils file make
 
 echo "== the Tizen SDK's command-line tools"
 if [ ! -x "$TIZEN_STUDIO/package-manager/package-manager-cli.bin" ]; then
@@ -81,13 +81,16 @@ export PATH="$FT/bin:$PATH"
 flutter-tizen --version
 flutter-tizen precache --tizen
 
+# (Tizen's tool gives every certificate it makes the same last day, 2027-01-01, and since that day
+# it stops without a word: so that one command is run with its clock at the day before. The
+# distributor certificate in the same package ended in 2022, and TVs take those packages.)
 echo "== a signing profile"
 export PATH="$PATH:$TIZEN_STUDIO/tools/ide/bin"
 if [ ! -f "$HOME/tizen-studio-data/keystore/author/$PROFILE.p12" ]; then
   dbus-run-session -- bash -c "
     set -e
     echo '$PASSWORD' | gnome-keyring-daemon --unlock >/dev/null
-    tizen certificate -a '$PROFILE' -p '$PASSWORD' -f '$PROFILE'
+    FAKETIME_DONT_FAKE_MONOTONIC=1 faketime -m '2026-12-31 12:00:00' tizen certificate -a '$PROFILE' -p '$PASSWORD' -f '$PROFILE'
     tizen security-profiles add -n '$PROFILE' -a '$HOME/tizen-studio-data/keystore/author/$PROFILE.p12' -p '$PASSWORD'
   "
 fi
