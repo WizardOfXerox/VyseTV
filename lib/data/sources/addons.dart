@@ -2053,12 +2053,27 @@ class Addons {
     return 0;
   }
 
+  /// Returns the plugin repository addon that owns [t] when [t] originated from a specific
+  /// JS extension tab/catalog (so playback stays scoped to that extension).
+  static Addon? owningPluginAddon(AddonTarget t) {
+    for (final a in streamAddons) {
+      if (!a.plugins) continue;
+      if (PluginCatalogs.unwrap(a.manifestUrl, t.video) != null ||
+          PluginCatalogs.unwrap(a.manifestUrl, t.raw) != null) {
+        return a;
+      }
+    }
+    return null;
+  }
+
   /// Every stream addon's streams for [t] together (only those [where] allows), in the order
   /// autoplay tries them: your autoplay order, or best first without one
   /// ([AutoplayOrder.arrange]). A slow addon gets [patience], then it goes with what the others
-  /// sent.
+  /// sent. When [t] came from a specific plugin extension tab, only that extension is queried
+  /// so unrelated sources aren't scraped.
   static Future<List<AddonStream>> best(AddonTarget t, {Duration patience = const Duration(seconds: 8), bool Function(AddonStream)? where}) async {
-    final addons = streamAddons;
+    final owner = owningPluginAddon(t);
+    final addons = owner != null ? <Addon>[owner] : streamAddons;
     if (addons.isEmpty) return const [];
     unawaited(DecodeCheck.hardwareAv1());
     final got = List<List<AddonStream>>.filled(addons.length, const []);
@@ -2075,7 +2090,7 @@ class Addons {
           got[i] = (await streams(
                 a,
                 t,
-                crossPlugins: true,
+                crossPlugins: owner == null,
                 onSome: (l) {
                   got[i] = l;
                   check();

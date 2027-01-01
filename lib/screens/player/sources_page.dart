@@ -354,6 +354,7 @@ class _SourcesPageState extends State<SourcesPage> {
     // Streams the title's own details carry (Stremio's `streams` on a video): listed first, as
     // that addon's own. An addon that isn't one of your stream addons joins the list for them.
     final from = t.inlineFrom;
+    final owner = Addons.owningPluginAddon(t);
     final inline = from == null ? const <AddonStream>[] : [for (final s in t.inline) ?AddonStream.parse(from, s)];
     setState(() {
       _target = t;
@@ -365,7 +366,8 @@ class _SourcesPageState extends State<SourcesPage> {
       }
       for (final a in _addons) {
         final r = _results[a.manifestUrl]!;
-        final ok = a.manifestUrl == from?.manifestUrl || t.typeOk(a.streamTypes);
+        final ok = a.manifestUrl == from?.manifestUrl ||
+            (owner != null ? a.manifestUrl == owner.manifestUrl : t.typeOk(a.streamTypes));
         r.covered = ok;
         if (!ok) r.loading = false;
       }
@@ -382,7 +384,7 @@ class _SourcesPageState extends State<SourcesPage> {
         Addons.streams(
           a,
           t,
-          crossPlugins: true,
+          crossPlugins: owner == null,
           // a plugin repository's streams as each plugin finds them (it is still looking)
           onSome: (l) {
             if (!mounted) return;
