@@ -1541,6 +1541,32 @@ class _FilterPanel extends StatelessWidget {
         for (final g in discoverGenres)
           if (q.genreAvailable(g)) GenreChip(label: tr(g.name), mode: q.genreMode(g.name), onTap: () => onChanged(q.cycleGenre(g.name))),
       ]),
+      if (q.type == MediaType.tv || q.type == MediaType.all) ...[
+        _Label(tr('Networks')),
+        Wrap(spacing: 6, runSpacing: 6, children: [
+          for (final (id, name) in const [
+            (213, 'Netflix'),
+            (49, 'HBO'),
+            (2552, 'Apple TV+'),
+            (2739, 'Disney+'),
+            (1024, 'Prime Video'),
+            (453, 'Hulu'),
+            (88, 'FX'),
+            (174, 'AMC'),
+            (1112, 'Crunchyroll'),
+            (4, 'BBC One'),
+          ])
+            _Chip(
+              label: name,
+              selected: q.networks.contains(id),
+              onTap: () {
+                final next = {...q.networks};
+                if (!next.remove(id)) next.add(id);
+                onChanged(q.copyWith(networks: next));
+              },
+            ),
+        ]),
+      ],
       _Label(tr('Release year')),
       Wrap(spacing: 6, runSpacing: 6, children: [
         for (final (label, from, to) in _decades)

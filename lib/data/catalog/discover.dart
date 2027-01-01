@@ -188,6 +188,7 @@ class DiscoverQuery {
     Object? language = _keep,
     Set<String>? countries,
     Set<int>? providers,
+    Set<int>? networks,
   }) =>
       DiscoverQuery(
         type: type ?? this.type,
@@ -205,7 +206,7 @@ class DiscoverQuery {
         countries: countries ?? this.countries,
         providers: providers ?? this.providers,
         companies: companies,
-        networks: networks,
+        networks: networks ?? this.networks,
       );
 
   /// Everything except type, sort and the page's studio / network.

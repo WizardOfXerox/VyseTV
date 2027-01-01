@@ -30,6 +30,7 @@ import '../../data/lan_sync/lan_handoff.dart';
 import '../../data/playback/watch_progress.dart';
 import 'addon_home.dart';
 import 'continue_watching.dart';
+import 'recently_aired_row.dart';
 import 'home_look.dart';
 import '../../widgets/media_rows.dart';
 import '../../widgets/page_scrollbar.dart';
@@ -576,6 +577,10 @@ class _HomePageState extends State<HomePage> {
           logos: logos,
           names: names,
         ),
+      ),
+      () => row(
+        const ValueKey('recently_aired'),
+        const RecentlyAiredRow(),
       ),
       for (final a in _order)
         if (a.manifestUrl == Addon.tmdb.manifestUrl) ...[

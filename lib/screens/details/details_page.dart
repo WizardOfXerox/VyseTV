@@ -40,6 +40,7 @@ import '../../dpad/focus_chrome.dart' show FocusRingTarget;
 import '../../widgets/ambient.dart';
 import '../../widgets/common.dart';
 import 'company_logos_section.dart';
+import 'parental_guide_section.dart';
 import 'episode_explorer.dart';
 import 'episode_ratings_section.dart';
 import '../../widgets/hero_carousel.dart' show backdropSize, screenDecodeWidth;
@@ -319,6 +320,8 @@ class _DetailsPageState extends State<DetailsPage> {
                   const SizedBox(height: 22),
                   CompanyLogosSection(networks: d.networks, studios: d.studios),
                 ],
+                const SizedBox(height: 22),
+                ParentalGuideSection(media: d.media),
               ],
             ),
           ),

@@ -253,10 +253,11 @@ class _PlayerPanelState extends State<PlayerPanel> with SingleTickerProviderStat
           // The player draws the video on a native surface behind Flutter, where a
           // BackdropFilter can't see it, so the pane always takes the solid look (the blur
           // used to sit here, behind !lightEffects).
+          final previewSub = widget.tab == MenuTab.subtitles;
           final Widget pane = DecoratedBox(
             decoration: BoxDecoration(
               borderRadius: r,
-              color: const Color(0xFF161618).withValues(alpha: (Liquid.on ? .9 : .98) * v),
+              color: const Color(0xFF161618).withValues(alpha: (previewSub ? .74 : (Liquid.on ? .9 : .98)) * v),
             ),
             child: Opacity(opacity: const Interval(.1, 1).transform(v), child: child),
           );
@@ -266,7 +267,7 @@ class _PlayerPanelState extends State<PlayerPanel> with SingleTickerProviderStat
                 start: fit.left,
                 end: fit.right,
                 width: fit.width,
-                bottom: fit.bottom,
+                bottom: previewSub ? fit.bottom + 24 : fit.bottom,
                 child: IgnorePointer(
                   ignoring: !widget.open,
                   child: GestureDetector(

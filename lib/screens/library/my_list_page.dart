@@ -23,6 +23,7 @@ import '../../widgets/page_scrollbar.dart';
 import '../../widgets/section_chrome.dart' show NetImage;
 import '../../data/trackers/tracker_hub.dart';
 import '../calendar/calendar_page.dart';
+import 'collections_page.dart';
 import '../player/player_page.dart';
 import '../../core/look.dart';
 import '../../widgets/ambient.dart';
@@ -543,9 +544,14 @@ class _Toolbar extends StatelessWidget {
       _ViewToggle(grid: grid, onGrid: onGrid),
       const SizedBox(width: 6),
       _RoundTool(icon: Icons.checklist_rounded, tooltip: tr('Select'), onTap: onSelect),
+      const SizedBox(width: 6),
+      _RoundTool(icon: Icons.calendar_month_rounded, tooltip: tr('Upcoming Episodes'), onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const AiringCalendarPage()))),
+      if ((counts[_Filter.films] ?? 0) > 0) ...[
+        const SizedBox(width: 6),
+        _RoundTool(icon: Icons.collections_bookmark_outlined, tooltip: tr('Collections'), onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const CollectionsPage()))),
+      ],
       if (!AppSettings.hideCopyAndDownload.value && (counts[_Filter.films] ?? 0) > 0) ...[
         const SizedBox(width: 6),
-        _RoundTool(icon: Icons.calendar_month_rounded, tooltip: tr('Upcoming Episodes'), onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const AiringCalendarPage()))),
         _RoundTool(icon: Icons.download_rounded, tooltip: tr('Download all films'), onTap: onDownload),
       ],
     ]);
