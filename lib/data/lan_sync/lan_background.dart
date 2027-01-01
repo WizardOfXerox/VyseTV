@@ -13,10 +13,14 @@ void _lanSyncTask() => FlutterForegroundTask.setTaskHandler(_LanSyncTask());
 
 class _LanSyncTask extends TaskHandler {
   @override
-  Future<void> onStart(DateTime timestamp, TaskStarter starter) async {}
+  Future<void> onStart(DateTime timestamp, TaskStarter starter) async {
+    FlutterForegroundTask.sendDataToMain('sync_tick');
+  }
 
   @override
-  void onRepeatEvent(DateTime timestamp) {}
+  void onRepeatEvent(DateTime timestamp) {
+    FlutterForegroundTask.sendDataToMain('sync_tick');
+  }
 
   @override
   Future<void> onDestroy(DateTime timestamp, bool isTimeout) async {}
@@ -31,21 +35,56 @@ class _LanLifecycleObserver with WidgetsBindingObserver {
   }
 }
 
-/// Manages instant resume sync and the optional Android foreground `dataSync` service so
-/// Bubble LAN Sync can stay alive and responsive when the app is backgrounded.
+/// Manages instant resume sync and the Android foreground `dataSync` service so
+/// Bubble LAN Sync stays alive and polls peers automatically when the app is backgrounded.
 abstract final class LanBackground {
   static bool get isAndroid => !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
   static bool _observerAttached = false;
+  static bool _portReady = false;
   static final _observer = _LanLifecycleObserver();
   static bool _serviceRunning = false;
 
+  static void _onTaskData(Object data) {
+    if (data == 'sync_tick') {
+      unawaited(LanBubbleSync.instance.onAppResumed());
+    }
+  }
+
   static void attachLifecycleObserver() {
-    if (_observerAttached) return;
-    _observerAttached = true;
+    if (!_observerAttached) {
+      _observerAttached = true;
+      try {
+        WidgetsBinding.instance.addObserver(_observer);
+      } catch (_) {
+        _observerAttached = false;
+      }
+    }
+    if (isAndroid && !_portReady) {
+      _portReady = true;
+      try {
+        FlutterForegroundTask.initCommunicationPort();
+        FlutterForegroundTask.addTaskDataCallback(_onTaskData);
+      } catch (_) {
+        _portReady = false;
+      }
+    }
+  }
+
+  static Future<bool> isIgnoringBatteryOptimizations() async {
+    if (!isAndroid) return true;
     try {
-      WidgetsBinding.instance.addObserver(_observer);
+      return await FlutterForegroundTask.isIgnoringBatteryOptimizations;
     } catch (_) {
-      _observerAttached = false;
+      return false;
+    }
+  }
+
+  static Future<bool> requestIgnoreBatteryOptimization() async {
+    if (!isAndroid) return true;
+    try {
+      return await FlutterForegroundTask.requestIgnoreBatteryOptimization();
+    } catch (_) {
+      return false;
     }
   }
 
@@ -61,6 +100,7 @@ abstract final class LanBackground {
 
   static Future<void> start() async {
     if (!isAndroid) return;
+    attachLifecycleObserver();
     try {
       FlutterForegroundTask.init(
         androidNotificationOptions: AndroidNotificationOptions(
@@ -72,8 +112,8 @@ abstract final class LanBackground {
         ),
         iosNotificationOptions: const IOSNotificationOptions(),
         foregroundTaskOptions: ForegroundTaskOptions(
-          eventAction: ForegroundTaskEventAction.nothing(),
-          allowWakeLock: false,
+          eventAction: ForegroundTaskEventAction.repeat(30000),
+          allowWakeLock: true,
           allowWifiLock: true,
         ),
       );

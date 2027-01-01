@@ -14,6 +14,7 @@ import '../../core/platform/tizen_tv.dart';
 import '../../core/platform/webos.dart';
 import '../../core/theme.dart';
 import '../../core/tv_theme.dart';
+import '../../data/lan_sync/lan_background.dart';
 import '../../data/lan_sync/lan_bubble_sync.dart';
 import '../../data/lan_sync/lan_sync_models.dart';
 import '../../dpad/dpad_traversal.dart' show DpadStart;
@@ -578,8 +579,13 @@ class _LanSyncSettingsViewState extends State<LanSyncSettingsView> {
                 if (!kIsWeb && Platform.isAndroid)
                   _LanRow(
                     title: tr('Keep syncing in background'),
-                    subtitle: tr('Shows a quiet notification so Android keeps LAN sync alive when you switch apps.'),
-                    trailing: _LanSwitch(value: cfg.backgroundSync, onChanged: (v) => unawaited(_sync.setBackgroundSync(v))),
+                    subtitle: tr('Shows a quiet notification and polls peers every 30s so Android keeps LAN sync alive when you switch apps.'),
+                    trailing: _LanSwitch(value: cfg.backgroundSync, onChanged: (v) async {
+                      await _sync.setBackgroundSync(v);
+                      if (v && !await LanBackground.isIgnoringBatteryOptimizations()) {
+                        await LanBackground.requestIgnoreBatteryOptimization();
+                      }
+                    }),
                   ),
                 _LanRow(
                   title: tr('This device'),
