@@ -673,10 +673,6 @@ open class MainActivity : FlutterActivity() {
       val intent = Intent(Intent.ACTION_OPEN_DOCUMENT)
         .addCategory(Intent.CATEGORY_OPENABLE)
         .setType("*/*")
-      if (intent.resolveActivity(packageManager) == null) {
-        result.error("UNAVAILABLE", "This device has no file picker.", null)
-        return@setMethodCallHandler
-      }
       pendingFile?.success(null)
       pendingFile = result
       try {

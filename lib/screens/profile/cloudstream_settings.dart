@@ -61,7 +61,7 @@ class _CloudStreamNotice extends StatelessWidget {
 
 String _megabytes(int bytes) => tr('{n} MB', {'n': (bytes / 1e6).round()});
 
-Future<String?> _pickCloudStreamEngineFile() async {
+Future<String?> _pickCloudStreamEngineFile(BuildContext context) async {
   try {
     if (defaultTargetPlatform == TargetPlatform.android) {
       return await const MethodChannel('vyse/files').invokeMethod<String>('pickBook');
@@ -73,7 +73,11 @@ Future<String?> _pickCloudStreamEngineFile() async {
         'patternName': 'CloudStream engine (*.zip)',
       });
     }
-  } catch (_) {}
+  } catch (e) {
+    if (context.mounted) {
+      showToast(context, ownText('$e', style: const TextStyle(fontSize: 13)), icon: Icons.error_outline_rounded);
+    }
+  }
   return null;
 }
 
@@ -87,7 +91,7 @@ class _CloudStreamSection extends StatelessWidget {
 
   Future<void> _installFile(BuildContext context) async {
     if (!await _cloudStreamOk(context) || !context.mounted) return;
-    final path = await _pickCloudStreamEngineFile();
+    final path = await _pickCloudStreamEngineFile(context);
     if (path == null || path.isEmpty) return;
     await CsSetup.installLocal(path);
   }
