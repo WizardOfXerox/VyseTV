@@ -23,6 +23,10 @@
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
     <!-- Android TV Watch Next (Continue Watching) cards on TV launchers (WatchNextManager.kt) -->
     <uses-permission android:name="com.android.providers.tv.permission.WRITE_EPG_DATA"/>
+    <!-- Downloads in the phone's own Download folder. From Android 11 an app may make files
+         there without asking; before that it takes this permission (and on Android 10 the older
+         way of reaching storage, requestLegacyExternalStorage below). -->
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29"/>
     <!-- Android TV and Google TV: the app runs there too. A TV has no touchscreen and often no
          microphone; neither is required, nor Bluetooth (the voice permissions above would
          otherwise make it one). -->
@@ -34,6 +38,7 @@
     <application
         android:label="${appLabel}"
         android:allowBackup="false"
+        android:requestLegacyExternalStorage="true"
         android:name="${applicationName}"
         android:usesCleartextTraffic="true"
         android:icon="@mipmap/ic_launcher"

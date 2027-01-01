@@ -341,6 +341,21 @@ class MediaServers extends ChangeNotifier {
     return f;
   }
 
+  /// For tests: these accounts, each of whose servers is [client].
+  @visibleForTesting
+  void debugUse(List<ServerAccount> accounts, MediaServerClient client) {
+    _loading = Future.value();
+    _loaded = true;
+    _clients.clear();
+    _accounts
+      ..clear()
+      ..addAll(accounts);
+    for (final s in servers) {
+      _clients[s.key] = Future.value(client);
+    }
+    notifyListeners();
+  }
+
   /// Drops a server's client so the next look connects afresh.
   void reconnect(MediaServer s) => _clients.remove(s.key);
 

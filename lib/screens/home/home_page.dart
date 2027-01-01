@@ -32,6 +32,7 @@ import 'addon_home.dart';
 import 'continue_watching.dart';
 import 'recently_aired_row.dart';
 import 'home_look.dart';
+import '../servers/server_rows.dart' show ServerRows;
 import '../../widgets/media_rows.dart';
 import '../../widgets/page_scrollbar.dart';
 import '../../widgets/section_chrome.dart' show pageRight;
@@ -731,6 +732,8 @@ class _HomePageState extends State<HomePage> {
                     ),
                   ),
                 row(const ValueKey('recently_aired'), const RecentlyAiredRow()),
+                // your own Plex, Jellyfin and Emby servers
+                row(const ValueKey('servers'), ServerRows(posterWidth: posterW, wideWidth: landW)),
                 // TMDB's rows and each metadata addon's, in your order (Settings > Addons)
                 for (final a in _order)
                   if (a.manifestUrl == Addon.tmdb.manifestUrl) ...[

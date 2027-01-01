@@ -24,6 +24,16 @@ abstract final class WebosWindow {
   /// Asks for the remote's Back key. Does nothing anywhere but on an LG TV.
   static Future<void> keepBackKey() => setProperty(backKeyPolicy, 'true');
 
+  /// No screen saver while a video plays ([on]): every few minutes the TV asks whether it may
+  /// start, and the native side says no. Unanswered, it took the app's layer off a playing film,
+  /// the subtitles with it, until a key was pressed (a tester's LG, 2027-01-01).
+  static Future<void> keepAwake(bool on) async {
+    if (!WebOS.isTv) return;
+    try {
+      await _channel.invokeMethod<void>('keepAwake', {'on': on ? 1 : 0});
+    } catch (_) {}
+  }
+
   /// Sets one property of the app's window. Quietly does nothing when it cannot (not an LG TV,
   /// or a build without the native side).
   static Future<void> setProperty(String name, String value) async {

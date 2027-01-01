@@ -1228,7 +1228,6 @@ List<PhoneSection> phoneSections({required List<SubtitleFontChoice> fonts}) {
       ),
     ]),
     PhoneSection('addons', tr('Addons'), tr('Stremio addons for sources and subtitles.'), [
-      _Toggle(AppSettings.userSourcesOnly, tr('User sources only'), tr('Hides built-in scrapers so only installed plugins, addons, IPTV and local media run')),
       _Toggle(AppSettings.showAdultHomeCatalogs, tr('Show 18+ extensions & catalogs'), tr('Off hides 18+ extensions and catalogs from Home, Discover, Search, and Anime')),
       _Toggle(AppSettings.animeAdult, tr('Show 18+ anime (AniList)'), tr('Include adult AniList titles and tags in the Anime tab')),
       _Toggle(AppSettings.addonsAutoUpdate, tr('Auto-update addons on launch'), tr('Checks installed addon manifests and repos automatically')),

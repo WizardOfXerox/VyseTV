@@ -87,7 +87,7 @@ class _MangaSourcesPageState extends State<MangaSourcesPage> {
           builder: (context, adult, _) => ValueListenableBuilder<List<String>>(
             valueListenable: MangaSites.pinned,
             builder: (context, pinned, _) {
-              final activeSites = MangaSites.active;
+              final activeSites = MangaSites.all;
               final shown = [
                 for (final s in activeSites)
                   if ((adult || !s.nsfw) &&

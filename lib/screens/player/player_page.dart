@@ -77,6 +77,7 @@ import '../../data/subtitles/mkv_subtitle_index.dart';
 import '../../data/subtitles/sound_listener.dart';
 import '../../data/subtitles/sound_sync.dart';
 import '../../data/subtitles/subtitle_style.dart';
+import '../../data/subtitles/subtitle_choice.dart';
 import '../../data/subtitles/subtitle_match.dart';
 import '../../data/subtitles/subtitles.dart' as sub;
 import '../../data/subtitles/subtitle_tts.dart';
@@ -4677,14 +4678,15 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     } catch (_) {}
   }
 
-  /// The automatic subtitle: the first file in your language, and when that one won't load, the
-  /// next in the same language (up to five), before saying it couldn't. Stops as soon as another
+  /// The automatic subtitle: the file in your language that suits the video best ([_bestFirst]),
+  /// and when that one won't load, the next (up to five), before saying it couldn't. Stops as soon as another
   /// is picked (by you, or by a newer load). It used to try the first only, and one link that
   /// failed left a film with no subtitles while others in your language were in the list (which
   /// file comes first changes with which sites answered in time).
   Future<void> _autoSubtitle(int id, List<sub.SubtitleTrack> mine) async {
     final real = mine.where((t) => !t.translated).toList();
-    final order = real.isNotEmpty ? real : mine.take(1).toList();
+    final order = real.isNotEmpty ? await _bestFirst(id, real) : mine.take(1).toList();
+    if (order == null) return; // (another was picked meanwhile)
     sub.SubtitleTrack? first;
     var tried = 0;
     for (final t in order) {
@@ -4707,6 +4709,89 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
       icon: Icons.error_outline_rounded,
     );
   }
+
+  /// [mine], the ones that suit this video best first (subtitle_choice.dart). Five are fetched
+  /// and looked into, those whose names suit it first, and five more (twice at most) while none
+  /// is for a video this long; the rest stay behind them as they were. Null when another subtitle
+  /// was picked, or another video opened, while it looked. Three at a time: a site asked for
+  /// six at once refused some of them.
+  ///
+  /// It waits for the slow sites 2.5 seconds at most once one has answered, and on mpv for the
+  /// video to start, so its real length is known (there is nothing to read before that). Media3
+  /// and a TV's own player take a file without a stop only as the video opens: there the title's
+  /// running time has to do until the video has started.
+  Future<List<sub.SubtitleTrack>?> _bestFirst(int id, List<sub.SubtitleTrack> mine) async {
+    final seq = _subSeq;
+    bool over() => !mounted || id != _loadId || _subsChosen || _subSeq != seq;
+    final own = _ownFiles, ownUrls = {for (final t in own) t.url};
+    final name = _pick?.stream.filename;
+    final open = mine.where((t) => !_subFailed.contains(t.url)).toList();
+    final all = byName(open.where((t) => t.lang == open.first.lang).toList(), videoName: name, own: ownUrls);
+    if (all.length < 2) return mine;
+    final got = <String, SubtitleCandidate>{};
+    Future<void> look(sub.SubtitleTrack t) async {
+      try {
+        got[t.url] = SubtitleCandidate(t, _spans(parseCues(_subCache[t.url] ??= await sub.fetchSubtitleContent(t))));
+      } catch (e) {
+        SubLog.line('CHOICE ${t.provider} ${SubLog.clip(t.release, 50)}: would not load ($e)');
+      }
+    }
+
+    // a file that came with the stream, in another language: in time with it, so a guide to the rest
+    final guide = own.where((t) => !all.any((f) => f.url == t.url)).firstOrNull;
+    const step = Duration(milliseconds: 100), each = 5;
+    var ranked = const <SubtitleScore>[];
+    for (var round = 0; round < 3 && round * each < all.length; round++) {
+      final waiting = [...all.skip(round * each).take(each), if (round == 0) ?guide];
+      final before = got.length;
+      var lanes = 3;
+      for (var n = lanes; n > 0; n--) {
+        unawaited(() async {
+          while (waiting.isNotEmpty && !over()) {
+            await look(waiting.removeAt(0));
+          }
+          lanes--;
+        }());
+      }
+      for (var i = 0, since = 0; lanes > 0 && i < 80 && since < 25; i++) {
+        await Future<void>.delayed(step);
+        if (over()) return null;
+        if (got.length > before) since++;
+      }
+      waiting.clear();
+      for (var i = 0; i < 200 && !_notMpv && !_started; i++) {
+        await Future<void>.delayed(step);
+        if (over()) return null;
+      }
+      if (over()) return null;
+      final exact = _started && _duration.value > Duration.zero;
+      final minutes = _ep?.runtime ?? (_ep == null ? widget.runtime : null);
+      final length = exact ? _duration.value.inMilliseconds / 1000 : (minutes == null || minutes <= 0 ? null : minutes * 60.0);
+      ranked = rankSubtitles(
+        [for (final t in all) ?got[t.url]],
+        length: length,
+        rough: !exact,
+        videoName: name,
+        own: ownUrls,
+        reference: guide == null ? null : got[guide.url]?.lines,
+      );
+      if (ranked.isNotEmpty && suits(ranked.first.file, length, rough: !exact)) break;
+    }
+    for (final s in ranked) {
+      SubLog.line('CHOICE ${s.score.toStringAsFixed(0)}: ${s.file.track.provider} ${SubLog.clip(s.file.track.release, 50)}${s.why.isEmpty ? '' : ' (${s.why})'}');
+    }
+    final best = [for (final s in ranked) s.file.track];
+    return [...best, ...mine.where((t) => !best.any((b) => b.url == t.url))];
+  }
+
+  static List<Span> _spans(Iterable<SyncCue> cues) => [for (final c in cues) (c.start, c.end)];
+
+  /// The subtitle files that came with the stream playing (a source's own captions, a torrent's
+  /// files): made for this very video, so the others can be timed by them. Whole ones only.
+  List<sub.SubtitleTrack> get _ownFiles => [
+    if (_source < _sources.length) ..._sources[_source].subtitles,
+    ..._builtIn.where((t) => !_isBuiltIn(t.url)),
+  ].where((t) => !t.translated && !Understood.partial(t)).toList();
 
   /// [tracks] with the playing link's own subtitle files first (a Cinejoy server's captions, made
   /// for that very stream), in place of any other link's.
@@ -5170,6 +5255,9 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     if (run != _syncRun || !mounted) return;
     SubLog.line('AUTO-SYNC from the index ($ref): ${v.kind.name}: ${v.why}');
     if (v.kind != AutoSyncKind.fits) {
+      // another file may be for this cut
+      if (await _tryOthersBy(run, ref.lines, [(0, end + 1)], whole: true)) return;
+      if (run != _syncRun || !mounted) return;
       // (mpv may still hear something as it plays)
       if (_autoSyncSid != null) return _syncSay(tr("Following the video's own subtitles as it plays…"));
       return _syncSay(tr("No clear match with the video's own subtitles. Try another file"), done: true);
@@ -5177,6 +5265,40 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     _stopListening();
     _follow(v.map!, by: "the video's own subtitles");
   }
+
+  /// The file timed by one that came with the stream or the torrent ([_ownFiles]), in whatever
+  /// language: whole, so it is known at once, and nothing has to be listened to. When the file in
+  /// use doesn't fit it, the others in its language are tried. True when that settled it.
+  Future<bool> _autoSyncFromOwn(int run) async {
+    final active = _activeSubTrack, file = _syncFile;
+    final own = _ownFiles;
+    if (active == null || file == null || own.any((t) => t.url == active.url)) return false;
+    final refs = [...own.where((t) => t.lang == active.lang), ...own.where((t) => t.lang != active.lang && t.lang == 'en'), ...own.where((t) => t.lang != active.lang && t.lang != 'en')];
+    for (final r in refs.take(2)) {
+      if (_syncMap == null) _syncSay(tr("Reading the video's own subtitles…"));
+      final List<Span> lines;
+      try {
+        lines = _spans(parseCues(_subCache[r.url] ??= await sub.fetchSubtitleContent(r)));
+      } catch (_) {
+        continue;
+      }
+      if (run != _syncRun || !mounted) return true;
+      if (lines.length < 50) continue;
+      final v = await fitInBackground(lines, file, [(0, _wholeOf(lines))], whole: true);
+      if (run != _syncRun || !mounted) return true;
+      SubLog.line('AUTO-SYNC by the ${r.language} file that came with the stream: ${v.kind.name}: ${v.why}');
+      if (v.kind == AutoSyncKind.fits) {
+        // (checked by ear a few minutes on, where the film can be heard)
+        _follow(v.map!, by: "the video's own subtitles", listened: _torrent == null && !_tvPlayer);
+        return true;
+      }
+      if (await _tryOthersBy(run, lines, [(0, _wholeOf(lines))], whole: true)) return true;
+      if (run != _syncRun || !mounted) return true;
+    }
+    return false;
+  }
+
+  double _wholeOf(List<Span> lines) => math.max(lines.last.$2, _started ? _duration.value.inMilliseconds / 1000 : 0) + 1;
 
   /// Takes the video's own track off mpv's second subtitle.
   void _stopListening() {
@@ -5480,6 +5602,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     if (_syncFile == null || media == null || _earFor == media.uri || _syncMap != null) return;
     _earFor = media.uri;
     final run = _syncRun;
+    if (await _autoSyncFromOwn(run) || run != _syncRun || !mounted) return;
     // the film playing, its length and tracks known (and not competing with its start)
     for (var i = 0; i < 90 && (!_started || _duration.value <= Duration.zero || _reopening); i++) {
       await Future<void>.delayed(const Duration(seconds: 1));
@@ -5696,7 +5819,21 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
   /// made by translation) are timed against the same stretches, nothing more listened to.
   /// The first that fits is remembered with its timing; picked by the app, it is switched to
   /// (and in time at once); picked by you, it is named instead, yours stays. True when one fit.
-  Future<bool> _tryOtherFiles(int run, List<Heard> heard) async {
+  Future<bool> _tryOtherFiles(int run, List<Heard> heard) => _tryOthers(run, (lines) async {
+    if (heard.any((h) => h.words != null)) {
+      final p = await placeInBackground(heard, lines);
+      return (AutoSyncVerdict(p.map == null ? AutoSyncKind.unclear : AutoSyncKind.fits, map: p.map, why: p.why), 'the words spoken');
+    }
+    return (await fitToSpeechInBackground(heard, spokenLines(lines)), 'the dialogue');
+  });
+
+  /// The same, judged by the video's own subtitles ([video], known within [known]).
+  Future<bool> _tryOthersBy(int run, List<Span> video, List<Span> known, {bool whole = false}) => _tryOthers(
+    run,
+    (lines) async => (await fitInBackground(video, [for (final l in lines) (l.$1, l.$2)], known, whole: whole), "the video's own subtitles"),
+  );
+
+  Future<bool> _tryOthers(int run, Future<(AutoSyncVerdict, String)> Function(List<(double, double, String)>) judge) async {
     final active = _activeSubTrack;
     if (active == null) return false;
     final others = _subtitleTracks.where((t) => t.lang == active.lang && t.url != active.url && !t.translated && !_cameWithVideo(t)).take(5).toList();
@@ -5712,16 +5849,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
       if (run != _syncRun || !mounted) return true;
       if (cues.length < 50) continue;
       final lines = [for (final c in cues) (c.start, c.end, c.text)];
-      final AutoSyncVerdict v;
-      final String by;
-      if (heard.any((h) => h.words != null)) {
-        final p = await placeInBackground(heard, lines);
-        v = AutoSyncVerdict(p.map == null ? AutoSyncKind.unclear : AutoSyncKind.fits, map: p.map, why: p.why);
-        by = 'the words spoken';
-      } else {
-        v = await fitToSpeechInBackground(heard, spokenLines(lines));
-        by = 'the dialogue';
-      }
+      final (v, by) = await judge(lines);
       if (run != _syncRun || !mounted) return true;
       SubLog.line('AUTO-SYNC another file (${t.provider} ${t.release}): ${v.kind.name}: ${v.why}');
       if (v.kind != AutoSyncKind.fits) continue;
@@ -5840,8 +5968,11 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
       if (v.kind == AutoSyncKind.fits) return _follow(v.map!, by: "the video's own subtitles");
       // nothing clear after a couple of hundred lines, and nothing found before: let it go
       if (heard >= AutoSync.maxLines && _syncMap == null) {
+        final lines = a.heard, played = a.played;
         _stopListening();
-        _syncSay(tr("No clear match with the video's own subtitles. Try another file"), done: true);
+        unawaited(_tryOthersBy(run, lines, played).then((found) {
+          if (!found && run == _syncRun && mounted) _syncSay(tr("No clear match with the video's own subtitles. Try another file"), done: true);
+        }));
       }
     }, onError: (Object e) {
       _autoSyncBusy = false;

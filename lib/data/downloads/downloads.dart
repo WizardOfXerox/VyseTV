@@ -24,6 +24,7 @@ import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../../core/lang.dart';
+import '../../core/platform/platform_detector.dart';
 import '../../models/manga/manga_chapter.dart';
 import '../manga/plugin_comics.dart' show pagesOf, pictureHeaders;
 import '../manga/sites/fixed_picture.dart' show SitePictures, untangledPng;
@@ -36,6 +37,7 @@ import '../subtitles/subtitles.dart'
     show SubtitleTrack, exactLanguage, fetchSubtitleContent, fetchSubtitlesFor, inLanguage, preferredLang;
 import '../sources/torrents.dart';
 import 'download_engine.dart';
+import 'download_folder.dart';
 
 export 'download_engine.dart'
     show
@@ -403,12 +405,17 @@ class Downloads extends ChangeNotifier {
   /// The folder new downloads go in: the one picked in Settings > Playback > Downloads while it
   /// can be written to (a USB drive that was taken out can't), else the usual one. What was
   /// downloaded before stays where it went.
-  Future<Directory> root() async {
+  ///
+  /// [ask]: a download is starting, so an older Android may ask for leave to write there.
+  Future<Directory> root({bool ask = false}) async {
     final want = AppSettings.downloadFolder.value;
     if (_root != null && (_pinned || _rootFor == want)) return _root!;
-    final d = _root = await _findRoot(want);
-    // (a picked folder out of reach, a drive taken out, is looked for again next time)
-    _rootFor = want.isEmpty || d.path == want ? want : null;
+    final shared = want.isEmpty ? await DownloadFolder.shared(ask: ask) : null;
+    final d = _root = await _findRoot(want, shared);
+    // (a picked folder out of reach, a drive taken out, is looked for again next time; so is a
+    // phone's Download folder until it may be written to)
+    final settled = want.isEmpty ? !DownloadFolder.drives || PlatformDetector.isTV() || d.path == shared : d.path == want;
+    _rootFor = settled ? want : null;
     return d;
   }
 
@@ -418,7 +425,7 @@ class Downloads extends ChangeNotifier {
   static Future<Directory?> _writable(Directory d) async {
     try {
       await d.create(recursive: true);
-      final probe = File('${d.path}${Platform.pathSeparator}.vyse-write-test');
+      final probe = File('${d.path}${Platform.pathSeparator}vyse-write-test.tmp');
       await probe.writeAsString('ok');
       await probe.delete();
       return d;
@@ -427,9 +434,10 @@ class Downloads extends ChangeNotifier {
     }
   }
 
-  static Future<Directory> _findRoot(String chosen) async {
-    if (chosen.isNotEmpty) {
-      final d = await _writable(Directory(chosen));
+  static Future<Directory> _findRoot(String chosen, String? shared) async {
+    for (final folder in [chosen, ?shared]) {
+      if (folder.isEmpty) continue;
+      final d = await _writable(Directory(folder));
       if (d != null) return d;
     }
     Future<Directory?> make(Future<Directory?> Function() base, {String? sub}) async {
@@ -439,7 +447,7 @@ class Downloads extends ChangeNotifier {
         final d = Directory(sub == null ? b.path : '${b.path}${Platform.pathSeparator}$sub');
         await d.create(recursive: true);
         // can it be written to? (a sandboxed Mac without the entitlement can't)
-        final probe = File('${d.path}${Platform.pathSeparator}.vyse-write-test');
+        final probe = File('${d.path}${Platform.pathSeparator}vyse-write-test.tmp');
         await probe.writeAsString('ok');
         await probe.delete();
         return d;
@@ -504,6 +512,35 @@ class Downloads extends ChangeNotifier {
     try {
       final dir = await getApplicationSupportDirectory();
       _index = File('${dir.path}${Platform.pathSeparator}downloads.json');
+    } catch (_) {}
+    await _read();
+  }
+
+  /// For tests: the app closed and opened again.
+  @visibleForTesting
+  Future<void> debugRestart() async {
+    _items.clear();
+    _away.clear();
+    await _read();
+  }
+
+  /// For tests: the list written now.
+  @visibleForTesting
+  Future<void> debugSaveNow() => _save(force: true);
+
+  /// Finished ones whose folder can't be reached now (a USB drive taken out): not shown, and
+  /// kept in the saved list for when it is back.
+  final _away = <DownloadItem>[];
+
+  /// The file that says [d] is whole: an HLS stream's playlist, a chapter's list of pages.
+  static File _proof(DownloadItem d) => switch (d.kind) {
+    DownloadKind.hls => File('${d.path}${Platform.pathSeparator}index.m3u8'),
+    DownloadKind.manga => File('${d.path}${Platform.pathSeparator}pages.json'),
+    _ => File(d.path),
+  };
+
+  Future<void> _read() async {
+    try {
       if (await _index!.exists()) {
         final list = json.decode(await _index!.readAsString()) as List;
         for (final j in list) {
@@ -512,6 +549,15 @@ class Downloads extends ChangeNotifier {
         }
       }
     } catch (_) {}
+    if (Platform.isIOS) {
+      try {
+        final now = (await getApplicationDocumentsDirectory()).path;
+        for (final d in _items) {
+          d.path = inHomeNow(d.path, now);
+          d.subtitles = [for (final s in d.subtitles) {...s, 'path': inHomeNow(s['path'] ?? '', now)}];
+        }
+      } catch (_) {}
+    }
     // a finished one whose file was deleted outside the app is no longer there to play.
     // On Android, also check the alternate Download/Downloads folder name (upstream #21/#20).
     var healedPaths = false;
@@ -533,7 +579,13 @@ class Downloads extends ChangeNotifier {
           healedPaths = true;
         }
       }
-      if (!there) _items.remove(d);
+      if (!there && await _proof(d).exists()) {
+        there = true;
+      }
+      if (!there) {
+        _items.remove(d);
+        if (!await File(d.path).parent.exists()) _away.add(d);
+      }
     }
     if (healedPaths) unawaited(_save(force: true));
     // Reset stale byte counts if an incomplete .part file disappeared outside the app.
@@ -546,6 +598,109 @@ class Downloads extends ChangeNotifier {
     _wireNetworkPolicy();
     WatchNext.syncAllDownloads(_items);
     notifyListeners();
+    try {
+      await _findChapters();
+    } catch (_) {}
+  }
+
+  /// An iPhone gives the app's folder a new name at every update, so a path saved before one
+  /// leads nowhere after it: [path] in the folder as it is [now] (".../Documents").
+  @visibleForTesting
+  static String inHomeNow(String path, String now) {
+    final m = RegExp(r'^.*/Containers/Data/Application/[^/]+/Documents(?=/)').firstMatch(path);
+    return m == null ? path : '$now${path.substring(m.end)}';
+  }
+
+  static const _foundChapter = 'saved:';
+
+  /// Manga chapters that are on the device but not in the list. Until 1.2.0 every start dropped
+  /// them from it (it looked for a stream's playlist in them) and left their pages where they
+  /// were. One saved since has its own record beside its pages; an older one is listed by its
+  /// folders' names, the series' and the chapter's.
+  Future<void> _findChapters() async {
+    final sep = Platform.pathSeparator;
+    final known = {for (final d in [..._items, ..._away]) d.path};
+    final found = <DownloadItem>[];
+    for (final place in await _places()) {
+      final manga = Directory('${place.path}${sep}Manga');
+      if (!await manga.exists()) continue;
+      await for (final series in manga.list(followLinks: false)) {
+        if (series is! Directory) continue;
+        await for (final dir in series.list(followLinks: false)) {
+          if (dir is! Directory || known.contains(dir.path)) continue;
+          final proof = File('${dir.path}${sep}pages.json');
+          if (!await proof.exists()) continue;
+          final record = File('${dir.path}$sep$_record');
+          if (await record.exists()) {
+            try {
+              final j = (json.decode(await record.readAsString()) as Map).cast<String, dynamic>();
+              final d = DownloadItem.fromJson({...j, 'path': dir.path, 'state': DownloadState.done.name});
+              if (d != null && !_items.any((x) => x.url == d.url)) found.add(d);
+              continue;
+            } catch (_) {}
+          }
+          final pages = json.decode(await proof.readAsString());
+          if (pages is! List || pages.isEmpty) continue;
+          final title = series.path.split(sep).last, chapter = dir.path.split(sep).last;
+          var size = 0;
+          await for (final f in dir.list(followLinks: false)) {
+            if (f is File) size += await f.length();
+          }
+          found.add(DownloadItem._(
+            id: '$_foundChapter${dir.path.hashCode.toUnsigned(32)}',
+            title: title,
+            detail: chapter,
+            poster: null,
+            kind: DownloadKind.manga,
+            url: '$_foundChapter${dir.path}',
+            headers: const {},
+            exactHeaders: false,
+            torrentHash: null,
+            torrentFile: null,
+            trackers: const [],
+            torrentTitle: null,
+            audioLanguage: null,
+            subtitleLanguage: null,
+            path: dir.path,
+            added: (await proof.stat()).modified,
+            state: DownloadState.done,
+            received: size,
+            total: size,
+            parts: pages.length,
+            partsDone: pages.length,
+            meta: {
+              'series': {'id': '$_foundChapter${series.path}', 'title': title, 'url': ''},
+              'chapter': {
+                'id': '$_foundChapter${dir.path}',
+                'name': chapter,
+                'url': '',
+                'number': ?double.tryParse(RegExp(r'\d+(\.\d+)?').firstMatch(chapter)?[0] ?? ''),
+              },
+            },
+          ));
+        }
+      }
+    }
+    if (found.isEmpty) return;
+    _items
+      ..addAll(found)
+      ..sort((a, b) => b.added.compareTo(a.added));
+    _changed(save: true);
+  }
+
+  static const _record = 'chapter.json';
+
+  /// Where downloads may be: the folder in use, and the app's own one from before.
+  Future<List<Directory>> _places() async {
+    final out = [await root()];
+    if (!_pinned && Platform.isAndroid) {
+      try {
+        final own = await getExternalStorageDirectory();
+        if (own != null) out.add(Directory('${own.path}${Platform.pathSeparator}Downloads'));
+      } catch (_) {}
+    }
+    final seen = <String>{};
+    return [for (final d in out) if (seen.add(d.path)) d];
   }
 
   Future<void> _save({bool force = false}) async {
@@ -556,7 +711,7 @@ class Downloads extends ChangeNotifier {
     if (f == null) return;
     try {
       final tmp = File('${f.path}.tmp');
-      await tmp.writeAsString(json.encode([for (final d in _items) d.toJson()]));
+      await tmp.writeAsString(json.encode([for (final d in [..._items, ..._away]) d.toJson()]));
       await tmp.rename(f.path);
     } catch (_) {}
   }
@@ -590,7 +745,7 @@ class Downloads extends ChangeNotifier {
     if (same != null) {
       throw DownloadRefused(same.state == DownloadState.done ? tr("It's already in Downloads.") : tr("It's already downloading."));
     }
-    final dir = await root();
+    final dir = await root(ask: true);
     final name = _safeName([r.title, if (r.detail.isNotEmpty) r.detail.split(' · ').first].join(' '));
     final String path;
     if (r.kind == DownloadKind.hls) {
@@ -632,7 +787,17 @@ class Downloads extends ChangeNotifier {
       return same;
     }
     final series = r.meta['series'] is Map ? r.meta['series'] as Map : const {};
-    final dir = Directory('${(await root()).path}${Platform.pathSeparator}Manga${Platform.pathSeparator}${_safeName('${series['title'] ?? r.title}')}');
+    final dir = Directory('${(await root(ask: true)).path}${Platform.pathSeparator}Manga${Platform.pathSeparator}${_safeName('${series['title'] ?? r.title}')}');
+    final name = _safeName(r.detail.isEmpty ? r.title : r.detail.split(' · ').first);
+    // one found on the device without its record is this chapter: it gets one, and its pages stay
+    final found = _items.where((d) => d.url.startsWith(_foundChapter) && d.path == '${dir.path}${Platform.pathSeparator}$name').firstOrNull;
+    if (found != null) {
+      final d = DownloadItem.fromJson({...found.toJson(), 'url': r.url, 'detail': r.detail, 'poster': r.poster, 'meta': r.meta})!;
+      _items[_items.indexOf(found)] = d;
+      await _writeRecord(d);
+      _changed(save: true);
+      return d;
+    }
     final d = DownloadItem._(
       id: '${DateTime.now().microsecondsSinceEpoch}${_items.length}',
       title: r.title,
@@ -648,7 +813,7 @@ class Downloads extends ChangeNotifier {
       torrentTitle: null,
       audioLanguage: null,
       subtitleLanguage: null,
-      path: await _free(dir, _safeName(r.detail.isEmpty ? r.title : r.detail.split(' · ').first), null),
+      path: await _free(dir, name, null),
       added: DateTime.now(),
       meta: r.meta,
     );
@@ -707,7 +872,7 @@ class Downloads extends ChangeNotifier {
       if (same.state == DownloadState.failed || same.state == DownloadState.paused) resume(same);
       return same;
     }
-    final dir = Directory('${(await root()).path}${Platform.pathSeparator}Music');
+    final dir = Directory('${(await root(ask: true)).path}${Platform.pathSeparator}Music');
     final name = _safeName([r.title, if (r.detail.isNotEmpty) r.detail].join(' - '));
     final ext = const {'m4a', 'webm', 'mp3', 'opus', 'aac', 'flac', 'mp4'}.contains((r.extension ?? '').toLowerCase())
         ? r.extension!.toLowerCase()
@@ -756,7 +921,7 @@ class Downloads extends ChangeNotifier {
     final sep = Platform.pathSeparator;
     // (a book goes on in the folder it has)
     final before = _items.where((d) => d.bookId == id).firstOrNull;
-    final dir = before != null ? File(before.path).parent : Directory('${(await root()).path}${sep}Audiobooks$sep${_safeName(r.title)}');
+    final dir = before != null ? File(before.path).parent : Directory('${(await root(ask: true)).path}${sep}Audiobooks$sep${_safeName(r.title)}');
     final many = '${(r.meta['chapters'] as num?)?.toInt() ?? 0}'.length;
     final ext = RegExp(r'\.([A-Za-z0-9]{2,4})$').firstMatch(Uri.tryParse(r.url)?.path ?? '')?[1]?.toLowerCase();
     final d = DownloadItem._(
@@ -887,8 +1052,31 @@ class Downloads extends ChangeNotifier {
       final base = i == 1 ? name : '$name ($i)';
       final p = '${dir.path}${Platform.pathSeparator}$base${ext == null ? '' : '.$ext'}';
       final taken = _items.any((d) => d.path == p) || await FileSystemEntity.type(p) != FileSystemEntityType.notFound || (ext != null && await File('$p.part').exists());
-      if (!taken) return p;
+      if (!taken && (ext == null || i > 50 || await _canMake(p))) return p;
     }
+  }
+
+  /// Whether a file can be made at [p]. In a phone's Download folder one left by an earlier
+  /// install of VyseTV is not ours any more: it can't be seen, and can't be written over.
+  static Future<bool> _canMake(String p) async {
+    if (!Platform.isAndroid) return true;
+    try {
+      final f = File(p);
+      await f.parent.create(recursive: true);
+      await f.create(exclusive: true);
+      await f.delete();
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Keeps a folder of pieces or pages out of the phone's gallery.
+  static Future<void> _noGallery(Directory d) async {
+    if (!Platform.isAndroid) return;
+    try {
+      await File('${d.path}${Platform.pathSeparator}.nomedia').create();
+    } catch (_) {}
   }
 
   void pause(DownloadItem d) {
@@ -1366,10 +1554,6 @@ class Downloads extends ChangeNotifier {
         throw HttpException('HTTP ${res.statusCode}');
       }
       final type = (res.headers.contentType?.mimeType ?? '').toLowerCase();
-      if (type == 'text/html') {
-        await res.drain<void>().catchError((Object _) {});
-        throw DownloadRefused(d.kind == DownloadKind.audiobook ? tr("This chapter's file isn't there any more. Try another result for this book.") : tr("This link isn't a video file. Pick another source and try again."));
-      }
       // a stream's playlist at an address that doesn't say so (some addons' hardsub links):
       // known by its type, or by what it starts with
       final body = StreamIterator<List<int>>(res.timeout(Duration(minutes: torrent ? 10 : 2)));
@@ -1382,6 +1566,11 @@ class Downloads extends ChangeNotifier {
       if (playlist) {
         await body.cancel();
         throw const _IsPlaylist();
+      }
+      // (looked into first: some hosts call a playlist or a video a web page)
+      if (type == 'text/html' && !_startsAsVideo(first ?? const [])) {
+        await body.cancel();
+        throw DownloadRefused(d.kind == DownloadKind.audiobook ? tr("This chapter's file isn't there any more. Try another result for this book.") : tr("This link isn't a video file. Pick another source and try again."));
       }
       final whole = RegExp(r'/(\d+)$').firstMatch(res.headers.value(HttpHeaders.contentRangeHeader) ?? '')?[1];
       d
@@ -1419,6 +1608,13 @@ class Downloads extends ChangeNotifier {
     }
   }
 
+  /// An MP4's, a Matroska's or a transport stream's first bytes.
+  static bool _startsAsVideo(List<int> b) =>
+      b.length > 12 &&
+      ((b[4] == 0x66 && b[5] == 0x74 && b[6] == 0x79 && b[7] == 0x70) ||
+          (b[0] == 0x1A && b[1] == 0x45 && b[2] == 0xDF && b[3] == 0xA3) ||
+          (b[0] == 0x47 && b.length > 188 && b[188] == 0x47));
+
   static bool _startsAsPlaylist(List<int> head) {
     var i = 0;
     if (head.length >= 3 && head[0] == 0xEF && head[1] == 0xBB && head[2] == 0xBF) i = 3; // a byte-order mark
@@ -1452,6 +1648,7 @@ class Downloads extends ChangeNotifier {
     final sep = Platform.pathSeparator;
     final dir = Directory(d.path);
     await dir.create(recursive: true);
+    await _noGallery(dir.parent.parent);
     final pages = await pagesOf(MangaChapter(id: d.url, rawName: d.detail, url: ''));
     if (pages.isEmpty) throw DownloadRefused(tr('This chapter has no pages to download (it may be locked on its site).'));
     d
@@ -1462,7 +1659,7 @@ class Downloads extends ChangeNotifier {
     await for (final f in dir.list()) {
       if (f is! File) continue;
       final name = f.uri.pathSegments.last;
-      if (name != 'pages.json' && !name.endsWith('.part')) have[name.split('.').first] = name;
+      if (name != 'pages.json' && name != _record && name != '.nomedia' && !name.endsWith('.part')) have[name.split('.').first] = name;
     }
     final names = List<String?>.filled(pages.length, null);
     var next = 0, got = 0;
@@ -1541,6 +1738,14 @@ class Downloads extends ChangeNotifier {
       );
     }
     d.total = d.received;
+    await _writeRecord(d);
+  }
+
+  /// What [d] is, kept beside its pages: it can be listed again from them alone.
+  static Future<void> _writeRecord(DownloadItem d) async {
+    try {
+      await File('${d.path}${Platform.pathSeparator}$_record').writeAsString(json.encode(d.toJson()));
+    } catch (_) {}
   }
 
   static String _pictureEnding(List<int> b) {
@@ -1559,6 +1764,7 @@ class Downloads extends ChangeNotifier {
     if (d.exactHeaders || d.headers.isNotEmpty) proxy.useHeaders(source, d.headers, exact: d.exactHeaders);
     final dir = Directory(d.path);
     await dir.create(recursive: true);
+    await _noGallery(dir);
     final planFile = File('${dir.path}${Platform.pathSeparator}plan.json');
     Future<List<List<String>>> loadPlan({bool rebuild = false}) async {
       if (!rebuild && await planFile.exists()) {

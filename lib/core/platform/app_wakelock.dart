@@ -4,6 +4,8 @@ import 'package:wakelock_plus/wakelock_plus.dart';
 
 import 'apple_tv.dart';
 import 'tizen_tv.dart';
+import 'webos.dart';
+import 'webos_window.dart';
 
 /// Coordinates screen wake-lock requests across independent owners (video playback,
 /// keep-awake-idle setting, novel reader) so releasing one never drops another's active lock.
@@ -20,6 +22,10 @@ abstract final class AppWakelock {
     final want = _reasons.isNotEmpty;
     if (want == _held) return;
     _held = want;
+    if (WebOS.isTv) {
+      unawaited(WebosWindow.keepAwake(want));
+      return;
+    }
     if (LinuxTv.isTv) return;
     if (AppleTv.isTv) {
       unawaited(AppleTv.keepAwake(want));

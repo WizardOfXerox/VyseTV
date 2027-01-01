@@ -22,6 +22,7 @@ import shared_preferences_foundation
 import sqflite_darwin
 import torrserver_flutter
 import url_launcher_macos
+import vyse_browser
 import wakelock_plus
 import window_manager
 
@@ -43,6 +44,7 @@ func RegisterGeneratedPlugins(registry: FlutterPluginRegistry) {
   SqflitePlugin.register(with: registry.registrar(forPlugin: "SqflitePlugin"))
   TorrserverFlutterPlugin.register(with: registry.registrar(forPlugin: "TorrserverFlutterPlugin"))
   UrlLauncherPlugin.register(with: registry.registrar(forPlugin: "UrlLauncherPlugin"))
+  VyseBrowserPlugin.register(with: registry.registrar(forPlugin: "VyseBrowserPlugin"))
   WakelockPlusMacosPlugin.register(with: registry.registrar(forPlugin: "WakelockPlusMacosPlugin"))
   WindowManagerPlugin.register(with: registry.registrar(forPlugin: "WindowManagerPlugin"))
 }

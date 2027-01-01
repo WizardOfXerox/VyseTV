@@ -43,24 +43,22 @@ class _TempPaths extends PathProviderPlatform {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  group('User Sources Only mode (Issue #5)', () {
+  group('Sources and addons', () {
     setUp(() async {
       SharedPreferences.setMockInitialValues({});
       await AppSettings.initialize();
-      AppSettings.userSourcesOnly.set(false);
     });
 
-    tearDown(() {
-      AppSettings.userSourcesOnly.set(false);
-    });
-
-    test('hides built-in film, anime, manga, and knaben sources while unwrapping vyse://plugin links', () async {
+    test('the built-in sources are always there, also where "own sources only" was left on; vyse://plugin links unwrap', () async {
+      // (the option is gone since 2027-01-01: a saved "on" must not hide anything)
+      SharedPreferences.setMockInitialValues({'sources.userOnly': true});
+      await AppSettings.initialize();
       expect(normalizeRepoUrl('vyse://plugin?repo=https%3A%2F%2Fexample.com%2Frepo.json'), 'https://example.com/repo.json');
       expect(normalizeRepoUrl('vysetv://plugin?url=https://github.com/user/my-repo'), 'https://raw.githubusercontent.com/user/my-repo/HEAD/repo.json');
 
       expect(activeFilmSources(), isNotEmpty);
       expect(animeServersFor(const Anime(id: 1, romaji: 'Test')), isNotEmpty);
-      expect(MangaSites.active, isNotEmpty);
+      expect(MangaSites.all, isNotEmpty);
 
       Addons.list.value = [
         ...Addon.builtIns,
@@ -74,12 +72,6 @@ void main() {
       ];
       expect(Addons.streamAddons.any((a) => a.manifestUrl == Addon.knaben.manifestUrl), isTrue);
 
-      AppSettings.userSourcesOnly.set(true);
-
-      expect(activeFilmSources(), isEmpty);
-      expect(animeServersFor(const Anime(id: 1, romaji: 'Test')), isEmpty);
-      expect(MangaSites.active, isEmpty);
-      expect(Addons.streamAddons.any((a) => a.manifestUrl == Addon.knaben.manifestUrl), isFalse);
       expect(Addons.streamAddons.any((a) => a.manifestUrl == 'https://user-addon.test/manifest.json'), isTrue);
     });
 

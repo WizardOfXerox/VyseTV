@@ -32,6 +32,12 @@ void main() {
         case '/seg0.ts' || '/seg1.ts' || '/typed/seg0.ts' || '/typed/seg1.ts':
           r.headers.contentType = ContentType('video', 'mp2t');
           r.add(List<int>.generate(188 * 20, (i) => i % 188 == 0 ? 0x47 : i & 0xff));
+        case '/called-a-page':
+          r.headers.contentType = ContentType.html;
+          r.write(_playlist);
+        case '/video-called-a-page':
+          r.headers.contentType = ContentType.html;
+          r.add([0, 0, 0, 24, 0x66, 0x74, 0x79, 0x70, ...List.filled(400, 1)]);
         case '/page':
           r.headers.contentType = ContentType.html;
           r.write('<html><body>not a video</body></html>');
@@ -64,7 +70,7 @@ void main() {
     return d;
   }
 
-  for (final (name, path) in [('with no type and no .m3u8', '/hardsub'), ("with a playlist's type", '/typed/stream')]) {
+  for (final (name, path) in [('with no type and no .m3u8', '/hardsub'), ("with a playlist's type", '/typed/stream'), ('its host calls a web page', '/called-a-page')]) {
     test('a "file" that is a playlist $name downloads as a stream', () async {
       final d = await settle(await Downloads.instance.add(DownloadRequest(
         title: 'Witch Hat Atelier ${path.hashCode}',
@@ -81,6 +87,13 @@ void main() {
       expect(d.partsDone, 2);
     });
   }
+
+  test('a video its host calls a web page is downloaded', () async {
+    final d = await settle(await Downloads.instance.add(DownloadRequest(title: 'Odd host', detail: 'S01E01', kind: DownloadKind.file, url: '$base/video-called-a-page')));
+    expect(d.error, isNull);
+    expect(d.state, DownloadState.done);
+    expect(File(d.path).lengthSync(), 408);
+  });
 
   test('a web page is still refused', () async {
     final d = await settle(await Downloads.instance.add(DownloadRequest(title: 'A page', detail: 'S01E01', kind: DownloadKind.file, url: '$base/page')));
