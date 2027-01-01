@@ -58,6 +58,7 @@ Future<DownloadRequest?> resolveEpisodeDownload(
           kind: hls ? DownloadKind.hls : DownloadKind.file,
           url: s.url,
           headers: s.headers,
+          exactHeaders: s.exactHeaders,
           subtitleLanguage: AppSettings.subtitleLanguage.value,
           meta: meta,
         );

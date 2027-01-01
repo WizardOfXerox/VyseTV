@@ -2159,7 +2159,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
           kind: src.hls ? DownloadKind.hls : DownloadKind.file,
           url: url,
           headers: src.headers,
-          exactHeaders: widget.server is DirectPlayback,
+          exactHeaders: widget.server is DirectPlayback || _pick?.stream.exactHeaders == true,
           audioLanguage: _audioNow?.language,
           subtitleLanguage: AppSettings.subtitleLanguage.value,
           meta: meta,
@@ -3191,7 +3191,9 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
         setState(() {
           _loadNote = null;
           _loadingSources = false;
-          _error = tr("{name} found nothing for this on your device. Ask the host to pick another source.", {'name': ref.name});
+          _error = Addons.canFind(ref)
+              ? tr("{name} found nothing for this on your device. Ask the host to pick another source.", {'name': ref.name})
+              : tr('The host plays this with {name}, a CloudStream extension you do not have on this device. Ask the host to pick another source.', {'name': ref.name});
         });
         return;
       }

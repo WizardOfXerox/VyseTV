@@ -98,7 +98,12 @@ static void my_application_activate(GApplication* application) {
     fl_view_set_background_color(view, &background_color);
   }
   gtk_widget_show(GTK_WIDGET(view));
-  gtk_container_add(GTK_CONTAINER(window), GTK_WIDGET(view));
+  // Room over the picture for a browser page (packages/vyse_browser); it
+  // draws nothing itself.
+  GtkWidget* overlay = gtk_overlay_new();
+  gtk_widget_show(overlay);
+  gtk_container_add(GTK_CONTAINER(overlay), GTK_WIDGET(view));
+  gtk_container_add(GTK_CONTAINER(window), overlay);
 
   // Show the window when Flutter renders.
   // Requires the view to be realized so we can start rendering.

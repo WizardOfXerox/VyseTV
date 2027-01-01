@@ -330,6 +330,9 @@ abstract final class SubtitleStyle {
     }
   }
 
+  /// The outline there at its usual thickness, or not at all: what Media3 can do.
+  static void setOutline(bool on) => AppSettings.subtitleOutline.set(on ? AppSettings.subtitleOutline.fallback : 0);
+
   static String _rgb(int argb) => '#${(argb & 0xFFFFFF).toRadixString(16).padLeft(6, '0').toUpperCase()}';
 
   /// The parts of the subtitle look Media3 can't draw (it has one outline, no shadow, its own

@@ -41,21 +41,32 @@ class StreamProxy {
   }
   final _vod = <String, String>{}; // finished (VOD) playlists never change; keep their text
   final _hosts = <String, Map<String, String>>{}; // hosts that want their own headers (anime sources)
-  final _exact = <String>{}; // of those, the ones that get nothing else (a link you pasted)
+  final _exact = <String>{}; // of those, the ones that get nothing else (a link you pasted, a CloudStream extension's)
+  final _lent = <String>{}; // of those, the ones that have a playlist's (the next playlist's replace them)
 
   /// The headers [url]'s host insists on (Referer, Origin, a cookie…), sent instead of the
   /// spoofed ones. The hosts its playlists point to (segment CDNs) get the same, unless they
   /// have their own.
   ///
   /// [exact]: and nothing more. Without it the relay still adds the Referer and Origin it sends
-  /// everywhere (Movy's), which the sources were tested with; a link of your own gets none.
+  /// everywhere (Movy's), which the sources were tested with; a link of your own gets none, nor
+  /// does a CloudStream extension's: it says itself what its site wants.
   void useHeaders(String url, Map<String, String> headers, {bool exact = false}) {
     final host = Uri.parse(url).host;
     if (exact) {
       _exact.add(host);
       _hosts[host] = headers;
-    } else if (headers.isNotEmpty) {
+      _lent.remove(host);
+      return;
+    }
+    // (an earlier link's "nothing more" is not this one's)
+    if (_exact.remove(host)) {
+      _hosts.remove(host);
+      _lent.remove(host);
+    }
+    if (headers.isNotEmpty) {
       _hosts[host] = headers;
+      _lent.remove(host);
     }
   }
 
@@ -335,11 +346,20 @@ class StreamProxy {
     final own = _hosts[base.host];
     String abs(String u) {
       final r = base.resolve(u).toString();
-      if (own != null) {
-        final host = Uri.parse(r).host;
-        if (!_hosts.containsKey(host)) {
+      final host = Uri.parse(r).host;
+      if (own == null) {
+        // (a playlist that wants nothing of its own doesn't go on with another's)
+        if (_lent.remove(host)) {
+          _hosts.remove(host);
+          _exact.remove(host);
+        }
+      } else {
+        // (one video host can serve several sites, each with a Referer of its own: the site
+        // playing now is the one that counts)
+        if (host != base.host && (!_hosts.containsKey(host) || _lent.contains(host))) {
           _hosts[host] = own;
-          if (_exact.contains(base.host)) _exact.add(host);
+          _lent.add(host);
+          _exact.contains(base.host) ? _exact.add(host) : _exact.remove(host);
         }
       }
       return r;

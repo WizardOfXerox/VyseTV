@@ -10,6 +10,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../addons.dart';
+import '../cloudstream/cs_catalogs.dart';
 import 'js_plugins.dart';
 
 abstract final class PluginCatalogs {
@@ -37,7 +38,7 @@ abstract final class PluginCatalogs {
   static AddonCatalog addonCatalog(PluginEntry p, PluginCatalog c) => AddonCatalog(
     type: c.kind,
     id: '${p.id}/${c.id}',
-    name: '${plainName(p.name)} · ${c.name}',
+    name: c.name == plainName(p.name) ? c.name : '${plainName(p.name)} · ${c.name}',
     genres: c.genres,
     genreRequired: c.genreRequired,
     search: c.search,
@@ -94,7 +95,9 @@ abstract final class PluginCatalogs {
         reqPage = fb?.nextPage ?? 2;
         if (token == null) return const {'metas': []}; // (the last page was the last)
       }
-      r = await PluginRepos.ask(a.manifestUrl, p.id, '__scraperCatalog', {
+      r = p.cs != null
+          ? await CsCatalogs.page(a.manifestUrl, p, pc, page: skip > 0 && reqPage == 1 ? 0 : reqPage, search: search)
+          : await PluginRepos.ask(a.manifestUrl, p.id, '__scraperCatalog', {
         'catalogId': pc.id,
         'type': pc.type,
         'page': reqPage,
@@ -130,7 +133,9 @@ abstract final class PluginCatalogs {
     if (own == null) return const {'meta': null};
     final p = await _plugin(a.manifestUrl, own.plugin);
     if (p == null || !p.details) return const {'meta': null};
-    final r = p.vega
+    final r = p.cs != null
+        ? await CsCatalogs.meta(a.manifestUrl, p, own.own)
+        : p.vega
         ? await PluginRepos.ask(a.manifestUrl, p.id, '__vegaMeta', {'link': own.own})
         : await PluginRepos.ask(a.manifestUrl, p.id, '__scraperMeta', {'id': own.own, 'type': type == 'series' ? 'tv' : type});
     final m = r is Map ? r['meta'] : null;
@@ -157,6 +162,9 @@ abstract final class PluginCatalogs {
         for (final v in raw['videos'] as List)
           if (v is Map) {for (final e in v.entries) '${e.key}': e.value, 'id': wrap(repoUrl, plugin, '${v['id'] ?? '$ownId:${v['season']}:${v['episode']}'}')},
       ];
+    }
+    if (raw['recommendations'] is List) {
+      m['recommendations'] = [for (final r in raw['recommendations'] as List) if (r is Map && r['id'] != null) _own(repoUrl, plugin, r, kind)];
     }
     return m;
   }

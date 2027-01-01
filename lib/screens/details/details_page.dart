@@ -25,6 +25,7 @@ import '../../core/lean.dart';
 import '../../core/tv_theme.dart';
 import '../../data/anime/anilist.dart';
 import '../../data/playback/watch_progress.dart';
+import '../../data/sources/addons.dart' show Addons;
 import '../../data/app_settings.dart';
 import '../../data/catalog/discover.dart';
 import '../../data/catalog/franchise.dart';
@@ -82,6 +83,13 @@ class _DetailsPageState extends State<DetailsPage> {
       }, onError: (Object _) {});
     }, onError: (Object _) {});
     return f;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    // (16: TMDB's animation, an anime or not)
+    unawaited(Addons.warmExtensions(tv: widget.media.isTv, anime: widget.media.anime || widget.media.genreIds.contains(16)));
   }
 
   /// Which section tab is open below the header (null = the first one).
@@ -229,7 +237,8 @@ class _DetailsPageState extends State<DetailsPage> {
             child: EpisodeExplorer(show: d.media, seasons: [for (final s in d.seasons) if (s.episodes > 0) s]),
           ),
         ),
-      if (d.cast.isNotEmpty && !d.media.isAddon)
+      // (an addon that gives names alone has them under Details)
+      if (_castShown(d))
         (
           tr('Cast'),
           Shelf<CastMember>(
@@ -240,7 +249,7 @@ class _DetailsPageState extends State<DetailsPage> {
             itemWidth: tv ? 124 : 116,
             itemHeight: tv ? 124 * 1.5 + TvCard.textHeight(context, subtitle: true) : 212,
             spacing: gap,
-            itemBuilder: (_, c, _) => _CastTile(member: c, heroTag: 'cast/${d.media.key}/${c.id}'),
+            itemBuilder: (_, c, i) => _CastTile(member: c, heroTag: 'cast/${d.media.key}/${c.id > 0 ? c.id : 'n$i'}'),
           ),
         ),
       if (d.videos.isNotEmpty)
@@ -1297,13 +1306,15 @@ class _FactsPanel extends StatelessWidget {
     String? join(List<String> l) => l.isEmpty ? null : l.join(', ');
     final text = <(String, String?)>[
       (tr('Status'), d.status == null ? null : tr(d.status!)),
+      if (d.nextEpisode case final n? when n.at.isAfter(DateTime.now()))
+        (tr('Next episode'), tr('EP {nextEpisode} in {airsIn}', {'nextEpisode': n.episode, 'airsIn': airsIn(n.at)})),
       (media.isTv ? tr('First aired') : tr('Released'), d.released == null ? null : fmtDate(d.released!)),
       (tr('Runtime'), d.runtime == null ? null : fmtRuntime(d.runtime!, perEpisode: media.isTv)),
       if (media.isTv) (tr('Episodes'), d.episodeCount?.toString()),
       (media.isTv ? tr('Created by') : tr('Director'), join(d.directors)),
       if (!media.isTv) (tr('Writers'), join(d.writers)),
-      // an addon title's cast: names only (there are no pages of theirs to open)
-      if (media.isAddon) (tr('Starring'), join([for (final c in d.cast.take(6)) c.name])),
+      // an addon title's cast, where the addon gives their names alone
+      if (!_castShown(d)) (tr('Starring'), join([for (final c in d.cast.take(6)) c.name])),
     ];
     final studios = media.isTv ? d.networks : d.studios;
     final tail = <(String, String?)>[
@@ -1439,12 +1450,29 @@ class _FranchiseCard extends StatelessWidget {
   }
 }
 
+/// Whether [d]'s cast has a row of its own: TMDB's always, an addon's when it comes with faces.
+bool _castShown(MediaDetails d) => d.cast.isNotEmpty && (!d.media.isAddon || d.cast.any((c) => c.photo != null));
+
 class _CastTile extends StatelessWidget {
   const _CastTile({required this.member, required this.heroTag});
   final CastMember member;
   final String heroTag;
 
-  void _openPerson(BuildContext context) => openPerson(context, id: member.id, name: member.name, profilePath: member.profilePath, heroTag: heroTag);
+  Future<void> _openPerson(BuildContext context) async {
+    if (member.id > 0) return openPerson(context, id: member.id, name: member.name, profilePath: member.profilePath, heroTag: heroTag);
+    // an addon's: TMDB's page of whoever has that name
+    final name = member.person ?? member.name;
+    String? trouble;
+    try {
+      final p = await Tmdb.personNamed(name);
+      if (!context.mounted) return;
+      if (p != null) return await openPerson(context, id: p.id, name: p.name, profilePath: p.profilePath);
+      trouble = tr("{title} isn't on TMDB", {'title': name});
+    } catch (_) {
+      trouble = tr("Couldn't reach TMDB");
+    }
+    if (context.mounted) showToast(context, Text(trouble, style: const TextStyle(fontSize: 13)), icon: Icons.person_off_rounded);
+  }
 
   @override
   Widget build(BuildContext context) => tvLook

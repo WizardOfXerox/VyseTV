@@ -17,6 +17,7 @@ import 'package:vyse_tv/data/playback/watch_progress.dart';
 import 'package:vyse_tv/data/sources/addons.dart';
 import 'package:vyse_tv/data/trackers/tracker_hub.dart';
 import 'package:vyse_tv/screens/details/details_page.dart';
+import 'package:vyse_tv/screens/details/person_page.dart';
 import 'package:vyse_tv/screens/discover/discover_page.dart';
 import 'package:vyse_tv/screens/home/addon_home.dart';
 import 'package:vyse_tv/screens/player/player_page.dart';
@@ -137,10 +138,10 @@ void main() {
       return isSwitch && inTmdbRow;
     }
 
-    // (down the page past Install, Browse plugins and the TMDB key's Add, then along each addon's row)
+    // (down the page past Install, CloudStream's buttons, Browse plugins and the TMDB key's Add, then along each addon's row)
     for (var i = 0; i < 24 && !onTmdbSwitch(); i++) {
       final at = Bed.focused();
-      await (at.contains('_Switch') || at.contains("'Install'") || at.contains("'Browse plugins'") || at.contains("'Add your key'") || at.contains("'Check updates now'")
+      await (at.contains('_Switch') || at.contains("'Install'") || at.contains("'Browse plugins'") || at.contains("'Add your key'") || at.contains("'Check updates now'") || at.contains("'Turn on'") || at.contains("'Use another device")
           ? Bed.down(t)
           : Bed.right(t));
     }
@@ -441,6 +442,72 @@ void main() {
     });
     expect(wide.where((o) => !o.contains('sources_page.dart')), isEmpty);
     expect(find.byType(SourcesPage), findsNothing);
+    await Bed.back(t);
+    await done(t);
+  }, variant: screen);
+
+  testWidgets("a title whose addon says everything: its cast with faces (OK opens who it is), trailer, similar titles and next episode, all by the arrows", (t) async {
+    await start(t, addons: [lantern, kite, brook]);
+    final usual = Bed.http.route;
+    addTearDown(() => Bed.http.route = usual);
+    Bed.http.route = (method, uri) => uri.host == 'kite.test' && uri.path.startsWith('/meta/') && uri.path.contains('9')
+        ? FakeReply.json({
+            'meta': {
+              ...kiteShow(9),
+              'status': 'Returning Series',
+              'certification': 'PG-13',
+              'nextAiring': {'episode': 4, 'at': DateTime.now().add(const Duration(days: 2, hours: 3)).toUtc().toIso8601String()},
+              'cast': ['Fern', 'Nobody Known'],
+              'app_extras': {
+                'cast': [
+                  {'name': 'Fern', 'character': 'Hero', 'photo': 'https://kite.test/fern.jpg', 'person': 'Mara Ellison'},
+                  {'name': 'Nobody Known', 'character': 'Villain'},
+                ],
+              },
+              'trailers': [{'source': 'kitetrailer', 'type': 'Trailer'}],
+              'recommendations': [kiteShow(7)],
+              'videos': [for (var i = 1; i <= 3; i++) {'id': 'kite:9:$i', 'season': 1, 'episode': i, 'title': 'Part $i'}],
+            },
+          })
+        : usual(method, uri);
+    final show = MetaAddons.media(kiteShow(9), type: 'anime', from: kite)!;
+    await Bed.pumpShell(t);
+    await Bed.dpadMode(t);
+    await Bed.push(t, DetailsPage(media: show));
+    for (final tab in ['Cast', 'Trailers', 'More like this', 'Details']) {
+      expect(find.text(tab), findsWidgets, reason: 'a section of its own');
+    }
+    await seek(t, "'Episodes'", key: Bed.down);
+    await seek(t, "'Cast'", key: Bed.right);
+    await Bed.ok(t);
+    await Bed.settle(t);
+    expect(find.text('Hero'), findsOneWidget);
+    expect(find.text('Villain'), findsOneWidget);
+    await Bed.picture(t, 'meta_addons/details_cast');
+    await Bed.down(t);
+    expect(Bed.focused(), contains('_CastTile'));
+    if (!Bed.focused().contains('Fern')) await Bed.left(t); // (a phone's Down goes to the nearest)
+    expect(Bed.focused(), contains('Fern'));
+    await Bed.ok(t);
+    await Bed.settle(t);
+    expect(t.widget<PersonPage>(find.byType(PersonPage)).name, 'Mara Ellison', reason: 'the one who speaks the character');
+    await Bed.back(t);
+    expect(find.byType(PersonPage), findsNothing);
+    await seek(t, 'Nobody Known', key: Bed.right, max: 3);
+    await Bed.ok(t);
+    expect(find.byType(PersonPage), findsNothing);
+    expect(find.text("Nobody Known isn't on TMDB"), findsOneWidget);
+    await seek(t, "'Cast'", key: Bed.up, max: 3);
+    await seek(t, "'More like this'", key: Bed.right);
+    await Bed.ok(t);
+    await Bed.settle(t);
+    expect(showing('Starfall Academy 2'), findsWidgets);
+    await seek(t, "'Details'", key: Bed.right);
+    await Bed.ok(t);
+    await Bed.settle(t);
+    expect(find.text('Returning Series'), findsOneWidget);
+    expect(find.textContaining('EP 4 in 2d'), findsOneWidget);
+    expect(find.text('Starring'), findsNothing, reason: 'they have a row of their own');
     await Bed.back(t);
     await done(t);
   }, variant: screen);

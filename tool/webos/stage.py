@@ -80,7 +80,7 @@ LG_PLUGINS = {
 #                       model is asked of LG's embedder directly
 
 # The app's own packages that have a webOS part.
-OWN_PACKAGES = ["vyse_webos", "torrserver_flutter", "vyse_usenet", "vyse_whisper", "mobile_scanner_stub"]
+OWN_PACKAGES = ["vyse_webos", "torrserver_flutter", "vyse_usenet", "vyse_whisper", "vyse_browser", "vyse_cloudstream", "mobile_scanner_stub"]
 
 # Of the torrent engine's archives only the TV's is needed (the others are 270 MB).
 ENGINE_ARCHIVE = "torrserver-linux-arm7.tar.gz"
@@ -253,7 +253,17 @@ def main() -> None:
         if name == "vyse_whisper":
             # its pubspec only: whisper.cpp goes into the Apple apps, an LG TV has none (no Dart in it)
             keep = lambda p: p.as_posix() in {"pubspec.yaml", "README.md"}
+        if name == "vyse_cloudstream":
+            # its pubspec only: the process it holds is Android's (no Dart in it)
+            keep = lambda p: p.as_posix() in {"pubspec.yaml", "README.md"}
+        if name == "vyse_browser":
+            # its Dart only: an LG TV has no browser an app may open a page in (its Linux side would
+            # be taken for one, so the copy's pubspec names no platform)
+            keep = lambda p: p.parts[0] == "lib" or p.as_posix() in {"LICENSE", "README.md"}
         n += mirror(REPO / "packages" / name, out / "packages" / name, keep=keep)
+        if name == "vyse_browser":
+            own = (REPO / "packages" / name / "pubspec.yaml").read_text(encoding="utf-8").replace("\r\n", "\n")
+            write_if_changed(out / "packages" / name / "pubspec.yaml", own[: own.index("\nflutter:\n  plugin:")] + "\n")
     for name in ("analysis_options.yaml", "LICENSE"):
         if (REPO / name).exists():
             shutil.copy2(REPO / name, out / name)

@@ -34,6 +34,12 @@ import '../../../core/platform/webos.dart';
 import '../../../core/platform/tizen_tv.dart';
 import '../../net.dart';
 import '../../subtitles/subtitles.dart' show SubtitleTrack, streamSubtitle;
+import '../cloudstream/cs_catalogs.dart';
+import '../cloudstream/cs_files.dart';
+import '../cloudstream/cs_find.dart';
+import '../cloudstream/cs_host.dart';
+import '../cloudstream/cs_lend.dart';
+import '../cloudstream/cs_repo.dart';
 import '../film_sources/common.dart';
 import 'web_crypto.dart';
 
@@ -193,6 +199,43 @@ final _adultWordRe = RegExp(
 /// list's entry kept (with its catalogs): one from before is downloaded again.
 const _catalogFormat = 2;
 
+/// What a CloudStream repository says of an extension (cloudstream/cs_repo.dart).
+@immutable
+class CsFacts {
+  const CsFacts({this.down = false, this.status = 1, this.hash = '', this.size = 0, this.tvTypes = const []});
+
+  /// Its maker marked it as not working: listed, never run.
+  final bool down;
+
+  /// 1 fine, 2 slow, 3 a test version.
+  final int status;
+
+  /// Its file's SHA-256 (hex; empty: the repository gives none) and size.
+  final String hash;
+  final int size;
+
+  /// CloudStream's own words for what it has.
+  final List<String> tvTypes;
+
+  Map<String, Object?> toJson() => {
+    if (down) 'down': true,
+    'status': status,
+    if (hash.isNotEmpty) 'hash': hash,
+    if (size > 0) 'size': size,
+    if (tvTypes.isNotEmpty) 'tv': tvTypes,
+  };
+
+  static CsFacts? fromJson(Object? j) => j is! Map
+      ? null
+      : CsFacts(
+          down: j['down'] == true,
+          status: j['status'] is int ? j['status'] as int : 1,
+          hash: '${j['hash'] ?? ''}',
+          size: j['size'] is int ? j['size'] as int : 0,
+          tvTypes: [for (final t in j['tv'] is List ? j['tv'] as List : const []) '$t'],
+        );
+}
+
 /// A plugin as its repository lists it.
 @immutable
 class PluginEntry {
@@ -214,9 +257,14 @@ class PluginEntry {
     this.lang = '',
     this.site = '',
     this.iconUrl = '',
+    this.cs,
   });
 
-  /// Its own id in the repository (also its script's file name).
+  /// A CloudStream extension, run by the CloudStream engine (cloudstream/): asked only once you
+  /// picked it, and downloaded then. Null: a plugin of any other kind.
+  final CsFacts? cs;
+
+  /// Its own id in the repository (also its file's name).
   final String id;
   final String name;
 
@@ -286,6 +334,7 @@ class PluginEntry {
     lang: lang,
     site: site,
     iconUrl: iconUrl,
+    cs: cs,
   );
 
   Map<String, Object?> toJson() => {
@@ -306,11 +355,14 @@ class PluginEntry {
     if (lang.isNotEmpty) 'lang': lang,
     if (site.isNotEmpty) 'site': site,
     if (iconUrl.isNotEmpty) 'iconUrl': iconUrl,
+    'cs': ?cs?.toJson(),
   };
 
   static PluginEntry? fromJson(Object? j) {
     if (j is! Map || j['id'] is! String || j['name'] is! String || j['url'] is! String) return null;
-    final types = _types(j['types']);
+    final cs = CsFacts.fromJson(j['cs']);
+    // (one of live channels alone says so: it isn't asked for a film)
+    final types = cs != null && j['types'] is List ? [for (final t in j['types'] as List) '$t'] : _types(j['types']);
     return PluginEntry(
       id: j['id'] as String,
       name: j['name'] as String,
@@ -329,6 +381,7 @@ class PluginEntry {
       lang: '${j['lang'] ?? ''}',
       site: '${j['site'] ?? ''}',
       iconUrl: '${j['iconUrl'] ?? ''}',
+      cs: cs,
     );
   }
 }
@@ -394,6 +447,7 @@ String normalizeRepoUrl(String input) {
 /// list, a scraper list (a "scrapers" list), a Vega manifest, or an LNReader novel plugin index.
 bool isPluginRepo(Object? j) =>
     (j is Map && (j['plugins'] is List || j['scrapers'] is List)) ||
+    isCsRepo(j) ||
     (j is List && j.isNotEmpty && (_isVegaManifest(j) || _isNovelRepoList(j)));
 
 bool _isVegaManifest(List<Object?> l) => l.every((p) => p is Map && p['value'] is String);
@@ -641,6 +695,17 @@ Future<String> composeVegaPlugin(String distUrl, String version, Future<String> 
   return (name: '${j['name'] ?? ''}'.trim(), plugins: out);
 }
 
+/// [parseRepoFile], and a CloudStream repository's file too, whose plugin lists are read as well.
+Future<({String name, List<PluginEntry> plugins})> readRepoFile(String text, String repoUrl) async {
+  Object? j;
+  try {
+    j = jsonDecode(text);
+  } catch (_) {}
+  return j is Map && isCsRepo(j)
+      ? readCsRepo(j, repoUrl, (url) => fetchText(url, timeout: const Duration(seconds: 30)))
+      : parseRepoFile(text, repoUrl);
+}
+
 /// What the plugins said on their runs (their console.log lines, errors, timeouts), newest last:
 /// a TV's Android log can't be read, so Settings > Addons shows it.
 abstract final class PluginLog {
@@ -670,6 +735,12 @@ class _Run {
   final at = DateTime.now();
   final hits = ValueNotifier<List<PluginHit>>(const []);
   late final Future<List<PluginHit>> done;
+
+  /// Who waits for it: once everyone has left (the sources screen closed), [left] completes and
+  /// what still looks stops.
+  var waiting = 0;
+  var over = false;
+  final left = Completer<void>();
 }
 
 /// A stream a plugin found.
@@ -699,6 +770,7 @@ class PluginRef {
     this.type = '',
     this.host = '',
     this.index = 0,
+    this.cs = false,
   });
 
   factory PluginRef.of(String repo, PluginHit h) {
@@ -715,6 +787,7 @@ class PluginRef {
       type: s.type,
       host: Uri.tryParse(s.url)?.host ?? '',
       index: h.index,
+      cs: h.plugin.cs != null,
     );
   }
 
@@ -727,6 +800,9 @@ class PluginRef {
 
   /// Its place among what the plugin found.
   final int index;
+
+  /// It is a CloudStream extension's: only a device with that engine finds it again.
+  final bool cs;
 
   /// The same link of the same plugin, whichever device found it.
   String get key => '$repo#$id#$index|$server|$quality|$label|$audio';
@@ -742,6 +818,7 @@ class PluginRef {
     'type': type,
     'host': host,
     'index': index,
+    if (cs) 'cs': true,
   };
 
   /// Null unless it names a repository (a web link) and a plugin.
@@ -762,6 +839,7 @@ class PluginRef {
       type: s('type'),
       host: s('host'),
       index: j['index'] is num ? (j['index'] as num).toInt() : 0,
+      cs: j['cs'] == true,
     );
   }
 }
@@ -889,7 +967,7 @@ abstract final class PluginRepos {
         throw FormatException(tr('Could not open that link ({e}).', {'e': e}));
       }
     }
-    final parsed = parseRepoFile(text, url);
+    final parsed = await readRepoFile(text, url);
     if (parsed.plugins.isEmpty) throw FormatException(tr('That repository lists no plugins.'));
     final old = await local(url);
     final plan = planUpdate(old?.plugins ?? const [], parsed.plugins);
@@ -902,7 +980,10 @@ abstract final class PluginRepos {
     // came down); novel plugins download lazily on first use unless already cached locally and bumped.
     final got = <PluginEntry?>[
       for (final e in entries)
-        if (plan.keep.contains(e.id) && file(e).existsSync())
+        // (a CloudStream extension comes down when it is first used; what is known of its rows stays)
+        if (e.cs != null)
+          e.withCatalogs(had[e.id]?.catalogs ?? const [], details: true)
+        else if (plan.keep.contains(e.id) && file(e).existsSync())
           e.vega && had[e.id] != null ? e.withCatalogs(had[e.id]!.catalogs, details: had[e.id]!.details) : e
         else if (e.novel && !file(e).existsSync())
           e
@@ -942,6 +1023,7 @@ abstract final class PluginRepos {
     }
     final finalList = [for (var i = 0; i < entries.length; i++) got[i] ?? (entries[i].novel ? entries[i] : null)].whereType<PluginEntry>().toList();
     if (finalList.isEmpty) throw FormatException(tr("None of the repository's scripts could be downloaded."));
+    if (entries.any((e) => e.cs != null)) await CsFiles.tidy(dir, finalList);
     for (final id in plan.drop) {
       try {
         File('${dir.path}${Platform.pathSeparator}$id.js').deleteSync();
@@ -952,12 +1034,7 @@ abstract final class PluginRepos {
       _scripts.remove('$url#$id');
     }
     final info = PluginRepoInfo(url: url, name: parsed.name.isEmpty ? uri.host : parsed.name, plugins: finalList);
-    await File('${dir.path}${Platform.pathSeparator}index.json').writeAsString(jsonEncode({
-      'url': url,
-      'name': info.name,
-      'plugins': [for (final p in finalList) p.toJson()],
-    }));
-    _info[url] = info;
+    await _keep(info);
     _listed.remove(url);
     _found.removeWhere((k, _) => k.startsWith('$url|'));
     return info;
@@ -970,8 +1047,56 @@ abstract final class PluginRepos {
     _found.removeWhere((k, _) => k.startsWith('$url|'));
     try {
       final d = await _dir(url);
+      await CsFiles.release(d);
       if (d.existsSync()) d.deleteSync(recursive: true);
     } catch (_) {}
+  }
+
+  /// CloudStream extension [p]'s file on this device, downloaded and checked first when need be;
+  /// with another device's engine, what stands for the one there.
+  static Future<String> csFile(String url, PluginEntry p) async => CsHost.borrowed ? CsBorrow.path(url, p.id) : CsFiles.get(await _dir(url), p);
+
+  /// CloudStream extension [id] of the repository at [url], opened: its entry and its sites. With
+  /// [describe], the rows its main pages have are kept as its catalogs.
+  static Future<({PluginEntry entry, CsLoaded open})> csOpen(String url, String id, {bool describe = false}) async {
+    var info = await local(url) ?? await install(url);
+    var p = info.plugins.where((x) => x.id == id).firstOrNull;
+    if (p == null || p.cs == null) throw StateError(tr('the repository no longer has that plugin'));
+    final open = await CsHost.open(await csFile(url, p), name: p.name, url: p.url);
+    if (describe) {
+      p = p.withCatalogs(CsCatalogs.of(p, open), details: true);
+      final entry = p;
+      info = await local(url) ?? info;
+      await _keep(PluginRepoInfo(url: url, name: info.name, plugins: [for (final x in info.plugins) x.id == id ? entry : x]));
+    }
+    return (entry: p, open: open);
+  }
+
+  /// Has the engine open what is [picked] of the CloudStream repository at [url] and may have a film
+  /// ([tv]: a show; [anime]: an anime), so that a search about to come finds them open.
+  static Future<void> csWarm(String url, List<String> picked, {required bool tv, required bool anime}) async {
+    if (!CsHost.ready || CsHost.borrowed || picked.isEmpty) return;
+    final info = await local(url);
+    await Future.wait([
+      for (final p in info?.plugins ?? const <PluginEntry>[])
+        if (p.cs != null && !p.cs!.down && picked.contains(p.id) && p.types.contains(tv ? 'tv' : 'movie') && (anime || !p.types.contains('anime')))
+          () async {
+            try {
+              await CsHost.open(await csFile(url, p), name: p.name, url: p.url);
+            } catch (_) {} // (the search says what is wrong with it)
+          }(),
+    ]);
+  }
+
+  static Future<void> _keep(PluginRepoInfo info) async {
+    final dir = await _dir(info.url);
+    dir.createSync(recursive: true);
+    await File('${dir.path}${Platform.pathSeparator}index.json').writeAsString(jsonEncode({
+      'url': info.url,
+      'name': info.name,
+      'plugins': [for (final p in info.plugins) p.toJson()],
+    }));
+    _info[info.url] = info;
   }
 
   /// A plugin's script: from memory, else its file. [fetch]: one this device doesn't have is
@@ -1097,7 +1222,7 @@ abstract final class PluginRepos {
       final uri = Uri.tryParse(url);
       // (a link someone else sent, the host of a watch party: never this device's own network)
       if (uri == null || !(uri.scheme == 'https' || uri.scheme == 'http') || _plainlyLocal(uri)) throw FormatException(tr('Not a web link.'));
-      final parsed = parseRepoFile(await fetchText(url, timeout: const Duration(seconds: 20)), url);
+      final parsed = await readRepoFile(await fetchText(url, timeout: const Duration(seconds: 20)), url);
       return PluginRepoInfo(url: url, name: parsed.name.isEmpty ? uri.host : parsed.name, plugins: parsed.plugins);
     }();
     // (one that couldn't be read is read again next time)
@@ -1120,28 +1245,46 @@ abstract final class PluginRepos {
   /// what has been found so far each time a plugin finds something, so a slow one holds nothing
   /// up. Downloads the repository first when this device doesn't have it (an addon synced from
   /// another device).
-  /// An 18+ plugin is asked only when it is one of [adultOn], those you turned on.
-  static Future<List<PluginHit>> find(String url, Map<String, Object?> query, {List<String> adultOn = const [], void Function(List<PluginHit> soFar)? onSome}) =>
-      _cached('$url|${adultOn.join(',')}|${jsonEncode(query)}', (soFar) => _find(url, query, soFar, adultOn: adultOn), onSome);
+  /// An 18+ plugin is asked only when it is one of [adultOn], those you turned on; a CloudStream
+  /// extension only when it is one of [picked]. [stop]: whoever asked has left.
+  static Future<List<PluginHit>> find(
+    String url,
+    Map<String, Object?> query, {
+    List<String> adultOn = const [],
+    List<String> picked = const [],
+    void Function(List<PluginHit> soFar)? onSome,
+    Future<void>? stop,
+  }) => _cached(
+    '$url|${adultOn.join(',')}|${picked.join(',')}|${jsonEncode(query)}',
+    (run) => _find(url, query, run.hits, adultOn: adultOn, picked: picked, stop: run.left.future),
+    onSome,
+    stop: stop,
+  );
 
   /// A watch party's guest: the host's plugin [only] of the repository at [url] asked for [query]
   /// on this device; or, with [except], the repository's other plugins, a few at a time until one
   /// finds something. The repository needn't be one of your addons: its list and the scripts
-  /// asked for are fetched and kept in memory, never installed.
-  static Future<List<PluginHit>> findFor(String url, Map<String, Object?> query, {String? only, String? except}) => _cached(
-    '$url|${only ?? ''}|${except ?? ''}|${jsonEncode(query)}',
-    (soFar) => _find(url, query, soFar, only: only, except: except, borrow: true, untilFound: except != null),
+  /// asked for are fetched and kept in memory, never installed. (A CloudStream extension is asked
+  /// only when it is one of [picked].)
+  static Future<List<PluginHit>> findFor(String url, Map<String, Object?> query, {String? only, String? except, List<String> picked = const []}) => _cached(
+    '$url|${only ?? ''}|${except ?? ''}|${picked.join(',')}|${jsonEncode(query)}',
+    (run) => _find(url, query, run.hits, only: only, except: except, picked: picked, borrow: true, untilFound: except != null, stop: run.left.future),
     null,
   );
 
-  static Future<List<PluginHit>> _cached(String key, Future<List<PluginHit>> Function(ValueNotifier<List<PluginHit>> soFar) start, void Function(List<PluginHit> soFar)? onSome) async {
+  static Future<List<PluginHit>> _cached(
+    String key,
+    Future<List<PluginHit>> Function(_Run run) start,
+    void Function(List<PluginHit> soFar)? onSome, {
+    Future<void>? stop,
+  }) async {
     final had = _found[key];
     final _Run run;
     if (had != null && DateTime.now().difference(had.at) < const Duration(minutes: 10)) {
       run = had;
     } else {
       run = _found[key] = _Run();
-      run.done = start(run.hits);
+      run.done = start(run);
       // (nothing found, or it failed: asked again next time)
       unawaited(run.done.then((l) {
         if (l.isEmpty && _found[key] == run) _found.remove(key);
@@ -1149,6 +1292,14 @@ abstract final class PluginRepos {
         if (_found[key] == run) _found.remove(key);
       }));
     }
+    run.waiting++;
+    unawaited(stop?.then((_) {
+      if (--run.waiting > 0 || run.left.isCompleted) return;
+      // (stopped before it had looked everywhere: the next one to ask starts over)
+      if (!run.over && _found[key] == run) _found.remove(key);
+      run.left.complete();
+    }));
+    unawaited(run.done.then<void>((_) => run.over = true, onError: (Object _) => run.over = true));
     if (onSome == null) return run.done;
     void tell() => onSome(run.hits.value);
     if (run.hits.value.isNotEmpty) tell();
@@ -1169,9 +1320,13 @@ abstract final class PluginRepos {
     String? only,
     String? except,
     List<String> adultOn = const [],
+    List<String> picked = const [],
     bool borrow = false,
     bool untilFound = false,
+    Future<void>? stop,
   }) async {
+    var stopped = false;
+    unawaited(stop?.then((_) => stopped = true));
     var info = await local(url);
     if (borrow && (info == null || (only != null && !info.plugins.any((p) => p.id == only)))) {
       info = await _listing(url);
@@ -1181,10 +1336,17 @@ abstract final class PluginRepos {
     final shorts = query['isShorts'] == true || '${query['type'] ?? ''}'.toLowerCase() == 'shorts';
     // (a comic's plugin is never asked for a video: its "streams" are a chapter's pages; it is
     // asked only by name, for its own chapter)
+    // (an extension of anime alone isn't opened for anything else)
+    final notAnime = query['isAnime'] == false;
     final plugins = [
       for (final p in info.plugins)
-        if (((!p.comic && !p.novel) || only != null) &&
-            (!p.isAdult || only != null || adultOn.contains(p.id)) &&
+        if ((only != null || p.cs == null || !notAnime || !p.types.contains('anime')) &&
+            ((!p.comic && !p.novel) || only != null) &&
+            (p.cs == null
+                ? (!p.isAdult || only != null || adultOn.contains(p.id))
+                // (a program with this app's rights: whoever asks, a room's host too, it runs only
+                // when you picked it)
+                : (CsHost.ready && !p.cs!.down && picked.contains(p.id))) &&
             (only != null ||
                 (shorts ? p.isShorts : (!p.isShortsOnly && p.types.contains(tv ? 'tv' : 'movie')))) &&
             (only == null || p.id == only) &&
@@ -1195,10 +1357,37 @@ abstract final class PluginRepos {
     final order = [for (var i = 0; i < plugins.length; i++) i]..sort((a, b) => fails(a) != fails(b) ? fails(a) - fails(b) : a - b);
     final found = List<List<PluginHit>>.filled(plugins.length, const []);
     var next = 0;
+    // CloudStream extensions still looking: a site may take two minutes to give its last link, so
+    // each has a worker to itself for its first [_csHold] only.
+    final slow = <Future<void>>[];
+    Future<void> cloudstream(int i) async {
+      final p = plugins[i];
+      List<PluginHit> hits(List<FoundStream> l) => [for (final (n, s) in l.indexed) PluginHit(p, s, n)];
+      try {
+        final file = await csFile(url, p);
+        if (stopped) return;
+        found[i] = hits(await CsFind.streams(p, file, query, stop: stop, onSome: (l) {
+          found[i] = hits(l);
+          soFar.value = [for (final l in found) ...l];
+        }));
+        _failures.remove('$url#${p.id}');
+      } catch (e) {
+        _failures['$url#${p.id}'] = fails(i) + 1;
+        CsHost.log(p.name, '$e');
+      }
+      if (found[i].isNotEmpty) soFar.value = [for (final l in found) ...l];
+    }
+
     Future<void> worker() async {
-      while (next < order.length && !(untilFound && soFar.value.isNotEmpty)) {
+      while (next < order.length && !stopped && !(untilFound && soFar.value.isNotEmpty)) {
         final i = order[next++];
         final p = plugins[i];
+        if (p.cs != null) {
+          final all = cloudstream(i);
+          slow.add(all);
+          await all.timeout(_csHold, onTimeout: () {});
+          continue;
+        }
         final code = await _script(url, p, fetch: borrow);
         if (code == null) continue;
         try {
@@ -1212,8 +1401,11 @@ abstract final class PluginRepos {
     }
 
     await Future.wait([for (var w = 0; w < _atOnce; w++) worker()]);
+    await Future.wait(slow);
     return [for (final l in found) ...l];
   }
+
+  static const _csHold = Duration(seconds: 25);
 }
 
 // ── running a plugin ──

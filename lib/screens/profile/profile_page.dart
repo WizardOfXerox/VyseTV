@@ -3,11 +3,15 @@ import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:flutter/services.dart' show Clipboard, ClipboardData, FilteringTextInputFormatter, LengthLimitingTextInputFormatter, TextInputFormatter;
+import 'package:shared_preferences/shared_preferences.dart' show SharedPreferences;
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../data/account/account_sync.dart';
 import '../../data/subtitles/whisper_sync.dart' show WhisperModel, WhisperModels, whisperOffered;
 import '../../data/sources/addons.dart';
+import '../../data/sources/cloudstream/cs_host.dart' show CsHost;
+import '../../data/sources/cloudstream/cs_lend.dart';
+import '../../data/sources/cloudstream/cs_setup.dart';
 import '../../data/sources/plugins/js_plugins.dart' show PluginEntry, PluginLog, PluginRepoInfo, PluginRepos;
 import '../../data/sources/plugins/plugin_catalogs.dart' show PluginCatalogs;
 import 'plugin_index_page.dart';
@@ -25,6 +29,7 @@ import '../../data/sources/film_sources/febbox_account.dart';
 import '../../data/sources/film_sources/film_sources.dart';
 import '../../data/sources/film_sources/source_settings.dart';
 import '../../data/sources/torrents.dart';
+import '../../data/subtitles/subtitles.dart' as subs show languageName;
 import '../../data/playback/intro_db.dart' show SegmentKind;
 import '../../data/account/account.dart';
 import '../../core/platform/device_performance.dart' show DevicePerformance;
@@ -117,6 +122,7 @@ part 'ambient_settings.dart';
 part 'liquid_glass_settings.dart';
 part 'usenet_settings.dart';
 part 'ai_translation_settings.dart';
+part 'cloudstream_settings.dart';
 
 Color get _card => Look.fill;
 const _danger = Color(0xFFF26B6B);
@@ -3639,7 +3645,12 @@ class _SubtitlesTab extends StatelessWidget {
             _Row(
               title: tr('Outline'),
               subtitle: m3 ? tr('On or off: Media3 draws it at one thickness') : null,
-              trailing: _Stepper(setting: AppSettings.subtitleOutline, min: 0, max: 80, step: 5, label: (v) => v == 0 ? tr('None') : (m3 ? tr('On') : _tenths(v))),
+              trailing: m3
+                  ? ValueListenableBuilder(
+                      valueListenable: AppSettings.subtitleOutline,
+                      builder: (context, v, _) => _Switch(value: v > 0, onChanged: SubtitleStyle.setOutline),
+                    )
+                  : _Stepper(setting: AppSettings.subtitleOutline, min: 0, max: 80, step: 5, label: (v) => v == 0 ? tr('None') : _tenths(v)),
             ),
             _Row(title: tr('Outline colour'), trailing: _Swatches(setting: AppSettings.subtitleOutlineColor, colors: captionOutlineColors)),
             if (!m3) ...[
@@ -4345,12 +4356,15 @@ class _AddonsTabState extends State<_AddonsTab> {
       _failed = false;
       final gives = [if (a.catalogs.isNotEmpty) tr('catalogs'), if (a.meta) tr('details'), if (a.streams) tr('sources'), if (a.subtitles) tr('subtitles')];
       final what = gives.length < 2 ? gives.join() : tr('{list} and {last}', {'list': gives.take(gives.length - 1).join(tr(', ')), 'last': gives.last});
-      _message = a.plugins
+      _message = a.cloudstream
+          ? tr('{name} is added. Pick the extensions you want from it.', {'name': a.name})
+          : a.plugins
           ? tr('{name} is installed ({description}). Their sources show with your other addons.', {'name': a.name, 'description': a.description})
           : [
               tr('{name} is installed ({what}).', {'name': a.name, 'what': what}),
               if (a.catalogs.isNotEmpty) tr('Its catalogs are on Home, Discover and search.'),
             ].join(' ');
+      if (a.cloudstream && mounted) unawaited(_showExtensions(context, a));
     } catch (e) {
       _failed = true;
       _message = '$e';
@@ -4448,6 +4462,7 @@ class _AddonsTabState extends State<_AddonsTab> {
           ),
         ],
       ),
+      const _CloudStreamSection(),
       _Section(
         title: tr('Sources mode'),
         children: [
@@ -4998,14 +5013,14 @@ class _PluginCatalogListState extends State<_PluginCatalogList> {
     return info;
   }
 
-  bool _isOn(PluginEntry p) => (!p.isAdult || _adultOn.contains(p.id)) && _listed(p);
+  bool _isOn(PluginEntry p) => (!p.isAdult || p.cs != null || _adultOn.contains(p.id)) && _listed(p);
 
   bool _listed(PluginEntry p) => p.comic ? !_comicsOff.contains(p.id) : p.novel ? !_novelsOff.contains(p.id) : _on.contains(p.id);
 
   void _flip(PluginEntry p) {
     setState(() {
       final on = !_isOn(p);
-      if (p.isAdult) on ? _adultOn.add(p.id) : _adultOn.remove(p.id);
+      if (p.isAdult && p.cs == null) on ? _adultOn.add(p.id) : _adultOn.remove(p.id);
       if (p.comic || p.novel) {
         final off = p.comic ? _comicsOff : _novelsOff;
         on ? off.remove(p.id) : off.add(p.id);
@@ -5044,7 +5059,8 @@ class _PluginCatalogListState extends State<_PluginCatalogList> {
           ),
         );
       }
-      final listing = [for (final p in info.plugins) if (p.catalogs.isNotEmpty || p.novel) p];
+      // (a CloudStream repository's: of the extensions you picked)
+      final listing = [for (final p in info.plugins) if ((p.catalogs.isNotEmpty || p.novel) && (p.cs == null || widget.addon.picked.contains(p.id))) p];
       if (listing.isEmpty) {
         return Center(
           child: Text(
@@ -5278,6 +5294,7 @@ class _AddonRow extends StatelessWidget {
           ),
         // which of its plugins' catalogs to browse, and what its plugins said (a TV has no log of
         // its own to read)
+        if (a.cloudstream) _IconAction(icon: Icons.checklist_rounded, tooltip: tr('Pick extensions'), onTap: () => _showExtensions(context, a)),
         if (a.plugins) _IconAction(icon: Icons.view_carousel_outlined, tooltip: tr('Catalogs to browse'), onTap: () => _showPluginCatalogs(context, a)),
         // which of a Stremio addon's catalogs are rows on Home (as a plugin repository's, above)
         if (!a.plugins && !a.builtIn && _AddonCatalogList.listed(a).isNotEmpty)

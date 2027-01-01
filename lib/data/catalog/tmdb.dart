@@ -201,6 +201,16 @@ class Tmdb {
 
   static Future<Studio> network(int id) async => Studio.fromJson(await _get('/network/$id'), isNetwork: true);
 
+  /// The person called [name], letter for letter (case, spaces and marks aside): the best known of
+  /// them. Null when TMDB has none.
+  static Future<Person?> personNamed(String name) async {
+    String norm(String s) => s.toLowerCase().replaceAll(RegExp(r'[^\p{L}\p{N}]', unicode: true), '');
+    final want = norm(name);
+    if (want.isEmpty) return null;
+    final same = [for (final p in await searchPeople(name)) if (norm(p.name) == want) p]..sort((a, b) => b.popularity.compareTo(a.popularity));
+    return same.firstOrNull;
+  }
+
   static Future<List<Person>> searchPeople(String q) async {
     final json = await _get('/search/person', {'query': q, 'include_adult': 'false'});
     return (json['results'] as List).cast<Map<String, dynamic>>().map(Person.fromJson).toList();
@@ -452,11 +462,18 @@ class HomeFeed {
 // ───────────────────────── Details ─────────────────────────
 
 class CastMember {
-  const CastMember(this.id, this.name, this.character, this.profilePath);
+  const CastMember(this.id, this.name, this.character, this.profilePath, {this.person});
+
+  /// TMDB's number; 0 for an addon's, whose page is looked up by name when it is opened.
   final int id;
   final String name;
   final String character;
+
+  /// TMDB's picture path, or an addon's full address.
   final String? profilePath;
+
+  /// Whose page it opens, when that isn't [name] (an anime's character: who speaks it).
+  final String? person;
 
   factory CastMember.fromJson(Map<String, dynamic> j) => CastMember(
         j['id'] as int,
@@ -465,7 +482,7 @@ class CastMember {
         j['profile_path'] as String?,
       );
 
-  String? get photo => profilePath == null ? null : '$_imageBase/w185$profilePath';
+  String? get photo => profilePath == null || profilePath!.startsWith('http') ? profilePath : '$_imageBase/w185$profilePath';
 }
 
 class Season {
@@ -540,6 +557,7 @@ class MediaDetails {
     this.recommendations = const [],
     this.parts = const [],
     this.collection,
+    this.nextEpisode,
   });
 
   final Media media;
@@ -573,6 +591,9 @@ class MediaDetails {
 
   /// The film series a TMDB film is part of (its `belongs_to_collection`), for its Franchise row.
   final ({int id, String name})? collection;
+
+  /// A running show's next episode and when it airs, as its addon says.
+  final ({int episode, DateTime at})? nextEpisode;
 
   Video? get trailer => videos.firstOrNull;
 

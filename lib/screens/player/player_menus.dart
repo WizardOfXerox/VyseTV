@@ -10,6 +10,7 @@ import '../../core/lean.dart';
 import '../../data/anime/anime_sources.dart' show animeServers;
 import '../../data/app_settings.dart';
 import '../../data/sources/regions.dart' show regionsLabel;
+import '../../data/playback/player_engine.dart';
 import '../../data/subtitles/subtitle_style.dart';
 import '../../data/subtitles/subtitles.dart' as sub;
 import '../../dpad/dpad_traversal.dart';
@@ -2143,11 +2144,14 @@ class _SubtitleStyle extends StatelessWidget {
               children: [
                 Text(tr('Colour'), style: _label),
                 const SizedBox(height: 8),
-                Wrap(
-                  runSpacing: 8,
-                  children: [
-                    for (final c in captionColors) _Swatch(color: Color(c), selected: color == c, onTap: () => AppSettings.subtitleColor.set(c)),
-                  ],
+                DpadRail(
+                  wholeLine: true,
+                  child: Wrap(
+                    runSpacing: 8,
+                    children: [
+                      for (final c in captionColors) _Swatch(color: Color(c), selected: color == c, onTap: () => AppSettings.subtitleColor.set(c)),
+                    ],
+                  ),
                 ),
               ],
             ),
@@ -2162,7 +2166,10 @@ class _SubtitleStyle extends StatelessWidget {
             onChanged: AppSettings.subtitleBackground.set,
           ),
           // the outline only shows without a box, as in Settings
-          if (back == 0)
+          if (back == 0 && PlayerEngine.isMedia3)
+            // (Media3 draws it at one thickness: there, or not)
+            MenuToggle(title: tr('Outline'), value: outline > 0, onChanged: SubtitleStyle.setOutline)
+          else if (back == 0)
             MenuStepper(
               title: tr('Outline'),
               label: outline == 0 ? tr('None') : _tenths(outline),
@@ -2319,29 +2326,33 @@ class MenuStepper extends StatelessWidget {
     final tight = tightMenus(context);
     return Padding(
       padding: EdgeInsetsDirectional.fromSTEB(13, tight ? 6 : 8, 6, tight ? 6 : 8),
-      child: Row(
-        children: [
-          Expanded(child: _MenuLabel(title: title, detail: detail)),
-          _StepButton(icon: Icons.remove_rounded, onTap: onMinus),
-          Pressable(
-            onTap: onReset,
-            builder: (context, hovered, _) => SizedBox(
-              width: tight ? 62 : 68,
-              child: ownText(
-                label,
-                textAlign: TextAlign.center,
-                maxLines: 1,
-                style: TextStyle(
-                  fontSize: tight ? 12.5 : 13.5,
-                  fontWeight: FontWeight.w700,
-                  color: changed ? VyseColors.accent : (hovered ? MenuInk.title : MenuInk.body),
-                  fontFeatures: const [FontFeature.tabularFigures()],
+      // (a line of its own to a D-pad, though its buttons are only at the right)
+      child: DpadRail(
+        wholeLine: true,
+        child: Row(
+          children: [
+            Expanded(child: _MenuLabel(title: title, detail: detail)),
+            _StepButton(icon: Icons.remove_rounded, onTap: onMinus),
+            Pressable(
+              onTap: onReset,
+              builder: (context, hovered, _) => SizedBox(
+                width: tight ? 62 : 68,
+                child: ownText(
+                  label,
+                  textAlign: TextAlign.center,
+                  maxLines: 1,
+                  style: TextStyle(
+                    fontSize: tight ? 12.5 : 13.5,
+                    fontWeight: FontWeight.w700,
+                    color: changed ? VyseColors.accent : (hovered ? MenuInk.title : MenuInk.body),
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
                 ),
               ),
             ),
-          ),
-          _StepButton(icon: Icons.add_rounded, onTap: onPlus),
-        ],
+            _StepButton(icon: Icons.add_rounded, onTap: onPlus),
+          ],
+        ),
       ),
     );
   }

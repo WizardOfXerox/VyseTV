@@ -1,0 +1,34 @@
+name: vyse_browser
+description: One short-lived page in the device's own browser engine, hidden or shown, for CloudStream extensions whose sites need a browser.
+version: 1.0.0
+publish_to: none
+
+# Works on Flutter 3.38 (Dart 3.10) too: LG's and Samsung's builds use older ones.
+environment:
+  sdk: ^3.10.0
+  flutter: '>=3.38.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  plugin:
+    platforms:
+      android:
+        package: com.vyse.browser
+        pluginClass: VyseBrowserPlugin
+      ios:
+        pluginClass: VyseBrowserPlugin
+        sharedDarwinSource: true
+      linux:
+        pluginClass: VyseBrowserPlugin
+      macos:
+        pluginClass: VyseBrowserPlugin
+        sharedDarwinSource: true
+      windows:
+        pluginClass: VyseBrowserPluginCApi

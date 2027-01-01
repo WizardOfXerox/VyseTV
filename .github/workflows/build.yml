@@ -115,7 +115,8 @@ jobs:
             libxss-dev libxpresent-dev libpulse-dev libdbus-1-dev libdrm-dev libgbm-dev liblcms2-dev \
             libxcursor-dev libxi-dev libevdev-dev libdisplay-info-dev libmujs-dev liblua5.2-dev \
             libsecret-1-dev libjsoncpp-dev libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev \
-            gstreamer1.0-plugins-base gstreamer1.0-plugins-good desktop-file-utils file
+            gstreamer1.0-plugins-base gstreamer1.0-plugins-good desktop-file-utils file \
+            libwebkit2gtk-4.1-dev
 
       - uses: subosito/flutter-action@v2
         with:

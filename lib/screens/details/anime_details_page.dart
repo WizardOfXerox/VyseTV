@@ -44,6 +44,12 @@ class _AnimeDetailsPageState extends State<AnimeDetailsPage> {
   String? _section;
 
   @override
+  void initState() {
+    super.initState();
+    unawaited(Addons.warmExtensions(tv: widget.anime.format != 'MOVIE', anime: true));
+  }
+
+  @override
   void dispose() {
     _scroll.dispose();
     super.dispose();
