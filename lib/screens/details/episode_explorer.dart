@@ -833,52 +833,64 @@ Future<void> _downloadSeasonBatch(
         backgroundColor: VyseColors.surfaceHi,
         title: ownText((season == 0 ? tr('Download Specials') : tr('Download Season {season}', {'season': season})), style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w800)),
         content: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 440, maxHeight: 460),
+        constraints: const BoxConstraints(maxWidth: 460, maxHeight: 440),
           child: Column(
+            mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Wrap(
-                spacing: 8,
-                runSpacing: 6,
-                children: [
-                  ChoiceChip(label: Text(tr('Sub')), selected: audioPref == AudioTrackPref.sub, onSelected: (_) => setState(() => audioPref = AudioTrackPref.sub)),
-                  ChoiceChip(label: Text(tr('Dub')), selected: audioPref == AudioTrackPref.dub, onSelected: (_) => setState(() => audioPref = AudioTrackPref.dub)),
-                  ChoiceChip(label: Text(tr('Any audio')), selected: audioPref == AudioTrackPref.any, onSelected: (_) => setState(() => audioPref = AudioTrackPref.any)),
-                ],
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    ChoiceChip(label: Text(tr('Sub')), selected: audioPref == AudioTrackPref.sub, onSelected: (_) => setState(() => audioPref = AudioTrackPref.sub)),
+                    const SizedBox(width: 6),
+                    ChoiceChip(label: Text(tr('Dub')), selected: audioPref == AudioTrackPref.dub, onSelected: (_) => setState(() => audioPref = AudioTrackPref.dub)),
+                    const SizedBox(width: 6),
+                    ChoiceChip(label: Text(tr('Any audio')), selected: audioPref == AudioTrackPref.any, onSelected: (_) => setState(() => audioPref = AudioTrackPref.any)),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 6),
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    for (final q in <(int?, String)>[
+                      (null, tr('Best')),
+                      (2160, '4K'),
+                      (1080, '1080p'),
+                      (720, '720p'),
+                      (480, '480p'),
+                    ]) ...[
+                      ChoiceChip(
+                        label: Text(q.$2),
+                        selected: maxHeight == q.$1,
+                        onSelected: (_) => setState(() => maxHeight = q.$1),
+                      ),
+                      const SizedBox(width: 6),
+                    ],
+                  ],
+                ),
+              ),
+              const SizedBox(height: 6),
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    ActionChip(label: Text(tr('All')), onPressed: () => setState(() => selected.addAll(episodes.map((e) => e.number)))),
+                    const SizedBox(width: 6),
+                    if (unwatched.isNotEmpty) ...[
+                      ActionChip(label: Text(tr('Unwatched')), onPressed: () => setState(() => selected..clear()..addAll(unwatched))),
+                      const SizedBox(width: 6),
+                    ],
+                    ActionChip(label: Text(tr('Clear')), onPressed: () => setState(selected.clear)),
+                  ],
+                ),
               ),
               const SizedBox(height: 8),
-              Wrap(
-                spacing: 6,
-                runSpacing: 6,
-                children: [
-                  for (final q in <(int?, String)>[
-                    (null, tr('Best')),
-                    (2160, '4K'),
-                    (1080, '1080p'),
-                    (720, '720p'),
-                    (480, '480p'),
-                  ])
-                    ChoiceChip(
-                      label: Text(q.$2),
-                      selected: maxHeight == q.$1,
-                      onSelected: (_) => setState(() => maxHeight = q.$1),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                runSpacing: 6,
-                children: [
-                  ActionChip(label: Text(tr('All')), onPressed: () => setState(() => selected.addAll(episodes.map((e) => e.number)))),
-                  if (unwatched.isNotEmpty)
-                    ActionChip(label: Text(tr('Unwatched')), onPressed: () => setState(() => selected..clear()..addAll(unwatched))),
-                  ActionChip(label: Text(tr('Clear')), onPressed: () => setState(selected.clear)),
-                ],
-              ),
-              const SizedBox(height: 10),
-              Expanded(
+              Flexible(
                 child: ListView.builder(
+                  shrinkWrap: true,
                   itemCount: episodes.length,
                   itemBuilder: (_, idx) {
                     final e = episodes[idx];

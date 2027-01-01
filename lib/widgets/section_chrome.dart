@@ -54,30 +54,35 @@ class SectionHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final phone = Layout.isPhone(context);
+    final stackTrailing = phone && !Layout.isLandscape(context) && trailing != null;
     final canPop = showBack && Navigator.of(context).canPop();
+    final titleBlock = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      FadeSlideIn(
+        offset: 10,
+        child: ownText(title,
+            style: Look.display(phone ? 34 : 44)),
+      ),
+      const SizedBox(height: 10),
+      FadeSlideIn(
+        delay: const Duration(milliseconds: 60),
+        offset: 8,
+        child: ownText(subtitle, style: TextStyle(color: VyseColors.textDim, fontSize: 14, height: 1.35)),
+      ),
+    ]);
     final header = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       if (canPop) ...[
         Transform.translate(offset: Offset(-8 * onward, 0), child: BackLink(onTap: () => Navigator.of(context).maybePop())),
         const SizedBox(height: 10),
       ],
-      Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            FadeSlideIn(
-              offset: 10,
-              child: ownText(title,
-                  style: Look.display(phone ? 34 : 44)),
-            ),
-            const SizedBox(height: 10),
-            FadeSlideIn(
-              delay: const Duration(milliseconds: 60),
-              offset: 8,
-              child: ownText(subtitle, style: TextStyle(color: VyseColors.textDim, fontSize: 14, height: 1.35)),
-            ),
-          ]),
-        ),
-        ?trailing,
-      ]),
+      if (stackTrailing) ...[
+        titleBlock,
+        const SizedBox(height: 12),
+        trailing!,
+      ] else
+        Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+          Expanded(child: titleBlock),
+          ?trailing,
+        ]),
     ]);
     // Back and the header's own buttons are a row for a remote: Right from Back reaches them
     // (they sit a line lower, by the title, so they were never "in line" with it: a site's Pin
