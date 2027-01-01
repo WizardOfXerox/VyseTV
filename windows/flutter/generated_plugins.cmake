@@ -13,6 +13,7 @@ list(APPEND FLUTTER_PLUGIN_LIST
   screen_retriever_windows
   torrserver_flutter
   url_launcher_windows
+  vyse_browser
   window_manager
 )
 

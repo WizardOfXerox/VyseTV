@@ -2941,6 +2941,11 @@ class _DownloadsSectionState extends State<_DownloadsSection> {
                         ),
                       ),
                     if (drives.length > 1) const SizedBox(height: 12),
+                    if (_inUse case final folder?)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: ownText(folder, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, height: 1.4)),
+                      ),
                     note,
                   ],
                 ),
@@ -4498,16 +4503,6 @@ class _AddonsTabState extends State<_AddonsTab> {
         ],
       ),
       const _CloudStreamSection(),
-      _Section(
-        title: tr('Sources mode'),
-        children: [
-          _Row(
-            title: tr('Use your own sources only'),
-            subtitle: tr('Hides built-in film, anime, manga, and novel scrapers so only repositories and addons you add are used (supports repo.json, manifest.json, and vyse://plugin?repo=… links)'),
-            trailing: _Toggle(AppSettings.userSourcesOnly),
-          ),
-        ],
-      ),
       const _TmdbKeySection(),
       _Section(
         title: tr('Content visibility'),

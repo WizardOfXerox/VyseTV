@@ -303,6 +303,113 @@ bool HasExportedWindows() {
   return has;
 }
 
+// ── no screen saver over a film ──
+//
+// The TV's power service asks the apps that signed up, every few minutes without the remote
+// being touched, whether its screen saver may start, and starts it unless one says no. A
+// browser page with a <video> is answered for by the browser; a native app answers itself
+// (Kodi does it the same way). Without this the app's own layer, subtitles and all, went away
+// over a playing film until a key was pressed (an LG tester, 2027-01-01).
+//
+// The call goes through LG's helper library, which every webOS TV has; it is looked up when it
+// is first needed, so the app still starts where it is missing.
+struct LunaContext {  // HContext, as webOS Brew's libhelpers.h has it
+  bool (*callback)(void* handle, void* message, void* context);
+  void* userdata;
+  void* unknown;
+  int multiple;
+  int pub;
+  unsigned long token;
+};
+
+constexpr char kAppId[] = "com.vyse.vysetv";
+
+int (*g_luna_call)(const char*, const char*, LunaContext*) = nullptr;
+int (*g_luna_stop)(LunaContext*) = nullptr;
+const char* (*g_luna_text)(void*) = nullptr;
+std::atomic<bool> g_awake{false};
+LunaContext g_saver_asks{};
+LunaContext g_saver_answer{};
+
+bool FindLuna() {
+  static bool looked = false;
+  if (!looked) {
+    looked = true;
+    void* lib = dlopen("libhelpers.so.2", RTLD_NOW);
+    if (lib == nullptr) lib = dlopen("libhelpers.so", RTLD_NOW);
+    if (lib != nullptr) {
+      g_luna_call = reinterpret_cast<int (*)(const char*, const char*, LunaContext*)>(
+          dlsym(lib, "HLunaServiceCall"));
+      g_luna_stop = reinterpret_cast<int (*)(LunaContext*)>(
+          dlsym(lib, "HUnregisterServiceCallback"));
+      g_luna_text =
+          reinterpret_cast<const char* (*)(void*)>(dlsym(lib, "HLunaServiceMessage"));
+    }
+    if (g_luna_call == nullptr || g_luna_stop == nullptr || g_luna_text == nullptr) {
+      const char* why = dlerror();
+      std::fprintf(stderr, "[vyse_webos] screen saver: LG's helper library is not there: %s\n",
+                   why != nullptr ? why : "a call is missing");
+    }
+  }
+  return g_luna_call != nullptr && g_luna_stop != nullptr && g_luna_text != nullptr;
+}
+
+// The value of "timestamp" in [json] exactly as it is written there (a number or a text in
+// quotes): the answer has to carry the question's own. Empty when there is none.
+std::string TimestampIn(const char* json) {
+  if (json == nullptr) return std::string();
+  const char* at = std::strstr(json, "\"timestamp\"");
+  if (at == nullptr) return std::string();
+  at += std::strlen("\"timestamp\"");
+  while (*at == ' ' || *at == ':' || *at == '\t') ++at;
+  const char* end = at;
+  if (*at == '"') {
+    end = std::strchr(at + 1, '"');
+    return end == nullptr ? std::string() : std::string(at, end + 1 - at);
+  }
+  while (*end != '\0' && *end != ',' && *end != '}' && *end != ' ') ++end;
+  return std::string(at, end - at);
+}
+
+bool OnScreenSaverAsks(void*, void* message, void*) {
+  const std::string when = TimestampIn(g_luna_text(message));
+  if (when.empty()) return true;  // (the answer to signing up)
+  const bool no = g_awake.load();
+  if (no) {
+    const std::string answer = std::string("{\"clientName\":\"") + kAppId +
+                               "\",\"ack\":false,\"timestamp\":" + when + "}";
+    g_saver_answer = LunaContext{};
+    g_saver_answer.pub = 1;
+    const int failed =
+        g_luna_call("luna://com.webos.service.tvpower/power/responseScreenSaverRequest",
+                    answer.c_str(), &g_saver_answer);
+    std::fprintf(stderr, "[vyse_webos] screen saver: the TV asked, told no%s\n",
+                 failed == 0 ? "" : " (the answer FAILED)");
+  }
+  return true;
+}
+
+void KeepAwake(bool on) {
+  if (on == g_awake.load() || !FindLuna()) return;
+  g_awake.store(on);
+  if (!on) {
+    g_luna_stop(&g_saver_asks);
+    return;
+  }
+  const std::string request =
+      std::string("{\"subscribe\":true,\"clientName\":\"") + kAppId + "\"}";
+  g_saver_asks = LunaContext{};
+  g_saver_asks.callback = OnScreenSaverAsks;
+  g_saver_asks.multiple = 1;
+  g_saver_asks.pub = 1;
+  const int failed =
+      g_luna_call("luna://com.webos.service.tvpower/power/registerScreenSaverRequest",
+                  request.c_str(), &g_saver_asks);
+  std::fprintf(stderr, "[vyse_webos] screen saver: %s\n",
+               failed == 0 ? "the TV will ask before it starts" : "signing up FAILED");
+  if (failed != 0) g_awake.store(false);
+}
+
 // What LG's library says went wrong, whatever type it says it in.
 std::string LastError() {
   std::ostringstream out;
@@ -673,6 +780,11 @@ class VyseWebosPlugin : public flutter::Plugin {
   }
 
   void HandleWindow(const Call& call, Reply reply) {
+    if (call.method_name() == "keepAwake") {
+      KeepAwake(IntArg(call.arguments(), "on", 0) != 0);
+      reply->Success();
+      return;
+    }
     if (call.method_name() == "setProperty") {
       const std::string name = TextArg(call.arguments(), "name");
       const std::string value = TextArg(call.arguments(), "value");

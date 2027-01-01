@@ -51,6 +51,7 @@ import '../../widgets/trailer_frame.dart';
 import '../../data/playback/outside_play.dart' show DirectPlayback;
 import '../../data/trailers/yt_trailer.dart';
 import '../search/open_link.dart' show playDirect;
+import '../servers/server_rows.dart' show OnYourServers;
 
 part 'anime_details_page.dart';
 part 'old_look.dart';
@@ -1024,6 +1025,8 @@ class _Actions extends StatelessWidget {
             );
           },
         ),
+        // one of your own servers has it
+        OnYourServers(media: media, small: _old),
         _SaveButton(media: media),
         // a show's episodes are marked in its episode list (or all at once here), a collection's
         // films on their own pages

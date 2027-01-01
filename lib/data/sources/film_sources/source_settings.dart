@@ -43,7 +43,7 @@ bool get askAllSourcesAtOnce => AppSettings.sourcesAllAtOnce.value;
 
 /// The sources a play asks, in your order, without the ones you turned off.
 List<FilmSource> activeFilmSources() =>
-    debugFilmSources ?? (AppSettings.userSourcesOnly.value ? const [] : [for (final s in orderedFilmSources()) if (filmSourceOn(s)) s]);
+    debugFilmSources ?? [for (final s in orderedFilmSources()) if (filmSourceOn(s)) s];
 
 /// Tests: made-up sources in place of yours (no site is asked).
 @visibleForTesting

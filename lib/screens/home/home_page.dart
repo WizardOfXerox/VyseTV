@@ -30,6 +30,7 @@ import '../../data/playback/watch_progress.dart';
 import 'addon_home.dart';
 import 'continue_watching.dart';
 import 'home_look.dart';
+import '../servers/server_rows.dart' show ServerRows;
 import '../../widgets/media_rows.dart';
 import '../../widgets/page_scrollbar.dart';
 import '../../widgets/tv.dart' show TvCard;
@@ -565,6 +566,8 @@ class _HomePageState extends State<HomePage> {
                       names: names,
                     ),
                   ),
+                // your own Plex, Jellyfin and Emby servers
+                row(const ValueKey('servers'), ServerRows(posterWidth: posterW, wideWidth: landW)),
                 // TMDB's rows and each metadata addon's, in your order (Settings > Addons)
                 for (final a in _order)
                   if (a.manifestUrl == Addon.tmdb.manifestUrl) ...[

@@ -1455,8 +1455,7 @@ class Addons {
     for (final a in list.value)
       if (a.enabled &&
           a.streams &&
-          (a.manifestUrl != Addon.usenet.manifestUrl || usenetReady) &&
-          (!AppSettings.userSourcesOnly.value || a.manifestUrl != Addon.knaben.manifestUrl))
+          (a.manifestUrl != Addon.usenet.manifestUrl || usenetReady))
         a,
   ];
 

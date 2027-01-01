@@ -8,6 +8,7 @@ import '../../core/layout.dart';
 import '../../core/nav.dart' show ShellRoute;
 import '../../core/theme.dart';
 import '../../core/lean.dart';
+import '../../data/app_settings.dart';
 import '../../media_servers/media_servers.dart';
 import '../../media_servers/server_playback.dart';
 import '../../media_servers/media/media_hub.dart';
@@ -966,7 +967,14 @@ class _Accounts extends StatelessWidget {
           const SizedBox(height: 18),
           for (final (i, a) in accounts.indexed)
             FadeSlideIn(delay: Duration(milliseconds: 50 * i), offset: 8, child: _AccountCard(account: a)),
-          const SizedBox(height: 6),
+          ValueListenableBuilder<bool>(
+            valueListenable: AppSettings.serverRows,
+            builder: (context, on, _) => Row(children: [
+              Expanded(child: Text(tr('Rows on Home'), style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700))),
+              VyseSwitch(value: on, onChanged: AppSettings.serverRows.set),
+            ]),
+          ),
+          const SizedBox(height: 10),
           PillButton(
             label: tr('Connect another server'),
             icon: Icons.add_rounded,

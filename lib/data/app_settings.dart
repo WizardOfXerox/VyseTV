@@ -247,10 +247,8 @@ class AppSettings {
   static final addons = Setting<String>('addons.list', '[]');
   static final showAdultHomeCatalogs = Setting<bool>('addons.adultHome', false);
 
-  /// User Sources Only (Issue #5): hides built-in film, anime, manga, and novel scrapers so only
-  /// user-installed JS plugins, Stremio addons, media servers, IPTV, and local libraries run.
-  static const bool defaultUserSourcesOnly = bool.fromEnvironment('USER_SOURCES_ONLY');
-  static final userSourcesOnly = Setting<bool>('sources.userOnly', defaultUserSourcesOnly);
+  // Your own Plex, Jellyfin and Emby servers' rows on Home (Servers > Accounts)
+  static final serverRows = Setting<bool>('servers.homeRows', true);
 
   // Playback
   static final streamingMode = Setting<bool>('play.streaming', true);
@@ -533,8 +531,8 @@ class AppSettings {
 
   static List<Setting<Object?>> get _all => [
         displayName, avatarUrl, avatarLabel, language, themeId, themeMode, themeStyle, pageBack, ...ambientLook, liquidGlass, ...glassLook, glassQuality, glassKeep, glassTv, glassTvQuality, phoneNav, uiScale, navOrder, navOff,
-        homeCards, homeCardSize, homeHero, homeCategories, homeLogos, homeNames, homeAddonRows, homePluginRows, homeContinueKinds, franchise, detailsPage, trailerAuto, unreleased, playerLook,
-        addons, userSourcesOnly, showAdultHomeCatalogs, streamingMode, autoNext, autoplayBest, autoplayOrder, autoplayRest, hideCamStreams, autoSourceSwap, reportedBadStreams, autoSubtitles, avoidSoftwareAv1, seekSeconds, skipButtonsOff, p2pStreaming, sourceOrder, sourcesOff, sourcesAllAtOnce, trackAniList, trackAniListManga, trackRewatches, simklScrobble, simklList, simklHistory,
+        homeCards, homeCardSize, homeHero, homeCategories, homeLogos, homeNames, homeAddonRows, homePluginRows, serverRows, homeContinueKinds, franchise, detailsPage, trailerAuto, unreleased, playerLook,
+        addons, showAdultHomeCatalogs, streamingMode, autoNext, autoplayBest, autoplayOrder, autoplayRest, hideCamStreams, autoSourceSwap, reportedBadStreams, autoSubtitles, avoidSoftwareAv1, seekSeconds, skipButtonsOff, p2pStreaming, sourceOrder, sourcesOff, sourcesAllAtOnce, trackAniList, trackAniListManga, trackRewatches, simklScrobble, simklList, simklHistory,
         traktScrobble, traktList, traktHistory, wetrakrScrobble, wetrakrList, wetrakrHistory,
         subtitleLanguage, autoSyncSubtitles, subtitleSyncAi, subtitleSyncMemory, subtitleSize, subtitleColor, subtitleHdrPeak,
         subtitleBackground, subtitleFont, subtitleBold, subtitleItalic, subtitleBackColor, subtitleOutline, subtitleOutlineColor,

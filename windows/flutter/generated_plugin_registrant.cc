@@ -16,6 +16,7 @@
 #include <screen_retriever_windows/screen_retriever_windows_plugin_c_api.h>
 #include <torrserver_flutter/torrserver_flutter_plugin_c_api.h>
 #include <url_launcher_windows/url_launcher_windows.h>
+#include <vyse_browser/vyse_browser_plugin_c_api.h>
 #include <window_manager/window_manager_plugin.h>
 
 void RegisterPlugins(flutter::PluginRegistry* registry) {
@@ -39,6 +40,8 @@ void RegisterPlugins(flutter::PluginRegistry* registry) {
       registry->GetRegistrarForPlugin("TorrserverFlutterPluginCApi"));
   UrlLauncherWindowsRegisterWithRegistrar(
       registry->GetRegistrarForPlugin("UrlLauncherWindows"));
+  VyseBrowserPluginCApiRegisterWithRegistrar(
+      registry->GetRegistrarForPlugin("VyseBrowserPluginCApi"));
   WindowManagerPluginRegisterWithRegistrar(
       registry->GetRegistrarForPlugin("WindowManagerPlugin"));
 }
