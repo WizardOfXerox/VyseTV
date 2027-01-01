@@ -14,6 +14,7 @@ import '../../core/platform/tizen_tv.dart';
 import '../../core/platform/webos.dart';
 import '../../core/theme.dart';
 import '../../core/tv_theme.dart';
+import '../../data/app_settings.dart';
 import '../../data/lan_sync/lan_background.dart';
 import '../../data/lan_sync/lan_bubble_sync.dart';
 import '../../data/lan_sync/lan_sync_models.dart';
@@ -814,6 +815,24 @@ class _LanSyncSettingsViewState extends State<LanSyncSettingsView> {
                       onChanged: (on) => unawaited(_sync.setCategoryEnabled(cat.id, on)),
                     ),
                   ),
+                if (!cfg.disabledCategories.contains(LanSyncCategories.settings)) ...[
+                  ValueListenableBuilder<bool>(
+                    valueListenable: AppSettings.syncUiLayout,
+                    builder: (_, on, _) => _LanRow(
+                      title: tr('Sync UI layout & tabs'),
+                      subtitle: tr('Off keeps theme, navigation tabs, and Home card layout local to this device.'),
+                      trailing: _LanSwitch(value: on, onChanged: AppSettings.syncUiLayout.set),
+                    ),
+                  ),
+                  ValueListenableBuilder<bool>(
+                    valueListenable: AppSettings.syncSubtitleLook,
+                    builder: (_, on, _) => _LanRow(
+                      title: tr('Sync subtitle appearance'),
+                      subtitle: tr('Off keeps subtitle font, size, and colors local to this device while keeping language synced.'),
+                      trailing: _LanSwitch(value: on, onChanged: AppSettings.syncSubtitleLook.set),
+                    ),
+                  ),
+                ],
               ],
             ),
             _LanSection(

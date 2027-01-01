@@ -594,6 +594,26 @@ class AppSettings {
   /// Mask ultra-wide letterbox edges with pure black for OLED displays.
   static final letterboxMask = Setting<bool>('play.letterboxMask', false);
 
+  /// Device-local selective sync: keep UI theme/tabs/layout independent across devices when off.
+  static final syncUiLayout = Setting<bool>('device.syncUiLayout', true);
+
+  /// Device-local selective sync: keep subtitle font/size/colors independent across devices when off.
+  static final syncSubtitleLook = Setting<bool>('device.syncSubtitleLook', true);
+
+  static const Set<String> _subtitleLookKeys = {
+    'subs.size', 'subs.color', 'subs.hdrPeak', 'subs.bg', 'subs.font',
+    'subs.bold', 'subs.italic', 'subs.bgColor', 'subs.outline', 'subs.outlineColor',
+    'subs.shadow', 'subs.shadowColor', 'subs.blur', 'subs.spacing', 'subs.top',
+    'subs.lift', 'subs.onPicture', 'subs.ass',
+  };
+
+  static bool shouldSyncKey(String key) {
+    if (key.startsWith('profile.') || key.startsWith('device.')) return false;
+    if (!syncUiLayout.value && key.startsWith('look.')) return false;
+    if (!syncSubtitleLook.value && _subtitleLookKeys.contains(key)) return false;
+    return true;
+  }
+
   static List<Setting<Object?>> get _all => [
         displayName, avatarUrl, avatarLabel, language, themeId, themeMode, themeStyle, pageBack, ...ambientLook, liquidGlass, ...glassLook, glassQuality, glassKeep, glassTv, glassTvQuality, phoneNav, uiScale, navOrder, navOff,
         homeCards, homeCardSize, homeHero, homeCategories, homeLogos, homeNames, homeAddonRows, homePluginRows, franchise, detailsPage, trailerAuto, unreleased, playerLook,
@@ -618,6 +638,7 @@ class AppSettings {
         novelDownloadFormat, novelDownloadTranslated, saveMangaAsCbz, splitTallMangaImages,
         autoDeleteAfterRead, autoDeleteKeepSlots, autoDownloadWhileReading, downloadNotifications,
         externalDownloaderUrl, smoothMotion, videoBrightness, contentWarning, lastSources,
+        syncUiLayout, syncSubtitleLook,
       ];
 
   static Future<void> initialize() async {
@@ -658,13 +679,13 @@ class AppSettings {
   // ── account sync (name and avatar travel on the account itself) ──
 
   static List<Setting<Object?>> get synced =>
-      _all.where((s) => !s.key.startsWith('profile.') && !s.key.startsWith('device.')).toList();
+      _all.where((s) => shouldSyncKey(s.key)).toList();
   static final Listenable anySynced = Listenable.merge(synced);
 
   static Future<Map<String, Map<String, dynamic>>> syncSnapshot() async => {for (final s in synced) s.key: {'v': s.value}};
 
   static Future<void> syncApply(String key, Map<String, dynamic>? data) async {
-    if (data == null) return;
+    if (data == null || !shouldSyncKey(key)) return;
     final s = synced.where((x) => x.key == key).firstOrNull;
     if (s == null) return;
     var v = data['v'];

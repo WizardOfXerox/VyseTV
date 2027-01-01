@@ -824,7 +824,8 @@ Future<void> _downloadSeasonBatch(
   final unwatched = {for (final e in episodes) if (!seen(e)) e.number};
   final selected = unwatched.isNotEmpty ? {...unwatched} : {for (final e in episodes) e.number};
   var audioPref = defaultAudioPrefFor(show);
-  final result = await showVyseDialog<({List<ExplorerEpisode> episodes, AudioTrackPref audio, bool pickStream})>(
+  int? maxHeight;
+  final result = await showVyseDialog<({List<ExplorerEpisode> episodes, AudioTrackPref audio, int? maxHeight, bool pickStream})>(
     context: context,
     useRootNavigator: true,
     builder: (ctx) => StatefulBuilder(
@@ -832,7 +833,7 @@ Future<void> _downloadSeasonBatch(
         backgroundColor: VyseColors.surfaceHi,
         title: ownText((season == 0 ? tr('Download Specials') : tr('Download Season {season}', {'season': season})), style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w800)),
         content: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 440, maxHeight: 420),
+        constraints: const BoxConstraints(maxWidth: 440, maxHeight: 460),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -843,6 +844,25 @@ Future<void> _downloadSeasonBatch(
                   ChoiceChip(label: Text(tr('Sub')), selected: audioPref == AudioTrackPref.sub, onSelected: (_) => setState(() => audioPref = AudioTrackPref.sub)),
                   ChoiceChip(label: Text(tr('Dub')), selected: audioPref == AudioTrackPref.dub, onSelected: (_) => setState(() => audioPref = AudioTrackPref.dub)),
                   ChoiceChip(label: Text(tr('Any audio')), selected: audioPref == AudioTrackPref.any, onSelected: (_) => setState(() => audioPref = AudioTrackPref.any)),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  for (final q in <(int?, String)>[
+                    (null, tr('Best')),
+                    (2160, '4K'),
+                    (1080, '1080p'),
+                    (720, '720p'),
+                    (480, '480p'),
+                  ])
+                    ChoiceChip(
+                      label: Text(q.$2),
+                      selected: maxHeight == q.$1,
+                      onSelected: (_) => setState(() => maxHeight = q.$1),
+                    ),
                 ],
               ),
               const SizedBox(height: 8),
@@ -882,6 +902,7 @@ Future<void> _downloadSeasonBatch(
               onPressed: () => Navigator.pop(ctx, (
                 episodes: [for (final e in episodes) if (selected.contains(e.number)) e],
                 audio: audioPref,
+                maxHeight: maxHeight,
                 pickStream: true,
               )),
               child: Text(tr('Pick stream…')),
@@ -890,6 +911,7 @@ Future<void> _downloadSeasonBatch(
             onPressed: selected.isEmpty ? null : () => Navigator.pop(ctx, (
               episodes: [for (final e in episodes) if (selected.contains(e.number)) e],
               audio: audioPref,
+              maxHeight: maxHeight,
               pickStream: false,
             )),
             child: Text(trn(selected.length, 'Download {n}', 'Download {n}')),
@@ -903,7 +925,7 @@ Future<void> _downloadSeasonBatch(
   if (result.pickStream && confirmed.length == 1) {
     final ep = confirmed.first;
     showToast(context, Text(tr('Searching available streams…'), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.travel_explore_rounded);
-    final candidates = await resolveEpisodeCandidates(show, season, ep.number, ep.name, audioPref: result.audio);
+    final candidates = await resolveEpisodeCandidates(show, season, ep.number, ep.name, audioPref: result.audio, maxHeight: result.maxHeight);
     if (!context.mounted) return;
     if (candidates.isEmpty) {
       showToast(context, Text(tr('No matching streams found'), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.error_outline_rounded);
@@ -959,6 +981,7 @@ Future<void> _downloadSeasonBatch(
     season,
     [for (final e in confirmed) (number: e.number, name: e.name, runtime: e.runtime)],
     audioPref: result.audio,
+    maxHeight: result.maxHeight,
     onProgress: (current, total, code, state, sourceInfo) {
       if (state == 'finding') {
         unawaited(DownloadNotifier.instance.showResolving(

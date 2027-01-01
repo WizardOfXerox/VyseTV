@@ -93,14 +93,35 @@ AudioTrackPref defaultAudioPrefFor(Media show) {
   return AudioTrackPref.any;
 }
 
+/// Parses a resolution label such as `'2160p'`, `'4K'`, `'1080p'`, `'720p'`, or `'480p'` to pixels.
+int? parseQualityHeight(String raw) {
+  final s = raw.toLowerCase();
+  if (s.contains('2160') || s.contains('4k') || s.contains('uhd')) return 2160;
+  final m = RegExp(r'\b(1440|1080|720|540|480|360|240)p?\b').firstMatch(s);
+  return m == null ? null : int.tryParse(m.group(1)!);
+}
+
+/// Lower score = better match for requested [maxHeight] (`null` prefers highest available).
+int rankQualityMatch(String rawQuality, int? maxHeight) {
+  final h = parseQualityHeight(rawQuality);
+  if (maxHeight == null) {
+    return h == null ? 1 : -h;
+  }
+  if (h == null) return 10000;
+  if (h == maxHeight) return -10000;
+  if (h < maxHeight) return maxHeight - h;
+  return 20000 + (h - maxHeight);
+}
+
 /// Resolves up to [maxResults] downloadable stream candidates for one episode, sorted so streams
-/// matching [audioPref] come first.
+/// matching [audioPref] and [maxHeight] come first.
 Future<List<EpisodeCandidate>> resolveEpisodeCandidates(
   Media show,
   int season,
   int episode,
   String episodeName, {
   AudioTrackPref? audioPref,
+  int? maxHeight,
   int maxResults = 8,
 }) async {
   final pref = audioPref ?? defaultAudioPrefFor(show);
@@ -273,6 +294,9 @@ Future<List<EpisodeCandidate>> resolveEpisodeCandidates(
   indexed.sort((a, b) {
     final ra = rank(a.$2), rb = rank(b.$2);
     if (ra != rb) return ra.compareTo(rb);
+    final qa = rankQualityMatch(a.$2.quality, maxHeight);
+    final qb = rankQualityMatch(b.$2.quality, maxHeight);
+    if (qa != qb) return qa.compareTo(qb);
     // Prefer candidates that include subtitles when searching for Sub.
     if (pref == AudioTrackPref.sub && (a.$2.subtitleCount > 0) != (b.$2.subtitleCount > 0)) {
       return a.$2.subtitleCount > 0 ? -1 : 1;
@@ -282,13 +306,15 @@ Future<List<EpisodeCandidate>> resolveEpisodeCandidates(
   return [for (final e in indexed.take(maxResults)) e.$2];
 }
 
-/// Resolves the best downloadable [DownloadRequest] for one TV/anime episode respecting [audioPref].
+/// Resolves the best downloadable [DownloadRequest] for one TV/anime episode respecting [audioPref]
+/// and optional preferred [maxHeight] (e.g. 2160, 1080, 720, 480).
 Future<DownloadRequest?> resolveEpisodeDownload(
   Media show,
   int season,
   int episode,
   String episodeName, {
   AudioTrackPref? audioPref,
+  int? maxHeight,
 }) async {
   final pref = audioPref ?? defaultAudioPrefFor(show);
   final candidates = await resolveEpisodeCandidates(
@@ -297,6 +323,7 @@ Future<DownloadRequest?> resolveEpisodeDownload(
     episode,
     episodeName,
     audioPref: pref,
+    maxHeight: maxHeight,
     maxResults: 6,
   );
   if (candidates.isEmpty) return null;
@@ -313,6 +340,7 @@ Future<({int queued, int skipped, int failed})> queueEpisodeDownloads(
   int season,
   List<({int number, String name, int? runtime})> episodes, {
   AudioTrackPref? audioPref,
+  int? maxHeight,
   Future<DownloadRequest?> Function(int episode, String name)? resolver,
   void Function(int current, int total, String code, String state, String? sourceInfo)? onProgress,
 }) async {
@@ -337,7 +365,7 @@ Future<({int queued, int skipped, int failed})> queueEpisodeDownloads(
     try {
       final req = resolver != null
           ? await resolver(ep.number, ep.name)
-          : await resolveEpisodeDownload(show, season, ep.number, ep.name, audioPref: audioPref);
+          : await resolveEpisodeDownload(show, season, ep.number, ep.name, audioPref: audioPref, maxHeight: maxHeight);
       if (req == null) {
         failed++;
         onProgress?.call(i + 1, total, code, 'failed', null);
