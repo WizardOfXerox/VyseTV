@@ -262,6 +262,17 @@ abstract final class SeparatePlayerWindow {
     }
   }
 
+  /// Closes the Android `PlayerWindowActivity` task and brings the main VyseTV app back to front.
+  static Future<bool> closeAndroidWindow() async {
+    if (kIsWeb || !Platform.isAndroid) return false;
+    try {
+      final ok = await _channel.invokeMethod<bool>('closeWindow');
+      return ok == true;
+    } catch (_) {
+      return false;
+    }
+  }
+
   static Future<bool> open(PlayerPage page) async {
     if (!supported) return false;
     final payload = PlayerWindowPayload.fromPlayerPage(page);

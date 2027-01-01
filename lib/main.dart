@@ -248,7 +248,10 @@ class _StandalonePlayerAppState extends State<_StandalonePlayerApp> {
     if (!kIsWeb && (Platform.isWindows || Platform.isLinux || Platform.isMacOS)) {
       exit(0);
     }
-    unawaited(SystemNavigator.pop());
+    unawaited(() async {
+      final handled = await SeparatePlayerWindow.closeAndroidWindow();
+      if (!handled) await SystemNavigator.pop();
+    }());
   }
 
   @override

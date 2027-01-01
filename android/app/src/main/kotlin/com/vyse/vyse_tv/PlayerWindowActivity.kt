@@ -3,6 +3,7 @@ package com.vyse.vyse_tv
 import android.content.Intent
 import android.os.Bundle
 import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.MethodChannel
 
 /**
  * Runs a video player in its own OS process (`:player`) and Recents task card so the user
@@ -25,6 +26,29 @@ class PlayerWindowActivity : MainActivity() {
       setIntent(intent)
       recreate()
     }
+  }
+
+  override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
+    super.configureFlutterEngine(flutterEngine)
+    MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "vyse/player_window").setMethodCallHandler { call, result ->
+      when (call.method) {
+        "closeWindow" -> {
+          returnToMainApp()
+          result.success(true)
+        }
+        else -> result.notImplemented()
+      }
+    }
+  }
+
+  private fun returnToMainApp() {
+    try {
+      val back = Intent(this, MainActivity::class.java).apply {
+        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+      }
+      startActivity(back)
+    } catch (_: Exception) {}
+    finishAndRemoveTask()
   }
 
   override fun provideFlutterEngine(context: android.content.Context): FlutterEngine? = null
