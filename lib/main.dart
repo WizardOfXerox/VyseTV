@@ -254,6 +254,7 @@ class _StandalonePlayerAppState extends State<_StandalonePlayerApp> {
       exit(0);
     }
     unawaited(() async {
+      await SystemChrome.setPreferredOrientations(const []);
       final handled = await SeparatePlayerWindow.closeAndroidWindow();
       if (!handled) await SystemNavigator.pop();
     }());

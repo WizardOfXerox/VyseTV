@@ -1,6 +1,7 @@
 package com.vyse.vyse_tv
 
 import android.content.Intent
+import android.content.pm.ActivityInfo
 import android.os.Bundle
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -42,6 +43,7 @@ class PlayerWindowActivity : MainActivity() {
   }
 
   private fun returnToMainApp() {
+    requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
     try {
       val back = Intent(this, MainActivity::class.java).apply {
         addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or Intent.FLAG_ACTIVITY_SINGLE_TOP)
@@ -49,6 +51,11 @@ class PlayerWindowActivity : MainActivity() {
       startActivity(back)
     } catch (_: Exception) {}
     finishAndRemoveTask()
+  }
+
+  override fun onDestroy() {
+    requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+    super.onDestroy()
   }
 
   override fun provideFlutterEngine(context: android.content.Context): FlutterEngine? = null

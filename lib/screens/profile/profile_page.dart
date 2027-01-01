@@ -427,8 +427,11 @@ class _ProfilePageState extends State<ProfilePage> {
     final right = pageRight(context);
     final top = Layout.topChrome(context) + (phone ? 12 : 30);
 
+    final statusTop = MediaQuery.paddingOf(context).top;
+    final base = Ambient.base(context);
+
     return Material(
-      color: Ambient.base(context),
+      color: base,
       child: Stack(
         children: [
           PageScrollbar(
@@ -509,6 +512,25 @@ class _ProfilePageState extends State<ProfilePage> {
               ],
             ),
           ),
+          if (statusTop > 0)
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              height: statusTop + 14,
+              child: IgnorePointer(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [base, base.withValues(alpha: 0.86), base.withValues(alpha: 0)],
+                      stops: const [0.0, 0.55, 1.0],
+                    ),
+                  ),
+                ),
+              ),
+            ),
         ],
       ),
     );
