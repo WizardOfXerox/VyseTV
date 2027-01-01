@@ -417,7 +417,8 @@ Future<T?> showVyseSheet<T>({
   Clip? clipBehavior,
   BoxConstraints? constraints,
   bool isScrollControlled = false,
-  bool useRootNavigator = false,
+  // (tab navigators sit behind the shell's floating nav bar; sheets must overlay it)
+  bool useRootNavigator = true,
   bool isDismissible = true,
   bool enableDrag = true,
   bool? showDragHandle,

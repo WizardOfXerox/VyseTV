@@ -179,7 +179,14 @@ Future<void> _runStandalonePlayer(String payloadPath) async {
   try {
     ComputerPrefs.install();
     if (!kIsWeb && !AppleTv.isTv && (defaultTargetPlatform == TargetPlatform.android || defaultTargetPlatform == TargetPlatform.iOS)) {
-      _configureSystemBars();
+      SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+      SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        systemNavigationBarColor: Colors.transparent,
+        systemNavigationBarContrastEnforced: false,
+        statusBarIconBrightness: Brightness.light,
+        systemNavigationBarIconBrightness: Brightness.light,
+      ));
     }
     await Profiles.prepare().timeout(const Duration(seconds: 4), onTimeout: () {});
     await AppSettings.initialize();

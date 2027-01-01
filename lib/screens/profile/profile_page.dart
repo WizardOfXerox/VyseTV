@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
 
-import 'package:flutter/services.dart' show Clipboard, ClipboardData, FilteringTextInputFormatter, LengthLimitingTextInputFormatter, TextInputFormatter;
+import 'package:flutter/services.dart' show Clipboard, ClipboardData, FilteringTextInputFormatter, LengthLimitingTextInputFormatter, MethodChannel, TextInputFormatter;
 import 'package:shared_preferences/shared_preferences.dart' show SharedPreferences;
 import 'package:url_launcher/url_launcher.dart';
 
@@ -5100,6 +5100,8 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
 
 // ───────────────────────── Addons ─────────────────────────
 
+enum _AddonsSub { installed, plugins, stremio, cloudstream, options }
+
 class _AddonsTab extends StatefulWidget {
   const _AddonsTab();
 
@@ -5109,6 +5111,7 @@ class _AddonsTab extends StatefulWidget {
 
 class _AddonsTabState extends State<_AddonsTab> {
   final _link = TextEditingController();
+  _AddonsSub _sub = _AddonsSub.installed;
   bool _busy = false;
   String? _message;
   bool _failed = false;
@@ -5154,97 +5157,156 @@ class _AddonsTabState extends State<_AddonsTab> {
     if (mounted) setState(() => _busy = false);
   }
 
-  @override
-  Widget build(BuildContext context) => Column(
-    children: [
-      const _StreamingModeNote(),
-      _Section(
-        title: tr('Add an addon'),
-        subtitle: tr('Paste a Stremio addon link, or a plugin repository (a repo.json or a scraper list). Metadata addons add their catalogs to Home, Discover and search; '
-            'stream addons and plugins fill the sources screen (with Streaming mode off); subtitle addons add their files to every video.'),
-        children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 18),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: TextField(
-                        controller: _link,
-                        enabled: !_busy,
-                        onSubmitted: (_) => _install(),
-                        style: const TextStyle(fontSize: 14),
-                        decoration: InputDecoration(
-                          hintText: tr('https://…/manifest.json,  stremio://…  or a repo.json'),
-                          hintStyle: TextStyle(color: VyseColors.textFaint),
-                          isDense: true,
-                          filled: true,
-                          fillColor: VyseColors.ink.withValues(alpha: .05),
-                          contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-                          prefixIcon: Icon(Icons.link_rounded, size: 18, color: VyseColors.textDim),
-                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: VyseColors.stroke)),
-                          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: VyseColors.stroke)),
-                          focusedBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(14),
-                            borderSide: BorderSide(color: VyseColors.accent.withValues(alpha: .7)),
-                          ),
+  Widget _subPill(_AddonsSub id, String label, IconData icon, {int? count}) {
+    final on = _sub == id;
+    return Pressable(
+      onTap: () => setState(() => _sub = id),
+      focusRadius: 999,
+      builder: (context, hovered, _) => AnimatedContainer(
+        duration: const Duration(milliseconds: 160),
+        padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(999),
+          color: on
+              ? VyseColors.ink
+              : hovered
+                  ? VyseColors.ink.withValues(alpha: .12)
+                  : VyseColors.ink.withValues(alpha: .06),
+          border: Border.all(color: on ? Colors.transparent : VyseColors.stroke),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 15, color: on ? Colors.black : VyseColors.textDim),
+            const SizedBox(width: 6),
+            ownText(
+              count != null && count > 0 ? '$label ($count)' : label,
+              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: on ? Colors.black : VyseColors.text),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _addByLinkSection() {
+    final phone = Layout.isPhone(context);
+    final field = TextField(
+      controller: _link,
+      enabled: !_busy,
+      onSubmitted: (_) => _install(),
+      style: const TextStyle(fontSize: 14),
+      decoration: InputDecoration(
+        hintText: tr('https://…/manifest.json,  stremio://…  or a repo.json'),
+        hintStyle: TextStyle(color: VyseColors.textFaint),
+        isDense: true,
+        filled: true,
+        fillColor: VyseColors.ink.withValues(alpha: .05),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+        prefixIcon: Icon(Icons.link_rounded, size: 18, color: VyseColors.textDim),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: VyseColors.stroke)),
+        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: VyseColors.stroke)),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide(color: VyseColors.accent.withValues(alpha: .7)),
+        ),
+      ),
+    );
+    final installBtn = _busy
+        ? const SizedBox(width: 92, height: 38, child: Center(child: SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2))))
+        : _SmallButton(label: tr('Install'), icon: Icons.add_rounded, primary: true, onTap: _install);
+    return _Section(
+      title: tr('Add by link'),
+      subtitle: tr('Paste a Stremio addon link (manifest.json / stremio://), a plugin repo.json, or a CloudStream repo URL / short code.'),
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (phone) ...[
+                field,
+                const SizedBox(height: 10),
+                Align(alignment: AlignmentDirectional.centerEnd, child: installBtn),
+              ] else
+                Row(children: [Expanded(child: field), const SizedBox(width: 10), installBtn]),
+              if (_busy)
+                ValueListenableBuilder(
+                  valueListenable: PluginRepos.installing,
+                  builder: (context, i, _) => i == null || i.total == 0
+                      ? const SizedBox.shrink()
+                      : Padding(
+                          padding: const EdgeInsets.only(top: 10),
+                          child: Text(tr('Downloading its plugins: {done} of {total}', {'done': i.done, 'total': i.total}), style: TextStyle(fontSize: 13, color: VyseColors.textDim)),
                         ),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    _busy
-                        ? const SizedBox(width: 92, child: Center(child: SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2))))
-                        : _SmallButton(label: tr('Install'), icon: Icons.add_rounded, primary: true, onTap: _install),
+                ),
+              if (_message != null) ...[
+                const SizedBox(height: 10),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(_failed ? Icons.error_outline_rounded : Icons.check_circle_rounded, size: 16, color: _failed ? _danger : const Color(0xFF3DDC97)),
+                    const SizedBox(width: 8),
+                    Expanded(child: ownText(_message!, style: TextStyle(fontSize: 13, color: _failed ? _danger : VyseColors.textDim, height: 1.35))),
                   ],
                 ),
-                // a plugin repository's scripts coming down
-                if (_busy)
-                  ValueListenableBuilder(
-                    valueListenable: PluginRepos.installing,
-                    builder: (context, i, _) => i == null || i.total == 0
-                        ? const SizedBox.shrink()
-                        : Padding(
-                            padding: const EdgeInsets.only(top: 10),
-                            child: Text(tr('Downloading its plugins: {done} of {total}', {'done': i.done, 'total': i.total}), style: TextStyle(fontSize: 13, color: VyseColors.textDim)),
-                          ),
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _pluginsPane(List<Addon> list) {
+    final pluginRepos = [for (final a in list) if (a.plugins && !a.cloudstream) a];
+    return Column(
+      children: [
+        _Section(
+          title: tr('Find plugins'),
+          subtitle: tr('Community JS scraper repos, Shorts (DramaBox, ReelShort), and Vega plugins — separate from Stremio addons.'),
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 16),
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  _SmallButton(
+                    label: tr('Browse plugins'),
+                    icon: Icons.travel_explore_rounded,
+                    primary: true,
+                    onTap: () => Navigator.of(context).push(ShellRoute<void>(child: const PluginIndexPage())),
                   ),
-                if (_message != null) ...[
-                  const SizedBox(height: 10),
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Icon(_failed ? Icons.error_outline_rounded : Icons.check_circle_rounded, size: 16, color: _failed ? _danger : const Color(0xFF3DDC97)),
-                      const SizedBox(width: 8),
-                      Expanded(child: ownText(_message!, style: TextStyle(fontSize: 13, color: _failed ? _danger : VyseColors.textDim, height: 1.35))),
-                    ],
+                  _SmallButton(
+                    label: tr('Plugin log'),
+                    icon: Icons.receipt_long_rounded,
+                    onTap: () => unawaited(_showPluginLog(context)),
                   ),
                 ],
-              ],
-            ),
-          ),
-        ],
-      ),
-      _Section(
-        title: tr('Find plugins'),
-        subtitle: tr('Scraper repositories from the community, checked every day. Search them and add one with a press.'),
-        children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 18),
-            child: Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: _SmallButton(
-                label: tr('Browse plugins'),
-                icon: Icons.travel_explore_rounded,
-                primary: true,
-                onTap: () => Navigator.of(context).push(ShellRoute<void>(child: const PluginIndexPage())),
               ),
             ),
-          ),
-        ],
-      ),
-      const _CloudStreamSection(),
+          ],
+        ),
+        _Section(
+          title: tr('Installed plugin repos'),
+          subtitle: pluginRepos.isEmpty ? null : tr('Toggle repos or pick which catalogs appear on Home and Discover.'),
+          children: [
+            if (pluginRepos.isEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 18),
+                child: Text(tr('No plugin repos installed yet. Tap Browse plugins above to add one.'), style: TextStyle(fontSize: 13.5, color: VyseColors.textDim)),
+              )
+            else
+              for (final (i, a) in pluginRepos.indexed) _AddonRow(addon: a, first: i == 0, last: i == pluginRepos.length - 1),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _optionsPane() => Column(
+    children: [
       _Section(
         title: tr('Sources mode'),
         children: [
@@ -5271,41 +5333,94 @@ class _AddonsTabState extends State<_AddonsTab> {
           ),
         ],
       ),
-      ValueListenableBuilder<List<Addon>>(
-        valueListenable: Addons.list,
-        builder: (context, list, _) => _Section(
-          title: tr('Your addons'),
-          subtitle: list.isEmpty
-              ? null
-              : tr('Home rows and sources follow this order. Torrent results play with P2P streaming (Playback) or your debrid service (Debrid).'),
-          children: [
-            _Row(
-              title: tr('Auto-update addons & repos on launch'),
-              subtitle: tr('Checks installed addon manifests and plugin repositories once a day automatically'),
-              trailing: _Toggle(AppSettings.addonsAutoUpdate),
-            ),
-            if (list.any((a) => !a.builtIn))
-              _Row(
-                title: tr('Addon health & updates'),
-                subtitle: tr('Refresh manifests and check whether each remote addon responds'),
-                trailing: _SmallButton(
-                  label: tr('Check updates now'),
-                  icon: Icons.refresh_rounded,
-                  onTap: () => unawaited(Addons.refresh(force: true)),
-                ),
-              ),
-            if (list.isEmpty)
-              Padding(
-                padding: EdgeInsets.symmetric(vertical: 22),
-                child: Text(tr('No addons yet. Paste one above.'), style: TextStyle(fontSize: 13.5, color: VyseColors.textDim)),
-              )
-            else
-              for (final (i, a) in list.indexed) _AddonRow(addon: a, first: i == 0, last: i == list.length - 1),
-          ],
-        ),
-      ),
-      const _AddonLists(),
     ],
+  );
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<List<Addon>>(
+    valueListenable: Addons.list,
+    builder: (context, list, _) {
+      final pluginCount = list.where((a) => a.plugins && !a.cloudstream).length;
+      final csCount = list.where((a) => a.cloudstream).length;
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const _StreamingModeNote(),
+          Padding(
+            padding: const EdgeInsets.only(bottom: 14),
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  _subPill(_AddonsSub.installed, tr('Installed'), Icons.layers_rounded, count: list.length),
+                  const SizedBox(width: 8),
+                  _subPill(_AddonsSub.plugins, tr('Plugins'), Icons.extension_rounded, count: pluginCount),
+                  const SizedBox(width: 8),
+                  _subPill(_AddonsSub.stremio, tr('Stremio'), Icons.hub_rounded),
+                  const SizedBox(width: 8),
+                  _subPill(_AddonsSub.cloudstream, tr('CloudStream'), Icons.cloud_download_outlined, count: csCount),
+                  const SizedBox(width: 8),
+                  _subPill(_AddonsSub.options, tr('Options'), Icons.tune_rounded),
+                ],
+              ),
+            ),
+          ),
+          switch (_sub) {
+            _AddonsSub.installed => Column(
+              children: [
+                _addByLinkSection(),
+                _Section(
+                  title: tr('Your addons'),
+                  subtitle: list.isEmpty
+                      ? null
+                      : tr('Home rows and sources follow this order. Torrent results play with P2P streaming (Playback) or your debrid service (Debrid).'),
+                  children: [
+                    _Row(
+                      title: tr('Auto-update addons & repos on launch'),
+                      subtitle: tr('Checks installed addon manifests and plugin repositories once a day automatically'),
+                      trailing: _Toggle(AppSettings.addonsAutoUpdate),
+                    ),
+                    if (list.any((a) => !a.builtIn))
+                      _Row(
+                        title: tr('Addon health & updates'),
+                        subtitle: tr('Refresh manifests and check whether each remote addon responds'),
+                        trailing: _SmallButton(
+                          label: tr('Check updates now'),
+                          icon: Icons.refresh_rounded,
+                          onTap: () => unawaited(Addons.refresh(force: true)),
+                        ),
+                      ),
+                    if (list.isEmpty)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 22),
+                        child: Text(tr('No addons yet. Paste one above or browse Plugins / Stremio.'), style: TextStyle(fontSize: 13.5, color: VyseColors.textDim)),
+                      )
+                    else
+                      for (final (i, a) in list.indexed) _AddonRow(addon: a, first: i == 0, last: i == list.length - 1),
+                  ],
+                ),
+              ],
+            ),
+            _AddonsSub.plugins => _pluginsPane(list),
+            _AddonsSub.stremio => const _AddonLists(),
+            _AddonsSub.cloudstream => Column(
+              children: [
+                const _CloudStreamSection(),
+                if (csCount > 0)
+                  _Section(
+                    title: tr('CloudStream repositories'),
+                    children: [
+                      for (final (i, a) in list.where((x) => x.cloudstream).indexed)
+                        _AddonRow(addon: a, first: i == 0, last: i == csCount - 1),
+                    ],
+                  ),
+              ],
+            ),
+            _AddonsSub.options => _optionsPane(),
+          },
+        ],
+      );
+    },
   );
 }
 
@@ -5451,13 +5566,15 @@ class _AddonLists extends StatefulWidget {
 }
 
 class _AddonListsState extends State<_AddonLists> {
-  static const _first = 20; // shown before "Show all"
+  static const _first = 20;
+  static const _step = 30;
   final _search = TextEditingController();
+  Timer? _debounce;
   String _query = '';
   String? _picked; // the list on show (its key)
   Future<List<Addon>>? _future;
   String? _futureOf;
-  bool _all = false;
+  int _limit = _first;
   final _busy = <String>{};
   final _failed = <String, String>{};
 
@@ -5465,13 +5582,23 @@ class _AddonListsState extends State<_AddonLists> {
   void initState() {
     super.initState();
     _search.addListener(() {
-      final q = _search.text.trim();
-      if (q != _query) setState(() => _query = q);
+      _debounce?.cancel();
+      _debounce = Timer(const Duration(milliseconds: 180), () {
+        if (!mounted) return;
+        final q = _search.text.trim();
+        if (q != _query) {
+          setState(() {
+            _query = q;
+            _limit = _first;
+          });
+        }
+      });
     });
   }
 
   @override
   void dispose() {
+    _debounce?.cancel();
     _search.dispose();
     super.dispose();
   }
@@ -5510,7 +5637,18 @@ class _AddonListsState extends State<_AddonLists> {
     valueListenable: Addons.list,
     builder: (context, installed, _) {
       final lists = _lists(installed);
-      if (lists.isEmpty) return const SizedBox.shrink();
+      if (lists.isEmpty) {
+        return _Section(
+          title: tr('Stremio addons'),
+          subtitle: tr('No Stremio catalog addon (like Cinemeta or stremio-addons.net) is enabled in Installed.'),
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 18),
+              child: Text(tr('Enable a catalog addon or paste a manifest.json link in Installed to browse Stremio addons here.'), style: TextStyle(fontSize: 13.5, color: VyseColors.textDim)),
+            ),
+          ],
+        );
+      }
       final picked = lists.where((l) => _key(l) == _picked).firstOrNull ?? lists.first;
       if (_futureOf != _key(picked)) {
         _futureOf = _key(picked);
@@ -5518,8 +5656,8 @@ class _AddonListsState extends State<_AddonLists> {
       }
       bool has(Addon a) => installed.any((x) => x.manifestUrl == a.manifestUrl || x.id == a.id);
       return _Section(
-        title: tr('Find addons'),
-        subtitle: tr('From the lists your addons offer. Installing one adds it to Your addons.'),
+        title: tr('Stremio addons'),
+        subtitle: tr('Community Stremio addon catalogs (for scraper plugins & Shorts, use the Plugins tab). Results load in pages to stay smooth.'),
         children: [
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 16),
@@ -5529,11 +5667,11 @@ class _AddonListsState extends State<_AddonLists> {
               children: [
                 for (final l in lists)
                   _SmallButton(
-                    label: '${l.$2.name} · ${l.$1.name}',
+                    label: l.$2.name.toLowerCase() == l.$1.name.toLowerCase() ? l.$2.name : '${l.$2.name} · ${l.$1.name}',
                     primary: _key(l) == _key(picked),
                     onTap: () => setState(() {
                       _picked = _key(l);
-                      _all = false;
+                      _limit = _first;
                     }),
                   ),
               ],
@@ -5568,7 +5706,8 @@ class _AddonListsState extends State<_AddonLists> {
                       for (final a in found)
                         if (a.name.toLowerCase().contains(q) || a.description.toLowerCase().contains(q)) a,
                     ];
-              final shown = (_all || q.isNotEmpty) ? filtered : filtered.take(_first).toList();
+              final shown = filtered.take(_limit).toList();
+              final remaining = filtered.length - shown.length;
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -5624,13 +5763,24 @@ class _AddonListsState extends State<_AddonLists> {
                       onInstall: () => _install(a),
                     ),
                   ],
-                  if (q.isEmpty && shown.length < filtered.length) ...[
+                  if (remaining > 0) ...[
                     Divider(height: 1, thickness: 1, color: VyseColors.stroke),
                     Padding(
                       padding: const EdgeInsets.symmetric(vertical: 14),
-                      child: Align(
-                        alignment: AlignmentDirectional.centerStart,
-                        child: _SmallButton(label: tr('Show all {n}', {'n': filtered.length}), onTap: () => setState(() => _all = true)),
+                      child: Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          _SmallButton(
+                            label: tr('Show {n} more', {'n': math.min(_step, remaining)}),
+                            onTap: () => setState(() => _limit += _step),
+                          ),
+                          ownText(
+                            tr('Showing {shown} of {total}', {'shown': shown.length, 'total': filtered.length}),
+                            style: TextStyle(fontSize: 12.5, color: VyseColors.textFaint),
+                          ),
+                        ],
                       ),
                     ),
                   ],
@@ -5662,7 +5812,9 @@ class _ListedAddon extends StatelessWidget {
       borderRadius: BorderRadius.circular(15),
       child: SizedBox.square(
         dimension: 42,
-        child: a.logo == null ? _Initial(a.name) : CachedNetworkImage(imageUrl: a.logo!, fit: BoxFit.cover, errorWidget: (_, _, _) => _Initial(a.name)),
+        child: a.logo == null
+            ? _Initial(a.name)
+            : CachedNetworkImage(imageUrl: a.logo!, fit: BoxFit.cover, memCacheWidth: 96, memCacheHeight: 96, errorWidget: (_, _, _) => _Initial(a.name)),
       ),
     );
     final Widget action = installed

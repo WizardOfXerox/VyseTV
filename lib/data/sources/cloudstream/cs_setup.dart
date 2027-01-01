@@ -124,6 +124,10 @@ abstract final class CsSetup {
 
   static bool get supported => packKey != null;
 
+  /// Whether this build has a remote signed engine list configured (self-built forks often leave
+  /// `updateListAddresses` empty and must install an engine file locally or borrow one over LAN).
+  static bool get hasRemoteList => (debugLists ?? updateListAddresses).isNotEmpty;
+
   static var _machine = false;
 
   static Future<Directory> root() async => debugRoot ?? Directory('${(await getApplicationSupportDirectory()).path}${Platform.pathSeparator}cloudstream');
@@ -213,6 +217,9 @@ abstract final class CsSetup {
     final key = packKey;
     if (key == null) throw CsSetupFailed(tr('This device can not run CloudStream extensions.'));
     final lists = debugLists ?? [for (final u in updateListAddresses) u.replaceFirst(RegExp(r'[^/]+$'), listName)];
+    if (lists.isEmpty) {
+      throw CsSetupFailed(tr('This custom build has no CloudStream engine server configured. Install an engine pack (.zip or engine.apk) from this device, or use another device\'s engine.'));
+    }
     CsPack? best;
     var untrusted = false, read = false;
     final stamp = DateTime.now().millisecondsSinceEpoch ~/ 60000;
@@ -274,6 +281,78 @@ abstract final class CsSetup {
             };
       // (an update that failed leaves what was there)
       status.value = CsStatus(before.stage == CsStage.on ? CsStage.on : CsStage.off, version: before.version, used: before.used, error: why);
+    }
+  }
+
+  /// Installs a local CloudStream engine pack (`.zip` from `build_pack.py`, or raw `engine.apk` on
+  /// Android), verifies it starts with a `hello` handshake, and turns CloudStream on. Never throws.
+  static Future<void> installLocal(String path) async {
+    if (status.value.busy) return;
+    _cancelled = false;
+    final before = status.value;
+    final src = File(path);
+    if (!src.existsSync()) {
+      status.value = CsStatus(before.stage == CsStage.on ? CsStage.on : CsStage.off, version: before.version, used: before.used, error: tr('That engine file could not be read.'));
+      return;
+    }
+    final r = await root();
+    r.createSync(recursive: true);
+    final lock = await File(_in(r, 'install.lock')).open(mode: FileMode.append);
+    final version = math.max((await _installed() ?? 0) + 1, 1);
+    final fresh = Directory(_in(r, 'unpacking-$version'));
+    try {
+      try {
+        await lock.lock();
+      } catch (_) {
+        throw CsSetupFailed(tr('Another VyseTV window is already doing that.'));
+      }
+      status.value = CsStatus(CsStage.unpacking, size: src.lengthSync(), progress: 1);
+      if (fresh.existsSync()) fresh.deleteSync(recursive: true);
+      fresh.createSync(recursive: true);
+      final lower = path.toLowerCase();
+      if (lower.endsWith('.apk')) {
+        if (!Platform.isAndroid) throw CsSetupFailed(tr('Only Android uses engine.apk. On computers, pick the .zip pack for this system.'));
+        await src.copy(_in(fresh, 'engine.apk'));
+      } else if (lower.endsWith('.zip')) {
+        await compute(_unpack, (src.path, fresh.path, 0));
+        if (Platform.isAndroid && !File(_in(fresh, 'engine.apk')).existsSync()) {
+          throw CsSetupFailed(tr('That .zip does not contain engine.apk for Android.'));
+        }
+        if ((Platform.isLinux || Platform.isMacOS) && debugStart == null) {
+          await Process.run('chmod', ['-R', 'u+rwX', fresh.path]);
+          await Process.run('chmod', ['+x', '${fresh.path}/runtime/bin/java', '${fresh.path}/runtime/lib/jspawnhelper']);
+        }
+      } else {
+        throw CsSetupFailed(tr('Pick a CloudStream engine .zip pack or engine.apk.'));
+      }
+      _check();
+      if (Platform.isAndroid) await CsHost.stop();
+      if (!Platform.isIOS) await _try(fresh, Directory(_in(r, 'data')));
+      _check();
+      await CsHost.stop();
+      final home = Directory(_in(r, 'engine-$version'));
+      if (home.existsSync()) await _away(home);
+      await _rename(fresh, home.path);
+      final next = File(_in(r, 'current.new'))..writeAsStringSync('$version', flush: true);
+      next.renameSync(_in(r, 'current'));
+      _turnOn(version);
+      await (await SharedPreferences.getInstance()).setBool(_onKey, true);
+      await _tidy(r, version);
+      await _measure();
+    } catch (e) {
+      final why = _cancelled
+          ? null
+          : switch (e) {
+              CsSetupFailed() => e.message,
+              FileSystemException() => tr("There's no room for the engine, or its folder can't be written to."),
+              _ => '$e',
+            };
+      status.value = CsStatus(before.stage == CsStage.on ? CsStage.on : CsStage.off, version: before.version, used: before.used, error: why);
+    } finally {
+      try {
+        if (fresh.existsSync()) fresh.deleteSync(recursive: true);
+      } catch (_) {}
+      await lock.close();
     }
   }
 

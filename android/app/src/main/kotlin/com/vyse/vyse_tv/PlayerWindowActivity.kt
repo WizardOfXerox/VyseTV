@@ -2,7 +2,12 @@ package com.vyse.vyse_tv
 
 import android.content.Intent
 import android.content.pm.ActivityInfo
+import android.os.Build
 import android.os.Bundle
+import android.view.WindowManager
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
@@ -14,9 +19,36 @@ import io.flutter.plugin.common.MethodChannel
 class PlayerWindowActivity : MainActivity() {
   private var payloadPath: String? = null
 
+  private fun applyImmersiveFullscreen() {
+    if (isInMultiWindowMode) return
+    WindowCompat.setDecorFitsSystemWindows(window, false)
+    window.clearFlags(WindowManager.LayoutParams.FLAG_FORCE_NOT_FULLSCREEN)
+    @Suppress("DEPRECATION")
+    window.addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN)
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+      val lp = window.attributes
+      lp.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+      window.attributes = lp
+    }
+    val controller = WindowCompat.getInsetsController(window, window.decorView)
+    controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+    controller.hide(WindowInsetsCompat.Type.systemBars())
+  }
+
   override fun onCreate(savedInstanceState: Bundle?) {
     payloadPath = intent?.getStringExtra(EXTRA_PAYLOAD_PATH)
     super.onCreate(savedInstanceState)
+    applyImmersiveFullscreen()
+  }
+
+  override fun onResume() {
+    super.onResume()
+    applyImmersiveFullscreen()
+  }
+
+  override fun onWindowFocusChanged(hasFocus: Boolean) {
+    super.onWindowFocusChanged(hasFocus)
+    if (hasFocus) applyImmersiveFullscreen()
   }
 
   override fun onNewIntent(intent: Intent) {

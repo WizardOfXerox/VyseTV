@@ -61,12 +61,35 @@ class _CloudStreamNotice extends StatelessWidget {
 
 String _megabytes(int bytes) => tr('{n} MB', {'n': (bytes / 1e6).round()});
 
+Future<String?> _pickCloudStreamEngineFile() async {
+  try {
+    if (defaultTargetPlatform == TargetPlatform.android) {
+      return await const MethodChannel('vyse/files').invokeMethod<String>('pickBook');
+    }
+    if (defaultTargetPlatform == TargetPlatform.windows) {
+      return await const MethodChannel('vyse/folders').invokeMethod<String>('pickFile', {
+        'title': tr('Choose CloudStream engine pack (.zip)'),
+        'pattern': '*.zip',
+        'patternName': 'CloudStream engine (*.zip)',
+      });
+    }
+  } catch (_) {}
+  return null;
+}
+
 /// Settings → Addons → CloudStream extensions.
 class _CloudStreamSection extends StatelessWidget {
   const _CloudStreamSection();
 
   Future<void> _turnOn(BuildContext context) async {
     if (await _cloudStreamOk(context)) await CsSetup.turnOn();
+  }
+
+  Future<void> _installFile(BuildContext context) async {
+    if (!await _cloudStreamOk(context) || !context.mounted) return;
+    final path = await _pickCloudStreamEngineFile();
+    if (path == null || path.isEmpty) return;
+    await CsSetup.installLocal(path);
   }
 
   Future<void> _remove(BuildContext context) async {
@@ -132,8 +155,14 @@ class _CloudStreamSection extends StatelessWidget {
           ),
         ]);
       }
+      final hasRemote = CsSetup.hasRemoteList;
       final (String title, String about) = switch (s.stage) {
-        CsStage.off => (tr('Turned off'), tr('Turning it on downloads the engine that runs extensions, once. Until then nothing of it is on this device.')),
+        CsStage.off => (
+          tr('Turned off'),
+          hasRemote
+              ? tr('Turning it on downloads the engine that runs extensions, once. Until then nothing of it is on this device.')
+              : tr('This custom build has no remote engine server configured. Install an engine pack (.zip or engine.apk) from this device, or use another device\'s engine over LAN.'),
+        ),
         CsStage.looking => (tr('Looking for the engine…'), ''),
         CsStage.downloading => (tr('Downloading the engine'), tr('{done} of {size}', {'done': _megabytes((s.size * s.progress).round()), 'size': _megabytes(s.size)})),
         CsStage.unpacking => (tr('Setting it up…'), ''),
@@ -142,10 +171,16 @@ class _CloudStreamSection extends StatelessWidget {
           [
             tr('Engine {version}', {'version': s.version}),
             if (s.used > 0) tr('{size} on this device', {'size': _megabytes(s.used)}),
-            tr('Add a CloudStream repository above, then pick its extensions under Your addons'),
+            tr('Add a CloudStream repository in Installed, then pick its extensions'),
           ].join(' · '),
         ),
       };
+      final installFileBtn = _SmallButton(
+        label: tr('Install engine file'),
+        icon: Icons.folder_open_rounded,
+        primary: !hasRemote,
+        onTap: () => unawaited(_installFile(context)),
+      );
       return _section([
           _Row(
             title: title,
@@ -164,19 +199,28 @@ class _CloudStreamSection extends StatelessWidget {
               ],
             ),
             trailing: switch (s.stage) {
-              CsStage.off => _SmallButton(label: tr('Turn on'), icon: Icons.download_rounded, primary: true, onTap: () => unawaited(_turnOn(context))),
+              CsStage.off => hasRemote ? _SmallButton(label: tr('Turn on'), icon: Icons.download_rounded, primary: true, onTap: () => unawaited(_turnOn(context))) : null,
               CsStage.on => null,
               _ => _SmallButton(label: tr('Cancel'), icon: Icons.close_rounded, onTap: CsSetup.cancel),
             },
             below: s.stage == CsStage.off
-                ? Align(alignment: AlignmentDirectional.centerStart, child: another)
+                ? Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      if (!hasRemote) _SmallButton(label: tr('Turn on'), icon: Icons.power_settings_new_rounded, onTap: () => unawaited(_turnOn(context))),
+                      installFileBtn,
+                      another,
+                    ],
+                  )
                 : s.stage != CsStage.on
                 ? null
                 : Wrap(
                     spacing: 8,
                     runSpacing: 8,
                     children: [
-                      _SmallButton(label: tr('Check for a newer engine'), icon: Icons.refresh_rounded, onTap: () => unawaited(CsSetup.turnOn(update: true))),
+                      if (hasRemote) _SmallButton(label: tr('Check for a newer engine'), icon: Icons.refresh_rounded, onTap: () => unawaited(CsSetup.turnOn(update: true))),
+                      _SmallButton(label: tr('Replace engine file'), icon: Icons.folder_open_rounded, onTap: () => unawaited(_installFile(context))),
                       _SmallButton(label: tr('Extension log'), icon: Icons.receipt_long_rounded, onTap: () => unawaited(_showPluginLog(context))),
                       _SmallButton(label: tr('Turn off'), icon: Icons.power_settings_new_rounded, onTap: () => unawaited(CsSetup.turnOff())),
                       _SmallButton(label: tr('Remove'), icon: Icons.delete_outline_rounded, danger: true, onTap: () => unawaited(_remove(context))),

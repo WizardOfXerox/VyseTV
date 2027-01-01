@@ -1062,10 +1062,26 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
   /// servers in your language (Settings > Playback) go by it.
   String? _ownLanguage;
 
+  bool _immersive = false;
+
+  void _enterImmersive() {
+    if (widget.mini || widget.docked || widget.embedded || tvMenus) return;
+    if (defaultTargetPlatform != TargetPlatform.android && defaultTargetPlatform != TargetPlatform.iOS) return;
+    _immersive = true;
+    unawaited(SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky));
+  }
+
+  void _exitImmersive() {
+    if (!_immersive) return;
+    _immersive = false;
+    unawaited(SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge));
+  }
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _enterImmersive();
     _picture.attach();
     AppSettings.videoBrightness.addListener(_pictureBrightnessChanged);
     TitleFacts.language(widget.media).then((l) {
@@ -1377,6 +1393,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     _audiosTimer?.cancel();
     _syncTimer?.cancel();
     SubLog.line('==== player closed');
+    _exitImmersive();
     _letGoOfTurn();
     // (kept after the page has gone: Settings shows the last playback's report card)
     if (_report.value case final r?) unawaited(PlaybackReport.keep(r.closed(_reportClock.elapsedMilliseconds)));
