@@ -85,33 +85,52 @@ class CastDiscovery {
     devices.value = list;
   }
 
-  Future<void> _probeMdns(int gen) async {
+  Future<List<InternetAddress>> _lanInterfaces() async {
+    final addrs = <InternetAddress>[];
     try {
-      final sock = await RawDatagramSocket.bind(InternetAddress.anyIPv4, 0, reuseAddress: true);
-      _sockets.add(sock);
-      try {
-        sock.joinMulticast(InternetAddress(_mdnsGroup));
-      } catch (_) {}
-      sock.multicastLoopback = false;
-
-      sock.listen((ev) {
-        if (ev != RawSocketEvent.read || gen != _scanGen) return;
-        final dg = sock.receive();
-        if (dg == null) return;
-        _ingestMdnsPacket(dg.data, dg.address.address);
-      });
-
-      final q = buildMdnsPtrQuery('_googlecast._tcp.local');
-      final dst = InternetAddress(_mdnsGroup);
-      sock.send(q, dst, _mdnsPort);
-      // Re-send once after 900ms to cover packet loss on congested Wi-Fi.
-      Timer(const Duration(milliseconds: 900), () {
-        if (gen != _scanGen || !scanning.value) return;
-        try {
-          sock.send(q, dst, _mdnsPort);
-        } catch (_) {}
-      });
+      final ifaces = await NetworkInterface.list(type: InternetAddressType.IPv4, includeLoopback: false);
+      for (final iface in ifaces) {
+        for (final a in iface.addresses) {
+          if (!a.isLoopback && !a.address.startsWith('169.254.')) {
+            addrs.add(a);
+          }
+        }
+      }
     } catch (_) {}
+    if (addrs.isEmpty) addrs.add(InternetAddress.anyIPv4);
+    return addrs;
+  }
+
+  Future<void> _probeMdns(int gen) async {
+    final addrs = await _lanInterfaces();
+    final q = buildMdnsPtrQuery('_googlecast._tcp.local');
+    final dst = InternetAddress(_mdnsGroup);
+    for (final bindAddr in addrs) {
+      try {
+        final sock = await RawDatagramSocket.bind(bindAddr, 0, reuseAddress: true);
+        _sockets.add(sock);
+        try {
+          sock.joinMulticast(dst);
+        } catch (_) {}
+        sock.multicastLoopback = false;
+
+        sock.listen((ev) {
+          if (ev != RawSocketEvent.read || gen != _scanGen) return;
+          final dg = sock.receive();
+          if (dg == null) return;
+          _ingestMdnsPacket(dg.data, dg.address.address);
+        });
+
+        sock.send(q, dst, _mdnsPort);
+        // Re-send once after 900ms to cover packet loss on congested Wi-Fi.
+        Timer(const Duration(milliseconds: 900), () {
+          if (gen != _scanGen || !scanning.value) return;
+          try {
+            sock.send(q, dst, _mdnsPort);
+          } catch (_) {}
+        });
+      } catch (_) {}
+    }
   }
 
   void _ingestMdnsPacket(Uint8List data, String fallbackIp) {
@@ -175,35 +194,41 @@ class CastDiscovery {
   }
 
   Future<void> _probeSsdp(int gen) async {
-    try {
-      final sock = await RawDatagramSocket.bind(InternetAddress.anyIPv4, 0, reuseAddress: true);
-      _sockets.add(sock);
-      sock.listen((ev) {
-        if (ev != RawSocketEvent.read || gen != _scanGen) return;
-        final dg = sock.receive();
-        if (dg == null) return;
-        final msg = utf8.decode(dg.data, allowMalformed: true);
-        final loc = parseSsdpLocation(msg);
-        if (loc == null || !_fetchedLocations.add(loc)) return;
-        unawaited(_fetchUpnpDescription(loc, gen));
-      });
+    final addrs = await _lanInterfaces();
+    final dst = InternetAddress(_ssdpGroup);
+    const targets = [
+      'urn:schemas-upnp-org:device:MediaRenderer:1',
+      'urn:schemas-upnp-org:service:AVTransport:1',
+      'upnp:rootdevice',
+      'ssdp:all',
+    ];
+    for (final bindAddr in addrs) {
+      try {
+        final sock = await RawDatagramSocket.bind(bindAddr, 0, reuseAddress: true);
+        _sockets.add(sock);
+        sock.listen((ev) {
+          if (ev != RawSocketEvent.read || gen != _scanGen) return;
+          final dg = sock.receive();
+          if (dg == null) return;
+          final msg = utf8.decode(dg.data, allowMalformed: true);
+          final loc = parseSsdpLocation(msg);
+          if (loc == null || !_fetchedLocations.add(loc)) return;
+          unawaited(_fetchUpnpDescription(loc, gen));
+        });
 
-      final dst = InternetAddress(_ssdpGroup);
-      for (final st in const [
-        'urn:schemas-upnp-org:device:MediaRenderer:1',
-        'urn:schemas-upnp-org:service:AVTransport:1',
-      ]) {
-        final payload = utf8.encode(
-          'M-SEARCH * HTTP/1.1\r\n'
-          'HOST: $_ssdpGroup:$_ssdpPort\r\n'
-          'MAN: "ssdp:discover"\r\n'
-          'MX: 2\r\n'
-          'ST: $st\r\n'
-          '\r\n',
-        );
-        sock.send(payload, dst, _ssdpPort);
-      }
-    } catch (_) {}
+        for (final st in targets) {
+          final payload = utf8.encode(
+            'M-SEARCH * HTTP/1.1\r\n'
+            'HOST: $_ssdpGroup:$_ssdpPort\r\n'
+            'MAN: "ssdp:discover"\r\n'
+            'MX: 2\r\n'
+            'ST: $st\r\n'
+            '\r\n',
+          );
+          sock.send(payload, dst, _ssdpPort);
+        }
+      } catch (_) {}
+    }
   }
 
   Future<void> _fetchUpnpDescription(String location, int gen) async {
@@ -305,7 +330,7 @@ class CastDiscovery {
     }
     out.add(0x00); // root terminator
     out.addAll([0x00, 0x0C]); // QTYPE = PTR (12)
-    out.addAll([0x00, 0x01]); // QCLASS = IN (1)
+    out.addAll([0x80, 0x01]); // QCLASS = IN (1) with QU=1 (request unicast reply to ephemeral port)
     return Uint8List.fromList(out);
   }
 

@@ -283,6 +283,25 @@ class LanBubbleNode {
 
   void unregisterRoute(String path) => _customRoutes.remove(path);
 
+  /// Loads identity, bubble credentials, and snapshot peers for a standalone player window
+  /// without binding UDP `47831` or HTTP `47832` (which the main VyseTV process already owns).
+  /// Allows outgoing signed handoff (`Cast & Devices`) requests cleanly with zero port conflict.
+  void initializeReadOnly({
+    LanDeviceIdentity? initialIdentity,
+    LanBubbleConfig? initialConfig,
+    List<LanPeerInfo> initialPeers = const [],
+  }) {
+    if (initialIdentity != null && initialIdentity.deviceId.isNotEmpty) {
+      identity.value = initialIdentity;
+    }
+    if (initialConfig != null) {
+      config.value = initialConfig;
+    }
+    if (initialPeers.isNotEmpty) {
+      peers.value = List<LanPeerInfo>.unmodifiable(initialPeers);
+    }
+  }
+
   void _loadPersisted({int? overridePort}) {
     final p = _prefs!;
     final savedIdentity = _initialIdentity ?? _readIdentity(p);

@@ -279,7 +279,7 @@ class CastController {
     );
 
     // Connect virtual channel & keep heartbeat alive.
-    _sendCast('receiver-0', _nsConn, {'type': 'CONNECT'});
+    _sendCast('receiver-0', _nsConn, {'type': 'CONNECT', 'origin': {}});
     _heartbeatTimer?.cancel();
     _heartbeatTimer = Timer.periodic(const Duration(seconds: 5), (_) {
       if (_castSocket == null) return;
@@ -306,7 +306,7 @@ class CastController {
       throw StateError('Chromecast did not return a transportId');
     }
     _transportId = transportId;
-    _sendCast(transportId, _nsConn, {'type': 'CONNECT'});
+    _sendCast(transportId, _nsConn, {'type': 'CONNECT', 'origin': {}});
 
     final tracks = <Map<String, Object?>>[
       for (var i = 0; i < prepared.subtitles.length; i++)
@@ -347,6 +347,10 @@ class CastController {
       },
     ).timeout(const Duration(seconds: 15));
 
+    final loadType = '${loadRes['type'] ?? ''}'.toUpperCase();
+    if (loadType == 'LOAD_FAILED' || loadType == 'INVALID_REQUEST') {
+      throw StateError('Cast receiver rejected stream ($loadType: ${loadRes['reason'] ?? 'unknown'})');
+    }
     _ingestCastMediaStatus(loadRes);
   }
 

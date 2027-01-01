@@ -7,6 +7,8 @@ import 'package:flutter/services.dart';
 import '../../core/platform/platform_detector.dart' show PlatformDetector;
 import '../../screens/player/player_page.dart' show PlayerEpisode, PlayerPage;
 import '../catalog/tmdb.dart' show Media;
+import '../lan_sync/lan_bubble_sync.dart' show LanBubbleSync;
+import '../lan_sync/lan_sync_models.dart' show LanBubbleConfig, LanDeviceIdentity, LanPeerInfo;
 import '../sources/addons.dart' show AddonStream;
 import '../subtitles/subtitles.dart' show SubtitleTrack, streamSubtitle;
 import 'outside_play.dart' show DirectPlayback;
@@ -31,6 +33,9 @@ class PlayerWindowPayload {
     this.initialSubDelay,
     this.initialRate,
     this.initialServer,
+    this.lanIdentity,
+    this.lanConfig,
+    this.lanPeers = const [],
   });
 
   final Map<String, dynamic> mediaJson;
@@ -52,6 +57,36 @@ class PlayerWindowPayload {
   final double? initialSubDelay;
   final double? initialRate;
   final String? initialServer;
+  final Map<String, Object?>? lanIdentity;
+  final Map<String, Object?>? lanConfig;
+  final List<Map<String, Object?>> lanPeers;
+
+  LanDeviceIdentity? get parsedLanIdentity =>
+      lanIdentity == null ? null : LanDeviceIdentity.fromJson(lanIdentity);
+
+  LanBubbleConfig? get parsedLanConfig =>
+      lanConfig == null ? null : LanBubbleConfig.fromJson(lanConfig);
+
+  List<LanPeerInfo> get parsedLanPeers {
+    final out = <LanPeerInfo>[];
+    for (final p in lanPeers) {
+      final devId = '${p['id'] ?? ''}'.trim();
+      final host = '${p['host'] ?? ''}'.trim();
+      final port = (p['port'] as num?)?.toInt() ?? 0;
+      if (devId.isEmpty || host.isEmpty || port <= 0) continue;
+      out.add(LanPeerInfo(
+        deviceId: devId,
+        deviceName: '${p['name'] ?? ''}'.trim(),
+        platform: '${p['platform'] ?? ''}'.trim(),
+        host: host,
+        port: port,
+        bubbleId: '${p['bubbleId'] ?? ''}'.trim(),
+        lastSeenMs: (p['lastSeenMs'] as num?)?.toInt() ?? 0,
+        manual: p['manual'] == true,
+      ));
+    }
+    return out;
+  }
 
   Media get media {
     final tv = mediaJson['tv'] == true;
@@ -116,6 +151,9 @@ class PlayerWindowPayload {
     if (initialSubDelay != null) 'initialSubDelay': initialSubDelay,
     if (initialRate != null) 'initialRate': initialRate,
     if (initialServer != null) 'initialServer': initialServer,
+    if (lanIdentity != null) 'lanIdentity': lanIdentity,
+    if (lanConfig != null) 'lanConfig': lanConfig,
+    if (lanPeers.isNotEmpty) 'lanPeers': lanPeers,
   };
 
   static PlayerWindowPayload? fromJson(Object? raw) {
@@ -135,6 +173,12 @@ class PlayerWindowPayload {
         if (s is Map) subs.add(Map<String, dynamic>.from(s));
       }
     }
+    final lanPeers = <Map<String, Object?>>[];
+    if (raw['lanPeers'] is List) {
+      for (final item in raw['lanPeers'] as List) {
+        if (item is Map) lanPeers.add(Map<String, Object?>.from(item));
+      }
+    }
     return PlayerWindowPayload(
       mediaJson: Map<String, dynamic>.from(m),
       season: (raw['season'] as num?)?.toInt(),
@@ -152,6 +196,9 @@ class PlayerWindowPayload {
       initialSubDelay: (raw['initialSubDelay'] as num?)?.toDouble(),
       initialRate: (raw['initialRate'] as num?)?.toDouble(),
       initialServer: raw['initialServer'] as String?,
+      lanIdentity: raw['lanIdentity'] is Map ? Map<String, Object?>.from(raw['lanIdentity'] as Map) : null,
+      lanConfig: raw['lanConfig'] is Map ? Map<String, Object?>.from(raw['lanConfig'] as Map) : null,
+      lanPeers: lanPeers,
     );
   }
 
@@ -204,6 +251,22 @@ class PlayerWindowPayload {
       }
     }
 
+    final sync = LanBubbleSync.instance;
+    final lanCfg = sync.config.value;
+    final lanId = sync.identity.value;
+    final peerSnapshots = [
+      for (final p in sync.peers.value)
+        <String, Object?>{
+          'id': p.deviceId,
+          'name': p.deviceName,
+          'platform': p.platform,
+          'host': p.host,
+          'port': p.port,
+          'bubbleId': p.bubbleId,
+          'lastSeenMs': p.lastSeenMs,
+          if (p.manual) 'manual': true,
+        },
+    ];
     return PlayerWindowPayload(
       mediaJson: mediaJson,
       season: page.episode?.season,
@@ -221,6 +284,9 @@ class PlayerWindowPayload {
       initialSubDelay: page.initialSubDelay,
       initialRate: page.initialRate,
       initialServer: page.initialServer,
+      lanIdentity: lanId.deviceId.isNotEmpty ? lanId.toJson() : null,
+      lanConfig: lanCfg.paired ? lanCfg.toJson() : null,
+      lanPeers: peerSnapshots,
     );
   }
 }

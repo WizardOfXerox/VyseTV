@@ -205,6 +205,11 @@ Future<void> _runStandalonePlayer(String payloadPath) async {
     await SystemNavigator.pop();
     return;
   }
+  LanBubbleSync.instance.initializeReadOnly(
+    initialIdentity: payload.parsedLanIdentity,
+    initialConfig: payload.parsedLanConfig,
+    initialPeers: payload.parsedLanPeers,
+  );
   if (isDesktopNative) {
     try {
       await DesktopWindowLayout.initialize(backgroundColor: Colors.black, title: payload.windowTitle);
