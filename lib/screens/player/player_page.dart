@@ -464,17 +464,91 @@ class MiniSession {
 
   String get title => page.media.shown;
 
-  Widget view({required bool mini, VoidCallback? onMinimize}) =>
-      _PlayerView(page, key: _key, mini: mini, onMinimize: onMinimize, onRestore: MiniPlayer.restore, onClose: MiniPlayer.close);
+  String get subtitle {
+    final ep = page.episode;
+    if (ep == null) return '';
+    final label = episodeLabel(ep.season, ep.number);
+    return ep.name == null || ep.name!.trim().isEmpty ? label : '$label · ${LocalText.name(ep.name!)}';
+  }
+
+  Widget view({
+    required bool mini,
+    bool embedded = false,
+    bool expanded = false,
+    bool docked = false,
+    VoidCallback? onMinimize,
+    VoidCallback? onExpand,
+    VoidCallback? onClose,
+  }) =>
+      _PlayerView(
+        page,
+        key: _key,
+        mini: mini,
+        embedded: embedded || page.embedded,
+        expanded: expanded || page.expanded,
+        docked: docked,
+        onMinimize: onMinimize,
+        onExpand: onExpand ?? page.onExpand,
+        onRestore: MiniPlayer.restore,
+        onClose: onClose ?? MiniPlayer.close,
+      );
+}
+
+enum DockedPlayerMode { split, full }
+
+/// In-app docked player pane (desktop/tablet side-by-side split, phone top 16:9 split, or
+/// full Player tab keeping navigation visible). Uses the same [MiniSession] key as [MiniPlayer]
+/// and full-screen [PlayerPage], so switching between Split, Player tab, PiP, and Fullscreen
+/// never restarts playback.
+class DockedPlayer {
+  static final session = ValueNotifier<MiniSession?>(null);
+  static final mode = ValueNotifier<DockedPlayerMode>(DockedPlayerMode.split);
+
+  static void open(PlayerPage page) {
+    MiniPlayer.session.value = null;
+    MiniPlayer.room.value = false;
+    mode.value = DockedPlayerMode.split;
+    session.value = MiniSession._(page);
+  }
+
+  static void toggleMode() {
+    if (session.value == null) return;
+    mode.value = mode.value == DockedPlayerMode.split ? DockedPlayerMode.full : DockedPlayerMode.split;
+  }
+
+  /// Moves the playing session into the existing floating mini PiP window without restarting.
+  static void toPip() {
+    final s = session.value;
+    if (s == null) return;
+    session.value = null;
+    MiniPlayer.minimize(s);
+  }
+
+  /// Promotes the playing session to a full-screen [PlayerPage] route without restarting.
+  static void toFullscreen() {
+    final s = session.value, nav = rootNavigatorKey.currentState;
+    if (s == null || nav == null) return;
+    session.value = null;
+    nav.push(PageRouteBuilder<void>(
+      transitionDuration: Duration.zero,
+      reverseTransitionDuration: const Duration(milliseconds: 260),
+      pageBuilder: (_, _, _) => PlayerPage._resume(s),
+      transitionsBuilder: (_, a, _, child) => FadeTransition(opacity: a, child: child),
+    ));
+  }
+
+  static void close() {
+    session.value = null;
+  }
 }
 
 bool get playerOpensInPopup => playersCanMinimize && AppSettings.openInPopup.value;
 
-/// Opens [page] directly in the floating pop-up player when enabled on non-TV devices,
+/// Opens [page] directly in the docked Player pane when enabled on non-TV devices,
 /// otherwise pushes it full-screen on [nav].
 Future<void> openPlayerPage(NavigatorState nav, PlayerPage page, {bool replace = false}) {
   if (playerOpensInPopup && !page.party) {
-    MiniPlayer.open(page);
+    DockedPlayer.open(page);
     if (replace && nav.canPop()) nav.pop();
     return Future<void>.value();
   }
@@ -494,10 +568,9 @@ class MiniPlayer {
   static final session = ValueNotifier<MiniSession?>(null);
   static final room = ValueNotifier<bool>(false);
 
-  /// Opens [page] directly inside the floating pop-up player (non-TV devices).
+  /// Opens [page] directly inside the docked Player pane (non-TV devices).
   static void open(PlayerPage page) {
-    room.value = false;
-    session.value = MiniSession._(page);
+    DockedPlayer.open(page);
   }
 
   static void minimize(MiniSession s) {
@@ -535,11 +608,13 @@ class _PlayerHostState extends State<PlayerPage> {
   void initState() {
     super.initState();
     if (widget.embedded) return;
-    // one video at a time: one in the small window makes way for this one
+    // one video at a time: one in the small window or docked pane makes way for this one
     final other = MiniPlayer.session.value;
-    if ((other != null && !identical(other, _session)) || MiniPlayer.room.value) {
+    final docked = DockedPlayer.session.value;
+    if ((other != null && !identical(other, _session)) || (docked != null && !identical(docked, _session)) || MiniPlayer.room.value) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (other != null && identical(MiniPlayer.session.value, other)) MiniPlayer.session.value = null;
+        if (docked != null && identical(DockedPlayer.session.value, docked)) DockedPlayer.session.value = null;
         MiniPlayer.room.value = false;
       });
     }
@@ -572,14 +647,25 @@ class _PlayerHostState extends State<PlayerPage> {
 
 /// The player itself: see [PlayerPage] for what each of these is.
 class _PlayerView extends StatefulWidget {
-  _PlayerView(PlayerPage p, {super.key, required this.mini, this.onMinimize, this.onRestore, this.onClose})
+  _PlayerView(
+    PlayerPage p, {
+    super.key,
+    required this.mini,
+    bool? embedded,
+    bool? expanded,
+    this.docked = false,
+    this.onMinimize,
+    VoidCallback? onExpand,
+    this.onRestore,
+    this.onClose,
+  })
     : media = p.media,
       episode = p.episode,
       runtime = p.runtime,
       party = p.party,
-      embedded = p.embedded,
-      expanded = p.expanded,
-      onExpand = p.onExpand,
+      embedded = embedded ?? p.embedded,
+      expanded = expanded ?? p.expanded,
+      onExpand = onExpand ?? p.onExpand,
       anime = p.anime,
       pick = p.pick,
       server = p.server,
@@ -595,6 +681,7 @@ class _PlayerView extends StatefulWidget {
   final bool party;
   final bool embedded;
   final bool expanded;
+  final bool docked;
   final VoidCallback? onExpand;
   final AnimeTarget? anime;
   final AddonPick? pick;
@@ -1232,18 +1319,18 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
         _letGoOfTurn();
       }
     }
-    if (old.mini != widget.mini) {
+    if (old.mini != widget.mini || old.docked != widget.docked) {
       unawaited(_applyShape());
-      // (the app around the small window goes back to how the phone is held, and the player is
-      // sideways again when it's back)
-      if (widget.mini) {
+      // (the app around the small window or docked pane goes back to how the phone is held, and
+      // the player is sideways again when it's back in full screen)
+      if (widget.mini || widget.docked) {
         _letGoOfTurn();
       } else {
         _openSideways();
       }
       // Android would shrink the whole app around a player that's already a small window
       if (_pipOk) unawaited(pz.Pip.setAutoReady(_playing && !widget.mini, width: _videoW > 0 ? _videoW : 16, height: _videoH > 0 ? _videoH : 9));
-      // back from the small window: the controls show, and the keys are the player's again
+      // back from the small window or docked pane: the controls show, and the keys are the player's again
       if (!widget.mini) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (!mounted) return;
@@ -2252,7 +2339,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
   /// you turn it with the button, shrink it to the small window or leave). Off: it goes the way
   /// the device is held. Not for a player in a watch party's room until it fills the window.
   void _openSideways() {
-    if (!_turnable || widget.mini || (widget.embedded && !widget.expanded) || !AppSettings.playSideways.value) return;
+    if (!_turnable || widget.mini || widget.docked || (widget.embedded && !widget.expanded) || !AppSettings.playSideways.value) return;
     _turned = true;
     unawaited(SystemChrome.setPreferredOrientations(const [DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight]));
   }
@@ -6427,7 +6514,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
   void _leave() {
     _finishedOnMoving();
     _saveProgress();
-    if (widget.mini) return widget.onClose?.call();
+    if (widget.mini || widget.docked) return widget.onClose?.call();
     Navigator.of(context).maybePop();
   }
 
@@ -7288,15 +7375,179 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     _Tab.info => _report.value?.title ?? '',
   };
 
+  /// Compact interactive overlay for the phone's top 16:9 docked player pane: avoids
+  /// vertical overflow while keeping seek, play/pause, CC, speed, settings, and expand live.
+  Widget _compactDockedView() {
+    void openMenuInTab(_Tab tab) {
+      widget.onExpand?.call();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _openPanel(tab);
+      });
+    }
+
+    String fmt(Duration d) {
+      final total = d.inSeconds < 0 ? 0 : d.inSeconds;
+      final h = total ~/ 3600;
+      final m = (total % 3600) ~/ 60;
+      final s = total % 60;
+      final mm = h > 0 ? m.toString().padLeft(2, '0') : '$m';
+      final ss = s.toString().padLeft(2, '0');
+      return h > 0 ? '$h:$mm:$ss' : '$mm:$ss';
+    }
+
+    return Material(
+      color: Colors.black,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: _chromeUp ? () => setState(() => _chrome = false) : _poke,
+        onDoubleTapDown: (d) {
+          final w = MediaQuery.sizeOf(context).width;
+          if (w <= 0) return;
+          final by = AppSettings.seekSeconds.value;
+          _seek(_position.value + Duration(seconds: d.localPosition.dx < w / 2 ? -by : by));
+          _poke();
+        },
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            pz.VyseVideo(key: _videoKey, player: _player),
+            if (_veil)
+              const ColoredBox(color: Colors.black)
+            else if (!_started)
+              RepaintBoundary(child: _Backdrop(media: widget.media)),
+            if (!_mpvSubtitles)
+              Positioned.fill(
+                child: CaptionOverlay(
+                  lines: _player.subText,
+                  initial: _player.currentSubText,
+                  pictureAspect: _shapeNow == PictureShape.fit && _zoom <= 100 && _videoW > 0 && _videoH > 0 ? _videoW / _videoH : null,
+                  pictures: _tvPlayer ? _player.subPicture : null,
+                  initialPicture: _player.currentSubPicture,
+                  videoHeight: _videoH,
+                ),
+              ),
+            if (_loadingSources || _buffering)
+              Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const SizedBox(width: 28, height: 28, child: CircularProgressIndicator(strokeWidth: 2.6, color: Colors.white)),
+                    if ((_loadNote ?? _searchNote ?? _torrentNote) case final n?) ...[
+                      const SizedBox(height: 8),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: Text(n, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 11.5)),
+                      ),
+                    ],
+                  ],
+                ),
+              )
+            else if (_error != null)
+              Center(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Text(_error!, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 12)),
+                ),
+              ),
+            if (_chromeUp) ...[
+              const Positioned.fill(
+                child: IgnorePointer(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.bottomCenter,
+                        end: Alignment.topCenter,
+                        colors: [Color(0xD9000000), Color(0x33000000), Color(0x66000000)],
+                        stops: [0, .5, 1],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              if (!_loadingSources && _error == null)
+                Center(
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      _IconBtn(icon: Icons.replay_10_rounded, tooltip: tr('Back'), size: 28, onTap: () { _seek(_position.value - Duration(seconds: AppSettings.seekSeconds.value)); _poke(); }),
+                      const SizedBox(width: 12),
+                      _PhonePlay(paused: !_playing, buffering: _buffering, onPause: () { _togglePause(); _poke(); }, size: 48),
+                      const SizedBox(width: 12),
+                      _IconBtn(icon: Icons.forward_10_rounded, tooltip: tr('Forward'), size: 28, onTap: () { _seek(_position.value + Duration(seconds: AppSettings.seekSeconds.value)); _poke(); }),
+                    ],
+                  ),
+                ),
+              Align(
+                alignment: Alignment.bottomCenter,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(8, 0, 6, 4),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      ValueListenableBuilder<Duration>(
+                        valueListenable: _position,
+                        builder: (context, pos, _) {
+                          final dur = _duration.value;
+                          final maxMs = dur.inMilliseconds > 0 ? dur.inMilliseconds.toDouble() : 1.0;
+                          final curMs = pos.inMilliseconds.clamp(0, maxMs.toInt()).toDouble();
+                          return Row(
+                            children: [
+                              Text(fmt(pos), style: const TextStyle(color: Colors.white, fontSize: 10.5, fontFeatures: [FontFeature.tabularFigures()])),
+                              Expanded(
+                                child: SliderTheme(
+                                  data: SliderTheme.of(context).copyWith(
+                                    trackHeight: 2.5,
+                                    thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 5.5),
+                                    overlayShape: const RoundSliderOverlayShape(overlayRadius: 11),
+                                    activeTrackColor: VyseColors.accent,
+                                    inactiveTrackColor: Colors.white24,
+                                    thumbColor: Colors.white,
+                                  ),
+                                  child: Slider(
+                                    value: curMs,
+                                    max: maxMs,
+                                    onChanged: (v) { _seek(Duration(milliseconds: v.round())); _poke(); },
+                                  ),
+                                ),
+                              ),
+                              Text(fmt(dur), style: TextStyle(color: Colors.white.withValues(alpha: .78), fontSize: 10.5, fontFeatures: const [FontFeature.tabularFigures()])),
+                            ],
+                          );
+                        },
+                      ),
+                      Row(
+                        children: [
+                          _IconBtn(icon: Icons.subtitles_rounded, tooltip: tr('Subtitles'), size: 19, onTap: () => openMenuInTab(_Tab.subtitles)),
+                          _IconBtn(icon: Icons.speed_rounded, tooltip: tr('Speed'), size: 19, onTap: () => openMenuInTab(_Tab.speed)),
+                          if (_store != null || widget.anime != null)
+                            _IconBtn(icon: Icons.skip_next_rounded, tooltip: tr('Next episode'), size: 21, onTap: _playNext),
+                          _IconBtn(icon: Icons.tune_rounded, tooltip: tr('Settings'), size: 19, onTap: () => openMenuInTab(_Tab.more)),
+                          const Spacer(),
+                          _IconBtn(icon: Icons.open_in_full_rounded, tooltip: tr('Expand player tab'), size: 18, onTap: () => widget.onExpand?.call()),
+                          _IconBtn(icon: Icons.fullscreen_rounded, tooltip: tr('Full screen'), size: 21, onTap: DockedPlayer.toFullscreen),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     if (widget.mini) return _miniView();
     final size = MediaQuery.sizeOf(context);
+    if (widget.docked && size.height < 300) return _compactDockedView();
     // Phone controls apply only to mobile/touch viewports, never narrow desktop windows.
     final phone = PlatformDetector.isMobile(context) && (Layout.isPhone(context) || (_touch && size.shortestSide < 600));
     final safe = MediaQuery.paddingOf(context);
     // embedded in the room there's no window chrome over it (full screen on desktop when expanded)
-    final rawTop = _fullscreen || (widget.embedded && (!widget.expanded || isDesktopNative)) ? 0.0 : Layout.windowChrome(context);
+    final rawTop = _fullscreen || widget.docked || (widget.embedded && (!widget.expanded || isDesktopNative)) ? 0.0 : Layout.windowChrome(context);
     final top = widget.embedded && !widget.expanded ? rawTop : math.max(rawTop, safe.top);
     final bottomInset = safe.bottom;
     final side = phone ? 16.0 : 32.0;
@@ -7560,7 +7811,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
                               onEdge: _picture.toWindowBar,
                               phone: phone,
                               leading: [
-                        if (!widget.embedded || widget.expanded) ...[
+                        if ((!widget.embedded || widget.expanded) && !widget.docked) ...[
                           _IconBtn(icon: Icons.arrow_back_rounded, tooltip: widget.embedded ? tr('Back to the room (Esc)') : tr('Back (Esc)'), onTap: _back),
                           const SizedBox(width: 8),
                         ],
@@ -7587,7 +7838,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
                               onSource: showInfo && !deck && !quiet ? () => _openPanel(_Tab.sources) : null,
                             )
                           : DpadRail(onEdge: _picture.toWindowBar, child: Row(children: [
-                        if (!widget.embedded || widget.expanded) ...[
+                        if ((!widget.embedded || widget.expanded) && !widget.docked) ...[
                           _IconBtn(icon: Icons.arrow_back_rounded, tooltip: widget.embedded ? tr('Back to the room (Esc)') : tr('Back (Esc)'), onTap: _back),
                           const SizedBox(width: 8),
                         ],
@@ -7805,7 +8056,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
                                 landscape: size.width > size.height,
                                 onRotate: _turnable && !widget.embedded && !widget.mini ? _turn : null,
                                 onPip: _pipOk && !widget.embedded ? _enterPip : null,
-                                onFullscreen: isDesktopNative ? _toggleFullscreen : null,
+                                onFullscreen: widget.docked ? DockedPlayer.toFullscreen : (isDesktopNative ? _toggleFullscreen : null),
                               ),
                             ),
                         ],
@@ -8197,14 +8448,14 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
       ),
     StageTool(label: tr('Settings'), icon: Icons.tune_rounded, tooltip: phone ? tr('Settings') : tr('Settings (S)'), open: _panel && (_tab == _Tab.more || _tab == _Tab.info), onTap: () => _openPanel(_panel && _tab == _Tab.info ? _Tab.info : _Tab.more)),
     if (_pipOk && !widget.embedded) StageTool(label: tr('Pop out'), icon: Icons.picture_in_picture_alt_rounded, tooltip: tr('Picture-in-picture (I)'), wordless: true, aside: true, onTap: _enterPip),
-    if (!phone && isDesktopNative)
+    if (!phone && (isDesktopNative || widget.docked))
       StageTool(
         label: tr('Full screen'),
         main: true,
-        icon: _fullscreen ? Icons.fullscreen_exit_rounded : Icons.fullscreen_rounded,
+        icon: !widget.docked && _fullscreen ? Icons.fullscreen_exit_rounded : Icons.fullscreen_rounded,
         tooltip: tr('Full screen (F)'),
         wordless: true,
-        onTap: _toggleFullscreen,
+        onTap: widget.docked ? DockedPlayer.toFullscreen : _toggleFullscreen,
       ),
   ];
 

@@ -29,7 +29,7 @@ import '../../data/playback/watch_progress.dart';
 import '../../data/profiles/profiles.dart';
 import '../../data/trackers/tracker_hub.dart';
 import '../home/up_next.dart';
-import '../player/player_page.dart' show MiniPlayer;
+import '../player/player_page.dart' show DockedPlayer, MiniPlayer;
 
 /// Puts profile [id]'s data in place while the app runs. Nothing of one profile reaches the
 /// other's account or lists on the way.
@@ -37,6 +37,7 @@ Future<void> switchProfile(String id) async {
   if (id == Profiles.active.value) return;
   // what plays stops, and the room you're in is left (it is your account's)
   MiniPlayer.close();
+  DockedPlayer.close();
   await Future.wait([
     MusicPlayer.stopIfAny().catchError((Object _) {}),
     AudiobookPlayer.stopIfAny().catchError((Object _) {}),

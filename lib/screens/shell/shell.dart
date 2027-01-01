@@ -57,7 +57,8 @@ import '../discover/discover_page.dart';
 import '../downloads/downloads_page.dart';
 import '../home/home_page.dart';
 import '../home/up_next.dart';
-import '../player/player_page.dart' show PlayerEpisode, openPlayer;
+import '../player/player_page.dart' show DockedPlayer, DockedPlayerMode, PlayerEpisode, openPlayer;
+import 'docked_player_pane.dart';
 import '../live_tv/live_tv_page.dart';
 import '../library/history_page.dart';
 import '../library/my_list_page.dart';
@@ -459,6 +460,12 @@ class _AppShellState extends State<AppShell> {
   // outside that page may be rebuilt. So the bar follows once that frame is done. (Rebuilt
   // then and there, a debug build threw instead and left the bar over the page's text box.)
   late final _barHiders = ValueNotifier<int>(hideBottomBar.value);
+  double _splitFraction = 0.66;
+  late final _dockedChanges = Listenable.merge([DockedPlayer.session, DockedPlayer.mode]);
+
+  void _dockedChanged() {
+    if (mounted) setState(() {});
+  }
 
   void _barAsked() {
     void follow() => _barHiders.value = hideBottomBar.value;
@@ -513,6 +520,7 @@ class _AppShellState extends State<AppShell> {
     Updater.instance.addListener(_updateChanged);
     LanBubbleSync.instance.pendingPairOffer.addListener(_pairOfferChanged);
     Account.remoteSignedOut.addListener(_remoteSignedOutChanged);
+    _dockedChanges.addListener(_dockedChanged);
     _deepLinkChannel.setMethodCallHandler((call) async {
       if (call.method == 'onLink') {
         unawaited(_handleIncomingDeepLink(call.arguments as String?));
@@ -609,6 +617,7 @@ class _AppShellState extends State<AppShell> {
     Updater.instance.removeListener(_updateChanged);
     LanBubbleSync.instance.pendingPairOffer.removeListener(_pairOfferChanged);
     Account.remoteSignedOut.removeListener(_remoteSignedOutChanged);
+    _dockedChanges.removeListener(_dockedChanged);
     _deepLinkChannel.setMethodCallHandler(null);
     if (AppleTv.isTv) {
       FocusManager.instance.removeListener(_menuToSystem);
@@ -677,6 +686,9 @@ class _AppShellState extends State<AppShell> {
   }
 
   void _select(String id) {
+    if (DockedPlayer.session.value != null && DockedPlayer.mode.value == DockedPlayerMode.full) {
+      DockedPlayer.mode.value = DockedPlayerMode.split;
+    }
     if (id == _current) {
       // Tapping the current tab again returns to its root (e.g. Home from a details page).
       _nav(id).currentState?.popUntil((r) => r.isFirst);
@@ -756,6 +768,10 @@ class _AppShellState extends State<AppShell> {
     final home = NavLayout.visible.first.id;
     if (nav != null && nav.canPop()) {
       nav.pop();
+      return;
+    }
+    if (DockedPlayer.session.value != null && DockedPlayer.mode.value == DockedPlayerMode.full) {
+      DockedPlayer.mode.value = DockedPlayerMode.split;
       return;
     }
     // A key while a mouse or a finger is in charge only ever leaves a page: Escape must not
@@ -883,29 +899,143 @@ class _AppShellState extends State<AppShell> {
     final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
     // the navbar's sections: the user's order, without the ones they hid
     final sections = NavLayout.visible;
+    final mq = MediaQuery.of(context);
+    final docked = playersCanMinimize ? DockedPlayer.session.value : null;
+    final dockedMode = DockedPlayer.mode.value;
+    final dockedFull = docked != null && dockedMode == DockedPlayerMode.full;
+    const dividerW = 8.0;
+    final topChrome = Layout.windowChrome(context);
+    final sideAvailW = math.max(0.0, mq.size.width - Layout.railCollapsed);
+    final sideSplit = docked != null && !phone && !dockedFull && sideAvailW >= 680;
+    final topSplit = docked != null && !dockedFull && !sideSplit;
+    final sidePlayerW = sideSplit ? (sideAvailW * _splitFraction).clamp(380.0, math.max(380.0, sideAvailW - 300.0)).toDouble() : 0.0;
+    final phoneVideoH = topSplit ? math.min(mq.size.width * 9 / 16, math.max(160.0, mq.size.height * 0.36)) : 0.0;
+    final phoneDockedH = topSplit ? mq.padding.top + 38.0 + phoneVideoH : 0.0;
+
     return Scaffold(
       backgroundColor: VyseColors.bg,
       body: ValueListenableBuilder<int>(
         valueListenable: fullWindow,
-        builder: (context, full, _) => Stack(children: [
-        Positioned.fill(
+        builder: (context, full, _) {
+          final showDocked = full == 0 && docked != null;
+          final activeSideSplit = showDocked && sideSplit;
+          final activeTopSplit = showDocked && topSplit;
+          final activeDockedFull = showDocked && dockedFull;
+          final pageLeft = activeSideSplit ? Layout.railCollapsed : 0.0;
+          final pageRight = activeSideSplit ? sidePlayerW + dividerW : 0.0;
+          final pageTop = activeTopSplit ? phoneDockedH : 0.0;
+          final pageNode = DpadRegion(
+            node: _pageRegion,
+            child: Liquid.on
+                ? NotificationListener<ScrollMetricsNotification>(
+                    onNotification: (n) => _scrolled(n.metrics, n.context),
+                    child: NotificationListener<ScrollUpdateNotification>(
+                      onNotification: (n) => _scrolled(n.metrics, n.context),
+                      child: page,
+                    ),
+                  )
+                : page,
+          );
+          final scopedPage = activeSideSplit
+              ? MediaQuery(
+                  data: mq.copyWith(size: Size(math.max(0.0, mq.size.width - pageLeft - pageRight), mq.size.height)),
+                  child: pageNode,
+                )
+              : activeTopSplit
+                  ? MediaQuery(
+                      data: mq.copyWith(
+                        size: Size(mq.size.width, math.max(0.0, mq.size.height - pageTop)),
+                        padding: mq.padding.copyWith(top: 0),
+                        viewPadding: mq.viewPadding.copyWith(top: 0),
+                      ),
+                      child: pageNode,
+                    )
+                  : pageNode;
+          return Stack(children: [
+        Positioned(
+          left: pageLeft,
+          right: pageRight,
+          top: pageTop,
+          bottom: 0,
           // what the shell's own furniture covers: a focused control is scrolled clear of it
           // (the bottom bar only while it is there: a conversation or a room hides it)
           child: ValueListenableBuilder<int>(
             valueListenable: _barHiders,
-            child: DpadRegion(node: _pageRegion, child: Liquid.on ? NotificationListener<ScrollMetricsNotification>(onNotification: (n) => _scrolled(n.metrics, n.context), child: NotificationListener<ScrollUpdateNotification>(onNotification: (n) => _scrolled(n.metrics, n.context), child: page)) : page),
+            child: scopedPage,
             builder: (context, hiders, region) => DpadInsets(
               insets: full > 0
                   ? EdgeInsets.zero
                   : startToEnd(EdgeInsets.only(
-                      top: Layout.windowChrome(context),
-                      left: phone ? 0 : Layout.railCollapsed,
-                      bottom: phone && hiders == 0 ? Layout.phoneBarClearance(context) + MediaQuery.paddingOf(context).bottom : 0,
+                      top: activeTopSplit ? 0 : topChrome,
+                      left: phone || activeSideSplit ? 0 : Layout.railCollapsed,
+                      bottom: phone && hiders == 0 ? Layout.phoneBarClearance(context) + mq.padding.bottom : 0,
                     )),
               child: region!,
             ),
           ),
         ),
+        if (activeSideSplit)
+          Positioned(
+            top: topChrome,
+            bottom: 0,
+            right: sidePlayerW,
+            width: dividerW,
+            child: MouseRegion(
+              cursor: SystemMouseCursors.resizeLeftRight,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onHorizontalDragUpdate: (d) {
+                  if (sideAvailW <= 0) return;
+                  setState(() {
+                    _splitFraction = (_splitFraction - d.delta.dx / sideAvailW).clamp(0.45, 0.78);
+                  });
+                },
+                child: ColoredBox(
+                  color: const Color(0xFF0A0A0D),
+                  child: Center(
+                    child: Container(
+                      width: 2,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: .22),
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        if (activeSideSplit)
+          Positioned(
+            top: topChrome,
+            bottom: 0,
+            right: 0,
+            width: sidePlayerW,
+            child: DockedPlayerPane(session: docked, mode: dockedMode, compact: false),
+          ),
+        if (activeTopSplit)
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            height: phoneDockedH,
+            child: ColoredBox(
+              color: const Color(0xFF0A0A0D),
+              child: Padding(
+                padding: EdgeInsets.only(top: mq.padding.top),
+                child: DockedPlayerPane(session: docked, mode: dockedMode, compact: true),
+              ),
+            ),
+          ),
+        if (activeDockedFull)
+          Positioned(
+            top: phone ? mq.padding.top : topChrome,
+            left: phone ? 0 : Layout.railCollapsed,
+            right: 0,
+            bottom: phone && !keyboardOpen ? Layout.phoneBarClearance(context) + mq.padding.bottom : 0,
+            child: DockedPlayerPane(session: docked, mode: dockedMode, compact: false),
+          ),
         if (full == 0) ...[
         if (Liquid.on && Layout.windowChrome(context) > 0)
           Positioned(
@@ -986,7 +1116,7 @@ class _AppShellState extends State<AppShell> {
           else if (!(_current == 'music' && Layout.of(context) == FormFactor.desktop))
             PositionedDirectional(
               start: Layout.railCollapsed + 24,
-              end: 24,
+              end: activeSideSplit ? sidePlayerW + dividerW + 24 : 24,
               bottom: 20,
               child: Center(
                 child: ConstrainedBox(
@@ -1017,7 +1147,8 @@ class _AppShellState extends State<AppShell> {
         // who's in your room's call, on every page
         PositionedDirectional(top: Layout.windowChrome(context) + 10, end: phone ? 12 : 18, child: _VoiceDots(onTap: () => PartyAlerts.onOpen?.call('room'))),
         ],
-      ]),
+      ]);
+        },
       ),
     );
   }
