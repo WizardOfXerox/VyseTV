@@ -49,7 +49,9 @@ import '../../data/live_tv/iptv_playback.dart' show IptvPlayback;
 import '../../data/playback/outside_play.dart';
 import '../../data/playback/playback_failure.dart';
 import '../../data/playback/playback_report.dart';
+import '../../data/playback/playback_heuristics.dart';
 import '../../data/playback/player_engine.dart';
+import 'player_stats_hud.dart';
 import '../../data/playback/separate_player_window.dart';
 import '../../data/sources/sources.dart';
 import '../../data/playback/stream_proxy.dart';
@@ -2272,6 +2274,9 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     await safe(() => _player.setProperty('audio-delay', (AppSettings.audioDelayMs.value / 1000).toStringAsFixed(3)));
     await safe(() => _player.setAudioChannelLimit(_channelLimit, centerBoostDb: 0, normalize: true));
     await safe(() => _player.setAudioNormalization(AppSettings.volumeLevelling.value));
+    if (AppSettings.nightModeAudio.value && !_notMpv) {
+      await safe(() => _player.setAudioEqualizer(nightModeAudioFilter));
+    }
     // (not once this device has refused the sound untouched: see _soundDropped)
     await safe(() => _player.setAudioPassthrough(AppSettings.audioPassthrough.value && !_passthroughGivenUp));
     // (Linux too: its player keeps HDR off until it is asked for, and was never asked. There
@@ -7402,6 +7407,14 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
   static const double _hoverWakeDistance = 32.0;
   static const double _hoverKeepDistance = 4.0;
 
+  bool _showStats = false;
+  bool get _isHi10p => indicatesH264Hi10p([_pick?.stream.filename, _pick?.stream.text, _playUrl, widget.media.title]);
+
+  void _applyNightModeAudio() {
+    if (_notMpv) return;
+    unawaited(_player.setAudioEqualizer(AppSettings.nightModeAudio.value ? nightModeAudioFilter : '').catchError((Object _) {}));
+  }
+
   void _onMore(bool open) {
     if (!mounted) return;
     _moreOpen = open;
@@ -7414,6 +7427,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
       _lastHoverPos = e.position;
       return;
     }
+    if (isPointerTremble(lastX: prev.dx, lastY: prev.dy, nextX: e.position.dx, nextY: e.position.dy)) return;
     final dist = (e.position - prev).distance;
     if (!_chrome) {
       // Ignore tiny cursor jitter / desk drift so controls only wake on deliberate movement.
@@ -7814,6 +7828,19 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
                       opacity: _warningUp && !_panel && !_episodes && !_sync ? 1 : 0,
                       duration: const Duration(milliseconds: 450),
                       child: ContentWarningOverlay(warning: w, scale: tvMenus ? 1.3 : (phone ? .9 : 1)),
+                    ),
+                  ),
+                if (_showStats)
+                  PositionedDirectional(
+                    start: leftInset,
+                    top: top + (phone ? 64 : 84),
+                    child: PlayerStatsHud(
+                      player: _player,
+                      position: _position,
+                      duration: _duration,
+                      isHi10p: _isHi10p,
+                      nightMode: AppSettings.nightModeAudio.value,
+                      onClose: () => setState(() => _showStats = false),
                     ),
                   ),
                 if (_insightOpen && widget.anime != null && widget.anime!.anime.characters.isNotEmpty)
@@ -8872,6 +8899,25 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
             },
           ),
         ]),
+        if (!_notMpv)
+          (tr('Audio & diagnostics'), [
+            MenuToggle(
+              title: tr('Night mode (dialogue boost)'),
+              detail: tr('Boosts quiet speech and softens loud explosions'),
+              value: AppSettings.nightModeAudio.value,
+              onChanged: (on) {
+                AppSettings.nightModeAudio.set(on);
+                _applyNightModeAudio();
+                setState(() {});
+              },
+            ),
+            MenuToggle(
+              title: tr('Stats for nerds'),
+              detail: tr('Live codec, resolution, FPS, dropped frames, and audio HUD'),
+              value: _showStats,
+              onChanged: (on) => setState(() => _showStats = on),
+            ),
+          ]),
         if (!_notMpv)
           (tr('Upscaling'), [
             // (on a TV only the ones its graphics chip runs smoothly: see Upscaler.offered)

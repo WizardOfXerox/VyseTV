@@ -103,6 +103,7 @@ import '../../data/usenet/usenet_engine.dart' show UsenetEngine;
 import '../../data/usenet/usenet_play.dart' show UsenetPlay;
 import '../../data/usenet/usenet_profile_json.dart';
 import '../../data/usenet/usenet_sources.dart';
+import '../shell/ambient_screensaver.dart';
 import 'backup_settings.dart';
 import 'lan_sync_settings.dart';
 import 'usenet_stats_view.dart' show UsenetDiagnosticsCard, UsenetStatisticsSection;
@@ -196,7 +197,9 @@ class _ProfilePageState extends State<ProfilePage> {
     _SettingSearchItem(_Tab.appearance, 'Look', 'Theme, style & accent', 'Dark/light mode, style, interface scale, background and accent color', 'theme dark light color accent scale size style ui'),
     _SettingSearchItem(_Tab.appearance, 'Language', 'Language', 'Menu, button and settings language', 'language locale translation english'),
     _SettingSearchItem(_Tab.appearance, 'Liquid Glass', 'Liquid Glass', 'Blur, bending, light, color, movement and quality', 'liquid glass blur frost transparency'),
-    _SettingSearchItem(_Tab.appearance, 'Ambient light', 'Ambient light', 'Dynamic lighting behind pages and around video', 'ambient light glow flicker black screen'),
+    _SettingSearchItem(_Tab.appearance, 'Ambient light', 'Ambient light & screensaver', 'Dynamic lighting behind pages and fullscreen backdrop slideshow screensaver', 'ambient light glow flicker black screen screensaver slideshow'),
+    _SettingSearchItem(_Tab.playback, 'Player', 'Night mode (dialogue boost)', 'Boost quiet dialogue and soften loud explosions in mpv', 'night mode dialogue boost audio compressor loud quiet'),
+    _SettingSearchItem(_Tab.playback, 'Player', 'Stats for nerds (HUD)', 'Live video codec, resolution, FPS, dropped frames and audio overlay', 'stats debug hud codec bitrate fps dropped frames'),
     _SettingSearchItem(_Tab.appearance, 'Home', 'Home layout & adult catalogs', 'Cards, rows, hero banner, 18+ adult visibility, unreleased titles', 'home cards hero rows adult 18+ nsfw hentai unreleased'),
     _SettingSearchItem(_Tab.appearance, 'Title pages', 'Title pages', 'What film and show details pages show', 'title details overview cast trailer'),
     _SettingSearchItem(_Tab.appearance, 'Player', 'Player overlay appearance', 'What shows over the video player', 'player look stage hud overlay'),
@@ -2058,7 +2061,27 @@ class _AppearanceTab extends StatelessWidget {
       )),
       _Part('Language', 'The language of the menus, buttons and settings', Icons.language_rounded, (context) => const _LanguageSection()),
       _Part('Liquid Glass', 'Blur, bending, light, colour, movement and quality', Icons.water_drop_outlined, (context) => const _GlassSettings()),
-      _Part('Ambient light', 'The light behind the pages and around a video: brightness, colours and movement', Icons.wb_twilight_rounded, (context) => const _AmbientSettings()),
+      _Part('Ambient light', 'The light behind the pages and around a video: brightness, colours and movement', Icons.wb_twilight_rounded, (context) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const _AmbientSettings(),
+          const SizedBox(height: 12),
+          _Section(
+            title: tr('Screensaver'),
+            children: [
+              _Row(
+                title: tr('Ambient screensaver'),
+                subtitle: tr('Fullscreen Ken Burns backdrop slideshow of trending titles with clock'),
+                trailing: FilledButton.tonalIcon(
+                  onPressed: () => Navigator.of(context, rootNavigator: true).push(MaterialPageRoute<void>(builder: (_) => const AmbientScreensaverPage())),
+                  icon: const Icon(Icons.slideshow_rounded, size: 17),
+                  label: Text(tr('Start')),
+                ),
+              ),
+            ],
+          ),
+        ],
+      )),
       _Part('Home', 'Cards, rows, the hero, and titles not out yet', Icons.home_outlined, (context) => const Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [_HomeLookSection(), _UnreleasedSection()],
