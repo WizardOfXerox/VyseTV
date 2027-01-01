@@ -79,13 +79,16 @@ class TvMenuScreen extends StatelessWidget {
 
 /// A TV menu's title and its columns, standing on the bottom left of the screen.
 class TvMenuFrame extends StatelessWidget {
-  const TvMenuFrame({super.key, required this.title, this.detail, required this.child});
+  const TvMenuFrame({super.key, required this.title, this.detail, this.onClose, required this.child});
 
   /// The menu's name ("Subtitles").
   final String title;
 
   /// What it has in use, beside its name ("English").
   final String? detail;
+
+  /// Optional close button for mouse / touch users on TV.
+  final VoidCallback? onClose;
 
   /// The columns: a [TvRail], or [TvRails].
   final Widget child;
@@ -109,8 +112,7 @@ class TvMenuFrame extends StatelessWidget {
               padding: const EdgeInsetsDirectional.only(start: 13, bottom: 12),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.baseline,
-                textBaseline: TextBaseline.alphabetic,
+                crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   ownText(title, style: TextStyle(fontSize: 26, height: leading(1.1), fontWeight: FontWeight.w800, letterSpacing: tracking(-.6), color: MenuInk.title)),
                   if (detail.isNotEmpty) ...[
@@ -118,6 +120,19 @@ class TvMenuFrame extends StatelessWidget {
                     ConstrainedBox(
                       constraints: const BoxConstraints(maxWidth: 420),
                       child: ownText(detail, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: MenuInk.dim)),
+                    ),
+                  ],
+                  if (onClose != null) ...[
+                    const SizedBox(width: 14),
+                    IconButton(
+                      tooltip: tr('Close'),
+                      onPressed: onClose,
+                      icon: const Icon(Icons.close_rounded, color: MenuInk.title, size: 22),
+                      style: IconButton.styleFrom(
+                        backgroundColor: Colors.white.withValues(alpha: .1),
+                        padding: const EdgeInsets.all(6),
+                        minimumSize: const Size(36, 36),
+                      ),
                     ),
                   ],
                 ],

@@ -32,6 +32,7 @@ import '../../data/app_settings.dart';
 import '../../data/catalog/discover.dart';
 import '../../data/catalog/franchise.dart';
 import '../../data/catalog/meta_addons.dart';
+import '../../data/sources/addons.dart' show Addons;
 import '../../data/catalog/random_episode.dart';
 import '../../data/catalog/tmdb.dart';
 import '../../dpad/dpad_traversal.dart';
@@ -1104,6 +1105,23 @@ class _Actions extends StatelessWidget {
           tooltip: tr('Watch party'),
           onTap: () => startWatchParty(context, media, firstSeason: details?.seasons.where((s) => s.number > 0 && s.episodes > 0).firstOrNull?.number),
         ),
+        if (!media.anime && Addons.streamAddons.isNotEmpty)
+          ValueListenableBuilder<bool>(
+            valueListenable: AppSettings.streamingMode,
+            builder: (_, streaming, _) => _RoundAction(
+              icon: streaming ? Icons.dns_outlined : Icons.extension_outlined,
+              tooltip: streaming ? tr('Mode: Built-in servers (tap for Addons)') : tr('Mode: Addons (tap for Built-in servers)'),
+              onTap: () {
+                final next = !streaming;
+                AppSettings.streamingMode.set(next);
+                showToast(
+                  context,
+                  Text(next ? tr('Switched to Built-in servers') : tr('Switched to Addons mode'), style: const TextStyle(fontSize: 13)),
+                  icon: next ? Icons.dns_outlined : Icons.extension_outlined,
+                );
+              },
+            ),
+          ),
       ],
     );
   }

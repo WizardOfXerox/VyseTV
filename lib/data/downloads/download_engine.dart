@@ -250,12 +250,21 @@ class MultiConnDownloader {
         );
       }
       rq.headers.removeAll(HttpHeaders.acceptEncodingHeader);
-      rq.headers.set(HttpHeaders.rangeHeader, 'bytes=0-0');
+      rq.headers.set(HttpHeaders.rangeHeader, 'bytes=0-15');
       final res = await rq.close().timeout(const Duration(seconds: 20));
       final type = (res.headers.contentType?.mimeType ?? '').toLowerCase();
       final cr = res.headers.value(HttpHeaders.contentRangeHeader) ?? '';
-      await res.drain<void>().catchError((Object _) {});
+      final head = <int>[];
+      await for (final chunk in res) {
+        final take = math.min(chunk.length, 32 - head.length);
+        if (take > 0) head.addAll(chunk.take(take));
+        if (head.length >= 32 || res.statusCode == HttpStatus.ok) break;
+      }
       if (type == 'text/html' || type.contains('mpegurl')) return false;
+      final headText = utf8.decode(head, allowMalformed: true).trimLeft().toLowerCase();
+      if (headText.startsWith('#extm3u') || headText.startsWith('<!doc') || headText.startsWith('<html')) {
+        return false;
+      }
       if (res.statusCode == HttpStatus.partialContent) {
         final m = RegExp(r'/(\d+)$').firstMatch(cr);
         if (m != null) {

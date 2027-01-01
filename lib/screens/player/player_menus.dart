@@ -344,10 +344,11 @@ class _PlayerPanelState extends State<PlayerPanel> with SingleTickerProviderStat
               child: settings
                   ? TvMenuFrame(
                       title: tr('Settings'),
+                      onClose: widget.onClose,
                       // (it opens with the ring in the menu that was asked for)
                       child: TvRails([for (final t in _settings) TvMenuScope(start: t == tab, child: _pane(t, fit))]),
                     )
-                  : TvMenuFrame(title: tab.label, detail: _valueOf(tab), child: TvMenuScope(child: _pane(tab, fit))),
+                  : TvMenuFrame(title: tab.label, detail: _valueOf(tab), onClose: widget.onClose, child: TvMenuScope(child: _pane(tab, fit))),
             ),
           ),
         ),

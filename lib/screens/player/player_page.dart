@@ -2721,6 +2721,8 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     setState(() {
       _loadingSources = true;
       _started = false;
+      _atEnd = false;
+      _duration.value = Duration.zero;
       _error = null;
       _failure = null;
       _loadNote = null;
@@ -6577,6 +6579,8 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     }
     if (_locked) {
       _setLocked(false);
+    } else if (_chaptersOpen) {
+      setState(() => _chaptersOpen = false);
     } else if (_episodes) {
       setState(() => _episodes = false);
     } else if (_sync) {
@@ -8993,6 +8997,15 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
               onChanged: (on) {
                 AppSettings.pauseOverlay.set(on);
                 if (!on) _pauseOverlayShown = false;
+                setState(() {});
+              },
+            ),
+            MenuToggle(
+              title: tr('Auto-swap stalled sources'),
+              detail: tr('Switch to another source if playback stalls or fails to start'),
+              value: AppSettings.autoSourceSwap.value,
+              onChanged: (on) {
+                AppSettings.autoSourceSwap.set(on);
                 setState(() {});
               },
             ),
