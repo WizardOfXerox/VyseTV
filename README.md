@@ -114,6 +114,7 @@ The video is a native mpv surface that sits behind the Flutter interface, not a 
 - **Built-in sources.** The app works the moment it is installed. In Settings you choose the order sources are asked in and switch off the ones you don't want.
 - **Stremio addons.** Paste an addon's link and its streams show up next to everything else. Stream addons and subtitle addons are used; catalogue and metadata addons are left alone, because the catalogue is already there.
 - **Scraper plugins.** JavaScript plugins from a repository you choose. Paste its link (a `repo.json`) where Stremio addons go, and its plugins' streams show with your other addons. They run in a sandbox and can't reach your own network, but they are code from someone else, so only add repositories you trust. How to write one: [lib/data/sources/plugins/README.md](lib/data/sources/plugins/README.md).
+- **CloudStream extensions.** Off until you turn them on in Settings > Addons, which downloads an engine for them: a small program beside the app on Windows, Linux and Android. Paste a repository's link or short code and pick the extensions you want. A device that can't run them, such as a TV, can use the engine of a paired device at home. Unlike scraper plugins they don't run in a sandbox: an extension can do what VyseTV can do on that device, so only add repositories you trust. VyseTV comes with none.
 - **P2P streaming.** Torrents play while they download. The engine (TorrServer) is inside the app and runs next to it. It fetches pieces in the order the player reads them, and when a torrent holds many files it picks the right one by name or asks you. The app asks before the first torrent plays, because P2P shows your address to the other peers.
 - **Debrid.** Real-Debrid, AllDebrid, Premiumize, Debrid-Link and TorBox, for instant links instead of P2P.
 - **Links and magnets.** Anything you paste into search: a direct video link, an HLS playlist or a magnet.
@@ -123,6 +124,10 @@ The video is a native mpv surface that sits behind the Flutter interface, not a 
 ### Anime
 
 Anime has its own section, browsed from AniList with its filters (season, format, genre and so on), with its own details pages and its own sources. If you connect AniList, your list there is kept up to date as you watch.
+
+Covers say which anime have an English dub, and Dub or Sub is one of the filters. With the Sub / Dub switch on Dub, the next episode is offered once its dub is out, and until then the anime row of Continue watching says the day it is due.
+
+**Calendar** is a month at a time of what comes out of your own titles (My List and what you've been watching): anime as they air in Japan or by their English dub, shows and films.
 
 ### Live TV
 
@@ -427,6 +432,7 @@ Notes for anyone reading the code:
 
 - Code adapted from Plezy (see Credits) is kept close to the original so it can be compared and updated. Comments call that project "upstream". What VyseTV added on top is marked with "VyseTV" in the file: `vyse_extras.dart`, `vyse_video.dart`, the `extras/` folder, the Linux texture fallback.
 - `packages/screen_brightness_windows` is deliberately empty. The real plugin changes monitor brightness over DDC/CI, and on at least one monitor that restarted the screen. The stand-in keeps the dependency happy and does nothing.
+- `native/cloudstream` is the engine for CloudStream extensions, which is a download and never part of the app; its README says how it is built. `packages/vyse_cloudstream` starts it on Android, `packages/vyse_browser` opens the pages some extensions need in the device's own browser, and `tool/cloudstream` puts the downloads together.
 - User-facing text is plain on purpose: short, specific, no exclamation marks. Keep it that way if you add any.
 - On phones, sheets and pop-ups open on the root navigator. Otherwise the bottom bar covers them.
 
@@ -467,11 +473,16 @@ VyseTV stands on a lot of other people's work.
 - **PlayTorrio** (GPL-3.0): the anime sources, the built-in torrent search and the debrid providers were ported from it.
 - **[nextlib](https://github.com/anilbeesetti/nextlib)** (GPL-3.0), by Anil Beesetti: the FFmpeg video decoder inside Media3 on Android TV, under `android/app/src/main/java/io/github/anilbeesetti` and `android/app/src/main/cpp/nextlib_ffvideo`.
 - **[Metrolist](https://github.com/MetrolistGroup/Metrolist)** and its **InnerTubeX** library (GPL-3.0): VyseTV's own YouTube Music lookup (`lib/data/music/yt_audio.dart`) is translated from their Kotlin.
+- **[SkyStream](https://github.com/akashdh11/skystream)** (GPL-3.0): the engine for CloudStream extensions in `native/cloudstream` is its `cs3_engine` package with VyseTV's changes.
+- **[CloudStream](https://github.com/recloudstream/cloudstream)** (GPL-3.0), by recloudstream: the library its extensions are written for, which the engine is built with.
 - **The Vyla SDK**: the film and TV sources were ported from its scrapers.
 - **Anime4K**, **ArtCNN** and **NVIDIA Image Scaling**: the upscaling shaders in `assets/shaders`.
 - **[TMDB](https://www.themoviedb.org/)**: the catalogue. This product uses the TMDB API but is not endorsed or certified by TMDB.
 - **[The Subtitle DB](https://thesubtitledb.org)**: subtitles. This product uses the TSDB API but is not endorsed by or affiliated with TSDB.
 - **[AniList](https://anilist.co/)**: the anime catalogue and lists.
+- **[MyDubList](https://mydublist.com)**: which anime have an English dub. Dub data © MyDubList - https://mydublist.com - ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)).
+- **[AniSchedule](https://github.com/RockinChaos/AniSchedule)** (GPL-3.0), by RockinChaos, with dates from **[AnimeSchedule.net](https://animeschedule.net)**: when each dubbed episode comes out.
+- **[anime-lists](https://github.com/Fribb/anime-lists)**, by Fribb: which AniList title a TMDB show or film is. Contains information from anime-lists, which is made available under the [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
 - **TheIntroDB**: intro and segment timings.
 - **ESPN's public scoreboard**: fixtures and scores.
 - **[PocketBase](https://pocketbase.io/)** and **[LiveKit](https://livekit.io/)**: the account server and voice.

@@ -1,0 +1,10 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <!-- CloudStream extensions, in a process of their own: one that crashes or fills its memory takes
+             nothing of VyseTV with it. Started only by the app, only once someone turned extensions on. -->
+        <service
+            android:name="com.vyse.cloudstream.EngineService"
+            android:exported="false"
+            android:process=":cloudstream" />
+    </application>
+</manifest>

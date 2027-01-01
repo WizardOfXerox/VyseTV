@@ -1,7 +1,11 @@
+import 'dart:convert';
+
+import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../catalog/tmdb.dart' show Media;
 import '../playback/watch_progress.dart';
+import 'anilist_tracker.dart';
 import 'library_import.dart';
 import 'media_ref.dart';
 import 'remote_library.dart';
@@ -10,10 +14,10 @@ import 'tracker.dart';
 import 'trakt_tracker.dart';
 import 'wetrakr_tracker.dart';
 
-/// What you watch on Trakt, Simkl and WeTrakr (with another app, or marked on their sites) comes into
+/// What you watch on Trakt, Simkl, WeTrakr and AniList (with another app, or marked on their sites) comes into
 /// VyseTV: films and episodes watched there are ticked here, and History and Continue watching
 /// follow. It looks at app start and when the app comes back, at most every 15 minutes for
-/// Trakt, 30 for WeTrakr and 2 hours for Simkl (whose daily allowance is small), and only asks for more
+/// Trakt, 30 for WeTrakr and AniList, and 2 hours for Simkl (whose daily allowance is small), and only asks for more
 /// when the service says something was watched since the last look.
 ///
 /// What comes in is never sent anywhere: not back to that service, not to the other one. It
@@ -25,6 +29,7 @@ class WatchedSync {
   static const _traktEvery = Duration(minutes: 15);
   static const _simklEvery = Duration(hours: 2);
   static const _wetrakrEvery = Duration(minutes: 30);
+  static const _anilistEvery = Duration(minutes: 30);
 
   /// Where the first look starts: the whole history (a library of years, all of it ticked).
   static final firstLook = DateTime.utc(1970);
@@ -46,12 +51,13 @@ class WatchedSync {
     try {
       final p = await SharedPreferences.getInstance();
       var n = 0;
-      for (final id in const [TrackerId.trakt, TrackerId.simkl, TrackerId.wetrakr]) {
+      for (final id in const [TrackerId.trakt, TrackerId.simkl, TrackerId.wetrakr, TrackerId.anilist]) {
         if ((only != null && id != only) || !on(id)) continue;
         final last = DateTime.fromMillisecondsSinceEpoch(p.getInt(_k(id, 'at')) ?? 0);
         final every = switch (id) {
           TrackerId.trakt => _traktEvery,
           TrackerId.wetrakr => _wetrakrEvery,
+          TrackerId.anilist => _anilistEvery,
           _ => _simklEvery,
         };
         if (!force && DateTime.now().difference(last) < every) continue;
@@ -61,6 +67,7 @@ class WatchedSync {
           n += await switch (id) {
             TrackerId.trakt => _trakt(p),
             TrackerId.wetrakr => _wetrakr(p),
+            TrackerId.anilist => _anilist(p),
             _ => _simkl(p),
           };
           await p.setInt(_k(id, 'at'), DateTime.now().millisecondsSinceEpoch);
@@ -111,10 +118,45 @@ class WatchedSync {
     return n;
   }
 
+  static Future<int> _anilist(SharedPreferences p) async {
+    const id = TrackerId.anilist;
+    final raw = p.getString(_k(id, 'progress'));
+    final before = raw == null ? const <String, int>{} : (json.decode(raw) as Map).cast<String, int>();
+    final lib = await AniListTracker.library();
+    final n = await apply(aniListNews(lib.history, before), first: raw == null);
+    await p.setString(_k(id, 'progress'), json.encode({for (final t in lib.history) '${t.anilist}': t.episode ?? 1}));
+    return n;
+  }
+
+  /// How far you are in each title on AniList, by its id there, as of the last look.
+  static Future<Map<int, int>> aniListProgress() async {
+    try {
+      final raw = (await SharedPreferences.getInstance()).getString(_k(TrackerId.anilist, 'progress'));
+      return {if (raw != null) for (final MapEntry(:key, :value) in (json.decode(raw) as Map).entries) int.parse('$key'): value as int};
+    } catch (_) {
+      return const {};
+    }
+  }
+
+  /// What was watched on AniList since the last look, an episode each. It keeps only how far you
+  /// are in a title and when its entry last changed (a score or a note changes it too), so an
+  /// episode is news when it lies past where the title was in [before]: one marked unwatched here
+  /// is not ticked again by a new score there. The last one was watched when the entry changed; the
+  /// ones before it a second apart, so that the title carries on from the last of them.
+  @visibleForTesting
+  static List<RemoteTitle> aniListNews(List<RemoteTitle> history, Map<String, int> before) => [
+    for (final t in history)
+      if (t.episode == null) ...[
+        if (!before.containsKey('${t.anilist}')) t,
+      ] else
+        for (var e = (before['${t.anilist}'] ?? 0) + 1; e <= t.episode!.clamp(0, 3000); e++)
+          RemoteTitle(kind: t.kind, at: t.at.subtract(Duration(seconds: t.episode! - e)), anilist: t.anilist, mal: t.mal, season: 0, episode: e),
+  ];
+
   /// Starts over (a service disconnected: another account may be connected next).
   static Future<void> forget(TrackerId id) async {
     final p = await SharedPreferences.getInstance();
-    for (final what in const ['at', 'since', 'movies', 'episodes', 'cursor']) {
+    for (final what in const ['at', 'since', 'movies', 'episodes', 'cursor', 'progress']) {
       await p.remove(_k(id, what));
     }
   }

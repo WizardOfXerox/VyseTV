@@ -70,7 +70,7 @@ TIZEN_PLUGINS = {
 #                                video_player_avplay, which is in the repository's own pubspec
 
 # The app's own path packages (the pubspec names them by path).
-OWN_PACKAGES = ["torrserver_flutter", "screen_brightness_windows", "vyse_usenet", "vyse_whisper", "mobile_scanner_stub"]
+OWN_PACKAGES = ["torrserver_flutter", "screen_brightness_windows", "vyse_usenet", "vyse_whisper", "vyse_browser", "vyse_cloudstream", "mobile_scanner_stub"]
 
 # Samsung's player plugin as published, and VyseTV's native files over it (tool/tizen/avplay).
 AVPLAY_VERSION = "0.8.23"
@@ -263,7 +263,17 @@ def main() -> None:
         if name == "vyse_whisper":
             # its pubspec only: whisper.cpp goes into the Apple apps, a Samsung TV has none (no Dart in it)
             keep = lambda p: p.as_posix() in {"pubspec.yaml", "README.md"}
+        if name == "vyse_cloudstream":
+            # its pubspec only: the process it holds is Android's (no Dart in it)
+            keep = lambda p: p.as_posix() in {"pubspec.yaml", "README.md"}
+        if name == "vyse_browser":
+            # its Dart only: a Samsung TV has no browser an app may open a page in (its Linux side would
+            # be taken for one, so the copy's pubspec names no platform)
+            keep = lambda p: p.parts[0] == "lib" or p.as_posix() in {"LICENSE", "README.md"}
         n += mirror(REPO / "packages" / name, out / "packages" / name, keep=keep)
+        if name == "vyse_browser":
+            own = (REPO / "packages" / name / "pubspec.yaml").read_text(encoding="utf-8").replace("\r\n", "\n")
+            write_if_changed(out / "packages" / name / "pubspec.yaml", own[: own.index("\nflutter:\n  plugin:")] + "\n")
     n += avplay_package(out / "packages" / "video_player_avplay")
     for name in ("analysis_options.yaml", "LICENSE"):
         if (REPO / name).exists():

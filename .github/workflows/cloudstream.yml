@@ -1,0 +1,123 @@
+# The CloudStream engine's parts that can only be made on their own system (native/cloudstream,
+# packages/vyse_cloudstream). Started by a push to main whose message has [cloudstream], or by hand.
+# Nothing here is part of a VyseTV build, and nothing is published: each job leaves its result to
+# download from the run.
+#
+#  * jars: CloudStream's library and the engine from their source, with the engine's own tests;
+#  * packs: the engine with a small Java for each computer it runs on, started once there;
+#  * cloudstream-ios: a Java machine for iPhones (OpenJDK's Zero) and the plugin compiled against it.
+#    A compile only: no iPhone runs anything here.
+name: CloudStream engine
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    name: Asked for?
+    runs-on: ubuntu-latest
+    outputs:
+      go: ${{ steps.ask.outputs.go }}
+    steps:
+      - id: ask
+        env:
+          EVENT: ${{ github.event_name }}
+          MESSAGE: ${{ github.event.head_commit.message }}
+        run: |
+          if [ "$EVENT" = "workflow_dispatch" ] || printf '%s' "$MESSAGE" | grep -qF '[cloudstream]'; then
+            echo "go=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "go=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  jars:
+    name: Engine and its tests
+    needs: plan
+    if: ${{ needs.plan.outputs.go == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '21' }
+      - run: echo "ANDROID_HOME=$ANDROID_SDK_ROOT" >> "$GITHUB_ENV"
+      - run: bash native/cloudstream/tool/build_cloudstream_library.sh
+      - name: Tests, then the jars
+        working-directory: native/cloudstream/engine
+        run: |
+          bash gradlew --no-daemon :engine-jvm:dist
+          bash gradlew --no-daemon --continue test
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: cloudstream-jars, path: native/cloudstream/engine/engine-jvm/build/dist/lib, retention-days: 3 }
+
+  packs:
+    name: Pack (${{ matrix.key }})
+    needs: jars
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { key: windows-x64, runner: windows-latest }
+          - { key: linux-x64, runner: ubuntu-24.04 }
+          - { key: linux-arm64, runner: ubuntu-24.04-arm }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    defaults: { run: { shell: bash } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '21' }
+      - uses: actions/download-artifact@v4
+        with: { name: cloudstream-jars, path: jars }
+      - run: python tool/cloudstream/build_pack.py --jars jars --jdk "$JAVA_HOME" --key ${{ matrix.key }} --version 1 --out pack
+      - name: It starts and answers
+        run: |
+          mkdir data
+          (echo '{"id":1,"method":"hello","params":{}}'; sleep 15) | pack/engine-${{ matrix.key }}/runtime/bin/java -cp 'pack/engine-${{ matrix.key }}/lib/*' dev.akash.cs3engine.jvm.MainKt --stdio data | tee said.txt
+          grep -q '"id":1' said.txt && ! grep -q '"error"' said.txt
+      - uses: actions/upload-artifact@v4
+        with: { name: 'cloudstream-${{ matrix.key }}', path: pack/*.zip, retention-days: 3 }
+
+  cloudstream-ios:
+    name: iPhone (compile only)
+    needs: plan
+    if: ${{ needs.plan.outputs.go == 'true' }}
+    runs-on: macos-26
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      # (OpenJDK's own build asks for a Java of 25 to 27 to start from)
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '25' }
+      - run: brew install autoconf make
+      - name: The Java machine
+        run: |
+          export WORK="$RUNNER_TEMP/openjdk-ios" BOOT_JDK="$JAVA_HOME" MIN_IOS=15.5
+          mkdir -p "$WORK" && ln -s "$JAVA_HOME" "$WORK/boot-jdk"
+          bash native/cloudstream/tool/ios/build_openjdk.sh device
+          DEST="$PWD/packages/vyse_cloudstream/ios/Frameworks" bash native/cloudstream/tool/ios/package_openjdk.sh
+      - uses: subosito/flutter-action@v2
+        with: { flutter-version: 3.47.1, channel: stable, cache: true }
+      # A small app with only this plugin: whether it compiles, and whether the machine is in it
+      - name: Compile the plugin
+        run: |
+          flutter config --no-enable-swift-package-manager
+          flutter create --platforms=ios --project-name cloudstream_check "$RUNNER_TEMP/check"
+          cd "$RUNNER_TEMP/check"
+          flutter pub add vyse_cloudstream --path "$GITHUB_WORKSPACE/packages/vyse_cloudstream"
+          sed -i '' 's/IPHONEOS_DEPLOYMENT_TARGET = [0-9.]*/IPHONEOS_DEPLOYMENT_TARGET = 15.5/' ios/Runner.xcodeproj/project.pbxproj
+          flutter build ios --config-only --release --no-codesign
+          sed -i '' "s/^# *platform :ios.*/platform :ios, '15.5'/" ios/Podfile
+          flutter build ios --release --no-codesign
+          app=build/ios/iphoneos/Runner.app
+          test -f "$app/Frameworks/OpenJDKRuntime.framework/OpenJDKRuntime"
+          nm -gU "$app/Frameworks/OpenJDKRuntime.framework/OpenJDKRuntime" | grep -q _JNI_CreateJavaVM
+          du -sh "$app/Frameworks/OpenJDKRuntime.framework"
+      - uses: actions/upload-artifact@v4
+        with: { name: cloudstream-ios-runtime, path: packages/vyse_cloudstream/ios/Frameworks, retention-days: 3 }

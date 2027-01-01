@@ -24,6 +24,7 @@ const interfaceRoots = ['lib/screens', 'lib/widgets'];
 /// Which phase of docs/dpad/PLAN.md handles a file. The first match wins.
 const _phases = <(String, int)>[
   ('lib/widgets/common.dart', 2),
+  ('lib/widgets/dub_widgets.dart', 2),
   ('lib/widgets/section_chrome.dart', 2),
   ('lib/widgets/media_rows.dart', 2),
   ('lib/widgets/ambient.dart', 2),
@@ -61,7 +62,9 @@ const _phases = <(String, int)>[
   ('lib/screens/home/addon_home.dart', 3),
   ('lib/screens/home/home_look.dart', 3), // (no controls: Home's look, read from Settings)
   ('lib/screens/discover/discover_page.dart', 3),
+  ('lib/screens/calendar/', 3),
   ('lib/screens/library/my_list_page.dart', 3),
+  ('lib/screens/library/my_list_sections.dart', 3),
   ('lib/screens/library/history_page.dart', 3),
   ('lib/screens/details/details_page.dart', 4),
   ('lib/screens/details/anime_details_page.dart', 4),
@@ -95,6 +98,7 @@ const _phases = <(String, int)>[
   ('lib/screens/novel/novel_download_page.dart', 7),
   ('lib/screens/audiobooks/', 7),
   ('lib/screens/profile/profile_page.dart', 8),
+  ('lib/screens/profile/cloudstream_settings.dart', 8),
   ('lib/screens/profile/liquid_glass_settings.dart', 8),
   ('lib/screens/profile/ambient_settings.dart', 8),
   ('lib/screens/profile/avatar_picker.dart', 8),

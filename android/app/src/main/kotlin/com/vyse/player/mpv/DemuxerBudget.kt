@@ -130,6 +130,30 @@ data class DemuxerBudget(val aheadBytes: Long, val backBytes: Long) {
     }
 
     /**
+     * The budget for a picked buffer size (Settings > Playback > Buffering), or null for the
+     * device's own ([forHeapClassMB]). A bigger one than that is only for a device with the
+     * memory for it, [totalMemMB] in all, and a 64-bit process: a phone with 8 GB has room for
+     * far more than the heap class says, a TV with 2 GB does not. Memory pressure narrows it
+     * like any other.
+     */
+    fun forChoice(choice: String, largeMemoryClassMB: Int, totalMemMB: Long, is64Bit: Boolean): DemuxerBudget? {
+      val own = forHeapClassMB(largeMemoryClassMB) ?: return null
+      if (choice == "small") return TIERS[0]
+      if (choice != "large" && choice != "max") return null
+      val ahead = when {
+        !is64Bit -> own.aheadBytes
+        totalMemMB >= ROOMY_MEM_MB -> if (choice == "max") 350 * MIB else 200 * MIB
+        totalMemMB >= MID_MEM_MB -> if (choice == "max") 200 * MIB else 150 * MIB
+        else -> own.aheadBytes
+      }
+      return DemuxerBudget(maxOf(ahead, own.aheadBytes), own.backBytes)
+    }
+
+    /** Total memory (as Android reports it, a little under what is sold) of 8 GB and 6 GB phones. */
+    private const val ROOMY_MEM_MB = 7_000L
+    private const val MID_MEM_MB = 5_000L
+
+    /**
      * The budget to hold while Android reports memory pressure at [level]
      * (a `ComponentCallbacks2.TRIM_MEMORY_*` value), or null when the level
      * asks for nothing back.

@@ -36,7 +36,7 @@ import '../../widgets/common.dart';
 import '../../widgets/dialogs/debrid_consent.dart';
 import '../../widgets/dialogs/link_qr.dart';
 import '../../widgets/dialogs/p2p_consent.dart';
-import '../../widgets/section_chrome.dart' show NetImage;
+import '../../widgets/section_chrome.dart' show NetImage, pageBottom;
 import '../../data/party/rooms.dart' show Rooms;
 import '../../data/party/watch_party.dart';
 import '../party/rooms_view.dart' show openRoom;
@@ -176,6 +176,9 @@ class _SourcesPageState extends State<SourcesPage> {
       a.manifestUrl: _initialResult(a),
   };
 
+  /// Completes when the page is gone: extensions still looking for this title stop.
+  final _gone = Completer<void>();
+
   _Result _initialResult(Addon a) {
     final prelimType = widget.anime != null ? 'series' : (_m.addonType ?? (_m.isTv ? 'series' : 'movie'));
     final prelimAnime = widget.anime != null || MetaAddons.isAnimeOrigin(_m);
@@ -217,6 +220,7 @@ class _SourcesPageState extends State<SourcesPage> {
 
   @override
   void dispose() {
+    _gone.complete();
     Badges.list.removeListener(_badgesChanged);
     UsenetReleases.changed.removeListener(_releasesChanged);
     unawaited(Torrents.forgetPrepared()); // torrents hovered here but never played
@@ -379,12 +383,16 @@ class _SourcesPageState extends State<SourcesPage> {
         r.loading = false;
         continue; // (doesn't apply to this category, or only here for its own details streams)
       }
-      final own = a.manifestUrl == from?.manifestUrl ? inline : const <AddonStream>[];
-      unawaited(
+      _askAddon(a, t, r, a.manifestUrl == from?.manifestUrl ? inline : const <AddonStream>[]);
+    }
+  }
+
+  void _askAddon(Addon a, AddonTarget t, _Result r, List<AddonStream> own) => unawaited(
         Addons.streams(
           a,
           t,
-          crossPlugins: owner == null,
+          crossPlugins: Addons.owningPluginAddon(t) == null,
+          stop: _gone.future,
           // a plugin repository's streams as each plugin finds them (it is still looking)
           onSome: (l) {
             if (!mounted) return;
@@ -419,8 +427,6 @@ class _SourcesPageState extends State<SourcesPage> {
           },
         ),
       );
-    }
-  }
 
   Future<_Info> _loadInfo() async {
     final ep = _ep;
@@ -817,7 +823,7 @@ class _SourcesPageState extends State<SourcesPage> {
           child: Padding(padding: const EdgeInsets.fromLTRB(18, 18, 18, 0), child: _controls(phone: true)),
         ),
         ..._listSlivers(list, const EdgeInsets.fromLTRB(12, 12, 12, 0), phone: true),
-        SliverToBoxAdapter(child: SizedBox(height: 32 + MediaQuery.paddingOf(context).bottom)),
+        SliverToBoxAdapter(child: SizedBox(height: widget.overlay ? 32 + MediaQuery.paddingOf(context).bottom : pageBottom(context))),
       ],
     );
   }

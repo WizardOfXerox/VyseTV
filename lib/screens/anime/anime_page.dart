@@ -8,11 +8,13 @@ import '../../core/lang.dart';
 import '../../core/layout.dart';
 import '../../core/theme.dart';
 import '../../data/anime/anilist.dart';
+import '../../data/anime/anime_dubs.dart';
 import '../../data/app_settings.dart';
 import '../../data/catalog/discover.dart';
 import '../../data/catalog/meta_addons.dart';
 import '../../data/sources/addons.dart';
 import '../../dpad/dpad_root.dart' show backBindings;
+import '../../widgets/dub_widgets.dart';
 import '../../widgets/browse_bar.dart';
 import '../../widgets/common.dart';
 import '../../widgets/dialogs/section_extensions_dialog.dart';
@@ -82,6 +84,7 @@ class _AnimePageState extends State<AnimePage> {
     AppSettings.animeAdult.addListener(_adultChanged);
     Addons.list.addListener(_addonsChanged);
     AppSettings.showAdultHomeCatalogs.addListener(_addonsChanged);
+    unawaited(AnimeDubs.load());
     _load();
   }
 
@@ -923,7 +926,7 @@ class _SearchField extends StatelessWidget {
 /// An anime's cover card: title, format, year and score on hover; the next episode or the
 /// format in the corner.
 class AnimeCard extends StatelessWidget {
-  const AnimeCard({super.key, required this.anime, this.heroTag, this.named = false});
+  const AnimeCard({super.key, required this.anime, this.heroTag, this.named = false, this.corner, this.detail, this.badge});
   final Anime anime;
   final String? heroTag; // the cover flies to the details page (only where it's unique on screen)
 
@@ -931,20 +934,29 @@ class AnimeCard extends StatelessWidget {
   /// under the mouse only the rest then.
   final bool named;
 
+  /// What its corner says instead of the next episode or the format, and the line under its name
+  /// instead of the kind and year (the calendar: which episode comes out, and when).
+  final String? corner;
+  final String? detail;
+
+  /// In the other corner.
+  final Widget? badge;
+
   @override
   Widget build(BuildContext context) {
     final a = anime;
     final tag = heroTag;
     final tint = animeColor(a) ?? VyseColors.surface;
     final cover = Layout.isPhone(context) ? a.coverSmall : a.cover;
-    final badge = a.nextEpisode != null && a.nextEpisodeAt != null
-        ? 'EP ${a.nextEpisode} · ${airsIn(a.nextEpisodeAt!)}'
-        : (a.format != 'TV' && a.format.isNotEmpty ? a.formatLabel : null);
+    final badge = corner ??
+        (a.nextEpisode != null && a.nextEpisodeAt != null
+            ? 'EP ${a.nextEpisode} · ${airsIn(a.nextEpisodeAt!)}'
+            : (a.format != 'TV' && a.format.isNotEmpty ? a.formatLabel : null));
     return OutlineCard(
       label: a.title,
       art: a.banner ?? a.cover,
       onTap: () => openAnime(context, a, heroTag: tag),
-      below: named ? CardName(title: a.title, detail: [if (a.formatLabel.isNotEmpty) a.formatLabel, if (a.year != null) '${a.year}'].join(' · ')) : null,
+      below: named ? CardName(title: a.title, detail: detail ?? [if (a.formatLabel.isNotEmpty) a.formatLabel, if (a.year != null) '${a.year}'].join(' · ')) : null,
       builder: (hovered) => Stack(fit: StackFit.expand, children: [
         // (the decode width is worked out outside the Hero, so its flight back keeps this copy)
         LayoutBuilder(
@@ -1013,20 +1025,26 @@ class AnimeCard extends StatelessWidget {
             ),
           ),
         ),
-        if (badge != null)
-          Positioned(
-            top: 7,
-            left: 7,
-            right: 7,
-            child: Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
-                decoration: BoxDecoration(color: Colors.black.withValues(alpha: .65), borderRadius: BorderRadius.circular(4)),
-                child: ownText(badge, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 8.5, fontWeight: FontWeight.w800, letterSpacing: tracking(.4))),
+        Positioned(
+          top: 7,
+          left: 7,
+          right: 7,
+          child: Row(children: [
+            if (badge != null)
+              Flexible(
+                child: Padding(
+                  padding: const EdgeInsetsDirectional.only(end: 4),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+                    decoration: BoxDecoration(color: Colors.black.withValues(alpha: .65), borderRadius: BorderRadius.circular(4)),
+                    child: ownText(badge, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 8.5, fontWeight: FontWeight.w800, letterSpacing: tracking(.4))),
+                  ),
+                ),
               ),
-            ),
-          ),
+            DubTag(id: a.id, idMal: a.idMal),
+          ]),
+        ),
+        if (this.badge case final own?) PositionedDirectional(top: 7, end: 7, child: own),
       ]),
     );
   }
@@ -1116,6 +1134,7 @@ class _ActiveFilters extends StatelessWidget {
       for (final t in q.tagsNot) (tr('Not {t}', {'t': t}), q.copyWith(tagsNot: minus(q.tagsNot, t))),
       for (final f in q.formats) (animeFormats[f] ?? f, q.copyWith(formats: minus(q.formats, f))),
       for (final s in q.statuses) (animeStatuses[s] ?? s, q.copyWith(statuses: minus(q.statuses, s))),
+      if (q.dubbed case final dubbed?) (dubbed ? tr('Dub') : tr('Sub'), q.copyWith(dubbed: null)),
       if (q.season != null) (animeSeasons[q.season] ?? q.season!, q.copyWith(season: null)),
       if (q.yearFrom != null || q.yearTo != null)
         (
@@ -1318,6 +1337,12 @@ class _AnimeFiltersState extends State<_AnimeFilters> {
       Wrap(spacing: 6, runSpacing: 6, children: [
         for (final MapEntry(:key, :value) in animeStatuses.entries)
           _Chip(label: value, selected: q.statuses.contains(key), onTap: () => _set(q.copyWith(statuses: _flip(q.statuses, key)))),
+      ]),
+      _Label(tr('Audio')),
+      Wrap(spacing: 6, runSpacing: 6, children: [
+        // (nearly everything has subtitles: Sub is what has nothing else)
+        for (final (dubbed, label) in [(true, tr('Dub')), (false, tr('Sub'))])
+          _Chip(label: label, selected: q.dubbed == dubbed, onTap: () => _set(q.copyWith(dubbed: q.dubbed == dubbed ? null : dubbed))),
       ]),
       _Label(tr('Season')),
       Wrap(spacing: 6, runSpacing: 6, children: [

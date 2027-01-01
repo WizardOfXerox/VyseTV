@@ -1,0 +1,22 @@
+name: vyse_cloudstream
+description: Where the CloudStream engine runs when it can not be a program of its own - on Android in a process beside the app, on iPhone inside it when built in. The engine itself is downloaded, never part of the app.
+version: 1.0.0
+publish_to: none
+
+environment:
+  sdk: ^3.10.0
+  flutter: '>=3.38.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+flutter:
+  plugin:
+    platforms:
+      # No Dart of its own: lib/data/sources/cloudstream/cs_service.dart talks to it
+      android:
+        package: com.vyse.cloudstream
+        pluginClass: CloudStreamPlugin
+      ios:
+        pluginClass: CloudStreamPlugin

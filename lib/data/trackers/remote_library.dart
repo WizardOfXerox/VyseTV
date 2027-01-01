@@ -51,7 +51,8 @@ class RemoteTitle {
   /// empty where a service only says what was watched last.
   final Map<String, DateTime> watched;
 
-  /// Simkl: the list it's on there (watching, plantowatch, hold, completed, dropped).
+  /// The list it's on there. Simkl: watching, plantowatch, hold, completed, dropped; AniList:
+  /// CURRENT, PLANNING, PAUSED, COMPLETED, DROPPED, REPEATING.
   final String? status;
 
   /// When something of it was last watched there ([at] when nothing is listed in [watched]).

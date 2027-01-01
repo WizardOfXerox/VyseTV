@@ -8,12 +8,15 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vyse_tv/data/app_settings.dart';
 import 'package:vyse_tv/data/catalog/tmdb.dart';
 import 'package:vyse_tv/data/playback/watch_progress.dart';
+import 'package:vyse_tv/data/trackers/anilist_tracker.dart';
 import 'package:vyse_tv/data/trackers/library_import.dart';
 import 'package:vyse_tv/data/trackers/media_ref.dart';
 import 'package:vyse_tv/data/trackers/outbox.dart';
+import 'package:vyse_tv/data/trackers/remote_library.dart';
 import 'package:vyse_tv/data/trackers/simkl_tracker.dart';
 import 'package:vyse_tv/data/trackers/tracker.dart';
 import 'package:vyse_tv/data/trackers/tracker_hub.dart';
+import 'package:vyse_tv/data/trackers/watched_sync.dart';
 
 // ── Simkl rows, as its API reference shows them (ids come as strings) ──
 
@@ -165,6 +168,62 @@ bool queuedAsWatched(MediaRef ref) => Outbox.find(TrackerId.trakt, 'watched', re
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  group('AniList library rows', () {
+    Map<String, Object?> row(String status, {int progress = 0, String format = 'TV'}) => {
+      'status': status,
+      'progress': progress,
+      'createdAt': 1759300000,
+      'updatedAt': 1798144221,
+      'media': {'id': 159042, 'idMal': 53913, 'format': format},
+    };
+    DateTime at(int s) => DateTime.fromMillisecondsSinceEpoch(s * 1000);
+
+    test('a season being watched goes to My List, dated when it was listed, and to History as last watched', () {
+      final r = AniListTracker.entry(row('CURRENT', progress: 10))!;
+      expect(r.saved!.key, 'anime/159042');
+      expect(r.saved!.at, at(1759300000));
+      expect(r.watched, isTrue);
+      expect((r.title.season, r.title.episode, r.title.at), (0, 10, at(1798144221)));
+      expect(r.title.status, 'CURRENT');
+    });
+
+    test('planned, paused, rewatched and just started ones are listed too, and finished ones; dropped ones only watched', () {
+      for (final s in ['PLANNING', 'PAUSED', 'REPEATING', 'CURRENT']) {
+        expect(AniListTracker.entry(row(s))!.saved, isNotNull, reason: s);
+        expect(AniListTracker.entry(row(s))!.watched, isFalse, reason: '$s, nothing watched yet');
+      }
+      final done = AniListTracker.entry(row('COMPLETED', progress: 12))!;
+      expect((done.saved != null, done.watched), (true, true));
+      final dropped = AniListTracker.entry(row('DROPPED', progress: 12))!;
+      expect((dropped.saved, dropped.watched), (null, true));
+      expect(AniListTracker.entry(row('COMPLETED', format: 'MOVIE'))!.watched, isTrue, reason: 'a film has no progress');
+      expect(AniListTracker.entry({'status': 'CURRENT', 'media': null}), isNull);
+    });
+
+    test('only episodes past the last look are news, in order; a new score is none', () {
+      final now = AniListTracker.entry(row('CURRENT', progress: 10))!.title;
+      final news = WatchedSync.aniListNews([now], {'159042': 7});
+      expect([for (final e in news) e.episode], [8, 9, 10]);
+      expect(news.last.at, now.at);
+      expect(news.first.at.isBefore(news.last.at), isTrue, reason: 'the title carries on from the last one');
+      expect(WatchedSync.aniListNews([now], {'159042': 10}), isEmpty);
+      expect(WatchedSync.aniListNews([now], {'159042': 12}), isEmpty, reason: 'progress taken back there');
+      expect(WatchedSync.aniListNews([now], const {}), hasLength(10));
+      final film = AniListTracker.entry(row('COMPLETED', format: 'MOVIE'))!.title;
+      expect(WatchedSync.aniListNews([film], const {}), hasLength(1));
+      expect(WatchedSync.aniListNews([film], {'159042': 1}), isEmpty);
+    });
+
+    test('episodes watched with another app move the title on in Continue watching', () {
+      const sword = Media(id: 159042, title: 'Reincarnated as a Sword Season 2', isTv: true, anime: true);
+      final now = AniListTracker.entry(row('CURRENT', progress: 10))!.title;
+      final items = {for (final RemoteTitle e in WatchedSync.aniListNews([now], const {})) 'S0E${e.episode}': e.at};
+      final e = WatchProgress.withWatched(null, sword, items)!;
+      expect((e.season, e.episode, e.finished), (0, 10, true));
+      expect(e.episodesFinished, 10);
+    });
+  });
 
   group('Simkl library rows', () {
     test('a show being watched: each episode recorded, when, and the ids as numbers', () {

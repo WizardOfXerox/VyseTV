@@ -15,6 +15,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vyse_tv/core/platform/platform_detector.dart';
 import 'package:vyse_tv/data/anime/anilist.dart';
+import 'package:vyse_tv/data/anime/anime_dubs.dart';
 import 'package:vyse_tv/data/app_settings.dart';
 import 'package:vyse_tv/data/catalog/meta_addons.dart';
 import 'package:vyse_tv/data/catalog/tmdb.dart';
@@ -218,6 +219,40 @@ void main() {
     await Bed.settle(t, rounds: 2);
     expect(says(t, show.title), allOf(contains(startsWith('S2:E2')), contains(contains('Up next'))));
     await done(t);
+  }, variant: screen);
+
+  testWidgets('heard in English, an anime waits for the dub of its next episode; Sub has it at once', (t) async {
+    await start(t);
+    addTearDown(() {
+      AnimeDubs.debugReset();
+      AppSettings.animeAudio.set('');
+      AppSettings.homeContinueKinds.set(false);
+    });
+    AppSettings.animeAudio.set('English');
+    AnimeDubs.debugReset(DubData(
+      out: {_anime.id: (episode: 5, at: DateTime.now().subtract(const Duration(days: 1)))},
+      coming: {
+        _anime.id: [(episode: 6, at: DateTime.now().add(const Duration(days: 1)))],
+      },
+    ));
+    finished(_anime, 0, 5);
+    await Bed.pumpShell(t);
+    await Bed.settle(t);
+    expect(UpNext.waiting(WatchProgress.entries.value.first)?.next.number, 6);
+    expect(card(_anime.title), findsNothing, reason: 'E6 is out, but not in English');
+
+    // a row each: the anime one stays, with what it waits for and the switch
+    AppSettings.homeContinueKinds.set(true);
+    await Bed.settle(t);
+    final waits = find.textContaining('The dub of episode 6 comes out: Tomorrow');
+    await Bed.scrollHomeTo(t, waits);
+    expect(waits, findsOneWidget);
+    await Bed.picture(t, 'up_next/dub_wait');
+    AppSettings.animeAudio.set('');
+    await Bed.settle(t);
+    expect(waits, findsNothing);
+    expect(says(t, _anime.title), contains(startsWith('E6')));
+    await Bed.picture(t, 'up_next/dub_kinds');
   }, variant: screen);
 
   testWidgets('an anime watched to the end of an episode: the next of its run (E6, Up next); OK plays it', (t) async {

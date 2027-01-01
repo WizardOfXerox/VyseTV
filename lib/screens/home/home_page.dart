@@ -658,7 +658,7 @@ class _HomePageState extends State<HomePage> {
                 : null,
             onVerticalDragEnd: _immersive ? (_) => _immersiveDragDy = 0 : null,
             onVerticalDragCancel: _immersive ? () => _immersiveDragDy = 0 : null,
-            child: ListView.builder(
+            child: ListView(
               controller: _scroll,
               // a screen's worth of rows built past each edge so D-pad Up/Down always finds the next row
               // ignore: deprecated_member_use
@@ -667,8 +667,118 @@ class _HomePageState extends State<HomePage> {
                 bottom: phone ? 90 + MediaQuery.paddingOf(context).bottom : 40,
               ),
               physics: _immersive ? const NeverScrollableScrollPhysics() : null,
-              itemCount: items.length,
-              itemBuilder: (_, i) => items[i](),
+              children: [
+                // turned off in Settings > Appearance > Home: rows only, from the top (where a
+                // browsing page starts)
+                if (!showHero)
+                  SizedBox(height: Layout.topChrome(context) + (phone ? 12 : 26))
+                else
+                FutureBuilder<List<Media>>(
+                  future: _hero,
+                  builder: (context, snap) {
+                    _heroFailed = snap.hasError;
+                    if (snap.hasError) {
+                      return _HeroError(
+                        from: Addons.tmdbOn ? 'TMDB' : tr('your addons'),
+                        onRetry: () => setState(() => _hero = _loadHero()),
+                      );
+                    }
+                    final items = (snap.data ?? const <Media>[])
+                        .where((m) => m.backdropPath != null)
+                        .take(8)
+                        .toList();
+                    // your addons gave nothing with a backdrop: no hero, the rows start at the top
+                    if (items.isEmpty && snap.connectionState == ConnectionState.done && !Addons.tmdbOn) {
+                      return SizedBox(height: Layout.topChrome(context) + 12);
+                    }
+                    if (items.isEmpty) {
+                      return SizedBox(
+                        // (a TV: the whole screen while it loads, so a remote's first focus waits
+                        // for the hero's Play instead of taking the row that peeks under the
+                        // shorter hero, and the page scrolling down after it)
+                        height: tv ? size.height : heroH,
+                        child: Padding(
+                          padding: HeroCarousel.frame(context),
+                          child: Shimmer(
+                            child: SkeletonBox(width: double.infinity, height: double.infinity, radius: HeroCarousel.corner(context)),
+                          ),
+                        ),
+                      );
+                    }
+                    // one block for a D-pad: with focus on its buttons the whole hero is in
+                    // view (the page rests at its top), not just the button
+                    return DpadRevealBlock(
+                      child: HeroCarousel(
+                        key: _heroKey,
+                        items: items,
+                        scroll: _scroll,
+                        immersive: _immersive,
+                        height: _immersive ? size.height : heroH,
+                      ),
+                    );
+                  },
+                ),
+                row(const ValueKey('top'), SizedBox(height: phone ? 8 : 4)),
+                for (final only in HomeLook.continueKinds ? ContinueKind.values : const [null])
+                  row(
+                    ValueKey(only == null ? 'continue' : 'continue/${only.name}'),
+                    ContinueWatchingRow(
+                      only: only,
+                      posterWidth: cards == HomeCards.posters ? posterW : null,
+                      scale: scale,
+                      logos: logos,
+                      names: names,
+                    ),
+                  ),
+                row(const ValueKey('recently_aired'), const RecentlyAiredRow()),
+                // TMDB's rows and each metadata addon's, in your order (Settings > Addons)
+                for (final a in _order)
+                  if (a.manifestUrl == Addon.tmdb.manifestUrl) ...[
+                    row(const ValueKey('tmdb/hot'), titles(tr('Hot right now'), _feed.hero, CardShape.backdrop, all: const DiscoverQuery())),
+                    row(
+                      const ValueKey('tmdb/because'),
+                      _BecauseRow(
+                        hero: _hero,
+                        feed: _feed,
+                        posterWidth: posterW,
+                        shape: shapes.next(CardShape.poster),
+                        landscapeWidth: landW,
+                        logos: logos,
+                        names: names,
+                        standIns: standIns,
+                      ),
+                    ),
+                    row(const ValueKey('tmdb/top-films'), top10(tr("Today's top 10 films"), _feed.topMoviesToday, all: const DiscoverQuery(type: MediaType.movie))),
+                    row(const ValueKey('tmdb/series'), titles(tr('Series everyone is watching'), _feed.popularTv, CardShape.poster, all: const DiscoverQuery(type: MediaType.tv))),
+                    row(
+                      const ValueKey('tmdb/services'),
+                      Shelf<WatchProvider>(
+                        title: tr('Streaming services'),
+                        load: _feed.providers,
+                        itemWidth: (phone ? 120 : (tv ? 150 : 172)) * scale,
+                        itemHeight: (phone ? 92 : (tv ? 100 : 118)) * scale,
+                        maxItems: 40,
+                        itemBuilder: (_, p, _) => PlatformTile(provider: p),
+                      ),
+                    ),
+                    row(const ValueKey('tmdb/cinemas'), titles(tr('In cinemas now'), _feed.nowPlaying, CardShape.backdrop)),
+                    row(const ValueKey('tmdb/anime'), titles(tr('Anime picks'), _feed.anime, CardShape.poster)),
+                    row(const ValueKey('tmdb/top-series'), top10(tr("Today's top 10 series"), _feed.topTvToday, all: const DiscoverQuery(type: MediaType.tv))),
+                    if (categories) row(const ValueKey('tmdb/genres'), const GenreGrid()),
+                    row(const ValueKey('tmdb/greats'), titles(tr('All-time greats'), _feed.topRated, CardShape.poster, all: const DiscoverQuery(sort: SortBy.topRated))),
+                    row(const ValueKey('tmdb/soon'), titles(tr('Coming soon'), _feed.upcoming, CardShape.backdrop, all: const DiscoverQuery(upcoming: true))),
+                  ] else
+                    // (each of its rows and its collection cards a child of their own too)
+                    for (final piece in AddonSection(addon: a, posterWidth: posterW, looks: addonLooks(a), collections: categories).pieces(context))
+                      row(piece.key!, piece),
+                // TMDB off: genre cards from your addons, or where to turn one on
+                if (!Addons.tmdbOn)
+                  if (!Addons.catalogAddons.any((a) => AddonHome.isAllowedOnHome(a)))
+                    row(const ValueKey('no-metadata'), const NoMetadata())
+                  else if (categories)
+                    row(const ValueKey('addon-genres'), const AddonGenreGrid()),
+                row(const ValueKey('footer'), const _Footer()),
+              ],
             ),
           ),
         ),

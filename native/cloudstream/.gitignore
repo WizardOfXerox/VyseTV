@@ -1,0 +1,8 @@
+# (made by tool/build_cloudstream_library.sh and by Gradle)
+/m2/
+/assets/
+build/
+.gradle/
+.kotlin/
+.build/
+local.properties

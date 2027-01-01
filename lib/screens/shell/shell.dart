@@ -53,6 +53,7 @@ import '../../widgets/tv.dart';
 import '../../widgets/dialogs/p2p_consent.dart';
 import '../../widgets/audiobook_widgets.dart';
 import '../anime/anime_page.dart';
+import '../calendar/calendar_page.dart';
 import '../discover/discover_page.dart';
 import '../downloads/downloads_page.dart';
 import '../home/home_page.dart';
@@ -113,6 +114,7 @@ Widget _tabRoot(NavItem item) => switch (item.id) {
           initial: const DiscoverQuery(type: MediaType.tv),
         ),
       'anime' => const AnimePage(),
+      'calendar' => const CalendarPage(),
       'shorts' => DiscoverPage(
           title: 'Shorts',
           subtitle: tr('Vertical short dramas and micro-series'),

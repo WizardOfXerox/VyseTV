@@ -222,6 +222,7 @@ Future<List<EpisodeCandidate>> resolveEpisodeCandidates(
             kind: hls ? DownloadKind.hls : DownloadKind.file,
             url: s.url,
             headers: s.headers,
+            exactHeaders: s.exactHeaders,
             audioLanguage: wantAudio,
             subtitleLanguage: wantSub,
             meta: meta,

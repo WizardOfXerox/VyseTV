@@ -9,6 +9,7 @@ import 'data/lan_sync/lan_background.dart';
 import 'data/lan_sync/lan_bubble_sync.dart';
 import 'data/lan_sync/lan_handoff_router.dart';
 import 'data/sources/addons.dart' show Addons;
+import 'data/sources/cloudstream/cs_setup.dart' show CsSetup;
 import 'data/sources/badges.dart' show Badges;
 import 'data/audiobooks/audiobook_player.dart' show AudiobookPlayer;
 import 'data/live_tv/live_favorites.dart' show LiveFavorites;
@@ -59,6 +60,7 @@ import 'data/anime/anime_sources.dart' show AnimeTarget;
 import 'data/playback/separate_player_window.dart';
 import 'data/playback/watch_progress.dart';
 import 'screens/player/player_page.dart' show PlayerPage;
+import 'data/trackers/list_statuses.dart';
 import 'data/trackers/tracker_hub.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -347,6 +349,7 @@ Future<void> _prepare() async {
   await StartLog.step('the torrent engine', Torrents.initialize); // iPhone and iPad: is the engine in this build (instant elsewhere)
   _safely(Downloads.instance.initialize); // the saved list; nothing starts by itself
   _safely(Addons.start);
+  _safely(CsSetup.start); // CloudStream extensions: only whether they are on; nothing starts
   _safely(Badges.start);
   // Read together: each of these reads only its own saved data and the settings above, never
   // what another of them reads, and the first frame waits for all of them. One after another,
@@ -359,6 +362,7 @@ Future<void> _prepare() async {
     WatchProgress.initialize(),
     UpNext.initialize(), // Continue watching's next episodes, as last found
     MyList.initialize(),
+    ListStatuses.reload(), // (which of them AniList has as paused or finished)
     MusicLibrary.initialize(),
     NovelFavorites.reload(),
     NovelSourcesPrefs.reload(),

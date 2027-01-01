@@ -55,8 +55,9 @@ bundle_dlopen_lib() {
 
 echo "==> Discovering shared library dependencies..."
 
-# Seed: the main binary + all .so files already in lib/
-mapfile -t seed_files < <(find "$LIB_DIR" -name '*.so*' -type f 2>/dev/null; echo "$BINARY")
+# Seed: the main binary + all .so files already in lib/, but for the one that opens a browser page:
+# WebKitGTK is some 100 MB and comes from the system, or the app has no such page
+mapfile -t seed_files < <(find "$LIB_DIR" -name '*.so*' ! -name 'libvyse_browser_webkit.so' -type f 2>/dev/null; echo "$BINARY")
 
 # Iteratively resolve until no new deps appear
 declare -A seen

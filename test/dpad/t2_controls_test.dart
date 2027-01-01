@@ -4,6 +4,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:vyse_tv/data/anime/anime_links.dart';
 import 'package:vyse_tv/data/catalog/tmdb.dart';
 import 'package:vyse_tv/data/playback/watch_progress.dart';
 import 'package:vyse_tv/dpad/dpad_root.dart';
@@ -341,6 +342,24 @@ void main() {
       expect(gone, hasLength(1), reason: 'Remove from Continue watching, chosen with the D-pad');
       expect(gone.single.media.key, before.firstWhere((e) => e.inContinue).media.key, reason: 'the focused card, not another');
       expect(find.text(gone.single.media.title), findsNothing);
+    }, variant: screen);
+
+    testWidgets('Continue watching: an anime watched from TV Shows and from Anime is one card, the newest', (t) async {
+      final before = WatchProgress.entries.value;
+      addTearDown(() {
+        WatchProgress.entries.value = before;
+        AnimeLinks.debugReset();
+      });
+      WatchEntry at(Media m, int season, int episode, DateTime when) => WatchEntry(
+        media: m, season: season, episode: episode, position: const Duration(minutes: 9), duration: const Duration(minutes: 24), updated: when);
+      final fromTv = at(const Media(id: 9500, title: 'Glass Harbour', isTv: true, genreIds: [16]), 2, 5, DateTime(2026, 1, 3));
+      final fromAnime = at(const Media(id: 9501, title: 'Glass Harbour Season 2', isTv: true, anime: true), 0, 4, DateTime(2026, 1, 2));
+      final first = at(const Media(id: 9502, title: 'Glass Harbour Origins', isTv: true, anime: true), 0, 1, DateTime(2026));
+      AnimeLinks.debugReset(shows: {9500: [(season: 1, after: 0, anilist: 9502), (season: 2, after: 0, anilist: 9501)]});
+      WatchProgress.entries.value = [fromTv, fromAnime, first];
+      await _show(t, const SizedBox(width: 1100, child: ContinueWatchingRow()));
+      final cards = find.byWidgetPredicate((w) => w.runtimeType.toString() == '_ResumeCard');
+      expect([for (final c in cards.evaluate()) ((c.widget as dynamic).entry as WatchEntry).media.id], [9500, 9502], reason: 'season 2 once; season 1 is another title');
     }, variant: screen);
 
     testWidgets('the hero: Play, My List and Details are stops; the pictures of what comes next are passed over', (t) async {

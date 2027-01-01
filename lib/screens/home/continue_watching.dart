@@ -10,6 +10,9 @@ import '../../core/look.dart';
 import '../../core/nav.dart' show openDetails;
 import '../../core/theme.dart';
 import '../../core/tv_theme.dart';
+import '../../data/anime/anime_dubs.dart';
+import '../../data/anime/anime_links.dart';
+import '../../data/app_settings.dart';
 import '../../data/catalog/meta_addons.dart';
 import '../../data/catalog/tmdb.dart';
 import '../../data/playback/watch_progress.dart';
@@ -18,6 +21,7 @@ import '../../dpad/dpad_reveal.dart';
 import '../../dpad/dpad_traversal.dart';
 import '../../widgets/ambient.dart';
 import '../../widgets/common.dart';
+import '../../widgets/dub_widgets.dart';
 import '../../widgets/media_rows.dart' show CardName, ShelfHeader, coverWidth, decodeWidth, tvRowGap, tvRowRoom;
 import '../../widgets/section_chrome.dart' show NetImage;
 import '../../widgets/tv.dart' show TvCard;
@@ -28,10 +32,28 @@ import '../../core/lang.dart';
 import '../../widgets/liquid.dart';
 import '../../widgets/in_language.dart';
 
+/// What Continue watching can be split by (Settings > Appearance > Home).
+enum ContinueKind {
+  films('Films'),
+  series('Series'),
+  anime('Anime');
+
+  const ContinueKind(this._label);
+  final String _label;
+  String get label => tr(_label);
+
+  /// (TMDB's copy of an anime is one too)
+  bool has(Media m) => this == (AnimeLinks.isAnime(m) ? anime : (m.isTv ? series : films));
+}
+
 /// "Continue watching": what's half watched, newest first, and shows whose episode was watched to
 /// the end, with the next one when it's out ("Up next"). Hidden when there's nothing.
 class ContinueWatchingRow extends StatefulWidget {
-  const ContinueWatchingRow({super.key, this.posterWidth, this.scale = 1, this.logos = true, this.names = false});
+  const ContinueWatchingRow({super.key, this.posterWidth, this.scale = 1, this.logos = true, this.names = false, this.only});
+
+  /// Only titles of this kind, with its name in the header; null: everything. The anime row has
+  /// the Sub / Dub switch beside it.
+  final ContinueKind? only;
 
   /// Poster cards this wide instead of wide ones (Settings > Appearance > Home: Posters).
   final double? posterWidth;
@@ -61,14 +83,22 @@ class _ContinueWatchingRowState extends State<ContinueWatchingRow> {
     super.initState();
     // shows watched to the end: the episode after, asked for where it isn't known yet
     WatchProgress.entries.addListener(_lookUp);
+    AnimeLinks.changes.addListener(_lookUp);
     _lookUp();
   }
 
-  void _lookUp() => UpNext.lookUp(WatchProgress.entries.value);
+  void _lookUp() {
+    final all = WatchProgress.entries.value;
+    UpNext.lookUp(all);
+    // (nothing is asked for who watches no anime)
+    if (all.any((e) => AnimeLinks.could(e.media))) unawaited(AnimeLinks.load());
+    if (all.any((e) => AnimeLinks.isAnime(e.media))) unawaited(AnimeDubs.load());
+  }
 
   @override
   void dispose() {
     WatchProgress.entries.removeListener(_lookUp);
+    AnimeLinks.changes.removeListener(_lookUp);
     _scroll.dispose();
     super.dispose();
   }
@@ -83,29 +113,45 @@ class _ContinueWatchingRowState extends State<ContinueWatchingRow> {
   @override
   Widget build(BuildContext context) => ValueListenableBuilder<List<WatchEntry>>(
     valueListenable: WatchProgress.entries,
-    builder: (context, all, _) => ValueListenableBuilder<int>(
-      valueListenable: UpNext.answered,
-      builder: (context, _, _) => _row(context, all),
+    builder: (context, all, _) => ListenableBuilder(
+      listenable: Listenable.merge([UpNext.answered, AnimeDubs.data, AnimeLinks.changes, AppSettings.animeAudio]),
+      builder: (context, _) => _row(context, all),
     ),
   );
 
   Widget _row(BuildContext context, List<WatchEntry> all) {
     final entries = <({WatchEntry entry, PlayerEpisode? next})>[];
     final shown = <String, PlayerEpisode>{};
+    // anime whose next episode is out, but not in English yet
+    final waiting = <({WatchEntry entry, PlayerEpisode next, DubWait dub})>[];
+    final only = widget.only;
+    // an anime watched from TV Shows as well as from Anime is there twice: the newest is shown
+    final had = <int>{};
     for (final e in all) {
+      if (only != null && !only.has(e.media)) continue;
+      if (!e.blank) {
+        final title = AnimeLinks.of(e.media, season: e.season, episode: e.episode);
+        if (title != null && !had.add(title.id)) continue;
+      }
       if (e.inContinue) {
         entries.add((entry: e, next: null));
         continue;
       }
       final next = UpNext.of(e) ?? (UpNext.asking(e) ? _shown[e.media.key] : null);
-      if (next == null) continue;
+      if (next == null) {
+        if (UpNext.waiting(e) case final w?) waiting.add((entry: e, next: w.next, dub: w.dub));
+        continue;
+      }
       entries.add((entry: e, next: next));
       shown[e.media.key] = next;
     }
     _shown
       ..clear()
       ..addAll(shown);
-    if (entries.isEmpty) return const SizedBox.shrink();
+    // (the anime row stays while something waits for its dub: the switch to Sub is in its header)
+    final waits = only == ContinueKind.anime && waiting.isNotEmpty;
+    final held = waits && entries.isEmpty;
+    if (entries.isEmpty && !held) return const SizedBox.shrink();
     final phone = Layout.isPhone(context);
     final tv = tvLook;
     final poster = widget.posterWidth;
@@ -120,10 +166,18 @@ class _ContinueWatchingRowState extends State<ContinueWatchingRow> {
       padding: EdgeInsets.only(bottom: phone ? 30 : (tv ? 30 : 42)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         ShelfHeader(
-          title: tr('Continue watching'),
+          title: only == null ? tr('Continue watching') : '${tr('Continue watching')} · ${only.label}',
+          titleWidget: only != ContinueKind.anime || tvLook
+              ? null
+              : Row(children: [
+                  Flexible(child: ownText('${tr('Continue watching')} · ${only!.label}', maxLines: 1, overflow: TextOverflow.ellipsis)),
+                  const SizedBox(width: 12),
+                  const SubDubSwitch(small: true),
+                ]),
           onPrev: phone || entries.length < 3 ? null : () => _page(-1),
           onNext: phone || entries.length < 3 ? null : () => _page(1),
         ),
+        if (!held)
         SizedBox(
           height: h + room * 2,
           child: ScrollConfiguration(
@@ -150,6 +204,22 @@ class _ContinueWatchingRowState extends State<ContinueWatchingRow> {
             ),
           ),
         ),
+        if (waits)
+          Padding(
+            padding: EdgeInsetsDirectional.fromSTEB(Layout.inset(context), held ? 6 : 10, phone ? 16 : 40, 0),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              for (final w in waiting.take(4))
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 4),
+                  child: ownText(
+                    '${w.entry.media.shown}  ·  ${dubWaitText(w.next.number, w.dub)}',
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 13, color: VyseColors.textDim),
+                  ),
+                ),
+            ]),
+          ),
       ]),
       ),
     );
@@ -494,6 +564,12 @@ class _ResumeCardState extends State<_ResumeCard> {
                     ),
                   ),
                 ),
+              // an anime: whether this very episode can be heard in English
+              PositionedDirectional(
+                start: 10,
+                top: 10,
+                child: MediaDubTag(media: e.media, season: widget.next?.season ?? e.season, episode: widget.next?.number ?? e.episode, size: 10),
+              ),
               // how far in you are: a visor, clear of the card's corners
               Positioned(
                 left: 16,

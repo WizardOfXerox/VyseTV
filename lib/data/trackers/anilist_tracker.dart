@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
+
 import '../../core/lang.dart';
 import '../net.dart';
 import 'anime_rules.dart';
@@ -91,7 +93,7 @@ class AniListTracker {
     final e = media['mediaListEntry'];
     final remote = e is Map
         ? RemoteEntry(
-            status: _status(e['status'] as String?),
+            status: statusOf(e['status'] as String?),
             progress: (e['progress'] as num?)?.toInt() ?? 0,
             repeat: (e['repeat'] as num?)?.toInt() ?? 0,
             started: (e['startedAt'] as Map?)?['year'] != null,
@@ -156,14 +158,18 @@ class AniListTracker {
         return body['data'] as Map<String, dynamic>;
       });
 
-  /// Your whole anime list, 500 entries a request: Planning as the watchlist, anything with
-  /// episodes watched (or a finished film) as history.
+  /// The lists whose titles belong in My List: all but what you dropped. My List has a heading each
+  /// for what is in progress, not started, paused and finished. Only Planning used to come in, so a
+  /// season you were in the middle of was nowhere to be found.
+  static const listed = {'PLANNING', 'CURRENT', 'REPEATING', 'PAUSED', 'COMPLETED'};
+
+  /// Your whole anime list, 500 entries a request: what is on one of [listed] as the watchlist,
+  /// anything with episodes watched (or a finished film) as history. Many are both.
   static Future<RemoteLibrary> library() async {
     final t = await TokenStore.read(TrackerId.anilist);
     final user = int.tryParse(t?.userId ?? '');
     if (t == null || user == null) throw TrackerAuthException(tr('Not signed in to AniList'));
-    final watchlist = <RemoteTitle>[], history = <RemoteTitle>[], listed = <RemoteTitle>[];
-    DateTime time(Object? s) => DateTime.fromMillisecondsSinceEpoch((asInt(s) ?? 0) * 1000);
+    final watchlist = <RemoteTitle>[], history = <RemoteTitle>[], all = <RemoteTitle>[];
     for (var chunk = 1; chunk <= 40; chunk++) {
       final d = await _gql(
         t.access,
@@ -172,38 +178,52 @@ class AniListTracker {
         {'user': user, 'chunk': chunk},
       );
       final c = d['MediaListCollection'];
-      if (c is! Map) break;
+      // (not a shorter list: titles missing from it would look taken off)
+      if (c is! Map) throw TrackerRetryException(tr('AniList is having trouble'));
       for (final l in ((c['lists'] as List?) ?? const []).whereType<Map>()) {
         for (final e in ((l['entries'] as List?) ?? const []).whereType<Map>()) {
-          final m = e['media'];
-          final id = m is Map ? asInt(m['id']) : null;
-          if (id == null) continue;
-          final film = (m as Map)['format'] == 'MOVIE';
-          final progress = asInt(e['progress']) ?? 0;
-          final created = asInt(e['createdAt']) ?? 0;
-          final entry = RemoteTitle(
-            kind: MediaKind.anime,
-            at: time(e['status'] == 'PLANNING' && created > 0 ? created : e['updatedAt']),
-            anilist: id,
-            mal: asInt(m['idMal']),
-            season: film ? null : 0,
-            episode: film ? null : progress,
-            episodes: film ? const {} : animeEpisodes(progress),
-          );
-          listed.add(entry);
-          if (e['status'] == 'PLANNING') {
-            watchlist.add(entry);
-          } else if (progress > 0 || (film && e['status'] == 'COMPLETED')) {
-            history.add(entry);
-          }
+          final r = entry(e);
+          if (r == null) continue;
+          all.add(r.title);
+          if (r.saved case final t?) watchlist.add(t);
+          if (r.watched) history.add(r.title);
         }
       }
       if (c['hasNextChunk'] != true) break;
     }
-    return RemoteLibrary(watchlist: watchlist, history: history, listed: listed);
+    return RemoteLibrary(watchlist: watchlist, history: history, listed: all);
   }
 
-  static ListStatus _status(String? s) => switch (s) {
+  /// One entry of the list: the title as last watched, whether anything of it was, and the same
+  /// title as My List keeps it (dated when it was put on the list) when it is on one of [listed].
+  @visibleForTesting
+  static ({RemoteTitle title, RemoteTitle? saved, bool watched})? entry(Map e) {
+    final m = e['media'];
+    final id = m is Map ? asInt(m['id']) : null;
+    if (id == null) return null;
+    final status = e['status'] as String?;
+    final film = (m as Map)['format'] == 'MOVIE';
+    final progress = asInt(e['progress']) ?? 0;
+    final created = asInt(e['createdAt']) ?? 0, updated = asInt(e['updatedAt']) ?? 0;
+    RemoteTitle at(int seconds) => RemoteTitle(
+      kind: MediaKind.anime,
+      at: DateTime.fromMillisecondsSinceEpoch(seconds * 1000),
+      anilist: id,
+      mal: asInt(m['idMal']),
+      season: film ? null : 0,
+      episode: film ? null : progress,
+      episodes: film ? const {} : animeEpisodes(progress),
+      status: status,
+    );
+    return (
+      title: at(status == 'PLANNING' && created > 0 ? created : updated),
+      saved: listed.contains(status) ? at(created > 0 ? created : updated) : null,
+      watched: status != 'PLANNING' && (progress > 0 || (film && status == 'COMPLETED')),
+    );
+  }
+
+  /// AniList's own word for a status.
+  static ListStatus statusOf(String? s) => switch (s) {
     'PLANNING' => ListStatus.planning,
     'COMPLETED' => ListStatus.completed,
     'DROPPED' => ListStatus.dropped,

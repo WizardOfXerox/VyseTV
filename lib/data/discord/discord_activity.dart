@@ -240,6 +240,7 @@ String browsingLine(String section, {bool settings = false}) {
     'movies' => 'Browsing Movies',
     'tv' => 'Browsing TV Shows',
     'anime' => 'Browsing Anime',
+    'calendar' => 'Browsing the Calendar',
     'top' => 'Browsing Top Rated',
     'party' => 'Hanging out in Party',
     'list' => 'Browsing My List',

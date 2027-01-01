@@ -12,6 +12,12 @@ const _titles = [
 
 const _genres = ['Action', 'Adventure', 'Comedy', 'Drama', 'Fantasy', 'Mystery', 'Romance', 'Sci-Fi', 'Slice of Life', 'Sports'];
 
+/// [n] minutes from now, in seconds: never past midnight, as what reads it asks for today's.
+int _laterToday(int n) {
+  final now = DateTime.now(), at = now.add(Duration(minutes: n)), last = DateTime(now.year, now.month, now.day, 23, 59, 59);
+  return (at.isAfter(last) ? last : at).millisecondsSinceEpoch ~/ 1000;
+}
+
 Map<String, Object?> _card(int n) => {
   'id': 9000 + n,
   'idMal': 4000 + n,
@@ -50,6 +56,9 @@ Map<String, Object?> fakeAniList() => {
     'Page': {
       'pageInfo': {'total': 30, 'hasNextPage': false},
       'media': [for (var n = 0; n < 30; n++) _card(n)],
+      'airingSchedules': [
+        for (var n = 1; n < 12; n++) {'episode': n + 2, 'airingAt': _laterToday(n), 'media': _card(n)},
+      ],
     },
     'Media': {
       ..._card(0),

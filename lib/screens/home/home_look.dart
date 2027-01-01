@@ -45,6 +45,9 @@ abstract final class HomeLook {
   /// "Explore genres" and each addon's "More from" cards.
   static bool get categories => AppSettings.homeCategories.value;
 
+  /// Continue watching as a row each for films, series and anime.
+  static bool get continueKinds => AppSettings.homeContinueKinds.value;
+
   /// Backdrop cards show the title's logo art; false: its name.
   static bool get logos => AppSettings.homeLogos.value;
 
@@ -69,6 +72,7 @@ abstract final class HomeLook {
     AppSettings.homeCardSize,
     AppSettings.homeHero,
     AppSettings.homeCategories,
+    AppSettings.homeContinueKinds,
     AppSettings.homeLogos,
     AppSettings.homeNames,
   ]);

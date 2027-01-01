@@ -1040,14 +1040,21 @@ Future<void> _play(BuildContext context, DownloadItem d) async {
 }
 
 
+/// Starts Explorer. The tests, which press every button, put their own in its place.
+@visibleForTesting
+Future<void> Function(List<String> arguments) startExplorer = (arguments) => Process.start('explorer.exe', arguments);
+
 /// Shows the file in the system's file manager, or says where it is where there's none to open.
 Future<void> _reveal(BuildContext context, String path, {required bool folder}) async {
   final dir = folder ? path : File(path).parent.path;
   var ok = false;
   try {
     if (Platform.isWindows) {
-      await Process.start('explorer.exe', folder ? [path] : ['/select,', path]);
-      ok = true;
+      // (asked for a folder that is gone, Explorer opens Documents instead)
+      if (Directory(dir).existsSync()) {
+        await startExplorer(folder ? [path] : ['/select,', path]);
+        ok = true;
+      }
     } else if (Platform.isMacOS || Platform.isLinux) {
       ok = await launchUrl(Uri.directory(dir));
     }

@@ -8,6 +8,8 @@ RankingRule 0
 Upscaler 1 2
 enum:HomeCards 0 1
 enum:HomeCardSize 0
+enum:ContinueKind 0
+enum:ListStage 0
 AppTheme 1 2 solidBlurb
 var:_months *
 var:_weekdays *

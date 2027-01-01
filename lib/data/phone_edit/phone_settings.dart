@@ -18,6 +18,7 @@ import '../net.dart' show EncryptedDns;
 import '../../core/lean.dart';
 import '../../screens/home/home_look.dart' show HomeCardSize, HomeCards;
 import '../playback/intro_db.dart' show SegmentKind;
+import '../playback/player_buffer.dart';
 import '../playback/player_engine.dart';
 import '../sources/addons.dart';
 import '../sources/debrid/debrid.dart';
@@ -1088,6 +1089,12 @@ List<PhoneSection> phoneSections({required List<SubtitleFontChoice> fonts}) {
     if (!lg) PhoneSection('player', tr('Sound and picture'), tr('Set for this TV only.'), [
       if (PlayerEngine.offered) _Engine(),
       if (m3) _Toggle(AppSettings.mpvHandOver, tr("Switch to mpv when Media3 can't play"), tr('mpv carries on from the same spot. Off: the video is said not to play')),
+      if (!TizenTv.isTv)
+        _Choice<String>(AppSettings.bufferSize, tr('Load ahead'), [for (final s in PlayerBuffer.sizes) (s, PlayerBuffer.label(s))],
+            sub: tr('How much of a video loads ahead. Applies from the next video'), shown: (_) => PlayerBuffer.size),
+      if (!TizenTv.isTv && !m3)
+        _Choice<int>(AppSettings.bufferWait, tr('After a stop to load'), [for (final s in PlayerBuffer.waits) (s, PlayerBuffer.waitLabel(s))],
+            sub: tr('How much has to be loaded before the video goes on. More means longer stops, but fewer of them'), shown: (_) => PlayerBuffer.wait),
       if (TizenTv.isTv)
         _Toggle(AppSettings.tvConverter, tr('Convert films for the TV'), tr("Sound it can't play (DTS, TrueHD) becomes Dolby Digital. Off: files go to the TV as they are")),
       if (m3)
@@ -1160,6 +1167,7 @@ List<PhoneSection> phoneSections({required List<SubtitleFontChoice> fonts}) {
       _Choice<String>(AppSettings.homeCardSize, tr('Card size'), [for (final s in HomeCardSize.values) (s.name, s.label)]),
       _Toggle(AppSettings.homeHero, tr('Hero carousel'), tr('The big slideshow at the top. Off: Home is only rows')),
       _Toggle(AppSettings.homeCategories, tr('Genre and collection cards'), tr("Explore genres, and each addon's More from cards")),
+      _Toggle(AppSettings.homeContinueKinds, tr('Continue watching by kind'), tr('A row each for films, series and anime')),
       _Toggle(AppSettings.homeAddonRows, tr('Addon rows'), tr("Your Stremio addons' catalogs as rows on Home. Off: only in Discover")),
       _Toggle(AppSettings.homePluginRows, tr('Plugin rows'), tr("Your plugin repositories' catalogs as rows on Home. Off: only in Discover")),
       _Choice<bool>(AppSettings.homeLogos, tr('On backdrop cards'), [(true, tr('Logo')), (false, tr('Name'))], sub: tr("The title's logo art, or its name in plain letters")),

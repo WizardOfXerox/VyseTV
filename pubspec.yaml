@@ -91,6 +91,12 @@ dependencies:
   # our own Usenet engine, shipped with the app on every platform (packages/vyse_usenet)
   vyse_usenet:
     path: packages/vyse_usenet
+  # a page in the device's own browser, for CloudStream extensions whose sites need one
+  vyse_browser:
+    path: packages/vyse_browser
+  # the process the downloaded CloudStream engine runs in on Android (nothing on other systems)
+  vyse_cloudstream:
+    path: packages/vyse_cloudstream
   # whisper.cpp for automatic subtitle sync on macOS and iPhone (packages/vyse_whisper; the
   # Apple TV app links the same library by hand, the other platforms build it into vysetv_llama)
   vyse_whisper:
