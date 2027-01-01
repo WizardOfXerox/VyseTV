@@ -182,6 +182,164 @@ class _ProfilePageState extends State<ProfilePage> {
                   ? (tab: _Tab.sources, part: 'Addons', n: 0)
                   : null;
   final _scroll = ScrollController();
+  final _searchCtrl = TextEditingController();
+  String _searchQuery = '';
+
+  static const _searchIndex = <_SettingSearchItem>[
+    // Account
+    _SettingSearchItem(_Tab.account, 'Profile and sign-in', 'Profiles & account switcher', 'Create unlimited profiles, Netflix-style startup prompt, sign in, or switch accounts', 'profile account switch netflix pin password logout security'),
+    _SettingSearchItem(_Tab.account, 'Profile and sign-in', 'Account PIN', 'Require a 4-digit PIN on new or previously signed-in devices', 'pin lock security code password'),
+    _SettingSearchItem(_Tab.account, 'Profile and sign-in', 'Password & logout other devices', 'Change password and optionally sign out other devices', 'password change logout sign out security session'),
+    _SettingSearchItem(_Tab.account, 'Profile and sign-in', 'Discord Rich Presence', 'Show what you are watching on Discord', 'discord status activity presence'),
+    _SettingSearchItem(_Tab.account, 'Party profile', 'Party profile', 'How everyone in Party sees you, bio, banner, status', 'party bio banner avatar status friends'),
+    // Appearance
+    _SettingSearchItem(_Tab.appearance, 'Look', 'Theme, style & accent', 'Dark/light mode, style, interface scale, background and accent color', 'theme dark light color accent scale size style ui'),
+    _SettingSearchItem(_Tab.appearance, 'Language', 'Language', 'Menu, button and settings language', 'language locale translation english'),
+    _SettingSearchItem(_Tab.appearance, 'Liquid Glass', 'Liquid Glass', 'Blur, bending, light, color, movement and quality', 'liquid glass blur frost transparency'),
+    _SettingSearchItem(_Tab.appearance, 'Ambient light', 'Ambient light', 'Dynamic lighting behind pages and around video', 'ambient light glow flicker black screen'),
+    _SettingSearchItem(_Tab.appearance, 'Home', 'Home layout & adult catalogs', 'Cards, rows, hero banner, 18+ adult visibility, unreleased titles', 'home cards hero rows adult 18+ nsfw hentai unreleased'),
+    _SettingSearchItem(_Tab.appearance, 'Title pages', 'Title pages', 'What film and show details pages show', 'title details overview cast trailer'),
+    _SettingSearchItem(_Tab.appearance, 'Player', 'Player overlay appearance', 'What shows over the video player', 'player look stage hud overlay'),
+    _SettingSearchItem(_Tab.appearance, 'Navigation', 'Navigation bar & tab order', 'Reorder or hide tabs in the sidebar or bottom bar', 'nav navbar tabs sidebar bottom order hide'),
+    // Playback
+    _SettingSearchItem(_Tab.playback, 'Player', 'Open videos in Player pane', 'Docked split-screen player beside browsing on desktop/tablet or above on phones', 'popup split pane tab dock player pip window loklok'),
+    _SettingSearchItem(_Tab.playback, 'Player', 'Video engine (mpv / Media3)', 'Choose between mpv and Android TV Media3 player engine', 'engine mpv media3 exoplayer hardware decode'),
+    _SettingSearchItem(_Tab.playback, 'Player', 'Streaming mode', 'Play instantly from built-in servers or always pick from addons', 'streaming mode autoplay sources'),
+    _SettingSearchItem(_Tab.playback, 'Player', 'Picture-in-picture & Watch Next', 'Auto PiP when leaving the app and Android TV Watch Next integration', 'pip picture in picture watch next android tv continue'),
+    _SettingSearchItem(_Tab.playback, 'Player', 'External player & brightness', 'Open in external video player or adjust brightness', 'external vlc mpv brightness'),
+    _SettingSearchItem(_Tab.playback, 'Quality and sound', 'Quality, audio & Sub/Dub', 'Preferred resolution, audio language, dub servers, and default volume', 'quality 4k 1080p audio sound language dub sub volume boost'),
+    _SettingSearchItem(_Tab.playback, 'Subtitles', 'Subtitles & appearance', 'Subtitle language, font size, color, background, and auto-sync', 'subtitle captions font size style sync whisper delay srt vtt'),
+    _SettingSearchItem(_Tab.playback, 'Episodes', 'Next episode & skipping', 'Auto-next countdown, seek step seconds, and skip buttons', 'episode next countdown skip intro seek'),
+    _SettingSearchItem(_Tab.playback, 'Autoplay order', 'Autoplay source priority', 'Order qualities, HDR, codecs, and languages for Next episode', 'autoplay priority order hdr codec'),
+    _SettingSearchItem(_Tab.playback, 'Controllers', 'Game controllers', 'Xbox, PlayStation and gamepad bindings', 'controller gamepad xbox playstation'),
+    _SettingSearchItem(_Tab.playback, 'Torrents', 'Torrents & P2P engine', 'TorrServer settings, cache size, and speed limits', 'torrent p2p torrserver magnet seed'),
+    _SettingSearchItem(_Tab.playback, 'Live TV', 'Live TV clock', '12-hour or 24-hour clock format for Live TV guide', 'live tv iptv clock epg'),
+    _SettingSearchItem(_Tab.playback, 'Network', 'Encrypted DNS', 'DNS-over-HTTPS resolver for blocked sites', 'dns doh network blocked vpn'),
+    _SettingSearchItem(_Tab.playback, 'Downloads', 'Downloads folder & limits', 'Choose download location, Wi-Fi only, and ask when downloaded', 'download folder path wifi speed ask offline'),
+    // Sources
+    _SettingSearchItem(_Tab.sources, 'Built-in sources', 'Built-in sources', 'Enable, disable, and reorder film and TV streaming servers', 'sources servers built-in order'),
+    _SettingSearchItem(_Tab.sources, 'Addons', 'Addons & extensions', 'Install Stremio addons and VyseTV JS extension repositories', 'addons extensions repo plugins scrapers manifest stremio 18+ nsfw'),
+    _SettingSearchItem(_Tab.sources, 'Debrid', 'Debrid services', 'Real-Debrid, AllDebrid, TorBox, Premiumize configuration', 'debrid real-debrid alldebrid torbox premiumize'),
+    _SettingSearchItem(_Tab.sources, 'Usenet', 'Usenet & Newznab', 'Usenet providers, NZB indexers, fallback and cache tuning', 'usenet nzb newznab indexer'),
+    _SettingSearchItem(_Tab.sources, 'Telegram', 'Telegram videos', 'Connect Telegram chats and channels as video sources', 'telegram channel chat'),
+    // Reading
+    _SettingSearchItem(_Tab.reading, 'WebNovel reader', 'WebNovel & manga reader', 'Theme, font, tap navigation and auto-scroll defaults', 'novel manga reader font theme scroll'),
+    _SettingSearchItem(_Tab.reading, 'AI translation', 'AI translation', 'Gemini, OpenAI, OpenRouter, DeepSeek, Mistral, Ollama for novels & manga', 'ai translate gemini openai deepseek ollama novel manga'),
+    // Devices & backup
+    _SettingSearchItem(_Tab.devices, 'LAN Sync', 'LAN Bubble Sync & pairing', 'Sync accounts, profiles, history, lists and settings over Wi-Fi', 'lan bubble sync pair device handoff watch party wifi'),
+    _SettingSearchItem(_Tab.devices, 'Backup & Restore', 'Backup & Restore', 'Export or import settings, libraries, and addons', 'backup restore export import file'),
+    // About
+    _SettingSearchItem(_Tab.about, 'About VyseTV', 'About & updates', 'App version, update checks, and links', 'about version update changelog'),
+    _SettingSearchItem(_Tab.about, 'Danger zone', 'Reset & Danger zone', 'Reset settings or clear app data', 'reset clear delete danger wipe'),
+  ];
+
+  List<_SettingSearchItem> _filteredSettings() {
+    final q = _searchQuery.trim().toLowerCase();
+    if (q.isEmpty) return const [];
+    final tokens = q.split(RegExp(r'\s+')).where((t) => t.isNotEmpty).toList();
+    return _searchIndex.where((item) {
+      final hay = '${item.title} ${item.blurb} ${item.tab.label} ${item.part} ${item.keywords}'.toLowerCase();
+      return tokens.every(hay.contains);
+    }).toList();
+  }
+
+  Widget _searchBar() => Container(
+    margin: const EdgeInsets.only(top: 18),
+    decoration: BoxDecoration(
+      color: VyseColors.ink.withValues(alpha: .07),
+      borderRadius: BorderRadius.circular(14),
+      border: Border.all(color: Colors.white.withValues(alpha: .08)),
+    ),
+    child: TextField(
+      controller: _searchCtrl,
+      onChanged: (v) => setState(() => _searchQuery = v),
+      decoration: InputDecoration(
+        hintText: tr('Search settings (e.g. player pane, subtitles, LAN sync, PIN)…'),
+        hintStyle: TextStyle(fontSize: 13.5, color: VyseColors.textDim),
+        prefixIcon: Icon(Icons.search_rounded, size: 19, color: VyseColors.textDim),
+        suffixIcon: _searchQuery.isEmpty
+            ? null
+            : IconButton(
+                tooltip: tr('Clear search'),
+                icon: Icon(Icons.close_rounded, size: 18, color: VyseColors.textDim),
+                onPressed: () {
+                  _searchCtrl.clear();
+                  setState(() => _searchQuery = '');
+                },
+              ),
+        border: InputBorder.none,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+      ),
+    ),
+  );
+
+  Widget _searchResults(List<_SettingSearchItem> hits) {
+    if (hits.isEmpty) {
+      return Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          color: VyseColors.surface,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: Colors.white.withValues(alpha: .06)),
+        ),
+        child: Text(
+          tr('No matching settings for "{q}"', {'q': _searchQuery.trim()}),
+          style: TextStyle(fontSize: 13.5, color: VyseColors.textDim),
+        ),
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (final h in hits)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(14),
+              onTap: () {
+                _searchCtrl.clear();
+                setState(() => _searchQuery = '');
+                _openPart(h.tab, h.part);
+              },
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                decoration: BoxDecoration(
+                  color: VyseColors.surface,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: Colors.white.withValues(alpha: .08)),
+                ),
+                child: Row(
+                  children: [
+                    Icon(h.tab.icon, size: 19, color: VyseColors.accent),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          ownText(tr(h.title), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
+                          const SizedBox(height: 2),
+                          ownText(tr(h.blurb), style: TextStyle(fontSize: 12.5, color: VyseColors.textDim)),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: VyseColors.ink.withValues(alpha: .08),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Text('${h.tab.label} · ${tr(h.part)}', style: TextStyle(fontSize: 11, color: VyseColors.textDim, fontWeight: FontWeight.w600)),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
 
   @override
   void initState() {
@@ -200,6 +358,7 @@ class _ProfilePageState extends State<ProfilePage> {
   @override
   void dispose() {
     _scroll.dispose();
+    _searchCtrl.dispose();
     super.dispose();
   }
 
@@ -294,8 +453,11 @@ class _ProfilePageState extends State<ProfilePage> {
                               const SizedBox(height: 14),
                             ],
                             const _Header(),
-                            const SizedBox(height: 34),
-                            if (phone) ...[
+                            _searchBar(),
+                            const SizedBox(height: 22),
+                            if (_searchQuery.trim().isNotEmpty)
+                              _searchResults(_filteredSettings())
+                            else if (phone) ...[
                               SizedBox(
                                 height: 40,
                                 // the tabs: one row to a D-pad, entered on the tab that is showing
@@ -350,6 +512,15 @@ class _ProfilePageState extends State<ProfilePage> {
 }
 
 // ───────────────────────── Header ─────────────────────────
+
+class _SettingSearchItem {
+  const _SettingSearchItem(this.tab, this.part, this.title, this.blurb, this.keywords);
+  final _Tab tab;
+  final String part;
+  final String title;
+  final String blurb;
+  final String keywords;
+}
 
 class _Header extends StatelessWidget {
   const _Header();

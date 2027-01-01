@@ -34,6 +34,7 @@ import '../../data/usenet/usenet_stats.dart' show UsenetDiagnostics, UsenetStart
 import '../../data/anime/anime_sources.dart';
 import '../../data/anime/anime_tmdb.dart';
 import '../../data/playback/intro_db.dart';
+import '../../data/party/lan_watch_party.dart';
 import '../../data/party/party.dart' show PartyPresence;
 import '../../data/party/rooms.dart' show Rooms;
 import '../../data/party/voice.dart';
@@ -1265,6 +1266,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     for (final setting in _pictureSettings) {
       setting.addListener(_pictureChanged);
     }
+    _lanPartySub = LanWatchParty.instance.remoteSync.listen(_onLanPartySync);
     AppSettings.autoSyncSubtitles.addListener(_autoSyncSetting);
     pz.Pip.active.addListener(_pipChanged);
     pz.Pip.isSupported().then((ok) {
@@ -1362,6 +1364,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     for (final setting in _pictureSettings) {
       setting.removeListener(_pictureChanged);
     }
+    _lanPartySub?.cancel();
     AppSettings.autoSyncSubtitles.removeListener(_autoSyncSetting);
     unawaited(SubtitleTts.stop());
     pz.Pip.active.removeListener(_pipChanged);
@@ -1586,6 +1589,45 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
 
   /// Seeking from the controls, keys or panels. In a watch party, the host or a member the owner
   /// gave control (the host's player does it for everyone).
+  StreamSubscription<LanWatchState>? _lanPartySub;
+  bool _applyingLanParty = false;
+
+  void _lanPartyPublish({Duration? position, bool? playing}) {
+    if (_applyingLanParty) return;
+    final room = LanWatchParty.instance.current.value;
+    if (room == null || !LanWatchParty.instance.canControl) return;
+    final w = room.watch;
+    if (w != null && w.media.key != widget.media.key) return;
+    unawaited(LanWatchParty.instance.broadcastWatch(LanWatchState(
+      mediaJson: LanWatchState.mediaToJson(widget.media),
+      season: _ep?.season,
+      episode: _ep?.number,
+      episodeName: _ep?.name,
+      positionSec: (position ?? _position.value).inMilliseconds / 1000.0,
+      playing: playing ?? _playing,
+      rate: _speed,
+      subDelay: _subOffset,
+    )));
+  }
+
+  void _onLanPartySync(LanWatchState w) {
+    if (!mounted || w.media.key != widget.media.key) return;
+    if (_ep?.season != w.season || _ep?.number != w.episode) return;
+    _applyingLanParty = true;
+    try {
+      final wantSec = w.expectedPositionSeconds();
+      final curSec = _position.value.inMilliseconds / 1000.0;
+      if ((wantSec - curSec).abs() > 2.2) {
+        _seekTo(Duration(milliseconds: (wantSec * 1000).round()));
+      }
+      if (w.playing != _playing) {
+        w.playing ? _player.play() : _player.pause();
+      }
+    } finally {
+      _applyingLanParty = false;
+    }
+  }
+
   void _seek(Duration to) {
     if (_follower) {
       if (!WatchParty.canCommand) return _hostOnly();
@@ -1596,6 +1638,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     }
     _seekTo(to);
     _partyReport(position: to);
+    _lanPartyPublish(position: to);
   }
 
   /// The bar goes to [to] at once; the engine gets it through [_seekBurst]: at once when nothing
@@ -7224,7 +7267,9 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
       WatchParty.skipWaiting();
     }
     if (!_playing) AudioFocus.claim(this, _player.pause);
+    final willPlay = !_playing;
     _player.playOrPause();
+    _lanPartyPublish(playing: willPlay);
   }
 
   /// Double-click is worked out by hand: a GestureDetector onDoubleTap holds every click on the

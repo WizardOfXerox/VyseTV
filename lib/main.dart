@@ -32,6 +32,7 @@ import 'data/party/friends.dart' show Friends;
 import 'data/party/party.dart' show PartyPresence;
 import 'data/party/party_live.dart' show PartyLive;
 import 'data/party/party_music.dart' show PartyMusic;
+import 'data/party/lan_watch_party.dart' show LanWatchParty;
 import 'data/party/lounges.dart' show Lounges;
 import 'data/party/rooms.dart' show Rooms;
 import 'data/party/voice.dart' show Voice;
@@ -376,6 +377,7 @@ Future<void> _prepare() async {
   // Local household accounts replicate strictly inside the HMAC-authenticated LAN bubble.
   unawaited(LanBubbleSync.initialize([...syncSources, LocalAccounts.syncSource]).then((_) {
     LanHandoffRouter.start();
+    LanWatchParty.instance.start();
     LanBackground.attachLifecycleObserver();
   }));
   // Trakt, Simkl, AniList: sign-ins on this device, and updates still waiting to go out

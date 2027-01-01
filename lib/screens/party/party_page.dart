@@ -16,6 +16,7 @@ import '../../widgets/section_chrome.dart';
 import '../profile/account_sheet.dart';
 import '../profile/profile_page.dart';
 import 'friends_view.dart';
+import 'lan_watch_party_page.dart';
 import 'member_list.dart';
 import 'rooms_view.dart';
 import 'party_widgets.dart';
@@ -34,11 +35,13 @@ class PartyPage extends StatelessWidget {
       valueListenable: Account.user,
       builder: (context, u, _) => AnimatedSwitcher(
         duration: const Duration(milliseconds: 260),
-        child: u == null
-            ? const _Guest(key: ValueKey('guest'))
-            : u.partyBanned
-            ? const _Removed(key: ValueKey('removed'))
-            : (u.termsAt == null ? const _Rules(key: ValueKey('rules')) : const _Home(key: ValueKey('home'))),
+        child: !Account.cloudConfigured
+            ? const LanWatchPartyHome(key: ValueKey('lan-party'))
+            : u == null
+                ? const _Guest(key: ValueKey('guest'))
+                : u.partyBanned
+                    ? const _Removed(key: ValueKey('removed'))
+                    : (u.termsAt == null ? const _Rules(key: ValueKey('rules')) : const _Home(key: ValueKey('home'))),
       ),
     ),
   );
