@@ -37,6 +37,7 @@ import '../../core/platform/platform_detector.dart' show PlatformDetector;
 import '../../core/platform/tizen_tv.dart';
 import '../../data/phone_edit/phone_session.dart';
 import '../../data/playback/playback_report.dart';
+import '../../data/playback/player_buffer.dart';
 import '../../data/playback/player_engine.dart';
 import '../../data/playback/understood.dart';
 import '../../data/playback/watch_progress.dart' show WatchProgress;
@@ -2201,6 +2202,11 @@ class _HomeLookSection extends StatelessWidget {
             subtitle: tr("Explore genres, and each addon's More from cards. Off: they're still in Discover"),
             trailing: _Toggle(AppSettings.homeCategories),
           ),
+          _Row(
+            title: tr('Continue watching by kind'),
+            subtitle: tr('A row each for films, series and anime'),
+            trailing: _Toggle(AppSettings.homeContinueKinds),
+          ),
           // (each shows once there is something of its kind with rows on Home)
           if (Addons.list.value.any((a) => !a.builtIn && !a.plugins && a.catalogs.isNotEmpty))
             _Row(
@@ -2754,6 +2760,8 @@ class _PlaybackTab extends StatelessWidget {
         ],
       )),
       _Part('Subtitles', 'The language they start in, how they look, and their timing', Icons.closed_caption_outlined, (context) => const _SubtitlesTab()),
+      // (an LG or Samsung TV's own player decides this itself)
+      if (!LinuxTv.isTv && !TizenTv.isTv) _Part('Buffering', 'How much of a video loads ahead', Icons.downloading_rounded, (context) => const _BufferSection()),
       _Part('Episodes', 'Next episode, its countdown, skip buttons and seeking', Icons.video_library_outlined, (context) => _Section(
         title: tr('Episodes'),
         children: [
@@ -2785,6 +2793,33 @@ class _PlaybackTab extends StatelessWidget {
       if (NavLayout.downloadsHere && DownloadFolder.changeable)
         _Part('Downloads', 'The folder or drive new downloads go in', Icons.download_outlined, (context) => const _DownloadsSection()),
     ],
+  );
+}
+
+/// Settings → Playback → Buffering: how much of a video loads ahead (playback/player_buffer.dart).
+class _BufferSection extends StatelessWidget {
+  const _BufferSection();
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: Listenable.merge([AppSettings.bufferSize, AppSettings.bufferWait, PlayerEngine.changes]),
+    builder: (context, _) => _Section(
+      title: tr('Buffering'),
+      children: [
+        _Row(
+          title: tr('Load ahead'),
+          subtitle: tr('{note}. Applies from the next video', {'note': PlayerBuffer.note(PlayerBuffer.size)}),
+          below: _Choice<String>(value: PlayerBuffer.size, options: PlayerBuffer.sizes, label: PlayerBuffer.label, onChanged: AppSettings.bufferSize.set),
+        ),
+        // (Media3 has its own)
+        if (!PlayerEngine.isMedia3)
+          _Row(
+            title: tr('After a stop to load'),
+            subtitle: tr('How much has to be loaded before the video goes on. More means longer stops, but fewer of them'),
+            below: _Choice<int>(value: PlayerBuffer.wait, options: PlayerBuffer.waits, label: PlayerBuffer.waitLabel, onChanged: AppSettings.bufferWait.set),
+          ),
+      ],
+    ),
   );
 }
 

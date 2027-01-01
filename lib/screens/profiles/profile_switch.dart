@@ -27,6 +27,7 @@ import '../../data/music/music_player.dart';
 import '../../data/party/rooms.dart';
 import '../../data/playback/watch_progress.dart';
 import '../../data/profiles/profiles.dart';
+import '../../data/trackers/list_statuses.dart';
 import '../../data/trackers/tracker_hub.dart';
 import '../home/up_next.dart';
 import '../player/player_page.dart' show MiniPlayer;
@@ -60,6 +61,7 @@ Future<void> switchProfile(String id) async {
       WatchProgress.reload(),
       UpNext.reload(),
       MyList.reload(),
+      ListStatuses.reload(),
       MusicLibrary.reload(),
       MangaFavorites.reload(),
       MangaSites.reload(),

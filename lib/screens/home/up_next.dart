@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../data/anime/anilist.dart';
+import '../../data/anime/anime_dubs.dart';
 import '../../data/catalog/tmdb.dart';
 import '../../data/playback/watch_progress.dart';
 import '../player/player_episodes.dart';
@@ -66,8 +67,31 @@ abstract final class UpNext {
 
   /// The episode to offer for [e]: the one after the episode it's on, when that one is out.
   /// Null for a film, a show still part-way through an episode, or one with nothing after it
-  /// (or not known yet).
+  /// (or not known yet), and for an anime heard in English whose next episode isn't dubbed yet
+  /// ([waiting] has that one).
   static PlayerEpisode? of(WatchEntry e) {
+    final next = _after(e);
+    return next == null || _dubWait(e, next) != null ? null : next;
+  }
+
+  /// The episode after the one [e] finished that is out, but not in English yet, when that is how
+  /// anime are to be heard (the Sub / Dub switch).
+  static ({PlayerEpisode next, DubWait dub})? waiting(WatchEntry e) {
+    final next = _after(e);
+    if (next == null) return null;
+    final dub = _dubWait(e, next);
+    return dub == null ? null : (next: next, dub: dub);
+  }
+
+  static DubWait? _dubWait(WatchEntry e, PlayerEpisode next) => AnimeDubs.waitForMedia(e.media, season: next.season, episode: next.number);
+
+  /// Whether the show [e] finished an episode of has nothing after it, ever: it has ended.
+  static bool over(WatchEntry e) {
+    final a = _answers[e.media.key];
+    return e.finished && a != null && a.after == _item(e) && a.over;
+  }
+
+  static PlayerEpisode? _after(WatchEntry e) {
     final now = DateTime.now();
     if (!couldHaveNext(e, now)) return null;
     final a = _answers[e.media.key];

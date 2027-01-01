@@ -45,6 +45,7 @@ import 'package:vyse_tv/dpad/dpad_root.dart';
 import 'package:vyse_tv/dpad/dpad_traversal.dart';
 import 'package:vyse_tv/dpad/focusable_wrapper.dart';
 import 'package:vyse_tv/dpad/input_mode_tracker.dart';
+import 'package:vyse_tv/screens/downloads/downloads_page.dart' show startExplorer;
 import 'package:vyse_tv/screens/home/home_page.dart' show HomePage;
 import 'package:vyse_tv/screens/player/player_page.dart';
 import 'package:vyse_tv/screens/shell/shell.dart';
@@ -139,6 +140,9 @@ abstract final class Bed {
   static late FakeHttp http;
   static late FakeImages images;
 
+  /// What Explorer was asked to open.
+  static final explorer = <List<String>>[];
+
   /// Around the whole app: what [golden] and [picture] photograph.
   static final frame = GlobalKey(debugLabel: 'bed frame');
 
@@ -158,6 +162,8 @@ abstract final class Bed {
   static Future<void> boot({required TargetPlatform as, FakeRoute? route, bool warm = true, bool returning = true}) async {
     TestWidgetsFlutterBinding.ensureInitialized();
     platform = as;
+    // a test never opens a window on the screen of who runs it
+    startExplorer = (arguments) async => explorer.add(arguments);
     DpadRoot.watchdogLog = watchdog.add;
     HttpOverrides.global = http = FakeHttp((method, uri) => route?.call(method, uri) ?? fakeTmdb(method, uri) ?? _other(method, uri));
     CachedNetworkImageProvider.defaultCacheManager = images = FakeImages();
@@ -490,6 +496,10 @@ abstract final class Bed {
   ];
 
   static FakeReply? _other(String method, Uri uri) {
+    // (the list that says which TMDB titles are anime: none of the made-up ones is)
+    if (uri.path.endsWith('/anime-list-mini.json')) return FakeReply.json([
+      {'anilist_id': 1, 'themoviedb_id': {'tv': 1}, 'season': {'tmdb': 1}},
+    ]);
     if (uri.host == 'graphql.anilist.co' && _anilist) return FakeReply.json(fakeAniList());
     // the app's font, asked for by google_fonts when it isn't on disk yet
     if (uri.host == 'fonts.gstatic.com') return FakeReply(200, File('test/dpad/fonts/Inter-Regular.ttf').readAsBytesSync(), type: 'font/ttf');

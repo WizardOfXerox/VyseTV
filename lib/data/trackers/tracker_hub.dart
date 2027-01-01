@@ -110,7 +110,10 @@ class TrackerHub {
       await LibraryImport.follow();
       await WatchedSync.pull(on: _watchedOn);
     }));
-    _lifecycle ??= AppLifecycleListener(onResume: () => unawaited(WatchedSync.pull(on: _watchedOn)));
+    _lifecycle ??= AppLifecycleListener(onResume: () async {
+      await LibraryImport.follow();
+      await WatchedSync.pull(on: _watchedOn);
+    });
   }
 
   /// The updates waiting, what was counted, and each service's sign-in.
@@ -148,8 +151,9 @@ class TrackerHub {
     await _readAll();
   }
 
-  /// Whether watched and unwatched go both ways with [id]: signed in, "Scrobble what I watch" on.
-  static bool _watchedOn(TrackerId id) => _scrobblers.contains(id) && _live(id) && _enabled(id);
+  /// Whether what is watched goes both ways with [id]: signed in, "Scrobble what I watch" on (for
+  /// AniList, "Update AniList progress").
+  static bool _watchedOn(TrackerId id) => (_scrobblers.contains(id) || id == TrackerId.anilist) && _live(id) && _enabled(id);
 
   static void _set(TrackerId id, TrackerState Function(TrackerState s) change) {
     final all = {...states.value};

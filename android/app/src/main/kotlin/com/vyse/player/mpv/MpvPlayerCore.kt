@@ -708,6 +708,26 @@ class MpvPlayerCore private constructor(
     }
   }
 
+  /**
+   * Settings > Playback > Buffering, sent before the first file: the budget this session starts
+   * from. Already narrowed by memory pressure, it is only what the restore walks back to.
+   */
+  private fun applyBufferChoice(choice: String) {
+    val manager = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager ?: return
+    val info = ActivityManager.MemoryInfo().also(manager::getMemoryInfo)
+    val wanted = DemuxerBudget.forChoice(choice, manager.largeMemoryClass, info.totalMem / (1024 * 1024), android.os.Process.is64Bit()) ?: return
+    val held = appliedDemuxerBudget
+    val narrowed = held != steadyDemuxerBudget
+    steadyDemuxerBudget = wanted
+    val next = if (held != null && narrowed) held.narrowedTo(wanted) else wanted
+    if (next == held) return
+    appliedDemuxerBudget = next
+    emitLog("info", "memory", "buffer $choice: ${describeBounds(next)}")
+    launchMpvWrite("demuxer budget") {
+      demuxerBudgetWrites(next) { name, value -> writeProperty(name, value) }
+    }
+  }
+
   /** What [onTrimMemory] reads off the core before deciding. */
   private class DemuxerProbe(val streamByteRate: Long, val held: DemuxerBudget?)
 
@@ -2833,6 +2853,12 @@ class MpvPlayerCore private constructor(
 
     if (name == "dv-conversion-mode") {
       applyDvConversionMode(value, onComplete)
+      return
+    }
+
+    if (name == "vyse-buffer") {
+      applyBufferChoice(value)
+      onComplete?.invoke(Result.success(Unit))
       return
     }
 

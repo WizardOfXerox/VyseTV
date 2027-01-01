@@ -201,6 +201,9 @@ class AppSettings {
   static final homeAddonRows = Setting<bool>('look.home.addonRows', true);
   static final homePluginRows = Setting<bool>('look.home.pluginRows', true);
 
+  /// Settings > Appearance > Home: Continue watching as a row each for films, series and anime.
+  static final homeContinueKinds = Setting<bool>('look.home.continueKinds', false);
+
   static final homeNames = Setting<bool>('look.home.names', defaultTargetPlatform == TargetPlatform.android || defaultTargetPlatform == TargetPlatform.iOS);
 
   /// A film's page lists every film of its series in release order, in a Franchise tab of its
@@ -294,6 +297,9 @@ class AppSettings {
   /// usual one: Downloads/VyseTV on a computer, the app's own on a phone or TV). On Android a
   /// USB drive's or memory card's folder for VyseTV.
   static final downloadFolder = Setting<String>('device.downloadFolder', '');
+
+  /// Where the popped-out player was left on this device's screens (Pip).
+  static final popoutPlace = Setting<String>('device.popout.place', '');
 
   /// Settings > Appearance > Smooth motion (an Android phone or tablet): the screen's fastest
   /// refresh rate, 90 or 120 Hz, while VyseTV is in front (core/platform/smooth_motion.dart).
@@ -438,10 +444,14 @@ class AppSettings {
   // phone's home screen; a Mac's window covered, minimised or hidden). Off: it stays in the
   // app. Read by Pip (mpv/extras/pip.dart).
   static final autoPip = Setting<bool>('device.autoPip', true);
+  // How much of a video loads ahead, and how much there has to be before it goes on after a stop
+  // to load (0: automatic). See playback/player_buffer.dart.
+  static final bufferSize = Setting<String>('device.buffer', 'auto');
+  static final bufferWait = Setting<int>('device.bufferWait', 0);
   static final preferExternalPlayer = Setting<bool>('device.externalPlayer', false);
   static final externalPlayerName = Setting<String>('device.externalPlayerName', '');
   static final volumeLevelling = Setting<bool>('play.levelling', false);
-  static final upscaler = Setting<String>('play.upscaler', 'none');
+  static final upscaler = Setting<String>('play.upscaler', 'auto');
   static final ambientLight = Setting<bool>('play.ambient', false);
 
   /// Your Party profile shows your library (My List, liked songs, public playlists, artists).
@@ -523,20 +533,20 @@ class AppSettings {
 
   static List<Setting<Object?>> get _all => [
         displayName, avatarUrl, avatarLabel, language, themeId, themeMode, themeStyle, pageBack, ...ambientLook, liquidGlass, ...glassLook, glassQuality, glassKeep, glassTv, glassTvQuality, phoneNav, uiScale, navOrder, navOff,
-        homeCards, homeCardSize, homeHero, homeCategories, homeLogos, homeNames, homeAddonRows, homePluginRows, franchise, detailsPage, trailerAuto, unreleased, playerLook,
+        homeCards, homeCardSize, homeHero, homeCategories, homeLogos, homeNames, homeAddonRows, homePluginRows, homeContinueKinds, franchise, detailsPage, trailerAuto, unreleased, playerLook,
         addons, userSourcesOnly, showAdultHomeCatalogs, streamingMode, autoNext, autoplayBest, autoplayOrder, autoplayRest, hideCamStreams, autoSourceSwap, reportedBadStreams, autoSubtitles, avoidSoftwareAv1, seekSeconds, skipButtonsOff, p2pStreaming, sourceOrder, sourcesOff, sourcesAllAtOnce, trackAniList, trackAniListManga, trackRewatches, simklScrobble, simklList, simklHistory,
         traktScrobble, traktList, traktHistory, wetrakrScrobble, wetrakrList, wetrakrHistory,
         subtitleLanguage, autoSyncSubtitles, subtitleSyncAi, subtitleSyncMemory, subtitleSize, subtitleColor, subtitleHdrPeak,
         subtitleBackground, subtitleFont, subtitleBold, subtitleItalic, subtitleBackColor, subtitleOutline, subtitleOutlineColor,
         subtitleShadow, subtitleShadowColor, subtitleBlur, subtitleSpacing, subtitleTop, subtitleLift, subtitleOnPicture, subtitleAss,
-        audioDelayMs, audioPassthrough, audioChannels, hdrOutput, matchRefreshRate, playerEngine, mpvHandOver, tvConverter, videoDecoding, leanMotion, frameTiming, renderer, pictureShape, playSideways, autoPip, preferExternalPlayer, externalPlayerName, volumeLevelling,
+        audioDelayMs, audioPassthrough, audioChannels, hdrOutput, matchRefreshRate, playerEngine, mpvHandOver, bufferSize, bufferWait, tvConverter, videoDecoding, leanMotion, frameTiming, renderer, pictureShape, playSideways, autoPip, preferExternalPlayer, externalPlayerName, volumeLevelling,
         upscaler, ambientLight, ...glowLook, clock12, understood, foreignParts, partyLibrary, musicAutoplay, debridProvider, debridOn, syncDebridKeys, addonsAutoUpdate, updateAuto, updateSkipped, addonsRefreshed,
         hideSpoilers, hideCopyAndDownload, disableTorrentDebrid, disableLiveTvSources,
         torrentMemory, torrentPreload, torrentConnections, torrentUpload, torrentTrackers, publicTrackers, myListGrid, myListSort, partyMembers, partySounds, partyMuted, animeAdult, animeAudio,
         usenetAllowPrivate, usenetSearchUserAgent, usenetDownloadUserAgent, usenetFallback, usenetFallbackMax, usenetHoleFilling, usenetMaxMissing,
         usenetMaxConsecutiveMissing, usenetPrefetch, usenetCacheNzb, usenetFastMkv, usenetFastNzb, usenetPrewarm, usenetProfile, usenetReadAhead, usenetMaxConnections,
         dns, dnsUrl, discord, discordTitles, gamepad, usageCount,
-        preferredQuality, autoNextSeconds, audioLanguage, audioServers, downloadFolder, smoothMotion, videoBrightness, contentWarning, lastSources,
+        preferredQuality, autoNextSeconds, audioLanguage, audioServers, downloadFolder, popoutPlace, smoothMotion, videoBrightness, contentWarning, lastSources,
       ];
 
   static Future<void> initialize() async {

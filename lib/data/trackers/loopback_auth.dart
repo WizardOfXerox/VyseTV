@@ -5,8 +5,8 @@ import 'dart:io';
 import '../../core/lang.dart';
 import 'tracker_keys.dart';
 
-/// Signing in on a computer: the browser comes back to `http://127.0.0.1:port/path` and this
-/// tiny local server picks up the answer. Only this computer can reach it, it answers once and
+/// Signing in through the browser: it comes back to `http://127.0.0.1:port/path` and this
+/// tiny local server picks up the answer. Only this device can reach it, it answers once and
 /// then closes.
 class LoopbackAuth {
   static HttpServer? _server;

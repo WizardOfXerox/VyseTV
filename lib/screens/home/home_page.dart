@@ -554,15 +554,17 @@ class _HomePageState extends State<HomePage> {
                   },
                 ),
                 row(const ValueKey('top'), SizedBox(height: phone ? 8 : 4)),
-                row(
-                  const ValueKey('continue'),
-                  ContinueWatchingRow(
-                    posterWidth: cards == HomeCards.posters ? posterW : null,
-                    scale: scale,
-                    logos: logos,
-                    names: names,
+                for (final only in HomeLook.continueKinds ? ContinueKind.values : const [null])
+                  row(
+                    ValueKey(only == null ? 'continue' : 'continue/${only.name}'),
+                    ContinueWatchingRow(
+                      only: only,
+                      posterWidth: cards == HomeCards.posters ? posterW : null,
+                      scale: scale,
+                      logos: logos,
+                      names: names,
+                    ),
                   ),
-                ),
                 // TMDB's rows and each metadata addon's, in your order (Settings > Addons)
                 for (final a in _order)
                   if (a.manifestUrl == Addon.tmdb.manifestUrl) ...[

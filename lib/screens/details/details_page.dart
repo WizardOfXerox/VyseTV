@@ -36,6 +36,7 @@ import '../../dpad/dpad_traversal.dart';
 import '../../dpad/focus_chrome.dart' show FocusRingTarget;
 import '../../widgets/ambient.dart';
 import '../../widgets/common.dart';
+import '../../widgets/dub_widgets.dart';
 import 'episode_explorer.dart';
 import '../../widgets/hero_carousel.dart' show backdropSize, screenDecodeWidth;
 import '../../widgets/media_rows.dart';

@@ -76,6 +76,7 @@ Map<String, dynamic> _details(int id, {required bool tv}) {
   final n = id % 1000;
   return {
     ...fakeTitle(n, tv: tv),
+    if (id == outToday) 'release_date': _day(0),
     if (!tv && franchiseFilms.contains(id)) 'belongs_to_collection': {'id': franchiseCollection, 'name': 'Far Country Collection'},
     'tagline': 'Some things are worth the wait.',
     'status': tv ? 'Returning Series' : 'Released',
@@ -108,7 +109,7 @@ Map<String, dynamic> _details(int id, {required bool tv}) {
     'seasons': [
       if (tv)
         for (var s = 1; s <= _seasons(id); s++)
-          {'season_number': s, 'name': 'Season $s', 'episode_count': _episodes(id), 'air_date': '${2019 + s}-03-01', 'poster_path': '/s$id$s.jpg'},
+          {'season_number': s, 'name': 'Season $s', 'episode_count': _episodes(id), 'air_date': id == weekly && s == _seasons(id) ? _day(-21) : '${2019 + s}-03-01', 'poster_path': '/s$id$s.jpg'},
     ],
     'credits': {
       'cast': [
@@ -151,6 +152,15 @@ Map<String, dynamic> _details(int id, {required bool tv}) {
 /// The series with six seasons of ten episodes, as a tester's had (the others have three of
 /// eight): `Bed.catalogue[87]`.
 const sixSeasons = 2007;
+
+/// A series with an episode a week, its fourth of the season today, and a film that is out today:
+/// for the calendar.
+const weekly = 2900, outToday = 1900;
+String _day(int from) {
+  final now = DateTime.now(), d = DateTime(now.year, now.month, now.day + from);
+  return '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+}
+
 int _seasons(int show) => show == sixSeasons ? 6 : 3;
 int _episodes(int show) => show == sixSeasons ? 10 : 8;
 
@@ -167,7 +177,8 @@ Map<String, dynamic> _season(int show, int season) => {
         'name': 'Chapter $e: ${_names[(show + e) % _names.length]}',
         'overview': 'What happens in episode $e, told in a sentence or two so the row has something to show.',
         'still_path': '/e$show$season$e.jpg',
-        'air_date': '${2019 + season}-03-${(e * 3).toString().padLeft(2, '0')}',
+        'air_date': show == weekly && season == _seasons(show) ? _day((e - 4) * 7) : '${2019 + season}-03-${(e * 3).toString().padLeft(2, '0')}',
+        if (show == weekly && e == _episodes(show)) 'episode_type': 'finale',
         'runtime': 44 + e,
         'vote_average': 7.2 + e / 10,
       },

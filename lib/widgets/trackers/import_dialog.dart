@@ -20,8 +20,8 @@ Future<void> importFromTracker(BuildContext context, TrackerId id) async {
 
 String _watchlist(TrackerId id) => switch (id) {
   TrackerId.trakt => 'watchlist',
-  TrackerId.simkl => tr('plan to watch, watching and on hold lists'),
-  TrackerId.anilist || TrackerId.wetrakr => tr('Planning list'),
+  TrackerId.simkl || TrackerId.anilist => tr('plan to watch, watching and on hold lists'),
+  TrackerId.wetrakr => tr('Planning list'),
 };
 
 class _ImportDialog extends StatefulWidget {

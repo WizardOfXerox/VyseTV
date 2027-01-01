@@ -205,6 +205,75 @@ void main() {
       expect(regions.single.text, 'Look out!');
     });
 
+    test('Ollama is asked not to think, and a manga page for the exact shape of answer', () async {
+      await AiTranslationSettings.setProvider(TranslationProvider.ollama);
+      final sent = <Map<String, dynamic>>[];
+      final svc = AiTranslationService(
+        client: MockClient((req) async {
+          final body = jsonDecode(req.body) as Map<String, dynamic>;
+          sent.add(body);
+          final manga = body.containsKey('response_format');
+          return http.Response(
+            jsonEncode({
+              'choices': [
+                {
+                  'message': {'content': manga ? '[{"ymin":50,"xmin":60,"ymax":200,"xmax":350,"text":"Look out!"}]' : '<p i="0">Hi.</p>'},
+                },
+              ],
+            }),
+            200,
+          );
+        }),
+      );
+      await svc.translateBatch(const ['やあ。'], provider: TranslationProvider.ollama, targetLang: 'en');
+      final page = await svc.translateMangaPage(pageUrl: '', imageBytes: Uint8List.fromList([0x89, 0x50, 0x4E, 0x47, 1]));
+      expect(sent.map((b) => b['reasoning_effort']), ['none', 'none']);
+      expect(sent.first.containsKey('response_format'), isFalse, reason: 'a chapter is not JSON');
+      expect((page as MangaPageTranslationSuccess).regions.single.text, 'Look out!');
+    });
+
+    test("a server that refuses Ollama's extras is asked again without them; the others never get them", () async {
+      final sent = <Map<String, dynamic>>[];
+      final svc = AiTranslationService(
+        client: MockClient((req) async {
+          final body = jsonDecode(req.body) as Map<String, dynamic>;
+          sent.add(body);
+          if (body.containsKey('reasoning_effort')) return http.Response('{"error":"unknown field"}', 400);
+          return http.Response('{"choices":[{"message":{"content":"<p i=\\"0\\">Hi.</p>"}}]}', 200);
+        }),
+      );
+      expect(await svc.translateBatch(const ['やあ。'], provider: TranslationProvider.ollama, targetLang: 'en'), ['Hi.']);
+      expect(sent, hasLength(2));
+      await AiTranslationSettings.setApiKey(TranslationProvider.openAi, 'sk-mock');
+      await svc.translateBatch(const ['やあ。'], provider: TranslationProvider.openAi, targetLang: 'en');
+      expect(sent, hasLength(3));
+      expect(sent.last.containsKey('reasoning_effort'), isFalse);
+    });
+
+    test('a manga page whose answer cannot be read fails, and is asked about again', () async {
+      await AiTranslationSettings.setProvider(TranslationProvider.ollama);
+      var answer = '[{"ymin": 45, 113, 158, 201], "text": "broken"}]';
+      final svc = AiTranslationService(
+        client: MockClient((_) async => http.Response(jsonEncode({'choices': [{'message': {'content': answer}}]}), 200)),
+      );
+      Future<MangaPageTranslationResult> ask() =>
+          svc.translateMangaPage(pageUrl: 'https://img.example/unreadable.png', imageBytes: Uint8List.fromList([0x89, 0x50, 0x4E, 0x47, 1]));
+      expect(await ask(), isA<MangaPageTranslationFailure>());
+      answer = '[{"ymin":50,"xmin":60,"ymax":200,"xmax":350,"text":"Look out!"}]';
+      expect(((await ask()) as MangaPageTranslationSuccess).regions.single.text, 'Look out!', reason: 'the failure was not kept');
+      expect(AiTranslationService.readMangaVisionRegions('[]'), isEmpty, reason: 'a page with no words on it is an answer');
+      expect(AiTranslationService.readMangaVisionRegions(''), isNull);
+      expect(AiTranslationService.readMangaVisionRegions('[{"bbox_2d":[1,2,3,4],"text":"Hi"}]'), isNull);
+    });
+
+    test("Ollama's address works with and without its /v1", () {
+      String at(String s) => AiTranslationService.normalizeOpenAiBaseUrl(TranslationProvider.ollama, s);
+      expect(at('http://127.0.0.1:11434'), 'http://127.0.0.1:11434/v1');
+      expect(at('http://127.0.0.1:11434/'), 'http://127.0.0.1:11434/v1');
+      expect(at('http://127.0.0.1:11434/v1'), 'http://127.0.0.1:11434/v1');
+      expect(at('https://ai.example/ollama/v1/chat/completions'), 'https://ai.example/ollama/v1');
+    });
+
     test('offline GGUF provider & LocalModelManager catalog/path dispatch cleanly', () async {
       final tmp = await Directory.systemTemp.createTemp('vysetv_gguf_test_');
       addTearDown(() async {

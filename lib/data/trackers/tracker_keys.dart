@@ -6,7 +6,7 @@ import '../tracker_secrets.dart' as secrets;
 /// Client ids are public by design. Never put a client secret here: none of these sign-ins
 /// needs one, and anything in the app can be read out of it.
 class TrackerKeys {
-  /// The fixed local port the browser comes back to after signing in on a computer. Register
+  /// The fixed local port the browser comes back to after signing in. Register
   /// the redirect addresses below exactly as written (127.0.0.1, not localhost).
   static const loopbackPort = 47853;
 
@@ -16,7 +16,7 @@ class TrackerKeys {
 
   /// Optional second AniList application whose Redirect URL is
   /// https://anilist.co/api/v2/oauth/pin. It lets people paste a token instead of coming back
-  /// through the browser (phones for now, or a computer whose browser can't reach the app).
+  /// through the browser (an iPhone, a TV, or a device whose browser can't reach the app).
   static const anilistPinClientId = '';
 
   /// Simkl: simkl.com/settings/developer → new app under AUTH V2, client type

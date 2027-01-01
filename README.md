@@ -125,6 +125,10 @@ The video is a native mpv surface that sits behind the Flutter interface, not a 
 
 Anime has its own section, browsed from AniList with its filters (season, format, genre and so on), with its own details pages and its own sources. If you connect AniList, your list there is kept up to date as you watch.
 
+Covers say which anime have an English dub, and Dub or Sub is one of the filters. With the Sub / Dub switch on Dub, the next episode is offered once its dub is out, and until then the anime row of Continue watching says the day it is due.
+
+**Calendar** is a month at a time of what comes out of your own titles (My List and what you've been watching): anime as they air in Japan or by their English dub, shows and films.
+
 ### Live TV
 
 <p align="center"><img src="branding/screenshots/live.webp" alt="The Live TV page: today's matches with live scores" width="100%"></p>
@@ -474,6 +478,9 @@ VyseTV stands on a lot of other people's work.
 - **[TMDB](https://www.themoviedb.org/)**: the catalogue. This product uses the TMDB API but is not endorsed or certified by TMDB.
 - **[The Subtitle DB](https://thesubtitledb.org)**: subtitles. This product uses the TSDB API but is not endorsed by or affiliated with TSDB.
 - **[AniList](https://anilist.co/)**: the anime catalogue and lists.
+- **[MyDubList](https://mydublist.com)**: which anime have an English dub. Dub data © MyDubList - https://mydublist.com - ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)).
+- **[AniSchedule](https://github.com/RockinChaos/AniSchedule)** (GPL-3.0), by RockinChaos, with dates from **[AnimeSchedule.net](https://animeschedule.net)**: when each dubbed episode comes out.
+- **[anime-lists](https://github.com/Fribb/anime-lists)**, by Fribb: which AniList title a TMDB show or film is. Contains information from anime-lists, which is made available under the [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
 - **TheIntroDB**: intro and segment timings.
 - **ESPN's public scoreboard**: fixtures and scores.
 - **[PocketBase](https://pocketbase.io/)** and **[LiveKit](https://livekit.io/)**: the account server and voice.

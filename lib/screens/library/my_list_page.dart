@@ -10,23 +10,30 @@ import '../../core/layout.dart';
 import '../../core/platform/platform_detector.dart' show PlatformDetector;
 import '../../core/nav.dart';
 import '../../core/theme.dart';
+import '../../data/anime/anime_dubs.dart';
+import '../../data/anime/anime_links.dart';
 import '../../data/app_settings.dart';
 import '../../data/catalog/tmdb.dart';
 import '../../data/playback/watch_progress.dart';
 import '../../dpad/dpad_traversal.dart' show DpadStart;
 import '../../widgets/common.dart';
+import '../../widgets/dub_widgets.dart';
 import '../../widgets/voice_search.dart';
 import '../../widgets/watched_marks.dart' show WatchedTick;
 import '../../widgets/media_rows.dart' show CardName, PosterGridDelegate, PosterNames, coverWidth, decodeWidth;
 import '../../widgets/page_scrollbar.dart';
 import '../../widgets/section_chrome.dart' show NetImage;
+import '../../data/trackers/list_statuses.dart';
 import '../../data/trackers/tracker_hub.dart';
+import '../home/continue_watching.dart';
+import '../home/up_next.dart';
 import '../player/player_page.dart';
 import '../../core/look.dart';
 import '../../widgets/ambient.dart';
 import '../../widgets/liquid.dart';
 import '../../widgets/story.dart';
 import '../../widgets/in_language.dart';
+import 'my_list_sections.dart';
 
 enum _Filter {
   all('All'),
@@ -34,11 +41,24 @@ enum _Filter {
   series('Series'),
   anime('Anime'),
   watching('In progress'),
-  fresh('Not started');
+  fresh('Not started'),
+  paused('Paused'),
+  finished('Finished');
 
   const _Filter(this._label);
   final String _label;
   String get label => tr(_label);
+
+  /// Kinds are always there to pick, a stage only when something is at it.
+  bool get kind => index <= anime.index;
+
+  /// What Continue watching above the list shows with it: everything (null) or one kind.
+  ContinueKind? get only => switch (this) {
+    films => ContinueKind.films,
+    series => ContinueKind.series,
+    anime => ContinueKind.anime,
+    _ => null,
+  };
 }
 
 enum _Sort {
@@ -71,13 +91,29 @@ String _left(Duration d) {
   return r == 0 ? trn(m ~/ 60, '{n} h left', '{n} h left') : tr('{n} h {r} min left', {'n': m ~/ 60, 'r': r});
 }
 
-void _play(BuildContext context, Media m, WatchEntry? progress) => openPlayer(
+void _play(BuildContext context, Media m, WatchEntry? progress) {
+  // an episode watched to the end: on with the one after it, not the first one again
+  if (progress == null && m.isTv) {
+    final last = WatchProgress.find(m);
+    if (last != null && last.finished && !UpNext.over(last)) {
+      final next = UpNext.of(last);
+      if (next == null) {
+        // (nothing to go on to yet: its page says when)
+        unawaited(openDetails(context, m));
+      } else {
+        openPlayer(context, m, episode: next);
+      }
+      return;
+    }
+  }
+  openPlayer(
   context,
   m,
   episode: progress?.season != null && progress?.episode != null
       ? PlayerEpisode(season: progress!.season!, number: progress.episode!, name: progress.episodeName)
       : (m.isTv ? const PlayerEpisode(season: 1, number: 1) : null),
-);
+  );
+}
 
 /// Everything saved with + / Save: search, filter, sort, grid or rows, progress from Continue
 /// watching, multi-select removal and a "pick for me" spinner.
@@ -101,6 +137,7 @@ class _MyListPageState extends State<MyListPage> {
   @override
   void initState() {
     super.initState();
+    unawaited(_askDubs());
     _search.addListener(() => setState(() {}));
   }
 
@@ -111,18 +148,27 @@ class _MyListPageState extends State<MyListPage> {
     super.dispose();
   }
 
-  List<SavedTitle> _visible(List<SavedTitle> all, Map<String, WatchEntry> progress) {
+  /// Which of the list can be heard in English. Nothing is asked for a list without anime.
+  Future<void> _askDubs() async {
+    final all = MyList.items.value;
+    if (all.any((s) => AnimeLinks.could(s.media))) await AnimeLinks.load();
+    if (all.any((s) => AnimeLinks.isAnime(s.media))) await AnimeDubs.load();
+  }
+
+  List<SavedTitle> _visible(List<SavedTitle> all, Map<String, ListStage> stages) {
     final q = _search.text.trim().toLowerCase();
     final list = all.where((s) {
       final m = s.media;
       if (q.isNotEmpty && !m.title.toLowerCase().contains(q) && !m.shown.toLowerCase().contains(q)) return false;
       return switch (_filter) {
         _Filter.all => true,
-        _Filter.films => !m.isTv && !m.anime,
-        _Filter.series => m.isTv && !m.anime,
-        _Filter.anime => m.anime,
-        _Filter.watching => progress.containsKey(m.key),
-        _Filter.fresh => !progress.containsKey(m.key),
+        _Filter.films => ContinueKind.films.has(m),
+        _Filter.series => ContinueKind.series.has(m),
+        _Filter.anime => ContinueKind.anime.has(m),
+        _Filter.watching => stages[m.key] == ListStage.watching,
+        _Filter.fresh => stages[m.key] == ListStage.fresh,
+        _Filter.paused => stages[m.key] == ListStage.paused,
+        _Filter.finished => stages[m.key] == ListStage.finished,
       };
     }).toList();
     switch (_sort) {
@@ -162,12 +208,27 @@ class _MyListPageState extends State<MyListPage> {
     final top = Layout.windowChrome(context) + (phone ? 12 : 24);
 
     return ListenableBuilder(
-      listenable: Listenable.merge([MyList.items, WatchProgress.entries, AppSettings.myListGrid, AppSettings.myListSort]),
+      listenable: Listenable.merge([MyList.items, WatchProgress.entries, AppSettings.myListGrid, AppSettings.myListSort, UpNext.answered, ListStatuses.changes, AnimeLinks.changes]),
       builder: (context, _) {
         final all = MyList.items.value;
-        // unfinished only: finished titles count as "not started" again here
+        // unfinished only: how far in you are, on its cover
         final progress = {for (final e in WatchProgress.entries.value) if (!e.finished && e.position > Duration.zero) e.media.key: e};
-        final shown = _visible(all, progress);
+        final entries = {for (final e in WatchProgress.entries.value) e.media.key: e};
+        final stages = {for (final s in all) s.media.key: ListStage.of(s.media, entries[s.media.key])};
+        int at(ListStage stage) => stages.values.where((x) => x == stage).length;
+        // (the last title at a stage has moved on: its chip is gone, so is the choice)
+        final filter = switch (_filter) {
+          _Filter.watching when at(ListStage.watching) == 0 => _Filter.all,
+          _Filter.fresh when at(ListStage.fresh) == 0 => _Filter.all,
+          _Filter.paused when at(ListStage.paused) == 0 => _Filter.all,
+          _Filter.finished when at(ListStage.finished) == 0 => _Filter.all,
+          _ => _filter,
+        };
+        _filter = filter;
+        final shown = _visible(all, stages);
+        final sections = listSections(shown, byKind: filter == _Filter.all || !filter.kind, stage: (m) => stages[m.key]!);
+        // (one heading over everything says no more than the chip picked)
+        final headed = sections.length > 1 || (filter.kind && sections.isNotEmpty);
         _selected.removeWhere((k) => !all.any((s) => s.media.key == k));
 
         final posterMax = switch (ff) {
@@ -182,7 +243,7 @@ class _MyListPageState extends State<MyListPage> {
             SliverToBoxAdapter(
               child: _Header(
                 items: all,
-                inProgress: all.where((s) => progress.containsKey(s.media.key)).length,
+                inProgress: at(ListStage.watching),
                 top: top,
                 side: side,
                 right: right,
@@ -220,11 +281,13 @@ class _MyListPageState extends State<MyListPage> {
                               for (final f in _Filter.values)
                                 f: switch (f) {
                                   _Filter.all => all.length,
-                                  _Filter.films => all.where((s) => !s.media.isTv && !s.media.anime).length,
-                                  _Filter.series => all.where((s) => s.media.isTv && !s.media.anime).length,
-                                  _Filter.anime => all.where((s) => s.media.anime).length,
-                                  _Filter.watching => all.where((s) => progress.containsKey(s.media.key)).length,
-                                  _Filter.fresh => all.where((s) => !progress.containsKey(s.media.key)).length,
+                                  _Filter.films => all.where((s) => ContinueKind.films.has(s.media)).length,
+                                  _Filter.series => all.where((s) => ContinueKind.series.has(s.media)).length,
+                                  _Filter.anime => all.where((s) => ContinueKind.anime.has(s.media)).length,
+                                  _Filter.watching => at(ListStage.watching),
+                                  _Filter.fresh => at(ListStage.fresh),
+                                  _Filter.paused => at(ListStage.paused),
+                                  _Filter.finished => at(ListStage.finished),
                                 },
                             },
                             onFilter: (f) => setState(() => _filter = f),
@@ -233,6 +296,14 @@ class _MyListPageState extends State<MyListPage> {
                             onSelect: () => _startSelect(),
                           ),
                   ),
+                ),
+              ),
+            // what you're in the middle of, a click from going on
+            if (all.isNotEmpty && filter.kind && !_selecting && _search.text.trim().isEmpty)
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: ContinueWatchingRow(key: ValueKey('mylist/continue/${filter.only?.name}'), only: filter.only, scale: .82),
                 ),
               ),
             if (all.isEmpty)
@@ -251,6 +322,18 @@ class _MyListPageState extends State<MyListPage> {
                 ),
               )
             else
+              for (final (n, section) in sections.indexed) ...[
+                if (headed)
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: EdgeInsetsDirectional.fromSTEB(side, n == 0 ? 4 : (phone ? 26 : 34), right, phone ? 10 : 12),
+                      child: Row(children: [
+                        Flexible(child: ownText(section.label, maxLines: 1, overflow: TextOverflow.ellipsis, style: phone ? Look.headingSmall : Look.heading)),
+                        const SizedBox(width: 9),
+                        ownText('${section.items.length}', style: TextStyle(fontSize: phone ? 13 : 14, fontWeight: FontWeight.w700, color: VyseColors.textFaint)),
+                      ]),
+                    ),
+                  ),
               SliverPadding(
                 padding: EdgeInsetsDirectional.fromSTEB(side, 0, right, 0),
                 sliver: _grid
@@ -268,7 +351,7 @@ class _MyListPageState extends State<MyListPage> {
                             ),
                             delegate: SliverChildBuilderDelegate(
                               (context, i) {
-                                final s = shown[i];
+                                final s = section.items[i];
                                 return FadeSlideIn(
                                   key: ValueKey('g/${s.media.key}'),
                                   delay: Duration(milliseconds: 18 * (i % 14)),
@@ -284,7 +367,7 @@ class _MyListPageState extends State<MyListPage> {
                                   ),
                                 );
                               },
-                              childCount: shown.length,
+                              childCount: section.items.length,
                             ),
                           );
                         },
@@ -298,7 +381,7 @@ class _MyListPageState extends State<MyListPage> {
                         ),
                         delegate: SliverChildBuilderDelegate(
                           (context, i) {
-                            final s = shown[i];
+                            final s = section.items[i];
                             return FadeSlideIn(
                               key: ValueKey('r/${s.media.key}'),
                               delay: Duration(milliseconds: 22 * (i % 10)),
@@ -314,10 +397,11 @@ class _MyListPageState extends State<MyListPage> {
                               ),
                             );
                           },
-                          childCount: shown.length,
+                          childCount: section.items.length,
                         ),
                       ),
               ),
+              ],
             SliverToBoxAdapter(child: SizedBox(height: phone ? 110 + MediaQuery.paddingOf(context).bottom : 48)),
           ]),
         );
@@ -364,8 +448,8 @@ class _Header extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final phone = Layout.isPhone(context);
-    final films = items.where((s) => !s.media.isTv && !s.media.anime).length;
-    final anime = items.where((s) => s.media.anime).length;
+    final films = items.where((s) => ContinueKind.films.has(s.media)).length;
+    final anime = items.where((s) => ContinueKind.anime.has(s.media)).length;
     final backdrop = items.map((s) => s.media.backdrop('w780')).whereType<String>().firstOrNull;
     final stats = [
       trn(items.length, '{n} title', '{n} titles'),
@@ -509,7 +593,7 @@ class _Toolbar extends StatelessWidget {
       scrollDirection: Axis.horizontal,
       child: Row(children: [
         for (final f in _Filter.values)
-          if (f == _Filter.all || (counts[f] ?? 0) > 0)
+          if (f.kind || (counts[f] ?? 0) > 0)
             Padding(
               padding: const EdgeInsetsDirectional.only(end: 8),
               child: _Chip(label: f.label, count: counts[f] ?? 0, selected: f == filter, onTap: () => onFilter(f)),
@@ -520,6 +604,14 @@ class _Toolbar extends StatelessWidget {
       return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [Expanded(child: searchBox), const SizedBox(width: 8), tools]),
         const SizedBox(height: 10),
+        chips,
+      ]);
+    }
+    // (eight chips are wider than what a smaller window leaves between the search and the tools)
+    if (MediaQuery.sizeOf(context).width < 1600) {
+      return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [SizedBox(width: 260, child: searchBox), const Spacer(), tools]),
+        const SizedBox(height: 12),
         chips,
       ]);
     }
@@ -904,6 +996,7 @@ class _PosterTile extends StatelessWidget {
                     ),
                   ),
                 ),
+              if (!selecting) PositionedDirectional(top: 7, end: 7, child: MediaDubTag(media: m)),
               // where you are
               if (p != null) ...[
                 if (p.season != null && p.episode != null)
@@ -1018,6 +1111,7 @@ class _RowTile extends StatelessWidget {
                     _img(m.backdrop('w300') ?? m.poster()),
                     if (p != null) Positioned(left: 0, right: 0, bottom: 0, child: _ProgressLine(fraction: p.fraction)),
                     if (selecting) PositionedDirectional(top: 6, start: 6, child: _Check(on: selected)),
+                    PositionedDirectional(top: 6, end: 6, child: MediaDubTag(media: m)),
                   ]),
                 ),
               ),

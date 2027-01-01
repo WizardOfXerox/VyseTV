@@ -76,6 +76,9 @@ internal object LoadControlPolicy {
     /** Memory-tiered defaults, resolved per device in [bufferDurations]. */
     AUTO(0, 0),
 
+    /** For a device short on memory, or a connection paid for by the megabyte. */
+    SMALL(15_000, 30_000),
+
     /** For moderate or variable connections. */
     LARGE(50_000, 120_000),
 
@@ -88,6 +91,7 @@ internal object LoadControlPolicy {
        * skew, and [AUTO] is the only safe reading of "I do not know what this user asked for".
        */
       fun fromWire(value: String?): BufferTier = when (value) {
+        "small" -> SMALL
         "large" -> LARGE
         "extra_large" -> EXTRA_LARGE
         else -> AUTO

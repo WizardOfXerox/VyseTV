@@ -1328,14 +1328,16 @@ class PlayerNative extends PlayerBase {
     // audio-spdif is the authoritative transition. Publish only after mpv
     // accepts it; audio-exclusive below is an independent device-mode hint.
     _passthroughActive = enabled;
-    // audio-exclusive claims the device for bitstreaming on Windows and Linux
-    // (exclusive WASAPI on Windows). Apple passthrough decodes in the system
+    // audio-exclusive claims the device for bitstreaming on Linux. Not on Windows:
+    // mpv's WASAPI output takes the device by itself when a track really goes out
+    // untouched, and the hint made it take it for every other sound too, AAC and
+    // the like, so music and browsers went silent while anything played. Apple passthrough decodes in the system
     // and must not claim it: on macOS the hint would push every CoreAudio
     // open, the PCM fallback included, into hog-mode coreaudio_exclusive, and
     // on iOS/tvOS it is set once at playback start and must not be clobbered.
     // Android's audiotrack and opensles outputs ignore it, yet every change
     // makes mpv reload the audio output mid-playback (#2530).
-    if (!usesAppleAudioOutput && !Platform.isAndroid) {
+    if (!usesAppleAudioOutput && !Platform.isAndroid && !Platform.isWindows) {
       try {
         await setProperty('audio-exclusive', enabled ? 'yes' : 'no');
       } catch (error, stackTrace) {

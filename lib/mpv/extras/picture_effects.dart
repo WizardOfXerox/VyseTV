@@ -6,6 +6,7 @@
 // Kacper Michajłow; NVIDIA Image Scaling).
 
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart' show visibleForTesting;
@@ -29,30 +30,78 @@ class Upscaler {
   static const off = Upscaler('none', 'Off', "mpv's own scaling", []);
   static const nvscaler = Upscaler('nvscaler', 'NVIDIA Image Scaling', 'Sharper upscale · light on the GPU', ['nvscaler/NVScaler.glsl']);
 
-  static const all = [
-    off,
-    nvscaler,
-    Upscaler('artcnn', 'ArtCNN', 'Anime & art · neural upscale', ['artcnn/ArtCNN_C4F16.glsl']),
-    Upscaler('artcnn_hq', 'ArtCNN · high quality', 'Anime & art · needs a strong GPU', ['artcnn/ArtCNN_C4F32.glsl']),
-    Upscaler('anime4k', 'Anime4K', 'Anime · restores lines', ['anime4k/Anime4K_Clamp_Highlights.glsl', 'anime4k/Anime4K_Restore_CNN_M.glsl']),
-    Upscaler('anime4k_hq', 'Anime4K · high quality', 'Anime · needs a strong GPU', [
-      'anime4k/Anime4K_Clamp_Highlights.glsl',
-      'anime4k/Anime4K_Restore_CNN_VL.glsl',
-    ]),
-  ];
+  /// Anime4K for anime and nothing for the rest, as strong as the device keeps up with: see
+  /// [running] and [tuned].
+  static const auto = Upscaler('auto', 'Automatic', 'Anime4K for anime, as strong as this PC keeps smooth', []);
+
+  // (the one that comes closest to the original on filmed footage, where Anime4K is the
+  // furthest from it. Not its "DS" files: they smooth fine detail away)
+  static const artcnn = Upscaler('artcnn', 'ArtCNN', 'Films, TV and anime · true to the original', ['artcnn/ArtCNN_C4F16.glsl']);
+  static const artcnnHq = Upscaler('artcnn_hq', 'ArtCNN · high quality', 'Films, TV and anime · needs a strong GPU', ['artcnn/ArtCNN_C4F32.glsl']);
+
+  // Anime4K's own "Mode A" (restore, then twice the size, down to what the screen needs, and
+  // twice again where that is not enough) and "Mode A+A", which restores a second time.
+  static const anime4k = Upscaler('anime4k', 'Anime4K', 'Anime · restores lines', [
+    'anime4k/Anime4K_Clamp_Highlights.glsl',
+    'anime4k/Anime4K_Restore_CNN_M.glsl',
+    'anime4k/Anime4K_Upscale_CNN_x2_M.glsl',
+    'anime4k/Anime4K_AutoDownscalePre_x2.glsl',
+    'anime4k/Anime4K_AutoDownscalePre_x4.glsl',
+    'anime4k/Anime4K_Upscale_CNN_x2_S.glsl',
+  ]);
+  static const anime4kHq = Upscaler('anime4k_hq', 'Anime4K · high quality', 'Anime · needs a strong GPU', [
+    'anime4k/Anime4K_Clamp_Highlights.glsl',
+    'anime4k/Anime4K_Restore_CNN_VL.glsl',
+    'anime4k/Anime4K_Upscale_CNN_x2_VL.glsl',
+    'anime4k/Anime4K_Restore_CNN_M.glsl',
+    'anime4k/Anime4K_AutoDownscalePre_x2.glsl',
+    'anime4k/Anime4K_AutoDownscalePre_x4.glsl',
+    'anime4k/Anime4K_Upscale_CNN_x2_M.glsl',
+  ]);
+
+  static const all = [off, auto, nvscaler, artcnn, artcnnHq, anime4k, anime4kHq];
+
+  bool get isAnime4K => this == anime4k || this == anime4kHq;
 
   static Upscaler byId(String id) => all.firstWhere((u) => u.id == id, orElse: () => off);
 
   /// What this device offers. A TV gets Off and NVIDIA Image Scaling only: on a TV's graphics
   /// chip the neural ones lagged, shook the picture or crashed the app (Anime4K's high quality
   /// did), while NVIDIA's ran smoothly (testers, 2026-11-17). Desktops keep them all.
-  static List<Upscaler> get offered => TvDetectionService.isTVSync() ? const [off, nvscaler] : all;
+  /// Automatic is for Windows, where it was measured. Windows has no ArtCNN · high quality:
+  /// Direct3D took over a minute to prepare it, with the picture standing still.
+  static List<Upscaler> get offered => TvDetectionService.isTVSync()
+      ? const [off, nvscaler]
+      : Platform.isWindows
+          ? const [off, auto, nvscaler, artcnn, anime4k, anime4kHq]
+          : const [off, nvscaler, artcnn, artcnnHq, anime4k, anime4kHq];
 
   /// The upscaler [id] stands for here: one this device does not offer (picked before a TV
   /// stopped offering it, or a setting carried over) is Off.
   static Upscaler chosen(String id) {
-    final u = byId(id);
-    return offered.contains(u) ? u : off;
+    final u = byId(id), here = offered;
+    if (u == artcnnHq && !here.contains(u) && here.contains(artcnn)) return artcnn;
+    return here.contains(u) ? u : off;
+  }
+
+  /// What runs for the setting [id]: itself, and for Automatic the Anime4K this device keeps up
+  /// with ([level], see [tuned]) on anime and nothing on the rest.
+  static Upscaler running(String id, {required bool anime, Upscaler level = anime4k}) {
+    final u = chosen(id);
+    return u == auto ? (anime ? level : off) : u;
+  }
+
+  /// Automatic's next level, from how the last seconds went at [level]: the graphics chip's time
+  /// for one frame in milliseconds (null: mpv does not say) and the frames it was too late for.
+  /// High quality takes up to six times as long, and is to leave half of the time free.
+  static Upscaler tuned(Upscaler level, {required double? gpuMs, required int dropped, required double fps, required bool mayRise}) {
+    if (level.isOff) return level;
+    final frame = 1000 / (fps > 0 ? fps : 24);
+    // (late frames with the chip mostly idle are not its doing: a 60 fps video on a 30 Hz screen)
+    final tooLate = dropped >= 8 && (gpuMs == null || gpuMs > frame * .2);
+    if (tooLate || (gpuMs != null && gpuMs > frame * .6)) return level == anime4kHq ? anime4k : off;
+    if (level == anime4k && mayRise && dropped == 0 && gpuMs != null && gpuMs > 0 && gpuMs * 6 < frame * .5) return anime4kHq;
+    return level;
   }
 }
 
@@ -87,17 +136,52 @@ class PictureEffects {
   String? _applied;
   Upscaler? _appliedUpscaler;
 
-  /// Rebuilds mpv's shader chain: the upscaler's shaders, then ambient lighting last.
-  /// [videoAspect] (width / height) is needed for ambient lighting; without it, it stays off.
-  Future<void> apply({required Upscaler upscaler, required bool ambient, double? videoAspect, BarGlow glow = const BarGlow()}) {
-    return _queue = _queue.then((_) => _apply(upscaler, ambient, videoAspect, glow)).catchError((Object _) {});
+  /// What runs now (off on HDR, whatever was asked for, where the upscaler is made for SDR).
+  Upscaler get running => _appliedUpscaler ?? Upscaler.off;
+
+  /// mpv's own "sigmoid-upscaling", while Anime4K has it off.
+  String? _sigmoid;
+
+  /// The graphics chip's time for a frame in milliseconds, all steps together, and the frames
+  /// dropped since the video opened. Null where mpv does not say.
+  Future<({double? gpuMs, int? dropped})> load() async {
+    return (gpuMs: frameCost(await _safeGet('vo-passes')), dropped: int.tryParse(await _safeGet('frame-drop-count') ?? ''));
   }
 
-  Future<void> _apply(Upscaler upscaler, bool ambient, double? videoAspect, BarGlow glow) async {
+  @visibleForTesting
+  static double? frameCost(String? passes) {
+    try {
+      final fresh = (jsonDecode(passes ?? '') as Map)['fresh'] as List;
+      if (fresh.isEmpty) return null;
+      return fresh.fold<double>(0, (sum, p) => sum + ((p as Map)['avg'] as num)) / 1e6;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Where mpv keeps the shaders it has prepared (Windows): without it each start of the app
+  /// prepares them anew, ArtCNN's for 13 seconds. To be set before the first video opens.
+  Future<void> keepShaders() async {
+    if (!Platform.isWindows) return;
+    try {
+      final dir = Directory(path.join((await getApplicationSupportDirectory()).path, 'shader_cache'));
+      await dir.create(recursive: true);
+      await _safeSet('gpu-shader-cache-dir', dir.path);
+    } catch (_) {}
+  }
+
+  /// Rebuilds mpv's shader chain: the upscaler's shaders, then ambient lighting last.
+  /// [videoAspect] (width / height) is needed for ambient lighting; without it, it stays off.
+  /// [sdrOnly]: nothing on an HDR picture, as Automatic has it.
+  Future<void> apply({required Upscaler upscaler, required bool ambient, double? videoAspect, BarGlow glow = const BarGlow(), bool sdrOnly = false}) {
+    return _queue = _queue.then((_) => _apply(upscaler, ambient, videoAspect, glow, sdrOnly)).catchError((Object _) {});
+  }
+
+  Future<void> _apply(Upscaler upscaler, bool ambient, double? videoAspect, BarGlow glow, bool sdrOnly) async {
     // NVIDIA Image Scaling is an SDR filter: on HDR it only crushes the picture, so skip it there.
     // (While mpv can't say, between files or as its output is rebuilt, the last answer stands.)
     var chosen = upscaler;
-    if (upscaler.id == 'nvscaler') {
+    if (upscaler.id == 'nvscaler' || (sdrOnly && !upscaler.isOff)) {
       final peak = double.tryParse(await _safeGet('video-params/sig-peak') ?? '');
       if (peak == null) {
         if (_appliedUpscaler != null && (_appliedUpscaler!.isOff || _appliedUpscaler!.id == upscaler.id)) chosen = _appliedUpscaler!;
@@ -122,6 +206,15 @@ class PictureEffects {
       // Subtitles stay on the picture, not in the glowing bars (an upstream mpv patch).
       await _safeSet('sub-video-rect-aspect', videoAspect.toString());
       files.add(await _writeAmbientShader(glow));
+    }
+    // Anime4K's highlight clamp compares the picture with what it was before the scaling curve:
+    // with that curve on, every part mpv still scales itself came out darker.
+    if (chosen.isAnime4K) {
+      _sigmoid ??= await _safeGet('sigmoid-upscaling');
+      await _safeSet('sigmoid-upscaling', 'no');
+    } else if (_sigmoid case final was?) {
+      await _safeSet('sigmoid-upscaling', was);
+      _sigmoid = null;
     }
     // The whole list in one go. Emptied first and filled after, it sent Android's player off
     // the GPU renderer and back.

@@ -31,6 +31,7 @@ const navItems = [
   NavItem('movies', 'Movies', Icons.movie_creation_outlined, Icons.movie_creation_rounded),
   NavItem('tv', 'TV Shows', Icons.tv_outlined, Icons.tv_rounded),
   NavItem('anime', 'Anime', Icons.circle, Icons.circle, glyph: 'ヴ'),
+  NavItem('calendar', 'Calendar', Icons.calendar_month_outlined, Icons.calendar_month_rounded),
   NavItem('shorts', 'Shorts', Icons.smart_display_outlined, Icons.smart_display_rounded),
   NavItem('top', 'Top Rated', Icons.star_border_rounded, Icons.star_rounded),
   NavItem('party', 'Party', Icons.celebration_outlined, Icons.celebration_rounded),

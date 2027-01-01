@@ -46,6 +46,7 @@ import 'data/music/music_library.dart' show MusicLibrary;
 import 'data/sources/debrid/debrid.dart' show Debrid;
 import 'data/sources/film_sources/febbox_account.dart' show FebBox;
 import 'data/playback/watch_progress.dart';
+import 'data/trackers/list_statuses.dart';
 import 'data/trackers/tracker_hub.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -200,6 +201,7 @@ Future<void> _prepare() async {
     WatchProgress.initialize(),
     UpNext.initialize(), // Continue watching's next episodes, as last found
     MyList.initialize(),
+    ListStatuses.reload(), // (which of them AniList has as paused or finished)
     MusicLibrary.initialize(),
     NovelFavorites.reload(),
     LocalEpubs.initialize(), // (EPUB books of your own, for Novels)

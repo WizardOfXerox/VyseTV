@@ -8,6 +8,7 @@ import '../app_settings.dart';
 import '../catalog/tmdb.dart';
 import '../playback/watch_progress.dart';
 import 'anilist_tracker.dart';
+import 'list_statuses.dart';
 import 'media_ref.dart';
 import 'remote_library.dart';
 import 'simkl_tracker.dart';
@@ -27,8 +28,12 @@ class ImportPlan {
     required this.found,
     this.watched = const [],
     this.more = const [],
+    this.listed = const [],
     this.cursor,
   });
+
+  /// AniList: every title on the list, each with its status.
+  final List<RemoteTitle> listed;
 
   /// Watched there beyond [watched]'s share of History: ticked without an entry.
   final List<RemoteTitle> more;
@@ -84,6 +89,9 @@ class LibraryImport {
 
   static const _followEvery = Duration(hours: 6);
 
+  /// AniList's list also changes while you watch with another app, and reading it is one request.
+  static const _followAniList = Duration(minutes: 30);
+
   static Future<RemoteLibrary> _pull(TrackerId id, {bool watchlistOnly = false}) => switch (id) {
     TrackerId.trakt => TraktTracker.library(watchlistOnly: watchlistOnly),
     TrackerId.simkl => SimklTracker.library(),
@@ -135,6 +143,7 @@ class LibraryImport {
       more: watched.skip(libraryCap).toList(),
       baseline: {for (final t in lib.watchlist) ?t.key},
       found: {for (final t in everything) ?t.key}.length,
+      listed: lib.listed,
       cursor: lib.cursor,
     );
   }
@@ -203,6 +212,7 @@ class LibraryImport {
       MyList.addAll(add);
       n += add.length;
       await _follow(p.id, p.baseline, cursor: p.cursor);
+      if (p.id == TrackerId.anilist) await ListStatuses.keep(p.listed);
     }
     if (watched) {
       // watch by watch first (Simkl): the ticks; a resume point newer than them moves on below
@@ -266,17 +276,31 @@ class LibraryImport {
     for (final what in const ['watchlist', 'followed', 'cursor']) {
       await p.remove(_k(id, what));
     }
+    if (id == TrackerId.anilist) await ListStatuses.forget();
   }
 
-  /// At app start, at most every six hours a service: titles added to a watchlist you imported
+  static bool _following = false;
+
+  /// At app start and when the app comes back, at most every six hours a service (AniList: every
+  /// half hour): titles added to a watchlist you imported
   /// come into My List, and ones taken off it there leave, unless you've started them here.
   /// On Trakt, Simkl and WeTrakr this needs "Sync My List" on.
   static Future<void> follow() async {
+    if (_following) return;
+    _following = true;
+    try {
+      await _followAll();
+    } finally {
+      _following = false;
+    }
+  }
+
+  static Future<void> _followAll() async {
     final p = await SharedPreferences.getInstance();
     for (final id in TrackerId.values) {
       final raw = p.getString(_k(id, 'watchlist'));
       final last = DateTime.fromMillisecondsSinceEpoch(p.getInt(_k(id, 'followed')) ?? 0);
-      if (raw == null || DateTime.now().difference(last) < _followEvery) continue;
+      if (raw == null || DateTime.now().difference(last) < (id == TrackerId.anilist ? _followAniList : _followEvery)) continue;
       if (id == TrackerId.trakt && !AppSettings.traktList.value) continue;
       if (id == TrackerId.simkl && !AppSettings.simklList.value) continue;
       if (id == TrackerId.wetrakr && !AppSettings.wetrakrList.value) continue;
@@ -311,21 +335,29 @@ class LibraryImport {
     } else {
       final lib = await _pull(id, watchlistOnly: true);
       final complete = await _resolveIds([...lib.watchlist, ...lib.listed]);
+      if (id == TrackerId.anilist) await ListStatuses.keep(lib.listed);
       after = {for (final t in lib.watchlist) ?t.key};
       added = [
         for (final t in lib.watchlist)
           if (t.key case final k? when !before.contains(k)) t,
       ];
-      // on AniList only a title off the list altogether was removed; one that
-      // moved on to Watching stays
+      // on AniList only a title off the list altogether was removed; one you
+      // finished or dropped stays
       final onList = id == TrackerId.trakt || id == TrackerId.wetrakr ? after : {for (final t in lib.listed) ?t.key};
       if (complete) gone = before.difference(onList);
+      // (one finished or dropped is followed on: taken off the list later, it leaves here too)
+      if (id == TrackerId.anilist) after.addAll(before.intersection(onList));
     }
     if (added.isNotEmpty) {
       final media = await _media(added);
       MyList.addAll([
         for (final t in added)
           if (media[t.key] case final m?) SavedTitle(m.media, t.at),
+      ]);
+      // (one whose details didn't come back is still new the next time)
+      after.removeAll([
+        for (final t in added)
+          if (media[t.key] == null) ?t.key,
       ]);
     }
     // a title started here stays (Trakt drops watched ones from the watchlist by itself), and a

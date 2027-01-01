@@ -22,6 +22,7 @@ import '../../data/playback/audio_focus.dart';
 import '../../data/playback/decode_check.dart';
 import '../../data/playback/seek_thumbs.dart';
 import '../../data/anime/anilist.dart' show Anime, AniList;
+import '../../data/anime/anime_dubs.dart';
 import '../../data/sources/addons.dart';
 import '../../data/sources/badges.dart';
 import '../../data/sources/debrid/debrid.dart';
@@ -46,11 +47,13 @@ import '../../data/live_tv/iptv_playback.dart' show IptvPlayback;
 import '../../data/playback/outside_play.dart';
 import '../../data/playback/playback_failure.dart';
 import '../../data/playback/playback_report.dart';
+import '../../data/playback/player_buffer.dart';
 import '../../data/playback/player_engine.dart';
 import '../../data/sources/sources.dart';
 import '../../data/playback/stream_proxy.dart';
 import '../../data/playback/understood.dart';
 import '../../widgets/ambient.dart' show lightColour;
+import '../../widgets/dub_widgets.dart';
 import '../../mpv/mpv.dart' as pz;
 import '../../mpv/support/relay_log.dart';
 import '../../data/playback/watch_progress.dart';
@@ -484,7 +487,14 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
       : (widget.anime != null ? AnimeEpisodeStore(widget.anime!.anime) : EpisodeStore(widget.media));
   bool _episodes = false;
   EpisodeInfo? _upNext;
-  EpisodeInfo? _nextInfo; // looked up when an episode starts
+  EpisodeInfo? _nextFound; // looked up when an episode starts
+
+  /// The next episode, unless it is held back for its dub (asked each time: Sub and Dub can be
+  /// switched while it plays).
+  EpisodeInfo? get _nextInfo => switch (_nextFound) {
+    final next? when _dubWait(next) == null => next,
+    _ => null,
+  };
   bool _upNextDismissed = false; // put away over the credits
   bool _endDismissed = false; // put away once the episode ended
   bool _atEnd = false; // the episode has played to its end (the engine said so)
@@ -916,8 +926,18 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
         _reportFirstFrame();
         _usenetFirstFrame();
       }))
-      ..add(_player.streams.fileLoaded.listen((_) => unawaited(_applyShape(fresh: true))))
+      ..add(_player.streams.fileLoaded.listen((_) {
+        unawaited(_applyShape(fresh: true));
+        // (another file, as another quality can be: Automatic upscaling looks at it anew)
+        _tuning?.cancel();
+        _tuningFor = null;
+      }))
       // (why it did not play: on the report card, and said on screen when it ended the video)
+      // (a source of the same size, but HDR where the last was not, or the other way round)
+      ..add(_player.streams.playbackRestart.listen((_) {
+        _restarts++;
+        unawaited(_applyPicture());
+      }))
       ..add(_player.streams.fileLoadFailed.listen((_) => _gaveUp = true))
       ..add(_player.streams.error.listen(_onPlayerError))
       ..add(_player.secondaryLines.listen(_autoSyncHeard))
@@ -932,7 +952,9 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
       // Settings > Playback: a video Media3 can't play goes to mpv, or is said not to play
       unawaited(_player.setAllowMpvFallback(PlayerEngine.handOver));
     }
-    // Buffer about three minutes ahead. 4K runs ~16 Mbps (~360 MB for 3 min), held in memory.
+    if (!_notMpv) unawaited(_effects.keepShaders());
+    // How far ahead it loads (Settings > Playback > Buffering): about three minutes unless it was
+    // set otherwise. 4K runs ~16 Mbps (~360 MB for 3 min), held in memory.
     //
     // Not the byte limits on Android. mpv fills whatever it is allowed, and its Android core
     // sets its own limits from the device's memory class as it starts (32 to 100 MB ahead,
@@ -941,23 +963,9 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     // 15 Mbps film never gets there in three minutes; a 4K HDR or Dolby Vision remux at
     // 60 to 80 Mbps fills it in under a minute, on TVs with 2 GB in all, where Android then
     // takes the app or its decoder. Upstream never sends them.
-    {
-      final mpv = _player;
-      final ownBudget = defaultTargetPlatform == TargetPlatform.android;
-      for (final (k, v) in [
-        ('cache', 'yes'),
-        ('cache-secs', '180'),
-        ('demuxer-readahead-secs', '180'),
-        if (!ownBudget) ('demuxer-max-bytes', '400MiB'),
-        if (!ownBudget) ('demuxer-max-back-bytes', '128MiB'), // ~30 s+ behind even at 4K
-        ('demuxer-seekable-cache', 'yes'),
-        // (Android: a rebuffer waits for 5 s of the video before it goes on, as Media3 does,
-        // LoadControlPolicy. mpv's own 1 s made a link that barely keeps up with a 4K stream
-        // stop every few seconds. A live stream sets its own, file-local.)
-        if (ownBudget) ('cache-pause-wait', '5'),
-      ]) {
-        unawaited(mpv.setProperty(k, v));
-      }
+    if (_media3) unawaited(_player.setProperty('exo-buffer-tier', PlayerBuffer.media3));
+    for (final (k, v) in PlayerBuffer.now) {
+      unawaited(_player.setProperty(k, v));
     }
     // mpv draws the subtitles; VyseTV's subtitle settings become its style
     unawaited(_applySubtitleStyle());
@@ -1045,6 +1053,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     WidgetsBinding.instance.removeObserver(this);
     AppSettings.videoBrightness.removeListener(_pictureBrightnessChanged);
     _warningTimer?.cancel();
+    _tuning?.cancel();
     _subCheckTimer?.cancel();
     _audiosTimer?.cancel();
     _syncTimer?.cancel();
@@ -1121,6 +1130,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     DiscordStatus.video.hide(this);
     _position.dispose();
     _duration.dispose();
+    _fastTimer?.cancel();
     _buffered.dispose();
     super.dispose();
   }
@@ -1885,20 +1895,79 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
   static final List<Listenable> _pictureSettings = [AppSettings.upscaler, AppSettings.ambientLight, ...AppSettings.glowLook];
 
   void _pictureChanged() {
+    // (what was measured is not of the upscaler picked now: Automatic starts its look over)
+    _tuning?.cancel();
+    _tuningFor = null;
     unawaited(_applyPicture());
     if (mounted) setState(() {});
   }
 
   Future<void> _applyPicture() async {
     if (_notMpv) return; // upscaling and ambient lighting are mpv shaders
+    final auto = pz.Upscaler.chosen(AppSettings.upscaler.value) == pz.Upscaler.auto, before = _effects.running;
     await _effects.apply(
-      upscaler: pz.Upscaler.chosen(AppSettings.upscaler.value),
+      upscaler: pz.Upscaler.running(AppSettings.upscaler.value, anime: _isAnime, level: _autoLevel),
+      sdrOnly: auto,
       // (the glow fills black bars: with the picture cropped, stretched or forced to a shape
       // there are none of the picture's own)
       ambient: AppSettings.ambientLight.value && _shapeNow == PictureShape.fit,
       videoAspect: _videoW > 0 && _videoH > 0 ? _videoW / _videoH : null,
       glow: _glow,
     );
+    if (!mounted) return;
+    if (_effects.running != before) setState(() {}); // (More names what runs)
+    // (asked again: another may have been picked while this one was going on)
+    if (_isAnime && pz.Upscaler.chosen(AppSettings.upscaler.value) == pz.Upscaler.auto) _tuneUpscaler();
+  }
+
+  bool get _isAnime => widget.anime != null || widget.media.anime;
+
+  /// Automatic upscaling: how strong it is on this device, until the app closes. Once it was
+  /// too much, it doesn't go up again.
+  static pz.Upscaler _autoLevel = pz.Upscaler.anime4k;
+  static bool _autoMayRise = true;
+  Timer? _tuning;
+  int? _tuningFor; // the load ([_openSeq]) it looks at, or has settled for
+
+  /// Counts up each time playback starts anew (a seek, another source): the frames dropped on
+  /// the way there are not the upscaler's.
+  int _restarts = 0;
+
+  /// Looks at how the upscaler runs for the first half minute of playing, and steps it up or down.
+  void _tuneUpscaler() {
+    if (_tuningFor == _openSeq || _autoLevel.isOff) return;
+    _tuning?.cancel();
+    final load = _tuningFor = _openSeq;
+    var looks = 0, reading = false;
+    ({int restarts, int dropped})? before;
+    _tuning = Timer.periodic(const Duration(seconds: 5), (timer) async {
+      if (reading || load != _openSeq) return;
+      // (a pause or a window out of sight drops frames of its own)
+      if (!_playing || _buffering || _effects.running.isOff || WidgetsBinding.instance.lifecycleState == AppLifecycleState.hidden) {
+        before = null;
+        return;
+      }
+      final level = _effects.running, restarts = _restarts;
+      reading = true;
+      final now = await _effects.load();
+      final fps = double.tryParse(await _player.getProperty('container-fps').catchError((Object _) => null) ?? '') ?? 0;
+      reading = false;
+      // (another video, a seek or another upscaler meanwhile: this says nothing about Automatic)
+      if (!mounted || !timer.isActive || load != _openSeq || restarts != _restarts || _effects.running != level) return;
+      final dropped = now.dropped, was = before;
+      if (dropped == null) return;
+      before = (restarts: restarts, dropped: dropped);
+      if (was == null || was.restarts != restarts || dropped < was.dropped) return;
+      final next = pz.Upscaler.tuned(level, gpuMs: now.gpuMs, dropped: dropped - was.dropped, fps: fps, mayRise: _autoMayRise);
+      if (next != level) {
+        if (next != pz.Upscaler.anime4kHq) _autoMayRise = false;
+        _autoLevel = next;
+        before = null; // (the change itself may cost a frame or two)
+        looks = 0; // (the new level gets its own half minute)
+        unawaited(_applyPicture());
+      }
+      if (++looks >= 6 || next.isOff) timer.cancel();
+    });
   }
 
   /// How that glow looks (Settings > Appearance > Ambient light).
@@ -5740,7 +5809,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     final clamped = raw.clamp(0.25, 8.0);
     final next = (clamped * 20).roundToDouble() / 20;
     setState(() => _speed = next);
-    _player.setRate(next);
+    _fast();
     _partyReport();
     if (announce && mounted) {
       showToast(context, Text(tr('Speed {speedLabel}', {'speedLabel': _speedLabel(next)}), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.speed_rounded);
@@ -5802,15 +5871,22 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
 
   /// Finds the next episode ahead of time; the card itself waits for the end of this one.
   void _scheduleUpNext() {
-    _nextInfo = null;
+    _nextFound = null;
     _upNextDismissed = false;
     _endDismissed = false;
     _atEnd = false;
     final store = _store, ep = _ep;
     if (store == null || ep == null) return;
     store.after(ep).then((next) {
-      if (mounted && _ep == ep && next != null && !next.upcoming) _nextInfo = next;
+      if (mounted && _ep == ep && next != null && !next.upcoming) _nextFound = next;
     }, onError: (Object _) {});
+  }
+
+  /// The wait for [e]'s dub, when anime are to be heard in English: the player used to go on to it
+  /// all the same, in Japanese.
+  DubWait? _dubWait(EpisodeInfo e) {
+    final a = widget.anime?.anime;
+    return a == null ? AnimeDubs.waitForMedia(widget.media, season: e.season, episode: e.number) : AnimeDubs.waitFor(a.id, e.number);
   }
 
   /// The card shows for the last stretch of the episode, where the credits usually roll:
@@ -5853,7 +5929,12 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
   void _checkUpNext(Duration p) {
     if (_follower) return; // the host moves everyone on
     final next = _nextInfo, d = _duration.value;
-    if (next == null || d <= Duration.zero || _seekTarget != null) return;
+    if (next == null) {
+      // (switched to Dub under the card, and that one isn't out in English)
+      if (_upNext != null) setState(() => _upNext = null);
+      return;
+    }
+    if (d <= Duration.zero || _seekTarget != null) return;
     final ended = _atEnd || p >= d - const Duration(seconds: 1);
     // TheIntroDB's credits start when it has one; otherwise the last 4% (30-90s)
     final credits = _segments.where((s) => s.kind == SegmentKind.credits && s.start > d * .5).lastOrNull;
@@ -5927,6 +6008,9 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     if (!mounted) return;
     if (next == null || next.upcoming) {
       showToast(context, Text(tr("That's the latest episode"), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.check_rounded);
+    } else if (_dubWait(next) case final wait?) {
+      // (the episode list still plays it, for who would rather not wait)
+      showToast(context, ownText(dubWaitText(next.number, wait), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.mic_none_rounded);
     } else {
       _goTo(next, next: true);
     }
@@ -6552,14 +6636,54 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
   void _holdStart() {
     if (!_canSwipe || _locked || widget.party || !_playing) return;
     HapticFeedback.lightImpact();
-    _player.setRate(2);
     setState(() => _held = true);
+    _fast();
   }
 
   void _holdEnd() {
     if (!_held) return;
-    _player.setRate(_speed);
     if (mounted) setState(() => _held = false);
+    _fast();
+  }
+
+  /// What the player is asked for: 2x while held down, else the speed picked.
+  double get _wantedSpeed => _held ? 2 : _speed;
+  final _speedGuard = SpeedGuard();
+  Timer? _fastTimer;
+  double? _sentRate;
+
+  /// Sets the speed, and while it is faster than normal looks four times a second whether enough
+  /// is loaded to keep it up ([SpeedGuard]). Not in a party, where the room sets the speed, nor on
+  /// a TV's own player, which doesn't say what it has loaded.
+  void _fast() {
+    _fastTimer?.cancel();
+    if (!mounted) return;
+    _speedGuard.reset();
+    _sentRate = null;
+    _keepFast();
+    if (_wantedSpeed > 1 && !widget.party && !_tvPlayer) _fastTimer = Timer.periodic(const Duration(milliseconds: 250), (_) => _keepFast());
+  }
+
+  void _keepFast() {
+    if (!mounted) return;
+    final wanted = _wantedSpeed, was = _speedGuard.easing;
+    var rate = wanted;
+    if (wanted > 1 && !widget.party && !_tvPlayer) {
+      if (_seekTarget != null || _reopening || !_playing) {
+        if (_sentRate == null) _sendRate(wanted);
+        return;
+      }
+      // (nothing said about what is loaded: nothing to go by)
+      if (_buffered.value > Duration.zero) rate = _speedGuard.rate(wanted, ahead: _buffered.value - _position.value, left: _duration.value - _position.value, buffering: _buffering);
+    }
+    _sendRate(rate);
+    if (was != _speedGuard.easing) setState(() {});
+  }
+
+  void _sendRate(double rate) {
+    if (_sentRate == rate) return;
+    _sentRate = rate;
+    _player.setRate(rate);
   }
 
 
@@ -6592,7 +6716,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     _Tab.subtitles => _subOffset == 0 ? tr(_subtitle) : '${tr(_subtitle)} · ${_subOffset > 0 ? '+' : ''}${_subOffset}s',
     _Tab.speed => _speedLabel(_speed),
     _Tab.more => [
-        if (!_notMpv && !pz.Upscaler.chosen(AppSettings.upscaler.value).isOff) tr(pz.Upscaler.chosen(AppSettings.upscaler.value).label),
+        if (!_notMpv && !_effects.running.isOff) tr(pz.Upscaler.chosen(AppSettings.upscaler.value).label),
         if (_shape != PictureShape.fit) _shape.label,
         if (_zoom != 100) '$_zoom%',
         if (_sleepMinutes != null) tr('Sleep'),
@@ -6772,7 +6896,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
                     right: _tapSkip > 0 ? side + 24 : null,
                     child: Center(child: _SkipBadge(forward: _tapSkip > 0, seconds: _tapSkips * AppSettings.seekSeconds.value)),
                   ),
-                if (_held) Positioned(top: top + 18, left: 0, right: 0, child: const Center(child: _FastBadge())),
+                if (_held) Positioned(top: top + 18, left: 0, right: 0, child: Center(child: _FastBadge(loading: _speedGuard.easing))),
                 // the content warning, top left, where it clears the title bar: it stays put
                 // when the controls come and go (it used to drop down as they came up)
                 if (_warning case final w?)
@@ -7873,17 +7997,23 @@ class _SkipBadge extends StatelessWidget {
 
 /// Shown while the picture is held down: playing at 2x.
 class _FastBadge extends StatelessWidget {
-  const _FastBadge();
+  const _FastBadge({this.loading = false});
+
+  /// At normal speed for a moment, to load ahead.
+  final bool loading;
 
   @override
   Widget build(BuildContext context) => IgnorePointer(
     child: Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
       decoration: BoxDecoration(color: Colors.black.withValues(alpha: .55), borderRadius: BorderRadius.circular(24)),
-      child: const Row(mainAxisSize: MainAxisSize.min, children: [
-        Text('2x', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: Colors.white)),
-        SizedBox(width: 4),
-        Icon(Icons.fast_forward_rounded, size: 18, color: Colors.white),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        const Text('2x', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: Colors.white)),
+        const SizedBox(width: 4),
+        if (loading)
+          const Padding(padding: EdgeInsets.all(2), child: SizedBox.square(dimension: 14, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)))
+        else
+          const Icon(Icons.fast_forward_rounded, size: 18, color: Colors.white),
       ]),
     ),
   );
@@ -8331,10 +8461,15 @@ class _MiniPlayerState extends State<_MiniPlayer> {
             duration: const Duration(milliseconds: 160),
             child: Stack(
               children: [
+                // (only a shade: what is pressed on it is the picture under it, to drag the window
+                // by or double click. It used to take both for itself, and since it is there
+                // whenever the mouse is, a mouse could never move the window)
                 const Positioned.fill(
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.center, colors: [Color(0x99000000), Color(0x00000000)]),
+                  child: IgnorePointer(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.center, colors: [Color(0x99000000), Color(0x00000000)]),
+                      ),
                     ),
                   ),
                 ),
