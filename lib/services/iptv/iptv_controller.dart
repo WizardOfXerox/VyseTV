@@ -619,7 +619,6 @@ class IptvController extends ChangeNotifier {
         }
         done++;
         statusText = 'Importing $done / ${candidates.length}…';
-        notifyListeners();
       }
     }
 

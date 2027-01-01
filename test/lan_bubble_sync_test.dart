@@ -1249,5 +1249,80 @@ void main() {
         }
       }, _TestHttpOverrides());
     });
+
+    test('separate recv/sent watermarks prevent local Lamport bumps from hiding peer updates', () async {
+      await HttpOverrides.runWithHttpOverrides(() async {
+        final storeA = _MemStore();
+        final storeB = _MemStore();
+        var readyB = true;
+        final progBRev = ValueNotifier<int>(0);
+        final guardedB = SyncSource(
+          kind: 'progress',
+          snapshot: () async => readyB ? {for (final e in storeB.progress.entries) e.key: Map<String, dynamic>.from(e.value)} : const {},
+          apply: (k, d) async {
+            if (d == null) {
+              storeB.progress.remove(k);
+            } else {
+              storeB.progress[k] = Map<String, dynamic>.from(d);
+            }
+            progBRev.value++;
+          },
+          changes: progBRev,
+          timeOf: (d) => (d['u'] as num?)?.toInt(),
+          isReady: () => readyB,
+        );
+
+        SharedPreferences.setMockInitialValues({});
+        final nodeA = LanBubbleNode(
+          prefs: await SharedPreferences.getInstance(),
+          enableUdp: false,
+          bindAddress: InternetAddress.loopbackIPv4,
+          initialIdentity: const LanDeviceIdentity(deviceId: 'dev_a_wm', deviceName: 'Tablet A', platform: 'android'),
+        );
+        await nodeA.initialize(storeA.sources(), overridePort: 0);
+
+        SharedPreferences.setMockInitialValues({});
+        final nodeB = LanBubbleNode(
+          prefs: await SharedPreferences.getInstance(),
+          enableUdp: false,
+          bindAddress: InternetAddress.loopbackIPv4,
+          initialIdentity: const LanDeviceIdentity(deviceId: 'dev_b_wm', deviceName: 'SM-T561', platform: 'android'),
+        );
+        await nodeB.initialize([
+          for (final s in storeB.sources())
+            if (s.kind != 'progress') s,
+          guardedB,
+        ], overridePort: 0);
+
+        try {
+          // Initial sync establishes watermarks.
+          storeA.progress['m:1'] = {'u': 1000, 'p': 10};
+          final token = await nodeA.createBubble();
+          await nodeB.joinBubble(token);
+          await nodeB.syncAllPeers();
+          expect(storeB.progress['m:1']?['p'], 10);
+
+          // B creates many local items, bumping B's Lamport far past A's.
+          for (var i = 0; i < 20; i++) {
+            storeB.mylist['item_$i'] = {'a': 2000 + i};
+          }
+          await nodeB.syncAllPeers();
+
+          // Now A adds a brand-new Continue Watching entry (A's Lamport is still lower than B's old bug watermark!).
+          storeA.progress['m:2'] = {'u': 5000, 'p': 42};
+          await nodeB.syncAllPeers();
+          expect(storeB.progress['m:2']?['p'], 42);
+
+          // While B reports isReady() == false, syncing must NOT tombstone existing items on A.
+          readyB = false;
+          await nodeB.syncAllPeers();
+          expect(storeA.progress.containsKey('m:1'), isTrue);
+          expect(storeA.progress.containsKey('m:2'), isTrue);
+        } finally {
+          await nodeA.dispose();
+          await nodeB.dispose();
+        }
+      }, _TestHttpOverrides());
+    });
   });
 }

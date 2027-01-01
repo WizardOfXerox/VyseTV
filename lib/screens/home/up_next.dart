@@ -98,6 +98,8 @@ abstract final class UpNext {
     if (!couldHaveNext(e, now)) return null;
     final a = _answers[e.media.key];
     if (a == null || a.after != _item(e) || a.next == null) return null;
+    // a cached next episode already watched here is stale: lookUp asks again
+    if (_alreadyWatched(e, a.next!)) return null;
     final out = a.out;
     return out == null || !out.isAfter(now) ? a.next : null;
   }
@@ -134,8 +136,12 @@ abstract final class UpNext {
     final failed = _failed[key];
     if (failed != null && failed.$1 == item && now.difference(failed.$2) < retry) return false;
     final a = _answers[key];
+    if (a != null && a.next != null && _alreadyWatched(e, a.next!)) return true;
     return a == null || a.after != item || !a.fresh(now);
   }
+
+  static bool _alreadyWatched(WatchEntry e, PlayerEpisode n) =>
+      WatchProgress.seenIn(e, e.media.key, WatchProgress.itemKey(season: n.season, episode: n.number));
 
   /// Shows waiting to be asked about, most recently watched first.
   static final _queue = <String>[];
@@ -215,7 +221,11 @@ abstract final class UpNext {
       store = anime != null ? AnimeEpisodeStore(anime) : EpisodeStore(e.media);
       _stores[key] = (store, now);
     }
-    final next = await store.after(PlayerEpisode(season: e.season!, number: e.episode!));
+    var next = await store.after(PlayerEpisode(season: e.season!, number: e.episode!));
+    // skip episodes already watched here (finished Ep 1 after Ep 2 was already seen)
+    for (var guard = 0; next != null && _alreadyWatched(e, next.toPlayer()) && guard < 500; guard++) {
+      next = await store.after(PlayerEpisode(season: next.season, number: next.number));
+    }
     return _Answer(
       after: _item(e),
       asked: now,

@@ -51,7 +51,7 @@ abstract final class Lean {
     _on = switch (AppSettings.leanMotion.value) {
       'on' => true,
       'off' => false,
-      _ => PlatformDetector.isTV(),
+      _ => PlatformDetector.isTV() || DevicePerformance.isLowEndHardware,
     };
     VyseBinding.reduceMotion = _on;
     changes.value = _on;

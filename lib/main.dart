@@ -332,7 +332,7 @@ Future<void> _prepare() async {
     // (Both asked at once: neither needs the other's answer.)
     await Future.wait([
       TvDetectionService.getInstance().then((_) {}, onError: (Object _) {}),
-      DevicePerformance.getInstance().then((_) {}, onError: (Object _) {}),
+      DevicePerformance.getInstance().then((_) => _safely(Lean.decide), onError: (Object _) {}),
     ]);
   }
   unawaited(GpuTextureCap.loadAndMaybeProbe().then((_) {}, onError: (Object _) {}));
@@ -428,7 +428,10 @@ Future<void> _prepare() async {
       snapshot: WatchProgress.syncSnapshot,
       apply: WatchProgress.syncApply,
       changes: WatchProgress.entries,
-      timeOf: (d) => (d['u'] as num?)?.toInt(),
+      timeOf: (d) {
+        final u = (d['u'] as num?)?.toInt();
+        return (u != null && u > 0) ? u : null;
+      },
       merge: WatchProgress.syncMerge,
       isReady: () => WatchProgress.isReady,
     ),
@@ -437,7 +440,10 @@ Future<void> _prepare() async {
       snapshot: MyList.syncSnapshot,
       apply: MyList.syncApply,
       changes: MyList.items,
-      timeOf: (d) => (d['a'] as num?)?.toInt(),
+      timeOf: (d) {
+        final a = (d['a'] as num?)?.toInt();
+        return (a != null && a > 0) ? a : null;
+      },
       isReady: () => MyList.isReady,
     ),
     SyncSource(
@@ -453,7 +459,10 @@ Future<void> _prepare() async {
       snapshot: MangaHistory.syncSnapshot,
       apply: MangaHistory.syncApply,
       changes: MangaHistory.revision,
-      timeOf: (d) => (d['t'] as num?)?.toInt(),
+      timeOf: (d) {
+        final t = (d['t'] as num?)?.toInt();
+        return (t != null && t > 0) ? t : null;
+      },
     ),
     SyncSource(
       kind: 'manga_sites',
@@ -468,7 +477,10 @@ Future<void> _prepare() async {
       snapshot: NovelHistory.syncSnapshot,
       apply: NovelHistory.syncApply,
       changes: NovelHistory.revision,
-      timeOf: (d) => (d['t'] as num?)?.toInt(),
+      timeOf: (d) {
+        final t = (d['t'] as num?)?.toInt();
+        return (t != null && t > 0) ? t : null;
+      },
     ),
     SyncSource(
       kind: 'novel_prefs',

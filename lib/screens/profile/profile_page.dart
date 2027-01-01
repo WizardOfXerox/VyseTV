@@ -19,6 +19,7 @@ import '../../data/sources/cloudstream/cs_setup.dart';
 import '../../data/sources/plugins/js_plugins.dart' show PluginEntry, PluginLog, PluginRepoInfo, PluginRepos;
 import '../../data/sources/plugins/plugin_catalogs.dart' show PluginCatalogs;
 import 'plugin_index_page.dart';
+import '../../core/interface_scale.dart' show InterfaceScale;
 import '../../core/nav.dart' show ShellRoute;
 import '../../data/catalog/meta_addons.dart' show MetaAddons;
 import '../../data/catalog/tmdb_key.dart' show TmdbKey;
@@ -2941,17 +2942,15 @@ class _LanguageSectionState extends State<_LanguageSection> {
 class _ScaleRow extends StatelessWidget {
   const _ScaleRow();
 
-  static const _sizes = [75, 85, 100, 115, 130, 150];
-
   @override
   Widget build(BuildContext context) => _Row(
     title: tr('Interface size'),
     subtitle: tr('Everything bigger or smaller, on this device. Smaller fits more on the screen; bigger reads better from across the room'),
     below: SingleChildScrollView(
-      scrollDirection: Axis.horizontal, // six options don't fit a phone's width
+      scrollDirection: Axis.horizontal, // options don't fit a phone's width
       child: _Segmented<int>(
         setting: AppSettings.uiScale,
-        options: _sizes,
+        options: InterfaceScale.steps,
         label: (s) => '$s%',
       ),
     ),

@@ -1780,12 +1780,16 @@ class Addons {
     if (m.isAddon && anime == null) return MetaAddons.target(m, season: season, episode: episode);
     if (anime != null) {
       final x = await AnimeExtras.of(anime.id);
+      final spot = await AnimeTmdb.find(anime, episode ?? 1).timeout(const Duration(seconds: 10), onTimeout: () => null);
       return AddonTarget(
         type: anime.isMovie ? 'movie' : 'series',
         imdb: x.imdbId,
+        tmdb: spot?.tmdbId,
         kitsu: x.kitsuId,
-        season: anime.isMovie ? null : 1,
+        season: spot?.season ?? (anime.isMovie ? null : 1),
         episode: episode,
+        imdbSeason: spot?.season,
+        imdbEpisode: spot?.episode,
         title: anime.title,
         year: anime.year,
         anime: true,
@@ -1886,9 +1890,15 @@ class Addons {
     bool crossPlugins = false,
     Future<void>? stop,
   }) async {
-    if (!t.typeOk(a.streamTypes)) return null;
+    if (!t.typeOk(a.streamTypes)) {
+      PluginLog.add(a.name, ['skipped: type ${t.type} not in ${a.streamTypes}']);
+      return null;
+    }
     final ask = await _pluginAsk(a.manifestUrl, t);
-    if (ask == null) return null;
+    if (ask == null) {
+      PluginLog.add(a.name, ['skipped: no query (type=${t.type}, title=${t.title}, tmdb=${t.tmdb}, s=${t.season}, e=${t.episode})']);
+      return null;
+    }
     List<AddonStream> streams(List<PluginHit> hits) => [
       for (final h in hits)
         if (!h.stream.url.startsWith('magnet:') || (Torrents.supported && csMagnet(h.stream.url) != null)) pluginStream(a, h),

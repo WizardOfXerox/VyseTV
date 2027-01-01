@@ -139,9 +139,30 @@ class LanBubbleNode {
   /// so background sync updates route cleanly into inactive local profiles instead of orphans.
   final _accountProfileMap = <String, String>{};
 
-  /// Tracked peer high-water Lamport counters (`deviceId` -> last synced local lamport).
-  final _peerWatermarks = <String, int>{};
+  /// Tracked per-peer Lamport watermarks so local Lamport bumps never cause us to skip
+  /// older peer records, and outbound deltas use only what we already sent that peer.
+  final _peerRecvWatermarks = <String, int>{};
+  final _peerSentWatermarks = <String, int>{};
+  String _lastBucketsKey = '';
   final _gossipProbing = <String>{};
+
+  void _clearPeerWatermarks() {
+    _peerRecvWatermarks.clear();
+    _peerSentWatermarks.clear();
+  }
+
+  String _currentBucketsKey() {
+    final sorted = allowedBuckets.toList()..sort();
+    return '${config.value.selectiveSync}|${sorted.join(',')}';
+  }
+
+  void _refreshBucketsKey() {
+    final next = _currentBucketsKey();
+    if (_lastBucketsKey.isNotEmpty && _lastBucketsKey != next) {
+      _clearPeerWatermarks();
+    }
+    _lastBucketsKey = next;
+  }
 
   HttpServer? _server;
   UdpBroadcastSocketSet? _udp;
@@ -204,7 +225,8 @@ class LanBubbleNode {
   Future<void> setSelectiveSync(bool enabled) async {
     if (config.value.selectiveSync == enabled) return;
     _saveConfig(config.value.copyWith(selectiveSync: enabled));
-    _peerWatermarks.clear();
+    _clearPeerWatermarks();
+    _lastBucketsKey = _currentBucketsKey();
     if (isRunning) unawaited(syncAllPeers());
   }
 
@@ -236,6 +258,8 @@ class LanBubbleNode {
   void _onAccountChanged() {
     if (_paused || !_initialized) return;
     _recordActiveAccountBinding();
+    _clearPeerWatermarks();
+    _lastBucketsKey = _currentBucketsKey();
     if (!config.value.enabled || !config.value.paired) return;
     unawaited(_syncAfterAccountChange());
   }
@@ -464,7 +488,7 @@ class LanBubbleNode {
       pairedAtMs: DateTime.now().millisecondsSinceEpoch,
       preferredPort: preferredPort,
     );
-    _peerWatermarks.clear();
+    _clearPeerWatermarks();
     _saveConfig(next);
     await _syncLifecycle();
     await _captureLocalDiffs(currentProfileId);
@@ -488,7 +512,7 @@ class LanBubbleNode {
     pendingPairOffer.value = null;
     activeWebPair.value = null;
     nearbyBubbles.value = const [];
-    _peerWatermarks.clear();
+    _clearPeerWatermarks();
     _saveConfig(
       config.value.copyWith(
         enabled: enable,
@@ -755,7 +779,7 @@ class LanBubbleNode {
     _saveConfig(config.value.copyWith(disabledCategories: disabled));
     if (enabled && isRunning) {
       // Clear watermarks so any items updated by peers while this category was off are pulled cleanly.
-      _peerWatermarks.clear();
+      _clearPeerWatermarks();
       await _captureLocalDiffs(currentProfileId);
       unawaited(syncAllPeers());
     }
@@ -806,7 +830,7 @@ class LanBubbleNode {
   }
 
   Future<void> leaveBubble() async {
-    _peerWatermarks.clear();
+    _clearPeerWatermarks();
     peers.value = const [];
     _saveConfig(
       LanBubbleConfig(
@@ -1684,8 +1708,10 @@ class LanBubbleNode {
         : null;
 
     _recordActiveAccountBinding();
+    _refreshBucketsKey();
     await _captureLocalDiffs(currentProfileId);
-    final counterDiffs = await _applyIncomingRecords(incoming, clockOffsetMs: clockOffsetMs);
+    final applied = await _applyIncomingRecords(incoming, clockOffsetMs: clockOffsetMs);
+    final counterDiffs = applied.counterDiffs;
     final localUpdates = await _collectDeltaRecords(sinceLamport: sinceLamport, onlyBuckets: peerRequestedBuckets);
 
     final mergedMap = <String, LanSyncRecord>{
@@ -1743,9 +1769,12 @@ class LanBubbleNode {
     status.value = tr('Syncing with {deviceName}…', {'deviceName': peer.deviceName});
     try {
       _recordActiveAccountBinding();
+      _refreshBucketsKey();
       await _captureLocalDiffs(currentProfileId);
-      final since = _peerWatermarks[peer.deviceId] ?? 0;
-      final outItems = await _collectDeltaRecords(sinceLamport: since);
+      final sentBefore = _lamport;
+      final sentSince = _peerSentWatermarks[peer.deviceId] ?? 0;
+      final recvSince = _peerRecvWatermarks[peer.deviceId] ?? 0;
+      final outItems = await _collectDeltaRecords(sinceLamport: sentSince);
       final id = identity.value;
       final myAccount = currentAccount;
       final myBuckets = config.value.selectiveSync ? allowedBuckets.toList() : null;
@@ -1755,7 +1784,7 @@ class LanBubbleNode {
         'platform': id.platform,
         'httpPort': httpPort,
         'lamport': _lamport,
-        'sinceLamport': since,
+        'sinceLamport': recvSince,
         'clockMs': DateTime.now().millisecondsSinceEpoch,
         'account': myAccount?.toJson(),
         'buckets': ?myBuckets,
@@ -1773,7 +1802,8 @@ class LanBubbleNode {
       final incomingRaw = reply['items'] is List ? reply['items'] as List : const [];
       final incoming = [for (final r in incomingRaw) ?LanSyncRecord.fromJson(r)];
 
-      final counterDiffs = await _applyIncomingRecords(incoming, clockOffsetMs: clockOffsetMs);
+      final applied = await _applyIncomingRecords(incoming, clockOffsetMs: clockOffsetMs);
+      final counterDiffs = applied.counterDiffs;
       if (counterDiffs.isNotEmpty) {
         await signedPost(peer, '/v1/sync/exchange', {
           'deviceId': id.deviceId,
@@ -1781,14 +1811,17 @@ class LanBubbleNode {
           'platform': id.platform,
           'httpPort': httpPort,
           'lamport': _lamport,
-          'sinceLamport': _lamport,
+          'sinceLamport': peerLamport,
           'clockMs': DateTime.now().millisecondsSinceEpoch,
           'account': myAccount?.toJson(),
           'items': [for (final r in counterDiffs) r.toJson()],
         });
       }
 
-      _peerWatermarks[peer.deviceId] = _lamport;
+      _peerSentWatermarks[peer.deviceId] = math.max(sentBefore, _peerSentWatermarks[peer.deviceId] ?? 0);
+      if (!applied.applyFailed) {
+        _peerRecvWatermarks[peer.deviceId] = math.max(peerLamport, _peerRecvWatermarks[peer.deviceId] ?? 0);
+      }
       final updatedList = [...peers.value];
       final idx = updatedList.indexWhere((p) => p.deviceId == peer.deviceId);
       if (idx >= 0) {
@@ -1908,6 +1941,7 @@ class LanBubbleNode {
     for (final src in _sources.values) {
       if (onlyKind != null && src.kind != onlyKind) continue;
       if (!isKindEnabled(src.kind)) continue;
+      if (src.isReady != null && !src.isReady!()) continue;
       final byKind = _ledger[_bucketForKind(src.kind, profileId)] ??= {};
       final local = await src.snapshot();
       final known = byKind[src.kind] ??= {};
@@ -1915,7 +1949,8 @@ class LanBubbleNode {
         final h = LanSyncCrypto.canonicalHash(e.value);
         final prev = known[e.key];
         if (prev == null || prev.deleted || prev.hash != h) {
-          final ts = src.timeOf?.call(e.value) ?? now;
+          final rawTs = src.timeOf?.call(e.value);
+          final ts = (rawTs != null && rawTs > 0) ? rawTs : now;
           known[e.key] = _LedgerEntry(
             hash: h,
             updatedMs: ts,
@@ -2009,18 +2044,17 @@ class LanBubbleNode {
     return out;
   }
 
-  Future<List<LanSyncRecord>> _applyIncomingRecords(
+  Future<({List<LanSyncRecord> counterDiffs, bool applyFailed})> _applyIncomingRecords(
     List<LanSyncRecord> incoming, {
     required int clockOffsetMs,
   }) async {
-    if (incoming.isEmpty) return const [];
+    if (incoming.isEmpty) return (counterDiffs: const <LanSyncRecord>[], applyFailed: false);
     final counterDiffs = <LanSyncRecord>[];
     final activeProf = currentProfileId;
     var activeChanged = false;
     var ledgerDirty = false;
     var cursorsDirty = false;
-    final maxRemoteLamport = incoming.fold<int>(_lamport, (m, r) => math.max(m, r.lamport));
-    _lamport = math.max(_lamport, maxRemoteLamport);
+    var applyFailed = false;
 
     final activeSnapshots = <String, Map<String, Map<String, dynamic>>>{};
     for (final src in _sources.values) {
@@ -2033,6 +2067,7 @@ class LanBubbleNode {
       if (!isKindEnabled(r.kind)) continue;
       final pid = r.profileId;
       if (filterBuckets != null && !filterBuckets.contains(pid)) continue;
+      if (r.lamport > _lamport) _lamport = r.lamport;
       final normalizedRemoteMs = r.updatedMs - clockOffsetMs;
 
       if (r.kind == 'progress' && !r.deleted && r.deviceId.isNotEmpty) {
@@ -2102,7 +2137,10 @@ class LanBubbleNode {
         try {
           await src.apply(r.key, toApply);
           activeChanged = true;
-        } catch (_) {} finally {
+        } catch (e, st) {
+          applyFailed = true;
+          appLogger.w('LanBubble apply failed for ${r.kind}/${r.key}', error: e, stackTrace: st);
+        } finally {
           _applyingRemote = false;
         }
       }
@@ -2114,7 +2152,7 @@ class LanBubbleNode {
     if (ledgerDirty || cursorsDirty || activeChanged) {
       _scheduleSaveState();
     }
-    return counterDiffs;
+    return (counterDiffs: counterDiffs, applyFailed: applyFailed);
   }
 
   bool _mergeIntoMap({

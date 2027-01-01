@@ -386,6 +386,10 @@ class IptvAliveChecker {
   static const Duration _timeout = Duration(seconds: 8);
   static const int _concurrency = 24;
 
+  /// Shared client reused across every _isAlive check so keep-alive pools
+  /// across the 24 concurrent workers instead of creating a socket per stream.
+  static final http.Client _client = http.Client();
+
   static Future<void> launchCheck({
     required List<MapEntry<String, String>> streams,
     required Future<void> Function(String id, bool alive) onResult,
@@ -418,7 +422,6 @@ class IptvAliveChecker {
   }
 
   static Future<bool> _isAlive(String url) async {
-    final client = http.Client();
     try {
       final req = http.Request('GET', Uri.parse(url))
         ..followRedirects = true
@@ -426,7 +429,7 @@ class IptvAliveChecker {
         ..headers['Accept'] = '*/*'
         ..headers['Connection'] = 'keep-alive'
         ..headers['Range'] = 'bytes=0-${_maxBytes - 1}';
-      final resp = await client.send(req).timeout(_timeout);
+      final resp = await _client.send(req).timeout(_timeout);
       final code = resp.statusCode;
       if (code != 206 && (code < 200 || code >= 300)) return false;
       final ct = (resp.headers['content-type'] ?? '').toLowerCase();
@@ -484,8 +487,6 @@ class IptvAliveChecker {
       return false;
     } catch (_) {
       return false;
-    } finally {
-      client.close();
     }
   }
 

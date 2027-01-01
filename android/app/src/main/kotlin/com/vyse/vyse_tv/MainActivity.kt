@@ -261,7 +261,13 @@ open class MainActivity : FlutterActivity() {
     flutterView.descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
     val proxy = TextEditorProxyView(this, flutterView)
     flutterView.addView(proxy, FrameLayout.LayoutParams(1, 1))
-    if (flutterView.isFocused) proxy.requestFocus()
+    // FlutterView may not have focus yet when onCreate installs the proxy.
+    // Post the request until the proxy is attached and the window can accept focus.
+    proxy.post {
+      if (proxy.isAttachedToWindow && flutterView.hasWindowFocus() && !proxy.hasFocus()) {
+        proxy.requestFocus()
+      }
+    }
   }
 
   private fun isImeVisible(): Boolean {

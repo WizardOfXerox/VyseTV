@@ -60,4 +60,24 @@ void main() {
       });
     }
   }
+
+  testWidgets('largest size on a 1080p TV draws icons at least twice as big as the old 150% maximum', (t) async {
+    t.view.physicalSize = const Size(1920, 1080);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    Future<double> iconPx(int percent) async {
+      AppSettings.uiScale.value = percent;
+      await t.pumpWidget(MaterialApp(
+        builder: (context, child) => InterfaceScale(child: child!),
+        home: const Scaffold(body: Align(alignment: Alignment.topLeft, child: Icon(Icons.home, size: 24))),
+      ));
+      return t.getRect(find.byType(Icon)).width;
+    }
+
+    final before = await iconPx(150);
+    final after = await iconPx(InterfaceScale.steps.last);
+    expect(before, moreOrLessEquals(36, epsilon: .01));
+    expect(after, moreOrLessEquals(72, epsilon: .01));
+    expect(after, greaterThanOrEqualTo(before * 2));
+  });
 }

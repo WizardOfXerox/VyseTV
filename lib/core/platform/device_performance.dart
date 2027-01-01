@@ -206,10 +206,12 @@ class DevicePerformance {
       cache.maximumSizeBytes = 150 << 20; // 150MB
     } else if (isReduced) {
       // Tiles decode at full TV DPR even on this tier (#2020), so the byte
-      // budget matches the TV baseline. The display budget factor is pinned
-      // to 1.0 here, keeping the ceiling fixed.
-      cache.maximumSize = 400;
-      cache.maximumSizeBytes = 64 << 20; // 64MB
+      // budget matches the TV baseline. On very low-RAM devices (<= 1.7 GiB,
+      // e.g. older 1.5 GB tablets), keep the cache tighter to avoid GC/LMK thrash.
+      final mem = totalMemBytes;
+      final veryLow = mem != null && mem <= (1700 << 20);
+      cache.maximumSize = veryLow ? 250 : 400;
+      cache.maximumSizeBytes = veryLow ? (36 << 20) : (64 << 20);
     } else if (PlatformDetector.isTV()) {
       // TV boxes share limited RAM with 4K video decode buffers. The byte
       // budget follows the display budget: 4K-surface artwork carries up to

@@ -385,7 +385,7 @@ class AccountSync {
       'kind': kind,
       'key': key,
       'data': data ?? const {},
-      'updated_ms': t,
+      'updated_ms': t > 0 ? t : DateTime.now().millisecondsSinceEpoch,
       'deleted': data == null,
     };
 
@@ -453,9 +453,13 @@ class AccountSync {
         } on ClientException catch (e) {
           forgetChunk();
           if (_offline(e)) rethrow;
-          // a row may already exist (another device); fall back to one at a time
+          // a row may already exist (another device) or batch API may be off; fall back to one at a time
           for (final up in chunk) {
-            await one(up);
+            try {
+              await one(up);
+            } on ClientException catch (itemErr) {
+              if (_offline(itemErr)) rethrow;
+            }
           }
         } catch (_) {
           forgetChunk();

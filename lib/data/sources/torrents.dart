@@ -348,6 +348,56 @@ class Torrents {
     return m.toString();
   }
 
+  /// Imports an authorized local .torrent file and opens the chosen media file.
+  /// The torrent bytes are uploaded directly to this device's TorrServer; no external
+  /// repository or search service is involved.
+  static Future<String> openTorrentFile(
+    Uint8List torrentFile, {
+    required AskTorrentFile ask,
+    String? title,
+    Duration timeout = const Duration(seconds: 60),
+  }) async {
+    if (!allowed) throw StateError('P2P streaming is off');
+    if (torrentFile.isEmpty) throw ArgumentError('The .torrent file is empty');
+
+    final c = await _ready();
+    final added = await c.addTorrent(torrentFile: torrentFile, title: title);
+    final hash = added.hash.trim().toLowerCase();
+    if (hash.isEmpty) throw StateError('TorrServer did not return a torrent info hash');
+
+    final first = _playing.add(hash) && _playing.length == 1;
+    try {
+      if (first && Platform.isAndroid) {
+        unawaited(_channel.invokeMethod<void>('startForegroundService').catchError((Object _) {}));
+      }
+      final until = DateTime.now().add(timeout);
+      var files = const <TorrentFileStat>[];
+      while (files.isEmpty) {
+        if (DateTime.now().isAfter(until)) throw TimeoutException('No torrent metadata was received');
+        try {
+          files = (await c.getTorrent(hash)).fileStats;
+        } catch (_) {}
+        if (files.isEmpty) await Future<void>.delayed(const Duration(milliseconds: 150));
+      }
+      final pick = await chooseTorrentFile<TorrentFileStat>(
+        files,
+        pathOf: (f) => f.path,
+        sizeOf: (f) => f.length,
+        ask: ask,
+      );
+      final url = c.streamUrl(hash, fileIndex: pick.id).toString();
+      await _warm(url, pick.length);
+      return url;
+    } catch (_) {
+      _playing.remove(hash);
+      if (!_downloading.contains(hash)) await _remove(hash);
+      if (_playing.isEmpty && Platform.isAndroid) {
+        unawaited(_channel.invokeMethod<void>('stopForegroundService').catchError((Object _) {}));
+      }
+      rethrow;
+    }
+  }
+
   /// The local address to play [infoHash] from. Which file: the one the addon named
   /// ([filename], else Stremio's 0-based [fileIdx]); with none named and an episode asked for
   /// ([season], [episode], and its [episodeTitle] when known), the file whose name says so;

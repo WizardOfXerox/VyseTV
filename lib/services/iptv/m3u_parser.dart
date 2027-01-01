@@ -116,3 +116,49 @@ class M3uParser {
     return result;
   }
 }
+
+/// Shown name. A leading country or group tag is dropped ("UK - BBC One HD" -> "BBC One HD").
+/// The stored name is unchanged, so guides and language filters still see the original.
+String displayChannelName(String raw) {
+  var name = raw.trim();
+  if (name.isEmpty) return name;
+  for (var i = 0; i < 4; i++) {
+    final peeled = name.replaceFirst(RegExp(r'^[^A-Za-z0-9\[(]+'), '').trim();
+    if (peeled.isEmpty) return name;
+    final next = _withoutLeadTag(peeled);
+    if (next == null) return peeled;
+    name = next;
+  }
+  return name.replaceFirst(RegExp(r'^[^A-Za-z0-9\[(]+'), '').trim();
+}
+
+String? _withoutLeadTag(String name) {
+  final lead = _leadTag.firstMatch(name);
+  if (lead == null) return null;
+  final tag = lead.group(1) ?? lead.group(2) ?? lead.group(3) ?? '';
+  if (!_channelTag(tag)) return null;
+  final rest = name.substring(lead.end).trim();
+  return rest.isEmpty ? null : rest;
+}
+
+bool _channelTag(String prefix) {
+  final parts = prefix.toUpperCase().split(RegExp(r'[\s/&]+')).where((p) => p.isNotEmpty).toList();
+  if (parts.isEmpty || parts.length > 3) return false;
+  return parts.every(_tagWords.contains);
+}
+
+final _leadTag = RegExp(
+  r'^(?:(?:\[([^\]]{1,32})\]|\(([^)]{1,32})\))(?:\s*[-–—|:•»★*]+\s*|\s+)'
+  r'|([A-Za-z0-9+][A-Za-z0-9+/ &]{0,31}?)\s*[-–—|:•»★*]+\s*)',
+);
+
+const _tagWords = {
+  'AR', 'EN', 'ENG', 'FR', 'TR', 'ES', 'DE', 'IT', 'PT', 'NL', 'PL', 'RU', 'UK', 'US', 'USA', 'GB', 'CA',
+  'MENA', 'FA', 'UR', 'HI', 'IN', 'BR', 'MX', 'GR', 'RO', 'AL', 'SE', 'NO', 'DK', 'FI', 'KU', 'HE', 'ID',
+  'MY', 'PH', 'AF', 'BE', 'CH', 'AT', 'KR', 'JP', 'UAE', 'KSA', 'AU', 'NZ', 'IE', 'ZA', 'AE', 'SA', 'QA',
+  'KW', 'EU', 'SCO', 'WAL', 'ARAB', 'LATINO', 'LATAM', 'PK', 'EG', 'CZ', 'HU', 'SK', 'BG', 'RS',
+  'HR', 'UA', 'IL', 'IR', 'NG', 'MA', 'CN', 'HK', 'TW', 'SG', 'TH', 'VN', 'ASIA', 'EUR',
+  'SPORTS', 'SPORT', 'NEWS', 'KIDS', 'MOVIES', 'MOVIE', 'CINEMA', 'GENERAL', 'ENTERTAINMENT', 'MUSIC',
+  'DOCUMENTARY', 'DOCS', 'RELIGIOUS', 'RELIGION', 'LOCAL', 'NETWORKS', 'PREMIUM', 'VIP', 'ADULT',
+  'SERIES', 'SHOWS',
+};

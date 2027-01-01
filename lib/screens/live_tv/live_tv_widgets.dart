@@ -6,6 +6,7 @@ import '../../core/lang.dart';
 import '../../core/look.dart';
 import '../../core/theme.dart';
 import '../../services/iptv/hardcoded_channels.dart';
+import '../../services/iptv/m3u_parser.dart';
 import '../../widgets/common.dart';
 import '../../widgets/media_rows.dart';
 import '../../widgets/section_chrome.dart';
@@ -141,6 +142,7 @@ class StreamCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final name = displayChannelName(this.name);
     if (poster) {
       return OutlineCard(
         label: name,
@@ -214,7 +216,7 @@ class StreamCard extends StatelessWidget {
     ]);
   }
 
-  Widget _initials() => ownText(name,
+  Widget _initials() => ownText(displayChannelName(name),
       textAlign: TextAlign.center,
       maxLines: 2,
       overflow: TextOverflow.ellipsis,

@@ -117,16 +117,28 @@ class _SearchPageState extends State<SearchPage> {
     if (link != null) {
       _debounce?.cancel();
       _remember?.cancel();
-      setState(() => _query = ''); // nothing to search for
+      // Rebuild results only when first entering link mode so the TV keyboard stays attached.
+      if (PastedLink.parse(before) == null) setState(() => _query = '');
       // pasted in one go (not typed out letter by letter): play it straight away
       if (now != before && now.length - before.length > 8 && PastedLink.parse(before) == null) _open(link);
       return;
     }
-    setState(() {}); // clear button + spinner
     _debounce?.cancel();
+    if (now.isEmpty) {
+      _remember?.cancel();
+      setState(() => _query = '');
+      if (_scroll.hasClients) _scroll.jumpTo(0);
+      return;
+    }
+    // Avoid rebuilding the whole page on every keystroke (Android TV's IME can dismiss itself).
+    if (PastedLink.parse(before) != null) setState(() {});
+    if (now.length < 2) {
+      _remember?.cancel();
+      return;
+    }
     _debounce = Timer(const Duration(milliseconds: 320), () {
       final q = _text.text.trim();
-      if (q == _query) return;
+      if (q == _query || q.length < 2) return;
       setState(() {
         _query = q;
         if (q != _exact) _exact = null;
@@ -215,7 +227,7 @@ class _SearchPageState extends State<SearchPage> {
                       child: _SearchBar(
                         controller: _text,
                         focus: _focus,
-                        busy: _link == null && _typing && _text.text.trim().isNotEmpty,
+                        busy: () => _link == null && _typing && _text.text.trim().length >= 2,
                         onClear: _clear,
                         onSubmit: _searchFor,
                       ),
@@ -344,7 +356,7 @@ class _SearchBar extends StatefulWidget {
 
   final TextEditingController controller;
   final FocusNode focus;
-  final bool busy;
+  final bool Function() busy;
   final VoidCallback onClear;
   final ValueChanged<String> onSubmit;
 
@@ -361,15 +373,21 @@ class _SearchBarState extends State<_SearchBar> {
   void initState() {
     super.initState();
     widget.focus.addListener(_onFocus);
+    widget.controller.addListener(_onControllerChanged);
   }
 
   @override
   void dispose() {
     widget.focus.removeListener(_onFocus);
+    widget.controller.removeListener(_onControllerChanged);
     super.dispose();
   }
 
   void _onFocus() => setState(() => _focused = widget.focus.hasFocus);
+
+  void _onControllerChanged() {
+    if (mounted) setState(() {});
+  }
 
   /// The box itself: Back clears the text, then leaves the box.
   Widget _field({required double size, required String hint, required Color cursor, required Color ink, required Color faint, required bool hasText}) =>
@@ -416,7 +434,7 @@ class _SearchBarState extends State<_SearchBar> {
           color: _focused ? scheme.surfaceContainerHighest : scheme.surfaceContainerHigh,
         ),
         child: Row(children: [
-          if (widget.busy)
+          if (widget.busy())
             SizedBox.square(dimension: 22, child: Padding(padding: const EdgeInsets.all(2), child: CircularProgressIndicator(strokeWidth: 2, color: scheme.primary)))
           else
             Icon(Icons.search_rounded, size: 24, color: _focused ? scheme.onSurface : scheme.onSurfaceVariant),
@@ -480,7 +498,7 @@ class _SearchBarState extends State<_SearchBar> {
             color: Color.alphaBlend(s.onSurface.withValues(alpha: _hovered && !_focused ? .08 : 0), s.surfaceContainerHigh),
           ),
           child: Row(children: [
-            if (widget.busy)
+            if (widget.busy())
               SizedBox.square(dimension: 24, child: Padding(padding: const EdgeInsets.all(3), child: CircularProgressIndicator(strokeWidth: 2, color: s.primary)))
             else
               Icon(Icons.search_rounded, size: 24, color: s.onSurface),
@@ -532,7 +550,7 @@ class _SearchBarState extends State<_SearchBar> {
           child: Row(children: [
             AnimatedSwitcher(
               duration: const Duration(milliseconds: 200),
-              child: widget.busy
+              child: widget.busy()
                   ? SizedBox.square(
                       key: ValueKey('busy'),
                       dimension: 20,
@@ -1066,7 +1084,8 @@ class _ResultsState extends State<_Results> {
     TmdbReach.retry.addListener(_onReach);
     final tmdb = _all;
     _addons = [
-      for (final a in MetaAddons.searchAddons) (a, _ownFinds(MetaAddons.searchIn(a, widget.query), tmdb)),
+      for (final a in MetaAddons.searchAddons)
+        (a, _ownFinds(MetaAddons.searchIn(a, widget.query).timeout(const Duration(seconds: 4), onTimeout: () => const <Media>[]), tmdb)),
     ];
     for (final (_, finds) in _addons) {
       finds.then((l) {
@@ -1183,10 +1202,39 @@ class _ResultsState extends State<_Results> {
     return null;
   }
 
+  static final _searchCache = <String, ({DateTime at, _Found value})>{};
+  static const _searchCacheLimit = 20;
+  static const _searchCacheTtl = Duration(seconds: 60);
+
+  static String _searchCacheKey(String q) => '${q.trim().toLowerCase()}|${Addons.tmdbOn}';
+
+  static _Found? _readSearchCache(String key) {
+    final hit = _searchCache[key];
+    if (hit == null) return null;
+    if (DateTime.now().difference(hit.at) > _searchCacheTtl) {
+      _searchCache.remove(key);
+      return null;
+    }
+    _searchCache.remove(key);
+    _searchCache[key] = hit;
+    return hit.value;
+  }
+
+  static void _writeSearchCache(String key, _Found value) {
+    _searchCache.remove(key);
+    _searchCache[key] = (at: DateTime.now(), value: value);
+    while (_searchCache.length > _searchCacheLimit) {
+      _searchCache.remove(_searchCache.keys.first);
+    }
+  }
+
   /// TMDB's films, shows, people and studios (nothing while TMDB is off). Your addons are asked
   /// apart, a row each ([_addons]).
   Future<_Found> _search(String q) async {
     if (!Addons.tmdbOn) return _Found(const [], const [], const [], const [], query: q);
+    final key = _searchCacheKey(q);
+    final cached = _readSearchCache(key);
+    if (cached != null) return cached;
     final feed = HomeFeed.instance;
     final (movies, shows, people, studios) = await (
       feed.searchMedia(q, tv: false),
@@ -1195,7 +1243,9 @@ class _ResultsState extends State<_Results> {
       // A studio lookup failing shouldn't sink the whole search.
       feed.searchStudios(q).catchError((Object _) => <Studio>[]),
     ).wait;
-    return _Found(movies, shows, people, studios, query: q);
+    final result = _Found(movies, shows, people, studios, query: q);
+    _writeSearchCache(key, result);
+    return result;
   }
 
   /// Most popular title among the closest matches (to [query]) of TMDB's films and shows.
