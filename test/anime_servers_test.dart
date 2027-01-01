@@ -86,6 +86,36 @@ void main() {
       }, skip: !live, timeout: const Timeout(Duration(minutes: 2)));
     }
 
+    test('Hanimu plays an adult title episode 1', () async {
+      const title = Anime(
+        id: 20747, idMal: 23779, isAdult: true,
+        romaji: 'Imaizumin-chi wa Douyara Gal no Tamariba ni Natteru Rashii',
+        english: "Imaizumi's house seems to be a gathering place for gals",
+        native: '今泉ん家はどうやらギャルの溜まり場になってるらしい',
+        format: 'OVA',
+      );
+      final server = animeServers.firstWhere((s) => s.name == 'Hanimu');
+      final found = await server.fetch(title, 1);
+      // ignore: avoid_print
+      print('Hanimu: ${found?.source.url}');
+      expect(found, isNotNull, reason: 'Hanimu found nothing');
+      final s = found!.source;
+      final r = await netClient.get(Uri.parse(s.url), headers: s.headers);
+      final body = utf8.decode(r.bodyBytes, allowMalformed: true);
+      expect(r.statusCode, 200, reason: 'Hanimu stream');
+      expect(body, startsWith('#EXTM3U'), reason: 'Hanimu HLS');
+      // its sound is a track of its own: the player pairs it with each quality only when it is
+      // given the master alone
+      expect(s.qualities, isEmpty, reason: 'a quality of its own would be silent');
+      final audio = RegExp(r'#EXT-X-MEDIA:[^\n]*TYPE=AUDIO[^\n]*URI="([^"]+)"').firstMatch(body)?.group(1);
+      expect(audio, isNotNull, reason: 'Hanimu audio');
+      final sound = await netClient.get(Uri.parse(s.url).resolve(audio!), headers: s.headers);
+      expect(sound.statusCode, 200, reason: 'Hanimu audio');
+      expect(sound.body, contains('#EXTINF'), reason: 'Hanimu audio');
+      // ignore: avoid_print
+      print('  segments: ${found.segments.map((s) => '${s.kind} ${s.start}-${s.end}').join(', ')}');
+    }, skip: !live, timeout: const Timeout(Duration(minutes: 2)));
+
     test('a title found by name: Jujutsu Kaisen season 2, episode 1 (AniZone, KickAssAnime)', () async {
       const jjk2 = Anime(id: 145064, idMal: 51009, romaji: 'Jujutsu Kaisen 2nd Season', english: 'JUJUTSU KAISEN Season 2', format: 'TV', year: 2023);
       for (final name in ['AniZone', 'KickAssAnime']) {
