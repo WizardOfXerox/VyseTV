@@ -9,7 +9,7 @@ let package = Package(
     .macOS("12.0"),
   ],
   products: [
-    .library(name: "challenge-browser", targets: ["vyse_browser"])
+    .library(name: "vyse-browser", targets: ["vyse_browser"])
   ],
   dependencies: [
     .package(name: "FlutterFramework", path: "../FlutterFramework")
