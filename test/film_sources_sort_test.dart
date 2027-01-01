@@ -1,5 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:vyse_tv/data/sources/addons.dart';
 import 'package:vyse_tv/screens/player/player_menus.dart';
+import 'package:vyse_tv/screens/player/player_page.dart';
 
 void main() {
   test('sortFilmSourcesByResults puts playing and ready-with-links first, preserving order', () {
@@ -51,5 +53,47 @@ void main() {
       'dead1',
       'dead2',
     ]);
+  });
+
+  test('hybridStreamLabel avoids repeating sourceName and keeps provider detail', () {
+    const repo = Addon(
+      id: 'phisher',
+      name: 'Phisher Repo',
+      manifestUrl: 'https://phisher.example/repo.json',
+      streams: true,
+      plugins: true,
+      cloudstream: true,
+    );
+    final s1 = AddonStream(
+      addon: repo,
+      url: 'https://cdn.example/1.m3u8',
+      name: 'StreamPlay',
+      text: 'StreamPlay\n4K · HubCloud',
+      description: '4K · HubCloud',
+    );
+    expect(hybridStreamLabel(s1), 'StreamPlay · 4K · HubCloud');
+
+    final s2 = AddonStream(
+      addon: repo,
+      url: 'https://cdn.example/2.m3u8',
+      name: 'StreamPlay',
+      text: 'StreamPlay',
+      description: '',
+    );
+    expect(hybridStreamLabel(s2), 'StreamPlay');
+
+    const stremio = Addon(
+      id: 'knaben',
+      name: 'Knaben',
+      manifestUrl: 'https://knaben.example/manifest.json',
+      streams: true,
+    );
+    final s3 = AddonStream(
+      addon: stremio,
+      url: 'https://cdn.example/3.mkv',
+      name: 'Knaben',
+      text: 'Knaben\nDisclosure.Day.2026.2160p.WEB-DL',
+    );
+    expect(hybridStreamLabel(s3), 'Knaben · Disclosure.Day.2026.2160p.WEB-DL');
   });
 }

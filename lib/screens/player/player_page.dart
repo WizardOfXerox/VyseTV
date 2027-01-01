@@ -353,6 +353,26 @@ typedef _Srv = SourceState;
 const _speeds = [.5, .75, 1.0, 1.25, 1.5, 2.0];
 const _moreSpeeds = [.25, 1.75, 2.5, 3.0, 4.0, 8.0]; // the player goes 0.25x to 8x
 
+/// Single-line display label for a Hybrid extension/addon link without repeating the source name
+/// when `stream.text` starts with it (e.g. `StreamPlay\n4K · HubCloud`).
+String hybridStreamLabel(AddonStream s) {
+  final head = s.sourceName.trim();
+  final lower = head.toLowerCase();
+  String? detail;
+  for (final raw in [s.description, s.text]) {
+    for (final line in raw.split('\n')) {
+      final t = line.trim();
+      if (t.isNotEmpty && t.toLowerCase() != lower) {
+        detail = t;
+        break;
+      }
+    }
+    if (detail != null) break;
+  }
+  if (detail == null) return head;
+  return head.isEmpty ? detail : '$head · $detail';
+}
+
 String _speedLabel(double s) => s == 1 ? tr('Normal') : '${s == s.roundToDouble() ? s.toInt() : s}×';
 
 /// Full-screen player. Fetches sources, plays via the player in lib/mpv (mpv; on an Android TV,
@@ -2769,11 +2789,11 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     _player.setProperty('sub-delay', (_subOffset - _offset).toStringAsFixed(3));
   }
 
-  Future<void> _loadAndPlay() async {
+  Future<void> _loadAndPlay({bool keepHybrid = false}) async {
     final id = ++_loadId;
     _externalLaunched = false;
     _durationRejected = false;
-    _cancelHybrid();
+    if (!keepHybrid) _cancelHybrid();
     final ep = _ep;
     final viaNext = _nextPressed; // only this load: an episode picked in the list isn't "next"
     _nextPressed = false;
@@ -3516,9 +3536,30 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     _pick = p;
     // picked by hand: the next episodes follow this one, not the best
     _bestPicked = false;
-    _bestRest = const [];
+    final keepHybrid = _session != null && _hybrid != null && widget.server == null && widget.anime == null;
+    if (keepHybrid) {
+      final items = _hybrid!.state.value.items;
+      final sameAddon = [
+        for (final h in items)
+          if (!h.stream.sameAs(p.stream) &&
+              !ReportedBadStreams.isBad(h.stream) &&
+              h.stream.addon.manifestUrl == p.stream.addon.manifestUrl)
+            h,
+      ];
+      final otherAddon = [
+        for (final h in items)
+          if (!h.stream.sameAs(p.stream) &&
+              !ReportedBadStreams.isBad(h.stream) &&
+              h.stream.addon.manifestUrl != p.stream.addon.manifestUrl)
+            h,
+      ];
+      _bestRest = [...sameAddon, ...otherAddon];
+      _bestTries = 0;
+    } else {
+      _bestRest = const [];
+    }
     _switch(tr('Switching to {name}', {'name': p.stream.sourceName}), () {});
-    _loadAndPlay();
+    _loadAndPlay(keepHybrid: keepHybrid);
   }
 
   // ── "Autoplay the best source" (Settings → Playback, for streaming mode off) ──
@@ -3609,7 +3650,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
       unawaited(_loadPicked(id));
       return true;
     }
-    if ((!_autoBest && !AppSettings.autoSourceSwap.value) || _bestRest.isEmpty || _bestTries >= 4) return false;
+    if ((!_autoBest && !AppSettings.autoSourceSwap.value) || _bestRest.isEmpty || _bestTries >= 6) return false;
     final candidates = [for (final p in _bestRest) if (!ReportedBadStreams.isBad(p.stream)) p];
     if (candidates.isEmpty) {
       _bestRest = const [];
@@ -3752,7 +3793,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
         wantedEpisode: ep?.number,
       );
       void listener() {
-        if (mounted && id == _loadId) setState(() {});
+        if (mounted && identical(_hybrid, coord)) setState(() {});
       }
       _hybrid = coord;
       _hybridListener = listener;
@@ -4587,7 +4628,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
   /// start-up search stops here.
   Future<void> _tapLink(FilmLink l) async {
     final session = _session;
-    if (session == null || l == _playingLink) return;
+    if (session == null || (_pick == null && l == _playingLink)) return;
     final id = _loadId;
     final wantedAt = _resumeTimestamp();
     if (wantedAt != null) _resumeAt = wantedAt;
@@ -4603,6 +4644,9 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
       showToast(context, ownText(msg, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.error_outline_rounded);
       return;
     }
+    _pick = null;
+    _bestRest = const [];
+    _bestTries = 0;
     await _playLink(l, at: wantedAt);
   }
 
@@ -8956,7 +9000,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
             links: [
               for (final p in entry.value)
                 MenuLink(
-                  name: [p.stream.sourceName, if (p.stream.text.trim().isNotEmpty) p.stream.text.trim()].join(' · '),
+                  name: hybridStreamLabel(p.stream),
                   quality: p.stream.quality == 'SD' ? null : p.stream.quality,
                   format: p.stream.torrent ? 'Torrent' : (p.stream.usenet ? 'Usenet' : null),
                   state: SourceState.ready,
@@ -9005,7 +9049,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
                   audio: l.audio,
                   pingMs: l.pingMs,
                   state: shown(l.state),
-                  current: l == _playingLink,
+                  current: _pick == null && l == _playingLink,
                   unsupported: l.format == 'DASH' && !(_session?.dash ?? true),
                   onTap: () => _tapLink(l),
                 ),
@@ -9026,7 +9070,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
 
   /// What [tab]'s menu holds.
   Widget _pane(_Tab tab, PanelFit fit) => switch (tab) {
-    _Tab.sources when _films && _session != null => _filmSourcesPane(_session!),
+    _Tab.sources when _session != null && widget.server == null && widget.anime == null => _filmSourcesPane(_session!),
     _Tab.sources => SourcesPane(
       now: _pick == null
           ? null

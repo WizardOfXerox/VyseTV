@@ -92,6 +92,7 @@ class HybridSourcesCoordinator {
     this.maxHeavy = 2,
     this.stremioTimeout = const Duration(seconds: 8),
     this.heavyTimeout = const Duration(seconds: 10),
+    this.cloudStreamTimeout = const Duration(seconds: 30),
     this.fetcher = _defaultFetcher,
     this.health,
     this.cloudStreamReady,
@@ -116,6 +117,7 @@ class HybridSourcesCoordinator {
   final int maxHeavy;
   final Duration stremioTimeout;
   final Duration heavyTimeout;
+  final Duration cloudStreamTimeout;
   final HybridStreamFetcher fetcher;
   final ServerHealth? health;
   final bool? cloudStreamReady;
@@ -346,7 +348,7 @@ class HybridSourcesCoordinator {
         final heavy = _isHeavy(a);
         running++;
         if (heavy) runningHeavy++;
-        final limit = heavy ? heavyTimeout : stremioTimeout;
+        final limit = a.cloudstream ? cloudStreamTimeout : (heavy ? heavyTimeout : stremioTimeout);
         final sw = Stopwatch()..start();
         unawaited(() async {
           try {
