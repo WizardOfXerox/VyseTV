@@ -207,10 +207,9 @@ Future<void> _runStandalonePlayer(String payloadPath) async {
   }
   if (isDesktopNative) {
     try {
-      await windowManager.ensureInitialized();
-      await windowManager.setTitle(payload.windowTitle);
-      await windowManager.show();
-      await windowManager.focus();
+      await DesktopWindowLayout.initialize(backgroundColor: Colors.black, title: payload.windowTitle);
+      if (isMacNative) windowManager.addListener(_MacFullScreenWatch());
+      windowManager.addListener(_FullScreenWatch());
     } catch (_) {}
   }
   runApp(_StandalonePlayerApp(payload: payload));
