@@ -70,6 +70,18 @@
             </intent-filter>
         </activity>
         <activity
+            android:name=".PlayerWindowActivity"
+            android:process=":player"
+            android:label="VyseTV Player"
+            android:taskAffinity="com.vyse.vyse_tv.player"
+            android:documentLaunchMode="intoExisting"
+            android:exported="false"
+            android:theme="@style/LaunchTheme"
+            android:supportsPictureInPicture="true"
+            android:configChanges="orientation|keyboardHidden|keyboard|navigation|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
+            android:hardwareAccelerated="true"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
             android:name=".CfCookieActivity"
             android:exported="false"
             android:theme="@style/NormalTheme"

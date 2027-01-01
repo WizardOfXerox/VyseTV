@@ -202,7 +202,7 @@ class _ProfilePageState extends State<ProfilePage> {
     _SettingSearchItem(_Tab.appearance, 'Player', 'Player overlay appearance', 'What shows over the video player', 'player look stage hud overlay'),
     _SettingSearchItem(_Tab.appearance, 'Navigation', 'Navigation bar & tab order', 'Reorder or hide tabs in the sidebar or bottom bar', 'nav navbar tabs sidebar bottom order hide'),
     // Playback
-    _SettingSearchItem(_Tab.playback, 'Player', 'Open videos in Player pane', 'Docked split-screen player beside browsing on desktop/tablet or above on phones', 'popup split pane tab dock player pip window loklok'),
+    _SettingSearchItem(_Tab.playback, 'Player', 'Open videos in separate window', 'Launch movies and episodes in a separate VyseTV Player window / app task so you can browse freely', 'popup separate window task app split player pip'),
     _SettingSearchItem(_Tab.playback, 'Player', 'Video engine (mpv / Media3)', 'Choose between mpv and Android TV Media3 player engine', 'engine mpv media3 exoplayer hardware decode'),
     _SettingSearchItem(_Tab.playback, 'Player', 'Streaming mode', 'Play instantly from built-in servers or always pick from addons', 'streaming mode autoplay sources'),
     _SettingSearchItem(_Tab.playback, 'Player', 'Picture-in-picture & Watch Next', 'Auto PiP when leaving the app and Android TV Watch Next integration', 'pip picture in picture watch next android tv continue'),
@@ -2946,8 +2946,8 @@ class _PlaybackTab extends StatelessWidget {
           if (_AutoPipRow.offered) const _AutoPipRow(),
           if (playersCanMinimize)
             _Row(
-              title: tr('Open videos in Player pane'),
-              subtitle: tr('Keep Home and browsing open beside the player on desktop/tablet or beneath it on phones (PiP stays separate; off on TVs)'),
+              title: tr('Open videos in separate window'),
+              subtitle: tr('Launch movies and episodes in a separate VyseTV Player window on desktop or separate app task on Android so you can browse freely (off on TVs)'),
               trailing: _Toggle(AppSettings.openInPopup),
             ),
           if (WatchNext.offered) const _WatchNextRow(),

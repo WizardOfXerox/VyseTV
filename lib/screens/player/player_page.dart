@@ -49,6 +49,7 @@ import '../../data/playback/outside_play.dart';
 import '../../data/playback/playback_failure.dart';
 import '../../data/playback/playback_report.dart';
 import '../../data/playback/player_engine.dart';
+import '../../data/playback/separate_player_window.dart';
 import '../../data/sources/sources.dart';
 import '../../data/playback/stream_proxy.dart';
 import '../../data/playback/understood.dart';
@@ -545,13 +546,15 @@ class DockedPlayer {
 
 bool get playerOpensInPopup => playersCanMinimize && AppSettings.openInPopup.value;
 
-/// Opens [page] directly in the docked Player pane when enabled on non-TV devices,
-/// otherwise pushes it full-screen on [nav].
-Future<void> openPlayerPage(NavigatorState nav, PlayerPage page, {bool replace = false}) {
-  if (playerOpensInPopup && !page.party) {
-    DockedPlayer.open(page);
-    if (replace && nav.canPop()) nav.pop();
-    return Future<void>.value();
+/// Opens [page] directly in a separate OS window / Android task when enabled on non-TV
+/// devices, otherwise pushes it full-screen on [nav].
+Future<void> openPlayerPage(NavigatorState nav, PlayerPage page, {bool replace = false}) async {
+  if (playerOpensInPopup && !page.party && SeparatePlayerWindow.supported) {
+    final launched = await SeparatePlayerWindow.open(page);
+    if (launched) {
+      if (replace && nav.canPop()) nav.pop();
+      return;
+    }
   }
   final route = PageRouteBuilder<void>(
     transitionDuration: const Duration(milliseconds: 360),
@@ -559,7 +562,7 @@ Future<void> openPlayerPage(NavigatorState nav, PlayerPage page, {bool replace =
     pageBuilder: (_, _, _) => page,
     transitionsBuilder: (_, a, _, child) => FadeTransition(opacity: a, child: child),
   );
-  return replace ? nav.pushReplacement(route) : nav.push(route);
+  await (replace ? nav.pushReplacement(route) : nav.push(route));
 }
 
 /// The player, minimized: a small window that stays over every page while you do something
@@ -641,7 +644,7 @@ class _PlayerHostState extends State<PlayerPage> {
     if (p.embedded) return _PlayerView(p, mini: p.mini, onMinimize: p.onMinimize, onRestore: p.onRestore, onClose: p.onClose);
     return ValueListenableBuilder<MiniSession?>(
       valueListenable: MiniPlayer.session,
-      builder: (context, mini, _) => _left || identical(mini, _session) ? const SizedBox.shrink() : _session.view(mini: false, onMinimize: playersCanMinimize ? _minimize : null),
+      builder: (context, mini, _) => _left || identical(mini, _session) ? const SizedBox.shrink() : _session.view(mini: false, onMinimize: playersCanMinimize && p.onClose == null ? _minimize : null, onClose: p.onClose),
     );
   }
 }
@@ -6558,6 +6561,10 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     _finishedOnMoving();
     _saveProgress();
     if (widget.mini || widget.docked) return widget.onClose?.call();
+    if (!Navigator.of(context).canPop() && widget.onClose != null) {
+      widget.onClose!.call();
+      return;
+    }
     Navigator.of(context).maybePop();
   }
 

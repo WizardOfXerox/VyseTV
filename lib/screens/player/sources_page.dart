@@ -637,8 +637,7 @@ class _SourcesPageState extends State<SourcesPage> {
     }
     final page = PlayerPage(media: _m, episode: _ep, runtime: widget.runtime, anime: widget.anime, pick: pick);
     if (playerOpensInPopup && !widget.overlay) {
-      MiniPlayer.open(page);
-      Navigator.of(context).maybePop();
+      unawaited(openPlayerPage(Navigator.of(context), page, replace: true));
       return;
     }
     Navigator.of(context).push(_fade(page));
@@ -720,8 +719,7 @@ class _SourcesPageState extends State<SourcesPage> {
     }
     final page = PlayerPage(media: m, episode: _ep, runtime: widget.runtime, anime: widget.anime);
     if (playerOpensInPopup && !widget.overlay) {
-      MiniPlayer.open(page);
-      Navigator.of(context).maybePop();
+      unawaited(openPlayerPage(Navigator.of(context), page, replace: true));
       return;
     }
     unawaited(Navigator.of(context).pushReplacement(_fade(page)));

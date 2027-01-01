@@ -60,7 +60,7 @@ import kotlin.math.abs
  * from upstream's activity): the video lives in a SurfaceView
  * *below* Flutter, so Flutter must render through a transparent TextureView.
  */
-class MainActivity : FlutterActivity() {
+open class MainActivity : FlutterActivity() {
   private val pipChannelName = "vyse/pip"
 
   private var flutterTextureView: FlutterTextureView? = null
@@ -841,6 +841,29 @@ class MainActivity : FlutterActivity() {
             }
           }
           result.success(true)
+        }
+        else -> result.notImplemented()
+      }
+    }
+    MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "vyse/player_window").setMethodCallHandler { call, result ->
+      when (call.method) {
+        "openWindow" -> {
+          val path = call.argument<String>("path")
+          if (path.isNullOrBlank()) {
+            result.success(false)
+            return@setMethodCallHandler
+          }
+          try {
+            val intent = Intent(this, PlayerWindowActivity::class.java).apply {
+              putExtra(PlayerWindowActivity.EXTRA_PAYLOAD_PATH, path)
+              addFlags(Intent.FLAG_ACTIVITY_NEW_DOCUMENT or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            }
+            startActivity(intent)
+            result.success(true)
+          } catch (e: Exception) {
+            Log.w(TAG, "Failed to open PlayerWindowActivity", e)
+            result.success(false)
+          }
         }
         else -> result.notImplemented()
       }

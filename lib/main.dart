@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'core/accent.dart';
 import 'data/account/account.dart';
@@ -53,7 +54,11 @@ import 'data/sources/torrents.dart' show Torrents;
 import 'data/music/music_library.dart' show MusicLibrary;
 import 'data/sources/debrid/debrid.dart' show Debrid;
 import 'data/sources/film_sources/febbox_account.dart' show FebBox;
+import 'data/anime/anilist.dart' show AniList;
+import 'data/anime/anime_sources.dart' show AnimeTarget;
+import 'data/playback/separate_player_window.dart';
 import 'data/playback/watch_progress.dart';
+import 'screens/player/player_page.dart' show PlayerPage;
 import 'data/trackers/tracker_hub.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -123,11 +128,17 @@ void _safely(FutureOr<void> Function() step) {
 // (written down where it can be asked for: core/logs/start_log.dart)
 void _startFailed(Object e, StackTrace s) => StartLog.failed('a part of the start', e, s);
 
-Future<void> main() async {
+Future<void> main(List<String> args) async {
   // A build's own check, asked for by the GitHub jobs (VYSE_SELFTEST): it reports and quits
   final selfTest = SelfTest.asked;
   if (selfTest != null) await SelfTest.run(selfTest);
   VyseBinding.ensureInitialized(); // (Flutter's own, with reduce-motion in the app's hands: core/lean.dart)
+
+  final playerWindowPath = SeparatePlayerWindow.argPath(args);
+  if (playerWindowPath != null) {
+    await _runStandalonePlayer(playerWindowPath);
+    return;
+  }
   // Everything that is read before the first page. On a computer the window only shows once a
   // page has been drawn, so whatever goes wrong in here must never stop the start: VyseTV then
   // ran with no window at all, at every start (two testers on Windows, 2026-12-12; the settings
@@ -160,6 +171,124 @@ Future<void> main() async {
   Timer(const Duration(seconds: 6), DiscordPresence.startForApp);
   // (a computer: the settings file didn't read at this start, and what was done about it)
   _tellOfRepair();
+}
+
+Future<void> _runStandalonePlayer(String payloadPath) async {
+  try {
+    ComputerPrefs.install();
+    if (!kIsWeb && !AppleTv.isTv && (defaultTargetPlatform == TargetPlatform.android || defaultTargetPlatform == TargetPlatform.iOS)) {
+      _configureSystemBars();
+    }
+    await Profiles.prepare().timeout(const Duration(seconds: 4), onTimeout: () {});
+    await AppSettings.initialize();
+    await Lang.start();
+    _safely(EncryptedDns.start);
+    _safely(Addons.start);
+    await Future.wait([
+      for (final step in <Future<Object?>>[
+        WatchProgress.initialize(),
+        Debrid.initialize(),
+        FebBox.initialize(),
+        TmdbKey.initialize(),
+        Account.initialize(),
+      ])
+        step.timeout(const Duration(seconds: 4), onTimeout: () => null).then<void>((_) {}, onError: _startFailed),
+    ]);
+  } catch (e, s) {
+    StartLog.failed('standalone player start', e, s);
+  }
+  final payload = await SeparatePlayerWindow.readAndDelete(payloadPath);
+  if (payload == null) {
+    if (!kIsWeb && (Platform.isWindows || Platform.isLinux || Platform.isMacOS)) {
+      exit(0);
+    }
+    await SystemNavigator.pop();
+    return;
+  }
+  if (isDesktopNative) {
+    try {
+      await windowManager.ensureInitialized();
+      await windowManager.setTitle(payload.windowTitle);
+      await windowManager.show();
+      await windowManager.focus();
+    } catch (_) {}
+  }
+  runApp(_StandalonePlayerApp(payload: payload));
+}
+
+class _StandalonePlayerApp extends StatefulWidget {
+  const _StandalonePlayerApp({required this.payload});
+  final PlayerWindowPayload payload;
+
+  @override
+  State<_StandalonePlayerApp> createState() => _StandalonePlayerAppState();
+}
+
+class _StandalonePlayerAppState extends State<_StandalonePlayerApp> {
+  AnimeTarget? _anime;
+  bool _ready = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadAnime();
+  }
+
+  Future<void> _loadAnime() async {
+    final aid = widget.payload.animeId;
+    if (aid != null && widget.payload.directPlayback == null) {
+      try {
+        final a = await AniList.details(aid);
+        if (mounted) _anime = AnimeTarget(a, episodes: a.aired ?? a.episodes);
+      } catch (_) {}
+    }
+    if (mounted) setState(() => _ready = true);
+  }
+
+  void _closeWindow() {
+    if (!kIsWeb && (Platform.isWindows || Platform.isLinux || Platform.isMacOS)) {
+      exit(0);
+    }
+    unawaited(SystemNavigator.pop());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = widget.payload;
+    final home = !_ready
+        ? const ColoredBox(color: Colors.black, child: Center(child: CircularProgressIndicator()))
+        : PopScope(
+            canPop: false,
+            onPopInvokedWithResult: (didPop, _) {
+              if (!didPop) _closeWindow();
+            },
+            child: PlayerPage(
+              media: p.media,
+              episode: p.playerEpisode,
+              runtime: p.runtime,
+              anime: p.directPlayback == null ? _anime : null,
+              server: p.directPlayback,
+              initialServer: p.initialServer,
+              startAt: p.startAtMs != null && p.startAtMs! > 0 ? Duration(milliseconds: p.startAtMs!) : null,
+              initialSubDelay: p.initialSubDelay,
+              initialRate: p.initialRate,
+              onClose: _closeWindow,
+            ),
+          );
+    return MaterialApp(
+      navigatorKey: rootNavigatorKey,
+      title: p.windowTitle,
+      debugShowCheckedModeBanner: false,
+      locale: Lang.locale,
+      supportedLocales: [Lang.locale],
+      localizationsDelegates: Lang.delegates,
+      theme: buildVyseTheme(brightness: Brightness.dark, system: null),
+      darkTheme: buildVyseTheme(brightness: Brightness.dark, system: null),
+      themeMode: ThemeMode.dark,
+      scrollBehavior: const VyseScrollBehavior(),
+      home: home,
+    );
+  }
 }
 
 /// What VyseTV reads and starts before its first page is drawn.
