@@ -1023,10 +1023,33 @@ class FilmSourcesPane extends StatefulWidget {
   State<FilmSourcesPane> createState() => _FilmSourcesPaneState();
 }
 
+int _rankFilmSource(MenuFilmSource s) {
+  if (s.links.any((l) => l.current)) return 0;
+  if (s.state == SourceState.ready && !s.servers && s.links.any((l) => l.state != SourceState.dead)) return 1;
+  if (s.state == SourceState.loading || s.links.any((l) => l.state == SourceState.loading)) return 2;
+  if (s.state == SourceState.ready) return 3;
+  if (s.state == null) return 4;
+  return 5;
+}
+
+/// Orders film sources so the currently playing source and any source with playable results
+/// appear at the top, followed by loading, server-list/untried, and empty/dead sources, while
+/// preserving relative order within each group.
+List<MenuFilmSource> sortFilmSourcesByResults(List<MenuFilmSource> sources) {
+  final indexed = [for (var i = 0; i < sources.length; i++) (i, _rankFilmSource(sources[i]), sources[i])];
+  indexed.sort((a, b) {
+    final c = a.$2.compareTo(b.$2);
+    return c != 0 ? c : a.$1.compareTo(b.$1);
+  });
+  return [for (final e in indexed) e.$3];
+}
+
 class _FilmSourcesPaneState extends State<FilmSourcesPane> {
   String? _open; // the source being browsed
 
-  List<MenuFilmSource> get _allSources => [...widget.sources, ...widget.extraSources];
+  List<MenuFilmSource> get _sortedSources => sortFilmSourcesByResults(widget.sources);
+  List<MenuFilmSource> get _sortedExtra => sortFilmSourcesByResults(widget.extraSources);
+  List<MenuFilmSource> get _allSources => [..._sortedSources, ..._sortedExtra];
 
   @override
   Widget build(BuildContext context) {
@@ -1045,7 +1068,7 @@ class _FilmSourcesPaneState extends State<FilmSourcesPane> {
   /// On a TV: the sources in one column and, beside it, the links of the one opened (the one
   /// playing, until another is opened). Nothing is looked up until its source is opened.
   Widget _tvRails() {
-    final sources = _allSources;
+    final sources = sortFilmSourcesByResults([...widget.sources, ...widget.extraSources]);
     final playing = sources.where((s) => s.links.any((l) => l.current)).firstOrNull;
     final open = sources.where((s) => s.id == _open).firstOrNull ?? playing;
     return TvRails([
@@ -1087,12 +1110,19 @@ class _FilmSourcesPaneState extends State<FilmSourcesPane> {
 
   Widget _sources() {
     var i = 0;
+    final sources = _sortedSources;
+    final extra = _sortedExtra;
+    final topSources = [for (final s in sources) if (_rankFilmSource(s) <= 1) s];
+    final restSources = [for (final s in sources) if (_rankFilmSource(s) > 1) s];
+    final hasExtraSection = extra.isNotEmpty || widget.extraLoading || widget.onRefreshExtra != null;
     return MenuScroll(
       children: [
-        MenuCaption(widget.hostOrder ? tr("In the host's order") : (widget.allAtOnce ? tr('All asked at once') : tr('In your order'))),
-        for (var n = 0; n < widget.sources.length; n++) Rise(index: i++, child: _source(n + 1, widget.sources[n])),
-        if (widget.extraSources.isNotEmpty || widget.extraLoading || widget.onRefreshExtra != null) ...[
-          const SizedBox(height: 10),
+        if (topSources.isNotEmpty) ...[
+          MenuCaption(widget.hostOrder ? tr("In the host's order") : tr('Results first')),
+          for (var n = 0; n < topSources.length; n++) Rise(index: i++, child: _source(n + 1, topSources[n])),
+        ],
+        if (hasExtraSection) ...[
+          if (topSources.isNotEmpty) const SizedBox(height: 10),
           MenuCaption(tr('Extensions & addons')),
           if (widget.extraLoading)
             Padding(
@@ -1112,8 +1142,8 @@ class _FilmSourcesPaneState extends State<FilmSourcesPane> {
                 ],
               ),
             ),
-          for (var n = 0; n < widget.extraSources.length; n++)
-            Rise(index: i++, child: _source(widget.sources.length + n + 1, widget.extraSources[n])),
+          for (var n = 0; n < extra.length; n++)
+            Rise(index: i++, child: _source(topSources.length + n + 1, extra[n])),
           if (widget.onRefreshExtra != null)
             Rise(
               index: i++,
@@ -1124,6 +1154,12 @@ class _FilmSourcesPaneState extends State<FilmSourcesPane> {
                 onTap: widget.onRefreshExtra!,
               ),
             ),
+        ],
+        if (restSources.isNotEmpty) ...[
+          if (topSources.isNotEmpty || hasExtraSection) const SizedBox(height: 10),
+          MenuCaption(widget.hostOrder ? tr("In the host's order") : (widget.allAtOnce ? tr('All asked at once') : tr('In your order'))),
+          for (var n = 0; n < restSources.length; n++)
+            Rise(index: i++, child: _source(topSources.length + extra.length + n + 1, restSources[n])),
         ],
         if (widget.onReportBad != null) ...[
           const SizedBox(height: 6),

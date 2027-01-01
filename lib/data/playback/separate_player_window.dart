@@ -10,6 +10,7 @@ import '../catalog/tmdb.dart' show Media;
 import '../lan_sync/lan_bubble_sync.dart' show LanBubbleSync;
 import '../lan_sync/lan_sync_models.dart' show LanBubbleConfig, LanDeviceIdentity, LanPeerInfo;
 import '../sources/addons.dart' show AddonStream;
+import '../sources/cloudstream/cs_host.dart' show CsHost;
 import '../subtitles/subtitles.dart' show SubtitleTrack, streamSubtitle;
 import 'outside_play.dart' show DirectPlayback;
 
@@ -348,6 +349,13 @@ abstract final class SeparatePlayerWindow {
       await file.writeAsString(json.encode(payload.toJson()), flush: true);
 
       if (Platform.isAndroid) {
+        // EngineService (`:cloudstream`) allows only one bound client process at a time.
+        // Release it here so PlayerWindowActivity (`:player`) can bind cleanly.
+        if (CsHost.ready) {
+          try {
+            await CsHost.stop();
+          } catch (_) {}
+        }
         final ok = await _channel.invokeMethod<bool>('openWindow', {'path': file.path});
         return ok == true;
       }

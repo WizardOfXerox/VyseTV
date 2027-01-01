@@ -1018,11 +1018,17 @@ class _SourcesPageState extends State<SourcesPage> {
             scrollDirection: Axis.horizontal,
             children: [
               _Tab(label: tr('All'), count: all.length, loading: _loading, selected: _addon == null, onTap: () => setState(() => _addon = null)),
-              for (final a in _addons)
-                if (_results[a.manifestUrl]!.covered) ...() {
+              ...() {
+                final tabs = <(int rank, int idx, Widget tab)>[];
+                var idx = 0;
+                for (final a in _addons) {
+                  if (!_results[a.manifestUrl]!.covered) continue;
                   final res = _results[a.manifestUrl]!;
                   if (!a.plugins) {
-                    return [
+                    final rank = res.streams.isNotEmpty ? 0 : (res.loading ? 1 : (res.error != null ? 3 : 2));
+                    tabs.add((
+                      rank,
+                      idx++,
                       _Tab(
                         label: a.name,
                         count: res.streams.length,
@@ -1031,14 +1037,18 @@ class _SourcesPageState extends State<SourcesPage> {
                         selected: _addon == a.manifestUrl,
                         onTap: () => setState(() => _addon = a.manifestUrl),
                       ),
-                    ];
+                    ));
+                    continue;
                   }
                   final counts = <String, int>{};
                   for (final s in res.streams) {
                     counts[s.sourceName] = (counts[s.sourceName] ?? 0) + 1;
                   }
                   if (counts.isEmpty) {
-                    return [
+                    final rank = res.loading ? 1 : (res.error != null ? 3 : 2);
+                    tabs.add((
+                      rank,
+                      idx++,
                       _Tab(
                         label: a.name,
                         count: 0,
@@ -1047,23 +1057,31 @@ class _SourcesPageState extends State<SourcesPage> {
                         selected: _addon == a.manifestUrl,
                         onTap: () => setState(() => _addon = a.manifestUrl),
                       ),
-                    ];
+                    ));
+                    continue;
                   }
-                  return [
-                    for (final e in counts.entries)
-                      () {
-                        final key = '$_pluginTabPrefix${a.manifestUrl}|${e.key}';
-                        return _Tab(
-                          label: e.key,
-                          count: e.value,
-                          loading: false,
-                          failed: false,
-                          selected: _addon == key,
-                          onTap: () => setState(() => _addon = key),
-                        );
-                      }(),
-                  ];
-                }(),
+                  for (final e in counts.entries) {
+                    final key = '$_pluginTabPrefix${a.manifestUrl}|${e.key}';
+                    tabs.add((
+                      0,
+                      idx++,
+                      _Tab(
+                        label: e.key,
+                        count: e.value,
+                        loading: false,
+                        failed: false,
+                        selected: _addon == key,
+                        onTap: () => setState(() => _addon = key),
+                      ),
+                    ));
+                  }
+                }
+                tabs.sort((x, y) {
+                  final c = x.$1.compareTo(y.$1);
+                  return c != 0 ? c : x.$2.compareTo(y.$2);
+                });
+                return [for (final t in tabs) t.$3];
+              }(),
             ],
           )),
         ),
