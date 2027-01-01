@@ -264,6 +264,15 @@ class AppSettings {
 
   // Playback
   static final streamingMode = Setting<bool>('play.streaming', true);
+  /// 3-way playback source strategy: `'builtIn'`, `'hybrid'`, or `'picker'`. Empty inherits from
+  /// legacy [streamingMode] (`true` -> `hybrid`, `false` -> `picker`).
+  static final sourceMode = Setting<String>('play.sourceMode', '');
+  static final hybridIncludeStremio = Setting<bool>('play.hybrid.stremio', true);
+  static final hybridIncludePlugins = Setting<bool>('play.hybrid.plugins', true);
+  static final hybridIncludeCloudStream = Setting<bool>('play.hybrid.cloudstream', true);
+  static final hybridIncludeTorrents = Setting<bool>('play.hybrid.torrents', true);
+  static final hybridIncludeUsenet = Setting<bool>('play.hybrid.usenet', true);
+  static final durationGuard = Setting<bool>('play.durationGuard', true);
   static final autoNext = Setting<bool>('play.autoNext', true);
   static final autoplayBest = Setting<bool>('play.autoplayBest', false);
   // Your own order for it (AutoplayOrder): its steps as JSON, '' for the built-in order; and
@@ -627,7 +636,7 @@ class AppSettings {
   static List<Setting<Object?>> get _all => [
         displayName, avatarUrl, avatarLabel, language, themeId, themeMode, themeStyle, pageBack, ...ambientLook, liquidGlass, ...glassLook, glassQuality, glassKeep, glassTv, glassTvQuality, phoneNav, uiScale, navOrder, navOff,
         homeCards, homeCardSize, homeHero, homeCategories, homeLogos, homeNames, homeAddonRows, homePluginRows, homeContinueKinds, franchise, detailsPage, trailerAuto, unreleased, playerLook,
-        addons, userSourcesOnly, showAdultHomeCatalogs, streamingMode, autoNext, autoplayBest, autoplayOrder, autoplayRest, hideCamStreams, hideSuspiciousStreams, partyRelayUrl, autoSourceSwap, reportedBadStreams, autoSubtitles, keepAwakeIdle, avoidSoftwareAv1, seekSeconds, skipButtonsOff, p2pStreaming, sourceOrder, sourcesOff, sourcesAllAtOnce, trackAniList, trackAniListManga, trackRewatches, simklScrobble, simklList, simklHistory,
+        addons, userSourcesOnly, showAdultHomeCatalogs, streamingMode, sourceMode, hybridIncludeStremio, hybridIncludePlugins, hybridIncludeCloudStream, hybridIncludeTorrents, hybridIncludeUsenet, durationGuard, autoNext, autoplayBest, autoplayOrder, autoplayRest, hideCamStreams, hideSuspiciousStreams, partyRelayUrl, autoSourceSwap, reportedBadStreams, autoSubtitles, keepAwakeIdle, avoidSoftwareAv1, seekSeconds, skipButtonsOff, p2pStreaming, sourceOrder, sourcesOff, sourcesAllAtOnce, trackAniList, trackAniListManga, trackRewatches, simklScrobble, simklList, simklHistory,
         traktScrobble, traktList, traktHistory, wetrakrScrobble, wetrakrList, wetrakrHistory,
         subtitleLanguage, autoSyncSubtitles, subtitleSyncAi, subtitleSyncMemory, subtitleTranslateEngine, autoDownloadRulesJson,
         wyzieApiKey, jimakuApiKey, openSubtitlesApiKey, subdlApiKey,

@@ -1825,6 +1825,7 @@ class Addons {
     void Function(List<AddonStream> soFar)? onSome,
     bool crossPlugins = false,
     Future<void>? stop,
+    Duration timeout = const Duration(seconds: 30),
   }) async {
     if (a.plugins) return _pluginStreams(a, t, onSome, crossPlugins: crossPlugins, stop: stop);
     if (a.manifestUrl == Addon.usenet.manifestUrl) return _usenetStreams(a, t, onSome);
@@ -1834,7 +1835,7 @@ class Addons {
     try {
       final r = await netClient
           .get(Uri.parse('${a.base}/stream/${t.type}/$id.json'), headers: {'User-Agent': _ua, 'Accept': 'application/json'})
-          .timeout(const Duration(seconds: 30));
+          .timeout(timeout);
       if (r.statusCode != 200) throw StateError('HTTP ${r.statusCode}');
       _setHealth(a.manifestUrl, AddonHealth.ok);
       final j = await decodeJsonBytes(r.bodyBytes);

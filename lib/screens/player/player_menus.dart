@@ -12,7 +12,6 @@ import '../../data/anime/anime_sources.dart' show animeServers;
 import '../../data/app_settings.dart';
 import '../../data/playback/player_engine.dart';
 import '../../data/sources/regions.dart' show regionsLabel;
-import '../../data/playback/player_engine.dart';
 import '../../data/subtitles/subtitle_style.dart';
 import '../../data/subtitles/subtitles.dart' as sub;
 import '../../dpad/dpad_traversal.dart';
@@ -997,8 +996,24 @@ class MenuFilmSource {
 /// and format, the way a subtitle language opens to its files. Nothing is looked up until it's
 /// reached in the search, or opened here.
 class FilmSourcesPane extends StatefulWidget {
-  const FilmSourcesPane({super.key, required this.sources, this.hostOrder = false, this.allAtOnce = false, this.onMore});
+  const FilmSourcesPane({
+    super.key,
+    required this.sources,
+    this.extraSources = const [],
+    this.extraLoading = false,
+    this.extraPendingCount = 0,
+    this.onRefreshExtra,
+    this.onReportBad,
+    this.hostOrder = false,
+    this.allAtOnce = false,
+    this.onMore,
+  });
   final List<MenuFilmSource> sources;
+  final List<MenuFilmSource> extraSources;
+  final bool extraLoading;
+  final int extraPendingCount;
+  final VoidCallback? onRefreshExtra;
+  final VoidCallback? onReportBad;
   final bool hostOrder; // a party guest: the host's list and order
 
   /// Every source was asked at once (Settings > Sources): one still looking is still extracting.
@@ -1011,10 +1026,12 @@ class FilmSourcesPane extends StatefulWidget {
 class _FilmSourcesPaneState extends State<FilmSourcesPane> {
   String? _open; // the source being browsed
 
+  List<MenuFilmSource> get _allSources => [...widget.sources, ...widget.extraSources];
+
   @override
   Widget build(BuildContext context) {
     if (TvMenuScope.isIn(context)) return _tvRails();
-    final open = widget.sources.where((s) => s.id == _open).firstOrNull;
+    final open = _allSources.where((s) => s.id == _open).firstOrNull;
     return MenuSlide(index: open == null ? 0 : 1, child: open == null ? _sources() : _links(open));
   }
 
@@ -1028,7 +1045,7 @@ class _FilmSourcesPaneState extends State<FilmSourcesPane> {
   /// On a TV: the sources in one column and, beside it, the links of the one opened (the one
   /// playing, until another is opened). Nothing is looked up until its source is opened.
   Widget _tvRails() {
-    final sources = widget.sources;
+    final sources = _allSources;
     final playing = sources.where((s) => s.links.any((l) => l.current)).firstOrNull;
     final open = sources.where((s) => s.id == _open).firstOrNull ?? playing;
     return TvRails([
@@ -1040,6 +1057,10 @@ class _FilmSourcesPaneState extends State<FilmSourcesPane> {
             // the menu opens on the source that is playing (its link does nothing when pressed, so
             // the ring does not stop on it); with nothing playing, on the first source
             _source(n + 1, sources[n], start: playing == null ? n == 0 : identical(sources[n], playing), entry: open == null ? n == 0 : identical(sources[n], open)),
+          if (widget.onRefreshExtra != null)
+            _Onward(title: tr('Refresh extensions'), detail: tr('Check addons & CloudStream again'), onTap: widget.onRefreshExtra!),
+          if (widget.onReportBad != null)
+            _Onward(title: tr('Wrong video / bad source'), detail: tr('Flag this source and switch to next'), onTap: widget.onReportBad!),
           if (widget.onMore != null)
             _Onward(title: tr('Extensions & addons'), detail: tr('Find streams across installed extensions'), onTap: widget.onMore!),
           TvNote(widget.hostOrder ? tr('The host’s Settings > Sources > Built-in sources sets this list') : tr('Change the order in Settings > Sources > Built-in sources')),
@@ -1070,6 +1091,52 @@ class _FilmSourcesPaneState extends State<FilmSourcesPane> {
       children: [
         MenuCaption(widget.hostOrder ? tr("In the host's order") : (widget.allAtOnce ? tr('All asked at once') : tr('In your order'))),
         for (var n = 0; n < widget.sources.length; n++) Rise(index: i++, child: _source(n + 1, widget.sources[n])),
+        if (widget.extraSources.isNotEmpty || widget.extraLoading || widget.onRefreshExtra != null) ...[
+          const SizedBox(height: 10),
+          MenuCaption(tr('Extensions & addons')),
+          if (widget.extraLoading)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 4, 14, 8),
+              child: Row(
+                children: [
+                  const SizedBox.square(dimension: 12, child: CircularProgressIndicator(strokeWidth: 1.6, color: MenuInk.body)),
+                  const SizedBox(width: 9),
+                  Expanded(
+                    child: ownText(
+                      widget.extraPendingCount > 0
+                          ? tr('Checking {n} extensions…', {'n': widget.extraPendingCount})
+                          : tr('Checking extensions…'),
+                      style: const TextStyle(fontSize: 12, color: MenuInk.dim),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          for (var n = 0; n < widget.extraSources.length; n++)
+            Rise(index: i++, child: _source(widget.sources.length + n + 1, widget.extraSources[n])),
+          if (widget.onRefreshExtra != null)
+            Rise(
+              index: i++,
+              child: MenuRow(
+                title: tr('Refresh extensions'),
+                detail: tr('Check Stremio, plugins & CloudStream again'),
+                leading: const Icon(Icons.refresh_rounded, size: 17, color: MenuInk.dim),
+                onTap: widget.onRefreshExtra!,
+              ),
+            ),
+        ],
+        if (widget.onReportBad != null) ...[
+          const SizedBox(height: 6),
+          Rise(
+            index: i++,
+            child: MenuRow(
+              title: tr('Wrong video / bad source'),
+              detail: tr('Flag this source and switch to next'),
+              leading: const Icon(Icons.flag_outlined, size: 17, color: Color(0xFFFF8A65)),
+              onTap: widget.onReportBad!,
+            ),
+          ),
+        ],
         Padding(
           padding: const EdgeInsets.fromLTRB(14, 10, 14, 2),
           child: ownText(
@@ -1084,7 +1151,7 @@ class _FilmSourcesPaneState extends State<FilmSourcesPane> {
         if (widget.onMore != null)
           Rise(
             index: i++,
-            child: _Onward(title: 'Extensions & addons', detail: 'Find streams across installed extensions', onTap: widget.onMore!),
+            child: _Onward(title: tr('All extensions & addons'), detail: tr('Open full source picker'), onTap: widget.onMore!),
           ),
       ],
     );
@@ -1126,7 +1193,7 @@ class _FilmSourcesPaneState extends State<FilmSourcesPane> {
       quiet: dead,
       chevron: true,
       leading: SizedBox(
-        width: 18,
+        width: 26,
         child: Center(
           child: looking
               ? const SizedBox.square(dimension: 11, child: CircularProgressIndicator(strokeWidth: 1.5, color: MenuInk.body))
@@ -1134,6 +1201,8 @@ class _FilmSourcesPaneState extends State<FilmSourcesPane> {
               ? const _Dot(color: Color(0xFFFF5A5F))
               : ownText(
                   '$rank',
+                  maxLines: 1,
+                  softWrap: false,
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,

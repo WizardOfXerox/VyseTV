@@ -58,6 +58,9 @@ import 'pause_overlay.dart';
 import 'player_stats_hud.dart';
 import '../../data/playback/separate_player_window.dart';
 import '../../data/sources/sources.dart';
+import '../../data/sources/hybrid_sources.dart';
+import '../../data/sources/server_health.dart';
+import '../../data/sources/stream_match.dart';
 import '../../data/playback/stream_proxy.dart';
 import '../../data/playback/understood.dart';
 import '../../widgets/ambient.dart' show lightColour;
@@ -815,6 +818,10 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
   FilmSession? _session;
   FilmLink? _playingLink; // the film or episode link on screen
   FilmLink? _wanted; // the last one you picked, while it's being checked
+  HybridSourcesCoordinator? _hybrid;
+  Timer? _hybridTimer;
+  VoidCallback? _hybridListener;
+  bool _durationRejected = false;
   bool _hostOrder = false; // a party guest, asking the host's sources in the host's order
   bool _allAtOnce = false; // every source asked together (Settings > Sources; never as a party guest)
   final _serverState = <String, _Srv>{}; // per server name; missing = not asked yet
@@ -1198,7 +1205,10 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
         }
       }))
       ..add(_player.streams.duration.listen((d) {
-        if (!_reopening && d > Duration.zero) _duration.value = d + _offsetDur;
+        if (!_reopening && d > Duration.zero) {
+          _duration.value = d + _offsetDur;
+          _checkDurationGuard(d + _offsetDur);
+        }
       }))
       ..add(_player.videoSize.listen(_onVideoSize))
       ..add(_player.streams.completed.listen((done) {
@@ -1392,6 +1402,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     _subCheckTimer?.cancel();
     _audiosTimer?.cancel();
     _syncTimer?.cancel();
+    _cancelHybrid();
     SubLog.line('==== player closed');
     _exitImmersive();
     _letGoOfTurn();
@@ -2761,6 +2772,8 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
   Future<void> _loadAndPlay() async {
     final id = ++_loadId;
     _externalLaunched = false;
+    _durationRejected = false;
+    _cancelHybrid();
     final ep = _ep;
     final viaNext = _nextPressed; // only this load: an episode picked in the list isn't "next"
     _nextPressed = false;
@@ -2928,6 +2941,11 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
           return _loadServer(id, widget.handoffFallback);
         }
         if (!_follower && Addons.streamAddons.isNotEmpty) {
+          final hybridHits = _hybrid?.state.value.items ?? const <AddonPick>[];
+          if (hybridHits.isNotEmpty) {
+            _useBest(hybridHits);
+            return _loadPicked(id);
+          }
           setState(() => _loadNote = 'Checking installed extensions…');
           final foundExt = await _findBest(ep);
           if (!mounted || id != _loadId || _userPicked) return;
@@ -2943,6 +2961,12 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
         });
       } else {
         await _playLink(hit);
+        if (effectiveSourceMode == SourceMode.hybrid && !_follower && !widget.party && Addons.streamAddons.isNotEmpty) {
+          _hybridTimer?.cancel();
+          _hybridTimer = Timer(const Duration(milliseconds: 1200), () {
+            if (mounted && id == _loadId) unawaited(_startHybridBackground(id, ep));
+          });
+        }
         // every source asked at once: once the film is going, what each link offers to hear is
         // read too (its playlist or file's track list), for the Audio menu
         // (a timer the player keeps: it goes with the player, or with this film when another
@@ -3693,12 +3717,85 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     return true;
   }
 
+  void _cancelHybrid() {
+    _hybridTimer?.cancel();
+    _hybridTimer = null;
+    final h = _hybrid;
+    final l = _hybridListener;
+    if (h != null && l != null) h.state.removeListener(l);
+    _hybridListener = null;
+    h?.cancel();
+    _hybrid = null;
+  }
+
+  Future<void> _startHybridBackground(
+    int id,
+    PlayerEpisode? ep, {
+    bool bypassCache = false,
+    bool bypassCooldown = false,
+  }) async {
+    if (!mounted || id != _loadId || _follower || widget.party || widget.server != null) return;
+    if (Addons.streamAddons.isEmpty) return;
+    final prev = _hybrid;
+    if (prev != null && !bypassCache && !bypassCooldown) return;
+    _cancelHybrid();
+    try {
+      final t = await Addons.target(widget.media, season: ep?.season, episode: ep?.number, anime: widget.anime?.anime);
+      if (!mounted || id != _loadId) return;
+      final year = int.tryParse(widget.media.year ?? '');
+      final coord = HybridSourcesCoordinator(
+        target: t,
+        wantedTitles: [widget.media.title, if (widget.media.shown != widget.media.title) widget.media.shown],
+        isMovie: !widget.media.isTv,
+        wantedYear: year,
+        wantedSeason: ep?.season,
+        wantedEpisode: ep?.number,
+      );
+      void listener() {
+        if (mounted && id == _loadId) setState(() {});
+      }
+      _hybrid = coord;
+      _hybridListener = listener;
+      coord.state.addListener(listener);
+      await coord.start(bypassCache: bypassCache, bypassCooldown: bypassCooldown);
+    } catch (_) {}
+  }
+
+  void _checkDurationGuard(Duration actual) {
+    if (!AppSettings.durationGuard.value || _follower || widget.party || widget.server != null || _durationRejected) return;
+    if (_source == -1 && _pick == null && _playingLink == null) return;
+    final expected = widget.runtime;
+    if (expected == null || expected <= 0) return;
+    final ok = StreamMatch.isDurationPlausible(
+      actual,
+      expectedMinutes: expected,
+      isMovie: !widget.media.isTv,
+      isShortOrLive: widget.media.kind.toLowerCase().contains('short'),
+    );
+    if (ok) return;
+    _durationRejected = true;
+    final gotMin = (actual.inSeconds / 60).round();
+    if (mounted) {
+      showToast(
+        context,
+        Text(
+          tr('Skipped wrong-length video ({got}m vs ~{exp}m) · switching source', {'got': gotMin, 'exp': expected}),
+          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+        ),
+        icon: Icons.warning_amber_rounded,
+      );
+    }
+    _reportBadCurrentSource();
+  }
+
   void _reportBadCurrentSource() {
     if (_follower) return _hostOnly();
     final id = _loadId;
     final currentPick = _pick;
     if (currentPick != null) {
       ReportedBadStreams.report(currentPick.stream);
+      final host = Uri.tryParse(currentPick.stream.addon.base)?.host ?? currentPick.stream.addon.manifestUrl;
+      if (host.isNotEmpty) ServerHealth.instance.recordFailure(host);
       final wantedAt = _resumeTimestamp();
       if (wantedAt != null) _resumeAt = wantedAt;
       _resumeOverride = wantedAt;
@@ -3712,6 +3809,36 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
           _sourcesOverlay = true;
         });
         showToast(context, Text(tr('Flagged bad source · choose another source'), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.flag_rounded);
+      }
+      return;
+    }
+    if (_films && _playingLink != null) {
+      final host = Uri.tryParse(_playingLink!.stream?.url ?? '')?.host ?? '';
+      if (host.isNotEmpty) ServerHealth.instance.recordFailure(host);
+      final wantedAt = _resumeTimestamp();
+      if (wantedAt != null) _resumeAt = wantedAt;
+      _resumeOverride = wantedAt;
+      final session = _session;
+      final alt = session?.sources
+          .expand((s) => s.links)
+          .where((l) => l != _playingLink && l.state == FilmState.ready)
+          .firstOrNull;
+      if (alt != null) {
+        showToast(context, Text(tr('Flagged bad source · switching to {name}…', {'name': alt.name}), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.flag_rounded);
+        unawaited(_playLink(alt, at: wantedAt));
+        return;
+      }
+      final hybridHits = _hybrid?.state.value.items ?? const <AddonPick>[];
+      if (hybridHits.isNotEmpty) {
+        _useBest(hybridHits);
+        unawaited(_loadPicked(id));
+        return;
+      }
+      if (!widget.embedded && Addons.streamAddons.isNotEmpty) {
+        setState(() {
+          _panel = false;
+          _sourcesOverlay = true;
+        });
       }
       return;
     }
@@ -8805,9 +8932,54 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
       FilmState.ready => SourceState.ready,
       FilmState.dead => SourceState.dead,
     };
+    final hState = _hybrid?.state.value;
+    final grouped = <String, List<AddonPick>>{};
+    for (final p in hState?.items ?? const <AddonPick>[]) {
+      grouped.putIfAbsent(p.stream.addon.name, () => []).add(p);
+    }
+    final extraSources = <MenuFilmSource>[
+      for (final entry in grouped.entries)
+        () {
+          final first = entry.value.first.stream.addon;
+          final badge = first.cloudstream
+              ? 'CloudStream'
+              : first.plugins
+                  ? 'Plugin'
+                  : first.builtIn
+                      ? 'Built-in'
+                      : 'Stremio';
+          return MenuFilmSource(
+            id: 'hybrid:${first.manifestUrl}',
+            name: entry.key,
+            note: badge,
+            state: SourceState.ready,
+            links: [
+              for (final p in entry.value)
+                MenuLink(
+                  name: [p.stream.sourceName, if (p.stream.text.trim().isNotEmpty) p.stream.text.trim()].join(' · '),
+                  quality: p.stream.quality == 'SD' ? null : p.stream.quality,
+                  format: p.stream.torrent ? 'Torrent' : (p.stream.usenet ? 'Usenet' : null),
+                  state: SourceState.ready,
+                  current: _pick != null && p.stream.sameAs(_pick!.stream),
+                  onTap: () {
+                    setState(() => _panel = false);
+                    _usePick(p);
+                  },
+                ),
+            ],
+          );
+        }(),
+    ];
     return FilmSourcesPane(
       hostOrder: _hostOrder,
       allAtOnce: _allAtOnce,
+      extraSources: extraSources,
+      extraLoading: hState?.loading ?? false,
+      extraPendingCount: hState?.pending.length ?? 0,
+      onRefreshExtra: !_follower && !widget.party && Addons.streamAddons.isNotEmpty
+          ? () => unawaited(_startHybridBackground(_loadId, _ep, bypassCache: true, bypassCooldown: true))
+          : null,
+      onReportBad: !_follower ? _reportBadCurrentSource : null,
       sources: [
         for (final s in session.sources)
           MenuFilmSource(

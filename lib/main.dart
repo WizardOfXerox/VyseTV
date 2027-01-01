@@ -193,6 +193,7 @@ Future<void> _runStandalonePlayer(String payloadPath) async {
     await Lang.start();
     _safely(EncryptedDns.start);
     _safely(Addons.start);
+    _safely(CsSetup.start);
     await Future.wait([
       for (final step in <Future<Object?>>[
         WatchProgress.initialize(),

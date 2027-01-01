@@ -12,6 +12,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../data/subtitles/whisper_sync.dart' show WhisperModel, WhisperModels, whisperOffered;
 import '../../data/sources/addons.dart';
+import '../../data/sources/hybrid_sources.dart';
 import '../../data/sources/cloudstream/cs_host.dart' show CsHost;
 import '../../data/sources/cloudstream/cs_lend.dart';
 import '../../data/sources/cloudstream/cs_setup.dart';
@@ -839,58 +840,85 @@ class _StreamingModeNote extends StatelessWidget {
   const _StreamingModeNote();
 
   @override
-  Widget build(BuildContext context) => ValueListenableBuilder<bool>(
-    valueListenable: AppSettings.streamingMode,
-    builder: (context, on, _) {
-      final text = Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          ownText(on ? tr('Streaming mode is on') : tr('Streaming mode is off'), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
-          const SizedBox(height: 4),
-          ownText(
-            on
-                ? tr("Videos play from VyseTV's own sources, so your addons and plugins aren't used for sources. To use them, turn Streaming mode off.")
-                : tr('When you play something, you pick a source from your addons and plugins.'),
-            style: TextStyle(fontSize: 13, color: VyseColors.textDim, height: 1.35),
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: Listenable.merge([AppSettings.sourceMode, AppSettings.streamingMode]),
+    builder: (context, _) {
+      final mode = effectiveSourceMode;
+      final desc = switch (mode) {
+        SourceMode.builtIn => tr("Plays fast from VyseTV's built-in servers only. Third-party addons are ignored for video sources."),
+        SourceMode.hybrid => tr('Starts fast from built-in servers, then loads Stremio, plugins & CloudStream into the player Sources menu with auto-fallback.'),
+        SourceMode.picker => tr('Always opens the full Sources picker before playing so you choose from your addons and plugins first.'),
+      };
+      Widget chip(SourceMode m, String label, IconData icon) {
+        final on = mode == m;
+        return Pressable(
+          onTap: () => setSourceMode(m),
+          focusRadius: 999,
+          builder: (context, hovered, _) => AnimatedContainer(
+            duration: const Duration(milliseconds: 160),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(999),
+              color: on ? VyseColors.ink : VyseColors.ink.withValues(alpha: hovered ? .12 : .06),
+              border: Border.all(color: on ? Colors.transparent : VyseColors.stroke),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icon, size: 15, color: on ? Colors.black : VyseColors.textDim),
+                const SizedBox(width: 6),
+                ownText(label, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: on ? Colors.black : VyseColors.text)),
+              ],
+            ),
           ),
-        ],
-      );
-      final button = _SmallButton(
-        label: on ? tr('Turn off Streaming mode') : tr('Turn Streaming mode back on'),
-        icon: on ? Icons.toggle_off_outlined : Icons.toggle_on_outlined,
-        primary: on,
-        onTap: () => AppSettings.streamingMode.set(!on),
-      );
-      final icon = Icon(on ? Icons.info_outline_rounded : Icons.check_circle_outline_rounded, size: 20, color: on ? VyseColors.accent : VyseColors.textDim);
+        );
+      }
+
       return Container(
-        margin: const EdgeInsets.only(bottom: 30),
-        padding: const EdgeInsets.all(18),
+        margin: const EdgeInsets.only(bottom: 20),
+        padding: const EdgeInsets.all(16),
         decoration: Look.box(
-          color: on ? VyseColors.accent.withValues(alpha: .1) : Colors.white.withValues(alpha: .03),
+          color: mode == SourceMode.hybrid ? VyseColors.accent.withValues(alpha: .1) : Colors.white.withValues(alpha: .04),
           borderRadius: BorderRadius.circular(18),
         ),
-        child: LayoutBuilder(
-          builder: (context, c) => c.maxWidth >= 560
-              ? Row(
-                  children: [
-                    icon,
-                    const SizedBox(width: 14),
-                    Expanded(child: text),
-                    const SizedBox(width: 16),
-                    button,
-                  ],
-                )
-              : Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [icon, const SizedBox(width: 12), Expanded(child: text)],
-                    ),
-                    const SizedBox(height: 14),
-                    button,
-                  ],
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(
+                  switch (mode) {
+                    SourceMode.builtIn => Icons.dns_outlined,
+                    SourceMode.hybrid => Icons.bolt_rounded,
+                    SourceMode.picker => Icons.extension_outlined,
+                  },
+                  size: 19,
+                  color: mode == SourceMode.hybrid ? VyseColors.accent : VyseColors.textDim,
                 ),
+                const SizedBox(width: 8),
+                ownText(
+                  switch (mode) {
+                    SourceMode.builtIn => tr('Source mode: Built-in only'),
+                    SourceMode.hybrid => tr('Source mode: Hybrid'),
+                    SourceMode.picker => tr('Source mode: Picker first'),
+                  },
+                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            ownText(desc, style: TextStyle(fontSize: 13, color: VyseColors.textDim, height: 1.35)),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                chip(SourceMode.builtIn, tr('Built-in'), Icons.dns_outlined),
+                chip(SourceMode.hybrid, tr('Hybrid'), Icons.bolt_rounded),
+                chip(SourceMode.picker, tr('Picker'), Icons.extension_outlined),
+              ],
+            ),
+          ],
         ),
       );
     },
@@ -5307,6 +5335,42 @@ class _AddonsTabState extends State<_AddonsTab> {
 
   Widget _optionsPane() => Column(
     children: [
+      _Section(
+        title: tr('Hybrid background sources'),
+        subtitle: tr('In Hybrid mode these are searched in the background after playback starts and appear inside the player Sources menu.'),
+        children: [
+          _Row(
+            title: tr('Stremio stream addons'),
+            subtitle: tr('Timeout 8s per addon; skipped automatically after repeated failures'),
+            trailing: _Toggle(AppSettings.hybridIncludeStremio),
+          ),
+          _Row(
+            title: tr('JS scraper plugins'),
+            subtitle: tr('Community repo.json scrapers and Short Dramas'),
+            trailing: _Toggle(AppSettings.hybridIncludePlugins),
+          ),
+          _Row(
+            title: tr('CloudStream extensions'),
+            subtitle: CsHost.ready ? tr('Engine ready — only extensions you picked are queried') : tr('Engine is off — turn it on in the CloudStream tab'),
+            trailing: _Toggle(AppSettings.hybridIncludeCloudStream),
+          ),
+          _Row(
+            title: tr('Torrents / Knaben / Debrid'),
+            subtitle: tr('Metadata only — nothing downloads unless you pick one'),
+            trailing: _Toggle(AppSettings.hybridIncludeTorrents),
+          ),
+          _Row(
+            title: tr('Usenet'),
+            subtitle: Addons.usenetReady ? tr('Ready — searches your configured indexers') : tr('Not configured'),
+            trailing: _Toggle(AppSettings.hybridIncludeUsenet),
+          ),
+          _Row(
+            title: tr('Wrong-length video guard'),
+            subtitle: tr('Auto-skip trailers or wrong movies when duration does not match TMDB runtime'),
+            trailing: _Toggle(AppSettings.durationGuard),
+          ),
+        ],
+      ),
       _Section(
         title: tr('Sources mode'),
         children: [

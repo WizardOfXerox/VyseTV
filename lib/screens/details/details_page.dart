@@ -29,11 +29,11 @@ import '../../data/downloads/episode_batch.dart' show queueMovieDownload;
 import '../../data/playback/watch_progress.dart';
 import '../downloads/downloads_page.dart' show playMaybeDownloaded;
 import '../../data/sources/addons.dart' show Addons;
+import '../../data/sources/hybrid_sources.dart';
 import '../../data/app_settings.dart';
 import '../../data/catalog/discover.dart';
 import '../../data/catalog/franchise.dart';
 import '../../data/catalog/meta_addons.dart';
-import '../../data/sources/addons.dart' show Addons;
 import '../../data/catalog/random_episode.dart';
 import '../../data/catalog/tmdb.dart';
 import '../../dpad/dpad_traversal.dart';
@@ -1119,21 +1119,43 @@ class _Actions extends StatelessWidget {
           onTap: () => startWatchParty(context, media, firstSeason: details?.seasons.where((s) => s.number > 0 && s.episodes > 0).firstOrNull?.number),
         ),
         if (!media.anime && Addons.streamAddons.isNotEmpty)
-          ValueListenableBuilder<bool>(
-            valueListenable: AppSettings.streamingMode,
-            builder: (_, streaming, _) => _RoundAction(
-              icon: streaming ? Icons.dns_outlined : Icons.extension_outlined,
-              tooltip: streaming ? tr('Mode: Built-in servers (tap for Addons)') : tr('Mode: Addons (tap for Built-in servers)'),
-              onTap: () {
-                final next = !streaming;
-                AppSettings.streamingMode.set(next);
-                showToast(
-                  context,
-                  Text(next ? tr('Switched to Built-in servers') : tr('Switched to Addons mode'), style: const TextStyle(fontSize: 13)),
-                  icon: next ? Icons.dns_outlined : Icons.extension_outlined,
-                );
-              },
-            ),
+          ListenableBuilder(
+            listenable: Listenable.merge([AppSettings.sourceMode, AppSettings.streamingMode]),
+            builder: (_, _) {
+              final mode = effectiveSourceMode;
+              final next = switch (mode) {
+                SourceMode.builtIn => SourceMode.hybrid,
+                SourceMode.hybrid => SourceMode.picker,
+                SourceMode.picker => SourceMode.builtIn,
+              };
+              final icon = switch (mode) {
+                SourceMode.builtIn => Icons.dns_outlined,
+                SourceMode.hybrid => Icons.bolt_rounded,
+                SourceMode.picker => Icons.extension_outlined,
+              };
+              final label = switch (mode) {
+                SourceMode.builtIn => tr('Built-in only'),
+                SourceMode.hybrid => tr('Hybrid'),
+                SourceMode.picker => tr('Addons picker'),
+              };
+              final nextLabel = switch (next) {
+                SourceMode.builtIn => tr('Built-in only'),
+                SourceMode.hybrid => tr('Hybrid'),
+                SourceMode.picker => tr('Addons picker'),
+              };
+              return _RoundAction(
+                icon: icon,
+                tooltip: tr('Mode: {now} (tap for {next})', {'now': label, 'next': nextLabel}),
+                onTap: () {
+                  setSourceMode(next);
+                  showToast(
+                    context,
+                    Text(tr('Switched to {mode}', {'mode': nextLabel}), style: const TextStyle(fontSize: 13)),
+                    icon: icon,
+                  );
+                },
+              );
+            },
           ),
       ],
     );
