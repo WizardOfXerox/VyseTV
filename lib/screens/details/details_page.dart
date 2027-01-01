@@ -39,6 +39,7 @@ import '../../dpad/focus_chrome.dart' show FocusRingTarget;
 import '../../widgets/ambient.dart';
 import '../../widgets/common.dart';
 import 'episode_explorer.dart';
+import 'episode_ratings_section.dart';
 import '../../widgets/hero_carousel.dart' show backdropSize, screenDecodeWidth;
 import '../../widgets/media_rows.dart';
 import '../../widgets/page_scrollbar.dart';
@@ -230,6 +231,14 @@ class _DetailsPageState extends State<DetailsPage> {
           Padding(
             padding: EdgeInsetsDirectional.fromSTEB(inset, 6, right, 34),
             child: EpisodeExplorer(show: d.media, seasons: [for (final s in d.seasons) if (s.episodes > 0) s]),
+          ),
+        ),
+      if (d.media.isTv && d.media.tmdbKnown && !d.media.isAddon && d.seasons.any((s) => s.number > 0 && s.episodes > 0))
+        (
+          tr('Ratings'),
+          Padding(
+            padding: EdgeInsetsDirectional.fromSTEB(inset, 6, right, 34),
+            child: EpisodeRatingsSection(show: d.media, seasons: d.seasons),
           ),
         ),
       if (d.cast.isNotEmpty && !d.media.isAddon)

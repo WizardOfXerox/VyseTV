@@ -26,7 +26,7 @@ import '../../widgets/story.dart';
 import '../../data/catalog/local_text.dart';
 
 class EpisodeInfo {
-  const EpisodeInfo(this.season, this.number, this.name, this.overview, this.still, this.runtime, this.aired);
+  const EpisodeInfo(this.season, this.number, this.name, this.overview, this.still, this.runtime, this.aired, {this.voteAverage = 0.0});
   final int season;
   final int number;
   final String name;
@@ -34,6 +34,7 @@ class EpisodeInfo {
   final String? still;
   final int? runtime;
   final DateTime? aired;
+  final double voteAverage;
 
   factory EpisodeInfo.fromJson(int season, Map<String, dynamic> j) => EpisodeInfo(
     season,
@@ -43,6 +44,7 @@ class EpisodeInfo {
     j['still_path'] as String?,
     (j['runtime'] as num?)?.toInt(),
     DateTime.tryParse((j['air_date'] as String?) ?? ''),
+    voteAverage: (j['vote_average'] as num?)?.toDouble() ?? 0.0,
   );
 
   bool get upcoming => aired != null && aired!.isAfter(DateTime.now());

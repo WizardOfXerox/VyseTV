@@ -33,6 +33,7 @@ import '../../data/usenet/usenet_play.dart';
 import '../../data/usenet/usenet_stats.dart' show UsenetDiagnostics, UsenetStartupTrace;
 import '../../data/anime/anime_sources.dart';
 import '../../data/anime/anime_tmdb.dart';
+import '../../data/playback/chapter_skip_intervals.dart';
 import '../../data/playback/intro_db.dart';
 import '../../data/party/lan_watch_party.dart';
 import '../../data/party/party.dart' show PartyPresence;
@@ -785,7 +786,13 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
   // ── sources & subtitles ──
   List<StreamSource> _sources = [];
   bool _loadingSources = true; // still looking for the first server that plays
-  List<Segment> _segments = const []; // intro / recap / credits / preview from TheIntroDB
+  List<Segment> _apiSegments = const [];
+  List<Segment> _chapterSegments = const [];
+  List<Segment> _segments = const []; // merged intro / recap / credits / preview
+
+  void _recomputeSegments() {
+    _segments = mergeSkipSegments(_apiSegments, _chapterSegments, isMovie: !widget.media.isTv);
+  }
   Segment? _segNow; // the skippable segment playing right now
   final _segDismissed = <Segment>{};
   SeekThumbTrack? _thumbs;
@@ -2709,6 +2716,8 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
       _loadNote = null;
       _sources = [];
       _source = 0;
+      _apiSegments = const [];
+      _chapterSegments = const [];
       _segments = const [];
       _segNow = null;
       _segDismissed.clear();
@@ -2758,7 +2767,12 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     final subs = _filmSubtitles(ep);
     if (!widget.media.isTv || ep != null) {
       fetchSegments(tmdbId: widget.media.id, season: fs, episode: fe).then((s) {
-        if (mounted && id == _loadId) setState(() => _segments = s);
+        if (mounted && id == _loadId) {
+          setState(() {
+            _apiSegments = s;
+            _recomputeSegments();
+          });
+        }
       });
     }
     // A party guest looks in the host's sources, in the host's order, starting with the one
@@ -2903,7 +2917,12 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     final subs = widget.anime == null ? _filmSubtitles(ep) : null;
     if (widget.anime == null && widget.media.tmdbKnown && !widget.media.isAddon && (!widget.media.isTv || ep != null)) {
       fetchSegments(tmdbId: widget.media.id, season: ep?.season, episode: ep?.number).then((s) {
-        if (mounted && id == _loadId) setState(() => _segments = s);
+        if (mounted && id == _loadId) {
+          setState(() {
+            _apiSegments = s;
+            _recomputeSegments();
+          });
+        }
       });
     }
     setState(() {
@@ -3200,6 +3219,8 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     setState(() {
       _builtIn = [...found, ...files];
       _chapters = chapters;
+      _chapterSegments = ChapterSkipIntervals.fromChapters(chapters, _duration.value);
+      _recomputeSegments();
     });
     // after Media3 handed over to mpv: the track that was on, under its new id
     final again = _rePick;
@@ -3799,7 +3820,12 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     }
     if (widget.anime == null && widget.media.tmdbKnown && !widget.media.isAddon && (!widget.media.isTv || ep != null)) {
       fetchSegments(tmdbId: widget.media.id, season: ep?.season, episode: ep?.number).then((s) {
-        if (mounted && id == _loadId) setState(() => _segments = s);
+        if (mounted && id == _loadId) {
+          setState(() {
+            _apiSegments = s;
+            _recomputeSegments();
+          });
+        }
       });
     }
     setState(() {
