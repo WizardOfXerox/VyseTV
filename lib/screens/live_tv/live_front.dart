@@ -61,6 +61,22 @@ class _LiveFrontState extends State<LiveFront> {
           ),
         // (first of all: the quick way back to them)
         ValueListenableBuilder<List<FavoriteChannel>>(
+          valueListenable: LiveFavorites.recent,
+          builder: (context, recent, _) {
+            if (recent.isEmpty) return const SizedBox(width: double.infinity);
+            final items = [for (final c in recent) LiveItem.favorite(c)];
+            final w = phone ? 132.0 : 190.0;
+            return Shelf<FavoriteChannel>(
+              key: ValueKey('recent/${recent.length}/${recent.first.key}'),
+              title: tr('Continue watching'),
+              load: () async => recent,
+              itemWidth: w,
+              itemHeight: w * .62 + 26,
+              itemBuilder: (context, c, i) => StreamCard(name: c.title, image: c.logo, onTap: () => openLivePlayer(context, items, i)),
+            );
+          },
+        ),
+        ValueListenableBuilder<List<FavoriteChannel>>(
           valueListenable: LiveFavorites.saved,
           builder: (context, saved, _) {
             if (saved.isEmpty) return const SizedBox(width: double.infinity);

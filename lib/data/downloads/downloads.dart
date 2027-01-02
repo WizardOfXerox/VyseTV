@@ -639,7 +639,13 @@ class Downloads extends ChangeNotifier {
               continue;
             } catch (_) {}
           }
-          final pages = json.decode(await proof.readAsString());
+          final pages = (() {
+            try {
+              return json.decode(proof.readAsStringSync());
+            } catch (_) {
+              return null;
+            }
+          })();
           if (pages is! List || pages.isEmpty) continue;
           final title = series.path.split(sep).last, chapter = dir.path.split(sep).last;
           var size = 0;
@@ -690,30 +696,62 @@ class Downloads extends ChangeNotifier {
 
   static const _record = 'chapter.json';
 
-  /// Where downloads may be: the folder in use, and the app's own one from before.
+  /// Where downloads may be: the folder in use, any Download/Downloads spelling variant, and the app's own one from before.
   Future<List<Directory>> _places() async {
-    final out = [await root()];
-    if (!_pinned && Platform.isAndroid) {
-      try {
-        final own = await getExternalStorageDirectory();
-        if (own != null) out.add(Directory('${own.path}${Platform.pathSeparator}Downloads'));
-      } catch (_) {}
+    final current = await root();
+    final out = [current];
+    if (Platform.isAndroid) {
+      final alt = alternateDownloadFolderPath(current.path);
+      if (alt != null) out.add(Directory(alt));
+      if (!_pinned) {
+        try {
+          final own = await getExternalStorageDirectory();
+          if (own != null) {
+            final ownDir = '${own.path}${Platform.pathSeparator}Downloads';
+            out.add(Directory(ownDir));
+            final ownAlt = alternateDownloadFolderPath(ownDir);
+            if (ownAlt != null) out.add(Directory(ownAlt));
+          }
+        } catch (_) {}
+      }
     }
     final seen = <String>{};
     return [for (final d in out) if (seen.add(d.path)) d];
   }
 
+  bool _saving = false;
+  bool _saveAgain = false;
+
   Future<void> _save({bool force = false}) async {
     final now = DateTime.now();
     if (!force && now.difference(_saved) < const Duration(seconds: 5)) return;
     _saved = now;
-    final f = _index;
-    if (f == null) return;
+    if (_saving) {
+      if (force) _saveAgain = true;
+      return;
+    }
+    _saving = true;
     try {
-      final tmp = File('${f.path}.tmp');
-      await tmp.writeAsString(json.encode([for (final d in [..._items, ..._away]) d.toJson()]));
-      await tmp.rename(f.path);
-    } catch (_) {}
+      do {
+        _saveAgain = false;
+        final f = _index;
+        if (f == null) return;
+        try {
+          final encoded = json.encode([for (final d in [..._items, ..._away]) d.toJson()]);
+          final tmp = File('${f.path}.tmp');
+          await tmp.writeAsString(encoded, flush: true);
+          try {
+            await tmp.rename(f.path);
+          } catch (_) {
+            // Windows / locked target fallback: write directly to the index file and drop the temp file.
+            await f.writeAsString(encoded, flush: true);
+            await tmp.delete().catchError((Object _) => tmp);
+          }
+        } catch (_) {}
+      } while (_saveAgain);
+    } finally {
+      _saving = false;
+    }
   }
 
   void _changed({bool save = false}) {

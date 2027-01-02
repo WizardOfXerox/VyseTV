@@ -129,6 +129,11 @@ open class MainActivity : FlutterActivity() {
   override fun onCreate(savedInstanceState: Bundle?) {
     alive++
     super.onCreate(savedInstanceState)
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && !TvDetection.isTv(this)) {
+      window.attributes = window.attributes.apply {
+        layoutInDisplayCutoutMode = android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+      }
+    }
     extractDeepLink(intent)?.let { pendingDeepLink = it }
     if (TvDetection.isTv(this)) installTextEditorProxy()
   }

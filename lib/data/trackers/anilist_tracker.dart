@@ -222,6 +222,58 @@ class AniListTracker {
     );
   }
 
+  /// Your AniList manga list (excluding light novels and dropped entries), 500 entries per chunk.
+  static Future<List<({int anilistId, int? malId, String title, String status, int progress, DateTime updatedAt})>> mangaLibrary() async {
+    final t = await TokenStore.read(TrackerId.anilist);
+    final user = int.tryParse(t?.userId ?? '');
+    if (t == null || user == null) throw TrackerAuthException(tr('Not signed in to AniList'));
+    final out = <({int anilistId, int? malId, String title, String status, int progress, DateTime updatedAt})>[];
+    for (var chunk = 1; chunk <= 40; chunk++) {
+      final d = await _gql(
+        t.access,
+        r'query ($user: Int, $chunk: Int) { MediaListCollection(userId: $user, type: MANGA, chunk: $chunk, perChunk: 500) {'
+        ' hasNextChunk lists { entries { status progress updatedAt media { id idMal format title { english romaji } } } } } }',
+        {'user': user, 'chunk': chunk},
+      );
+      final c = d['MediaListCollection'];
+      if (c is! Map) throw TrackerRetryException(tr('AniList is having trouble'));
+      for (final l in ((c['lists'] as List?) ?? const []).whereType<Map>()) {
+        for (final e in ((l['entries'] as List?) ?? const []).whereType<Map>()) {
+          final parsed = parseMangaEntry(e);
+          if (parsed != null) out.add(parsed);
+        }
+      }
+      if (c['hasNextChunk'] != true) break;
+    }
+    return out;
+  }
+
+  /// Parses one AniList manga entry; skips novels and dropped titles (matching [listed]).
+  @visibleForTesting
+  static ({int anilistId, int? malId, String title, String status, int progress, DateTime updatedAt})? parseMangaEntry(Map e) {
+    final m = e['media'];
+    if (m is! Map) return null;
+    final status = (e['status'] as String?) ?? '';
+    if (!listed.contains(status)) return null;
+    if (m['format'] == 'NOVEL') return null;
+    final id = asInt(m['id']);
+    if (id == null) return null;
+    final titles = m['title'] is Map ? m['title'] as Map : const {};
+    final eng = (titles['english'] as String?)?.trim() ?? '';
+    final rom = (titles['romaji'] as String?)?.trim() ?? '';
+    final title = eng.isNotEmpty ? eng : rom;
+    if (title.isEmpty) return null;
+    final updated = asInt(e['updatedAt']) ?? 0;
+    return (
+      anilistId: id,
+      malId: asInt(m['idMal']),
+      title: title,
+      status: status,
+      progress: asInt(e['progress']) ?? 0,
+      updatedAt: DateTime.fromMillisecondsSinceEpoch(updated * 1000),
+    );
+  }
+
   /// AniList's own word for a status.
   static ListStatus statusOf(String? s) => switch (s) {
     'PLANNING' => ListStatus.planning,

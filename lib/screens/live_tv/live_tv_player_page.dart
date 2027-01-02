@@ -447,6 +447,13 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
       _epg = _item.epg?.call();
     });
     _tunedAt = DateTime.now();
+    LiveFavorites.recordRecent(FavoriteChannel(
+      key: _item.favoriteKey ?? 'recent|${_item.url}',
+      title: _item.title,
+      url: _item.url,
+      logo: _item.logo,
+      from: _item.subtitle,
+    ));
     _discord();
     _publishLanPresence();
     try {
@@ -871,11 +878,24 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
                       ),
                       child: Column(mainAxisSize: MainAxisSize.min, children: [
                         if (_item.live && _epg != null) _EpgStrip(future: _epg!),
-                        if (!_item.live) SeekBar(position: _position, duration: _duration, onSeek: _player.seek),
+                        ValueListenableBuilder<Duration>(
+                          valueListenable: _duration,
+                          builder: (_, d, _) {
+                            final canSeek = !_item.live || d > const Duration(seconds: 30);
+                            if (!canSeek) return const SizedBox.shrink();
+                            return SeekBar(position: _position, duration: _duration, onSeek: _player.seek);
+                          },
+                        ),
                         const SizedBox(height: 6),
                         LeftToRight(child: Row(children: [
                           if (widget.items.length > 1)
                             IconButton(tooltip: tr('Previous channel (↑)'), onPressed: () => _zap(-1), icon: const Icon(Icons.skip_previous_rounded)),
+                          ValueListenableBuilder<Duration>(
+                            valueListenable: _duration,
+                            builder: (_, d, _) => (!_item.live || d > const Duration(seconds: 30))
+                                ? IconButton(tooltip: tr('Back 10s'), onPressed: () => _seekBy(-10), icon: const Icon(Icons.replay_10_rounded))
+                                : const SizedBox.shrink(),
+                          ),
                           // with a D-pad, the controls start here when they come up
                           DpadStart(
                             child: IconButton(
@@ -884,6 +904,12 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
                               onPressed: _toggle,
                               icon: Icon(_playing ? Icons.pause_rounded : Icons.play_arrow_rounded),
                             ),
+                          ),
+                          ValueListenableBuilder<Duration>(
+                            valueListenable: _duration,
+                            builder: (_, d, _) => (!_item.live || d > const Duration(seconds: 30))
+                                ? IconButton(tooltip: tr('Forward 10s'), onPressed: () => _seekBy(10), icon: const Icon(Icons.forward_10_rounded))
+                                : const SizedBox.shrink(),
                           ),
                           if (widget.items.length > 1)
                             IconButton(tooltip: tr('Next channel (↓)'), onPressed: () => _zap(1), icon: const Icon(Icons.skip_next_rounded)),

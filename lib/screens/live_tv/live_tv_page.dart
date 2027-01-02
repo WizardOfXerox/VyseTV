@@ -48,6 +48,7 @@ class _LiveTvPageState extends State<LiveTvPage> {
   static int? _lastTab;
   final _scroll = ScrollController();
   final _searchFieldKey = GlobalKey();
+  final _portalSearchFieldKey = GlobalKey();
   final _m3uSearchFieldKey = GlobalKey();
   int _tab = _lastTab ?? 5;
 
@@ -55,6 +56,7 @@ class _LiveTvPageState extends State<LiveTvPage> {
   String? _kind;
   String? _favGroup;
   final _search = TextEditingController();
+  final _portalSearch = TextEditingController();
   final _m3uSearch = TextEditingController();
   Timer? _searchDebounce;
   String? _smartRuleId;
@@ -72,6 +74,7 @@ class _LiveTvPageState extends State<LiveTvPage> {
     super.initState();
     ensureIptvStarted();
     _search.addListener(_onSearchTyped);
+    _portalSearch.addListener(_onSearchTyped);
     _m3uSearch.addListener(_onSearchTyped);
     PortalNames.load();
     LiveSmartChannels.load();
@@ -82,8 +85,10 @@ class _LiveTvPageState extends State<LiveTvPage> {
   void dispose() {
     _searchDebounce?.cancel();
     _search.removeListener(_onSearchTyped);
+    _portalSearch.removeListener(_onSearchTyped);
     _m3uSearch.removeListener(_onSearchTyped);
     _search.dispose();
+    _portalSearch.dispose();
     _m3uSearch.dispose();
     _scroll.dispose();
     super.dispose();
@@ -487,14 +492,31 @@ class _LiveTvPageState extends State<LiveTvPage> {
   // ───────── Portals ─────────
 
   List<Widget> _portals(BuildContext context, double inset, double right) {
+    final pq = _portalSearch.text.trim().toLowerCase();
     final portals = <String, VerifiedPortal>{
       for (final p in [...iptv.verified, ...iptv.manualVerified]) p.key: p,
-    }.values.toList()
+    }.values.where((p) {
+      if (pq.isEmpty) return true;
+      final label = portalLabel(p).toLowerCase();
+      return label.contains(pq) || p.portal.url.toLowerCase().contains(pq) || p.portal.username.toLowerCase().contains(pq);
+    }).toList()
       ..sort((a, b) => (iptv.isFavoritePortal(b.key) ? 1 : 0) - (iptv.isFavoritePortal(a.key) ? 1 : 0));
     final busy = iptv.isScraping || iptv.isLoading || iptv.isImporting;
     final edit = iptv.editMode;
 
     return [
+      SliverPadding(
+        padding: EdgeInsetsDirectional.fromSTEB(inset, 0, right, 12),
+        sliver: SliverToBoxAdapter(
+          child: Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 620),
+              child: VyseSearchField(key: _portalSearchFieldKey, controller: _portalSearch, hint: tr('Search portals')),
+            ),
+          ),
+        ),
+      ),
       SliverPadding(
         padding: EdgeInsetsDirectional.fromSTEB(inset, 0, right, 14),
         sliver: SliverToBoxAdapter(

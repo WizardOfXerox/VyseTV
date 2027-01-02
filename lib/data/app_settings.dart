@@ -272,6 +272,7 @@ class AppSettings {
   static final hybridIncludeUsenet = Setting<bool>('play.hybrid.usenet', true);
   static final durationGuard = Setting<bool>('play.durationGuard', true);
   static final autoNext = Setting<bool>('play.autoNext', true);
+  static final returnToSourcesOnEnd = Setting<bool>('play.returnToSources', false);
   static final autoplayBest = Setting<bool>('play.autoplayBest', false);
   // Your own order for it (AutoplayOrder): its steps as JSON, '' for the built-in order; and
   // whether something outside your steps may play when none of them has a source
@@ -634,7 +635,7 @@ class AppSettings {
   static List<Setting<Object?>> get _all => [
         displayName, avatarUrl, avatarLabel, language, themeId, themeMode, themeStyle, pageBack, ...ambientLook, liquidGlass, ...glassLook, glassQuality, glassKeep, glassTv, glassTvQuality, phoneNav, uiScale, navOrder, navOff,
         homeCards, homeCardSize, homeHero, homeCategories, homeLogos, homeNames, homeAddonRows, homePluginRows, serverRows, homeContinueKinds, franchise, detailsPage, trailerAuto, unreleased, playerLook,
-        addons, showAdultHomeCatalogs, streamingMode, sourceMode, hybridIncludeStremio, hybridIncludePlugins, hybridIncludeCloudStream, hybridIncludeTorrents, hybridIncludeUsenet, durationGuard, autoNext, autoplayBest, autoplayOrder, autoplayRest, hideCamStreams, hideSuspiciousStreams, partyRelayUrl, autoSourceSwap, reportedBadStreams, autoSubtitles, keepAwakeIdle, avoidSoftwareAv1, seekSeconds, skipButtonsOff, p2pStreaming, sourceOrder, sourcesOff, sourcesAllAtOnce, trackAniList, trackAniListManga, trackRewatches, simklScrobble, simklList, simklHistory,
+        addons, showAdultHomeCatalogs, streamingMode, sourceMode, hybridIncludeStremio, hybridIncludePlugins, hybridIncludeCloudStream, hybridIncludeTorrents, hybridIncludeUsenet, durationGuard, autoNext, returnToSourcesOnEnd, autoplayBest, autoplayOrder, autoplayRest, hideCamStreams, hideSuspiciousStreams, partyRelayUrl, autoSourceSwap, reportedBadStreams, autoSubtitles, keepAwakeIdle, avoidSoftwareAv1, seekSeconds, skipButtonsOff, p2pStreaming, sourceOrder, sourcesOff, sourcesAllAtOnce, trackAniList, trackAniListManga, trackRewatches, simklScrobble, simklList, simklHistory,
         traktScrobble, traktList, traktHistory, wetrakrScrobble, wetrakrList, wetrakrHistory,
         subtitleLanguage, autoSyncSubtitles, subtitleSyncAi, subtitleSyncMemory, subtitleTranslateEngine, autoDownloadRulesJson,
         wyzieApiKey, jimakuApiKey, openSubtitlesApiKey, subdlApiKey,

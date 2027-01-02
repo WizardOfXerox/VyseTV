@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
@@ -63,6 +64,8 @@ class FavoriteChannel {
 class LiveFavorites {
   static const _prefsKey = 'live_tv_favorite_channels';
   static const _savedKey = 'live_tv_favorite_list';
+  static const _recentKey = 'live_tv_recent_list';
+  static const _recentCap = 20;
 
   /// The keys of every favorite. Replaced (never changed in place) on every toggle, so
   /// listeners can compare by identity.
@@ -70,7 +73,10 @@ class LiveFavorites {
 
   /// The favorites themselves, for the one place that lists them all, newest first.
   static final saved = ValueNotifier<List<FavoriteChannel>>(const []);
-  static final Listenable changes = Listenable.merge([ids, saved]);
+
+  /// Recently watched live channels (newest first, capped at [_recentCap]).
+  static final recent = ValueNotifier<List<FavoriteChannel>>(const []);
+  static final Listenable changes = Listenable.merge([ids, saved, recent]);
   static bool _loaded = false;
 
   static Future<Map<String, Map<String, dynamic>>> syncSnapshot() async {
@@ -128,6 +134,12 @@ class LiveFavorites {
         final list = [for (final j in json.decode(raw) as List) ?FavoriteChannel.fromJson(j)];
         final have = {for (final c in saved.value) c.key};
         saved.value = [...saved.value, for (final c in list) if (!have.contains(c.key)) c];
+      }
+      final rawRecent = prefs.getString(_recentKey);
+      if (rawRecent != null) {
+        final list = [for (final j in json.decode(rawRecent) as List) ?FavoriteChannel.fromJson(j)];
+        final have = {for (final c in recent.value) c.key};
+        recent.value = [...recent.value, for (final c in list) if (!have.contains(c.key)) c].take(_recentCap).toList();
       }
     } catch (_) {
       // unreadable: what was starred this run is kept
@@ -202,6 +214,21 @@ class LiveFavorites {
     _save();
   }
 
+  /// Records a recently played live channel so it appears under Recently watched.
+  static void recordRecent(FavoriteChannel channel) {
+    if (channel.url.isEmpty) return;
+    final list = [channel, ...recent.value.where((c) => c.key != channel.key && c.url != channel.url)].take(_recentCap).toList();
+    recent.value = list;
+    unawaited(_saveRecent());
+  }
+
+  static Future<void> _saveRecent() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_recentKey, json.encode([for (final c in recent.value) c.toJson()]));
+    } catch (_) {}
+  }
+
   static Future<void> _save() async {
     try {
       final prefs = await SharedPreferences.getInstance();
@@ -218,5 +245,6 @@ class LiveFavorites {
     _loaded = false;
     ids.value = const {};
     saved.value = const [];
+    recent.value = const [];
   }
 }

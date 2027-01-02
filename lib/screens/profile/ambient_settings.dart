@@ -72,7 +72,16 @@ class _AmbientSettingsState extends State<_AmbientSettings> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (AppSettings.pageBack.value.isNotEmpty) _off(context) else ..._pages(context),
-          if (!PlayerEngine.isMedia3 && !LinuxTv.isTv) _bars(context),
+          if (!PlayerEngine.isMedia3 && !LinuxTv.isTv)
+            _bars(context)
+          else if (PlayerEngine.isMedia3)
+            Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: Text(
+                tr('Black-bar glow during video playback requires the mpv player (Settings > Playback).'),
+                style: TextStyle(fontSize: 12, color: VyseColors.textDim),
+              ),
+            ),
         ],
       ),
     ),

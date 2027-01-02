@@ -44,13 +44,12 @@ internal class ExternalPlayerChannel(private val activity: Activity) {
     private const val API_VIMU_RESULT_PLAYBACK_COMPLETED = 1
 
     // MX Player's subtitle API; mpv-android reads `subs` and `subs.enable`,
-    // Just Player `subs`, `subs.name` and `subs.enable`. VLC only takes
-    // `subtitles_location`, which it opens as a local file path, so remote
-    // sidecars cannot reach it that way.
+    // Just Player `subs`, `subs.name` and `subs.enable`, VLC `subtitles_location`.
     private const val API_SUBS = "subs"
     private const val API_SUBS_NAME = "subs.name"
     private const val API_SUBS_FILENAME = "subs.filename"
     private const val API_SUBS_ENABLE = "subs.enable"
+    private const val API_VLC_SUBTITLES_LOCATION = "subtitles_location"
 
     private val positionExtras = arrayOf(API_MX_RESULT_POSITION, API_VLC_RESULT_POSITION)
     private val durationExtras = arrayOf(API_MX_RESULT_DURATION, API_VLC_RESULT_DURATION)
@@ -171,7 +170,7 @@ internal class ExternalPlayerChannel(private val activity: Activity) {
 
   internal data class Source(val uri: Uri, val grantRead: Boolean, val fileName: String?)
 
-  internal data class Subtitle(val source: Source, val name: String?, val enabled: Boolean)
+  internal data class Subtitle(val source: Source, val name: String?, val enabled: Boolean, val localPath: String? = null)
 
   private fun resolveSource(filePath: String): Source {
     if (filePath.startsWith("http://") || filePath.startsWith("https://")) {
@@ -201,7 +200,12 @@ internal class ExternalPlayerChannel(private val activity: Activity) {
       return null
     }
     val name = (map["name"] as? String)?.trim()?.takeIf(String::isNotEmpty)
-    return Subtitle(source, name, enabled = map["enabled"] == true)
+    val localPath = when {
+      location.startsWith("http://") || location.startsWith("https://") || location.startsWith("content://") -> null
+      location.startsWith("file://") -> location.removePrefix("file://")
+      else -> location
+    }
+    return Subtitle(source, name, enabled = map["enabled"] == true, localPath = localPath)
   }
 
   internal fun buildIntent(
@@ -235,6 +239,9 @@ internal class ExternalPlayerChannel(private val activity: Activity) {
       putExtra(API_SUBS_NAME, Array(subtitles.size) { subtitles[it].name ?: subtitles[it].source.fileName.orEmpty() })
       putExtra(API_SUBS_FILENAME, Array(subtitles.size) { subtitles[it].source.fileName.orEmpty() })
       putExtra(API_SUBS_ENABLE, subtitles.filter { it.enabled }.map<Subtitle, Parcelable> { it.source.uri }.toTypedArray())
+      // VLC expects `subtitles_location` pointing at the active subtitle (local file path preferred, else URI).
+      val activeSub = subtitles.firstOrNull { it.enabled } ?: subtitles.first()
+      putExtra(API_VLC_SUBTITLES_LOCATION, activeSub.localPath ?: activeSub.source.uri.toString())
       // FLAG_GRANT_READ_URI_PERMISSION reaches the data URI and ClipData,
       // never extras: a downloaded sidecar's content:// URI has to ride in
       // ClipData too, or the player is refused when it opens the file.

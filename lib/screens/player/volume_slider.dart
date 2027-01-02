@@ -30,6 +30,15 @@ double snapToFullVolume(double volume, double top) {
   return (volume - fullVolume).abs() < 3 ? fullVolume : volume;
 }
 
+/// Computes the next volume from a desktop mouse-wheel event (negative [scrollDeltaY] raises
+/// volume, positive lowers it), clamped to `0..maxVolume` and snapped cleanly near 100%.
+double wheelVolumeNext(double current, double scrollDeltaY, double maxVolume, {double step = 5}) {
+  if (scrollDeltaY == 0) return current;
+  final delta = scrollDeltaY < 0 ? step : -step;
+  final raw = (current + delta).clamp(0.0, maxVolume);
+  return snapToFullVolume(raw, maxVolume);
+}
+
 /// The volume slider of a video player: 0 to [max], marked at 100% when [max] is above it, the
 /// boost drawn in the accent. Takes its look (track height, colours, thumb) from the
 /// [SliderTheme] around it, as the plain [Slider] it stands in for did.

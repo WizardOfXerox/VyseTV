@@ -6,6 +6,7 @@ import 'dart:math' as math;
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:screen_brightness/screen_brightness.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:window_manager/window_manager.dart';
@@ -1244,6 +1245,20 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
         if (done) {
           _markCurrentFinished();
           _checkUpNext(_position.value);
+          if (!_loop && !widget.party && (_nextInfo == null || !_autoNext)) {
+            _poke();
+            if (AppSettings.returnToSourcesOnEnd.value &&
+                !widget.embedded &&
+                !widget.mini &&
+                !_follower &&
+                _sources.isNotEmpty &&
+                mounted) {
+              setState(() {
+                _panel = _sync = _episodes = false;
+                _sourcesOverlay = true;
+              });
+            }
+          }
         }
       }))
       ..add(_player.streams.buffer.listen((b) => _buffered.value = b + _offsetDur))
@@ -2773,7 +2788,15 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     final ep = _ep;
     final title = ep == null ? widget.media.shown : '${widget.media.shown} · ${ep.code}';
     final headers = _sources.isEmpty ? const <String, String>{} : _sources[_source].headers;
-    final err = await p.open(_playUrl, start: _position.value, title: title, headers: headers);
+    final activeSub = _activeSubTrack;
+    final subPath = _subPath;
+    final subtitles = <pz.ExternalSubtitle>[
+      if (subPath != null && subPath.isNotEmpty)
+        pz.ExternalSubtitle(uri: subPath, name: activeSub?.language, enabled: true)
+      else if (activeSub != null && activeSub.url.startsWith('http'))
+        pz.ExternalSubtitle(uri: activeSub.url, name: activeSub.language, enabled: true),
+    ];
+    final err = await p.open(_playUrl, start: _position.value, title: title, headers: headers, subtitles: subtitles);
     if (!mounted) return;
     if (err == null) {
       unawaited(_player.pause());
@@ -7124,6 +7147,26 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     _showHud();
   }
 
+  void _onPointerSignal(PointerSignalEvent e) {
+    if (e is! PointerScrollEvent || _touch || !playersHaveVolume) return;
+    if (_locked || _panel || _episodes || _sync || _sourcesOverlay || _chaptersOpen) return;
+    final dy = e.scrollDelta.dy;
+    if (dy == 0) return;
+    final top = volumeTopOf(_player);
+    final next = wheelVolumeNext(_volume, dy, top);
+    if (next == _volume) return;
+    setState(() {
+      _volume = next;
+      _hud = 'volume';
+      _hudValue = next;
+    });
+    _player.setVolume(next);
+    _hudTimer?.cancel();
+    _hudTimer = Timer(const Duration(milliseconds: 900), () {
+      if (mounted) setState(() => _hud = null);
+    });
+  }
+
   void _swipeEnd() {
     _hudTimer?.cancel();
     _hudTimer = Timer(const Duration(milliseconds: 700), () {
@@ -8196,8 +8239,9 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
           const SingleActivator(LogicalKeyboardKey.browserBack, includeRepeats: false): _backKey,
           const SingleActivator(LogicalKeyboardKey.gameButtonB, includeRepeats: false): _backKey,
         },
-        // a remote's media keys, wherever focus is
+        // a remote's media keys and Bluetooth headset hook, wherever focus is
         const SingleActivator(LogicalKeyboardKey.mediaPlayPause, includeRepeats: false): _togglePause,
+        const SingleActivator(LogicalKeyboardKey.headsetHook, includeRepeats: false): _togglePause,
         const SingleActivator(LogicalKeyboardKey.mediaPlay, includeRepeats: false): () {
           if (!_playing) _togglePause();
         },
@@ -8266,7 +8310,9 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
          child: Material(
           // Transparent: the video is a native surface behind Flutter (see VyseVideo).
           color: Colors.transparent,
-          child: MouseRegion(
+          child: Listener(
+            onPointerSignal: _onPointerSignal,
+            child: MouseRegion(
             cursor: _chrome || _sync || _episodes ? MouseCursor.defer : SystemMouseCursors.none,
             onHover: _onPointerHover,
             onExit: (_) => _lastHoverPos = null,
@@ -8999,6 +9045,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
                   Positioned(top: 0, left: 0, right: 0, child: DpadRegion(node: _picture.windowBar, child: const WindowBar())),
               ]),
             ),
+            ),
           ),
          ),
         ),
@@ -9457,6 +9504,26 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
               value: _loop,
               onChanged: (_) => _toggleLoop(),
             ),
+          if (!widget.party && !widget.embedded && !widget.mini)
+            MenuToggle(
+              title: tr('Return to sources on end'),
+              detail: tr('Open the sources list when playback finishes without a next episode'),
+              value: AppSettings.returnToSourcesOnEnd.value,
+              onChanged: (on) {
+                AppSettings.returnToSourcesOnEnd.set(on);
+                setState(() {});
+              },
+            ),
+          if (!widget.party)
+            MenuToggle(
+              title: tr('Auto-swap stalled sources'),
+              detail: tr('Switch to another source if playback stalls or fails to start'),
+              value: AppSettings.autoSourceSwap.value,
+              onChanged: (on) {
+                AppSettings.autoSourceSwap.set(on);
+                setState(() {});
+              },
+            ),
           if (!widget.party)
             MenuRow(
               title: tr('Skip +85s'),
@@ -9503,15 +9570,6 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
               onChanged: (on) {
                 AppSettings.pauseOverlay.set(on);
                 if (!on) _pauseOverlayShown = false;
-                setState(() {});
-              },
-            ),
-            MenuToggle(
-              title: tr('Auto-swap stalled sources'),
-              detail: tr('Switch to another source if playback stalls or fails to start'),
-              value: AppSettings.autoSourceSwap.value,
-              onChanged: (on) {
-                AppSettings.autoSourceSwap.set(on);
                 setState(() {});
               },
             ),
