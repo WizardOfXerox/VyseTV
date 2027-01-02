@@ -166,7 +166,9 @@ class PngHlsProxy {
         final port = _server!.port;
         final text = utf8.decode(unwrapped.bytes, allowMalformed: true);
         final rewritten = rewriteHlsPlaylist(text, target, (resolved) {
-          final isSub = resolved.path.endsWith('.m3u8') || resolved.path.startsWith('/api/hls/');
+          final isSub = resolved.path.endsWith('.m3u8') ||
+              resolved.path.startsWith('/api/hls/') ||
+              resolved.path.endsWith('/index.png');
           return Uri(
             scheme: 'http',
             host: '127.0.0.1',

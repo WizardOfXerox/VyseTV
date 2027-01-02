@@ -6636,6 +6636,22 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     final wanted = _preferredPick(files);
     final chosenFile = files.isEmpty ? null : (wanted ?? (own >= 0 ? own : (hd >= 0 ? hd : 0)));
     final entryUrl = chosenFile == null ? src.url : files[chosenFile].url;
+    // PNG-wrapped HLS (e.g. rou.video's roUd chunks) must go through PngHlsProxy BEFORE
+    // StreamProxy wraps the URL into 127.0.0.1 (otherwise StreamProxy hides it from PngHlsProxy
+    // and passes the raw zlib-compressed PNG straight to mpv/Media3).
+    if (isPngWrappedHlsUrl(entryUrl)) {
+      final unwrapped = await PngHlsProxy.instance.rewriteIfNeeded(entryUrl, headers: src.headers);
+      if (!mounted || seq != _openSeq) return;
+      _playUrl = unwrapped;
+      setState(() {
+        _variants = files;
+        _variant = chosenFile;
+      });
+      await _prepOpen();
+      await _player.setProperty('network-timeout', '60');
+      await _open(pz.Media(unwrapped, start: resume));
+      return;
+    }
     // mpv on Android phones / desktops has no libmpv DASH demuxer (`Failed to recognize file format.`);
     // HTTP(S) .mpd manifests go through StreamProxy, which converts SegmentTemplate MPDs into fMP4 HLS.
     final proxyDash = !_notMpv && _isDashUrl(entryUrl);
