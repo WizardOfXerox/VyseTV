@@ -30,4 +30,36 @@ void main() {
     expect(cinejoyOrigin('https://subs.wing.st/sub/@@@'), isNull);
     expect(cinejoyOrigin(relay('ftp://example.com/a.srt')), isNull);
   });
+
+  group('LokLok subtitles', () {
+    test('extracts release filename without timestamp prefix or extension', () {
+      const url = 'https://subtitles.netpop.app/subtitles/20210918/1631936906936_Inception.2010.1080p.BluRay.x264.DTS-HD.MA.5.1-SWTYBLZ-English-SRT.srt';
+      expect(
+        loklokReleaseName(url, 'English'),
+        'Inception.2010.1080p.BluRay.x264.DTS-HD.MA.5.1-SWTYBLZ-English-SRT',
+      );
+      expect(loklokReleaseName('https://example.com/a.srt', 'English'), 'English');
+    });
+
+    test('parses subtitlingList entries with release names and Dalvik User-Agent', () {
+      final tracks = parseLoklokSubtitles([
+        {
+          'language': 'English',
+          'languageAbbr': 'en_US',
+          'subtitlingUrl': 'https://subtitles.netpop.app/subtitles/20210918/1631936906936_Inception.2010.1080p.BluRay.x264.DTS-HD.MA.5.1-SWTYBLZ-English-SRT.srt',
+        },
+        {
+          'language': 'Bad',
+          'languageAbbr': 'en',
+          'subtitlingUrl': '',
+        },
+      ]);
+      expect(tracks, hasLength(1));
+      expect(tracks.first.provider, 'LokLok');
+      expect(tracks.first.lang, 'en');
+      expect(tracks.first.format, 'srt');
+      expect(tracks.first.release, contains('Inception.2010.1080p.BluRay'));
+      expect(tracks.first.headers['User-Agent'], contains('Dalvik/'));
+    });
+  });
 }

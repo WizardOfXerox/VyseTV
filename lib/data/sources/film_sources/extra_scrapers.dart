@@ -6,7 +6,7 @@ import 'dart:typed_data';
 import 'package:crypto/crypto.dart' as crypto;
 import 'package:pointycastle/export.dart' as pc;
 
-import '../../subtitles/subtitles.dart' show SubtitleTrack, streamSubtitle;
+import '../../subtitles/subtitles.dart' show SubtitleTrack, loklokReleaseName, streamSubtitle;
 import 'common.dart';
 
 /// More film and TV sources, ported from a providers engine's own scrapers (the one behind the
@@ -966,7 +966,7 @@ Future<List<FoundStream>> loklok(FilmQuery q) async {
       if (!subUrl.startsWith('http')) continue;
       final langName = '${s['language'] ?? 'Unknown'}'.trim();
       final abbr = '${s['languageAbbr'] ?? ''}'.trim().split('_').first;
-      subs.add(streamSubtitle(subs.length + 1, 'LokLok', abbr.isNotEmpty ? abbr : langName, subUrl, format: subUrl.toLowerCase().contains('.vtt') ? 'vtt' : 'srt', release: langName));
+      subs.add(streamSubtitle(subs.length + 1, 'LokLok', abbr.isNotEmpty ? abbr : langName, subUrl, format: subUrl.toLowerCase().contains('.vtt') ? 'vtt' : 'srt', release: loklokReleaseName(subUrl, langName), headers: const {'User-Agent': _loklokUa}));
     }
   }
 

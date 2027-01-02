@@ -120,6 +120,7 @@ Future<List<SubtitleTrack>> fetchSubtitlesFor(
       _wyzie(q),
       _subdl(q),
     ],
+    if (tmdbId > 0 || q.titles.isNotEmpty) _loklok(q),
     _openSubtitles(q),
     _openSubtitlesRest(q),
     if (!tv && tmdbId > 0) _yifySubtitles(q),
@@ -670,6 +671,211 @@ Future<List<SubtitleTrack>> _cinejoy(_Query q) async {
         _track('cinejoy-${i + 1}', 'Cinejoy', (item['language'] ?? 'en') as String, item['url'] as String,
             release: (item['display'] ?? item['name'] ?? '') as String, format: '${item['type'] ?? 'srt'}'),
   ];
+}
+
+// ──────────────────── LokLok ────────────────────
+
+const _loklokSubApi = 'https://ga-mobile-api.loklok.tv/cms/app';
+const _loklokSubUa = 'Dalvik/2.1.0 (Linux; U; Android 12)';
+const _loklokSubProfiles = [
+  ('android_tem5', '37'),
+  ('android_tem4', '37'),
+  ('android_tem5', '36'),
+  ('android_tem4', '36'),
+];
+
+/// Extracts the release filename embedded in a LokLok subtitle URL
+/// (e.g. `1631936906936_Inception.2010.1080p.BluRay...-English-SRT.srt`).
+/// Falls back to [fallback] when the URL carries no descriptive filename.
+String loklokReleaseName(String subUrl, String fallback) {
+  final raw = Uri.tryParse(subUrl)?.pathSegments.where((p) => p.isNotEmpty).lastOrNull ?? '';
+  if (raw.isEmpty) return fallback;
+  var name = Uri.decodeComponent(raw)
+      .replaceFirst(RegExp(r'^\d{10,}_'), '')
+      .replaceFirst(RegExp(r'\.(srt|vtt|ass|ssa)$', caseSensitive: false), '')
+      .trim();
+  if (name.length < 4) return fallback;
+  return name;
+}
+
+String _loklokSubNorm(String s) {
+  final stripped = s.replaceAll(RegExp(r'\b(season|series|part)\s*\d+\b.*$', caseSensitive: false), '');
+  return _norm(stripped.isNotEmpty ? stripped : s);
+}
+
+Future<Map<String, dynamic>?> _loklokSubCall(String path, {String method = 'GET', String? body}) async {
+  for (final profile in _loklokSubProfiles) {
+    final hdrs = <String, String>{
+      'Accept': 'application/json',
+      'lang': 'en',
+      'clienttype': profile.$1,
+      'versioncode': profile.$2,
+      'deviceid': '60A3305FDAAC489AAF4C7DD33B1483B4',
+      'X-Forwarded-For': '120.28.0.1',
+      'X-Real-IP': '120.28.0.1',
+      'clientip': '120.28.0.1',
+      'User-Agent': _loklokSubUa,
+      if (body != null) 'Content-Type': 'application/json; charset=utf-8',
+    };
+    try {
+      final uri = Uri.parse('$_loklokSubApi$path');
+      final res = method == 'POST'
+          ? await netClient.post(uri, headers: hdrs, body: body).timeout(const Duration(seconds: 7))
+          : await netClient.get(uri, headers: hdrs).timeout(const Duration(seconds: 7));
+      if (res.statusCode < 200 || res.statusCode >= 300) return null;
+      final trimmed = res.body.trimLeft();
+      if (trimmed.isEmpty || trimmed.startsWith('<')) return null;
+      final decoded = json.decode(trimmed);
+      if (decoded is! Map<String, dynamic>) return null;
+      final code = '${decoded['code'] ?? ''}';
+      if (code == 'A0001' || code == 'A0800') continue;
+      return decoded;
+    } catch (_) {
+      return null;
+    }
+  }
+  return null;
+}
+
+/// Parses a LokLok `subtitlingList` array into [SubtitleTrack] entries with release names.
+@visibleForTesting
+List<SubtitleTrack> parseLoklokSubtitles(List<dynamic> rawSubs, {String idPrefix = 'loklok'}) {
+  final out = <SubtitleTrack>[];
+  for (final (i, s) in rawSubs.indexed) {
+    if (s is! Map) continue;
+    final subUrl = '${s['subtitlingUrl'] ?? ''}'.trim();
+    if (!subUrl.startsWith('http')) continue;
+    final langName = '${s['language'] ?? 'Unknown'}'.trim();
+    final abbr = '${s['languageAbbr'] ?? ''}'.trim().split('_').first;
+    final fmt = subUrl.toLowerCase().contains('.vtt') ? 'vtt' : 'srt';
+    out.add(_track(
+      '$idPrefix-${i + 1}',
+      'LokLok',
+      abbr.isNotEmpty ? abbr : langName,
+      subUrl,
+      release: loklokReleaseName(subUrl, langName),
+      format: fmt,
+      headers: const {'User-Agent': _loklokSubUa},
+    ));
+  }
+  return out;
+}
+
+Future<List<SubtitleTrack>> _loklok(_Query q) async {
+  final det = await q.details;
+  final searchTitle = (det?.title.isNotEmpty ?? false)
+      ? det!.title
+      : (q.titles.isNotEmpty ? q.titles.first : '');
+  if (searchTitle.isEmpty) return const [];
+  final wantYear = int.tryParse(det?.year ?? '');
+
+  final searchRes = await _loklokSubCall(
+    '/search/v1/searchWithKeyWord',
+    method: 'POST',
+    body: json.encode({'searchKeyWord': searchTitle, 'size': 12, 'sort': '', 'searchType': '', 'page': 0}),
+  );
+  final rawList = (searchRes?['data'] as Map?)?['searchResults'];
+  if (rawList is! List || rawList.isEmpty) return const [];
+
+  final targets = <String>{
+    _norm(searchTitle),
+    for (final t in q.titles) _norm(t),
+  }..remove('');
+  if (targets.isEmpty) return const [];
+
+  Map<String, dynamic>? best;
+  var bestScore = -1;
+  for (final raw in rawList) {
+    if (raw is! Map) continue;
+    final name = '${raw['name'] ?? raw['title'] ?? ''}'.trim();
+    if (name.isEmpty) continue;
+    final full = _norm(name);
+    final base = _loklokSubNorm(name);
+    var score = 0;
+    if (targets.contains(full)) {
+      score += 120;
+    } else if (targets.contains(base)) {
+      score += 95;
+    } else if (q.isEpisode && targets.any((t) => t.length >= 4 && full.startsWith(t))) {
+      score += 55;
+    } else {
+      continue;
+    }
+    final cat = '${raw['category'] ?? raw['domainType'] ?? ''}';
+    if (q.isEpisode) {
+      if (cat == '1') score += 30;
+      if (RegExp('\\bseason\\s*${q.season}\\b', caseSensitive: false).hasMatch(name)) score += 45;
+    } else {
+      if (cat == '0') score += 30;
+      final yr = int.tryParse('${raw['releaseTime'] ?? raw['year'] ?? ''}'.split('-').first);
+      if (wantYear != null && yr != null) {
+        score += (yr - wantYear).abs() <= 1 ? 25 : -15;
+      }
+    }
+    if (score > bestScore) {
+      bestScore = score;
+      best = Map<String, dynamic>.from(raw);
+    }
+  }
+  if (best == null || bestScore < 50) return const [];
+
+  var contentId = '${best['id'] ?? ''}'.trim();
+  if (contentId.isEmpty) return const [];
+  var category = '${best['category'] ?? best['domainType'] ?? (q.isEpisode ? '1' : '0')}';
+
+  Future<(Map<String, dynamic>?, String)> loadDetail(String id, String cat) async {
+    final d = await _loklokSubCall('/movieDrama/get?id=$id&category=$cat');
+    if (d == null || d['data'] is! Map || '${d['code'] ?? ''}' == 'B0300') {
+      final alt = cat == '0' ? '1' : '0';
+      final retry = await _loklokSubCall('/movieDrama/get?id=$id&category=$alt');
+      if (retry != null && retry['data'] is Map && '${retry['code'] ?? ''}' == '00000') {
+        return (Map<String, dynamic>.from(retry['data'] as Map), alt);
+      }
+      return (null, cat);
+    }
+    return (Map<String, dynamic>.from(d['data'] as Map), cat);
+  }
+
+  var (detail, resolvedCat) = await loadDetail(contentId, category);
+  if (detail == null) return const [];
+  category = resolvedCat;
+
+  if (q.isEpisode && q.season != null) {
+    final curSeason = int.tryParse('${detail['seriesNo'] ?? ''}');
+    if (curSeason != null && curSeason != q.season) {
+      final refs = detail['refList'];
+      Map? matchRef;
+      if (refs is List) {
+        for (final r in refs) {
+          if (r is! Map) continue;
+          final rSeason = int.tryParse('${r['seriesNo'] ?? ''}');
+          if (rSeason == q.season || RegExp('\\bseason\\s*${q.season}\\b', caseSensitive: false).hasMatch('${r['seriesName'] ?? r['name'] ?? ''}')) {
+            matchRef = r;
+            break;
+          }
+        }
+      }
+      if (matchRef == null) return const [];
+      contentId = '${matchRef['id'] ?? ''}'.trim();
+      final next = await loadDetail(contentId, '${matchRef['category'] ?? category}');
+      if (next.$1 == null) return const [];
+      detail = next.$1!;
+    }
+  }
+
+  final rawEp = detail['episodeVo'];
+  final episodes = rawEp is List ? rawEp.whereType<Map>().toList() : (rawEp is Map ? [rawEp] : const <Map>[]);
+  if (episodes.isEmpty) return const [];
+  Map? picked;
+  if (!q.isEpisode) {
+    picked = episodes.first;
+  } else {
+    picked = episodes.where((e) => int.tryParse('${e['seriesNo'] ?? ''}') == q.episode).firstOrNull;
+    if (picked == null && q.episode! >= 1 && q.episode! <= episodes.length) picked = episodes[q.episode! - 1];
+  }
+  final rawSubs = picked?['subtitlingList'];
+  if (rawSubs is! List || rawSubs.isEmpty) return const [];
+  return parseLoklokSubtitles(rawSubs, idPrefix: 'loklok-$contentId-${picked?['id'] ?? 0}');
 }
 
 // ──────────────────── The Subtitle DB ────────────────────
