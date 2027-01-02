@@ -179,8 +179,13 @@ class PluginIndexData {
   }
 }
 
+/// Independent daily-updated community plugin index hosted in VyseTV-Extensions,
+/// used when [accountServer] is not configured.
+const communityPluginIndexUrl =
+    'https://raw.githubusercontent.com/WizardOfXerox/VyseTV-Extensions/main/plugins/index.json';
+
 abstract final class PluginIndex {
-  /// Where the index is (a test's own); the app: on its server.
+  /// Where the index is (a test's own); the app: on its server, or the community index.
   @visibleForTesting
   static String? debugUrl;
 
@@ -188,7 +193,13 @@ abstract final class PluginIndex {
   @visibleForTesting
   static Directory? debugDir;
 
-  static String get _url => debugUrl ?? '$accountServer/plugins/index.json';
+  /// Resolves the active plugin index URL: configured [accountServer] when set,
+  /// otherwise [communityPluginIndexUrl].
+  @visibleForTesting
+  static String resolveUrl(String server) =>
+      server.trim().isNotEmpty ? '${server.trim()}/plugins/index.json' : communityPluginIndexUrl;
+
+  static String get _url => debugUrl ?? resolveUrl(accountServer);
 
   static PluginIndexData? _memory;
   static DateTime? _fetched;
