@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:clock/clock.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
@@ -12,6 +13,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/lang.dart';
 import '../../core/layout.dart';
 import '../../core/nav.dart';
+import '../../core/scroll_auto_advance.dart';
 import '../../core/theme.dart';
 import '../../data/discord/discord_status.dart';
 import '../../data/app_settings.dart';
@@ -796,6 +798,10 @@ class _MangaReaderPageState extends State<MangaReaderPage> {
   void _scrollBy(double f) {
     if (!_scroll.hasClients) return;
     final p = _scroll.position;
+    if (f > 0 && !_repeat && _hasNext && _placed && !_stripZoomed && p.pixels >= p.maxScrollExtent - 4.0) {
+      _seamlessNextChapter();
+      return;
+    }
     if (_repeat) {
       _scroll.jumpTo((p.pixels + p.viewportDimension * f.sign * .15).clamp(0.0, p.maxScrollExtent));
       return;
@@ -948,11 +954,31 @@ class _MangaReaderPageState extends State<MangaReaderPage> {
     }
   }
 
+  void _onStripPointerSignal(PointerSignalEvent e) {
+    if (e is! PointerScrollEvent || !_hasNext || _stripZoomed || !_placed || !_scroll.hasClients) return;
+    final pos = _scroll.position;
+    if (!pos.hasContentDimensions) return;
+    _stripOverscroll = nextEndScrollAccum(
+      current: _stripOverscroll,
+      pixels: pos.pixels,
+      maxScrollExtent: pos.maxScrollExtent,
+      delta: e.scrollDelta.dy,
+    );
+    if (_stripOverscroll >= endScrollAdvanceThreshold) {
+      _seamlessNextChapter();
+    }
+  }
+
   bool _onScroll(ScrollNotification n) {
     if (n.depth != 0) return false;
-    if (n is OverscrollNotification && n.overscroll > 0 && n.dragDetails != null && _hasNext && !_stripZoomed) {
-      _stripOverscroll += n.overscroll;
-      if (_stripOverscroll >= 72.0) {
+    if (n is OverscrollNotification && n.overscroll > 0 && _hasNext && !_stripZoomed && _placed) {
+      _stripOverscroll = nextEndScrollAccum(
+        current: _stripOverscroll,
+        pixels: n.metrics.pixels,
+        maxScrollExtent: n.metrics.maxScrollExtent,
+        delta: n.overscroll,
+      );
+      if (_stripOverscroll >= endScrollAdvanceThreshold) {
         _seamlessNextChapter();
       }
       return false;
@@ -961,7 +987,7 @@ class _MangaReaderPageState extends State<MangaReaderPage> {
       final m = n.metrics;
       final f = m.maxScrollExtent <= 0 ? 0.0 : (m.pixels / m.maxScrollExtent).clamp(0.0, 1.0);
       if ((f - _scrollFraction).abs() > .002) setState(() => _scrollFraction = f);
-      if (f < 0.98) _stripOverscroll = 0.0;
+      if (shouldResetEndScroll(pixels: m.pixels, maxScrollExtent: m.maxScrollExtent)) _stripOverscroll = 0.0;
       if (f > 0.65 || (m.maxScrollExtent - m.pixels) < (_viewH * 4.0 * GpuTextureCap.scrollCacheExtentFactor)) {
         _prefetchNextChapter();
       }
@@ -1116,6 +1142,7 @@ class _MangaReaderPageState extends State<MangaReaderPage> {
   }
 
   Widget _scrollView(List<String> pages, double top) => Listener(
+        onPointerSignal: _onStripPointerSignal,
         onPointerDown: (_) => setState(() => _activePointers++),
         onPointerUp: (_) => setState(() => _activePointers = math.max(0, _activePointers - 1)),
         onPointerCancel: (_) => setState(() => _activePointers = math.max(0, _activePointers - 1)),

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -8,6 +9,7 @@ import '../../core/lang.dart';
 import '../../core/layout.dart';
 import '../../core/nav.dart';
 import '../../core/platform/app_wakelock.dart';
+import '../../core/scroll_auto_advance.dart';
 import '../../core/theme.dart';
 import '../../data/app_settings.dart';
 import '../../data/downloads/downloads.dart' show Downloads;
@@ -308,8 +310,12 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
       final next = pos.pixels + NovelReaderSettings.current.value.autoScrollSpeed * 0.016;
       if (next >= pos.maxScrollExtent) {
         _scroll.jumpTo(pos.maxScrollExtent);
-        _stopAutoScroll();
-        unawaited(_persistProgressNow());
+        if (_hasNext) {
+          _seamlessNextChapter();
+        } else {
+          _stopAutoScroll();
+          unawaited(_persistProgressNow());
+        }
         return;
       }
       _scroll.jumpTo(next);
@@ -338,7 +344,9 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
     final changedPct = (next - _lastFraction).abs() >= 0.005;
     _lastFraction = next;
     _lastOffset = offset;
-    if (next < 0.98) _overscrollAccum = 0.0;
+    if (_scroll.hasClients && shouldResetEndScroll(pixels: offset, maxScrollExtent: _scroll.position.maxScrollExtent)) {
+      _overscrollAccum = 0.0;
+    }
     if (next >= 0.70) _prefetchNextNovelChapter(_chapterIndex);
     if ((hudHidden || changedPct) && mounted) setState(() {});
     _saveDebounce?.cancel();
@@ -700,6 +708,10 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
     }
     if (!_scroll.hasClients) return;
     final p = _scroll.position;
+    if (dir > 0 && _hasNext && !_loading && p.pixels >= p.maxScrollExtent - 4.0) {
+      _seamlessNextChapter();
+      return;
+    }
     final next = (p.pixels + dir * p.viewportDimension * 0.85).clamp(0.0, p.maxScrollExtent);
     if (settings.pageTurnAnimation) {
       _scroll.animateTo(next, duration: const Duration(milliseconds: 220), curve: Curves.easeOut);
@@ -721,6 +733,21 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
       }
     }
     _setHud(!_showHud);
+  }
+
+  void _onPointerSignal(PointerSignalEvent e) {
+    if (e is! PointerScrollEvent || !_hasNext || _loading || _restoringScroll || !_scroll.hasClients) return;
+    final pos = _scroll.position;
+    if (!pos.hasContentDimensions) return;
+    _overscrollAccum = nextEndScrollAccum(
+      current: _overscrollAccum,
+      pixels: pos.pixels,
+      maxScrollExtent: pos.maxScrollExtent,
+      delta: e.scrollDelta.dy,
+    );
+    if (_overscrollAccum >= endScrollAdvanceThreshold) {
+      _seamlessNextChapter();
+    }
   }
 
   void _fontStep(double by) {
@@ -800,21 +827,29 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
             Center(
               child: ConstrainedBox(
                 constraints: BoxConstraints(maxWidth: settings.maxWidth),
-                child: NotificationListener<ScrollNotification>(
-                  onNotification: (n) {
-                    if (n.depth == 0 && n is OverscrollNotification && n.overscroll > 0 && n.dragDetails != null && _hasNext) {
-                      _overscrollAccum += n.overscroll;
-                      if (_overscrollAccum >= 72.0) {
-                        _seamlessNextChapter();
+                child: Listener(
+                  onPointerSignal: _onPointerSignal,
+                  child: NotificationListener<ScrollNotification>(
+                    onNotification: (n) {
+                      if (n.depth == 0 && n is OverscrollNotification && n.overscroll > 0 && _hasNext && !_loading && !_restoringScroll) {
+                        _overscrollAccum = nextEndScrollAccum(
+                          current: _overscrollAccum,
+                          pixels: n.metrics.pixels,
+                          maxScrollExtent: n.metrics.maxScrollExtent,
+                          delta: n.overscroll,
+                        );
+                        if (_overscrollAccum >= endScrollAdvanceThreshold) {
+                          _seamlessNextChapter();
+                        }
                       }
-                    }
-                    return false;
-                  },
-                  child: SingleChildScrollView(
-                    controller: _scroll,
-                    padding: EdgeInsets.fromLTRB(settings.horizontalPadding, top + 78, settings.horizontalPadding, bottom + 132),
-                    // (the keys read the page; the buttons at its end are for a pointer)
-                    child: ExcludeFocus(child: _chapterText(settings)),
+                      return false;
+                    },
+                    child: SingleChildScrollView(
+                      controller: _scroll,
+                      padding: EdgeInsets.fromLTRB(settings.horizontalPadding, top + 78, settings.horizontalPadding, bottom + 132),
+                      // (the keys read the page; the buttons at its end are for a pointer)
+                      child: ExcludeFocus(child: _chapterText(settings)),
+                    ),
                   ),
                 ),
               ),
